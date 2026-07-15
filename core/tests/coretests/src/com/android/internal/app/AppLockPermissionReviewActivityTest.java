@@ -48,6 +48,7 @@ import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.Flags;
+import android.widget.ScrollView;
 
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
@@ -71,6 +72,7 @@ import org.mockito.junit.MockitoRule;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Instrumentation tests for {@link AppLockPermissionReviewActivity}. This file tests the UI and
@@ -321,6 +323,90 @@ public class AppLockPermissionReviewActivityTest {
                     click());
             onView(withId(R.id.app_lock_permission_review_btn_view_all))
                     .check(matches(not(isDisplayed())));
+        }
+    }
+
+    @Test
+    public void withMoreThanThreeApps_dividerAndScrollBarReflectScrollStateAfterExpand() {
+        setupMockPackages(/* count= */ 4, /* extraPackageName= */ null);
+
+        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
+                ActivityScenario.launch(mDefaultIntent)) {
+            onView(withId(R.id.app_lock_permission_review_btn_view_all))
+                    .check(matches(isDisplayed()));
+            onView(withId(R.id.app_lock_permission_review_btn_view_all)).perform(scrollTo(),
+                    click());
+            onView(withId(R.id.app_lock_permission_review_btn_view_all))
+                    .check(matches(not(isDisplayed())));
+
+            final AtomicBoolean canScroll = new AtomicBoolean();
+            scenario.onActivity(activity -> {
+                final ScrollView scrollView = activity.findViewById(
+                        R.id.app_lock_permission_review_scroll_view);
+                final AppLockMaxHeightRecyclerView recyclerView = activity.findViewById(
+                        R.id.app_lock_permission_review_app_list_recycler_view);
+
+                final boolean canParentScroll = scrollView.canScrollVertically(/* direction= */ 1)
+                        || scrollView.canScrollVertically(/* direction= */ -1);
+                final boolean canRecyclerScroll =
+                        recyclerView.canScrollVertically(/* direction= */ 1)
+                        || recyclerView.canScrollVertically(/* direction= */ -1);
+                canScroll.set(canParentScroll || canRecyclerScroll);
+
+                // When 4 items are rendered after expansion, whether the list fits completely
+                // within the screen boundaries depends on device viewport and display scaling.
+                // Verify that scrollbar enablement accurately reflects the actual vertical overflow
+                // state.
+                if (canScroll.get()) {
+                    final boolean isExactlyOneScrollBarEnabled =
+                            scrollView.isVerticalScrollBarEnabled()
+                            ^ recyclerView.isVerticalScrollBarEnabled();
+                    assertThat(isExactlyOneScrollBarEnabled).isTrue();
+                } else {
+                    assertThat(scrollView.isVerticalScrollBarEnabled()).isFalse();
+                    assertThat(recyclerView.isVerticalScrollBarEnabled()).isFalse();
+                }
+            });
+
+            // Verify that divider visibility accurately reflects the actual vertical overflow
+            // state.
+            onView(withId(R.id.app_lock_permission_review_bottom_sheet_divider))
+                    .check(matches(canScroll.get() ? isDisplayed() : not(isDisplayed())));
+        }
+    }
+
+    @Test
+    public void withManyApps_whenScrollable_dividerIsVisibleAfterExpand() {
+        setupMockPackages(/* count= */ 30, /* extraPackageName= */ null);
+
+        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
+                ActivityScenario.launch(mDefaultIntent)) {
+            onView(withId(R.id.app_lock_permission_review_btn_view_all))
+                    .check(matches(isDisplayed()));
+            onView(withId(R.id.app_lock_permission_review_btn_view_all)).perform(scrollTo(),
+                    click());
+            onView(withId(R.id.app_lock_permission_review_btn_view_all))
+                    .check(matches(not(isDisplayed())));
+
+            scenario.onActivity(activity -> {
+                final ScrollView scrollView = activity.findViewById(
+                        R.id.app_lock_permission_review_scroll_view);
+                final AppLockMaxHeightRecyclerView recyclerView = activity.findViewById(
+                        R.id.app_lock_permission_review_app_list_recycler_view);
+
+                // When 30 items are rendered, the content exceeds the available layout space and
+                // becomes vertically scrollable. Exactly one of the containers (either the inner
+                // RecyclerView or the parent ScrollView, depending on screen size and font scaling)
+                // enables its scrollbar, preventing nested double scrollbars.
+                final boolean isExactlyOneScrollBarEnabled = scrollView.isVerticalScrollBarEnabled()
+                        ^ recyclerView.isVerticalScrollBarEnabled();
+                assertThat(isExactlyOneScrollBarEnabled).isTrue();
+            });
+
+            // Verify that the divider is visible when content is vertically scrollable after
+            // expansion.
+            onView(withId(R.id.app_lock_permission_review_bottom_sheet_divider))
+                    .check(matches(isDisplayed()));
         }
     }
 
