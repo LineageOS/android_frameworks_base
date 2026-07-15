@@ -17,6 +17,7 @@
 package com.android.systemui.scene.ui.composable
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
@@ -227,6 +229,7 @@ private fun ContentScope.Panel(
             modifier
                 .disableSwipesWhenScrolling()
                 .verticalExpandContainerBackground(Colors.panelBackground(enableTransparency), spec)
+                .consumePanelTaps()
     ) {
         Column {
             header?.invoke()
@@ -234,6 +237,9 @@ private fun ContentScope.Panel(
         }
     }
 }
+
+@Composable
+private fun Modifier.consumePanelTaps(): Modifier = this.pointerInput(Unit) { detectTapGestures() }
 
 @Composable
 private fun Modifier.panelContainerPadding(
