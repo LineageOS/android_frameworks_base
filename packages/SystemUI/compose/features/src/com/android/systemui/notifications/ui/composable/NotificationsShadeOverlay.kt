@@ -271,7 +271,7 @@ constructor(
                                 )
                             } else {
                                 Element(
-                                    key = Media.Elements.MediaCarousel,
+                                    key = LockscreenElementKeys.MediaCarousel,
                                     modifier = mediaModifier,
                                 ) {
                                     contentScope.Media(
