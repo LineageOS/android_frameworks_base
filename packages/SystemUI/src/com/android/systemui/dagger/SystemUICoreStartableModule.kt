@@ -23,6 +23,7 @@ import com.android.systemui.SliceBroadcastRelayHandler
 import com.android.systemui.accessibility.Magnification
 import com.android.systemui.back.domain.interactor.BackActionInteractor
 import com.android.systemui.biometrics.BiometricNotificationService
+import com.android.systemui.bluetooth.BroadcastSinkStartable
 import com.android.systemui.bouncer.domain.startable.BouncerStartable
 import com.android.systemui.clipboardoverlay.ClipboardListener
 import com.android.systemui.complication.ComplicationTypesUpdater
@@ -134,6 +135,12 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(LatencyTester::class)
     abstract fun bindLatencyTester(sysui: LatencyTester): CoreStartable
+
+    /** Inject into BroadcastSinkStartable. */
+    @Binds
+    @IntoMap
+    @ClassKey(BroadcastSinkStartable::class)
+    abstract fun bindBroadcastSinkStartable(sysui: BroadcastSinkStartable): CoreStartable
 
     /** Inject into NotificationChannels. */
     @Binds
