@@ -341,7 +341,6 @@ message RemoteViewsProto {
             BitmapReflectionAction bitmap_reflection_action = 2;
             ComplexUnitDimensionReflectionAction complex_unit_dimension_reflection_action = 3;
             LayoutParamAction layout_param_action = 4;
-            NightModeReflectionAction night_mode_reflection_action = 5;
             ReflectionAction reflection_action = 6;
             RemoveFromParentAction remove_from_parent_action = 7;
             ResourceReflectionAction resource_reflection_action = 8;
@@ -360,6 +359,7 @@ message RemoteViewsProto {
             ViewPaddingAction view_padding_action = 21;
             SetDrawInstructionAction set_draw_instruction_action = 22;
             ImageReflectionAction image_reflection_action = 23;
+            NightModeAction night_mode_action = 24;
         }
     }
 
@@ -398,20 +398,9 @@ message RemoteViewsProto {
         optional int32 value_type = 4;
     }
 
-    message NightModeReflectionAction {
-        optional string view_id = 1;
-        optional string method_name = 2;
-        optional int32 parameter_type = 3;
-        oneof light {
-            Icon light_icon = 4;
-            android.content.res.ColorStateListProto light_color_state_list = 5;
-            int32 light_int = 6;
-        }
-        oneof dark {
-            Icon dark_icon = 7;
-            android.content.res.ColorStateListProto dark_color_state_list = 8;
-            int32 dark_int = 9;
-        }
+    message NightModeAction {
+        optional Action light_action = 1;
+        optional Action dark_action = 2;
     }
 
     message ReflectionAction {
@@ -429,10 +418,7 @@ message RemoteViewsProto {
             int32 char_value = 11;
             string string_value = 12;
             CharSequence char_sequence_value = 13;
-            string uri_value = 14;
-            bytes bitmap_value = 15;
             android.content.res.ColorStateListProto color_state_list_value = 16;
-            Icon icon_value = 17;
             int32 blend_mode_value = 18;
             Instant instant_value = 19;
             Duration duration_value = 20;
@@ -501,9 +487,11 @@ message RemoteViewsProto {
     message TextViewDrawableAction {
         optional string view_id = 1;
         optional bool is_relative = 2;
+
+        reserved 4;
         oneof drawables {
             Resources resources = 3;
-            Icons icons = 4;
+            IconIds iconIds = 5;
         };
 
         message Resources {
@@ -513,11 +501,11 @@ message RemoteViewsProto {
             optional string four = 4;
         }
 
-        message Icons {
-            optional Icon one = 1;
-            optional Icon two = 2;
-            optional Icon three = 3;
-            optional Icon four = 4;
+        message IconIds {
+            optional int32 one = 1;
+            optional int32 two = 2;
+            optional int32 three = 3;
+            optional int32 four = 4;
         }
     }
 
