@@ -205,18 +205,6 @@ public class PolicyHandler<T> {
         return convertValue(value);
     }
 
-    /**
-     * Checks if the resolved per-user policy value is equal to the default value defined in the
-     * metadata.
-     */
-    public boolean isResolvedPerUserPolicyValueEqualToDefault(int userId) {
-        T value = getResolvedPerUserPolicyValue(userId);
-        if (value == null) {
-            return true;
-        }
-        return value.equals(mPolicyMetadata.getDefaultValue());
-    }
-
     /** Read the resolved per-user policy value. */
     protected T getResolvedPerUserPolicyValue(int userId) {
         return getDelegate().getResolvedPerUserPolicy(userId, getPolicyDefinition());
