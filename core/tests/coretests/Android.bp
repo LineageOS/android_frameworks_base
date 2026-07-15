@@ -30,8 +30,8 @@ filegroup {
     visibility: ["//visibility:private"],
 }
 
-java_defaults {
-    name: "FrameworksCoreTests-resources",
+android_test {
+    name: "FrameworksCoreTests",
     aaptflags: [
         "-0 .dat",
         "-0 .gld",
@@ -41,11 +41,6 @@ java_defaults {
     flags_packages: [
         "android.content.res.flags-aconfig",
     ],
-}
-
-android_test {
-    name: "FrameworksCoreTests",
-    defaults: ["FrameworksCoreTests-resources"],
 
     srcs: [
         ":FrameworksCoreTestDoubles-sources",
@@ -242,8 +237,10 @@ android_library {
 
 android_ravenwood_test {
     name: "FrameworksCoreTestsRavenwood",
-    defaults: ["FrameworksCoreTests-resources"],
-    build_resources: true,
+    import: {
+        name: "FrameworksCoreTests",
+        include_classes: false,
+    },
     libs: [
         "android.test.base.stubs",
         "android.test.mock.stubs",
@@ -326,7 +323,6 @@ android_ravenwood_test {
     ],
     resource_zips: [":FrameworksCoreTests_apks_as_resources"],
     sdk_version: "core_platform",
-    auto_gen_config: true,
 }
 
 test_module_config {
