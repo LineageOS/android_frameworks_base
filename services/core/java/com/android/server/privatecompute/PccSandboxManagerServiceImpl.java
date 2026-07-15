@@ -21,6 +21,7 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__DIRECT;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE;
 
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -29,17 +30,23 @@ import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.privatecompute.AssistantQueryRequest;
+import android.app.privatecompute.AuditLogDataEntry;
+import android.app.privatecompute.AuditLogDataQuery;
 import android.app.privatecompute.DataMigrationToPccService;
 import android.app.privatecompute.EgressRequest;
+import android.app.privatecompute.IAuditLogDataCallback;
+import android.app.privatecompute.IAuditModeStatusListener;
 import android.app.privatecompute.IDataMigrationToPccService;
 import android.app.privatecompute.IEgressCallback;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.app.privatecompute.IMigrationRequestResultSender;
 import android.app.privatecompute.IPccSandboxManager;
 import android.app.privatecompute.IPccSandboxManagerNative;
+import android.app.privatecompute.IResultCallback;
 import android.app.privatecompute.MigrationException;
 import android.app.privatecompute.MigrationRequestResult;
 import android.app.privatecompute.PccEgressException;
+import android.app.privatecompute.PccSandboxManager;
 import android.app.privatecompute.flags.Flags;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
@@ -50,6 +57,7 @@ import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Binder;
@@ -57,8 +65,12 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.os.ParcelableException;
+import android.os.PermissionEnforcer;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
@@ -68,6 +80,7 @@ import android.os.UserHandle;
 import android.sysprop.PccProperties;
 import android.util.IntArray;
 import android.util.Log;
+import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -76,8 +89,11 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
 
+import java.io.BufferedOutputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileDescriptor;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -122,16 +138,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     // Only instantiated when audit mode is enabled.
     @GuardedBy("mAuditModeLock")
-    private final SparseArray<AuditModeContext> mAuditModeContexts =
-            new SparseArray<>();
+    @VisibleForTesting
+    final SparseArray<AuditModeContext> mAuditModeContexts = new SparseArray<>();
 
-    private final Object mAuditModeLock = new Object();
+    @VisibleForTesting final Object mAuditModeLock = new Object();
     private final ExecutorService mExecutorService;
 
     private PccSandboxManagerInternal mInternal;
     private final PccSandboxManagerNativeImpl mNativeImpl = new PccSandboxManagerNativeImpl();
 
     private final AssistantQueryEgressRateLimiter mRateLimiter;
+    private final RemoteCallbackList<IAuditModeStatusListener> mAuditModeStatusListeners =
+            new RemoteCallbackList<>();
     private final AlarmManager.OnAlarmListener mAuditLogCleanupListener;
 
     private final BroadcastReceiver mUserUnlockedReceiver =
@@ -159,6 +177,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public PccSandboxManagerServiceImpl(Context context, Injector injector) {
+        super(injector.getPermissionEnforcer(context));
         mContext = context;
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mInjector = injector;
@@ -229,6 +248,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
     }
 
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    void stopAudit() {
+        synchronized (mAuditModeLock) {
+            for (int i = 0; i < mAuditModeContexts.size(); i++) {
+                mAuditModeContexts.valueAt(i).stopAuditing();
+            }
+            mAuditModeContexts.clear();
+        }
+    }
+
     @VisibleForTesting
     static class Injector {
         int getCallingUid() {
@@ -243,8 +272,39 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             return new Handler(looper);
         }
 
+        int getAuditModeStatus() {
+            return PccProperties.audit_mode_status()
+                    .map(status -> switch (status) {
+                        case OFF -> PccSandboxManager.STATUS_OFF;
+                        case LIMITED -> PccSandboxManager.STATUS_LIMITED;
+                        case ALL -> PccSandboxManager.STATUS_ALL;
+                        default -> PccSandboxManager.STATUS_LIMITED;
+                    })
+                    .orElseGet(
+                            () ->
+                                    PccProperties.audit_mode_enabled().orElse(false)
+                                            ? PccSandboxManager.STATUS_ALL
+                                            : PccSandboxManager.STATUS_LIMITED);
+        }
+
         boolean auditModeEnabled() {
-            return PccProperties.audit_mode_enabled().orElse(false);
+            return getAuditModeStatus() != PccSandboxManager.STATUS_OFF;
+        }
+
+        void setAuditModeStatus(int status) {
+            PccProperties.audit_mode_status_values syspropStatus;
+            switch (status) {
+                case PccSandboxManager.STATUS_OFF ->
+                        syspropStatus = PccProperties.audit_mode_status_values.OFF;
+                case PccSandboxManager.STATUS_LIMITED ->
+                        syspropStatus = PccProperties.audit_mode_status_values.LIMITED;
+                case PccSandboxManager.STATUS_ALL ->
+                        syspropStatus = PccProperties.audit_mode_status_values.ALL;
+                default ->
+                        syspropStatus = PccProperties.audit_mode_status_values.LIMITED;
+            }
+            PccProperties.audit_mode_status(syspropStatus);
+            PccProperties.audit_mode_enabled(status != PccSandboxManager.STATUS_OFF);
         }
 
         AlarmManager getAlarmManager(Context context) {
@@ -253,6 +313,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
         Looper getBackgroundLooper() {
             return BackgroundThread.get().getLooper();
+        }
+
+        PermissionEnforcer getPermissionEnforcer(Context context) {
+            return PermissionEnforcer.fromContext(context);
         }
 
         long getElapsedRealtime() {
@@ -315,8 +379,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
         for (String packageName : packagesForUid) {
             if (pm.checkPermission(
-                    android.Manifest.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES,
-                    packageName) == PackageManager.PERMISSION_GRANTED) {
+                            android.Manifest.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES,
+                            packageName)
+                    == PackageManager.PERMISSION_GRANTED) {
                 return true;
             }
         }
@@ -435,10 +500,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     // If audit mode was toggled off, clean up, including writing pending data to
                     // disk.
                     if (mAuditModeContexts.size() > 0) {
-                        for (int i = 0; i < mAuditModeContexts.size(); i++) {
-                            mAuditModeContexts.valueAt(i).stopAuditing();
-                        }
-                        mAuditModeContexts.clear();
+                        stopAudit();
                         if (Flags.enablePccAuditLogPccToPcsLogging()) {
                             rescheduleAuditLogCleanup();
                         } else {
@@ -562,27 +624,14 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
                 case "audit-start" -> {
                     synchronized (mAuditModeLock) {
-                        setAuditModeEnabled(pw, true);
+                        setAuditModeStatus(pw, PccSandboxManager.STATUS_ALL);
                     }
                     return 0;
                 }
                 case "audit-stop" -> {
                     synchronized (mAuditModeLock) {
-                        setAuditModeEnabled(pw, false);
-                        for (int i = 0; i < mAuditModeContexts.size(); i++) {
-                            mAuditModeContexts.valueAt(i).stopAuditing();
-                        }
-                        mAuditModeContexts.clear();
-                        // When auditability updates are enabled, reschedule the cleanup task
-                        // from the stop command to ensure logs are kept for the retention window.
-                        if (Flags.enablePccAuditabilityUpdates()) {
-                            final long token = Binder.clearCallingIdentity();
-                            try {
-                                rescheduleAuditLogCleanup();
-                            } finally {
-                                Binder.restoreCallingIdentity(token);
-                            }
-                        }
+                        setAuditModeStatus(pw, PccSandboxManager.STATUS_OFF);
+                        transitionAuditModeStatus(PccSandboxManager.STATUS_OFF);
                     }
                     return 0;
                 }
@@ -650,8 +699,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             return true;
         }
 
-        private void setAuditModeEnabled(PrintWriter pw, boolean enabled) {
+        private void setAuditModeStatus(PrintWriter pw, int status) {
             try {
+                boolean enabled = (status != PccSandboxManager.STATUS_OFF);
                 PccProperties.audit_mode_enabled(enabled);
                 Optional<Boolean> value = PccProperties.audit_mode_enabled();
                 if (value.isPresent() && value.get() == enabled) {
@@ -1114,5 +1164,308 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
         final int userId = UserHandle.getUserId(callingUid);
         return mInternal.isPccAllowedPackage(packageName, userId);
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA)
+    public void getAuditLogData(
+            @NonNull AuditLogDataQuery query, @NonNull IAuditLogDataCallback callback) {
+        super.getAuditLogData_enforcePermission();
+        Objects.requireNonNull(query, "AuditLogDataQuery must not be null");
+        Objects.requireNonNull(callback, "callback must not be null");
+
+        final int callingUid = mInjector.getCallingUid();
+        // Enforce Screen Lock keyguard security constraints
+        KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
+        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+            throw new SecurityException("Please unlock your device to access settings audit data.");
+        }
+
+        final int userId = UserHandle.getUserId(callingUid);
+
+        // Offload the file I/O to the background executor
+        mExecutorService.execute(
+                () -> {
+                    List<AuditLogDataEntry> results;
+                    try {
+                        results = readAuditLogDataEntries(userId, query);
+                    } catch (Exception e) {
+                        try {
+                            callback.onFailure(new ParcelableException(e));
+                        } catch (RemoteException re) {
+                            // Client died, safe to ignore
+                        }
+                        return;
+                    }
+                    try {
+                        callback.onResult(new ParceledListSlice<>(results));
+                    } catch (RemoteException re) {
+                        // Client died, safe to ignore
+                    }
+                });
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE)
+    public void clearAuditLogs(@Nullable IResultCallback callback) {
+        super.clearAuditLogs_enforcePermission();
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException(
+                    "Flag enable_pcc_auditability_updates is disabled");
+        }
+        // Enforce Screen Lock keyguard security constraints
+        KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
+        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+            throw new SecurityException("Please unlock your device to clear settings audit data.");
+        }
+
+        final int callingUid = mInjector.getCallingUid();
+        final int userId = UserHandle.getUserId(callingUid);
+
+        mExecutorService.execute(
+                () -> {
+                    try {
+                        synchronized (mAuditModeLock) {
+                            AuditModeContext context = mAuditModeContexts.get(userId);
+                            if (context != null) {
+                                context.stopAuditing();
+                                mAuditModeContexts.remove(userId);
+                            }
+                            mInjector.deleteAuditLogFiles(userId);
+                        }
+                        if (callback != null) {
+                            try {
+                                callback.onSuccess();
+                            } catch (RemoteException re) {
+                                Slog.e(TAG, "Failed to invoke callback", re);
+                            }
+                        }
+                    } catch (Exception e) {
+                        Log.i(TAG, "Failed to clear audit logs", e);
+                        if (callback != null) {
+                            try {
+                                callback.onFailure(new ParcelableException(e));
+                            } catch (RemoteException re) {
+                                Slog.e(TAG, "Failed to invoke callback", re);
+                            }
+                        }
+                    }
+                });
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA)
+    public int getAuditModeStatus() {
+        super.getAuditModeStatus_enforcePermission();
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException(
+                    "Flag enable_pcc_auditability_updates is disabled");
+        }
+        return mInjector.getAuditModeStatus();
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE)
+    public void setAuditModeStatus(int status, @Nullable IResultCallback callback) {
+        super.setAuditModeStatus_enforcePermission();
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException(
+                    "Flag enable_pcc_auditability_updates is disabled");
+        }
+        // Enforce Screen Lock keyguard security constraints
+        KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
+        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+            throw new SecurityException(
+                    "Please unlock your device to modify settings audit mode status.");
+        }
+        if (status != PccSandboxManager.STATUS_OFF
+                && status != PccSandboxManager.STATUS_LIMITED
+                && status != PccSandboxManager.STATUS_ALL) {
+            throw new IllegalArgumentException("Invalid audit status: " + status);
+        }
+        mExecutorService.execute(
+                () -> {
+                    try {
+                        transitionAuditModeStatus(status);
+                    } catch (Exception e) {
+                        if (callback != null) {
+                            try {
+                                callback.onFailure(new ParcelableException(e));
+                            } catch (RemoteException re) {
+                                Slog.e(TAG, "Failed to invoke callback", re);
+                            }
+                        }
+                        return;
+                    }
+                    if (callback != null) {
+                        try {
+                            callback.onSuccess();
+                        } catch (RemoteException re) {
+                            Slog.e(TAG, "Failed to invoke callback", re);
+                        }
+                    }
+                });
+    }
+
+    private void transitionAuditModeStatus(int status) {
+        synchronized (mAuditModeLock) {
+            mInjector.setAuditModeStatus(status);
+            // TODO(b/528949714): fully support Off/Limited/All
+            if (status == PccSandboxManager.STATUS_OFF) {
+                stopAudit();
+                if (Flags.enablePccAuditabilityUpdates()) {
+                    final long token = Binder.clearCallingIdentity();
+                    try {
+                        rescheduleAuditLogCleanup();
+                    } finally {
+                        Binder.restoreCallingIdentity(token);
+                    }
+                }
+            }
+        }
+        notifyAuditModeStatusListeners(status);
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA)
+    public void registerAuditModeStatusListener(IAuditModeStatusListener listener) {
+        super.registerAuditModeStatusListener_enforcePermission();
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException(
+                    "Flag enable_pcc_auditability_updates is disabled");
+        }
+        mAuditModeStatusListeners.register(listener);
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA)
+    public void unregisterAuditModeStatusListener(IAuditModeStatusListener listener) {
+        super.unregisterAuditModeStatusListener_enforcePermission();
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException(
+                    "Flag enable_pcc_auditability_updates is disabled");
+        }
+        mAuditModeStatusListeners.unregister(listener);
+    }
+
+    private void notifyAuditModeStatusListeners(int status) {
+        int i = mAuditModeStatusListeners.beginBroadcast();
+        while (i > 0) {
+            i--;
+            try {
+                mAuditModeStatusListeners.getBroadcastItem(i).onAuditModeStatusChanged(status);
+            } catch (RemoteException e) {
+                // Ignore failure; RemoteCallbackList handles cleanup.
+            }
+        }
+        mAuditModeStatusListeners.finishBroadcast();
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA)
+    public void exportAuditLogData(
+            @NonNull ParcelFileDescriptor targetPfd, @Nullable IResultCallback callback) {
+        super.exportAuditLogData_enforcePermission();
+        Objects.requireNonNull(targetPfd, "targetPfd must not be null");
+        boolean success = false;
+        try {
+            if (!Flags.enablePccAuditabilityUpdates()) {
+                if (callback != null) {
+                    try {
+                        callback.onFailure(
+                                new ParcelableException(
+                                        new UnsupportedOperationException(
+                                                "Flag enable_pcc_auditability_updates is"
+                                                        + " disabled")));
+                    } catch (RemoteException re) {
+                        Slog.e(TAG, "Failed to invoke callback", re);
+                    }
+                }
+                return;
+            }
+
+            final int callingUid = mInjector.getCallingUid();
+            // Enforce Screen Lock keyguard security constraints
+            KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
+            if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+                throw new SecurityException(
+                        "Please unlock your device to export settings audit data.");
+            }
+
+            final int userId = UserHandle.getUserId(callingUid);
+
+            mExecutorService.execute(
+                    () -> {
+                        try (DataOutputStream outputStream =
+                                new DataOutputStream(
+                                        new BufferedOutputStream(
+                                                new ParcelFileDescriptor.AutoCloseOutputStream(
+                                                        targetPfd)))) {
+                            List<AuditLogEntry> entries;
+                            try (SqliteAuditLogDatabase db =
+                                    new SqliteAuditLogDatabase(
+                                            mContext,
+                                            mInjector.getAuditLogFilesDirectory(userId),
+                                            0)) {
+                                entries = db.read();
+                            }
+                            outputStream.writeInt(AuditLogFileWriter.AUDIT_FILE_FORMAT_VERSION);
+                            for (AuditLogEntry entry : entries) {
+                                outputStream.write(entry.toByteArray());
+                            }
+                            outputStream.flush();
+                        } catch (Exception e) {
+                            if (callback != null) {
+                                try {
+                                    callback.onFailure(new ParcelableException(e));
+                                } catch (RemoteException re) {
+                                    Slog.e(TAG, "Failed to invoke callback", re);
+                                }
+                            }
+                            return;
+                        }
+                        if (callback != null) {
+                            try {
+                                callback.onSuccess();
+                            } catch (RemoteException re) {
+                                Slog.e(TAG, "Failed to invoke callback", re);
+                            }
+                        }
+                    });
+            success = true;
+        } finally {
+            if (!success) {
+                try {
+                    targetPfd.close();
+                } catch (IOException e) {
+                    Log.i(TAG, "Could not close ParcelFileDescriptor", e);
+                }
+            }
+        }
+    }
+
+    /**
+     * Reads audit log entries from flat files for a specific user and filters them based on query.
+     *
+     * @param userId The user ID for whom to read the audit logs.
+     * @param query Specifies filtering and pagination criteria:
+     *     <ul>
+     *       <li>{@code query.getAuditedPackageName()}: If provided, filters logs by calling package
+     *           name. If null or empty, returns logs across all packages for the user.
+     *       <li>{@code query.getMaxNumberOfEntries()}: If provided, returns at most that many
+     *           entries.
+     *     </ul>
+     *
+     * @return A list of {@link AuditLogDataEntry} matching the criteria, in chronological order
+     *     (oldest first).
+     */
+    private List<AuditLogDataEntry> readAuditLogDataEntries(int userId, AuditLogDataQuery query) {
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            throw new UnsupportedOperationException("Flat files not supported");
+        }
+        File dir = mInjector.getAuditLogFilesDirectory(userId);
+        try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(mContext, dir, 0)) {
+            return db.readDataEntries(query);
+        }
     }
 }

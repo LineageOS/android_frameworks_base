@@ -50,7 +50,7 @@ class AuditLogFileWriter {
                 StandardOpenOption.TRUNCATE_EXISTING
             };
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static final int AUDIT_FILE_FORMAT_VERSION = 0;
 
     private final File mFile;

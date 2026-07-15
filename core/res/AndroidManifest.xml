@@ -1203,6 +1203,30 @@
         android:name="android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES"
         android:protectionLevel="signature|privileged" />
 
+    <!--
+        @SystemApi
+        @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+        Allows an application to read and export Private Compute Core audit logs.
+        <p> Protection level: signature
+        @hide
+    -->
+    <permission
+        android:name="android.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA"
+        android:protectionLevel="signature"
+        android:featureFlag="android.app.privatecompute.flags.enable_pcc_auditability_updates" />
+
+    <!--
+        @SystemApi
+        @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+        Allows an application to read or modify Private Compute Core audit mode status and clear audit logs.
+        <p> Protection level: signature
+        @hide
+    -->
+    <permission
+        android:name="android.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE"
+        android:protectionLevel="signature"
+        android:featureFlag="android.app.privatecompute.flags.enable_pcc_auditability_updates" />
+
     <!-- Allows a system application to bind to the Private Compute Core egress service.
          <p>Protection level: internal
          @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)

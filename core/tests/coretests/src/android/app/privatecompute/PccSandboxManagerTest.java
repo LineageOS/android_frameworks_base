@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,42 +15,47 @@
  */
 package android.app.privatecompute;
 
-
-
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.app.privatecompute.PccSandboxManager.Injector;
 import android.content.Context;
+import android.content.pm.ParceledListSlice;
+import android.os.OutcomeReceiver;
+import android.os.ParcelFileDescriptor;
+import android.os.ParcelableException;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
-
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import android.app.privatecompute.PccSandboxManager.Injector;
-
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import java.util.Random;
-import java.util.Set;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -171,5 +176,248 @@ public class PccSandboxManagerTest {
 
         assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
         verify(mService, times(expectedFlushes)).batchWriteToAuditLog(any(), any());
+    }
+
+    @Test
+    public void testClearLogStorage_successCallback() throws Exception {
+        OutcomeReceiver<Void, PccAuditException> callback = Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IResultCallback cb = inv.getArgument(0);
+                            cb.onSuccess();
+                            return null;
+                        })
+                .when(mService)
+                .clearAuditLogs(any());
+
+        mPccSandboxManager.clearAuditLogs(Runnable::run, callback);
+        verify(mService).clearAuditLogs(any());
+        verify(callback).onResult(null);
+    }
+
+    @Test
+    public void testClearAuditLogs_failureCallback() throws Exception {
+        OutcomeReceiver<Void, PccAuditException> callback = Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IResultCallback cb = inv.getArgument(0);
+                            cb.onFailure(new ParcelableException(new Exception("test")));
+                            return null;
+                        })
+                .when(mService)
+                .clearAuditLogs(any());
+
+        mPccSandboxManager.clearAuditLogs(Runnable::run, callback);
+        verify(callback).onError(any());
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testClearAuditLogs_remoteExceptionThrown() throws Exception {
+        doThrow(new RemoteException()).when(mService).clearAuditLogs(any());
+        mPccSandboxManager.clearAuditLogs(Runnable::run, Mockito.mock(OutcomeReceiver.class));
+    }
+
+    @Test
+    public void testGetAuditModeStatus_delegatesToService() throws Exception {
+        when(mService.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+        assertEquals(PccSandboxManager.STATUS_ALL, mPccSandboxManager.getAuditModeStatus());
+        verify(mService).getAuditModeStatus();
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testGetAuditModeStatus_remoteExceptionThrown() throws Exception {
+        when(mService.getAuditModeStatus()).thenThrow(new RemoteException());
+        mPccSandboxManager.getAuditModeStatus();
+    }
+
+    @Test
+    public void testSetAuditModeStatus_successCallback() throws Exception {
+        OutcomeReceiver<Void, PccAuditException> callback = Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IResultCallback cb = inv.getArgument(1);
+                            cb.onSuccess();
+                            return null;
+                        })
+                .when(mService)
+                .setAuditModeStatus(eq(PccSandboxManager.STATUS_ALL), any());
+
+        mPccSandboxManager.setAuditModeStatus(
+                PccSandboxManager.STATUS_ALL, Runnable::run, callback);
+        verify(mService).setAuditModeStatus(eq(PccSandboxManager.STATUS_ALL), any());
+        verify(callback).onResult(null);
+    }
+
+    @Test
+    public void testSetAuditModeStatus_failureCallback() throws Exception {
+        OutcomeReceiver<Void, PccAuditException> callback = Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IResultCallback cb = inv.getArgument(1);
+                            cb.onFailure(new ParcelableException(new Exception("test")));
+                            return null;
+                        })
+                .when(mService)
+                .setAuditModeStatus(eq(PccSandboxManager.STATUS_ALL), any());
+
+        mPccSandboxManager.setAuditModeStatus(
+                PccSandboxManager.STATUS_ALL, Runnable::run, callback);
+        verify(callback).onError(any());
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testSetAuditModeStatus_remoteExceptionThrown() throws Exception {
+        doThrow(new RemoteException()).when(mService).setAuditModeStatus(anyInt(), any());
+        mPccSandboxManager.setAuditModeStatus(
+                PccSandboxManager.STATUS_ALL, Runnable::run, Mockito.mock(OutcomeReceiver.class));
+    }
+
+    @Test
+    public void testGetAuditLogData_successCallback() throws Exception {
+        AuditLogDataQuery query = new AuditLogDataQuery.Builder().build();
+        OutcomeReceiver<List<AuditLogDataEntry>, PccAuditException> callback =
+                Mockito.mock(OutcomeReceiver.class);
+        List<AuditLogDataEntry> entries = new ArrayList<>();
+        doAnswer(
+                        inv -> {
+                            IAuditLogDataCallback cb = inv.getArgument(1);
+                            cb.onResult(new ParceledListSlice<>(entries));
+                            return null;
+                        })
+                .when(mService)
+                .getAuditLogData(eq(query), any());
+
+        mPccSandboxManager.getAuditLogData(query, Runnable::run, callback);
+        verify(mService).getAuditLogData(eq(query), any());
+        verify(callback).onResult(entries);
+    }
+
+    @Test
+    public void testGetAuditLogData_failureCallback() throws Exception {
+        AuditLogDataQuery query = new AuditLogDataQuery.Builder().build();
+        OutcomeReceiver<List<AuditLogDataEntry>, PccAuditException> callback =
+                Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IAuditLogDataCallback cb = inv.getArgument(1);
+                            cb.onFailure(new ParcelableException(new Exception("test")));
+                            return null;
+                        })
+                .when(mService)
+                .getAuditLogData(eq(query), any());
+
+        mPccSandboxManager.getAuditLogData(query, Runnable::run, callback);
+        verify(callback).onError(any());
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testGetAuditLogData_remoteExceptionThrown() throws Exception {
+        AuditLogDataQuery query = new AuditLogDataQuery.Builder().build();
+        doThrow(new RemoteException()).when(mService).getAuditLogData(any(), any());
+        mPccSandboxManager.getAuditLogData(
+                query, Runnable::run, Mockito.mock(OutcomeReceiver.class));
+    }
+
+    @Test
+    public void testExportAuditLogData_successCallback() throws Exception {
+        ParcelFileDescriptor pfd = Mockito.mock(ParcelFileDescriptor.class);
+        OutcomeReceiver<Void, PccAuditException> callback = Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IResultCallback cb = inv.getArgument(1);
+                            cb.onSuccess();
+                            return null;
+                        })
+                .when(mService)
+                .exportAuditLogData(eq(pfd), any());
+
+        mPccSandboxManager.exportAuditLogData(pfd, Runnable::run, callback);
+        verify(mService).exportAuditLogData(eq(pfd), any());
+        verify(callback).onResult(null);
+        verify(pfd).close();
+    }
+
+    @Test
+    public void testExportAuditLogData_failureCallback() throws Exception {
+        ParcelFileDescriptor pfd = Mockito.mock(ParcelFileDescriptor.class);
+        OutcomeReceiver<Void, PccAuditException> callback = Mockito.mock(OutcomeReceiver.class);
+        doAnswer(
+                        inv -> {
+                            IResultCallback cb = inv.getArgument(1);
+                            cb.onFailure(new ParcelableException(new Exception("test")));
+                            return null;
+                        })
+                .when(mService)
+                .exportAuditLogData(eq(pfd), any());
+
+        mPccSandboxManager.exportAuditLogData(pfd, Runnable::run, callback);
+        verify(callback).onError(any());
+        verify(pfd).close();
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testExportAuditLogData_remoteExceptionThrown() throws Exception {
+        ParcelFileDescriptor pfd = Mockito.mock(ParcelFileDescriptor.class);
+        doThrow(new RemoteException()).when(mService).exportAuditLogData(any(), any());
+        mPccSandboxManager.exportAuditLogData(
+                pfd, Runnable::run, Mockito.mock(OutcomeReceiver.class));
+    }
+
+    @Test
+    public void testRegisterAuditModeStatusListener_delegatesAndReceivesUpdates() throws Exception {
+        Consumer<Integer> listener = Mockito.mock(Consumer.class);
+        ArgumentCaptor<IAuditModeStatusListener> captor =
+                ArgumentCaptor.forClass(IAuditModeStatusListener.class);
+
+        mPccSandboxManager.registerAuditModeStatusListener(Runnable::run, listener);
+        verify(mService).registerAuditModeStatusListener(captor.capture());
+
+        captor.getValue().onAuditModeStatusChanged(PccSandboxManager.STATUS_ALL);
+        verify(listener).accept(PccSandboxManager.STATUS_ALL);
+    }
+
+    @Test
+    public void testRegisterAuditModeStatusListener_alreadyRegistered_doesNotRegisterAgain()
+            throws Exception {
+        Consumer<Integer> listener = Mockito.mock(Consumer.class);
+        mPccSandboxManager.registerAuditModeStatusListener(Runnable::run, listener);
+        mPccSandboxManager.registerAuditModeStatusListener(Runnable::run, listener);
+
+        verify(mService, times(1)).registerAuditModeStatusListener(any());
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testRegisterAuditModeStatusListener_remoteExceptionThrown() throws Exception {
+        doThrow(new RemoteException()).when(mService).registerAuditModeStatusListener(any());
+        mPccSandboxManager.registerAuditModeStatusListener(
+                Runnable::run, Mockito.mock(Consumer.class));
+    }
+
+    @Test
+    public void testUnregisterAuditModeStatusListener_delegatesToService() throws Exception {
+        Consumer<Integer> listener = Mockito.mock(Consumer.class);
+        ArgumentCaptor<IAuditModeStatusListener> captor =
+                ArgumentCaptor.forClass(IAuditModeStatusListener.class);
+
+        mPccSandboxManager.registerAuditModeStatusListener(Runnable::run, listener);
+        verify(mService).registerAuditModeStatusListener(captor.capture());
+
+        mPccSandboxManager.unregisterAuditModeStatusListener(listener);
+        verify(mService).unregisterAuditModeStatusListener(captor.getValue());
+    }
+
+    @Test
+    public void testUnregisterAuditModeStatusListener_notRegistered_doesNothing() throws Exception {
+        Consumer<Integer> listener = Mockito.mock(Consumer.class);
+        mPccSandboxManager.unregisterAuditModeStatusListener(listener);
+        verify(mService, never()).unregisterAuditModeStatusListener(any());
+    }
+
+    @Test(expected = RuntimeException.class)
+    public void testUnregisterAuditModeStatusListener_remoteExceptionThrown() throws Exception {
+        Consumer<Integer> listener = Mockito.mock(Consumer.class);
+        mPccSandboxManager.registerAuditModeStatusListener(Runnable::run, listener);
+        doThrow(new RemoteException()).when(mService).unregisterAuditModeStatusListener(any());
+        mPccSandboxManager.unregisterAuditModeStatusListener(listener);
     }
 }
