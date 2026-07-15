@@ -237,13 +237,16 @@ open class Container(
      * Returns a list of containers in top-down breadth-first traversal order. Includes the provided
      * root container.
      */
-    fun toList(): List<Container> {
+    fun toList(predicate: ((Container) -> Boolean)? = null): List<Container> {
         var index = 0
         val containerList = mutableListOf<Container>(this)
         while (index < containerList.size) {
             val container = containerList[index]
             containerList.addAll(container.children)
             index++
+        }
+        if (predicate != null) {
+            containerList.retainAll(predicate)
         }
         return containerList
     }
@@ -349,6 +352,10 @@ open class Container(
             return { container ->
                 container.isDisplay() && container.displayProps().displayId == displayId
             }
+        }
+
+        fun byTaskId(taskId: Int): (Container) -> Boolean {
+            return { container -> container.isTask() && container.taskProps().taskId == taskId }
         }
     }
 }

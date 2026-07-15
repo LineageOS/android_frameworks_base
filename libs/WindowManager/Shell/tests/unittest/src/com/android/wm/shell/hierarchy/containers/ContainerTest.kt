@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.hierarchy.containers
 
+import android.app.ActivityManager
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.platform.test.annotations.EnableFlags
 import android.view.SurfaceControl
@@ -30,6 +31,7 @@ import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.modes.StubMode
 import com.android.wm.shell.hierarchy.properties.ContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
+import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -470,5 +472,34 @@ class ContainerTest : ShellTestCase() {
         val nonDisplayContainer = Container()
         val predicate = Container.byDisplayId(displayId)
         assertThat(predicate(nonDisplayContainer)).isFalse()
+    }
+
+    @Test
+    fun testByTaskIdPredicate_matchesCorrectTaskId() {
+        val taskId = 1
+        val taskInfo = ActivityManager.RunningTaskInfo()
+        taskInfo.taskId = taskId
+        val taskContainer = Container(props = TaskContainerProperties(taskInfo))
+        val predicate = Container.byTaskId(taskId)
+        assertThat(predicate(taskContainer)).isTrue()
+    }
+
+    @Test
+    fun testByTaskIdPredicate_doesNotMatchDifferentTaskId() {
+        val taskId1 = 1
+        val taskId2 = 2
+        val taskInfo = ActivityManager.RunningTaskInfo()
+        taskInfo.taskId = taskId1
+        val taskContainer = Container(props = TaskContainerProperties(taskInfo))
+        val predicate = Container.byTaskId(taskId2)
+        assertThat(predicate(taskContainer)).isFalse()
+    }
+
+    @Test
+    fun testByTaskIdPredicate_doesNotMatchNonTaskContainer() {
+        val taskId = 1
+        val nonTaskContainer = Container()
+        val predicate = Container.byTaskId(taskId)
+        assertThat(predicate(nonTaskContainer)).isFalse()
     }
 }

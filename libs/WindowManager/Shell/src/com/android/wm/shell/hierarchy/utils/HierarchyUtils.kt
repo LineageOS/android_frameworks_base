@@ -30,7 +30,7 @@ class HierarchyUtils {
         /**
          * Returns a display area container that is a descendant of root with the given display id.
          */
-        fun getTaskDisplayArea(root: Container, displayId: Int): Container? {
+        private fun getTaskDisplayArea(root: Container, displayId: Int): Container? {
             val displayAreas = mutableListOf<Container>()
             forEachContainer(
                 root,
@@ -48,7 +48,7 @@ class HierarchyUtils {
         }
 
         /** Returns a task container that is a descendant of root with the given task id. */
-        fun getTask(root: Container, taskId: Int): Container? {
+        private fun getTask(root: Container, taskId: Int): Container? {
             val tasks = mutableListOf<Container>()
             forEachContainer(root, {}, { it.isTask() && it.taskProps().taskId == taskId }, tasks)
             return tasks.firstOrNull()
