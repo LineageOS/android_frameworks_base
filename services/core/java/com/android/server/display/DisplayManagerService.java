@@ -2655,6 +2655,9 @@ public final class DisplayManagerService extends SystemService {
                     // VDM-based single-app mirroring bypasses the projection service and calls
                     // Window Manager directly to initiate task-level recording.
                     session.setWaitingForConsent(false);
+                    // Set recordingOwnerUid for WMS to evaluate recording app targeting
+                    // policy control.
+                    session.setRecordingOwnerUid(ownerUid);
                     if (!mWindowManagerInternal.setContentRecordingSession(session)) {
                         // Clean rollback: if Window Manager fails to establish the session,
                         // release the constructed virtual display to avoid resource leaks.

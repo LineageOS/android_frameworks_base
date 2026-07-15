@@ -1166,6 +1166,22 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
+    public void setContentRecordingSession_setsRecordingOwnerUid() throws Exception {
+        MediaProjectionManagerService.MediaProjection projection = startProjectionPreconditions();
+        projection.start(mIMediaProjectionCallback);
+        doReturn(true)
+                .when(mWindowManagerInternal)
+                .setContentRecordingSession(any(ContentRecordingSession.class));
+
+        mService.setContentRecordingSession(DISPLAY_SESSION);
+
+        ArgumentCaptor<ContentRecordingSession> sessionCaptor =
+                ArgumentCaptor.forClass(ContentRecordingSession.class);
+        verify(mWindowManagerInternal).setContentRecordingSession(sessionCaptor.capture());
+        assertThat(sessionCaptor.getValue().getRecordingOwnerUid()).isEqualTo(projection.uid);
+    }
+
+    @Test
     public void setContentRecordingSession_failure_doesNotLogCaptureInProgress() throws Exception {
         mService.addCallback(mWatcherCallback);
         MediaProjectionManagerService service =

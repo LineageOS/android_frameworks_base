@@ -2484,6 +2484,12 @@ public class DisplayManagerServiceTest {
         // which ensures that WindowManager mirroring will be used instead.
         assertThat(localDisplayManager.getDisplayIdToMirror(displayId))
                 .isEqualTo(Display.INVALID_DISPLAY);
+
+        ArgumentCaptor<ContentRecordingSession> sessionCaptor =
+                ArgumentCaptor.forClass(ContentRecordingSession.class);
+        verify(mMockWindowManagerInternal).setContentRecordingSession(sessionCaptor.capture());
+        assertThat(sessionCaptor.getValue().getRecordingOwnerUid())
+                .isEqualTo(Binder.getCallingUid());
     }
 
     @Test
