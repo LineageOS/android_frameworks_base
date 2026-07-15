@@ -46,9 +46,25 @@ constructor(@Assisted val receivers: Map<String, ResultReceiver>) : ServiceConne
     var serviceConnectionListener: ServiceConnectionListener? = null
     val isServiceConnected = AtomicBoolean(false)
 
+    private var diagnosticUiInfos: Map<String, Bundle> = emptyMap()
+
     /** Gets the troubleshooting UI content from the service. */
-    var diagnosticUiInfos: Map<String, Bundle> = emptyMap()
-        private set
+    fun getDiagnosticUiInfos(): Map<String, Bundle> {
+        val service = troubleshootingService
+        if (service == null || diagnosticUiInfos.isNotEmpty()) {
+            return diagnosticUiInfos
+        }
+
+        val infoMap = mutableMapOf<String, Bundle>()
+        receivers.forEach { (functionType, _) ->
+            troubleshootingService?.getDiagnosticUiInfo(functionType)?.let { bundle ->
+                infoMap[functionType] = bundle
+            }
+        }
+        diagnosticUiInfos = infoMap
+
+        return diagnosticUiInfos
+    }
 
     override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
         Log.i(TAG, "onServiceConnected")
@@ -74,14 +90,11 @@ constructor(@Assisted val receivers: Map<String, ResultReceiver>) : ServiceConne
     }
 
     private fun initializeServiceCommunication(service: ITroubleshootingInfoProviderService) {
-        val infoMap = mutableMapOf<String, Bundle>()
         try {
             receivers.mapValues { (functionType, receiver) ->
                 Log.d(TAG, "Registering $functionType")
-                infoMap[functionType] = service.getDiagnosticUiInfo(functionType)
                 service.registerIssueDetectionCallback(functionType, receiver)
             }
-            this.diagnosticUiInfos = infoMap
             serviceConnectionListener?.onServiceConnectedState(true)
         } catch (e: RemoteException) {
             Log.e(TAG, "Error during service registration", e)

@@ -1162,7 +1162,6 @@ constructor(
         if (!SettingsFlags.receiveTroubleshootingMessageOnInternetDialog()) {
             return
         }
-
         Trace.beginAsyncSection("$TAG#initializeTroubleshootingUi", 0)
         val vm = troubleshootingViewModelFactory.create().also { troubleshootingViewModel = it }
 
@@ -1175,7 +1174,7 @@ constructor(
         }
 
         coroutineScope.launch {
-            launch { vm.activate() }
+            launch { if (!vm.isActive) vm.activate() }
             vm.uiState.let {
                 it.collect { state ->
                     withContext(mainDispatcher) {
