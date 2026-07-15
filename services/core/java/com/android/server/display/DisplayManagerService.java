@@ -204,6 +204,7 @@ import android.view.SurfaceControl;
 import android.view.WindowId;
 import android.view.SurfaceControl.RefreshRateRange;
 import android.window.DisplayWindowPolicyController;
+import android.window.InputTransferToken;
 import android.window.ScreenCapture;
 import android.window.ScreenCapture.ScreenCaptureParams;
 import android.window.ScreenCaptureInternal;
@@ -591,6 +592,11 @@ public final class DisplayManagerService extends SystemService {
 
     // Lists of UIDs that are present on the displays. Maps displayId -> array of UIDs.
     private volatile SparseArray<IntArray> mDisplayAccessUIDs = new SparseArray<>();
+
+    // Tracks UIDs explicitly authorized to access private displays via valid host
+    // InputTransferTokens. The mapping is from displayId to the set of UIDs.
+    @GuardedBy("mSyncRoot")
+    private SparseArray<IntArray> mHostTokenAllowedUids = new SparseArray<>();
 
     private final Injector mInjector;
 
@@ -3124,6 +3130,9 @@ public final class DisplayManagerService extends SystemService {
         }
         mDisplayStates.delete(displayId);
         mDisplayBrightnesses.delete(displayId);
+        synchronized (mSyncRoot) {
+            mHostTokenAllowedUids.delete(displayId);
+        }
         DisplayManagerGlobal.invalidateLocalDisplayInfoCaches();
 
         if (mDisplayWindowPolicyControllers.contains(displayId)) {
@@ -3959,7 +3968,13 @@ public final class DisplayManagerService extends SystemService {
     // Checks if provided UID's content is present on the display and UID has access to it.
     private boolean isUidPresentOnDisplayInternal(int uid, int displayId) {
         final IntArray displayUIDs = mDisplayAccessUIDs.get(displayId);
-        return displayUIDs != null && displayUIDs.indexOf(uid) != -1;
+        if (displayUIDs != null && displayUIDs.indexOf(uid) != -1) {
+            return true;
+        }
+        synchronized (mSyncRoot) {
+            final IntArray tokenAllowedUids = mHostTokenAllowedUids.get(displayId);
+            return tokenAllowedUids != null && tokenAllowedUids.indexOf(uid) != -1;
+        }
     }
 
     @Nullable
@@ -6081,6 +6096,41 @@ public final class DisplayManagerService extends SystemService {
             final long token = Binder.clearCallingIdentity();
             try {
                 return isUidPresentOnDisplayInternal(uid, displayId);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        @Override // Binder call
+        public int getDisplayIdForHostToken(@NonNull InputTransferToken inputTransferToken) {
+            if (inputTransferToken == null || mWindowManagerInternal == null) {
+                return Display.INVALID_DISPLAY;
+            }
+            final int callingUid = Binder.getCallingUid();
+            final long token = Binder.clearCallingIdentity();
+            try {
+                int displayId = mWindowManagerInternal.getDisplayIdForInputToken(
+                        inputTransferToken.getToken());
+                if (displayId == Display.INVALID_DISPLAY) {
+                    return displayId;
+                }
+                synchronized (mSyncRoot) {
+                    LogicalDisplay display = mLogicalDisplayMapper.getDisplayLocked(displayId);
+                    if (display == null || (display.getDisplayInfoLocked().flags
+                            & Display.FLAG_PRIVATE) == 0) {
+                        return displayId;
+                    }
+                    IntArray allowedUids = mHostTokenAllowedUids.get(displayId);
+                    if (allowedUids == null) {
+                        allowedUids = new IntArray();
+                        mHostTokenAllowedUids.put(displayId, allowedUids);
+                    }
+                    if (allowedUids.indexOf(callingUid) == -1) {
+                        allowedUids.add(callingUid);
+                        DisplayManagerGlobal.invalidateLocalDisplayInfoCaches();
+                    }
+                }
+                return displayId;
             } finally {
                 Binder.restoreCallingIdentity(token);
             }

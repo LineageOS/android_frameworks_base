@@ -22444,6 +22444,7 @@ package android.hardware.display {
     method public android.hardware.display.VirtualDisplay createVirtualDisplay(@NonNull String, @IntRange(from=1) int, @IntRange(from=1) int, @IntRange(from=1) int, @Nullable android.view.Surface, int, @Nullable android.hardware.display.VirtualDisplay.Callback, @Nullable android.os.Handler);
     method public float getBrightness(int, int);
     method public android.view.Display getDisplay(int);
+    method @FlaggedApi("com.android.window.flags.scvh_private_display_support") @Nullable public android.view.Display getDisplayForHostToken(@NonNull android.window.InputTransferToken);
     method @Nullable public android.hardware.display.DisplayTopology getDisplayTopology();
     method public android.view.Display[] getDisplays();
     method public android.view.Display[] getDisplays(String);

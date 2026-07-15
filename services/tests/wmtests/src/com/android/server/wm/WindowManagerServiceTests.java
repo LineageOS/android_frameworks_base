@@ -73,6 +73,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -3387,7 +3388,63 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         final ScreenCaptureInternal.ScreenCaptureListener listener =
                 new ScreenCaptureInternal.ScreenCaptureListener((buf, res) -> {});
 
-        // Should not throw SecurityException
         mWm.captureDisplay(DEFAULT_DISPLAY, null, listener);
     }
+
+    @Test
+    public void testGetDisplayIdForInputToken_validToken_returnsDisplayId() {
+        final WindowState window;
+        final IBinder token = new Binder();
+        synchronized (mWm.mGlobalLock) {
+            window = newWindowBuilder("testInputTokenWindow", TYPE_APPLICATION).build();
+            mWm.mInputToWindowMap.put(token, window);
+        }
+
+        try {
+            final WindowManagerInternal wmInternal =
+                    LocalServices.getService(WindowManagerInternal.class);
+            assertEquals(window.getDisplayContent().getDisplayId(),
+                    wmInternal.getDisplayIdForInputToken(token));
+        } finally {
+            synchronized (mWm.mGlobalLock) {
+                mWm.mInputToWindowMap.remove(token);
+            }
+        }
+    }
+
+    @Test
+    public void testGetDisplayIdForInputToken_embeddedWindowToken_returnsDisplayId() {
+        final IBinder clientToken = new Binder();
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDisplayContent.getDisplayId(),
+                        mock(android.window.InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        synchronized (mWm.mGlobalLock) {
+            mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+        }
+
+        try {
+            final WindowManagerInternal wmInternal =
+                    LocalServices.getService(WindowManagerInternal.class);
+            assertEquals(mDisplayContent.getDisplayId(),
+                    wmInternal.getDisplayIdForInputToken(clientToken));
+        } finally {
+            synchronized (mWm.mGlobalLock) {
+                mWm.mEmbeddedWindowController.remove(clientToken);
+            }
+        }
+    }
+
+    @Test
+    public void testGetDisplayIdForInputToken_invalidToken_returnsInvalidDisplay() {
+        final IBinder invalidToken = new Binder();
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+        assertEquals(INVALID_DISPLAY, wmInternal.getDisplayIdForInputToken(invalidToken));
+        assertEquals(INVALID_DISPLAY, wmInternal.getDisplayIdForInputToken(null));
+    }
 }
+
