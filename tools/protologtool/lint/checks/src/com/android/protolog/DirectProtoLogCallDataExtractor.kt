@@ -34,8 +34,16 @@ class DirectProtoLogCallDataExtractor : LogCallDataExtractor {
             return null
         }
 
-        val formatStringArg = node.valueArguments[1]
-        val formatArgs = node.valueArguments.subList(2, node.valueArguments.size)
+        var formatStringArgIndex = 1
+        if (method.isFirstParamThrowable(context)) {
+            formatStringArgIndex = 2
+        }
+        if (node.valueArguments.size <= formatStringArgIndex) {
+            return null
+        }
+        val formatStringArg = node.valueArguments[formatStringArgIndex]
+        val formatArgs =
+            node.valueArguments.subList(formatStringArgIndex + 1, node.valueArguments.size)
         val formatString = formatStringArg.evaluate() as? String
 
         return ProtoLogCall(node, formatStringArg, formatString, formatArgs)
