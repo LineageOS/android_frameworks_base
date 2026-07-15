@@ -33,7 +33,6 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.plugins.NavigationEdgeBackPlugin
 import com.android.systemui.statusbar.VibratorHelper
-import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -64,7 +63,6 @@ class BackPanelControllerTest : SysuiTestCase() {
     private val touchSlop = ViewConfiguration.get(context).scaledEdgeSlop
     @Mock private lateinit var vibratorHelper: VibratorHelper
     @Mock private lateinit var windowManager: WindowManager
-    @Mock private lateinit var configurationController: ConfigurationController
     @Mock private lateinit var latencyTracker: LatencyTracker
     private val interactionJankMonitor by lazy { kosmos.interactionJankMonitor }
     @Mock private lateinit var layoutParams: WindowManager.LayoutParams
@@ -83,7 +81,6 @@ class BackPanelControllerTest : SysuiTestCase() {
                 Handler.createAsync(testableLooper.looper),
                 systemClock,
                 vibratorHelper,
-                configurationController,
                 latencyTracker,
                 interactionJankMonitor,
             )

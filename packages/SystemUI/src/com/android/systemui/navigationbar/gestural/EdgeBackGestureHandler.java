@@ -206,7 +206,6 @@ public class EdgeBackGestureHandler {
     private final NavigationModeController mNavigationModeController;
     private final BackPanelController.Factory mBackPanelControllerFactory;
     private final ViewConfiguration mViewConfiguration;
-    private final WindowManager mDefaultWindowManager;
     private final IWindowManager mWindowManagerService;
     private final InputManager mInputManager;
     private final Optional<Pip> mPipOptional;
@@ -456,7 +455,6 @@ public class EdgeBackGestureHandler {
             NavigationModeController navigationModeController,
             BackPanelController.Factory backPanelControllerFactory,
             ViewConfiguration viewConfiguration,
-            WindowManager windowManager,
             IWindowManager windowManagerService,
             InputManager inputManager,
             Optional<Pip> pipOptional,
@@ -481,7 +479,6 @@ public class EdgeBackGestureHandler {
         mNavigationModeController = navigationModeController;
         mBackPanelControllerFactory = backPanelControllerFactory;
         mViewConfiguration = viewConfiguration;
-        mDefaultWindowManager = windowManager;
         mWindowManagerService = windowManagerService;
         mInputManager = inputManager;
         mPipOptional = pipOptional;
@@ -722,17 +719,10 @@ public class EdgeBackGestureHandler {
     }
 
     private DisplayBackGestureHandler createDisplayBackGestureHandler(Display display) {
-        Context windowContext = mContext;
-        WindowManager displayWindowManager = mDefaultWindowManager;
-        if (display.getDisplayId() != mMainDisplayId) {
-            windowContext = mContext.createWindowContext(display,
-                    WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL, null);
-            displayWindowManager = windowContext.getSystemService(WindowManager.class);
-            if (displayWindowManager == null) {
-                displayWindowManager = mDefaultWindowManager;
-            }
-        }
-        return mDisplayBackGestureHandlerFactory.create(windowContext, displayWindowManager,
+        Context windowContext = mContext.createWindowContext(display,
+                WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL, null);
+        WindowManager windowManager = windowContext.getSystemService(WindowManager.class);
+        return mDisplayBackGestureHandlerFactory.create(windowContext, windowManager,
                 mBackCallback, (ev) -> {
                     onInputEvent(ev);
                     return Unit.INSTANCE;
