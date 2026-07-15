@@ -12,6 +12,14 @@ flag {
 }
 
 flag {
+    name: "a11y_child_sort_strategy_api"
+    namespace: "accessibility"
+    description: "Enables public APIs for custom ViewGroup accessibility child sorting strategies."
+    bug: "523285502"
+    is_exported: true
+}
+
+flag {
     name: "a11y_expansion_state_api"
     namespace: "accessibility"
     description: "Enables new APIs for an app to convey if a node is expanded or collapsed."
@@ -113,17 +121,6 @@ flag {
     description: "Enables new APIs to associate window controls with windows they control in accessibility window info."
     bug: "490427229"
     is_exported: true
-}
-
-flag {
-    name: "accessibility_child_sort_strategy_api"
-    namespace: "accessibility"
-    is_exported: true
-    description: "Enables public APIs for custom ViewGroup accessibility child sorting strategies."
-    bug: "523285502"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {

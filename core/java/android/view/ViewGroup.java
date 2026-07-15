@@ -2582,7 +2582,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Sorting strategies for child views during accessibility traversals.
      */
     @Hide
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_CHILD_SORT_STRATEGY_API)
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ACCESSIBILITY_CHILD_SORT_" }, value = {
             ACCESSIBILITY_CHILD_SORT_NONE,
@@ -2593,13 +2593,13 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     /**
      * Do not sort children for accessibility. Keep the existing child order.
      */
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_CHILD_SORT_STRATEGY_API)
     public static final int ACCESSIBILITY_CHILD_SORT_NONE = 0;
 
     /**
      * Sort children spatially based on their position and size. This is the default.
      */
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_CHILD_SORT_STRATEGY_API)
     public static final int ACCESSIBILITY_CHILD_SORT_SPATIAL = 1;
 
     /**
@@ -2608,7 +2608,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      *
      * @return The sort strategy.
      */
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_ACCESSIBILITY_CHILD_SORT_STRATEGY_API)
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_CHILD_SORT_STRATEGY_API)
     @AccessibilityChildSortStrategy
     public int getAccessibilityChildSortStrategy() {
         return ACCESSIBILITY_CHILD_SORT_SPATIAL;
