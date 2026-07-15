@@ -5740,8 +5740,10 @@ public final class ActiveServices {
                     }
                 }
             }
-            if (r.getHostProcess() != null
-                    && r.getHostProcess().getProcState() > ActivityManager.PROCESS_STATE_SERVICE) {
+            final boolean isEligibleForUpdate = r.getHostProcess() != null
+                    && (Flags.fixBoundServiceStateOnClientDeath()
+                    || r.getHostProcess().getProcState() > ActivityManager.PROCESS_STATE_SERVICE);
+            if (isEligibleForUpdate) {
                 // Enqueue the oom adj target anyway for opportunistic oom adj updates.
                 mAm.enqueueOomAdjTargetLocked(r.getHostProcess());
                 r.updateOomAdjSeq();

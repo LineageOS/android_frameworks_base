@@ -61,6 +61,7 @@ import static com.android.server.am.psc.Constants.DEBUG;
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.Constants.HEAVY_WEIGHT_APP_ADJ;
 import static com.android.server.am.psc.Constants.HOME_APP_ADJ;
+import static com.android.server.am.psc.Constants.INVALID_ADJ;
 import static com.android.server.am.psc.Constants.NATIVE_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_LOW_APP_ADJ;
@@ -1947,6 +1948,13 @@ public class OomAdjusterImpl extends OomAdjuster {
         // LINT.ThenChange(
         //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_isPendingFinishAttach)
 
+        if (Flags.fixBoundServiceStateOnClientDeath() && (client.getCurRawAdj() == INVALID_ADJ
+                || client.isKilledByAm())) {
+            // The client is already dead/dying (INVALID_ADJ / killedByAm), so its state
+            // should not be propagated across service binding edges.
+            return false;
+        }
+
         boolean updated = false;
 
         @OomAdjust int clientAdj = client.getCurRawAdj();
@@ -2086,7 +2094,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                         if (clientAdj >= PERSISTENT_SERVICE_ADJ) {
                             newAdj = clientAdj;
                         } else {
-                            // make this service persistent
+                            // Note that INVALID_ADJ < PERSISTENT_SERVICE_ADJ, but we skip all
+                            // this logic by returning early on top in that case.
+                            // Make this service persistent
                             newAdj = PERSISTENT_SERVICE_ADJ;
                             schedGroup = SCHED_GROUP_DEFAULT;
                             procState = ActivityManager.PROCESS_STATE_PERSISTENT;
