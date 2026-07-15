@@ -184,12 +184,10 @@ public class EnterDesktopTaskTransitionHandler implements Transitions.Transition
             Slog.e(TAG, "onTaskResizeAnimationListener is not available for this transition");
             return false;
         }
-        SurfaceControl rootLeash = TransitionUtil.getRootFor(change, info).getLeash();
         new EnterDesktopTaskAnimator(mContext, mAnimationConfig, mDesktopConfig,
                 mTransactionSupplier::get, mOnTaskResizeAnimationListener)
                 .animate(
                         /* change= */change,
-                        /* rootLeash= */rootLeash,
                         /* startTransaction = */ startT,
                         /* finishTransaction = */ finishT,
                         /* finishCallback = */ finishCallback,

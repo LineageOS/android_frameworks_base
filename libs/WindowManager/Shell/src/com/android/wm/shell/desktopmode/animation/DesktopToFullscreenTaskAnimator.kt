@@ -49,7 +49,6 @@ class DesktopToFullscreenTaskAnimator(
     /** Starts the animation of [change]. */
     fun animate(
         change: TransitionInfo.Change,
-        rootLeash: SurfaceControl,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
@@ -80,7 +79,7 @@ class DesktopToFullscreenTaskAnimator(
                         task,
                         animationConfig,
                     )
-                    .apply { start(startTransaction, rootLeash, startBounds) }
+                    .apply { start(startTransaction, startBounds) }
             } else {
                 null
             }

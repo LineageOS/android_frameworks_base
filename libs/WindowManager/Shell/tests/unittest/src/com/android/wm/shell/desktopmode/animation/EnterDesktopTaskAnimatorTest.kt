@@ -113,7 +113,6 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         animator.animate(
             change = change,
-            rootLeash = rootLeash,
             startTransaction = startTransaction,
             finishTransaction = finishTransaction,
             finishCallback = finishCallback,
@@ -166,7 +165,6 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         animator.animate(
             change = change,
-            rootLeash = rootLeash,
             startTransaction = startTransaction,
             finishTransaction = finishTransaction,
             finishCallback = finishCallback,
@@ -178,48 +176,6 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
         verify(onTaskResizeAnimationListener)
             .onAnimationCreate(eq(task.taskId), eq(startBounds), eq(endBounds))
         verify(mockPropertyUpdater, atLeastOnce()).invoke(any(), eq(propertyName), any())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
-    fun animate_veilLessEnabled_startsAnimationAndHidesLeash() {
-        whenever(desktopConfig.isVeiledResizeEnabled).thenReturn(false)
-
-        val task =
-            RunningTaskInfo().apply {
-                taskId = 1
-                token = mock<WindowContainerToken>()
-            }
-        val leash = mock<SurfaceControl>()
-        val snapshot = mock<SurfaceControl>()
-        val startBounds = Rect(0, 0, 1000, 1000)
-        val endBounds = Rect(100, 100, 500, 500)
-        val change =
-            TransitionInfo.Change(task.token, leash).apply {
-                taskInfo = task
-                startAbsBounds.set(startBounds)
-                endAbsBounds.set(endBounds)
-                setSnapshot(snapshot, 0f)
-            }
-
-        animator.animate(
-            change = change,
-            rootLeash = rootLeash,
-            startTransaction = startTransaction,
-            finishTransaction = finishTransaction,
-            finishCallback = finishCallback,
-        )
-
-        // Verify that we don't show veil (shouldShowVeil = false)
-        verify(onTaskResizeAnimationListener)
-            .onAnimationStart(
-                change = eq(change),
-                t = eq(startTransaction),
-                bounds = eq(startBounds),
-            )
-
-        // Verify that startTransaction hides the taskLeash (done by VeilLessResizeAnimationHelper)
-        verify(startTransaction).hide(leash)
     }
 
     @Test
@@ -248,7 +204,6 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         animator.animate(
             change = change,
-            rootLeash = rootLeash,
             startTransaction = startTransaction,
             finishTransaction = finishTransaction,
             finishCallback = finishCallback,

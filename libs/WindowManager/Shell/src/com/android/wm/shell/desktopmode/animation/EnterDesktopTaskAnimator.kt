@@ -47,7 +47,6 @@ class EnterDesktopTaskAnimator(
     /** Starts the animation of [change]. */
     fun animate(
         change: TransitionInfo.Change,
-        rootLeash: SurfaceControl,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
@@ -77,7 +76,7 @@ class EnterDesktopTaskAnimator(
                         taskInfo,
                         animationConfig,
                     )
-                    .apply { start(startTransaction, rootLeash, startBounds) }
+                    .apply { start(startTransaction, startBounds) }
             } else {
                 null
             }
