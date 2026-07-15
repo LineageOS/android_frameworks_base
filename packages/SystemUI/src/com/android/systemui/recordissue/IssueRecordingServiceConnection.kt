@@ -17,7 +17,7 @@
 package com.android.systemui.recordissue
 
 import android.content.Intent
-import com.android.systemui.Flags
+import android.tracing.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.settings.UserContextProvider
 import com.android.traceur.MessageConstants.SYSTEM_UI_PACKAGE_NAME
