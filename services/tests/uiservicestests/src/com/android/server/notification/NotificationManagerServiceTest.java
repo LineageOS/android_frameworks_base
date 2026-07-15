@@ -86,6 +86,7 @@ import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.content.pm.UserInfo.FLAG_FULL;
+import static android.content.pm.UserInfo.FLAG_MANAGED_PROFILE;
 import static android.media.AudioAttributes.USAGE_MEDIA;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.os.PowerManager.PARTIAL_WAKE_LOCK;
@@ -21619,6 +21620,46 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(capturedRules.get(1).getId()).isEqualTo(123);
         assertThat(capturedRules.get(1).getFilters().getFirst().getExcludedPackageUids())
                 .containsExactly(UID_O);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void updateNotificationRules_fromUserAdded_notifiesAssistants() throws Exception {
+        // Add a rule with a managed profile in the "restored but unknown" users list.
+        NotificationRule rule = new NotificationRule.Builder(123,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addUser(UserHandle.of(mZero.id))
+                        .addRestoredUnknownUser(FLAG_MANAGED_PROFILE)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mZero.id, rule, 0);
+
+        // Second rule expected to be unchanged
+        NotificationRule rule2 = new NotificationRule.Builder(124,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageUid(UID_O)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mZero.id, rule2, 0);
+
+        // add the profile user
+        final Intent intent = new Intent(Intent.ACTION_USER_ADDED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
+        mUserIntentReceiver.onReceive(mContext, intent);
+
+        // should only be notifiied for the rule that changed
+        ArgumentCaptor<NotificationRule> captor = ArgumentCaptor.forClass(NotificationRule.class);
+        verify(mAssistants, times(1)).notifyNotificationRuleModified(eq(mUserId), captor.capture());
+
+        List<NotificationRule> capturedRules = captor.getAllValues();
+        assertThat(capturedRules.size()).isEqualTo(1);
+
+        NotificationRule actual = capturedRules.get(0);
+        assertThat(actual.getId()).isEqualTo(123);
+        assertThat(actual.getFilters().getFirst().getUsers()).containsExactly(
+                UserHandle.of(mZero.id), UserHandle.of(mZeroManagedProfile.id));
     }
 
     @Test

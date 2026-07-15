@@ -2728,12 +2728,26 @@ public class NotificationManagerService extends SystemService {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
                 if (userId != USER_NULL) {
                     mUserProfiles.updateCache(context);
-                    allowDefaultApprovedServices(userId,
-                            mUserProfiles.isProfileUser(userId, context));
+                    boolean isProfileUser = mUserProfiles.isProfileUser(userId, context);
+                    allowDefaultApprovedServices(userId, isProfileUser);
                     mHistoryManager.onUserAdded(userId);
                     mSettingsObserver.update(null, userId);
                     if (nmContextualDisplayLaunch()) {
-                        mNotificationRuleManager.onUserAdded(userId);
+                        boolean changed = false;
+                        if (isProfileUser) {
+                            List<Pair<Integer, NotificationRule>> updatedRules =
+                                    mNotificationRuleManager.onProfileUserAdded(userId);
+                            // Notify assistants if any existing rules were updated
+                            for (Pair<Integer, NotificationRule> rule : updatedRules) {
+                                mAssistants.notifyNotificationRuleModified(rule.first, rule.second);
+                            }
+                            changed |= !updatedRules.isEmpty();
+                        } else {
+                            changed |= mNotificationRuleManager.onUserAdded(userId);
+                        }
+                        if (changed) {
+                            handleSaveRulesFile();
+                        }
                     }
                 }
             } else if (action.equals(Intent.ACTION_USER_REMOVED)) {
