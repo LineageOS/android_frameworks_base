@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,6 +29,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -39,6 +42,7 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -93,7 +97,7 @@ public class AppTimeLimitControllerTests {
     private static final long TIME_10_MIN = 10 * 60_000L;
     private static final long TIME_1_MIN = 1 * 60_000L;
 
-    private static final long MAX_OBSERVER_PER_UID = 10;
+    private static final int MAX_OBSERVER_PER_UID = 10;
     private static final long MIN_TIME_LIMIT = 4_000L;
 
     private static final String[] GROUP1 = {
@@ -110,6 +114,7 @@ public class AppTimeLimitControllerTests {
 
     private CountDownLatch mLimitReachedLatch = new CountDownLatch(1);
     private CountDownLatch mSessionEndLatch = new CountDownLatch(1);
+    private volatile CountDownLatch mAppUsageLimitReachedLatch = new CountDownLatch(1);
 
     private AppTimeLimitController mController;
 
@@ -119,26 +124,35 @@ public class AppTimeLimitControllerTests {
 
     private long mElapsedTime;
 
+    public static class MyTimeLimitCallbackListener
+            implements AppTimeLimitController.TimeLimitCallbackListener {
+        private final AppTimeLimitControllerTests mTestInstance;
+
+        public MyTimeLimitCallbackListener(AppTimeLimitControllerTests testInstance) {
+            mTestInstance = testInstance;
+        }
+
+        @Override
+        public void onLimitReached(int observerId, int userId, long timeLimit,
+                long timeElapsed, PendingIntent callbackIntent) {
+            mTestInstance.mLimitReachedLatch.countDown();
+        }
+
+        @Override
+        public void onSessionEnd(int observerId, int userId, long timeElapsed,
+                PendingIntent callbackIntent) {
+            mTestInstance.mSessionEndLatch.countDown();
+        }
+
+        @Override
+        public void onAppUsageLimitReached(int userId, String packageName,
+                long usageConsumedMs, long usageRemainingMs, String systemEntity) {
+            mTestInstance.mAppUsageLimitReachedLatch.countDown();
+        }
+    }
+
     AppTimeLimitController.TimeLimitCallbackListener mListener =
-            new AppTimeLimitController.TimeLimitCallbackListener() {
-                @Override
-                public void onLimitReached(int observerId, int userId, long timeLimit,
-                        long timeElapsed,
-                        PendingIntent callbackIntent) {
-                    mLimitReachedLatch.countDown();
-                }
-
-                @Override
-                public void onSessionEnd(int observerId, int userId, long timeElapsed,
-                        PendingIntent callbackIntent) {
-                    mSessionEndLatch.countDown();
-                }
-
-                @Override
-                public void onAppUsageLimitReached(int userId, String packageName,
-                        long usageConsumedMs, long usageRemainingMs, String systemEntity) {
-                }
-            };
+            spy(new MyTimeLimitCallbackListener(this));
 
     class MyAppTimeLimitController extends AppTimeLimitController {
         MyAppTimeLimitController(AppTimeLimitController.TimeLimitCallbackListener listener,
@@ -1207,6 +1221,152 @@ public class AppTimeLimitControllerTests {
     @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     public void testAppUsageObserver_Timeout_FlagEnabled() throws Exception {
         runTestAppUsageObserver_Timeout();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_MultipleThresholds() throws Exception {
+        setTime(0L);
+        mController.addAppUsageLimit(
+                USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {2_000L, 0L});
+
+        startUsage(PKG_SOC1);
+        setTime(2_000L);
+        assertTrue(mAppUsageLimitReachedLatch.await(3_000L, TimeUnit.MILLISECONDS));
+        verify(mListener)
+                .onAppUsageLimitReached(USER_ID, PKG_SOC1, 2_000L, 2_000L, "Supervision");
+
+        mAppUsageLimitReachedLatch = new CountDownLatch(1);
+        setTime(4_000L);
+        assertTrue(mAppUsageLimitReachedLatch.await(3_000L, TimeUnit.MILLISECONDS));
+        verify(mListener)
+                .onAppUsageLimitReached(USER_ID, PKG_SOC1, 4_000L, 0L, "Supervision");
+        stopUsage(PKG_SOC1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testNoteUsageStop_IntermediateThresholdReached() throws Exception {
+        setTime(0L);
+        mController.addAppUsageLimit(
+                USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {2_000L, 0L});
+
+        startUsage(PKG_SOC1);
+        setTime(3_000L);
+        stopUsage(PKG_SOC1);
+
+        assertTrue(mAppUsageLimitReachedLatch.await(1_000L, TimeUnit.MILLISECONDS));
+        verify(mListener)
+                .onAppUsageLimitReached(USER_ID, PKG_SOC1, 3_000L, 1_000L, "Supervision");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testSystemUid_ExceedsMaxObservers() {
+        int numberOfPackages = MAX_OBSERVER_PER_UID + 5;
+        for (int i = 0; i < numberOfPackages; i++) {
+            mController.addAppUsageLimit(
+                    USER_ID, "package.test" + i, 4_000L, "Supervision", new long[] {2_000L});
+        }
+        assertNotNull(mController.getAppUsageLimitGroup(Process.SYSTEM_UID, numberOfPackages));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_IdempotentReplacement() {
+        mController.addAppUsageLimit(USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {2_000L});
+        AppTimeLimitController.AppUsageLimitGroup group1 =
+                mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1);
+        assertNotNull(group1);
+
+        mController.addAppUsageLimit(USER_ID, PKG_SOC1, 6_000L, "Supervision", new long[] {3_000L});
+        AppTimeLimitController.AppUsageLimitGroup group2 =
+                mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 2);
+        assertNotNull(group2);
+
+        assertNull(mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_NullArguments_ThrowsException() {
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mController.addAppUsageLimit(
+                                USER_ID, null, 4_000L, "Supervision", new long[] {2_000L}));
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mController.addAppUsageLimit(
+                                USER_ID, PKG_SOC1, 4_000L, null, new long[] {2_000L}));
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mController.addAppUsageLimit(
+                                USER_ID, PKG_SOC1, 4_000L, "Supervision", null));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_InvalidArgument_ThrowsException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mController.addAppUsageLimit(
+                                USER_ID, PKG_SOC1, 0L, "Supervision", new long[] {2_000L}));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mController.addAppUsageLimit(
+                                USER_ID, PKG_SOC1, -1_000L, "Supervision", new long[] {2_000L}));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mController.addAppUsageLimit(
+                                USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {}));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit_NullArguments_ThrowsException() {
+        mController.addAppUsageLimit(USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {2_000L});
+        assertThrows(
+                NullPointerException.class,
+                () -> mController.removeAppUsageLimit(USER_ID, null, "Supervision"));
+        assertThrows(
+                NullPointerException.class,
+                () -> mController.removeAppUsageLimit(USER_ID, PKG_SOC1, null));
+        assertNotNull(mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit() {
+        mController.addAppUsageLimit(USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {2_000L});
+        assertNotNull(mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1));
+
+        mController.removeAppUsageLimit(USER_ID, PKG_SOC1, "Supervision");
+        assertNull(mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit_stopsNotifications() {
+        setTime(0L);
+        mController.addAppUsageLimit(
+                USER_ID, PKG_SOC1, 4_000L, "Supervision", new long[] {2_000L, 0L});
+
+        startUsage(PKG_SOC1);
+        setTime(1_000L);
+        mController.removeAppUsageLimit(USER_ID, PKG_SOC1, "Supervision");
+        assertNull(mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1));
+
+        setTime(3_000L);
+        flushHandlerJobs();
+        verify(mListener, never())
+                .onAppUsageLimitReached(anyInt(), anyString(), anyLong(), anyLong(), anyString());
+        stopUsage(PKG_SOC1);
     }
 
     private void startUsage(String packageName) {

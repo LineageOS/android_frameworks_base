@@ -19,6 +19,7 @@ package com.android.server.usage;
 import static android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -27,6 +28,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.ArrayMap;
@@ -41,6 +43,7 @@ import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Monitors and informs of any app time limits exceeded. It must be informed when an app
@@ -74,6 +77,13 @@ public class AppTimeLimitController {
     private static final long ONE_MINUTE = 60_000L;
 
     private static final Integer ONE = new Integer(1);
+
+    /**
+     * Running counter for generating unique observer IDs for internal system-observed app limits
+     * registered under SYSTEM_UID.
+     */
+    @GuardedBy("mLock")
+    private int mNextSystemObserverId = 1;
 
     /** Collection of data for each user that has reported usage */
     @GuardedBy("mLock")
@@ -300,6 +310,7 @@ public class AppTimeLimitController {
             }
             // Clear the callback, so any racy inflight message will do nothing
             mLimitReachedCallback = null;
+            cancelCheckTimeoutLocked(this);
         }
 
         @GuardedBy("mLock")
@@ -550,11 +561,23 @@ public class AppTimeLimitController {
     }
 
     class AppUsageLimitGroup extends UsageGroup {
+        private long[] mRemainingUsageThresholdMs;
+
         public AppUsageLimitGroup(UserData user, ObserverAppData observerApp, int observerId,
                 String[] observed, long timeLimitMs, long timeUsedMs,
                 UsageGroupCallback limitReachedCallback) {
             super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
             mUsageTimeMs = timeUsedMs;
+            mRemainingUsageThresholdMs = new long[] { 0L };
+        }
+
+        public AppUsageLimitGroup(UserData user, ObserverAppData observerApp, int observerId,
+                String[] observed, long timeLimitMs, long timeUsedMs,
+                long[] remainingUsageThresholdMs,
+                UsageGroupCallback limitReachedCallback) {
+            super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
+            mUsageTimeMs = timeUsedMs;
+            mRemainingUsageThresholdMs = remainingUsageThresholdMs;
         }
 
         @Override
@@ -567,6 +590,14 @@ public class AppTimeLimitController {
             }
         }
 
+        @Override
+        @GuardedBy("mLock")
+        void dump(PrintWriter pw) {
+            super.dump(pw);
+            pw.print(" remainingUsageThresholds=");
+            pw.print(Arrays.toString(mRemainingUsageThresholdMs));
+        }
+
         @GuardedBy("mLock")
         long getTotalUsageLimit() {
             return mTimeLimitMs;
@@ -576,11 +607,145 @@ public class AppTimeLimitController {
         long getUsageRemaining() {
             // If there is currently an active session, account for its usage
             if (mActives > 0) {
-                return mTimeLimitMs - mUsageTimeMs - (getElapsedRealtime() - mLastKnownUsageTimeMs);
+                return Math.max(
+                        0L,
+                        mTimeLimitMs
+                                - mUsageTimeMs
+                                - (getElapsedRealtime() - mLastKnownUsageTimeMs));
             } else {
-                return mTimeLimitMs - mUsageTimeMs;
+                return Math.max(0L, mTimeLimitMs - mUsageTimeMs);
             }
         }
+
+        /**
+         * Posts a timeout message to check if a usage threshold has been reached.
+         *
+         * @param currentTimeMs The current elapsed time in milliseconds.
+         * @param startTimeMs   The start time of the current usage session in milliseconds.
+         */
+        @GuardedBy("mLock")
+        private void postNextThresholdTimeoutLocked(long currentTimeMs, long startTimeMs) {
+            cancelCheckTimeoutLocked(this);
+            final long timeAlreadyUsedMs = currentTimeMs - startTimeMs;
+            final long timeRemainingMs = mTimeLimitMs - mUsageTimeMs - timeAlreadyUsedMs;
+            if (timeRemainingMs <= 0) return;
+
+            // Find the greatest threshold that is smaller than the time remaining.
+            long targetThreshold = -1;
+            for (int i = mRemainingUsageThresholdMs.length - 1; i >= 0; --i) {
+                long threshold = mRemainingUsageThresholdMs[i];
+                if (threshold < timeRemainingMs) {
+                    targetThreshold = threshold;
+                    break;
+                }
+            }
+            if (targetThreshold != -1) {
+                final long timeUntilThreshold = timeRemainingMs - targetThreshold;
+                if (DEBUG) {
+                    Slog.d(
+                            TAG,
+                            "Posting timeout for "
+                                    + mObserverId
+                                    + " for "
+                                    + timeUntilThreshold
+                                    + "ms");
+                }
+                postCheckTimeoutLocked(this, timeUntilThreshold);
+            }
+        }
+
+        @Override
+        @GuardedBy("mLock")
+        void noteUsageStart(long startTimeMs, long currentTimeMs) {
+            if (mActives++ == 0) {
+                startTimeMs = mLastUsageEndTimeMs > startTimeMs ? mLastUsageEndTimeMs : startTimeMs;
+                mLastKnownUsageTimeMs = startTimeMs;
+                postNextThresholdTimeoutLocked(currentTimeMs, startTimeMs);
+            } else {
+                if (mActives > mObserved.length) {
+                    mActives = mObserved.length;
+                    final UserData user = mUserRef.get();
+                    if (user == null) return;
+                    final Object[] array = user.currentlyActive.keySet().toArray();
+                    Slog.e(
+                            TAG,
+                            "Too many noted usage starts! Observed entities: "
+                                    + Arrays.toString(mObserved)
+                                    + "   Active Entities: "
+                                    + Arrays.toString(array));
+                }
+            }
+        }
+
+        @Override
+        @GuardedBy("mLock")
+        void checkTimeout(long currentTimeMs) {
+            final UserData user = mUserRef.get();
+            if (user == null) return;
+
+            long timeRemainingMs = mTimeLimitMs - mUsageTimeMs;
+            if (timeRemainingMs <= 0) return;
+
+            if (user.isActive(mObserved)) {
+                final long timeUsedMs = currentTimeMs - mLastKnownUsageTimeMs;
+                mUsageTimeMs += timeUsedMs;
+                mLastKnownUsageTimeMs = currentTimeMs;
+                timeRemainingMs = mTimeLimitMs - mUsageTimeMs;
+
+                boolean thresholdReached = false;
+                for (long threshold : mRemainingUsageThresholdMs) {
+                    if (timeRemainingMs <= threshold
+                            && threshold < (timeRemainingMs + timeUsedMs)) {
+                        thresholdReached = true;
+                        break;
+                    }
+                }
+                if (thresholdReached) {
+                    AppTimeLimitController.this.postInformLimitReachedListenerLocked(this);
+                }
+                if (timeRemainingMs > 0) {
+                    postNextThresholdTimeoutLocked(currentTimeMs, currentTimeMs);
+                }
+            }
+        }
+
+        @Override
+        @GuardedBy("mLock")
+        void noteUsageStop(long stopTimeMs) {
+            if (--mActives == 0) {
+                final long timeUsedMs = stopTimeMs - mLastKnownUsageTimeMs;
+                final long previousTimeRemainingMs = mTimeLimitMs - mUsageTimeMs;
+                mUsageTimeMs += timeUsedMs;
+                mLastUsageEndTimeMs = stopTimeMs;
+                final long newTimeRemainingMs = mTimeLimitMs - mUsageTimeMs;
+
+                boolean thresholdReached = false;
+                for (long threshold : mRemainingUsageThresholdMs) {
+                    if (newTimeRemainingMs <= threshold && threshold < previousTimeRemainingMs) {
+                        thresholdReached = true;
+                        break;
+                    }
+                }
+                if (thresholdReached) {
+                    AppTimeLimitController.this.postInformLimitReachedListenerLocked(this);
+                }
+                cancelCheckTimeoutLocked(this);
+            } else {
+                if (mActives < 0) {
+                    mActives = 0;
+                    final UserData user = mUserRef.get();
+                    if (user == null) return;
+                    final Object[] array = user.currentlyActive.keySet().toArray();
+                    Slog.e(
+                            TAG,
+                            "Too many noted usage stops! Observed entities: "
+                                    + Arrays.toString(mObserved)
+                                    + "   Active Entities: "
+                                    + Arrays.toString(array));
+                }
+            }
+        }
+
     }
 
     private class MyHandler extends Handler {
@@ -1054,8 +1219,61 @@ public class AppTimeLimitController {
         if (!enableSupervisionPackageUsageApis()) {
             return;
         }
-        // TODO: b/487304923 - Implement app usage limit registration.
-        Slog.i(TAG, "addAppUsageLimit: Feature not implemented yet.");
+        Objects.requireNonNull(packageName);
+        Objects.requireNonNull(systemEntity);
+        Objects.requireNonNull(remainingUsageThresholdMillis);
+        if (timeLimitMillis <= 0) {
+            throw new IllegalArgumentException("Time limit must be positive: " + timeLimitMillis);
+        }
+        if (remainingUsageThresholdMillis.length == 0) {
+            throw new IllegalArgumentException("Thresholds array cannot be empty.");
+        }
+        long[] sortedThresholds = remainingUsageThresholdMillis.clone();
+        Arrays.sort(sortedThresholds);
+        for (int i = 0; i < sortedThresholds.length; i++) {
+            long threshold = sortedThresholds[i];
+            if (threshold < 0 || threshold >= timeLimitMillis) {
+                throw new IllegalArgumentException("Invalid threshold: " + threshold);
+            }
+            if (i > 0 && threshold == sortedThresholds[i - 1]) {
+                throw new IllegalArgumentException("Duplicate threshold: " + threshold);
+            }
+        }
+
+        synchronized (mLock) {
+            UserData user = getOrCreateUserDataLocked(userId);
+            ObserverAppData observerApp = getOrCreateObserverAppDataLocked(Process.SYSTEM_UID);
+
+            UsageGroup existingGroup =
+                    getUsageGroupForSystemEntityLocked(user, packageName, systemEntity);
+            if (existingGroup != null) {
+                existingGroup.remove();
+            }
+
+            final int observerId = mNextSystemObserverId++;
+            UsageGroupCallback callback =
+                    new AppUsageLimitCallback(packageName, systemEntity, mListener);
+            AppUsageLimitGroup group =
+                    new AppUsageLimitGroup(
+                            user,
+                            observerApp,
+                            observerId,
+                            new String[] {packageName},
+                            timeLimitMillis,
+                            // TODO: b/487304923 - Add used time to avoid restarting the usage if
+                            // a new limit is set.
+                            0L,
+                            sortedThresholds,
+                            callback);
+            observerApp.appUsageLimitGroups.append(observerId, group);
+
+            if (DEBUG) {
+                Slog.d(TAG, "addAppUsageLimit " + packageName + " for " + timeLimitMillis);
+            }
+
+            user.addUsageGroup(group);
+            noteActiveLocked(user, group, getElapsedRealtime());
+        }
     }
 
     /** Remove the app usage limit for the specified package. */
@@ -1064,8 +1282,35 @@ public class AppTimeLimitController {
         if (!enableSupervisionPackageUsageApis()) {
             return;
         }
-        // TODO: b/487304923 - Implement app usage limit removal.
-        Slog.i(TAG, "removeAppUsageLimit: Feature not implemented yet.");
+        Objects.requireNonNull(packageName);
+        Objects.requireNonNull(systemEntity);
+        synchronized (mLock) {
+            UserData user = mUsers.get(userId);
+            if (user == null) {
+                return;
+            }
+            UsageGroup group = getUsageGroupForSystemEntityLocked(user, packageName, systemEntity);
+            if (group != null) {
+                group.remove();
+            }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private @Nullable UsageGroup getUsageGroupForSystemEntityLocked(
+            @NonNull UserData user, @NonNull String packageName, @NonNull String systemEntity) {
+        ArrayList<UsageGroup> groups = user.observedMap.get(packageName);
+        if (groups != null) {
+            for (UsageGroup group : groups) {
+                if (group instanceof AppUsageLimitGroup
+                        && group.mLimitReachedCallback instanceof AppUsageLimitCallback callback) {
+                    if (Objects.equals(systemEntity, callback.getSystemEntity())) {
+                        return group;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     void dump(String[] args, PrintWriter pw) {

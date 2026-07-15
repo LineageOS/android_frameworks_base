@@ -58,4 +58,12 @@ final class AppUsageLimitCallback implements UsageGroupCallback {
                     userId, mPackageName, usageTimeMs, usageRemainingMillis, mSystemEntity);
         }
     }
+
+    /**
+     * Returns the system entity associated with this callback.
+     */
+    @NonNull
+    public String getSystemEntity() {
+        return mSystemEntity;
+    }
 }
