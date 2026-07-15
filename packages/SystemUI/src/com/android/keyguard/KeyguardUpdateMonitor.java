@@ -641,6 +641,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
 
                 // It is possible for active subscriptions to become invalid (-1), and these will
                 // not be present in the subscriptionInfo list
+                var notifyList = new ArrayList<SimData>();
                 synchronized (mSimDataLockObject) {
                     var iter = mSimDatasBySlotId.entrySet().iterator();
                     while (iter.hasNext()) {
@@ -649,12 +650,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                             mSimLogger.logInvalidSubId(data.subId, data.slotId);
                             iter.remove();
 
-                            for (int j = 0; j < mCallbacks.size(); j++) {
-                                var cb = mCallbacks.get(j).get();
-                                if (cb != null) {
-                                    cb.onSimStateChanged(data.subId, data.slotId, data.simState);
-                                }
-                            }
+                            notifyList.add(new SimData(data));
                         }
                     }
 
@@ -666,15 +662,18 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                                     + changedSubscriptions.get(i));
                             continue;
                         }
-                        for (int j = 0; j < mCallbacks.size(); j++) {
-                            var cb = mCallbacks.get(j).get();
-                            if (cb != null) {
-                                cb.onSimStateChanged(data.subId, data.slotId, data.simState);
-                            }
+                        notifyList.add(new SimData(data));
+                    }
+                }
+                for (SimData data : notifyList) {
+                    for (int j = 0; j < mCallbacks.size(); j++) {
+                        var cb = mCallbacks.get(j).get();
+                        if (cb != null) {
+                            cb.onSimStateChanged(data.subId, data.slotId, data.simState);
                         }
                     }
-                    callbacksRefreshCarrierInfo();
                 }
+                callbacksRefreshCarrierInfo();
             });
         });
     }
@@ -2046,6 +2045,12 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
             simState = state;
             slotId = slot;
             subId = id;
+        }
+
+        SimData(SimData other) {
+            this.simState = other.simState;
+            this.slotId = other.slotId;
+            this.subId = other.subId;
         }
 
         static SimData fromIntent(Intent intent) {
