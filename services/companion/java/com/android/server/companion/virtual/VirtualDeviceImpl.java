@@ -295,6 +295,10 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
             new SparseArray<>();
     @GuardedBy("mVirtualDeviceLock")
     private ArraySet<Pair<Integer, String>> mAllRunningUidPackagePairs = new ArraySet<>();
+    @GuardedBy("mVirtualDeviceLock")
+    private ArraySet<Integer> mRunningUids = new ArraySet<>();
+    @GuardedBy("mVirtualDeviceLock")
+    private final IntArray mRestrictedAppOps = new IntArray();
 
     // The default setting for showing the pointer on new displays.
     @GuardedBy("mVirtualDeviceLock")
@@ -451,6 +455,8 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         public void onRunningAppsChanged(int displayId,
                 @NonNull ArraySet<Pair<Integer, String>> uidPackagePairs) {
             final ArraySet<Pair<Integer, String>> newAllRunningUidPackagePairs;
+            final ArraySet<Integer> changedUids = new ArraySet<>();
+            final ArraySet<Integer> runningUids = new ArraySet<>();
             synchronized (mVirtualDeviceLock) {
                 if (Objects.equals(uidPackagePairs,
                         mRunningUidPackagePairsPerDisplay.get(displayId))) {
@@ -470,20 +476,41 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
                 if (newAllRunningUidPackagePairs.equals(mAllRunningUidPackagePairs)) {
                     return;
                 }
+                for (int i = 0; i < newAllRunningUidPackagePairs.size(); i++) {
+                    runningUids.add(newAllRunningUidPackagePairs.valueAt(i).first);
+                }
+
+                if (mRestrictedAppOps.size() > 0) {
+                    for (int i = 0; i < runningUids.size(); i++) {
+                        int uid = runningUids.valueAt(i);
+                        if (!mRunningUids.contains(uid)) {
+                            changedUids.add(uid);
+                        }
+                    }
+                    for (int i = 0; i < mRunningUids.size(); i++) {
+                        int uid = mRunningUids.valueAt(i);
+                        if (!runningUids.contains(uid)) {
+                            changedUids.add(uid);
+                        }
+                    }
+                }
                 mAllRunningUidPackagePairs = newAllRunningUidPackagePairs;
+                mRunningUids = runningUids;
             }
 
-            final ArraySet<Integer> runningUids = new ArraySet<>();
-            for (int i = 0; i < newAllRunningUidPackagePairs.size(); i++) {
-                runningUids.add(newAllRunningUidPackagePairs.valueAt(i).first);
+            if (!changedUids.isEmpty()) {
+                mService.updateRestrictedAppOpsForUids(changedUids);
             }
+
+            ArraySet<Integer> runningUidsSet = new ArraySet<>(runningUids);
+
             mService.onRunningAppsChanged(
-                    mDeviceId, mOwnerPackageName, runningUids, newAllRunningUidPackagePairs);
+                    mDeviceId, mOwnerPackageName, runningUidsSet, newAllRunningUidPackagePairs);
             if (mVirtualAudioController != null) {
-                mVirtualAudioController.onRunningAppsChanged(runningUids);
+                mVirtualAudioController.onRunningAppsChanged(runningUidsSet);
             }
             if (mCameraAccessController != null) {
-                mCameraAccessController.blockCameraAccessIfNeeded(runningUids);
+                mCameraAccessController.blockCameraAccessIfNeeded(runningUidsSet);
             }
         }
 
@@ -1480,6 +1507,44 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     @Override
     public boolean hasCustomAudioInputSupport() throws RemoteException {
         return hasCustomAudioInputSupportInternal();
+    }
+
+    IntArray getRestrictedAppOps() {
+        synchronized (mVirtualDeviceLock) {
+            return mRestrictedAppOps.clone();
+        }
+    }
+
+    ArraySet<Integer> getRunningUids() {
+        synchronized (mVirtualDeviceLock) {
+            return new ArraySet<>(mRunningUids);
+        }
+    }
+
+    void setAppOpsRestricted(int[] opCodes, boolean restricted) {
+        if (!Flags.vdmAppOps()) {
+            return;
+        }
+        boolean changed = false;
+        synchronized (mVirtualDeviceLock) {
+            for (int opCode : opCodes) {
+                int index = mRestrictedAppOps.indexOf(opCode);
+                if (restricted) {
+                    if (index < 0) {
+                        mRestrictedAppOps.add(opCode);
+                        changed = true;
+                    }
+                } else {
+                    if (index >= 0) {
+                        mRestrictedAppOps.remove(index);
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if (changed) {
+            mService.updateRestrictedAppOpsForUids(getRunningUids());
+        }
     }
 
     @Override

@@ -5362,8 +5362,14 @@ public class AppOpsService extends IAppOpsService.Stub {
     private boolean isOpRestrictedLocked(int uid, int code, String packageName,
             String attributionTag, int virtualDeviceId, @Nullable RestrictionBypass appBypass,
             boolean isCheckOp) {
-        // Restrictions only apply to the default device.
+        if (android.companion.virtualdevice.flags.Flags.vdmAppOps()
+                && mVirtualDeviceManagerInternal != null
+                && mVirtualDeviceManagerInternal.isAppOpRestricted(
+                        uid, virtualDeviceId, code)) {
+            return true;
+        }
         if (virtualDeviceId != Context.DEVICE_ID_DEFAULT) {
+            // Global restrictions only apply to the default device.
             return false;
         }
         int restrictionSetCount = mOpGlobalRestrictions.size();
@@ -7814,6 +7820,16 @@ public class AppOpsService extends IAppOpsService.Stub {
                     mOpGlobalRestrictions.remove(token);
                     restrictionState.destroy();
                 }
+            }
+        }
+
+        @Override
+        public void notifyAppOpsChangedForUid(@NonNull int[] codes, int uid) {
+            AppOpsManager.invalidateAppOpModeCache();
+            for (int code : codes) {
+                mHandler.sendMessage(PooledLambda.obtainMessage(
+                        AppOpsService::notifyOpChangedForAllPkgsInUid, AppOpsService.this,
+                        code, uid, false, PERSISTENT_DEVICE_ID_DEFAULT));
             }
         }
 
