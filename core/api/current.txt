@@ -53766,6 +53766,7 @@ package android.view {
   }
 
   public static class Choreographer.FrameData {
+    method @FlaggedApi("android.view.flags.no_more_resync") public long getAnimationTimeNanos();
     method public long getFrameTimeNanos();
     method @NonNull public android.view.Choreographer.FrameTimeline[] getFrameTimelines();
     method @NonNull public android.view.Choreographer.FrameTimeline getPreferredFrameTimeline();
@@ -58991,6 +58992,7 @@ package android.view.animation {
   public class AnimationUtils {
     ctor public AnimationUtils();
     method public static long currentAnimationTimeMillis();
+    method @FlaggedApi("android.view.flags.no_more_resync") public static long getAnimationTimeNanos();
     method public static android.view.animation.Animation loadAnimation(android.content.Context, @AnimRes int) throws android.content.res.Resources.NotFoundException;
     method public static android.view.animation.Interpolator loadInterpolator(android.content.Context, @AnimRes @InterpolatorRes int) throws android.content.res.Resources.NotFoundException;
     method public static android.view.animation.LayoutAnimationController loadLayoutAnimation(android.content.Context, @AnimRes int) throws android.content.res.Resources.NotFoundException;
@@ -66144,4 +66146,3 @@ package org.apache.http.params {
   }
 
 }
-
