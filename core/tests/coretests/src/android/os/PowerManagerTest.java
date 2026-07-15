@@ -526,7 +526,6 @@ public class PowerManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BATTERY_SAVER_SUPPORTED_CHECK_API)
     public void testBatterySaverSupported_isSupported() throws RemoteException {
         IPowerManager powerManager = mock(IPowerManager.class);
         PowerManager pm = new PowerManager(mContext, powerManager,
@@ -538,7 +537,6 @@ public class PowerManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BATTERY_SAVER_SUPPORTED_CHECK_API)
     public void testBatterySaverSupported_isNotSupported() throws RemoteException {
         IPowerManager powerManager = mock(IPowerManager.class);
         PowerManager pm = new PowerManager(mContext, powerManager,
