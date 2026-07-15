@@ -40,7 +40,6 @@ import android.os.SystemClock;
 import android.text.style.AccessibilityClickableSpan;
 import android.text.style.ClickableSpan;
 import android.util.LongSparseArray;
-import android.util.Pools;
 import android.util.Slog;
 import android.view.accessibility.AccessibilityInteractionClient;
 import android.view.accessibility.AccessibilityManager;
@@ -186,12 +185,20 @@ public final class AccessibilityInteractionController {
             IAccessibilityInteractionConnectionCallback callback, int flags, int interrogatingPid,
             long interrogatingTid, MagnificationSpec spec, float[] matrixValues,
             Bundle arguments) {
-        Message message = Request.obtain(accessibilityNodeId, interactionId, flags, callback)
-                .setViewportProperties(spec, interactiveRegion, matrixValues)
-                .setArguments(arguments)
-                .generateMessage(
-                        PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_ACCESSIBILITY_ID,
-                        mHandler);
+        final Message message = mHandler.obtainMessage();
+        message.what = PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_ACCESSIBILITY_ID;
+        message.arg1 = flags;
+
+        final SomeArgs args = SomeArgs.obtain();
+        args.argi1 = AccessibilityNodeInfo.getAccessibilityViewId(accessibilityNodeId);
+        args.argi2 = AccessibilityNodeInfo.getVirtualDescendantId(accessibilityNodeId);
+        args.argi3 = interactionId;
+        args.arg1 = callback;
+        args.arg2 = spec;
+        args.arg3 = interactiveRegion;
+        args.arg4 = arguments;
+        args.arg5 = matrixValues;
+        message.obj = args;
 
         synchronized (mLock) {
             mPendingFindNodeByIdMessages.add(message);
@@ -225,21 +232,22 @@ public final class AccessibilityInteractionController {
                     != PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_ACCESSIBILITY_ID) {
                 return false;
             }
-            Request request = (Request) originalMessage.obj;
-            if (request.mArguments == null) {
+            SomeArgs originalMessageArgs = (SomeArgs) originalMessage.obj;
+            Bundle requestArguments = (Bundle) originalMessageArgs.arg4;
+            if (requestArguments == null) {
                 return false;
             }
 
             // If nothing it registered for this view, nothing to do
+            int accessibilityViewId = originalMessageArgs.argi1;
             final List<AccessibilityRequestPreparer> preparers =
-                    mA11yManager.getRequestPreparersForAccessibilityId(
-                            request.mAccessibilityViewId);
+                    mA11yManager.getRequestPreparersForAccessibilityId(accessibilityViewId);
             if (preparers == null) {
                 return false;
             }
 
             // If the bundle doesn't request the extra data, nothing to do
-            final String extraDataKey = request.mArguments.getString(EXTRA_DATA_REQUESTED_KEY);
+            final String extraDataKey = requestArguments.getString(EXTRA_DATA_REQUESTED_KEY);
             if (extraDataKey == null) {
                 return false;
             }
@@ -252,11 +260,11 @@ public final class AccessibilityInteractionController {
                 final SomeArgs requestPreparerArgs = SomeArgs.obtain();
                 // virtualDescendentId
                 requestPreparerArgs.argi1 =
-                        (request.mVirtualDescendantId == AccessibilityNodeInfo.UNDEFINED_ITEM_ID)
-                        ? AccessibilityNodeProvider.HOST_VIEW_ID : request.mVirtualDescendantId;
+                        (originalMessageArgs.argi2 == AccessibilityNodeInfo.UNDEFINED_ITEM_ID)
+                        ? AccessibilityNodeProvider.HOST_VIEW_ID : originalMessageArgs.argi2;
                 requestPreparerArgs.arg1 = preparers.get(i);
                 requestPreparerArgs.arg2 = extraDataKey;
-                requestPreparerArgs.arg3 = request.mArguments;
+                requestPreparerArgs.arg3 = requestArguments;
                 Message preparationFinishedMessage = mHandler.obtainMessage(
                         PrivateHandler.MSG_APP_PREPARATION_FINISHED);
                 preparationFinishedMessage.arg1 = ++mActiveRequestPreparerId;
@@ -337,143 +345,107 @@ public final class AccessibilityInteractionController {
         synchronized (mLock) {
             mPendingFindNodeByIdMessages.remove(message);
         }
-        final Request request = (Request) message.obj;
+        final int flags = message.arg1;
+
+        SomeArgs args = (SomeArgs) message.obj;
+        final int accessibilityViewId = args.argi1;
+        final int virtualDescendantId = args.argi2;
+        final int interactionId = args.argi3;
+        final IAccessibilityInteractionConnectionCallback callback =
+            (IAccessibilityInteractionConnectionCallback) args.arg1;
+        final MagnificationSpec spec = (MagnificationSpec) args.arg2;
+        final Region interactiveRegion = (Region) args.arg3;
+        final Bundle arguments = (Bundle) args.arg4;
+        final float[] matrixValues = (float[]) args.arg5;
+
+        args.recycle();
+
+        View requestedView = null;
+        AccessibilityNodeInfo requestedNode = null;
+        boolean interruptPrefetch =
+                ((flags & AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE) == 0);
+
+        ArrayList<AccessibilityNodeInfo> infos = mTempAccessibilityNodeInfoList;
+        infos.clear();
         try {
-            boolean interruptPrefetch =
-                    ((request.mFlags & AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE) == 0);
-
-            ArrayList<AccessibilityNodeInfo> infos = mTempAccessibilityNodeInfoList;
-            infos.clear();
-
-            // Verify integrity of view root
             if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null) {
-                onFindNodeResult(null, infos, request, interruptPrefetch);
                 return;
             }
+            setAccessibilityFetchFlags(flags);
+            requestedView = findViewByAccessibilityId(accessibilityViewId);
+            if (requestedView != null && isShown(requestedView)) {
+                requestedNode = populateAccessibilityNodeInfoForView(
+                        requestedView, arguments, virtualDescendantId);
+                mPrefetcher.mInterruptPrefetch = interruptPrefetch;
+                mPrefetcher.mFetchFlags = flags & AccessibilityNodeInfo.FLAG_PREFETCH_MASK;
 
-            // Verify visibility of target view
-            setAccessibilityFetchFlags(request.mFlags);
-            final View requestedView = findViewByAccessibilityId(request.mAccessibilityViewId);
-            resetAccessibilityFetchFlags();
-            if (!isShown(requestedView)) {
-                onFindNodeResult(null, infos, request, interruptPrefetch);
-                return;
+                if (!interruptPrefetch) {
+                    infos.add(requestedNode);
+                    mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
+                            requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
+                            infos);
+                    resetAccessibilityFetchFlags();
+                }
             }
+        } finally {
+            if (!interruptPrefetch) {
+                // Return found node and prefetched nodes in one IPC.
+                updateInfosForViewportAndReturnFindNodeResult(infos, callback, interactionId, spec,
+                        matrixValues, interactiveRegion);
 
-            // Populate requested node
-            final AccessibilityNodeInfo requestedNode = populateAccessibilityNodeInfoForView(
-                    requestedView, request);
-
-            // Configure & execute prefetching
-            mPrefetcher.mInterruptPrefetch = interruptPrefetch;
-            mPrefetcher.mFetchFlags = request.mFlags & AccessibilityNodeInfo.FLAG_PREFETCH_MASK;
-            if (interruptPrefetch) {
-                onFindNodeResult(requestedNode, infos, request, true);
-                // If interrupting prefetch, return find results before doing any prefetching.
-                prefetchAfterFindNodeResults(
-                        requestedView, requestedNode, infos, request);
+                final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
+                        getSatisfiedRequestInPrefetch(requestedNode == null ? null : requestedNode,
+                               infos, flags);
+                if (satisfiedRequest != null) {
+                    returnFindNodeResult(satisfiedRequest);
+                }
+                return;
             } else {
-                // If not interrupting prefetch, we can prefetch before returning find results.
-                prefetchAndReturnResultsTogether(requestedView, requestedNode, infos, request);
-            }
-        } finally {
-            request.recycle();
-        }
-    }
-
-    private void prefetchAfterFindNodeResults(
-            View requestedView, AccessibilityNodeInfo requestedNode,
-            List<AccessibilityNodeInfo> infos, Request request) {
-        // After returning results, we can try prefetching.
-        try {
-            setAccessibilityFetchFlags(request.mFlags);
-            mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
-                    requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
-                    infos);
-        } finally {
-            resetAccessibilityFetchFlags();
-            updateInfosForViewPort(infos, request);
-
-            // Check infos for satisfied pending request (will not touch current request).
-            final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
-                    getSatisfiedRequestInPrefetch(requestedNode, infos, request.mFlags);
-
-            // Return prefetch result separately.
-            returnPrefetchResult(infos, request);
-
-            if (satisfiedRequest != null) {
-                returnFindNodeResult(satisfiedRequest);
+                // Return found node.
+                updateInfoForViewportAndReturnFindNodeResult(
+                        requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
+                        callback, interactionId, spec, matrixValues, interactiveRegion);
             }
         }
-    }
+        mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
+                requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode), infos);
+        resetAccessibilityFetchFlags();
+        updateInfosForViewPort(infos, spec, matrixValues, interactiveRegion);
+        final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
+                getSatisfiedRequestInPrefetch(requestedNode == null ? null : requestedNode, infos,
+                        flags);
 
-    private void prefetchAndReturnResultsTogether(
-            View requestedView, AccessibilityNodeInfo requestedNode,
-            List<AccessibilityNodeInfo> infos, Request request) {
-        infos.add(requestedNode);
-        try {
-            setAccessibilityFetchFlags(request.mFlags);
-            mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
-                    requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
-                    infos);
-        } finally {
-            resetAccessibilityFetchFlags();
-            onFindNodeResult(requestedNode, infos, request, false);
-        }
-    }
+        // Return prefetch result separately.
+        returnPrefetchResult(interactionId, infos, callback);
 
-    private void onFindNodeResult(
-            AccessibilityNodeInfo requestedNode, List<AccessibilityNodeInfo> infos,
-            Request request, boolean interruptPrefetch) {
-        if (interruptPrefetch) {
-            // Return found node immediately.
-            updateInfoForViewportAndReturnFindNodeResult(
-                    requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
-                    request);
-        } else {
-            if (infos != null) {
-                updateInfosForViewPort(infos, request);
-            }
-
-            // Check infos for satisfied pending request (will remove satisfying node from 'infos')
-            final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
-                    getSatisfiedRequestInPrefetch(requestedNode, infos, request.mFlags);
-
-            // Return found node & prefetched nodes in one IPC, then clear infos
-            returnFindNodesResult(infos, request);
-
-            if (satisfiedRequest != null) {
-                returnFindNodeResult(satisfiedRequest);
-            }
+        if (satisfiedRequest != null) {
+            returnFindNodeResult(satisfiedRequest);
         }
     }
 
     private AccessibilityNodeInfo populateAccessibilityNodeInfoForView(
-            View view, Request info) {
-        setAccessibilityFetchFlags(info.mFlags);
+            View view, Bundle arguments, int virtualViewId) {
         AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
         // Determine if we'll be populating extra data
-        final String extraDataRequested = (info.mArguments == null) ? null
-                : info.mArguments.getString(EXTRA_DATA_REQUESTED_KEY);
+        final String extraDataRequested = (arguments == null) ? null
+                : arguments.getString(EXTRA_DATA_REQUESTED_KEY);
         AccessibilityNodeInfo root = null;
         if (provider == null) {
             root = view.createAccessibilityNodeInfo();
             if (root != null) {
                 if (extraDataRequested != null) {
-                    view.addExtraDataToAccessibilityNodeInfo(
-                            root, extraDataRequested, info.mArguments);
+                    view.addExtraDataToAccessibilityNodeInfo(root, extraDataRequested, arguments);
                 }
             }
         } else {
-            root = provider.createAccessibilityNodeInfo(info.mVirtualDescendantId);
+            root = provider.createAccessibilityNodeInfo(virtualViewId);
             if (root != null) {
                 if (extraDataRequested != null) {
                     provider.addExtraDataToAccessibilityNodeInfo(
-                            info.mVirtualDescendantId, root, extraDataRequested, info.mArguments);
+                            virtualViewId, root, extraDataRequested, arguments);
                 }
             }
         }
-        resetAccessibilityFetchFlags();
         return root;
     }
 
@@ -481,30 +453,49 @@ public final class AccessibilityInteractionController {
             String viewId, Region interactiveRegion, int interactionId,
             IAccessibilityInteractionConnectionCallback callback, int flags, int interrogatingPid,
             long interrogatingTid, MagnificationSpec spec, float[] matrixValues) {
-        Message message = Request.obtain(accessibilityNodeId, interactionId, flags, callback)
-                .setViewportProperties(spec, interactiveRegion, matrixValues)
-                .setStringIdentifier(viewId)
-                .generateMessage(PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFOS_BY_VIEW_ID,
-                        mHandler);
+        Message message = mHandler.obtainMessage();
+        message.what = PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFOS_BY_VIEW_ID;
+        message.arg1 = flags;
+        message.arg2 = AccessibilityNodeInfo.getAccessibilityViewId(accessibilityNodeId);
+
+        SomeArgs args = SomeArgs.obtain();
+        args.argi1 = interactionId;
+        args.arg1 = callback;
+        args.arg2 = spec;
+        args.arg3 = viewId;
+        args.arg4 = interactiveRegion;
+        args.arg5 = matrixValues;
+        message.obj = args;
 
         scheduleMessage(message, interrogatingPid, interrogatingTid, CONSIDER_REQUEST_PREPARERS);
     }
 
     private void findAccessibilityNodeInfosByViewIdUiThread(Message message) {
-        Request request = (Request) message.obj;
+        final int flags = message.arg1;
+        final int accessibilityViewId = message.arg2;
+
+        SomeArgs args = (SomeArgs) message.obj;
+        final int interactionId = args.argi1;
+        final IAccessibilityInteractionConnectionCallback callback =
+            (IAccessibilityInteractionConnectionCallback) args.arg1;
+        final MagnificationSpec spec = (MagnificationSpec) args.arg2;
+        final String viewId = (String) args.arg3;
+        final Region interactiveRegion = (Region) args.arg4;
+        final float[] matrixValues = (float[]) args.arg5;
+        args.recycle();
 
         final List<AccessibilityNodeInfo> infos = mTempAccessibilityNodeInfoList;
         infos.clear();
         try {
             if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null
-                    || request.mStringIdentifier == null) {
+                    || viewId == null) {
                 return;
             }
-            setAccessibilityFetchFlags(request.mFlags);
-            final View root = findViewByAccessibilityId(request.mAccessibilityViewId);
+            setAccessibilityFetchFlags(flags);
+            final View root = findViewByAccessibilityId(accessibilityViewId);
             if (root != null) {
                 final int resolvedViewId = root.getContext().getResources()
-                        .getIdentifier(request.mStringIdentifier, null, null);
+                        .getIdentifier(viewId, null, null);
                 if (resolvedViewId <= 0) {
                     return;
                 }
@@ -517,8 +508,8 @@ public final class AccessibilityInteractionController {
             }
         } finally {
             resetAccessibilityFetchFlags();
-            updateInfosForViewportAndReturnFindNodeResult(infos, request);
-            request.recycle();
+            updateInfosForViewportAndReturnFindNodeResult(
+                    infos, callback, interactionId, spec, matrixValues, interactiveRegion);
         }
     }
 
@@ -526,36 +517,55 @@ public final class AccessibilityInteractionController {
             String text, Region interactiveRegion, int interactionId,
             IAccessibilityInteractionConnectionCallback callback, int flags, int interrogatingPid,
             long interrogatingTid, MagnificationSpec spec, float[] matrixValues) {
-        Message message = Request.obtain(accessibilityNodeId, interactionId, flags, callback)
-                .setStringIdentifier(text)
-                .setViewportProperties(spec, interactiveRegion, matrixValues)
-                .generateMessage(PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_TEXT,
-                        mHandler);
+        Message message = mHandler.obtainMessage();
+        message.what = PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_TEXT;
+        message.arg1 = flags;
+
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = text;
+        args.arg2 = callback;
+        args.arg3 = spec;
+        args.argi1 = AccessibilityNodeInfo.getAccessibilityViewId(accessibilityNodeId);
+        args.argi2 = AccessibilityNodeInfo.getVirtualDescendantId(accessibilityNodeId);
+        args.argi3 = interactionId;
+        args.arg4 = interactiveRegion;
+        args.arg5 = matrixValues;
+        message.obj = args;
 
         scheduleMessage(message, interrogatingPid, interrogatingTid, CONSIDER_REQUEST_PREPARERS);
     }
 
     private void findAccessibilityNodeInfosByTextUiThread(Message message) {
-        final Request request = (Request) message.obj;
+        final int flags = message.arg1;
+
+        SomeArgs args = (SomeArgs) message.obj;
+        final String text = (String) args.arg1;
+        final IAccessibilityInteractionConnectionCallback callback =
+            (IAccessibilityInteractionConnectionCallback) args.arg2;
+        final MagnificationSpec spec = (MagnificationSpec) args.arg3;
+        final int accessibilityViewId = args.argi1;
+        final int virtualDescendantId = args.argi2;
+        final int interactionId = args.argi3;
+        final Region interactiveRegion = (Region) args.arg4;
+        final float[] matrixValues = (float[]) args.arg5;
+        args.recycle();
 
         List<AccessibilityNodeInfo> infos = null;
         try {
             if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null) {
                 return;
             }
-            setAccessibilityFetchFlags(request.mFlags);
-            final View root = findViewByAccessibilityId(request.mAccessibilityViewId);
-            if (isShown(root)) {
+            setAccessibilityFetchFlags(flags);
+            final View root = findViewByAccessibilityId(accessibilityViewId);
+            if (root != null && isShown(root)) {
                 AccessibilityNodeProvider provider = root.getAccessibilityNodeProvider();
                 if (provider != null) {
-                    infos = provider.findAccessibilityNodeInfosByText(request.mStringIdentifier,
-                            request.mVirtualDescendantId);
-                } else if (request.mVirtualDescendantId
-                        == AccessibilityNodeProvider.HOST_VIEW_ID) {
+                    infos = provider.findAccessibilityNodeInfosByText(text,
+                            virtualDescendantId);
+                } else if (virtualDescendantId == AccessibilityNodeProvider.HOST_VIEW_ID) {
                     ArrayList<View> foundViews = mTempArrayList;
                     foundViews.clear();
-                    root.findViewsWithText(foundViews, request.mStringIdentifier,
-                            View.FIND_VIEWS_WITH_TEXT
+                    root.findViewsWithText(foundViews, text, View.FIND_VIEWS_WITH_TEXT
                             | View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION
                             | View.FIND_VIEWS_WITH_ACCESSIBILITY_NODE_PROVIDERS);
                     if (!foundViews.isEmpty()) {
@@ -568,9 +578,8 @@ public final class AccessibilityInteractionController {
                                 provider = foundView.getAccessibilityNodeProvider();
                                 if (provider != null) {
                                     List<AccessibilityNodeInfo> infosFromProvider =
-                                            provider.findAccessibilityNodeInfosByText(
-                                                    request.mStringIdentifier,
-                                                    AccessibilityNodeProvider.HOST_VIEW_ID);
+                                        provider.findAccessibilityNodeInfosByText(text,
+                                                AccessibilityNodeProvider.HOST_VIEW_ID);
                                     if (infosFromProvider != null) {
                                         infos.addAll(infosFromProvider);
                                     }
@@ -585,8 +594,7 @@ public final class AccessibilityInteractionController {
         } finally {
             resetAccessibilityFetchFlags();
             updateInfosForViewportAndReturnFindNodeResult(
-                    infos, request);
-            request.recycle();
+                    infos, callback, interactionId, spec, matrixValues, interactiveRegion);
         }
     }
 
@@ -680,26 +688,48 @@ public final class AccessibilityInteractionController {
             Region interactiveRegion, int interactionId,
             IAccessibilityInteractionConnectionCallback callback, int flags, int interrogatingPid,
             long interrogatingTid, MagnificationSpec spec, float[] matrixValues) {
-        Message message = Request.obtain(accessibilityNodeId, interactionId, flags, callback)
-                .setFocusType(focusType)
-                .setViewportProperties(spec, interactiveRegion, matrixValues)
-                .generateMessage(PrivateHandler.MSG_FIND_FOCUS, mHandler);
+        Message message = mHandler.obtainMessage();
+        message.what = PrivateHandler.MSG_FIND_FOCUS;
+        message.arg1 = flags;
+        message.arg2 = focusType;
+
+        SomeArgs args = SomeArgs.obtain();
+        args.argi1 = interactionId;
+        args.argi2 = AccessibilityNodeInfo.getAccessibilityViewId(accessibilityNodeId);
+        args.argi3 = AccessibilityNodeInfo.getVirtualDescendantId(accessibilityNodeId);
+        args.arg1 = callback;
+        args.arg2 = spec;
+        args.arg3 = interactiveRegion;
+        args.arg4 = matrixValues;
+        message.obj = args;
 
         scheduleMessage(message, interrogatingPid, interrogatingTid, CONSIDER_REQUEST_PREPARERS);
     }
 
     private void findFocusUiThread(Message message) {
-        final Request request = (Request) message.obj;
+        final int flags = message.arg1;
+        final int focusType = message.arg2;
+
+        SomeArgs args = (SomeArgs) message.obj;
+        final int interactionId = args.argi1;
+        final int accessibilityViewId = args.argi2;
+        final int virtualDescendantId = args.argi3;
+        final IAccessibilityInteractionConnectionCallback callback =
+            (IAccessibilityInteractionConnectionCallback) args.arg1;
+        final MagnificationSpec spec = (MagnificationSpec) args.arg2;
+        final Region interactiveRegion = (Region) args.arg3;
+        final float[] matrixValues = (float[]) args.arg4;
+        args.recycle();
 
         AccessibilityNodeInfo focused = null;
         try {
             if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null) {
                 return;
             }
-            setAccessibilityFetchFlags(request.mFlags);
-            final View root = findViewByAccessibilityId(request.mAccessibilityViewId);
-            if (isShown(root)) {
-                switch (request.mFocusType) {
+            setAccessibilityFetchFlags(flags);
+            final View root = findViewByAccessibilityId(accessibilityViewId);
+            if (root != null && isShown(root)) {
+                switch (focusType) {
                     case AccessibilityNodeInfo.FOCUS_ACCESSIBILITY: {
                         View host = mViewRootImpl.mAccessibilityFocusedHost;
                         // If there is no accessibility focus host or it is not a descendant
@@ -725,8 +755,7 @@ public final class AccessibilityInteractionController {
                                         .getVirtualDescendantId(focusNode.getSourceNodeId());
                                 focused = provider.createAccessibilityNodeInfo(virtualNodeId);
                             }
-                        } else if (request.mVirtualDescendantId
-                                == AccessibilityNodeProvider.HOST_VIEW_ID) {
+                        } else if (virtualDescendantId == AccessibilityNodeProvider.HOST_VIEW_ID) {
                             focused = host.createAccessibilityNodeInfo();
                         }
                     } break;
@@ -740,22 +769,20 @@ public final class AccessibilityInteractionController {
                         }
                         AccessibilityNodeProvider provider = target.getAccessibilityNodeProvider();
                         if (provider != null) {
-                            focused = provider.findFocus(request.mFocusType);
+                            focused = provider.findFocus(focusType);
                         }
                         if (focused == null) {
                             focused = target.createAccessibilityNodeInfo();
                         }
                     } break;
                     default:
-                        throw new IllegalArgumentException(
-                                "Unknown focus type: " + request.mFocusType);
+                        throw new IllegalArgumentException("Unknown focus type: " + focusType);
                 }
             }
         } finally {
             resetAccessibilityFetchFlags();
             updateInfoForViewportAndReturnFindNodeResult(
-                    focused, request);
-            request.recycle();
+                    focused, callback, interactionId, spec, matrixValues, interactiveRegion);
         }
     }
 
@@ -763,34 +790,55 @@ public final class AccessibilityInteractionController {
             Region interactiveRegion, int interactionId,
             IAccessibilityInteractionConnectionCallback callback, int flags, int interrogatingPid,
             long interrogatingTid, MagnificationSpec spec, float[] matrixValues) {
-        Message message = Request.obtain(accessibilityNodeId, interactionId, flags, callback)
-                .setViewportProperties(spec, interactiveRegion, matrixValues)
-                .setDirection(direction)
-                .generateMessage(PrivateHandler.MSG_FOCUS_SEARCH, mHandler);
+        Message message = mHandler.obtainMessage();
+        message.what = PrivateHandler.MSG_FOCUS_SEARCH;
+        message.arg1 = flags;
+        message.arg2 = AccessibilityNodeInfo.getAccessibilityViewId(accessibilityNodeId);
+
+        SomeArgs args = SomeArgs.obtain();
+        args.argi2 = direction;
+        args.argi3 = interactionId;
+        args.arg1 = callback;
+        args.arg2 = spec;
+        args.arg3 = interactiveRegion;
+        args.arg4 = matrixValues;
+
+        message.obj = args;
 
         scheduleMessage(message, interrogatingPid, interrogatingTid, CONSIDER_REQUEST_PREPARERS);
     }
 
     private void focusSearchUiThread(Message message) {
-        final Request request = (Request) message.obj;
+        final int flags = message.arg1;
+        final int accessibilityViewId = message.arg2;
+
+        SomeArgs args = (SomeArgs) message.obj;
+        final int direction = args.argi2;
+        final int interactionId = args.argi3;
+        final IAccessibilityInteractionConnectionCallback callback =
+            (IAccessibilityInteractionConnectionCallback) args.arg1;
+        final MagnificationSpec spec = (MagnificationSpec) args.arg2;
+        final Region interactiveRegion = (Region) args.arg3;
+        final float[] matrixValues = (float[]) args.arg4;
+        args.recycle();
 
         AccessibilityNodeInfo next = null;
         try {
             if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null) {
                 return;
             }
-            setAccessibilityFetchFlags(request.mFlags);
-            final View root = findViewByAccessibilityId(request.mAccessibilityViewId);
-            if (isShown(root)) {
-                View nextView = root.focusSearch(request.mDirection);
+            setAccessibilityFetchFlags(flags);
+            final View root = findViewByAccessibilityId(accessibilityViewId);
+            if (root != null && isShown(root)) {
+                View nextView = root.focusSearch(direction);
                 if (nextView != null) {
                     next = nextView.createAccessibilityNodeInfo();
                 }
             }
         } finally {
             resetAccessibilityFetchFlags();
-            updateInfoForViewportAndReturnFindNodeResult(next, request);
-            request.recycle();
+            updateInfoForViewportAndReturnFindNodeResult(
+                    next, callback, interactionId, spec, matrixValues, interactiveRegion);
         }
     }
 
@@ -798,16 +846,36 @@ public final class AccessibilityInteractionController {
             Bundle arguments, int interactionId,
             IAccessibilityInteractionConnectionCallback callback, int flags, int interrogatingPid,
             long interrogatingTid) {
-        Message message = Request.obtain(accessibilityNodeId, interactionId, flags, callback)
-                .setArguments(arguments)
-                .setAction(action)
-                .generateMessage(PrivateHandler.MSG_PERFORM_ACCESSIBILITY_ACTION, mHandler);
+        Message message = mHandler.obtainMessage();
+        message.what = PrivateHandler.MSG_PERFORM_ACCESSIBILITY_ACTION;
+        message.arg1 = flags;
+        message.arg2 = AccessibilityNodeInfo.getAccessibilityViewId(accessibilityNodeId);
+
+        SomeArgs args = SomeArgs.obtain();
+        args.argi1 = AccessibilityNodeInfo.getVirtualDescendantId(accessibilityNodeId);
+        args.argi2 = action;
+        args.argi3 = interactionId;
+        args.arg1 = callback;
+        args.arg2 = arguments;
+
+        message.obj = args;
 
         scheduleMessage(message, interrogatingPid, interrogatingTid, CONSIDER_REQUEST_PREPARERS);
     }
 
     private void performAccessibilityActionUiThread(Message message) {
-        Request request = (Request) message.obj;
+        final int flags = message.arg1;
+        final int accessibilityViewId = message.arg2;
+
+        SomeArgs args = (SomeArgs) message.obj;
+        final int virtualDescendantId = args.argi1;
+        final int action = args.argi2;
+        final int interactionId = args.argi3;
+        final IAccessibilityInteractionConnectionCallback callback =
+            (IAccessibilityInteractionConnectionCallback) args.arg1;
+        Bundle arguments = (Bundle) args.arg2;
+
+        args.recycle();
 
         boolean succeeded = false;
         try {
@@ -815,23 +883,21 @@ public final class AccessibilityInteractionController {
                     mViewRootImpl.mStopped || mViewRootImpl.mPausedForTransition) {
                 return;
             }
-            setAccessibilityFetchFlags(request.mFlags);
-            final View target = findViewByAccessibilityId(request.mAccessibilityViewId);
-            if (isShown(target) && isVisibleToAccessibilityService(target)) {
-                mA11yManager.notifyPerformingAction(request.mAction);
-                if (request.mAction == R.id.accessibilityActionClickOnClickableSpan) {
+            setAccessibilityFetchFlags(flags);
+            final View target = findViewByAccessibilityId(accessibilityViewId);
+            if (target != null && isShown(target) && isVisibleToAccessibilityService(target)) {
+                mA11yManager.notifyPerformingAction(action);
+                if (action == R.id.accessibilityActionClickOnClickableSpan) {
                     // Handle this hidden action separately
                     succeeded = handleClickableSpanActionUiThread(
-                            target, request.mVirtualDescendantId, request.mArguments);
+                            target, virtualDescendantId, arguments);
                 } else {
                     AccessibilityNodeProvider provider = target.getAccessibilityNodeProvider();
                     if (provider != null) {
-                        succeeded = provider.performAction(request.mVirtualDescendantId,
-                                request.mAction, request.mArguments);
-                    } else if (request.mVirtualDescendantId
-                            == AccessibilityNodeProvider.HOST_VIEW_ID) {
-                        succeeded = target.performAccessibilityAction(
-                                request.mAction, request.mArguments);
+                        succeeded = provider.performAction(virtualDescendantId, action,
+                                arguments);
+                    } else if (virtualDescendantId == AccessibilityNodeProvider.HOST_VIEW_ID) {
+                        succeeded = target.performAccessibilityAction(action, arguments);
                     }
                 }
                 mA11yManager.notifyPerformingAction(0);
@@ -839,12 +905,10 @@ public final class AccessibilityInteractionController {
         } finally {
             try {
                 resetAccessibilityFetchFlags();
-                request.mCallback.setPerformAccessibilityActionResult(
-                        succeeded, request.mInteractionId);
+                callback.setPerformAccessibilityActionResult(succeeded, interactionId);
             } catch (RemoteException re) {
                 /* ignore - the other side will time out */
             }
-            request.recycle();
         }
     }
 
@@ -870,7 +934,7 @@ public final class AccessibilityInteractionController {
                     AccessibilityNodeInfo.FLAG_SERVICE_REQUESTS_INCLUDE_NOT_IMPORTANT_VIEWS
                             | AccessibilityNodeInfo.FLAG_SERVICE_IS_ACCESSIBILITY_TOOL);
             final View root = getRootView();
-            if (isShown(root)) {
+            if (root != null && isShown(root)) {
                 final View host = mViewRootImpl.mAccessibilityFocusedHost;
                 // If there is no accessibility focus host or it is not a descendant
                 // of the root from which to start the search, then the search failed.
@@ -914,7 +978,7 @@ public final class AccessibilityInteractionController {
             return;
         }
         final View root = getRootView();
-        if (isShown(root)) {
+        if (root != null && isShown(root)) {
             // trigger ACTION_OUTSIDE to notify windows
             final long now = SystemClock.uptimeMillis();
             final MotionEvent event = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE,
@@ -1036,11 +1100,10 @@ public final class AccessibilityInteractionController {
         return (appScale != 1.0f || (spec != null && !spec.isNop()));
     }
 
-    private void updateInfosForViewPort(
-            List<AccessibilityNodeInfo> infos, Request request) {
+    private void updateInfosForViewPort(List<AccessibilityNodeInfo> infos, MagnificationSpec spec,
+            float[] matrixValues, Region interactiveRegion) {
         for (int i = 0; i < infos.size(); i++) {
-            updateInfoForViewPort(infos.get(i),
-                    request.mSpec, request.mMatrixValues, request.mInteractiveRegion);
+            updateInfoForViewPort(infos.get(i), spec, matrixValues, interactiveRegion);
         }
     }
 
@@ -1133,11 +1196,12 @@ public final class AccessibilityInteractionController {
     }
 
     private void updateInfosForViewportAndReturnFindNodeResult(List<AccessibilityNodeInfo> infos,
-            Request request) {
+            IAccessibilityInteractionConnectionCallback callback, int interactionId,
+            MagnificationSpec spec, float[] matrixValues, Region interactiveRegion) {
         if (infos != null) {
-            updateInfosForViewPort(infos, request);
+            updateInfosForViewPort(infos, spec, matrixValues, interactiveRegion);
         }
-        returnFindNodesResult(infos, request);
+        returnFindNodesResult(infos, callback, interactionId);
     }
 
     private void returnFindNodeResult(AccessibilityNodeInfo info,
@@ -1164,10 +1228,9 @@ public final class AccessibilityInteractionController {
     }
 
     private void returnFindNodesResult(List<AccessibilityNodeInfo> infos,
-            Request request) {
+            IAccessibilityInteractionConnectionCallback callback, int interactionId) {
         try {
-            request.mCallback.setFindAccessibilityNodeInfosResult(
-                    infos, request.mInteractionId);
+            callback.setFindAccessibilityNodeInfosResult(infos, interactionId);
             if (infos != null) {
                 infos.clear();
             }
@@ -1182,30 +1245,30 @@ public final class AccessibilityInteractionController {
         synchronized (mLock) {
             for (int i = 0; i < mPendingFindNodeByIdMessages.size(); i++) {
                 final Message pendingMessage = mPendingFindNodeByIdMessages.get(i);
-                final Request pendingRequest = (Request) pendingMessage.obj;
-                final int pendingFlags = pendingRequest.mFlags;
+                final int pendingFlags = pendingMessage.arg1;
                 if ((pendingFlags & FLAGS_AFFECTING_REPORTED_DATA)
                         != (flags & FLAGS_AFFECTING_REPORTED_DATA)) {
                     continue;
                 }
+                SomeArgs args = (SomeArgs) pendingMessage.obj;
+                final int accessibilityViewId = args.argi1;
+                final int virtualDescendantId = args.argi2;
 
                 final AccessibilityNodeInfo satisfiedRequestNode = nodeWithIdFromList(requestedNode,
                         infos, AccessibilityNodeInfo.makeNodeId(
-                                pendingRequest.mAccessibilityViewId,
-                                pendingRequest.mVirtualDescendantId));
+                                accessibilityViewId, virtualDescendantId));
 
                 if (satisfiedRequestNode != null) {
                     mHandler.removeMessages(
                             PrivateHandler.MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_ACCESSIBILITY_ID,
                             pendingMessage.obj);
-                    if (mMessagesWaitingForRequestPreparer != null) {
-                        mMessagesWaitingForRequestPreparer.removeIf(
-                                holder -> holder.mMessage.obj == pendingRequest);
-                    }
+                    final IAccessibilityInteractionConnectionCallback satisfiedRequestCallback =
+                            (IAccessibilityInteractionConnectionCallback) args.arg1;
+                    final int satisfiedRequestInteractionId = args.argi3;
                     satisfiedRequest = new SatisfiedFindAccessibilityNodeByAccessibilityIdRequest(
-                                    satisfiedRequestNode, pendingRequest.mCallback,
-                                    pendingRequest.mInteractionId);
-                    pendingRequest.recycle();
+                                    satisfiedRequestNode, satisfiedRequestCallback,
+                                    satisfiedRequestInteractionId);
+                    args.recycle();
                     break;
                 }
             }
@@ -1233,11 +1296,11 @@ public final class AccessibilityInteractionController {
         return null;
     }
 
-    private void returnPrefetchResult(List<AccessibilityNodeInfo> infos, Request request) {
-        if (!infos.isEmpty()) {
+    private void returnPrefetchResult(int interactionId, List<AccessibilityNodeInfo> infos,
+                                      IAccessibilityInteractionConnectionCallback callback) {
+        if (infos.size() > 0) {
             try {
-                request.mCallback.setPrefetchAccessibilityNodeInfoResult(
-                        infos, request.mInteractionId);
+                callback.setPrefetchAccessibilityNodeInfoResult(infos, interactionId);
             } catch (RemoteException re) {
                 /* ignore - other side isn't too bothered if this doesn't arrive */
             }
@@ -1245,10 +1308,10 @@ public final class AccessibilityInteractionController {
     }
 
     private void updateInfoForViewportAndReturnFindNodeResult(AccessibilityNodeInfo info,
-            Request request) {
-        updateInfoForViewPort(info, request.mSpec,
-                request.mMatrixValues, request.mInteractiveRegion);
-        returnFindNodeResult(info, request.mCallback, request.mInteractionId);
+            IAccessibilityInteractionConnectionCallback callback, int interactionId,
+            MagnificationSpec spec, float[] matrixValues, Region interactiveRegion) {
+        updateInfoForViewPort(info, spec, matrixValues, interactiveRegion);
+        returnFindNodeResult(info, callback, interactionId);
     }
 
     private boolean handleClickableSpanActionUiThread(
@@ -1307,7 +1370,7 @@ public final class AccessibilityInteractionController {
         private int mFetchFlags;
 
         public void prefetchAccessibilityNodeInfos(View view, AccessibilityNodeInfo root,
-                List<AccessibilityNodeInfo> outInfos) throws IllegalStateException {
+                List<AccessibilityNodeInfo> outInfos) {
             if (root == null) {
                 return;
             }
@@ -1375,8 +1438,7 @@ public final class AccessibilityInteractionController {
         }
 
         private void enforceNodeTreeConsistent(
-                AccessibilityNodeInfo root, List<AccessibilityNodeInfo> nodes)
-                throws IllegalStateException {
+                AccessibilityNodeInfo root, List<AccessibilityNodeInfo> nodes) {
             LongSparseArray<AccessibilityNodeInfo> nodeMap =
                     new LongSparseArray<AccessibilityNodeInfo>();
             final int nodeCount = nodes.size();
@@ -1728,48 +1790,37 @@ public final class AccessibilityInteractionController {
             switch (type) {
                 case MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_ACCESSIBILITY_ID: {
                     findAccessibilityNodeInfoByAccessibilityIdUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_PERFORM_ACCESSIBILITY_ACTION: {
                     performAccessibilityActionUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_FIND_ACCESSIBILITY_NODE_INFOS_BY_VIEW_ID: {
                     findAccessibilityNodeInfosByViewIdUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_FIND_ACCESSIBILITY_NODE_INFO_BY_TEXT: {
                     findAccessibilityNodeInfosByTextUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_FIND_FOCUS: {
                     findFocusUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_FOCUS_SEARCH: {
                     focusSearchUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_PREPARE_FOR_EXTRA_DATA_REQUEST: {
                     prepareForExtraDataRequestUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_APP_PREPARATION_FINISHED: {
                     requestPreparerDoneUiThread(message);
-                }
-                break;
+                } break;
                 case MSG_APP_PREPARATION_TIMEOUT: {
                     requestPreparerTimeoutUiThread();
-                }
-                break;
+                } break;
                 case MSG_CLEAR_ACCESSIBILITY_FOCUS: {
                     clearAccessibilityFocusUiThread();
-                }
-                break;
+                } break;
                 case MSG_NOTIFY_OUTSIDE_TOUCH: {
                     notifyOutsideTouchUiThread();
-                }
-                break;
+                } break;
                 default:
                     throw new IllegalArgumentException("Unknown message type: " + type);
             }
@@ -1807,101 +1858,31 @@ public final class AccessibilityInteractionController {
         }
     }
 
-    private static class Request {
-        private static final int MAX_POOL_SIZE = 10;
-        private static final Pools.SynchronizedPool<Request> sPool =
-                new Pools.SynchronizedPool<>(MAX_POOL_SIZE);
-        int mFlags;
-        int mFocusType;
-        int mAccessibilityViewId;
-        int mVirtualDescendantId;
-        int mInteractionId;
-        int mDirection;
-        int mAction;
-        IAccessibilityInteractionConnectionCallback mCallback;
-        MagnificationSpec mSpec = null;
-        Region mInteractiveRegion = null;
-        Bundle mArguments = null;
-        float[] mMatrixValues = null;
-        String mStringIdentifier = null;
+    private static final class MessageHolder {
+        final Message mMessage;
+        final int mInterrogatingPid;
+        final long mInterrogatingTid;
 
-        private Request() {}
-
-        private static Request obtain(long accessibilityId, int interactionId, int flags,
-                IAccessibilityInteractionConnectionCallback callback) {
-            Request request = sPool.acquire();
-            if (request == null) {
-                request = new Request(); // Fallback constructor
-            }
-            request.mAccessibilityViewId =
-                    AccessibilityNodeInfo.getAccessibilityViewId(accessibilityId);
-            request.mVirtualDescendantId =
-                    AccessibilityNodeInfo.getVirtualDescendantId(accessibilityId);
-            request.mInteractionId = interactionId;
-            request.mFlags = flags;
-            request.mCallback = callback;
-            return request;
-        }
-
-        private void recycle() {
-            // Clear obj references
-            mCallback = null;
-            mArguments = null;
-            mSpec = null;
-            mInteractiveRegion = null;
-            mMatrixValues = null;
-            mStringIdentifier = null;
-            sPool.release(this);
-        }
-
-        private Request setViewportProperties(
-                MagnificationSpec spec, Region interactiveRegion, float[] matrixValues) {
-            mSpec = spec;
-            mInteractiveRegion = interactiveRegion;
-            mMatrixValues = matrixValues;
-            return this;
-        }
-
-        private Request setArguments(Bundle arguments) {
-            mArguments = arguments;
-            return this;
-        }
-
-        private Request setStringIdentifier(String identifier) {
-            mStringIdentifier = identifier;
-            return this;
-        }
-
-        private Request setDirection(int direction) {
-            mDirection = direction;
-            return this;
-        }
-
-        private Request setFocusType(int focusType) {
-            mFocusType = focusType;
-            return this;
-        }
-
-        private Request setAction(int action) {
-            mAction = action;
-            return this;
-        }
-
-        private Message generateMessage(int what, Handler handler) {
-            Message message = handler.obtainMessage();
-            message.what = what;
-            message.obj = this;
-            return message;
+        MessageHolder(Message message, int interrogatingPid, long interrogatingTid) {
+            mMessage = message;
+            mInterrogatingPid = interrogatingPid;
+            mInterrogatingTid = interrogatingTid;
         }
     }
 
-    private record MessageHolder(Message mMessage, int mInterrogatingPid, long mInterrogatingTid) {
-    }
+    private static class SatisfiedFindAccessibilityNodeByAccessibilityIdRequest {
+        final AccessibilityNodeInfo mSatisfiedRequestNode;
+        final IAccessibilityInteractionConnectionCallback mSatisfiedRequestCallback;
+        final int mSatisfiedRequestInteractionId;
 
-    private record SatisfiedFindAccessibilityNodeByAccessibilityIdRequest(
-            AccessibilityNodeInfo mSatisfiedRequestNode,
-            IAccessibilityInteractionConnectionCallback mSatisfiedRequestCallback,
-            int mSatisfiedRequestInteractionId) {
+        SatisfiedFindAccessibilityNodeByAccessibilityIdRequest(
+                AccessibilityNodeInfo satisfiedRequestNode,
+                IAccessibilityInteractionConnectionCallback satisfiedRequestCallback,
+                int satisfiedRequestInteractionId) {
+            mSatisfiedRequestNode = satisfiedRequestNode;
+            mSatisfiedRequestCallback = satisfiedRequestCallback;
+            mSatisfiedRequestInteractionId = satisfiedRequestInteractionId;
+        }
     }
 
     private class PrefetchDeque<E extends DequeNode>
