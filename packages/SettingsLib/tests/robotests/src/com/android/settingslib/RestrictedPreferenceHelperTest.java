@@ -32,7 +32,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,16 +53,15 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
-import android.os.Bundle;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
-import android.util.AttributeSet;
-import android.util.TypedValue;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
+import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.TextView;
 
@@ -109,6 +107,8 @@ public class RestrictedPreferenceHelperTest {
     private final ComponentName mAdmin = new ComponentName("admin", "adminclass");
     private final Authority mAdvancedProtectionAuthority = new SystemAuthority(
             ADVANCED_PROTECTION_SYSTEM_ENTITY);
+    private final EnforcingAdmin mAdvancedProtectionEnforcingAdmin = new EnforcingAdmin(
+            mPackage, mAdvancedProtectionAuthority, UserHandle.of(UserHandle.myUserId()), mAdmin);
 
     private final EnforcingAdmin mSupervisionAdmin = new EnforcingAdmin("package.test",
             new SystemAuthority(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
@@ -159,13 +159,10 @@ public class RestrictedPreferenceHelperTest {
         final RestrictedLockUtils.EnforcedAdmin enforcedAdmin = new RestrictedLockUtils
                 .EnforcedAdmin(/* component */ null, userRestriction, UserHandle.of(
                         UserHandle.myUserId()));
-        final EnforcingAdmin advancedProtectionEnforcingAdmin = new EnforcingAdmin(mPackage,
-                mAdvancedProtectionAuthority, UserHandle.of(UserHandle.myUserId()), mAdmin);
-
         when(mViewHolder.itemView.findViewById(android.R.id.summary))
                 .thenReturn(summaryView);
         when(mDevicePolicyManager.getEnforcingAdmin(UserHandle.myUserId(), userRestriction))
-                .thenReturn(advancedProtectionEnforcingAdmin);
+                .thenReturn(mAdvancedProtectionEnforcingAdmin);
 
         summaryView.setText("existing summary");
         mHelper.useAdminDisabledSummary(true);
@@ -385,14 +382,13 @@ public class RestrictedPreferenceHelperTest {
         }
     }
 
+    @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
     @Test
-    public void isRestrictionEnforcedByAdvancedProtection_enforced_returnsTrue() {
-        final EnforcingAdmin advancedProtectionEnforcingAdmin = new EnforcingAdmin(mPackage,
-                mAdvancedProtectionAuthority, UserHandle.of(UserHandle.myUserId()), mAdmin);
+    public void isRestrictionEnforcedByAdvancedProtection_flagDisabled_enforced_returnsTrue() {
         final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
 
         when(mDevicePolicyManager.getEnforcingAdmin(UserHandle.myUserId(), userRestriction))
-                .thenReturn(advancedProtectionEnforcingAdmin);
+                .thenReturn(mAdvancedProtectionEnforcingAdmin);
 
         mHelper.setDisabledByAdmin(new RestrictedLockUtils.EnforcedAdmin(/* component */ null,
                 userRestriction, UserHandle.of(UserHandle.myUserId())));
@@ -400,6 +396,56 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.isRestrictionEnforcedByAdvancedProtection()).isTrue();
     }
 
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void isRestrictionEnforcedByAdvancedProtection_flagEnabled_enforced_returnsTrue() {
+        final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
+
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(mAdvancedProtectionEnforcingAdmin));
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(userRestriction),
+                UserHandle.myUserId())).thenReturn(policyEnforcementInfo);
+
+        mHelper.setUserRestriction(userRestriction);
+
+        assertThat(mHelper.isRestrictionEnforcedByAdvancedProtection()).isTrue();
+    }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void isRestrictionEnforcedByAdvancedProtection_policyIdentifier_returnsTrue() {
+        final String policyIdentifier = "wifiNetworkSelection";
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(mAdvancedProtectionEnforcingAdmin));
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                policyIdentifier, UserHandle.myUserId()))
+                .thenReturn(policyEnforcementInfo);
+
+        mHelper.setAdminPolicyRestriction(policyIdentifier);
+
+        assertThat(mHelper.isRestrictionEnforcedByAdvancedProtection()).isTrue();
+    }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void
+            isRestrictionEnforcedByAdvancedProtection_policyIdentifier_notEnforced_returnsFalse() {
+        final String policyIdentifier = "wifiNetworkSelection";
+        final EnforcingAdmin otherEnforcingAdmin = new EnforcingAdmin(mPackage,
+                DpcAuthority.DPC_AUTHORITY, UserHandle.of(UserHandle.myUserId()), mAdmin);
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(otherEnforcingAdmin));
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                policyIdentifier, UserHandle.myUserId()))
+                .thenReturn(policyEnforcementInfo);
+
+        mHelper.setAdminPolicyRestriction(policyIdentifier);
+
+        assertThat(mHelper.isRestrictionEnforcedByAdvancedProtection()).isFalse();
+    }
 
     @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
     @Test
