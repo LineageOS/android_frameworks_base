@@ -120,4 +120,10 @@ interface IPersonalContextManager {
     void setPersonalContextModeEnabledDefault(
             in PersonalContextManagerMetadata metadata,
             int value);
+
+    @EnforcePermission("PERSONAL_CONTEXT_WRITE_SETTINGS")
+    void requestUnderstanderEnabled(
+            in PersonalContextManagerMetadata metadata,
+            in ComponentName componentName,
+            int understanderType);
 }

@@ -617,6 +617,27 @@ public final class PersonalContextManager {
     }
 
     /**
+     * Requests enabling an Understander component of the specified type.
+     *
+     * @param componentName The component name of the understander to enable.
+     * @param type The type of the understander.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    @SystemApi
+    public void requestUnderstanderEnabled(
+            @NonNull ComponentName componentName, @UnderstanderType int type) {
+        requireNonNull(componentName, "componentName must not be null");
+        try {
+            mService.requestUnderstanderEnabled(mMetadata, componentName, type);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Returns an {@link android.content.Intent} suitable for passing to {@link
      * android.app.Activity#startActivityForResult(android.content.Intent, int)} which prompts the
      * user to approve enabling an understander.
