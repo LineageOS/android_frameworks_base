@@ -77,15 +77,16 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
     private val underTest = kosmos.headsUpNotificationInteractor
 
     @Test
-    fun hasPinnedRows_emptyList_false() =
+    fun hasPinnedRows_emptyList_false() {
         testScope.runTest {
             val hasPinnedRows by collectLastValue(underTest.hasPinnedRows)
 
             assertThat(hasPinnedRows).isFalse()
         }
+    }
 
     @Test
-    fun hasPinnedRows_noPinnedRows_false() =
+    fun hasPinnedRows_noPinnedRows_false() {
         testScope.runTest {
             val hasPinnedRows by collectLastValue(underTest.hasPinnedRows)
             // WHEN no pinned rows are set
@@ -99,9 +100,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN hasPinnedRows is false
             assertThat(hasPinnedRows).isFalse()
         }
+    }
 
     @Test
-    fun hasPinnedRows_hasPinnedRows_true() =
+    fun hasPinnedRows_hasPinnedRows_true() {
         testScope.runTest {
             val hasPinnedRows by collectLastValue(underTest.hasPinnedRows)
             // WHEN a pinned rows is set
@@ -115,9 +117,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN hasPinnedRows is true
             assertThat(hasPinnedRows).isTrue()
         }
+    }
 
     @Test
-    fun hasPinnedRows_rowGetsPinnedNormally_true() =
+    fun hasPinnedRows_rowGetsPinnedNormally_true() {
         testScope.runTest {
             val hasPinnedRows by collectLastValue(underTest.hasPinnedRows)
             // GIVEN no rows are pinned
@@ -137,9 +140,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN hasPinnedRows updates to true
             assertThat(hasPinnedRows).isTrue()
         }
+    }
 
     @Test
-    fun hasPinnedRows_rowGetsPinnedByUser_true() =
+    fun hasPinnedRows_rowGetsPinnedByUser_true() {
         testScope.runTest {
             val hasPinnedRows by collectLastValue(underTest.hasPinnedRows)
             // GIVEN no rows are pinned
@@ -159,9 +163,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN hasPinnedRows updates to true
             assertThat(hasPinnedRows).isTrue()
         }
+    }
 
     @Test
-    fun hasPinnedRows_rowGetsUnPinned_false() =
+    fun hasPinnedRows_rowGetsUnPinned_false() {
         testScope.runTest {
             val hasPinnedRows by collectLastValue(underTest.hasPinnedRows)
             // GIVEN one row is pinned
@@ -181,25 +186,28 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN hasPinnedRows updates to false
             assertThat(hasPinnedRows).isFalse()
         }
+    }
 
     @Test
-    fun activeRows_noRows_isEmpty() =
+    fun activeRows_noRows_isEmpty() {
         testScope.runTest {
             val activeHeadsUpRows by collectLastValue(underTest.activeHeadsUpRowKeys)
 
             assertThat(activeHeadsUpRows).isEmpty()
         }
+    }
 
     @Test
-    fun pinnedRows_noRows_isEmpty() =
+    fun pinnedRows_noRows_isEmpty() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
 
             assertThat(pinnedHeadsUpRows).isEmpty()
         }
+    }
 
     @Test
-    fun pinnedRows_noPinnedRows_isEmpty() =
+    fun pinnedRows_noPinnedRows_isEmpty() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
             // WHEN no rows are pinned
@@ -213,9 +221,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN all rows are filtered
             assertThat(pinnedHeadsUpRows).isEmpty()
         }
+    }
 
     @Test
-    fun activeRows_noPinnedRows_containsAllRows() =
+    fun activeRows_noPinnedRows_containsAllRows() {
         testScope.runTest {
             val activeHeadsUpRows by collectLastValue(underTest.activeHeadsUpRowKeys)
             // WHEN no rows are pinned
@@ -231,9 +240,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN all rows are present
             assertThat(activeHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun pinnedRows_hasPinnedRows_containsPinnedRows() =
+    fun pinnedRows_hasPinnedRows_containsPinnedRows() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
             // WHEN some rows are pinned
@@ -249,9 +259,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN the unpinned rows are filtered
             assertThat(pinnedHeadsUpRows).containsExactly(rows[0], rows[1])
         }
+    }
 
     @Test
-    fun pinnedRows_hasPinnedRows_containsAllRows() =
+    fun pinnedRows_hasPinnedRows_containsAllRows() {
         testScope.runTest {
             val activeHeadsUpRows by collectLastValue(underTest.activeHeadsUpRowKeys)
             // WHEN no rows are pinned
@@ -267,9 +278,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN all rows are present
             assertThat(activeHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun pinnedRows_rowGetsPinned_containsPinnedRows() =
+    fun pinnedRows_rowGetsPinned_containsPinnedRows() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
             // GIVEN some rows are pinned
@@ -289,9 +301,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN no rows are filtered
             assertThat(pinnedHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun activeRows_rowGetsPinned_containsAllRows() =
+    fun activeRows_rowGetsPinned_containsAllRows() {
         testScope.runTest {
             val activeHeadsUpRows by collectLastValue(underTest.activeHeadsUpRowKeys)
             // GIVEN some rows are pinned
@@ -314,9 +327,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN no change
             assertThat(activeHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun pinnedRows_allRowsPinned_containsAllRows() =
+    fun pinnedRows_allRowsPinned_containsAllRows() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
             // WHEN all rows are pinned
@@ -332,9 +346,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN no rows are filtered
             assertThat(pinnedHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun activeRows_allRowsPinned_containsAllRows() =
+    fun activeRows_allRowsPinned_containsAllRows() {
         testScope.runTest {
             val activeHeadsUpRows by collectLastValue(underTest.activeHeadsUpRowKeys)
             // WHEN all rows are pinned
@@ -350,9 +365,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN no rows are filtered
             assertThat(activeHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun pinnedRows_rowGetsUnPinned_containsPinnedRows() =
+    fun pinnedRows_rowGetsUnPinned_containsPinnedRows() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
             // GIVEN all rows are pinned
@@ -372,9 +388,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN the unpinned row is filtered
             assertThat(pinnedHeadsUpRows).containsExactly(rows[1], rows[2])
         }
+    }
 
     @Test
-    fun activeRows_rowGetsUnPinned_containsAllRows() =
+    fun activeRows_rowGetsUnPinned_containsAllRows() {
         testScope.runTest {
             val activeHeadsUpRows by collectLastValue(underTest.activeHeadsUpRowKeys)
             // GIVEN all rows are pinned
@@ -394,9 +411,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             // THEN all rows are still present
             assertThat(activeHeadsUpRows).containsExactly(rows[0], rows[1], rows[2])
         }
+    }
 
     @Test
-    fun pinnedRows_rowGetsPinnedAndUnPinned_containsTheSameInstance() =
+    fun pinnedRows_rowGetsPinnedAndUnPinned_containsTheSameInstance() {
         testScope.runTest {
             val pinnedHeadsUpRows by collectLastValue(underTest.pinnedHeadsUpRowKeys)
 
@@ -421,9 +439,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             runCurrent()
             assertThat(pinnedHeadsUpRows).containsExactly(rows[0])
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_pinnedBySystem() =
+    fun statusBarHeadsUpState_pinnedBySystem() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -436,9 +455,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.Pinned("key 0", PinnedStatus.PinnedBySystem))
             assertThat(status).isEqualTo(PinnedStatus.PinnedBySystem)
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_pinnedByUser() =
+    fun statusBarHeadsUpState_pinnedByUser() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -451,9 +471,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.Pinned("key 0", PinnedStatus.PinnedByUser))
             assertThat(status).isEqualTo(PinnedStatus.PinnedByUser)
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_withoutPinnedNotifications_notPinned() =
+    fun statusBarHeadsUpState_withoutPinnedNotifications_notPinned() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -466,9 +487,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status).isEqualTo(PinnedStatus.NotPinned)
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_whenShadeExpanded_false() =
+    fun statusBarHeadsUpState_whenShadeExpanded_false() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -486,9 +508,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status!!.isPinned).isFalse()
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_notificationsAreHidden_false() =
+    fun statusBarHeadsUpState_notificationsAreHidden_false() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -502,9 +525,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status!!.isPinned).isFalse()
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_onLockScreen_false() =
+    fun statusBarHeadsUpState_onLockScreen_false() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -521,9 +545,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status!!.isPinned).isFalse()
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_onByPassLockScreen_true() =
+    fun statusBarHeadsUpState_onByPassLockScreen_true() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -542,9 +567,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isInstanceOf(TopPinnedState.Pinned::class.java)
             assertThat(status!!.isPinned).isTrue()
         }
+    }
 
     @Test
-    fun statusBarHeadsUpState_onByPassLockScreen_withoutNotifications_false() =
+    fun statusBarHeadsUpState_onByPassLockScreen_withoutNotifications_false() {
         testScope.runTest {
             val state by collectLastValue(underTest.statusBarHeadsUpState)
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
@@ -561,6 +587,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status!!.isPinned).isFalse()
         }
+    }
 
     @Test
     @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
@@ -625,7 +652,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         FakeHeadsUpRowRepository(key = key, isPinned = isPinned)
 
     @Test
-    fun headsUpUmo_onSwipeUp_removesNotificationCorrectly() =
+    fun headsUpUmo_onSwipeUp_removesNotificationCorrectly() {
         testScope.runTest {
             // GIVEN a pinned UMO HUN
             val session = kosmos.fakeMediaSessionModel
@@ -648,9 +675,10 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(removed.releaseImmediately).isTrue()
             assertThat(removed.reason).isEqualTo("media hun swipe up")
         }
+    }
 
     @Test
-    fun mediaHun_onSwipeDismiss_removesHunAndChip() =
+    fun mediaHun_onSwipeDismiss_removesHunAndChip() {
         testScope.runTest {
             // GIVEN a media HUN
             val session = kosmos.fakeMediaSessionModel
@@ -681,4 +709,5 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             runCurrent()
             assertThat(kosmos.mediaDataRepository.mediaEntries.value[umoAlert.key]).isNull()
         }
+    }
 }
