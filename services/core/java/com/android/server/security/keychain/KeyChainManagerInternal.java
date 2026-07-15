@@ -20,8 +20,12 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ServiceSpecificException;
+import android.security.GrantedKeyInfo;
+import android.security.KeyChainManager;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
+
+import java.util.List;
 
 /**
  * Provides APIs for the DevicePolicyManagerService. Only for use within the system server.
@@ -139,4 +143,16 @@ public abstract class KeyChainManagerInternal {
      * Only for use within the system server.
      */
     public abstract boolean hasWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias);
+
+    /**
+     * Retrieves the list of key pairs (alias and leaf certificate) granted to the specified UID
+     * within the given scope.
+     *
+     * @param uid The UID of the grantee.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or
+     *              {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return A list of granted key pair entries.
+     */
+    public abstract List<GrantedKeyInfo> getGrantedKeyPairs(
+            int uid, @KeyChainManager.KeyPairScope int scope);
 }

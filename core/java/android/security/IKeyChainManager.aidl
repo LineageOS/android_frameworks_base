@@ -16,6 +16,9 @@
 
 package android.security;
 
+import android.content.pm.ParceledListSlice;
+import android.security.GrantedKeyInfo;
+
 /**
  * @hide
  */
@@ -26,9 +29,10 @@ interface IKeyChainManager {
     byte[] getCertificate(String alias, int scope);
     @RequiresNoPermission
     byte[] getCaCertificates(String alias, int scope);
-
     @EnforcePermission("MANAGE_WIFI_INTERFACES")
     String getWifiKeyGrant(String alias, int scope, int userId);
     @EnforcePermission("MANAGE_WIFI_INTERFACES")
     boolean hasWifiKeyGrant(String alias, int scope, int userId);
+    @RequiresNoPermission
+    ParceledListSlice<GrantedKeyInfo> getGrantedKeyPairs(int scope);
 }

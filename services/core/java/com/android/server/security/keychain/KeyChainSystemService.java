@@ -31,6 +31,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.content.pm.ParceledListSlice;
 import android.content.pm.UserInfo;
 import android.hardware.security.keymint.ErrorCode;
 import android.os.Binder;
@@ -41,6 +42,7 @@ import android.os.ServiceSpecificException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.security.Flags;
+import android.security.GrantedKeyInfo;
 import android.security.IKeyChainManager;
 import android.security.IKeyChainService;
 import android.security.KeyChain;
@@ -88,6 +90,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -267,6 +270,15 @@ public class KeyChainSystemService extends SystemService {
                     hasWifiKeyGrant_enforcePermission();
                     return KeyChainSystemService.this.hasWifiKeyGrant(
                             new KeyPairAlias(alias, userId, scope));
+                }
+
+                @Override
+                @RequiresNoPermission
+                public ParceledListSlice<GrantedKeyInfo> getGrantedKeyPairs(int scope) {
+                    final int callingUid = getCallingUid();
+                    return new ParceledListSlice<>(
+                            KeyChainSystemService.this.getGrantedKeyPairs(
+                                    callingUid, scope));
                 }
             };
 
@@ -1020,7 +1032,7 @@ public class KeyChainSystemService extends SystemService {
         KeyPairAlias deviceAlias = KeyPairAlias.device(alias);
 
         try {
-            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            KeyStore keyStore = mInjector.getKeyStore();
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
             if (!keyStore.containsAlias(alias)) {
                 throw new IllegalArgumentException("Alias not associated with a key.");
@@ -1325,6 +1337,76 @@ public class KeyChainSystemService extends SystemService {
         } catch (KeyChainException e) {
             Slog.e(TAG, "Error querying user wifi grant for alias: " + alias, e);
             return false;
+        }
+    }
+
+    /**
+     * Retrieves the list of key pairs (alias and leaf certificate) granted to the specified UID
+     * within the given scope.
+     */
+    public List<GrantedKeyInfo> getGrantedKeyPairs(
+            int uid, @KeyChainManager.KeyPairScope int scope) {
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return getGrantedDeviceKeyPairs(uid);
+        } else if (scope == KeyChainManager.KEYPAIR_SCOPE_USER) {
+            return getGrantedUserKeyPairs(uid);
+        } else {
+            throw new IllegalArgumentException("Unsupported key pair scope: " + scope);
+        }
+    }
+
+    private List<GrantedKeyInfo> getGrantedDeviceKeyPairs(int uid) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(TAG, "Device-scoped certificate checks require "
+                    + "enable_device_certificates flag.");
+            return Collections.emptyList();
+        }
+        int userId = UserHandle.getUserId(uid);
+        if (!isAffiliatedUser(userId)) {
+            Slog.w(TAG, "User " + userId + " is not affiliated with the device.");
+            return Collections.emptyList();
+        }
+        List<String> aliases = mStorage.getGrantedKeyPairAliases(
+                uid, KeyChainManager.KEYPAIR_SCOPE_DEVICE, UserHandle.USER_ALL);
+        List<GrantedKeyInfo> entries = new ArrayList<>();
+        if (aliases != null) {
+            for (String alias : aliases) {
+                X509Certificate leafCert = null;
+                try {
+                    Certificate[] chain = getDeviceCertificateChainInternal(alias);
+                    if (chain != null && chain.length > 0 && chain[0] instanceof X509Certificate) {
+                        leafCert = (X509Certificate) chain[0];
+                    }
+                } catch (Exception e) {
+                    Slog.e(TAG, "Error getting leaf cert for device alias: " + alias, e);
+                }
+                entries.add(new GrantedKeyInfo(alias, leafCert));
+            }
+        }
+        return entries;
+    }
+
+    private List<GrantedKeyInfo> getGrantedUserKeyPairs(int uid) {
+        int userId = UserHandle.getUserId(uid);
+        try {
+            List<GrantedKeyInfo> entries = withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        ParceledListSlice<GrantedKeyInfo> slice =
+                                keyChainService.getGrantedKeyPairs(uid);
+                        return slice != null ? slice.getList() : Collections.emptyList();
+                    });
+            return entries != null ? entries : Collections.emptyList();
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            } else if (e.getCause() instanceof RemoteException) {
+                Slog.e(TAG, "Remote exception while querying user granted key pairs for UID "
+                        + uid, e);
+            } else {
+                Slog.e(TAG, "Error querying user granted key pairs for UID: " + uid, e);
+            }
+            return Collections.emptyList();
         }
     }
 

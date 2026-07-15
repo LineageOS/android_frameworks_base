@@ -23,10 +23,14 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.security.KeyChainManager;
 import android.util.IntArray;
 import android.util.LongArray;
+import android.util.Slog;
 
 import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Persistent storage for KeyChainSystemService using SQLite.
@@ -177,6 +181,43 @@ public class KeyChainStorage {
             }
         }
         return uids.toArray();
+    }
+
+    /**
+     * Retrieves the list of key aliases granted to the specified UID within the given scope.
+     *
+     * @param granteeUid The UID of the grantee.
+     * @param scope The scope of the key pair ({@link KeyChainManager#KEYPAIR_SCOPE_USER} or
+     *              {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}).
+     * @param userId The user ID of the grantee (relevant for
+     *               {@link KeyChainManager#KEYPAIR_SCOPE_USER}).
+     * @return A list of granted key aliases.
+     */
+    public List<String> getGrantedKeyPairAliases(int granteeUid, int scope, int userId) {
+        SQLiteDatabase db = mDbHelper.getReadableDatabase();
+        List<String> result = new ArrayList<>();
+        String selection;
+        String[] selectionArgs;
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            selection = COL_GRANTEE_UID + "=? AND " + COL_ALIAS_SCOPE + "=?";
+            selectionArgs = new String[]{String.valueOf(granteeUid), String.valueOf(scope)};
+        } else {
+            selection = COL_GRANTEE_UID + "=? AND " + COL_ALIAS_SCOPE + "=? AND "
+                    + COL_USER_ID + "=?";
+            selectionArgs = new String[]{String.valueOf(granteeUid), String.valueOf(scope),
+                    String.valueOf(userId)};
+        }
+        try (Cursor cursor = db.query(TABLE_GRANTS,
+                new String[]{COL_ALIAS},
+                selection, selectionArgs, null, null, null)) {
+            while (cursor.moveToNext()) {
+                result.add(cursor.getString(0));
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Error querying granted key pairs for UID "
+                    + granteeUid + ", scope " + scope, e);
+        }
+        return result;
     }
 
     /**
