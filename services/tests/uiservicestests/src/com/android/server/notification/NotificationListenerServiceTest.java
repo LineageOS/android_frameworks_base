@@ -265,7 +265,8 @@ public class NotificationListenerServiceTest extends UiServiceTestCase {
                     getProposedImportance(i),
                     hasSensitiveContent(i),
                     getSummarization(i),
-                    getHighestPriorityMatchingRule(i)
+                    getHighestPriorityMatchingRule(i),
+                    /* agentInteractionFlags= */ 0
             );
             rankings[i] = ranking;
         }

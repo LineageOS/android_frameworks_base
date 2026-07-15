@@ -187,16 +187,11 @@ private class ActiveNotificationsStoreBuilder(
             else -> null
         }
 
-    private fun GroupEntry.toModel(): ActiveNotificationGroupModel? =
-        summary?.let { summary ->
-            val summaryModel = summary.toModel()
-            val childModels = children.map { it.toModel() }
-            existingModels.createOrReuseGroup(
-                key = key,
-                summary = summaryModel,
-                children = childModels,
-            )
-        }
+    private fun GroupEntry.toModel(): ActiveNotificationGroupModel? = summary?.let { summary ->
+        val summaryModel = summary.toModel()
+        val childModels = children.map { it.toModel() }
+        existingModels.createOrReuseGroup(key = key, summary = summaryModel, children = childModels)
+    }
 
     private fun NotificationEntry.toModel(): ActiveNotificationModel {
         return existingModels.createOrReuseNotif(
@@ -227,14 +222,14 @@ private class ActiveNotificationsStoreBuilder(
             briefContent = notificationBriefContentModel,
             requestedPromotion = sbn.notification.isRequestPromotedOngoing,
             isScreenShareNotification = sbn.notification.isScreenShareNotification(),
-            isAgentTaskHidingStatusBarIcon = sbn.notification.isAgentTaskHidingStatusBarIcon(),
+            isAgentTaskHidingStatusBarIcon = isAgentTaskHidingStatusBarIcon(),
             notifStyle = notifStyle(sbn.notification),
         )
     }
 }
 
-private fun Notification.isAgentTaskHidingStatusBarIcon(): Boolean {
-    return (agentInteractionFlags and FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON) != 0
+private fun NotificationEntry.isAgentTaskHidingStatusBarIcon(): Boolean {
+    return (ranking.agentInteractionFlags and FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON) != 0
 }
 
 private fun Notification.isScreenShareNotification(): Boolean {

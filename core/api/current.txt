@@ -45032,6 +45032,7 @@ package android.service.notification {
     ctor public NotificationListenerService.Ranking();
     method public boolean canBubble();
     method public boolean canShowBadge();
+    method @FlaggedApi("android.app.status_bar_agent_icon") public int getAgentInteractionFlags();
     method public android.app.NotificationChannel getChannel();
     method @Nullable public android.content.pm.ShortcutInfo getConversationShortcutInfo();
     method public int getImportance();
