@@ -67,6 +67,7 @@ android_library {
         "androidx.compose.ui_ui-unit",
         "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon_api",
+        "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.util.jank_api",
@@ -99,12 +100,19 @@ android_library {
     static_libs: [
         // go/keep-sorted start
         "SystemUI-res",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-test",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-unit",
         "androidx.core_core",
         "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon.ui_main",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_testlib",
+        "com.android.systemui.common.ui.compose.windowinsets_api",
         // go/keep-sorted end
     ],
 }
