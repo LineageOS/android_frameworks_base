@@ -66,6 +66,7 @@ constructor(
     private val mediaProjectionMetricsLogger: MediaProjectionMetricsLogger,
     private val screenCaptureDisabledDialogDelegate: ScreenCaptureDisabledDialogDelegate,
     private val state: IssueRecordingState,
+    @Assisted private val context: Context,
     @Assisted private val onStarted: Runnable,
 ) : SystemUIDialog.Delegate {
 
@@ -73,7 +74,7 @@ constructor(
     @AssistedFactory
     interface Factory {
         /** Create a dialog object */
-        fun create(onStarted: Runnable): RecordIssueDialogDelegate
+        fun create(context: Context, onStarted: Runnable): RecordIssueDialogDelegate
     }
 
     @SuppressLint("UseSwitchCompatOrMaterialCode") private lateinit var screenRecordSwitch: Switch
@@ -90,7 +91,7 @@ constructor(
         }
     }
 
-    override fun createDialog(): SystemUIDialog = factory.create(this)
+    override fun createDialog(): SystemUIDialog = factory.create(this, context)
 
     @MainThread
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
@@ -136,9 +137,7 @@ constructor(
                     } else {
                         startButton.isEnabled = false
                     }
-                    setOnClickListener {
-                        onIssueTypeClicked(context) { startButton.isEnabled = true }
-                    }
+                    setOnClickListener { onIssueTypeClicked { startButton.isEnabled = true } }
                 }
         }
     }
@@ -164,16 +163,18 @@ constructor(
 
         if (!state.hasUserApprovedScreenRecording) {
             mainExecutor.execute {
-                ScreenCapturePermissionDialogDelegate(factory, state).createDialog().apply {
-                    setOnCancelListener { screenRecordSwitch.isChecked = false }
-                    show()
-                }
+                ScreenCapturePermissionDialogDelegate(factory, state, context)
+                    .createDialog()
+                    .apply {
+                        setOnCancelListener { screenRecordSwitch.isChecked = false }
+                        show()
+                    }
             }
         }
     }
 
     @MainThread
-    private fun onIssueTypeClicked(context: Context, onIssueTypeSelected: Runnable) {
+    private fun onIssueTypeClicked(onIssueTypeSelected: Runnable) {
         val popupMenu = PopupMenu(context, issueTypeButton)
         val onMenuItemClickListener =
             PopupMenu.OnMenuItemClickListener {

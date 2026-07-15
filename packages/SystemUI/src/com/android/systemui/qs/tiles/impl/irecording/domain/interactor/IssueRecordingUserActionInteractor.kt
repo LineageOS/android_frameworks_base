@@ -99,7 +99,7 @@ constructor(
 
         val dialog: AlertDialog =
             delegateFactory
-                .create {
+                .create(userContextProvider.userContext) {
                     startIssueRecordingService()
                     dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
                     panelInteractor.collapsePanels()

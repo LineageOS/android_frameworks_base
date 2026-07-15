@@ -217,11 +217,14 @@ constructor(
         }
         val dialog: AlertDialog =
             delegateFactory
-                .create {
-                    startIssueRecordingService()
-                    dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
-                    panelInteractor.collapsePanels()
-                }
+                .create(
+                    mContext,
+                    Runnable {
+                        startIssueRecordingService()
+                        dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
+                        panelInteractor.collapsePanels()
+                    },
+                )
                 .createDialog()
         val dismissAction =
             ActivityStarter.OnDismissAction {
