@@ -360,13 +360,15 @@ private fun ContentScope.HeadlinePill(
         )
     val isClickable = item.clickBehavior !is ClickBehavior.None
     val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
+    val shape = RoundedCornerShape(percent = 50)
     Expandable(
         color = Color.Black,
-        shape = RoundedCornerShape(percent = 50),
+        shape = shape,
         modifier =
             modifier
                 .element(item.key.toPillElementKey())
                 .sysuiResTag(item.key.key.toString())
+                .clip(shape)
                 .combinedClickable(
                     enabled = isClickable,
                     onClickLabel = clickLabel,
