@@ -257,7 +257,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         mAllowLeftRightSplitInPortrait = SplitScreenUtils.allowLeftRightSplitInPortrait(res);
         mIsLeftRightSplit = SplitScreenUtils.isLeftRightSplit(mAllowLeftRightSplitInPortrait,
                 configuration, DEFAULT_DISPLAY);
-        statusBarHider.onLeftRightSplitUpdated(mIsLeftRightSplit);
+        mStatusBarHider.onLeftRightSplitUpdated(mIsLeftRightSplit);
         updateDividerConfig(mContext);
 
         mRootBounds.set(configuration.windowConfiguration.getBounds());
@@ -561,8 +561,7 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         mIsLeftRightSplit = SplitScreenUtils.isLeftRightSplit(mAllowLeftRightSplitInPortrait,
                 configuration, displayId);
         mStatusBarHider.onLeftRightSplitUpdated(mIsLeftRightSplit);
-        mStatusBarHider.onFoldStateChanged(isFoldable(mContext.getResources()) &&
-                !mIsLargeScreen);
+        mStatusBarHider.onFoldStateChanged(isFoldable(mContext.getResources()), mIsLargeScreen);
         if (fixSplitVeilGlitch()) {
             updateDividerConfig(mContext);
             updateLayouts();
@@ -1080,6 +1079,14 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
     /** Returns true if a divider fling animation is currently playing. */
     public boolean isCurrentlyDividerFlinging() {
         return mDividerFlingAnimator != null && mDividerFlingAnimator.isRunning();
+    }
+
+    /** Returns true if the divider is currently being moved by the user or flinging. */
+    public boolean isDividerMoving() {
+        return (mSplitWindowManager != null
+                && mSplitWindowManager.getDividerView() != null
+                && mSplitWindowManager.getDividerView().isMoving())
+                || isCurrentlyDividerFlinging();
     }
 
 
