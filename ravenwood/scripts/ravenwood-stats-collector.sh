@@ -39,6 +39,7 @@ shift $(($OPTIND - 1))
 # Output files
 out_dir=/tmp/ravenwood
 apis=$out_dir/ravenwood-apis-all.csv
+apis_small=$out_dir/ravenwood-apis-all-small.csv
 keep_all_dir=$out_dir/ravenwood-keep-all/
 dump_dir=$out_dir/ravenwood-dump/
 
@@ -121,20 +122,50 @@ collect_apis() {
     local out="$1"
     {
         # Copy the header, with the first two columns appended.
-        echo -n "Jar,Generated Date,"
+        echo -n "JarShortName,Generated Date,"
         head -n 1 "$files_dir"/hoststubgen_framework-minus-apex_apis.csv
 
         # Dump each module.
-        dump "framework-minus-apex"  "$files_dir"/hoststubgen_framework-minus-apex_apis.csv
-        dump "service.core"  "$files_dir"/hoststubgen_services.core_apis.csv
-        dump "hoststubgen_framework-updatable_apis.csv"  "$files_dir"/hoststubgen_framework-updatable_apis.csv
+        dump "f"  "$files_dir"/hoststubgen_framework-minus-apex_apis.csv
+        dump "sc"  "$files_dir"/hoststubgen_services.core_apis.csv
+        dump "fmod"  "$files_dir"/hoststubgen_framework-modules_apis.csv
     } > "$out"
 
-    echo "API CVS created at $out (import it as 'ravenwood_supported_apis3')"
+    echo "API CVS created at $out"
+}
+
+# Because the CSV file is now too big and is > 300M, which plx wouldn't import,
+# we empty the "reason" column.
+shrink_csv_reasons() {
+    local in_csv="$1"
+    local out_csv="$2"
+
+    echo "Creating $out_csv ..."
+    python3 -c '
+import csv
+import sys
+
+with open(sys.argv[1], "r", newline="") as infile, open(sys.argv[2], "w", newline="") as outfile:
+    reader = csv.reader(infile)
+    writer = csv.writer(outfile, lineterminator="\n")
+    reason_idx = 10
+    for i, row in enumerate(reader):
+        if i == 0:
+            for idx, col in enumerate(row):
+                if col.strip().lower() == "reason":
+                    reason_idx = idx
+                    break
+        elif len(row) > reason_idx:
+            row[reason_idx] = ""
+        writer.writerow(row)
+' "$in_csv" "$out_csv"
+
+    echo "Small API CSV created at $out_csv (import it as 'ravenwood_supported_apis3')"
 }
 
 do_main() {
     collect_apis $apis
+    shrink_csv_reasons "$apis" "$apis_small"
 
     # Collect keep_all files.
     cp "$files_dir"/*keep_all.txt $keep_all_dir
