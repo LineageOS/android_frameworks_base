@@ -1529,6 +1529,32 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SINGLE_USER_DEVICE_MANAGEMENT_MODES_CONFIG_ENABLED)
+    public void testSetDeviceOwner_singleUserDeviceManagementOff() throws Exception {
+        when(mServiceContext.resources.getBoolean(
+                        R.bool.config_disableSingleUserDeviceManagementModes))
+                .thenReturn(true);
+        mServiceContext.permissions.add(permission.MANAGE_DEVICE_ADMINS);
+        mServiceContext.permissions.add(permission.MANAGE_USERS);
+        mServiceContext.permissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
+
+        // In this test, change the caller user to "system".
+        mServiceContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+
+        // Make sure admin1 is installed on system user.
+        setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_SYSTEM_USER_UID);
+
+        // DO needs to be a DA.
+        dpm.setActiveAdmin(admin1, /* replace= */ false);
+
+        // Fire!
+        assertThat(dpm.setDeviceOwner(admin1, UserHandle.USER_SYSTEM)).isFalse();
+        // Check various get APIs.
+        checkGetDeviceOwnerInfoApi(dpm, /* hasDeviceOwner= */ false);
+    }
+
+    @Test
     public void testSetDeviceOwner_failures() throws Exception {
         // TODO Test more failure cases.  Basically test all chacks in enforceCanSetDeviceOwner().
         // Package doesn't exist and caller is not system
@@ -4342,6 +4368,24 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertCheckProvisioningPreCondition(
                 DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE,
                 DevicePolicyManager.STATUS_MANAGED_USERS_NOT_SUPPORTED);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SINGLE_USER_DEVICE_MANAGEMENT_MODES_CONFIG_ENABLED)
+    public void testCheckProvisioningPreCondition_singleUserDeviceManagementOff() throws Exception {
+        setup_systemUserSetupComplete_systemUser();
+        mServiceContext.permissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        when(mServiceContext.resources.getBoolean(
+                        R.bool.config_disableSingleUserDeviceManagementModes))
+                .thenReturn(true);
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MANAGED_DEVICE,
+                DevicePolicyManager.STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED);
+        // Managed profiles are untouched by the config, it only impacts organization owned
+        // managed profiles.
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE,
+                DevicePolicyManager.STATUS_OK);
     }
 
     private void setup_ManagedProfileFeatureOff() throws Exception {

@@ -193,6 +193,7 @@ import static android.app.admin.DevicePolicyManager.STATUS_NOT_SYSTEM_USER;
 import static android.app.admin.DevicePolicyManager.STATUS_OK;
 import static android.app.admin.DevicePolicyManager.STATUS_OTHER_PROVISIONING_ERROR;
 import static android.app.admin.DevicePolicyManager.STATUS_PROVISIONING_NOT_ALLOWED_FOR_NON_DEVELOPER_USERS;
+import static android.app.admin.DevicePolicyManager.STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED;
 import static android.app.admin.DevicePolicyManager.STATUS_SYSTEM_USER;
 import static android.app.admin.DevicePolicyManager.STATUS_USER_HAS_PROFILE;
 import static android.app.admin.DevicePolicyManager.STATUS_USER_HAS_PROFILE_OWNER;
@@ -9679,6 +9680,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     + " as device owner for user " + userId);
             return false;
         }
+        if (!areSingleUserDeviceManagementModesSupportedUnchecked()) {
+            Slogf.w(
+                    LOG_TAG,
+                    "Cannot set "
+                            + ComponentName.flattenToShortString(admin)
+                            + " as device owner for user "
+                            + userId
+                            + " because the device does not declare "
+                            + "config_enableSingleUserDeviceManagementModes");
+            return false;
+        }
         Preconditions.checkArgument(admin != null);
 
         final CallerIdentity caller = getCallerIdentity();
@@ -17790,6 +17802,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             @Nullable ComponentName componentName,
             @UserIdInt int callingUserId
     ) {
+        if (!areSingleUserDeviceManagementModesSupportedUnchecked()) {
+            return STATUS_SINGLE_USER_DEVICE_MANAGEMENT_NOT_SUPPORTED;
+        }
+
         synchronized (getLockObject()) {
             int deviceOwnerUserId = -1;
             deviceOwnerUserId = mInjector.userManagerIsHeadlessSystemUserMode()
