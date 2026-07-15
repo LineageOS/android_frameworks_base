@@ -28,6 +28,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.XmlRes;
+import android.annotation.WorkerThread;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -374,11 +375,30 @@ public abstract class VibrationEffect implements Parcelable {
      * @throws java.io.IOException If there's an I/O error or parser error.
      */
     @NonNull
+    @WorkerThread
     @FlaggedApi(android.os.vibrator.Flags.FLAG_VIBRATION_XML_APIS_V2)
     public static VibrationEffect parseFromXml(@NonNull InputStream inputStream)
             throws IOException {
         Objects.requireNonNull(inputStream);
-        return VibrationXmlParser.parseVibrationEffect(inputStream);
+        try {
+            return VibrationXmlParser.parseVibrationEffect(inputStream);
+        } catch (VibrationXmlParser.ParseFailedException e) {
+            throw new VibrationParseException(e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Exception thrown when parsing a vibration XML fails due to invalid format or values.
+     */
+    @FlaggedApi(android.os.vibrator.Flags.FLAG_VIBRATION_XML_APIS_V2)
+    public static final class VibrationParseException extends IOException {
+        public VibrationParseException(@NonNull String message, @Nullable Throwable cause) {
+            super(message, cause);
+        }
+
+        public VibrationParseException(@NonNull String message) {
+            super(message);
+        }
     }
 
 

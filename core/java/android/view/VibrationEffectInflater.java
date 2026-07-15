@@ -61,14 +61,16 @@ public final class VibrationEffectInflater {
      *
      * @param resId The resource ID containing the vibration XML pattern.
      * @return Parsed {@link VibrationEffect}.
-     * @throws IOException If there's an I/O error or parser error.
+     * @throws InflateException If there's an inflation error.
      */
     @NonNull
     @FlaggedApi(Flags.FLAG_VIBRATION_XML_APIS_V2)
-    public VibrationEffect inflate(@androidx.annotation.XmlRes int resId) throws IOException {
+    public VibrationEffect inflate(@androidx.annotation.XmlRes int resId) {
         XmlResourceParser parser = mContext.getResources().getXml(resId);
         try {
             return VibrationXmlParser.parseVibrationEffect(XmlUtils.makeTyped(parser));
+        } catch (IOException e) {
+            throw new InflateException("Error inflating vibration XML", e);
         } finally {
             parser.close();
         }
