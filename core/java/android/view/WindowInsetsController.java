@@ -182,6 +182,12 @@ public interface WindowInsetsController {
     }
 
     /**
+     * Value used in place of an animation duration override value to indicate that the animation
+     * duration override is not set.
+     */
+    @Hide public static final long NO_ANIMATION_DURATION_OVERRIDE = -1;
+
+    /**
      * Makes a set of windows that cause insets appear on screen.
      * <p>
      * Note that if the window currently doesn't have control over a certain type, it will apply the
@@ -318,6 +324,18 @@ public interface WindowInsetsController {
      */
     @Hide
     void setAnimationsDisabled(boolean disable);
+
+    @Hide
+    void setImeShowAnimationDurationOverride(long durationMillis);
+
+    @Hide
+    void setImeHideAnimationDurationOverride(long durationMillis);
+
+    @Hide
+    long getImeShowAnimationDurationOverride();
+
+    @Hide
+    long getImeHideAnimationDurationOverride();
 
     @Hide
     @NonNull
