@@ -24,6 +24,8 @@ java_library {
     libs: [
         // go/keep-sorted start
         "SystemUILogLib",
+        "kairos",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
 }

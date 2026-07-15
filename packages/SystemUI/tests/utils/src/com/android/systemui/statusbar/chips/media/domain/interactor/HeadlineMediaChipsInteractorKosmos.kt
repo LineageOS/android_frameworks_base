@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.chips.media.domain.interactor
 
+import com.android.systemui.dump.dumpManager
 import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
@@ -27,6 +28,7 @@ val Kosmos.mediaChipInteractor: HeadlineMediaChipsInteractor by ActivatedKairosF
     HeadlineMediaChipsInteractor(
         headsUpInteractor = headsUpNotificationInteractor,
         snapshotFlowBuilder = snapshotFlowBuilder,
+        dumpManager = dumpManager,
         mediaInteractor = mediaInteractor,
         mainDispatcher = testDispatcher,
     )
