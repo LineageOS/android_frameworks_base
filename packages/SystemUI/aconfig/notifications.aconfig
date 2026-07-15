@@ -46,16 +46,6 @@ flag {
 }
 
 flag {
-    name: "hun_rendering_without_blur_fix"
-    namespace: "notifications"
-    description: "Fixes HUN clipping when window blurs are disabled and the QS shade is open."
-    bug: "512272473"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "launch_new_fsi_on_update"
     namespace: "notifications"
     description: "Launch a notification's fullScreenIntent when it is updated by the app from not having one to having one."
