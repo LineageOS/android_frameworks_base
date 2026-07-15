@@ -51,10 +51,13 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
+import android.text.Selection;
+import android.text.Spannable;
 import android.view.ActionMode;
 import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.view.textclassifier.TextClassification;
 import android.view.textclassifier.TextClassifier;
 import android.view.textclassifier.TextSelection;
@@ -73,6 +76,7 @@ import org.mockito.verification.VerificationMode;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * TextViewTest tests {@link TextView}.
@@ -816,28 +820,33 @@ public class TextViewContextMenuTest {
     }
 
     @Test
-    @EnableFlags({android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
-            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI})
-    public void testStartSelectionActionModeAsync_skipsClassification_whenAdjustSelectionFalse() {
+    public void testStartSelectionActionModeAsync_classifyOnly_whenAdjustSelectionFalse()
+            throws InterruptedException {
         EditText et = spy(new EditText(mContext));
         et.setTextIsSelectable(true);
         et.setText("test text");
         et.setSelection(0, 4);
 
         TextClassifier mockTextClassifier = mock(TextClassifier.class);
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            latch.countDown();
+            return new TextClassification.Builder().build();
+        })
+                .when(mockTextClassifier)
+                .classifyText(any(TextClassification.Request.class));
         et.setTextClassifier(mockTextClassifier);
 
         Editor editor = et.getEditorForTesting();
         editor.startSelectionActionModeAsync(false /* adjustSelection */);
+        latch.await(5, TimeUnit.SECONDS);
 
-        verify(mockTextClassifier, never()).suggestSelection(any(TextSelection.Request.class));
-        verify(mockTextClassifier, never()).classifyText(any(TextClassification.Request.class));
+        verify(mockTextClassifier, never()).suggestSelection(any());
+        verify(mockTextClassifier).classifyText(any());
     }
 
     @Test
-    @EnableFlags({android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
-            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI})
-    public void testStartSelectionActionModeAsync_suggestsOnly_whenAdjustSelectionTrue()
+    public void testStartSelectionActionModeAsync_adjustsSelection_whenAdjustSelectionTrue()
             throws InterruptedException {
         EditText et = spy(new EditText(mContext));
         et.setTextIsSelectable(true);
@@ -860,7 +869,88 @@ public class TextViewContextMenuTest {
         editor.startSelectionActionModeAsync(true /* adjustSelection */);
         latch.await(5, TimeUnit.SECONDS);
 
-        assertThat(requestCaptor.getValue().shouldIncludeTextClassification()).isFalse();
+        verify(mockTextClassifier).suggestSelection(any());
+        verify(mockTextClassifier).classifyText(any());
+    }
+
+    @Test
+    @EnableFlags({android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
+            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI})
+    public void testCustomTextClassifier_skipsRemoteTextSelectionInActionMode()
+            throws InterruptedException {
+        ActionMode mode = mock(ActionMode.class);
+        Menu menu = mock(Menu.class);
+        when(mode.getType()).thenReturn(ActionMode.TYPE_FLOATING);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<ActionMode.Callback> callbackRef = new AtomicReference<>();
+        FrameLayout parent = new FrameLayout(mContext) {
+            @Override
+            public ActionMode startActionModeForChild(View originalView,
+                    ActionMode.Callback callback, int type) {
+                callbackRef.set(callback);
+                callback.onCreateActionMode(mode, menu);
+                callback.onPrepareActionMode(mode, menu);
+                latch.countDown();
+                return mode;
+            }
+        };
+
+        TextView textView = new TextView(mContext);
+        parent.addView(textView);
+        textView.setText("Hello world");
+        textView.setTextIsSelectable(true);
+        Selection.setSelection((Spannable) textView.getText(), 0, 5);
+
+        TextClassifier customClassifier = mock(TextClassifier.class);
+        when(customClassifier.classifyText(any()))
+                .thenReturn(new TextClassification.Builder().build());
+        textView.setTextClassifier(customClassifier);
+
+        Editor editor = textView.getEditorForTesting();
+        editor.startSelectionActionModeAsync(false);
+        latch.await(5, TimeUnit.SECONDS);
+
+        verify(mode, never()).setTextSelection(any(), anyInt(), anyInt(), any());
+        if (callbackRef.get() != null) {
+            callbackRef.get().onDestroyActionMode(mode);
+        }
+    }
+
+    @Test
+    @EnableFlags({android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
+            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI})
+    public void testDefaultTextClassifier_forwardsRemoteTextSelectionInActionMode() {
+        ActionMode mode = mock(ActionMode.class);
+        Menu menu = mock(Menu.class);
+        when(mode.getType()).thenReturn(ActionMode.TYPE_FLOATING);
+
+        AtomicReference<ActionMode.Callback> callbackRef = new AtomicReference<>();
+        FrameLayout parent = new FrameLayout(mContext) {
+            @Override
+            public ActionMode startActionModeForChild(View originalView,
+                    ActionMode.Callback callback, int type) {
+                callbackRef.set(callback);
+                callback.onCreateActionMode(mode, menu);
+                callback.onPrepareActionMode(mode, menu);
+                return mode;
+            }
+        };
+
+        TextView textView = new TextView(mContext);
+        parent.addView(textView);
+        textView.setText("Hello world");
+        textView.setTextIsSelectable(true);
+        Selection.setSelection((Spannable) textView.getText(), 0, 5);
+        textView.setTextClassifier(null);
+
+        Editor editor = textView.getEditorForTesting();
+        editor.startSelectionActionModeAsync(false);
+
+        verify(mode).setTextSelection(any(), anyInt(), anyInt(), any());
+        if (callbackRef.get() != null) {
+            callbackRef.get().onDestroyActionMode(mode);
+        }
     }
 }
 
