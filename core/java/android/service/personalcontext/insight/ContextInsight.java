@@ -95,6 +95,8 @@ public abstract class ContextInsight {
                 INSIGHT_TYPE_MAP,
                 INSIGHT_TYPE_NO_RESULT,
                 INSIGHT_TYPE_PROMPT,
+                INSIGHT_TYPE_HALO_WHISPER,
+                INSIGHT_TYPE_HALO_AUTOFILL,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface InsightType {}
@@ -132,6 +134,12 @@ public abstract class ContextInsight {
 
     /** Type identifier for {@link PromptInsight}. */
     static final int INSIGHT_TYPE_PROMPT = 9;
+
+    /** Type identifier for {@link HaloWhisperInsight}. */
+    static final int INSIGHT_TYPE_HALO_WHISPER = 10;
+
+    /** Type identifier for {@link HaloAutofillInsight}. */
+    static final int INSIGHT_TYPE_HALO_AUTOFILL = 11;
 
     /**
      * Object returned when there is an unparcelling error.
@@ -394,6 +402,8 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, src);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, src);
                 case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, src);
+                case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, src);
+                case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, src);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
@@ -487,6 +497,8 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, data);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, data);
                 case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, data);
+                case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, data);
+                case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, data);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
