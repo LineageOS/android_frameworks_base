@@ -46,7 +46,6 @@ var Kosmos.avControlsChipInteractor: AvControlsChipInteractor by
             factory = AvControlsChipInteractorImpl.Factory { _, _ -> avControlsChipInteractorImpl },
             avControlsChipNotSupported = { noOpAvControlsChipInteractor },
             statusBarModeRepo = fakeStatusBarModePerDisplayRepository,
-            context = testableContext,
         )
     }
 

@@ -110,4 +110,19 @@ class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
             // Live captions is only shown when there's an active sensor
             assertThat(underTest.showLiveCaptionsButton).isFalse()
         }
+
+    @Test
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    fun contentComposition_desktopVCEffectsDisabled() = kosmos.runTest {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(com.android.systemui.res.R.bool.config_enableDesktopVCEffects, false)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
+
+        assertThat(underTest.showStudioLookControls).isFalse()
+        assertThat(underTest.showBlurControls).isFalse()
+        assertThat(underTest.showCameraFramingButton).isFalse()
+        assertThat(underTest.showStudioMicButton).isFalse()
+        assertThat(underTest.showLiveCaptionsButton).isFalse()
+    }
 }
