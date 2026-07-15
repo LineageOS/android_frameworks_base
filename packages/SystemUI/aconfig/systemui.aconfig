@@ -1912,6 +1912,16 @@ flag {
 }
 
 flag {
+    name: "shortcut_helper_dialog"
+    namespace: "systemui"
+    description: "Show keyboard shortcut helper in a dialog instead of a bottom sheet"
+    bug: "488399473"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "shortcut_helper_key_glyph"
     namespace: "systemui"
     description: "Allow showing key glyph in shortcut helper"
