@@ -959,6 +959,12 @@
             android:exported="true"
             android:singleUser="true" />
 
+        <service
+            android:name=".dreams.DreamOverlayServiceRefactor"
+            android:enabled="false"
+            android:exported="true"
+            android:singleUser="true" />
+
         <activity android:name=".keyguard.WorkLockActivity"
                   android:label="@string/accessibility_desc_work_lock"
                   android:permission="android.permission.MANAGE_USERS"

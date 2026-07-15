@@ -18,6 +18,8 @@ package com.android.systemui.dreams.dagger;
 
 import static android.os.Flags.lowLightDreamBehavior;
 
+import static com.android.systemui.Flags.dreamOverlayUdf;
+
 import android.annotation.Nullable;
 import android.app.DreamManager;
 import android.app.Service;
@@ -35,6 +37,7 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dreams.DreamOverlayNotificationCountProvider;
 import com.android.systemui.dreams.DreamOverlayService;
+import com.android.systemui.dreams.DreamOverlayServiceRefactor;
 import com.android.systemui.dreams.DreamStartable;
 import com.android.systemui.dreams.SystemDialogsCloser;
 import com.android.systemui.dreams.complication.dagger.DreamComplicationComponent;
@@ -98,6 +101,9 @@ public interface DreamModule {
     @Provides
     @Named(DREAM_OVERLAY_SERVICE_COMPONENT)
     static ComponentName providesDreamOverlayService(Context context) {
+        if (dreamOverlayUdf()) {
+            return new ComponentName(context, DreamOverlayServiceRefactor.class);
+        }
         return new ComponentName(context, DreamOverlayService.class);
     }
 
