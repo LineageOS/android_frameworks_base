@@ -34,6 +34,7 @@ import static android.view.accessibility.AccessibilityEvent.TYPE_TOUCH_INTERACTI
 import static android.view.accessibility.AccessibilityEvent.TYPE_TOUCH_INTERACTION_START;
 import static android.view.accessibility.AccessibilityEvent.TYPE_VIEW_HOVER_EXIT;
 
+import static com.android.server.accessibility.Flags.enableConcurrentUiAutomation;
 import static com.android.server.accessibility.gestures.TouchState.ALL_POINTER_ID_BITS;
 
 import android.accessibilityservice.AccessibilityGestureEvent;
@@ -428,8 +429,8 @@ public class TouchExplorer extends BaseEventStreamTransformation
         }
         mSendTouchInteractionEndDelayed.cancel();
         // Try to use the standard accessibility API to click
-        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
-        final int userId = UserHandle.USER_CURRENT;
+        final int userId = enableConcurrentUiAutomation()
+                ? mAms.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
         if (!mAms.performActionOnAccessibilityFocusedItem(
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK, userId)) {
             Slog.e(LOG_TAG, "ACTION_CLICK failed. Dispatching motion events to simulate click.");

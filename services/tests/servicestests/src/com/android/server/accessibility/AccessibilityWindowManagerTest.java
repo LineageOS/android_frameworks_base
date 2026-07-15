@@ -1567,6 +1567,76 @@ public class AccessibilityWindowManagerTest {
         return new Region(topLeft, topLeft, bottomRight, bottomRight);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void onTouchInteractionStart_concurrentUiAutomation_usesDisplayAssignedUser()
+            throws RemoteException {
+        startTrackingPerDisplay(SECONDARY_DISPLAY_ID);
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
+                .thenReturn(TEST_USER_ID_1);
+
+        final int eventWindowId = getWindowIdFromWindowInfosForDisplay(SECONDARY_DISPLAY_ID,
+                DEFAULT_FOCUSED_INDEX + 1);
+        mA11yWindowManager.onTouchInteractionStart(SECONDARY_DISPLAY_ID);
+        mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(TEST_USER_ID_1,
+                eventWindowId,
+                0,
+                AccessibilityEvent.TYPE_VIEW_HOVER_ENTER,
+                0);
+
+        assertEquals(eventWindowId, mA11yWindowManager.getActiveWindowId(TEST_USER_ID_1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void addAccessibilityInteractionConnection_concurrentUiAutomation_resolvesCurrentUser()
+            throws RemoteException {
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
+                .thenReturn(TEST_USER_ID_1);
+        when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_1))
+                .thenReturn(TEST_USER_ID_1);
+
+        final IWindow token = addAccessibilityInteractionConnection(SECONDARY_DISPLAY_ID,
+                false, UserHandle.USER_CURRENT);
+        final int windowId = mA11yWindowManager.findWindowIdLocked(
+                TEST_USER_ID_1, token.asBinder());
+        assertTrue(windowId >= 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void accessibilityFocusOnlyInActiveWindowLocked_concurrentUiAutomation_perUserTracking()
+            throws RemoteException {
+        startTrackingPerDisplay(SECONDARY_DISPLAY_ID);
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
+                .thenReturn(TEST_USER_ID_1);
+
+        assertFalse(mA11yWindowManager.accessibilityFocusOnlyInActiveWindowLocked(TEST_USER_ID_1));
+        assertTrue(mA11yWindowManager.accessibilityFocusOnlyInActiveWindowLocked(TEST_USER_ID_2));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void setAccessibilityWindowAttributes_concurrentUiAutomation_resolvesCurrentUser()
+            throws RemoteException {
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
+                .thenReturn(TEST_USER_ID_1);
+        when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_1))
+                .thenReturn(TEST_USER_ID_1);
+
+        final IWindow token = addAccessibilityInteractionConnection(SECONDARY_DISPLAY_ID,
+                false, UserHandle.USER_CURRENT);
+        final int windowId = mA11yWindowManager.findWindowIdLocked(
+                TEST_USER_ID_1, token.asBinder());
+
+        AccessibilityWindowAttributes attributes = new AccessibilityWindowAttributes(
+                new WindowManager.LayoutParams(), LocaleList.getEmptyLocaleList());
+        mA11yWindowManager.setAccessibilityWindowAttributes(SECONDARY_DISPLAY_ID, windowId,
+                UserHandle.USER_CURRENT, attributes);
+
+        assertNotNull(mA11yWindowManager.getWindowAttributes(windowId));
+    }
+
     @Nullable
     private static String toString(@Nullable CharSequence cs) {
         return cs == null ? null : cs.toString();

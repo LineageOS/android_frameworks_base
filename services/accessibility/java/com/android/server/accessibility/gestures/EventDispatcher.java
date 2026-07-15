@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility.gestures;
 
+import static com.android.server.accessibility.Flags.enableConcurrentUiAutomation;
 import static com.android.server.accessibility.gestures.TouchExplorer.DEBUG;
 import static com.android.server.accessibility.gestures.TouchState.ALL_POINTER_ID_BITS;
 import static com.android.server.accessibility.gestures.TouchState.MAX_POINTER_COUNT;
@@ -194,8 +195,10 @@ public class EventDispatcher {
     }
 
     AccessibilityEvent populateAccessibilityEvent(int type) {
+        final int userId = enableConcurrentUiAutomation()
+                ? mAms.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
         AccessibilityEvent event = new AccessibilityEvent(type);
-        event.setWindowId(mAms.getActiveWindowId(UserHandle.USER_CURRENT));
+        event.setWindowId(mAms.getActiveWindowId(userId));
         event.setDisplayId(mDisplayId);
         return event;
     }
@@ -484,8 +487,8 @@ public class EventDispatcher {
     }
 
     private int computeClickLocation(Point outLocation) {
-        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
-        final int userId = UserHandle.USER_CURRENT;
+        final int userId = enableConcurrentUiAutomation()
+                ? mAms.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
         if (mState.getLastInjectedHoverEventForClick() != null) {
             final int lastExplorePointerIndex =
                     mState.getLastInjectedHoverEventForClick().getActionIndex();
