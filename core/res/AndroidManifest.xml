@@ -1928,8 +1928,7 @@
     <permission android:name="android.permission.WARM_UP_CAMERA"
         android:label="@string/permlab_warmUpCamera"
         android:description="@string/permdesc_warmUpCamera"
-        android:protectionLevel="signature"
-        android:featureFlag="com.android.internal.camera.flags.camera_warm_up" />
+        android:protectionLevel="signature" />
 
     <!-- @SystemApi Allows receiving the camera service notifications when a camera is opened
             (by a certain application package) or closed.
