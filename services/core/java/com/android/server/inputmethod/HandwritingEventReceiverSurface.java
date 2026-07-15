@@ -33,7 +33,9 @@ import android.view.WindowManager;
 import android.view.WindowMetrics;
 import android.view.inputmethod.Flags;
 
+import com.android.server.LocalServices;
 import com.android.server.input.InputManagerService;
+import com.android.server.wm.WindowManagerInternal;
 
 final class HandwritingEventReceiverSurface {
 
@@ -43,12 +45,14 @@ final class HandwritingEventReceiverSurface {
     private final InputWindowHandle mWindowHandle;
     private final InputChannel mClientChannel;
     private final SurfaceControl mInputSurface;
+    private final int mDisplayId;
     private boolean mIsIntercepting;
 
     HandwritingEventReceiverSurface(Context context, String name, int displayId,
             @NonNull SurfaceControl sc, @NonNull InputChannel inputChannel) {
         mClientChannel = inputChannel;
         mInputSurface = sc;
+        mDisplayId = displayId;
 
         mWindowHandle = new InputWindowHandle(new InputApplicationHandle(null, name,
                 DEFAULT_DISPATCHING_TIMEOUT_MILLIS), displayId);
@@ -66,7 +70,8 @@ final class HandwritingEventReceiverSurface {
                         | InputConfig.INTERCEPTS_STYLUS;
 
         Rect bounds = null;
-        if (Flags.adaptiveHandwritingBounds()) {
+        if (Flags.adaptiveHandwritingBounds()
+                && !Flags.inheritImeHandwritingSurfaceBoundsFromParentSurface()) {
             mWindowHandle.setTouchableRegionCrop(mInputSurface);
             // Default touchable area to getMaximumWindowMetrics()
             WindowMetrics windowMetrics =  context.getSystemService(WindowManager.class)
@@ -112,10 +117,29 @@ final class HandwritingEventReceiverSurface {
     }
 
     void setTouchableRegion(Region touchableRegion) {
-        mWindowHandle.touchableRegion.set(touchableRegion);
-        new SurfaceControl.Transaction()
-                .setInputWindowInfo(mInputSurface, mWindowHandle)
-                .apply();
+        if (Flags.inheritImeHandwritingSurfaceBoundsFromParentSurface()) {
+            mWindowHandle.replaceTouchableRegionWithCrop = false;
+            mWindowHandle.touchableRegion.set(touchableRegion);
+
+            final Context displayContext =
+                    LocalServices
+                        .getService(WindowManagerInternal.class)
+                        .getDisplayUiContext(mDisplayId);
+            final WindowMetrics windowMetrics =
+                    displayContext.getSystemService(WindowManager.class).getMaximumWindowMetrics();
+            final Rect bounds = windowMetrics.getBounds();
+
+            new SurfaceControl.Transaction()
+                    .setInputWindowInfo(mInputSurface, mWindowHandle)
+                    .setCrop(mInputSurface, bounds)
+                    .apply();
+        } else {
+            mWindowHandle.touchableRegion.set(touchableRegion);
+
+            new SurfaceControl.Transaction()
+                    .setInputWindowInfo(mInputSurface, mWindowHandle)
+                    .apply();
+        }
     }
 
     void setNotTouchable(boolean notTouchable) {
