@@ -38,6 +38,8 @@
         <item name="android:spinnerStyle">@style/SettingslibSpinnerStyle.Expressive</item>
         <item name="android:spinnerItemStyle">@style/SettingslibSpinnerItemStyle.Expressive</item>
         <item name="android:spinnerDropDownItemStyle">@style/SettingslibSpinnerDropDownItemStyle.Expressive</item>
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
 
         <!-- Set up edge-to-edge configuration for top app bar -->
         <item name="android:clipToPadding">false</item>
@@ -106,6 +108,8 @@
         <item name="selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
         <item name="android:selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
         <item name="selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
     </style>
 
     <style name="Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive" parent="@style/Theme.DeviceDefault.Dialog.Alert.DayNight">
@@ -124,6 +128,8 @@
         <item name="selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
         <item name="android:selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
         <item name="selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
     </style>
 
     <style name="Theme.DeviceDefault.Dialog.Alert.DayNight" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />

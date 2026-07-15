@@ -348,6 +348,13 @@
         <item name="android:background">@drawable/settingslib_expressive_spinner_background</item>
         <item name="android:popupBackground">@drawable/settingslib_expressive_spinner_dropdown_background</item>
         <item name="android:dropDownVerticalOffset">@dimen/settingslib_expressive_space_large3</item>
+        <item name="android:popupTheme">@style/ThemeOverlay.SettingsLib.SpinnerPopup.Expressive</item>
+    </style>
+
+    <style name="ThemeOverlay.SettingsLib.SpinnerPopup.Expressive" parent="">
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="focusRingsRadius" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@dimen/settingslib_expressive_radius_large2</item>
     </style>
 
     <style name="SettingslibSpinnerItemStyle.Expressive"
@@ -366,6 +373,11 @@
         <item name="android:layout_height">@dimen/settingslib_expressive_space_medium4</item>
         <item name="android:paddingStart">@dimen/settingslib_expressive_space_small1</item>
         <item name="android:paddingEnd">@dimen/settingslib_expressive_space_small1</item>
+    </style>
+
+    <style name="Widget.SettingsLib.ListView.Expressive" parent="@android:style/Widget.DeviceDefault.ListView.DropDown">
+        <item name="android:drawSelectorOnTop">true</item>
+        <item name="android:listSelector">@drawable/settings_expressive_spinner_dropdown_selector</item>
     </style>
 
     <style name="SettingslibSpinnerStyle.Expressive.Outlined">
