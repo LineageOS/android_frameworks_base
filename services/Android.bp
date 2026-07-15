@@ -162,7 +162,10 @@ filegroup {
         ":framework-pm-common-shared-srcs",
         ":framework-minus-apex-aconfig-srcjars",
     ],
-    visibility: ["//visibility:private"],
+    visibility: [
+        // To help detect shell commands -> API calls in xTS tests.
+        "//cts/tools/shell-api-extractor",
+    ],
 }
 
 java_library {
