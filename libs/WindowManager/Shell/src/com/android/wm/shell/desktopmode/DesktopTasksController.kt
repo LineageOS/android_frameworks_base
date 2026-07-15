@@ -1165,8 +1165,9 @@ class DesktopTasksController(
                 disconnectedVisibleTasks.filter { tasksToMinimizeInOrder.contains(it) }
             )
 
-            val destinationTasksToMinimize =
-                destinationVisibleTasks.filter { tasksToMinimizeInOrder.contains(it) }
+            val destinationTasksToMinimize = destinationVisibleTasks.filter {
+                tasksToMinimizeInOrder.contains(it)
+            }
             for (taskId in destinationTasksToMinimize.reversed()) {
                 val task = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
                 desksOrganizer.minimizeTask(wct, destinationDeskId, task)
@@ -3296,15 +3297,14 @@ class DesktopTasksController(
         }
 
         // Remove top transparent fullscreen task if needed.
-        val closingTopTransparentTaskId =
-            deskId?.let {
-                closeTopTransparentFullscreenTask(
-                    wct = launchTransaction,
-                    deskId = it,
-                    launchingTaskId = launchingTaskId,
-                    userId = userId,
-                )
-            }
+        val closingTopTransparentTaskId = deskId?.let {
+            closeTopTransparentFullscreenTask(
+                wct = launchTransaction,
+                deskId = it,
+                launchingTaskId = launchingTaskId,
+                userId = userId,
+            )
+        }
         val isPeeking = desktopHomeScreenPeekController.isPeeking(displayId)
         if (isPeeking) {
             ProtoLog.d(
@@ -6747,11 +6747,10 @@ class DesktopTasksController(
                 return
             }
 
-            val newTaskInFront =
-                taskIdToReorderToFront?.let { taskId ->
-                    shellTaskOrganizer.getRunningTaskInfo(taskId)
-                        ?: recentTasksController?.findTaskInBackground(taskId)
-                }
+            val newTaskInFront = taskIdToReorderToFront?.let { taskId ->
+                shellTaskOrganizer.getRunningTaskInfo(taskId)
+                    ?: recentTasksController?.findTaskInBackground(taskId)
+            }
 
             val wct = WindowContainerTransaction()
             val runOnTransitStart =
@@ -6791,14 +6790,13 @@ class DesktopTasksController(
                 snapController.notifyTilingOfExplodedViewReorder(deskId, taskIdToReorderToFront)
             }
             val transitionType = getToFrontTransitionTypeOrNone(remoteTransition)
-            val handler =
-                remoteTransition?.let {
-                    OneShotRemoteHandler(
-                        transitions.mainExecutor,
-                        transitions.leashManager,
-                        remoteTransition,
-                    )
-                }
+            val handler = remoteTransition?.let {
+                OneShotRemoteHandler(
+                    transitions.mainExecutor,
+                    transitions.leashManager,
+                    remoteTransition,
+                )
+            }
 
             val isPeeking =
                 enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(displayId)
@@ -7298,6 +7296,19 @@ class DesktopTasksController(
     /** Returns `true` if the given [task] is a desktop task. */
     fun isDesktopTask(task: RunningTaskInfo): Boolean =
         userRepositories.getProfile(task.userId).isActiveTask(task.taskId)
+
+    /** Returns the rounded corner radius for a desktop task on the given display context. */
+    fun getCornerRadius(taskInfo: RunningTaskInfo, context: Context): Float {
+        if (!isDesktopTask(taskInfo)) {
+            return 0f
+        }
+        if (!desktopConfig.useRoundedCorners) {
+            return 0f
+        }
+        return context.resources
+            .getDimensionPixelSize(SharedR.dimen.desktop_windowing_freeform_rounded_corner_radius)
+            .toFloat()
+    }
 
     /**
      * Requests a task be transitioned from desktop to split select. Applies needed windowing

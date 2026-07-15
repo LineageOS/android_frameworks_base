@@ -17,10 +17,10 @@
 package com.android.wm.shell.transition;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
-import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 
 import android.animation.ValueAnimator;
 import android.annotation.NonNull;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.PointF;
@@ -30,6 +30,7 @@ import android.window.TransitionInfo;
 import com.android.internal.policy.ScreenDecorationsUtils;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.animation.Interpolators;
@@ -53,11 +54,14 @@ class DisplayMoveAnimation {
 
     private final TransactionPool mTransactionPool;
     private final DisplayController mDisplayController;
+    private final Optional<DesktopTasksController> mDesktopTasksController;
 
     DisplayMoveAnimation(TransactionPool transactionPool,
-            DisplayController displayController) {
+            DisplayController displayController,
+            Optional<DesktopTasksController> desktopTasksController) {
         mTransactionPool = transactionPool;
         mDisplayController = displayController;
+        mDesktopTasksController = desktopTasksController;
     }
 
     /**
@@ -121,8 +125,7 @@ class DisplayMoveAnimation {
         final AnimatingSurfaceControl animatingSurfaceControl = new AnimatingSurfaceControl(
                 change.getLeash());
 
-        // Round corners if it's fullscreen or not in freeform mode.
-        final float cornerRadius = isCornerRadiusApplicable(change) ? getCornerRadius(change) : 0;
+        final float cornerRadius = getCornerRadius(change);
         if (cornerRadius > 0) {
             animatingSurfaceControl.setCornerRadius(cornerRadius, startT);
         }
@@ -195,16 +198,19 @@ class DisplayMoveAnimation {
                 change.getEndDisplayId(), translationDirectionDp);
     }
 
-    private boolean isCornerRadiusApplicable(TransitionInfo.Change change) {
-        final int windowingMode = change.getTaskInfo() != null
-                ? change.getTaskInfo().getWindowingMode() : WINDOWING_MODE_UNDEFINED;
-        return windowingMode != WINDOWING_MODE_FREEFORM;
-    }
 
     private float getCornerRadius(TransitionInfo.Change change) {
         final Context destinationDisplayContext = mDisplayController.getDisplayContext(
                 change.getEndDisplayId());
-        return destinationDisplayContext == null ? 0
-                : ScreenDecorationsUtils.getWindowCornerRadius(destinationDisplayContext);
+        if (destinationDisplayContext == null) {
+            return 0;
+        }
+        final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+        if (taskInfo != null && taskInfo.getWindowingMode() == WINDOWING_MODE_FREEFORM) {
+            return mDesktopTasksController.map(dtc -> Math.max(
+                    0f, dtc.getCornerRadius(taskInfo, destinationDisplayContext))
+            ).orElse(0f);
+        }
+        return ScreenDecorationsUtils.getWindowCornerRadius(destinationDisplayContext);
     }
 }

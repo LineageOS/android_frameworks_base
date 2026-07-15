@@ -96,6 +96,7 @@ import com.android.wm.shell.common.RemoteCallable;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.dagger.UsedDownstream;
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes;
+import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.shared.FocusTransitionListener;
@@ -115,10 +116,13 @@ import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.tracing.PerfettoTransitionTracer;
 import com.android.wm.shell.transition.tracing.TransitionTracer;
 
+import dagger.Lazy;
+
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 
 /**
@@ -376,7 +380,7 @@ public class Transitions implements RemoteCallable<Transitions>,
                 displayController, displayInsetsController, mainExecutor, mainHandler, animExecutor,
                 transitionLeashManager,
                 new RootTaskDisplayAreaOrganizer(mainExecutor, context, shellInit),
-                homeTransitionObserver, focusTransitionObserver);
+                homeTransitionObserver, focusTransitionObserver, () -> Optional.empty());
     }
 
     public Transitions(@NonNull Context context,
@@ -393,7 +397,8 @@ public class Transitions implements RemoteCallable<Transitions>,
             @NonNull TransitionLeashManager transitionLeashManager,
             @NonNull RootTaskDisplayAreaOrganizer rootTDAOrganizer,
             @NonNull HomeTransitionObserver homeTransitionObserver,
-            @NonNull FocusTransitionObserver focusTransitionObserver) {
+            @NonNull FocusTransitionObserver focusTransitionObserver,
+            @NonNull Lazy<Optional<DesktopTasksController>> desktopTasksController) {
         mOrganizer = organizer;
         mContext = context;
         mMainExecutor = mainExecutor;
@@ -403,7 +408,8 @@ public class Transitions implements RemoteCallable<Transitions>,
         mPlayerImpl = new TransitionPlayerImpl();
         mDefaultTransitionHandler = new DefaultTransitionHandler(context, shellInit,
                 displayController, displayInsetsController, pool, mainExecutor, mainHandler,
-                animExecutor, rootTDAOrganizer, InteractionJankMonitor.getInstance());
+                animExecutor, rootTDAOrganizer, InteractionJankMonitor.getInstance(),
+                desktopTasksController);
         mSharedSurfaceTransitionHandler = new SharedSurfaceTransitionHandler(mainExecutor,
                 animExecutor, pool, mDefaultTransitionHandler);
         mRemoteTransitionHandler =
