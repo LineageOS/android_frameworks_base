@@ -20,7 +20,6 @@ import android.view.View
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.composable.SwipeToExpandCallback
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
-import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationScrollViewModel.HeightSuppressionState
@@ -149,12 +148,6 @@ interface NotificationScrollView {
 
     /** Sets whether the current scene is lockscreen */
     fun setCurrentSceneLockscreen(isCurrentLockscreen: Boolean)
-
-    /**
-     * Sets which child view types should temporarily bypass normal view clipping to prevent
-     * cropping during transitions.
-     */
-    fun setUnclippedChildTypes(types: Set<@JvmSuppressWildcards NotificationShadeChildType>)
 
     /** Sets whether the view is displayed in doze mode. */
     fun setDozing(dozing: Boolean)

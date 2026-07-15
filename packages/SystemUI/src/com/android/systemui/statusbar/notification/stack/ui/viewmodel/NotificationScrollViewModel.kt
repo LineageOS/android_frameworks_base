@@ -30,7 +30,6 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.bouncerTransitionStateToSnapshotflow
-import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.Flags.notifFocusableWithQsOpen
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.common.ui.ConfigurationState
@@ -63,7 +62,6 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.Locks
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackVisibilityInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
-import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimClipping
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
@@ -441,48 +439,18 @@ constructor(
     val isCurrentSceneLockscreen =
         sceneInteractor.currentScene.map { it == Scenes.Lockscreen }.distinctUntilChanged()
 
-    /**
-     * Emits the logical child view types that should temporarily bypass the legacy
-     * NotificationStackScrollLayout's standard clipping bounds. We do this to ensure that
-     * notifications can smoothly animate during the shared element transition (e.g., from the
-     * Lockscreen to the Shade) without being incorrectly cropped by the expanding bounds.
-     */
-    val unclippedChildTypes: Flow<Set<NotificationShadeChildType>> =
-        shadeModeInteractor.shadeModeFlow
-            .flatMapLatestConflated { shadeMode ->
-                when (shadeMode) {
-                    is ShadeMode.Dual ->
-                        sceneInteractor.transitionStateFlow.map { transition ->
-                            if (transition.isTransitioning(to = Overlays.NotificationsShade)) {
-                                setOf(
-                                    NotificationShadeChildType.NotificationRow,
-                                    NotificationShadeChildType.Shelf,
-                                    NotificationShadeChildType.SectionHeader,
-                                )
-                            } else {
-                                emptySet()
-                            }
-                        }
-                    else -> flowOf(emptySet())
-                }
-            }
-            .distinctUntilChanged()
-
     val allowScrimClipping: Flow<Boolean> =
         shadeModeInteractor.shadeModeFlow
             .flatMapLatestConflated { shadeMode ->
                 @Suppress("DEPRECATION") // to handle split shade
                 when (shadeMode) {
                     is ShadeMode.Dual ->
-                        if (dualShadeNsslExpansionFix()) {
-                            flowOf(true)
-                        } else {
-                            // Don't clip notifications while we are opening the DualShade panel to
-                            // enable the shared element transition.
-                            sceneInteractor.transitionStateFlow.map { transition ->
-                                !transition.isTransitioning(to = Overlays.NotificationsShade)
-                            }
+                        // Don't clip notifications while we are opening the DualShade panel to
+                        // enable the shared element transition.
+                        sceneInteractor.transitionStateFlow.map { transition ->
+                            !transition.isTransitioning(to = Overlays.NotificationsShade)
                         }
+
                     is ShadeMode.Split -> flowOf(true)
                     is ShadeMode.Single -> shadeInteractor.qsExpansionFlow.map { it < 0.5f }
                 }
