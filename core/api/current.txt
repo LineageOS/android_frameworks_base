@@ -63769,6 +63769,7 @@ package android.widget {
     method public android.view.View apply(android.content.Context, android.view.ViewGroup);
     method @Deprecated public android.widget.RemoteViews clone();
     method public int describeContents();
+    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @Nullable public android.widget.RemoteViews.DrawInstructions getDrawInstructions();
     method public int getLayoutId();
     method public String getPackage();
     method @IdRes public int getViewId();
@@ -63875,6 +63876,7 @@ package android.widget {
   }
 
   @FlaggedApi("android.appwidget.flags.draw_data_parcel") public static final class RemoteViews.DrawInstructions {
+    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @NonNull public java.util.List<byte[]> getDrawInstructionsBytes();
     method @FlaggedApi("android.appwidget.flags.draw_data_parcel") public static long getSupportedVersion();
   }
 

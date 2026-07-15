@@ -1731,7 +1731,7 @@ public class RemoteViewsTest {
 
         RemoteViews.DrawInstructions retrieved = rv.getDrawInstructions();
         assertNotNull(retrieved);
-        List<byte[]> instructions = retrieved.getInstructionsBytes();
+        List<byte[]> instructions = retrieved.getDrawInstructionsBytes();
         assertThat(instructions).hasSize(1);
         assertArrayEquals(data, instructions.get(0));
     }
@@ -1759,7 +1759,7 @@ public class RemoteViewsTest {
 
         RemoteViews.DrawInstructions retrieved = container.getDrawInstructions();
         assertNotNull(retrieved);
-        List<byte[]> instructions = retrieved.getInstructionsBytes();
+        List<byte[]> instructions = retrieved.getDrawInstructionsBytes();
         assertThat(instructions).hasSize(1);
         assertArrayEquals(smallData, instructions.get(0));
     }
@@ -1777,7 +1777,7 @@ public class RemoteViewsTest {
 
         RemoteViews.DrawInstructions retrieved = container.getDrawInstructions();
         assertNotNull(retrieved);
-        List<byte[]> instructions = retrieved.getInstructionsBytes();
+        List<byte[]> instructions = retrieved.getDrawInstructionsBytes();
         assertThat(instructions).hasSize(1);
         assertArrayEquals(portraitData, instructions.get(0));
     }
