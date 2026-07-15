@@ -152,6 +152,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                             applyOnOffFallbackAndMerge(
                                     fallbackSegments,
                                     /* repeatIndex= */ -1,
+                                    /* useMaxAmplitude= */ true,
                                     tracker,
                                     "OEM configuration requires BasicPWLE to fallback directly to"
                                             + " On/Off");
@@ -198,6 +199,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                         applyOnOffFallbackAndMerge(
                                 segments,
                                 repeatIndex,
+                                /* useMaxAmplitude= */ false,
                                 tracker,
                                 "device lacks amplitude control (applied On/Off fallback)");
             }
@@ -304,8 +306,11 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
         return resolvedSequence;
     }
 
-    private static VibrationEffectSegment mapToOnOff(VibrationEffectSegment segment) {
-        if (!(segment instanceof StepSegment)) return segment;
+    private static VibrationEffectSegment mapToOnOff(
+            VibrationEffectSegment segment, boolean useMaxAmplitude) {
+        if (useMaxAmplitude || !(segment instanceof StepSegment)) {
+            return segment;
+        }
         StepSegment step = (StepSegment) segment;
         float amp = (step.getAmplitude() == 0f) ? 0f : VibrationEffect.DEFAULT_AMPLITUDE;
         if (amp == step.getAmplitude()) return segment;
@@ -317,6 +322,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
     private static int applyOnOffFallbackAndMerge(
             List<VibrationEffectSegment> segments,
             int repeatIndex,
+            boolean useMaxAmplitude,
             VibrationFallbackTracker tracker,
             String reason) {
         if (segments.isEmpty()) return repeatIndex;
@@ -328,7 +334,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             int newRepeatIndex = repeatIndex;
             boolean modified = false;
 
-            VibrationEffectSegment lastSeg = mapToOnOff(segments.get(0));
+            VibrationEffectSegment lastSeg = mapToOnOff(segments.get(0), useMaxAmplitude);
             if (lastSeg != segments.get(0)) {
                 modified = true;
             }
@@ -341,7 +347,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
 
             for (int currSegmentIdx = 1; currSegmentIdx < segments.size(); currSegmentIdx++) {
                 VibrationEffectSegment originalCurrSeg = segments.get(currSegmentIdx);
-                VibrationEffectSegment currSeg = mapToOnOff(originalCurrSeg);
+                VibrationEffectSegment currSeg = mapToOnOff(originalCurrSeg, useMaxAmplitude);
                 if (!modified && currSeg != originalCurrSeg) {
                     modified = true;
                 }
@@ -350,11 +356,14 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                 if (lastSeg instanceof StepSegment lastStep
                         && currSeg instanceof StepSegment currStep
                         && (currSegStartTime < 0 || currSegStartTime == lastStepEndTime)
-                        && lastStep.getAmplitude() == currStep.getAmplitude()
+                        && (lastStep.getAmplitude() != 0f) == (currStep.getAmplitude() != 0f)
                         && currSegmentIdx != repeatIndex) {
+                    float newAmp = useMaxAmplitude
+                            ? Math.max(lastStep.getAmplitude(), currStep.getAmplitude())
+                            : lastStep.getAmplitude();
                     lastSeg =
                             new StepSegment(
-                                    lastStep.getAmplitude(),
+                                    newAmp,
                                     (int) (lastStep.getDuration() + currStep.getDuration()),
                                     lastStep.getStartTimeMillis());
                     modified = true;
