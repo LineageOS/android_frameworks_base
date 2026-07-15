@@ -217,6 +217,15 @@ public final class AllowlistManager {
             "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
 
     /**
+     * {@link AllowlistRequest} data bundle key. The value associated with this key is a {@link
+     * android.os.UserHandle} specifying the Android device user the request originated from.
+     *
+     * <p>If absent, the request is assumed to be user independent.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String REQUEST_KEY_USER = "android.allowlist.request.key.USER";
+
+    /**
      * Key for the data in the request for the test provider to specify the response status
      */
     @TestApi

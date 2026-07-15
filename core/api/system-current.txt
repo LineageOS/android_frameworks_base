@@ -13480,6 +13480,7 @@ package android.os.allowlist {
     field public static final String REQUEST_KEY_FILTER_PACKAGES = "android.allowlist.request.key.FILTER_PACKAGES";
     field public static final String REQUEST_KEY_FILTER_TARGETS = "android.allowlist.request.key.FILTER_TARGETS";
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String REQUEST_KEY_USER = "android.allowlist.request.key.USER";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGES = "android.allowlist.response.key.ALLOWED_PACKAGES";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA = "android.allowlist.response.key.ALLOWED_PACKAGES_WITH_METADATA";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
