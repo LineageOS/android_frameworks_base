@@ -22,6 +22,7 @@ import static com.android.server.accessibility.gestures.TouchState.MAX_POINTER_C
 
 import android.content.Context;
 import android.graphics.Point;
+import android.os.UserHandle;
 import android.util.Slog;
 import android.view.MotionEvent;
 import android.view.MotionEvent.PointerCoords;
@@ -194,7 +195,7 @@ public class EventDispatcher {
 
     AccessibilityEvent populateAccessibilityEvent(int type) {
         AccessibilityEvent event = new AccessibilityEvent(type);
-        event.setWindowId(mAms.getActiveWindowId());
+        event.setWindowId(mAms.getActiveWindowId(UserHandle.USER_CURRENT));
         event.setDisplayId(mDisplayId);
         return event;
     }
@@ -483,6 +484,8 @@ public class EventDispatcher {
     }
 
     private int computeClickLocation(Point outLocation) {
+        // TODO(b/433826890): Handle concurrent UI automation in follow-up CL.
+        final int userId = UserHandle.USER_CURRENT;
         if (mState.getLastInjectedHoverEventForClick() != null) {
             final int lastExplorePointerIndex =
                     mState.getLastInjectedHoverEventForClick().getActionIndex();
@@ -490,16 +493,16 @@ public class EventDispatcher {
                     (int) mState.getLastInjectedHoverEventForClick().getX(lastExplorePointerIndex);
             outLocation.y =
                     (int) mState.getLastInjectedHoverEventForClick().getY(lastExplorePointerIndex);
-            if (!mAms.accessibilityFocusOnlyInActiveWindow()
-                    || mState.getLastTouchedWindowId() == mAms.getActiveWindowId()) {
-                if (mAms.getAccessibilityFocusClickPointInScreen(outLocation)) {
+            if (!mAms.accessibilityFocusOnlyInActiveWindow(userId)
+                    || mState.getLastTouchedWindowId() == mAms.getActiveWindowId(userId)) {
+                if (mAms.getAccessibilityFocusClickPointInScreen(outLocation, userId)) {
                     return CLICK_LOCATION_ACCESSIBILITY_FOCUS;
                 } else {
                     return CLICK_LOCATION_LAST_TOUCH_EXPLORED;
                 }
             }
         }
-        if (mAms.getAccessibilityFocusClickPointInScreen(outLocation)) {
+        if (mAms.getAccessibilityFocusClickPointInScreen(outLocation, userId)) {
             return CLICK_LOCATION_ACCESSIBILITY_FOCUS;
         }
         return CLICK_LOCATION_NONE;

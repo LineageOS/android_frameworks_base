@@ -38,6 +38,8 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,6 +57,7 @@ import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.DexmakerShareClassLoaderRule;
+import android.view.Display;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -316,7 +319,7 @@ public class TouchExplorerTest {
 
         // The state should immediately revert to CLEAR and AMS should be notified.
         assertState(STATE_CLEAR);
-        verify(mMockAms).onTouchInteractionEnd();
+        verify(mMockAms).onTouchInteractionEnd(Display.DEFAULT_DISPLAY);
 
         // Verify that the missing "END" accessibility events are dispatched.
         verify(mMockDispatcher).sendAccessibilityEvent(
@@ -760,7 +763,9 @@ public class TouchExplorerTest {
         // Mock the AccessibilityManagerService to return true for ACTION_CLICK so it
         // doesn't fall back to injecting ACTION_DOWN and ACTION_UP.
         when(mMockAms.performActionOnAccessibilityFocusedItem(
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)).thenReturn(true);
+                eq(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK),
+                anyInt()))
+                .thenReturn(true);
 
         mTouchExplorer.onDoubleTap(event, event, 0);
 
