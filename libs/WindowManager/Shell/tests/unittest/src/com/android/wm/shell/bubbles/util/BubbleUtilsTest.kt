@@ -78,6 +78,23 @@ class BubbleUtilsTest : ShellTestCase() {
     }
 
     @Test
+    fun testGetExitBubbleTransaction_chatBubble() {
+        val isAppBubble = false
+        val wct =
+            getExitBubbleTransaction(
+                bubbleHelper,
+                token,
+                captionInsetsOwner,
+                isAppBubble = isAppBubble,
+            )
+
+        verifyExitBubbleTransaction(wct, token.asBinder(), captionInsetsOwner)
+        assertThat(wct.changes[token.asBinder()]).isNotNull()
+        val change = wct.changes[token.asBinder()]!!
+        assertThat(change.forceExcludedFromRecents).isFalse()
+    }
+
+    @Test
     fun getTaskTokenForBoundsUpdate_nullTaskView_shouldReturnNull() {
         val bubble = mock<Bubble> { on { taskView } doReturn null }
         assertThat(bubble.getTaskTokenForBoundsUpdate(bubbleHelper)).isNull()
