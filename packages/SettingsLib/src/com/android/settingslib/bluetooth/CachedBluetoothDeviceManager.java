@@ -153,30 +153,6 @@ public class CachedBluetoothDeviceManager {
         return newDevice;
     }
 
-    /**
-     * Returns device summary of the pair of the hearing aid / CSIP passed as the parameter.
-     *
-     * @param device the remote device
-     * @return Device summary, or if the pair does not exist or if it is not a hearing aid or
-     * a CSIP set member, then {@code null}.
-     */
-    public synchronized String getSubDeviceSummary(CachedBluetoothDevice device) {
-        final Set<CachedBluetoothDevice> memberDevices = device.getMemberDevice();
-        // TODO: check the CSIP group size instead of the real member device set size, and adjust
-        // the size restriction.
-        if (!memberDevices.isEmpty()) {
-            for (CachedBluetoothDevice memberDevice : memberDevices) {
-                if (memberDevice.isConnected()) {
-                    return memberDevice.getConnectionSummary();
-                }
-            }
-        }
-        CachedBluetoothDevice subDevice = device.getSubDevice();
-        if (subDevice != null && subDevice.isConnected()) {
-            return subDevice.getConnectionSummary();
-        }
-        return null;
-    }
 
     /**
      * Sync device status of the pair of the hearing aid if needed.
