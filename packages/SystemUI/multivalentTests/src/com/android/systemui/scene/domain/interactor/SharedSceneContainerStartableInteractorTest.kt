@@ -29,8 +29,10 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryBypassRepository
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeTrustRepository
@@ -694,4 +696,47 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
 
             assertThat(currentScene).isEqualTo(Scenes.Communal)
         }
+
+    @Test
+    fun handleOcclusionAndDreaming_lockToDream_goneToDream() = kosmos.runTest {
+        assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
+
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val dreamTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
+
+        prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
+        underTest.handleOcclusionAndDreaming(backgroundScope)
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+        deviceEntryRepository.deviceUnlockStatus.value =
+            DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+    }
+
+    @Test
+    fun handleOcclusionAndDreaming_earlyUnocclude_dreamToLockscreen() = kosmos.runTest {
+        assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
+
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val dreamTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
+
+        prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Dream)
+        underTest.handleOcclusionAndDreaming(backgroundScope)
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, null)
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+    }
 }

@@ -519,18 +519,28 @@ constructor(
         }
     }
 
+    /**
+     * Determines the target scene based on the current occlusion and dream state, or `null` if the
+     * lockscreen is no longer occluded.
+     */
     private fun getOcclusionTargetScene(
         showWhenLockedActivityInfo: ShowWhenLockedActivityInfoModel,
         occlusionState: OcclusionStateModel,
     ): SceneKey? {
         // Use showWhenLocked activity info instead of OcclusionStateModel here to also handle the
         // case where the dream is showing and the device is unlocked / keyguard is not showing.
-        val isDream = showWhenLockedActivityInfo.isDream()
-        val isAppOccluded = occlusionState == OcclusionStateModel.APP
+        val isDreaming = showWhenLockedActivityInfo.isDream()
+        val isDreamOnTop = showWhenLockedActivityInfo.isOnTop
+        val hasBeenOnTop = showWhenLockedActivityInfo.hasBeenOnTop
 
         return when {
-            isDream -> Scenes.Dream
-            isAppOccluded -> Scenes.Occluded
+            // Enter dream if it's starting (not yet on top) or currently on top. This allows
+            // fast occlusion transitions (as soon as we know the dream is starting but before we
+            // receive other WM occlusion signals) and fast unocclusion transitions (as soon as the
+            // remote unocclusion animation clears the isOnTop boolean but before the task is
+            // cleared)
+            isDreaming && (!hasBeenOnTop || isDreamOnTop) -> Scenes.Dream
+            occlusionState == OcclusionStateModel.APP -> Scenes.Occluded
             else -> null
         }
     }
