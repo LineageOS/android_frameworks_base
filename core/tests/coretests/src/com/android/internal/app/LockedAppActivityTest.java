@@ -52,6 +52,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.VersionedPackage;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -65,8 +68,12 @@ import android.security.Flags;
 import android.security.applock.AppLockManager;
 import android.security.applock.IAppLockManager;
 import android.security.applock.IPackageLockedStateListener;
+import android.view.ContextThemeWrapper;
 import android.view.Display;
 import android.view.View;
+import android.view.WindowInsetsController;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
@@ -435,6 +442,141 @@ public class LockedAppActivityTest {
             assertThat(mTestInjector.getContentViewId()).isEqualTo(
                     R.layout.locked_app_activity_layout);
             assertThat(mTestInjector.isTranslucent()).isFalse();
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_singleThemeLightApp_appliesLightAppearance() {
+        final int targetAppearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        final Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                        targetAppearance);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> verifyThemedColors(activity,
+                    Configuration.UI_MODE_NIGHT_NO));
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_singleThemeLightApp_inDarkMode_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void
+            launchActivity_inLockedTaskMode_singleThemeLightNavBarApp_inDarkMode_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_opaqueBarsApp_inLightMode_retainsLightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                WindowInsetsController.APPEARANCE_OPAQUE_STATUS_BARS);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_darkBackgroundColor_inLightMode_darkAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.DKGRAY,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_lightBackgroundColor_inLightMode_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.LTGRAY,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_singleThemeDarkApp_inLightMode_darkAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.BLACK,
+                WindowInsetsController.APPEARANCE_OPAQUE_STATUS_BARS);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void
+            launchActivity_inLockedTaskMode_appearancePrecedesBackgroundColor_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.DKGRAY,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_multiThemeApp_inDarkMode_retainsDarkAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_multiThemeApp_inLightMode_retainsLightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    private void verifyResolvedNightModeOnLightDevice(Intent intent, int expectedOverlayNightMode) {
+        verifyResolvedNightMode(intent, Configuration.UI_MODE_NIGHT_NO, expectedOverlayNightMode);
+    }
+
+    private void verifyResolvedNightModeOnDarkDevice(Intent intent, int expectedOverlayNightMode) {
+        verifyResolvedNightMode(intent, Configuration.UI_MODE_NIGHT_YES, expectedOverlayNightMode);
+    }
+
+    private void verifyResolvedNightMode(Intent intent, int initialNightMode,
+            int expectedNightMode) {
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                setNightModeConfiguration(activity, initialNightMode);
+                verifyThemedColors(activity, expectedNightMode);
+            });
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void onConfigurationChanged_inLockedTaskMode_reEvaluatesThemeAndUpdatesColors() {
+        final int targetAppearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        final Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                        targetAppearance);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                final Configuration newConfig = new Configuration(
+                        activity.getResources().getConfiguration());
+                newConfig.uiMode = (newConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                        | Configuration.UI_MODE_NIGHT_YES;
+                activity.onConfigurationChanged(newConfig);
+                verifyThemedColors(activity, Configuration.UI_MODE_NIGHT_NO);
+            });
         }
     }
 
@@ -1264,6 +1406,57 @@ public class LockedAppActivityTest {
             intent.putExtra(Intent.EXTRA_INTENT, intentSender);
         }
         return intent;
+    }
+
+    private Intent createTestLockedAppActivityIntent(ActivityMode activityMode,
+            int targetAppBackgroundColor, int targetAppAppearance) {
+        return createTestLockedAppActivityIntent(activityMode)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_BACKGROUND_COLOR,
+                        targetAppBackgroundColor)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                        targetAppAppearance);
+    }
+
+    private void setNightModeConfiguration(@NonNull Activity activity, int nightMode) {
+        final Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | nightMode;
+        activity.onConfigurationChanged(config);
+    }
+
+    private void verifyThemedColors(@NonNull Activity activity, int expectedNightMode) {
+        final View containerView = activity.findViewById(R.id.locked_app_activity_root_id);
+        assertThat(containerView).isNotNull();
+        assertThat(containerView.getBackground()).isInstanceOf(ColorDrawable.class);
+
+        final Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | expectedNightMode;
+        final Context baseContext = activity.getApplicationContext() != null
+                ? activity.getApplicationContext() : activity;
+        final int themeResId = activity.getThemeResId() != 0
+                ? activity.getThemeResId()
+                : android.R.style.Theme_DeviceDefault_NoActionBar;
+        final Context expectedContext = new ContextThemeWrapper(
+                baseContext.createConfigurationContext(config), themeResId);
+
+        final int expectedSurfaceColor = expectedContext.getColor(
+                R.color.materialColorSurfaceContainer);
+        assertThat(((ColorDrawable) containerView.getBackground()).getColor())
+                .isEqualTo(expectedSurfaceColor);
+
+        final ImageView iconView = activity.findViewById(R.id.icon);
+        assertThat(iconView).isNotNull();
+        assertThat(iconView.getColorFilter()).isInstanceOf(PorterDuffColorFilter.class);
+        final int expectedPrimaryColor = expectedContext.getColor(R.color.materialColorPrimary);
+        assertThat(((PorterDuffColorFilter) iconView.getColorFilter()).getColor())
+                .isEqualTo(expectedPrimaryColor);
+
+        final TextView externalDisplayMessage = activity.findViewById(
+                R.id.locked_app_activity_external_display_message_id);
+        assertThat(externalDisplayMessage).isNotNull();
+        final int expectedOnSurfaceColor = expectedContext.getColor(
+                R.color.materialColorOnSurface);
+        assertThat(externalDisplayMessage.getCurrentTextColor())
+                .isEqualTo(expectedOnSurfaceColor);
     }
 
     private void triggerKeyguardDismissFailure(KeyguardManager.KeyguardDismissCallback callback,
