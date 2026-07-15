@@ -26,7 +26,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ProcessInfo;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
-import java.util.ArrayList;
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.util.Collections;
 import java.util.List;
 
@@ -38,73 +39,88 @@ import java.util.List;
 @RavenwoodKeepWholeClass
 public final class ManifestMemoryBudgets {
 
+    // The feature, if any, that is active on this device.
+    private static volatile @MemoryBudget.Feature int sFeature = MemoryBudget.FEATURE_UNSPECIFIED;
+
+    // Determine the feature that is active on this device.  It may be that none of the supported
+    // features are active.  This is not a problem.  Note that this can be called multiple times,
+    // if it is believed that the feature set may have changed (as for tests).
+    // The logic assumes that exactly one of the features is active in the platform.
+    static void initialize(Context context) {
+        PackageManager pm = context.getPackageManager();
+        if (pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
+            sFeature = MemoryBudget.FEATURE_AUTOMOTIVE;
+        } else if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            sFeature = MemoryBudget.FEATURE_LEANBACK;
+        } else if (pm.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+            sFeature = MemoryBudget.FEATURE_WATCH;
+        } else {
+            sFeature = MemoryBudget.FEATURE_UNSPECIFIED;
+        }
+    }
+
+    // The list of application budgets from the manifest.
+    @NonNull
     private final List<MemoryBudget> mAppBudgets;
+
+    // The list of process budgets from the manifest.
+    @NonNull
     private final List<MemoryBudget> mProcBudgets;
 
+    /**
+     * Directly initialize the memory budget information.
+     */
+    @VisibleForTesting
+    public ManifestMemoryBudgets(@Nullable List<MemoryBudget> pkg,
+            @Nullable List<MemoryBudget> proc) {
+        mAppBudgets = (pkg != null) ? pkg : Collections.emptyList();
+        mProcBudgets = (proc != null) ? proc : Collections.emptyList();
+    }
+
+    /**
+     * Initialize the memory budget information from the package/process manifest.
+     */
     public ManifestMemoryBudgets(@NonNull ApplicationInfo appInfo, @Nullable ProcessInfo procInfo) {
-        mAppBudgets = appInfo.memoryBudgets;
-        mProcBudgets = (procInfo != null) ? procInfo.memoryBudgets : Collections.emptyList();
+        this(appInfo.memoryBudgets, (procInfo != null) ? procInfo.memoryBudgets : null);
     }
 
     /**
-     * Returns the MemoryBudgets that can apply to this app.
+     * Returns the package-level MemoryBudget for the given state.  Currently, this is the last
+     * matching budget that was found.
      */
-    public List<MemoryBudget> getApplicableAppBudgets(Context context,
-            @MemoryBudget.State int state) {
-        return getApplicableBudgets(context, mAppBudgets, state);
+    @Nullable
+    MemoryBudget getPackageBudget(@MemoryBudget.State int state) {
+        return getLastApplicableBudget(mAppBudgets, state);
     }
 
     /**
-     * Returns the MemoryBudgets that can apply to this process.
+     * Returns the process-level MemoryBudget for the given state.  Currently, this is the last
+     * matching budget that was found.
      */
-    public List<MemoryBudget> getApplicableProcessBudgets(Context context,
-            @MemoryBudget.State int state) {
-        return getApplicableBudgets(context, mProcBudgets, state);
+    @Nullable
+    MemoryBudget getProcessBudget(@MemoryBudget.State int state) {
+        return getLastApplicableBudget(mProcBudgets, state);
     }
 
-    private static List<MemoryBudget> getApplicableBudgets(Context context,
-            List<MemoryBudget> budgets, @MemoryBudget.State int state) {
-        PackageManager pm = null;
-        Boolean isAuto = null;
-        Boolean isTv = null;
-        Boolean isWatch = null;
-
-        ArrayList<MemoryBudget> applicableBudgets = new ArrayList<>();
-        for (MemoryBudget budget : budgets) {
+    /**
+     * Return the last applicable budget.  Budgets are saved in the order in which there appeared
+     * in the manifest, so the ordering is signicant.
+     */
+    @Nullable
+    private static MemoryBudget getLastApplicableBudget(List<MemoryBudget> budgets,
+            @MemoryBudget.State int state) {
+        for (int i = budgets.size() - 1; i >= 0; i--) {
+            MemoryBudget budget = budgets.get(i);
             // If this budget is for a less important state, it cannot apply.
             @MemoryBudget.State int budgetState = budget.getState();
             if (budgetState > state) {
                 continue;
             }
-            boolean applicable = false;
             int feature = budget.getFeature();
-            if (feature == MemoryBudget.FEATURE_UNSPECIFIED) {
-                applicable = true;
-            } else {
-                if (pm == null) {
-                    pm = context.getPackageManager();
-                }
-                if (feature == MemoryBudget.FEATURE_AUTOMOTIVE) {
-                    if (isAuto == null) {
-                        isAuto = pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
-                    }
-                    applicable = isAuto;
-                } else if (feature == MemoryBudget.FEATURE_LEANBACK) {
-                    if (isTv == null) {
-                        isTv = pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
-                    }
-                    applicable = isTv;
-                } else if (feature == MemoryBudget.FEATURE_WATCH) {
-                    if (isWatch == null) {
-                        isWatch = pm.hasSystemFeature(PackageManager.FEATURE_WATCH);
-                    }
-                    applicable = isWatch;
-                }
-            }
-            if (applicable) {
-                applicableBudgets.add(budget);
+            if (feature == MemoryBudget.FEATURE_UNSPECIFIED || feature == sFeature) {
+                return budget;
             }
         }
-        return Collections.unmodifiableList(applicableBudgets);
+        return null;
     }
 }
