@@ -395,9 +395,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     public void systemReady() {
         mAppOps = mContext.getSystemService(AppOpsManager.class);
         mGentleUpdateHelper.systemReady();
-        mRegisteredAppStoreController.initialize();
-
         final int[] users = mPm.mUserManager.getUserIds();
+        mRegisteredAppStoreController.initialize(users);
+
         mSessionsLock.lock();
         try {
             readSessionsLocked();
@@ -2335,12 +2335,14 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         synchronized (mDeveloperVerificationPolicyPerUser) {
             mDeveloperVerificationPolicyPerUser.put(userId, DEFAULT_VERIFICATION_POLICY);
         }
+        mRegisteredAppStoreController.onUserAdded(userId);
     }
 
     void onUserRemoved(int userId) {
         synchronized (mDeveloperVerificationPolicyPerUser) {
             mDeveloperVerificationPolicyPerUser.delete(userId);
         }
+        mRegisteredAppStoreController.onUserRemoved(userId);
     }
 
     @Override
@@ -2401,7 +2403,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                     return false;
                 }
                 return mRegisteredAppStoreController.isPackageAllowlisted(
-                        session.getPackageName(), session.getSigningDetails());
+                        session.getPackageName(), session.getSigningDetails(), session.userId);
             } else {
                 Slog.e(TAG, "Session " + sessionId + " not found when checking"
                         + " isInstallingRegisteredAppStore");
@@ -2424,7 +2426,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return false;
         }
 
-        return mRegisteredAppStoreController.isPackageAllowlisted(packageName, signingDetails);
+        final int userId = UserHandle.getCallingUserId();
+        return mRegisteredAppStoreController.isPackageAllowlisted(
+                packageName, signingDetails, userId);
     }
 
     @Override
@@ -2439,7 +2443,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return null;
         }
 
-        return mRegisteredAppStoreController.getRegisteredAppStoreInfo(packageName);
+        final int userId = UserHandle.getCallingUserId();
+        return mRegisteredAppStoreController.getRegisteredAppStoreInfo(packageName, userId);
     }
 
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
