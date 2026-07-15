@@ -35,6 +35,9 @@ import java.util.List;
 final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
     private static final String TAG = "DeviceAdapter";
 
+    // Repeating haptic loops shouldn't run indefinitely in the composition API
+    private static final long MAX_REPEATING_DURATION_MILLIS = 60 * 60 * 1000L; // 60 minutes
+
     /**
      * The HalVibrator.getInfo might trigger HAL binder calls, so just keep a reference to
      * the system vibrators until the adaptor is triggered by the VibrationThread.
@@ -190,6 +193,13 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         List<VibrationEffectSegment> newSegments = new ArrayList<>(composed.getSegments());
         int newRepeatIndex = composed.getRepeatIndex();
         long repeatingDuration = composed.getRepeatingDurationMillis();
+        if (android.os.vibrator.Flags.compositionApi()
+                && repeatingDuration > MAX_REPEATING_DURATION_MILLIS) {
+            android.util.Slog.w(TAG, "Repeating duration truncated from " + repeatingDuration
+                    + " ms to " + (MAX_REPEATING_DURATION_MILLIS / (60 * 1000)) + " minutes");
+            repeatingDuration = MAX_REPEATING_DURATION_MILLIS;
+        }
+
 
         boolean enableHapticsFallback =
                 android.os.vibrator.Flags.hapticsFallbackSupport() && effect.isTimelineAnchored();
