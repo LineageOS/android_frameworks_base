@@ -2614,6 +2614,7 @@ package android.app.contextualsearch {
     field public static final int ENTRYPOINT_LONG_PRESS_OVERVIEW = 3; // 0x3
     field public static final int ENTRYPOINT_OVERVIEW_ACTION = 4; // 0x4
     field public static final int ENTRYPOINT_OVERVIEW_MENU = 5; // 0x5
+    field @FlaggedApi("android.app.contextualsearch.flags.enable_qs_contextual_search_tile") public static final int ENTRYPOINT_QUICK_SETTINGS_TILE = 12; // 0xc
     field public static final int ENTRYPOINT_SYSTEM_ACTION = 9; // 0x9
     field public static final String EXTRA_ENTRYPOINT = "android.app.contextualsearch.extra.ENTRYPOINT";
     field public static final String EXTRA_FLAG_SECURE_FOUND = "android.app.contextualsearch.extra.FLAG_SECURE_FOUND";

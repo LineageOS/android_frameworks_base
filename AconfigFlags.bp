@@ -1972,6 +1972,7 @@ aconfig_declarations {
     package: "android.app.contextualsearch.flags",
     container: "system",
     srcs: ["core/java/android/app/contextualsearch/flags.aconfig"],
+    exportable: true,
 }
 
 java_aconfig_library {
