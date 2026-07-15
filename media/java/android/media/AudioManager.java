@@ -11263,6 +11263,34 @@ public class AudioManager {
     }
 
     /**
+     * Checks whether a sonification sound should be played or not, as reported by the state
+     * of the audio framework. System components can check if system components should skip
+     * a sonification of particular attributes due to it being muted.
+     * Querying whether playback should proceed is favored over playing and letting the sound
+     * be muted or not.
+     * @param aa the {@link AudioAttributes} of the sonification about to maybe play
+     * @return true if the audio framework state is such that the sonification should be played
+     *    because at time of checking, the sonification will be heard,
+     *    false otherwise
+     */
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @TestApi
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.MODIFY_PHONE_STATE,
+            android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED,
+            android.Manifest.permission.QUERY_AUDIO_STATE
+    })
+    public boolean shouldSonificationPlay(@NonNull final AudioAttributes aa) {
+        final IAudioService service = getService();
+        try {
+            return service.shouldSonificationPlay(Objects.requireNonNull(aa));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Checks whether a notification sound should be played or not, as reported by the state
      * of the audio framework. Querying whether playback should proceed is favored over
      * playing and letting the sound be muted or not.
@@ -11270,17 +11298,13 @@ public class AudioManager {
      * @return true if the audio framework state is such that the notification should be played
      *    because at time of checking, and the notification will be heard,
      *    false otherwise
+     * @deprecated Use {@link #shouldSonificationPlay(AudioAttributes)} instead.
      */
     @TestApi
-    @FlaggedApi(FLAG_FOCUS_EXCLUSIVE_WITH_RECORDING)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     @RequiresPermission(android.Manifest.permission.QUERY_AUDIO_STATE)
     public boolean shouldNotificationSoundPlay(@NonNull final AudioAttributes aa) {
-        final IAudioService service = getService();
-        try {
-            return service.shouldNotificationSoundPlay(Objects.requireNonNull(aa));
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        return shouldSonificationPlay(aa);
     }
 
     /**

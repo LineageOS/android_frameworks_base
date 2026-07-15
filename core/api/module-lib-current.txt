@@ -193,6 +193,7 @@ package android.media {
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setHfpVolume(int);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setLeAudioSuspended(boolean);
     method public void setStreamVolumeForUid(int, int, int, @NonNull String, int, int, int);
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(anyOf={android.Manifest.permission.MODIFY_PHONE_STATE, android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED, "android.permission.QUERY_AUDIO_STATE"}) public boolean shouldSonificationPlay(@NonNull android.media.AudioAttributes);
     field public static final int FLAG_FROM_KEY = 4096; // 0x1000
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_CODEC_NEGOTIATION_FAILED = 2; // 0x2
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_INTERNAL_ERROR = 4; // 0x4
