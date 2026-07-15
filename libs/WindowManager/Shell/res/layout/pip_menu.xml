@@ -90,4 +90,6 @@
         android:gravity="center"
         android:src="@drawable/pip_ic_close_white"
         android:background="?android:selectableItemBackgroundBorderless" />
+
+    <include layout="@layout/pip_overlay_menu" />
 </FrameLayout>

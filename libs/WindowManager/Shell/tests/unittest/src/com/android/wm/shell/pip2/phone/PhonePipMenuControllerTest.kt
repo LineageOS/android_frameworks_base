@@ -18,7 +18,9 @@ package com.android.wm.shell.pip2.phone
 
 import android.app.PendingIntent
 import android.app.RemoteAction
+import android.graphics.Rect
 import android.graphics.drawable.Icon
+import android.os.Bundle
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -82,6 +84,9 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     @Before
     fun setUp() {
         whenever(pipDisplayLayoutState.currentUiContext).thenReturn(mContext)
+        whenever(pipBoundsState.bounds).thenReturn(Rect(0, 0, 100, 100))
+        whenever(pipTaskListener.pictureInPictureParams)
+            .thenReturn(android.app.PictureInPictureParams.Builder().build())
         phonePipMenuController =
             PhonePipMenuController(
                 mContext,
@@ -172,6 +177,117 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         // addView should be called a second time
         verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
         assertTrue(viewCaptor.allValues.last() is PipUmoMenuView)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun setOverlayActions_flagEnabled_doesNotCrashWithNullViews() {
+        val overlayActions = listOf(createRemoteAction("Overlay1"))
+        val primaryOverlayAction = createRemoteAction("Overlay1")
+        phonePipMenuController.setOverlayActions(overlayActions, primaryOverlayAction)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun setOverlayActions_withActions_hidesSettingsButton() {
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        val settingsButton = pipMenuView.findViewById<View>(R.id.settings)
+        assertNotNull(settingsButton)
+
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+
+        assertTrue(settingsButton.visibility == View.GONE)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun setOverlayActions_withoutActions_restoresSettingsButton() {
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        val settingsButton = pipMenuView.findViewById<View>(R.id.settings)
+        assertNotNull(settingsButton)
+
+        // Set then clear overlay actions
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+        assertTrue(settingsButton.visibility == View.GONE)
+
+        phonePipMenuController.setOverlayActions(null, null)
+        assertTrue(settingsButton.visibility == View.VISIBLE)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun setOverlayActions_withActions_synchronizesWindowBounds() {
+        val bounds = Rect(10, 10, 210, 110)
+        whenever(pipBoundsState.bounds).thenReturn(bounds)
+
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+
+        // updateViewLayout should have been called to apply pip bounds
+        verify(systemWindows, atLeastOnce()).updateViewLayout(any(), any())
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipTransitionStateChanged_changedBounds_resizesAndFadesInOverlay() {
+        val bounds = Rect(10, 10, 210, 110)
+        whenever(pipBoundsState.bounds).thenReturn(bounds)
+
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        // Set overlay actions
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+
+        // Transition completes
+        phonePipMenuController.onPipTransitionStateChanged(
+            PipTransitionState.CHANGING_PIP_BOUNDS,
+            PipTransitionState.CHANGED_PIP_BOUNDS,
+            Bundle(),
+        )
+
+        val overlayMenuView = pipMenuView.findViewById<View>(R.id.pip_overlay_menu)
+        assertTrue(overlayMenuView.visibility == View.VISIBLE)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipTransitionStateChanged_changingBounds_hidesOverlayMenu() {
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        // Set overlay actions
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+
+        // Changing bounds triggers
+        phonePipMenuController.onPipTransitionStateChanged(
+            PipTransitionState.ENTERED_PIP,
+            PipTransitionState.CHANGING_PIP_BOUNDS,
+            Bundle(),
+        )
+
+        val overlayMenuView = pipMenuView.findViewById<View>(R.id.pip_overlay_menu)
+        assertTrue(overlayMenuView.visibility == View.GONE)
     }
 
     private fun createRemoteAction(title: String): RemoteAction {
