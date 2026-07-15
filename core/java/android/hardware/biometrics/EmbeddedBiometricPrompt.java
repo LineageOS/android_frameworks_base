@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
+import android.graphics.Outline;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
@@ -50,6 +51,7 @@ import android.view.Gravity;
 import android.view.Surface;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -122,10 +124,11 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     private View mEmbeddedContent;
     private View.OnLayoutChangeListener mEmbeddedContentLayoutChangeListener;
     private boolean mHasReportedSurfacePackage = false;
+    private volatile boolean mAuthenticated = false;
     private int mCurrentRotation = -1;
     private int mEmbeddedContentWidth;
     private int mEmbeddedContentHeight;
-    private volatile boolean mAuthenticated = false;
+    private int mCornerRadius = -1;
 
     private EmbeddedBiometricPrompt(BiometricPrompt biometricPrompt, Context context,
             IAuthService service, AuthenticationCallback callback) {
@@ -1056,6 +1059,11 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         }
 
         mEmbeddedContent.setBackgroundColor(spec.getBackgroundColor());
+
+        if (spec.getCornerRadius() > 0) {
+            mCornerRadius = spec.getCornerRadius();
+            mEmbeddedContent.invalidateOutline();
+        }
     }
 
     private void showEmbeddedContent(int hostDisplayId, IBinder hostToken, int maxWidth,
@@ -1133,6 +1141,30 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                     lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
                 }
 
+                BiometricPromptStyleSpec spec = mBiometricPrompt.getStyleSpecInternal();
+                if (spec != null && spec.getCornerRadius() > 0) {
+                    mCornerRadius = spec.getCornerRadius();
+                }
+
+                mEmbeddedContent.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        int rotation = mCurrentRotation != -1 ? mCurrentRotation
+                                : Surface.ROTATION_0;
+
+                        if (rotation == Surface.ROTATION_90) {
+                            outline.setRoundRect(0, 0, view.getWidth() + mCornerRadius,
+                                    view.getHeight(), mCornerRadius);
+                        } else if (rotation == Surface.ROTATION_270) {
+                            outline.setRoundRect(-mCornerRadius, 0, view.getWidth(),
+                                    view.getHeight(), mCornerRadius);
+                        } else {
+                            outline.setRoundRect(0, 0, view.getWidth(),
+                                    view.getHeight() + mCornerRadius, mCornerRadius);
+                        }
+                    }
+                });
+                mEmbeddedContent.setClipToOutline(true);
                 mSurfaceControlViewHost.setView(mEmbeddedContent, lp);
             }
 

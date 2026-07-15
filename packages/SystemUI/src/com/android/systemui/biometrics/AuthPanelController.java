@@ -90,7 +90,20 @@ public class AuthPanelController extends ViewOutlineProvider {
         // fill the display (minus the margin), since the content is scrollable.
         final int top = getTopBound(mPosition);
         final int bottom = getBottomBound(top);
-        outline.setRoundRect(left, top, right, bottom, mCornerRadius);
+
+        if (mIsEmbedded) {
+            if (mPosition == POSITION_BOTTOM) {
+                outline.setRoundRect(left, top - (int) mCornerRadius, right, bottom, mCornerRadius);
+            } else if (mPosition == POSITION_LEFT) {
+                outline.setRoundRect(left, top, right + (int) mCornerRadius, bottom, mCornerRadius);
+            } else if (mPosition == POSITION_RIGHT) {
+                outline.setRoundRect(left - (int) mCornerRadius, top, right, bottom, mCornerRadius);
+            } else {
+                outline.setRoundRect(left, top, right, bottom, mCornerRadius);
+            }
+        } else {
+            outline.setRoundRect(left, top, right, bottom, mCornerRadius);
+        }
     }
 
     private int getLeftBound(@Position int position) {

@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics.ui.binder
 
+import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.os.IBinder
 import android.view.Surface
@@ -23,6 +24,7 @@ import android.view.SurfaceControlViewHost
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
@@ -58,6 +60,45 @@ object EmbeddedSurfaceViewBinder {
         surfaceView.setZOrderOnTop(true)
         surfaceView.holder.setFormat(PixelFormat.TRANSLUCENT)
         surfaceView.setEnableSurfaceClipping(true)
+        val cornerRadiusPx =
+            surfaceView.resources.getDimensionPixelSize(R.dimen.biometric_dialog_corner_size)
+
+        surfaceView.outlineProvider =
+            object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    val rotation = view.context.display.rotation
+                    when (rotation) {
+                        Surface.ROTATION_90 -> {
+                            outline.setRoundRect(
+                                0,
+                                0,
+                                view.width + cornerRadiusPx,
+                                view.height,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                        Surface.ROTATION_270 -> {
+                            outline.setRoundRect(
+                                -cornerRadiusPx,
+                                0,
+                                view.width,
+                                view.height,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                        else -> {
+                            outline.setRoundRect(
+                                0,
+                                0,
+                                view.width,
+                                view.height + cornerRadiusPx,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                    }
+                }
+            }
+        surfaceView.clipToOutline = true
         surfaceView.isFocusable = true
         surfaceView.isClickable = true
         surfaceView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
