@@ -189,25 +189,26 @@ public abstract class OomAdjuster {
     /** To be used when the process does not have PROCESS_CAPABILITY_CPU_TIME. */
     public static final int CPU_TIME_REASON_NONE = 0;
     /** The process has PROCESS_CAPABILITY_CPU_TIME, but the reason is not interesting for logs. */
-    public static final int CPU_TIME_REASON_OTHER = 0x1;
+    public static final int CPU_TIME_REASON_OTHER = 1 << 0;
     /**
      * The process has PROCESS_CAPABILITY_CPU_TIME because it was transmitted over a connection
      * from a client. This is interesting because this reason will cease to exist if all the
      * responsible bindings started using {@link Context#BIND_ALLOW_FREEZE}.
      */
-    public static final int CPU_TIME_REASON_TRANSMITTED = 0x2;
+    public static final int CPU_TIME_REASON_TRANSMITTED = 1 << 1;
     /**
      * The process has PROCESS_CAPABILITY_CPU_TIME because it was transmitted over a connection
      * from a client transitively only because of {@link Context#BIND_SIMULATE_ALLOW_FREEZE}.
      * This indicates that this reason will soon go away and in absence of other reasons, the app
      * will not have PROCESS_CAPABILITY_CPU_TIME.
      */
-    public static final int CPU_TIME_REASON_TRANSMITTED_LEGACY = 0x4;
+    public static final int CPU_TIME_REASON_TRANSMITTED_LEGACY = 1 << 2;
     /**
      * The process has PROCESS_CAPABILITY_CPU_TIME because it was added to the power
      * allow list. The capability will go away as soon as it is removed from the allow list.
      */
-    public static final int CPU_TIME_REASON_ALLOW_LIST = 0x8;
+    public static final int CPU_TIME_REASON_ALLOW_LIST = 1 << 3;
+
 
     @IntDef(flag = true, prefix = "CPU_TIME_REASON_", value = {
             CPU_TIME_REASON_NONE,
@@ -226,13 +227,13 @@ public abstract class OomAdjuster {
      * The process has PROCESS_CAPABILITY_IMPLICIT_CPU_TIME, but the reason is not interesting for
      * logs.
      */
-    public static final int IMPLICIT_CPU_TIME_REASON_OTHER = 0x1;
+    public static final int IMPLICIT_CPU_TIME_REASON_OTHER = 1 << 0;
     /**
      * The process has PROCESS_CAPABILITY_IMPLICIT_CPU_TIME because it was transmitted over a
      * connection from a client. This is interesting because this reason will cease to exist if all
      * the responsible bindings started using {@link Context#BIND_ALLOW_FREEZE}.
      */
-    public static final int IMPLICIT_CPU_TIME_REASON_TRANSMITTED = 0x2;
+    public static final int IMPLICIT_CPU_TIME_REASON_TRANSMITTED = 1 << 1;
     /**
      * The process has PROCESS_CAPABILITY_IMPLICIT_CPU_TIME because it was transmitted over a
      * connection from a client transitively only because of
@@ -240,7 +241,7 @@ public abstract class OomAdjuster {
      * This indicates that this reason will soon go away and in absence of other reasons, the app
      * will not have PROCESS_CAPABILITY_IMPLICIT_CPU_TIME.
      */
-    public static final int IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY = 0x4;
+    public static final int IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY = 1 << 2;
 
     @IntDef(flag = true, prefix = "IMPLICIT_CPU_TIME_REASON_", value = {
             IMPLICIT_CPU_TIME_REASON_NONE,
