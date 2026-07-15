@@ -57,6 +57,9 @@ oneway interface IRecentTasksListener {
     /** A task has moved to front. Only used if enableShellTopTaskTracking() is disabled. */
     void onTaskMovedToFront(in GroupedTaskInfo taskToFront);
 
+    /** A task has moved to back. Only used if enableShellTopTaskTracking() is disabled. */
+    void onTaskMovedToBack(in RunningTaskInfo taskToBack);
+
     /** A task info has changed. Only used if enableShellTopTaskTracking() is disabled. */
     void onTaskInfoChanged(in RunningTaskInfo taskInfo);
 
