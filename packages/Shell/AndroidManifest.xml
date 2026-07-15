@@ -855,7 +855,6 @@
 
     <!-- Permission required for CTS test - CtsInputTestCases -->
     <uses-permission android:name="android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY" />
-    <uses-permission android:name="android.permission.HARDWARE_TEST" />
 
     <!-- Permission required for CTS test - CtsDevicePolicyManagerTestCases -->
     <uses-permission android:name="android.permission.READ_NEARBY_STREAMING_POLICY" />
