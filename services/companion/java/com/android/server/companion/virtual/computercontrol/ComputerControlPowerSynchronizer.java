@@ -201,7 +201,7 @@ final class ComputerControlPowerSynchronizer implements AutoCloseable {
     void ensureDisplayOn(@Nullable CancellationSignal cancellationSignal,
             @NonNull Consumer<Boolean> listener) {
         awaitDisplayOnAsync(cancellationSignal, listener);
-        mCallback.turnDisplayOn();
+        Binder.withCleanCallingIdentity(mCallback::turnDisplayOn);
     }
 
     void notifyDisplayState(boolean isDisplayOn) {

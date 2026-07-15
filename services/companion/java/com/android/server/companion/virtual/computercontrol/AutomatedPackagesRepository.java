@@ -143,8 +143,7 @@ public final class AutomatedPackagesRepository {
     @Nullable
     public Intent createAutomatedAppLaunchWarningIntent(
             @NonNull String packageName, @UserIdInt int userId,
-            @Nullable String callingPackageName,
-            @Nullable String deviceOwnerForLaunchDisplayId,
+            @Nullable String callingPackageName, int computerControlSessionOwnerUid,
             @NonNull Consumer<Integer> closeVirtualDevice) {
         synchronized (mLock) {
             for (int i = 0; i < mSessionInfos.size(); ++i) {
@@ -156,9 +155,9 @@ public final class AutomatedPackagesRepository {
                 }
                 final String deviceOwner = sessionInfo.mOwnerPackageName;
                 if (Objects.equals(deviceOwner, callingPackageName)
-                        || Objects.equals(deviceOwner, deviceOwnerForLaunchDisplayId)) {
-                    // The automating package initiated the launch or the new display is also owned
-                    // by the same automating package.
+                        || computerControlSessionOwnerUid == sessionInfo.mOwnerUid) {
+                    // The automating package initiated the launch or the target display belongs
+                    // to a ComputerControl session owned by the same automating package.
                     continue;
                 }
 
@@ -380,11 +379,12 @@ public final class AutomatedPackagesRepository {
     }
 
     private void onSessionTargetPackagesChanged(int deviceId, @NonNull String ownerPackageName,
-            int ownerUserId, @NonNull ArraySet<String> targetPackages) {
+            int ownerUserId, int ownerUid, @NonNull ArraySet<String> targetPackages) {
         synchronized (mLock) {
             SessionInfo sessionInfo = mSessionInfos.get(deviceId);
             if (sessionInfo == null) {
-                sessionInfo = new SessionInfo(ownerPackageName, ownerUserId, targetPackages);
+                sessionInfo = new SessionInfo(
+                        ownerPackageName, ownerUserId, ownerUid, targetPackages);
                 mSessionInfos.put(deviceId, sessionInfo);
             } else {
                 sessionInfo.mTargetPackages.clear();
@@ -442,6 +442,7 @@ public final class AutomatedPackagesRepository {
     private static final class SessionInfo {
         final String mOwnerPackageName;
         @UserIdInt final int mOwnerUserId;
+        final int mOwnerUid;
         // These packages are considered to be targeted for automation on the owner's userId.
         final ArraySet<String> mTargetPackages;
         // Mapping of userId -> packageNames running on this session.
@@ -449,9 +450,10 @@ public final class AutomatedPackagesRepository {
         LifecycleState mLifecycleState = LifecycleState.ACTIVE;
 
         SessionInfo(@NonNull String ownerPackageName, @UserIdInt int ownerUserId,
-                @NonNull ArraySet<String> targetPackages) {
+                int ownerUid, @NonNull ArraySet<String> targetPackages) {
             mOwnerPackageName = ownerPackageName;
             mOwnerUserId = ownerUserId;
+            mOwnerUid = ownerUid;
             mTargetPackages = targetPackages;
         }
 

@@ -229,6 +229,12 @@ public abstract class VirtualDeviceManagerInternal {
     public abstract boolean isComputerControlDisplay(int displayId);
 
     /**
+     * Returns the owner UID of the Computer Control session associated with the given display ID,
+     * or Process.INVALID_UID if not found.
+     */
+    public abstract int getComputerControlSessionOwnerForDisplay(int displayId);
+
+    /**
      * Check if the specified virtual display is currently being actively automated by an agent.
      *
      * <p>This is used to enforce security and privacy policies (such as Autofill
