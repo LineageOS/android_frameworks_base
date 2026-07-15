@@ -34,6 +34,7 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.InputConfig;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.Pair;
 import android.util.Size;
 import android.view.InputApplicationHandle;
@@ -43,6 +44,8 @@ import android.window.TrustedPresentationThresholds;
 import android.window.WindowInfosListener;
 
 import androidx.test.filters.SmallTest;
+
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -565,6 +568,102 @@ public class TrustedPresentationListenerControllerTest extends WindowTestsBase {
         mListener.await();
 
         mListener.assertEnteredTrustedState(LISTENER_ID);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_TRUSTED_PRESENTATION_STRICT_OCCLUSION)
+    public void testComputeTpl_strictOcclusion() throws Exception {
+        var strictThresholds = new TrustedPresentationThresholds(
+                0.5f /* minAlpha */, 0.5f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_STRICT_OCCLUSION);
+        mController.registerListener(mWindowToken, mListener, strictThresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 100, 100, new Matrix());
+
+        // 1. Initial state: trusted
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+        mListener.await();
+        mListener.assertEnteredTrustedState(LISTENER_ID);
+
+        // 2. Partially occluded by a NON-OPAQUE window (60% occlusion)
+        // Since onlySignalOcclusionWhenCertain is true, this should NOT cause an exit
+        InputWindowHandle nonOpaqueOccluder = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 60), 1.0f /* alpha */, new Binder());
+        nonOpaqueOccluder.opaque = false;
+
+        mListener.setExpectedInvocations(1);
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{nonOpaqueOccluder, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        waitForHandlerIdle();
+        // Latch should NOT have counted down because no update should be sent
+        assertEquals(1, mListener.mInvocationLatch.getCount());
+
+        // 3. Partially occluded by an OPAQUE window (60% occlusion)
+        // This SHOULD cause an exit
+        InputWindowHandle opaqueOccluder = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 60), 1.0f /* alpha */, new Binder());
+        opaqueOccluder.opaque = true;
+
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{opaqueOccluder, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        mListener.await();
+        mListener.assertExitedTrustedState(LISTENER_ID);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_TRUSTED_PRESENTATION_STRICT_OCCLUSION)
+    public void testComputeTpl_strictOcclusion_opaqueAlwaysOccludes() throws Exception {
+        var strictThresholds = new TrustedPresentationThresholds(
+                0.5f /* minAlpha */, 0.5f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_STRICT_OCCLUSION);
+        mController.registerListener(mWindowToken, mListener, strictThresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 100, 100, new Matrix());
+
+        // 1. Initial state: trusted
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+        mListener.await();
+        mListener.assertEnteredTrustedState(LISTENER_ID);
+
+        // 2. Partially occluded by an OPAQUE window with canOccludePresentation = false
+        // Since isStrictOcclusionEnabled is true and the window is opaque, it should still occlude
+        // and cause exit.
+        InputWindowHandle opaqueOccluder = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 60), 1.0f /* alpha */, new Binder());
+        opaqueOccluder.opaque = true;
+        opaqueOccluder.canOccludePresentation = false;
+
+        mListener.setExpectedInvocations(1);
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{opaqueOccluder, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        mListener.await();
+        mListener.assertExitedTrustedState(LISTENER_ID);
     }
 
     private void waitForHandlerIdle() {
