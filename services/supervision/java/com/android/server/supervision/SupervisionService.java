@@ -265,8 +265,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
      * Returns the package name of the active supervision app or null if supervision is disabled.
      *
      * @deprecated Multiple applications can now hold the {@link
-     * android.app.role.RoleManager#ROLE_SUPERVISION} role. To find all apps with this role,
-     * please use {@link android.app.role.RoleManager#getRoleHolders(String)}.
+     *     android.app.role.RoleManager#ROLE_SUPERVISION} role. To find all apps with this role,
+     *     please use {@link android.app.role.RoleManager#getRoleHolders(String)}.
      */
     @Override
     @Nullable
@@ -832,7 +832,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 SupervisionManager.SUPERVISION_SYSTEM_ENTITY, packageName, userId, hidden);
     }
 
-
     private void setPackageSuspendedForUser(
             @UserIdInt int userId, String packageName, boolean suspended) {
         SuspendDialogInfo dialogInfo = null;
@@ -884,7 +883,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
-
     @Override
     public List<UserInfo> getUsersThatRequirePlatformCredential() {
         if (!areAllRequiredServicesAvailable() || !Flags.enableSupervisionSettingsUiUpdates()) {
@@ -925,8 +923,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
     private boolean hasNonTestDefaultUsers() {
         // Headless system user mode has two default users: system and main/primary users.
         int numOfDefaultUsers = mUserManagerInternal.isHeadlessSystemUserMode() ? 2 : 1;
-        List<UserInfo> users = mUserManagerInternal.getUsers(
-                UserManagerInternal.USER_FILTER_WITH_ALL_COMPLETE_USERS);
+        List<UserInfo> users =
+                mUserManagerInternal.getUsers(
+                        UserManagerInternal.USER_FILTER_WITH_ALL_COMPLETE_USERS);
         return users.stream().filter(user -> !user.isForTesting()).count() > numOfDefaultUsers;
     }
 
@@ -958,8 +957,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                     "bypassingRoleQualification: " + mAllowBypassingSupervisionRoleQualification);
             pw.println();
 
-            List<UserInfo> users = mUserManagerInternal.getUsers(
-                    UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
+            List<UserInfo> users =
+                    mUserManagerInternal.getUsers(UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
             synchronized (getLockObject()) {
                 if (Flags.enableSupervisionManagerPolicyApis()) {
                     mSupervisionSettings.dump(pw);
@@ -1324,8 +1323,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void maybeApplyUserRestrictions() {
-        List<UserInfo> users = mUserManagerInternal.getUsers(
-                UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
+        List<UserInfo> users =
+                mUserManagerInternal.getUsers(UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
 
         for (var user : users) {
             maybeApplyUserRestrictionsFor(user.getUserHandle());
