@@ -597,6 +597,34 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
+    fun calculateBlur_transitionFromAodToLockscreen_withAmbientModeEnabled_mapsToMinBlur() =
+        kosmos.runTest {
+            enableSingleShade()
+            fakeWallpaperRepository.setWallpaperSupportsAmbientMode(true)
+            runCurrent()
+
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.AOD,
+                testScope = testScope,
+            )
+            runCurrent()
+
+            fakeKeyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = KeyguardState.AOD,
+                to = KeyguardState.LOCKSCREEN,
+                testScope = testScope,
+                throughValue = 0.5f,
+            )
+            runCurrent()
+
+            val result =
+                underTest.calculateBackgroundBlur(Idle(Scenes.Lockscreen), aodBlurRadius = 0f)
+            assertThat(result?.radius).isEqualTo(blurConfig.minBlurRadiusPx)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
     fun calculateBlur_blurredWallpaperOnShadeSupported_shadeIdle_mapsToMaxBlur() =
         kosmos.runTest {
             enableSingleShade()
