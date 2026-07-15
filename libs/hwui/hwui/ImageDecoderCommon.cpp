@@ -84,8 +84,8 @@ SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
     const bool isHardware = isHardwareConfigAllowed(colorType, allocator,
                                     opts.test(DecodeOptions::MutableRequired));
 
-    if (colorType == kRGBA_F16_SkColorType && isHardware &&
-            !uirenderer::HardwareBitmapUploader::hasFP16Support()) {
+    bool hasFP16Support = !opts.test(DecodeOptions::NoFp16Hardware);
+    if (colorType == kRGBA_F16_SkColorType && isHardware && !hasFP16Support) {
         colorType = kN32_SkColorType;
     }
 

@@ -703,6 +703,10 @@ static jboolean ImageDecoder_nIsHardwareConfigAllowed(JNIEnv* env, jobject clazz
                                    static_cast<ImageDecoderAllocator>(allocator), mutableRequired);
 }
 
+static jboolean ImageDecoder_nHasFP16Support(JNIEnv* env, jobject clazz) {
+    return uirenderer::HardwareBitmapUploader::hasFP16Support();
+}
+
 // clang-format off
 static const JNINativeMethod gImageDecoderMethods[] = {
     { "nCreate",        "(JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;",    (void*) ImageDecoder_nCreateAsset },
@@ -720,6 +724,7 @@ static const JNINativeMethod gImageDecoderMethods[] = {
     { "nIsP010SupportedForAV1", "()Z",                           (void*) ImageDecoder_nIsP010SupportedForAV1 },
     { "nSeal",          "(I)V",                                  (void*) ImageDecoder_nSeal},
     { "nIsHardwareConfigAllowed", "(IIZ)Z",                      (void*) ImageDecoder_nIsHardwareConfigAllowed },
+    { "nHasFP16Support", "()Z",                                  (void*) ImageDecoder_nHasFP16Support },
     { "nCreateHardwareBitmap", "(Landroid/graphics/Bitmap;[BLandroid/graphics/NinePatch$InsetStruct;)Landroid/graphics/Bitmap;",
                                                                  (void*) ImageDecoder_nCreateHardwareBitmap },
 };

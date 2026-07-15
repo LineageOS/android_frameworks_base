@@ -2190,6 +2190,7 @@ public final class ImageDecoder implements AutoCloseable {
         public static final int HAS_POST_PROCESS = 1 << 3;
         public static final int MUTABLE_REQUIRED = 1 << 4;
         public static final int UNPREMULTIPLIED_REQUIRED = 1 << 5;
+        public static final int NO_FP16_HARDWARE = 1 << 6;
     }
 
     @NonNull
@@ -2199,7 +2200,8 @@ public final class ImageDecoder implements AutoCloseable {
         if (mDecodeAsAlphaMask) {
             flags |= DecodeOptions.ALPHA_MASK;
         }
-        if (checkForExtended()) {
+        boolean extended = checkForExtended();
+        if (extended) {
             flags |= DecodeOptions.EXTENDED;
         }
         if (mConserveMemory) {
@@ -2214,6 +2216,16 @@ public final class ImageDecoder implements AutoCloseable {
         if (mUnpremultipliedRequired) {
             flags |= DecodeOptions.UNPREMULTIPLIED_REQUIRED;
         }
+
+        /* it can be a bit expensive to check for fp16 support so only check if there is a chance
+         * we might need it
+         */
+        if (extended && !mMutable
+                && (mAllocator == ALLOCATOR_DEFAULT || mAllocator == ALLOCATOR_HARDWARE)
+                && !nHasFP16Support()) {
+            flags |= DecodeOptions.NO_FP16_HARDWARE;
+        }
+
         try {
             return nDecodeBitmap(mNativePtr, this, mDesiredWidth, mDesiredHeight,
                     mCropRect, mAllocator, flags, getColorSpacePtr(), mAllocationLimit);
@@ -2237,7 +2249,8 @@ public final class ImageDecoder implements AutoCloseable {
             if (mDecodeAsAlphaMask) {
                 flags |= DecodeOptions.ALPHA_MASK;
             }
-            if (checkForExtended()) {
+            boolean extended = checkForExtended();
+            if (extended) {
                 flags |= DecodeOptions.EXTENDED;
             }
             if (mConserveMemory) {
@@ -2252,6 +2265,15 @@ public final class ImageDecoder implements AutoCloseable {
             if (mUnpremultipliedRequired) {
                 flags |= DecodeOptions.UNPREMULTIPLIED_REQUIRED;
             }
+            /* it can be a bit expensive to check for fp16 support so only check if there is a
+             * chance we might need it
+             */
+            if (extended && !mMutable
+                    && (mAllocator == ALLOCATOR_DEFAULT || mAllocator == ALLOCATOR_HARDWARE)
+                    && !nHasFP16Support()) {
+                flags |= DecodeOptions.NO_FP16_HARDWARE;
+            }
+
             android.gui.ARect cropRectAidl = null;
             if (mCropRect != null) {
                 cropRectAidl = new android.gui.ARect();
@@ -3126,6 +3148,7 @@ public final class ImageDecoder implements AutoCloseable {
     private static native void nSeal(int fd);
     private static native boolean nIsHardwareConfigAllowed(int colorType, int allocator,
                                                            boolean mutable);
+    private static native boolean nHasFP16Support();
 
     private Bitmap createBitmapFromDecoded(DecodedBitmap result, boolean createMutable)
             throws IOException {

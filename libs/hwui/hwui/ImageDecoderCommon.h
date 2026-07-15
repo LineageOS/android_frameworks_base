@@ -68,8 +68,9 @@ enum class DecodeOptions : uint32_t {
     HasPostProcess = 1 << 3,
     MutableRequired = 1 << 4,
     UnpremultipliedRequired = 1 << 5,
+    NoFp16Hardware = 1 << 6,
 
-    ftl_last = UnpremultipliedRequired
+    ftl_last = NoFp16Hardware
 };
 
 SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
