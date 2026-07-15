@@ -18,9 +18,12 @@ package com.android.settingslib.utils;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
 import android.content.Context;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.icu.text.RelativeDateTimeFormatter;
 import android.text.SpannableStringBuilder;
 import android.text.format.DateUtils;
@@ -31,6 +34,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+
+import java.util.Locale;
 
 @RunWith(RobolectricTestRunner.class)
 public class StringUtilTest {
@@ -219,5 +224,28 @@ public class StringUtilTest {
 
         assertThat(StringUtil.formatRelativeTime(mContext, testMillis, false,
                 RelativeDateTimeFormatter.Style.LONG).toString()).isEqualTo(expectedTime);
+    }
+
+    @Test
+    public void testGetIcuPluralsString_usesContextLocale() {
+        Locale originalDefault = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+
+            Resources resources = spy(mContext.getResources());
+            Configuration config = new Configuration(resources.getConfiguration());
+            config.setLocale(Locale.FRENCH);
+            doReturn(config).when(resources).getConfiguration();
+
+            String pattern = "{count,plural, one{singular} other{plural}}";
+            doReturn(pattern).when(resources).getString(123);
+            doReturn(resources).when(mContext).getResources();
+
+            // French rules: 0 is singular (one)
+            String result = StringUtil.getIcuPluralsString(mContext, 0, 123);
+            assertThat(result).isEqualTo("singular");
+        } finally {
+            Locale.setDefault(originalDefault);
+        }
     }
 }
