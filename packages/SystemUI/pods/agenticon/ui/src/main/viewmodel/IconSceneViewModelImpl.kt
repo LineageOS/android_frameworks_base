@@ -18,7 +18,9 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
+import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.UiBackground
@@ -32,6 +34,7 @@ class IconSceneViewModelImpl
 @AssistedInject
 constructor(
     private val interactor: IconSceneInteractor,
+    private val egressInteractor: AgentEgressInteractor,
     private val activityStarter: ActivityStarter,
     private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
@@ -41,6 +44,9 @@ constructor(
 
     override val shouldLoopAnimation: Boolean
         get() = interactor.shouldLoopAnimation ?: false
+
+    override val isEgressShowing: Boolean
+        get() = resolveShowEgress(egressInteractor.egress, interactor.icon)
 
     override fun launchAgentIntent() {
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
@@ -56,5 +62,15 @@ constructor(
     @AssistedFactory
     interface Factory : IconSceneViewModel.Factory {
         override fun create(): IconSceneViewModelImpl
+    }
+}
+
+private fun resolveShowEgress(egress: AppEgressModel, icon: UntrustedIconModel?): Boolean {
+    return when {
+        egress is AppEgressModel.None -> false
+        icon == null -> false
+        egress is AppEgressModel.Egress && egress.packageName == null -> true
+        egress is AppEgressModel.Egress && egress.packageName == icon.appPackageName -> true
+        else -> false
     }
 }

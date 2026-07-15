@@ -24,7 +24,6 @@ import android.graphics.drawable.Icon
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.agenticon.domain.interactor.iconSceneRepository
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -55,121 +54,112 @@ class IconSceneRepositoryTest : SysuiTestCase() {
     }
 
     @Test
-    fun setToTaskIcon_setsCorrectly() =
-        kosmos.runTest {
-            val state =
-                AgentTaskStateModel(
-                    icon = icon,
-                    clickAction = fakeClickAction,
-                    shouldLoopAnimation = true,
-                )
+    fun setToTaskIcon_setsCorrectly() = kosmos.runTest {
+        val state =
+            AgentTaskStateModel(
+                icon = icon,
+                clickAction = fakeClickAction,
+                shouldLoopAnimation = true,
+            )
 
-            underTest.setToTaskIcon(state)
+        underTest.setToTaskIcon(state)
 
-            assertThat(underTest.icon).isEqualTo(icon)
-            assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
-            assertThat(underTest.shouldLoopAnimation).isTrue()
-            assertThat(underTest.isShowingDefaultState).isFalse()
-        }
-
-    @Test
-    fun setToDefaultIcon_setsCorrectly() =
-        kosmos.runTest {
-            val defaultState =
-                AgentDefaultStateModel(
-                    packageName = FAKE_PACKAGE,
-                    icon = icon,
-                    clickAction = fakeClickAction,
-                )
-
-            underTest.setToDefaultIcon(defaultState)
-
-            assertThat(underTest.icon).isEqualTo(icon)
-            assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
-            assertThat(underTest.shouldLoopAnimation).isFalse()
-            assertThat(underTest.isShowingDefaultState).isTrue()
-        }
+        assertThat(underTest.icon).isEqualTo(icon)
+        assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
+        assertThat(underTest.shouldLoopAnimation).isTrue()
+        assertThat(underTest.isShowingDefaultState).isFalse()
+    }
 
     @Test
-    fun clearIcon_clearsValues() =
-        kosmos.runTest {
-            val state =
-                AgentTaskStateModel(
-                    icon = icon,
-                    clickAction = fakeClickAction,
-                    shouldLoopAnimation = true,
-                )
+    fun setToDefaultIcon_setsCorrectly() = kosmos.runTest {
+        val defaultState =
+            AgentDefaultStateModel(
+                packageName = FAKE_PACKAGE,
+                icon = icon,
+                clickAction = fakeClickAction,
+            )
 
-            underTest.setToTaskIcon(state)
-            assertThat(underTest.icon).isEqualTo(icon)
-            assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
-            assertThat(underTest.shouldLoopAnimation).isTrue()
+        underTest.setToDefaultIcon(defaultState)
 
-            underTest.clearIcon()
-
-            assertThat(underTest.icon).isNull()
-            assertThat(underTest.clickIntent).isNull()
-            assertThat(underTest.shouldLoopAnimation).isNull()
-        }
+        assertThat(underTest.icon).isEqualTo(icon)
+        assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
+        assertThat(underTest.shouldLoopAnimation).isFalse()
+        assertThat(underTest.isShowingDefaultState).isTrue()
+    }
 
     @Test
-    fun updateAgentIconBounds_addsNewBounds() =
-        kosmos.runTest {
-            val bounds = Rect(0, 0, 100, 100)
+    fun clearIcon_clearsValues() = kosmos.runTest {
+        val state =
+            AgentTaskStateModel(
+                icon = icon,
+                clickAction = fakeClickAction,
+                shouldLoopAnimation = true,
+            )
 
-            underTest.updateAgentIconBounds(displayId = 0, bounds = bounds)
+        underTest.setToTaskIcon(state)
+        assertThat(underTest.icon).isEqualTo(icon)
+        assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
+        assertThat(underTest.shouldLoopAnimation).isTrue()
 
-            assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to bounds))
-        }
+        underTest.clearIcon()
 
-    @Test
-    fun updateAgentIconBounds_updatesExistingBounds() =
-        kosmos.runTest {
-            val initialBounds = Rect(0, 0, 100, 100)
-            val updatedBounds = Rect(10, 20, 30, 40)
-            underTest.updateAgentIconBounds(displayId = 0, bounds = initialBounds)
-
-            underTest.updateAgentIconBounds(displayId = 0, bounds = updatedBounds)
-
-            assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to updatedBounds))
-        }
-
-    @Test
-    fun updateAgentIconBounds_multipleDisplays() =
-        kosmos.runTest {
-            val primaryBounds = Rect(0, 0, 100, 100)
-            val secondaryBounds = Rect(200, 200, 300, 300)
-
-            underTest.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
-            underTest.updateAgentIconBounds(displayId = 2, bounds = secondaryBounds)
-
-            assertThat(underTest.iconBounds)
-                .isEqualTo(mapOf(0 to primaryBounds, 2 to secondaryBounds))
-        }
+        assertThat(underTest.icon).isNull()
+        assertThat(underTest.clickIntent).isNull()
+        assertThat(underTest.shouldLoopAnimation).isNull()
+    }
 
     @Test
-    fun updateAgentIconBounds_nullBounds_removesDisplay() =
-        kosmos.runTest {
-            val primaryBounds = Rect(0, 0, 100, 100)
-            val secondaryBounds = Rect(200, 200, 300, 300)
-            underTest.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
-            underTest.updateAgentIconBounds(displayId = 2, bounds = secondaryBounds)
+    fun updateAgentIconBounds_addsNewBounds() = kosmos.runTest {
+        val bounds = Rect(0, 0, 100, 100)
 
-            underTest.updateAgentIconBounds(displayId = 0, bounds = null)
+        underTest.updateAgentIconBounds(displayId = 0, bounds = bounds)
 
-            assertThat(underTest.iconBounds).isEqualTo(mapOf(2 to secondaryBounds))
-        }
+        assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to bounds))
+    }
 
     @Test
-    fun updateAgentIconBounds_nullBoundsForNonExistentDisplay_doesNothing() =
-        kosmos.runTest {
-            val primaryBounds = Rect(0, 0, 100, 100)
-            underTest.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
+    fun updateAgentIconBounds_updatesExistingBounds() = kosmos.runTest {
+        val initialBounds = Rect(0, 0, 100, 100)
+        val updatedBounds = Rect(10, 20, 30, 40)
+        underTest.updateAgentIconBounds(displayId = 0, bounds = initialBounds)
 
-            underTest.updateAgentIconBounds(displayId = 2, bounds = null)
+        underTest.updateAgentIconBounds(displayId = 0, bounds = updatedBounds)
 
-            assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to primaryBounds))
-        }
+        assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to updatedBounds))
+    }
+
+    @Test
+    fun updateAgentIconBounds_multipleDisplays() = kosmos.runTest {
+        val primaryBounds = Rect(0, 0, 100, 100)
+        val secondaryBounds = Rect(200, 200, 300, 300)
+
+        underTest.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
+        underTest.updateAgentIconBounds(displayId = 2, bounds = secondaryBounds)
+
+        assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to primaryBounds, 2 to secondaryBounds))
+    }
+
+    @Test
+    fun updateAgentIconBounds_nullBounds_removesDisplay() = kosmos.runTest {
+        val primaryBounds = Rect(0, 0, 100, 100)
+        val secondaryBounds = Rect(200, 200, 300, 300)
+        underTest.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
+        underTest.updateAgentIconBounds(displayId = 2, bounds = secondaryBounds)
+
+        underTest.updateAgentIconBounds(displayId = 0, bounds = null)
+
+        assertThat(underTest.iconBounds).isEqualTo(mapOf(2 to secondaryBounds))
+    }
+
+    @Test
+    fun updateAgentIconBounds_nullBoundsForNonExistentDisplay_doesNothing() = kosmos.runTest {
+        val primaryBounds = Rect(0, 0, 100, 100)
+        underTest.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
+
+        underTest.updateAgentIconBounds(displayId = 2, bounds = null)
+
+        assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to primaryBounds))
+    }
 
     companion object {
         private const val FAKE_PACKAGE = "fake.pkg"

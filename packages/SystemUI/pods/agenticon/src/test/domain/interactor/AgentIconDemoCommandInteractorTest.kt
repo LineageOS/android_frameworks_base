@@ -16,12 +16,16 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
@@ -213,5 +217,17 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon?.icon?.resId)
             .isEqualTo(R.drawable.ic_agent_task_loading)
         assertThat(iconSceneRepository.shouldLoopAnimation).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun egress_nullPackage_nullUser() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--egress"))
+
+        assertThat(agentEgressInteractor.egress)
+            .isEqualTo(AppEgressModel.Egress(null, UserHandle.USER_NULL))
     }
 }

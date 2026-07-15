@@ -18,6 +18,8 @@ package com.android.systemui.agenticon
 
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
+import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
+import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractorImpl
 import com.android.systemui.agenticon.domain.interactor.AgentIconApiInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconDemoCommandInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
@@ -67,6 +69,8 @@ interface AgentIconModule {
     fun bindShortWhisperSceneInteractor(
         impl: ShortWhisperSceneInteractorImpl
     ): ShortWhisperSceneInteractor
+
+    @Binds fun bindAgentEgressInteractor(impl: AgentEgressInteractorImpl): AgentEgressInteractor
 
     @Binds
     @IntoMap

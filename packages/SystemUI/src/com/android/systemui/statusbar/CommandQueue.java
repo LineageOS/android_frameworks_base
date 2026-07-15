@@ -23,6 +23,7 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import android.agenticon.AgentTaskUpdate;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.app.ITransientNotificationCallback;
 import android.app.StatusBarManager;
 import android.app.StatusBarManager.Disable2Flags;
@@ -202,6 +203,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE = 96 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED = 97 << MSG_SHIFT;
     private static final int MSG_GET_AGENT_STATE_SCREEN_LOCATION = 98 << MSG_SHIFT;
+    private static final int MSG_NOTE_PCC_EGRESS_FROM_APP = 99 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -1560,7 +1562,7 @@ public class CommandQueue extends IStatusBar.Stub implements
             @NonNull AgentTaskUpdate request,
             @NonNull IAgentTaskCallback callback,
             @NonNull String packageName,
-            int userId) {
+            @UserIdInt int userId) {
         synchronized (mLock) {
             final SomeArgs args = SomeArgs.obtain();
             args.arg1 = request;
@@ -1580,6 +1582,19 @@ public class CommandQueue extends IStatusBar.Stub implements
             args.argi1 = displayId;
             args.arg1 = callback;
             mHandler.obtainMessage(MSG_GET_AGENT_STATE_SCREEN_LOCATION, args).sendToTarget();
+        }
+    }
+
+    @Override
+    public void notePccEgressFromApp(
+            @NonNull String packageName,
+            @UserIdInt int userId
+    ) {
+        synchronized (mLock) {
+            final SomeArgs args = SomeArgs.obtain();
+            args.arg1 = packageName;
+            args.argi1 = userId;
+            mHandler.obtainMessage(MSG_NOTE_PCC_EGRESS_FROM_APP, args).sendToTarget();
         }
     }
 
@@ -2121,6 +2136,15 @@ public class CommandQueue extends IStatusBar.Stub implements
                     args.recycle();
                     break;
                 }
+                case MSG_NOTE_PCC_EGRESS_FROM_APP:
+                    args = (SomeArgs) msg.obj;
+                    String appPackageName = (String) args.arg1;
+                    int egressUserId = args.argi1;
+                    for (CommandQueuePodCallback cb : mPodCallbacks) {
+                        cb.notePccAppEgress(appPackageName, egressUserId);
+                    }
+                    args.recycle();
+                    break;
             }
         }
     }

@@ -30,6 +30,7 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
@@ -50,6 +51,7 @@ class AgentIconApiInteractor
 constructor(
     private val agentIconInteractor: AgentIconInteractor,
     private val iconSceneRepository: IconSceneRepository,
+    private val agentEgressInteractor: AgentEgressInteractor,
     private val commandQueue: CommandQueuePodInterface,
     @AgentIconLog logBuffer: LogBuffer,
     @Background private val backgroundScope: CoroutineScope,
@@ -79,6 +81,12 @@ constructor(
                         str2 = e.message
                     }
                 }
+            }
+
+            override fun notePccAppEgress(packageName: String, userId: Int) {
+                agentEgressInteractor.notePccEgressFromApp(
+                    AppEgressModel.Egress(packageName, userId)
+                )
             }
         }
 

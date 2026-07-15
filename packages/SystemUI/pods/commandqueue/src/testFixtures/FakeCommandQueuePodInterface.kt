@@ -16,6 +16,7 @@
 package com.android.systemui.commandqueue
 
 import android.agenticon.AgentTaskUpdate
+import android.annotation.UserIdInt
 import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
 
@@ -36,12 +37,16 @@ class FakeCommandQueuePodInterface : CommandQueuePodInterface {
         request: AgentTaskUpdate?,
         callback: IAgentTaskCallback,
         packageName: String,
-        userId: Int,
+        @UserIdInt userId: Int,
     ) {
         _callbacks.forEach { it.setAgentTask(request, callback, packageName, userId) }
     }
 
     fun getAgentStateScreenLocation(displayId: Int, callback: IAgentStateScreenLocationCallback) {
         _callbacks.forEach { it.getAgentStateScreenLocation(displayId, callback) }
+    }
+
+    fun notePccAppEgress(packageName: String, @UserIdInt userId: Int) {
+        _callbacks.forEach { it.notePccAppEgress(packageName, userId) }
     }
 }
