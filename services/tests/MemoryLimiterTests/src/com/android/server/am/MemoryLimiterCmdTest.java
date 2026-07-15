@@ -132,7 +132,7 @@ public class MemoryLimiterCmdTest {
             // Issue the command.
             String cmd = "manual " + args;
             TestCommand parser = new TestCommand(cmd);
-            int result = mService.shellCommand(parser);
+            int result = mService.shellCommand(null, parser);
             return result == 0;
         }
 
@@ -283,7 +283,7 @@ public class MemoryLimiterCmdTest {
             // Issue the command.
             String cmd = "ignore " + args;
             TestCommand parser = new TestCommand(cmd);
-            int result = mService.shellCommand(parser);
+            int result = mService.shellCommand(null, parser);
             return result == 0;
         }
 
@@ -324,7 +324,7 @@ public class MemoryLimiterCmdTest {
         try (MemoryLimiter service = new MemoryLimiter(new MemoryLimiter.ControllerDisabled())) {
             String cmd = "help";
             TestCommand parser = new TestCommand(cmd);
-            assertThat(service.shellCommand(parser)).isEqualTo(0);
+            assertThat(service.shellCommand(null, parser)).isEqualTo(0);
         }
     }
 

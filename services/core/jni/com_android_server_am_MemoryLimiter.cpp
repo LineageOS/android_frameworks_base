@@ -1408,6 +1408,31 @@ jlongArray testParseCgroup(JNIEnv* env, jclass, jstring jfile, jstring jdata) {
     return result;
 }
 
+// Write a value to a cgroup file.  This method exists here only because it is used to test
+// MemoryLimiter-adjacent features.  There is no attempt to ensure that the value written does
+// not confuse the operating MemoryLimiter; callers are strongly advised to ensure the cgroup
+// file belongs to an exempt process or a process that is being ignored.
+jboolean writeCgroupFile(JNIEnv* env, jclass, jstring jattr, jint uid, jint pid, jstring jdata) {
+    ScopedUtfChars attr(env, jattr);
+    ScopedUtfChars data(env, jdata);
+    std::string path;
+    if (pid != 0) {
+        if (!CgroupGetAttributePathForProcess(attr.c_str(), uid, pid, path)) {
+            return false;
+        }
+    } else {
+        if (!CgroupGetAttributePathForUser(attr.c_str(), uid, path)) {
+            return false;
+        }
+    }
+
+    if (!android::base::WriteStringToFile(data.c_str(), path.c_str())) {
+        ALOGE("cgroup write failed: %s", strerror(errno));
+        return false;
+    }
+    return true;
+}
+
 const JNINativeMethod sMethods[] = {
         {"initService", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initService},
         {"closeService", "(J)V", (void*)closeService},
@@ -1416,6 +1441,7 @@ const JNINativeMethod sMethods[] = {
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},
+        {"writeCgroupFile", "(Ljava/lang/String;IILjava/lang/String;)Z", (void*)writeCgroupFile},
 };
 
 } // namespace

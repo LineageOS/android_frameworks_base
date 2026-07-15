@@ -21,11 +21,16 @@ import static com.android.server.am.TestUtils.waitUntil;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
 import org.junit.After;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -42,6 +47,10 @@ import org.junit.runner.RunWith;
 public class MemoryLimiterSysTest {
 
     private static final String TAG = "MemoryLimiterSysTest";
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
 
     // A convenience constant.  1Mib.
     static final long MB = 1024L * 1024;
@@ -92,5 +101,66 @@ public class MemoryLimiterSysTest {
         helper.setSystemManualLimit(40 * MB);
         helper.resize(100 * MB);
         assertTrue(helper.waitExited(120_000));
+    }
+
+    // Construct a write-cgroup-file command to set memory.high to the specified value.  The pid
+    // and uid come from the LimiterTarget.
+    private String writeCmd(LimiterTarget target, String data) {
+        return String.format("am memory-limiter write-cgroup-file MemHigh %d %d %s",
+                target.mUid, target.mPid, data);
+    }
+
+    private String writeCmd(LimiterTarget target, long data) {
+        return writeCmd(target, Long.toString(data));
+    }
+
+    /**
+     * Test the write-cgroup-file command.  This starts the test application and then instructs
+     * system_server to ignore the application.  This only tests writing to memory.high.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
+    @Test
+    public void testCgroupFileWrite() throws Exception {
+
+        boolean limitUids = Flags.memoryLimiterUid();
+
+        int uid = TestApp.getHelperUid();
+
+        TestApp.ignore(uid, true);
+        TestUtils.resetCgroupFull(uid);
+        TestApp helper = TestApp.createApp();
+        TestGroup group = helper.mGroup;
+
+        try {
+            helper.expectMemHigh(MemoryLimiter.LIMIT_IS_DISABLED);
+            if (limitUids) {
+                group.expectMemHigh(MemoryLimiter.LIMIT_IS_DISABLED);
+            }
+
+            long limit = 100 * MB;
+            TestUtils.shellCommand(writeCmd(helper, limit));
+            helper.expectMemHigh(limit);
+            TestUtils.shellCommand(writeCmd(helper, "max"));
+            helper.expectMemHigh(MemoryLimiter.LIMIT_IS_DISABLED);
+            limit = 200 * MB;
+            TestUtils.shellCommand(writeCmd(helper, limit));
+            helper.expectMemHigh(limit);
+
+            if (limitUids) {
+                limit = 100 * MB;
+                TestUtils.shellCommand(writeCmd(group, limit));
+                group.expectMemHigh(limit);
+                TestUtils.shellCommand(writeCmd(group, "max"));
+                group.expectMemHigh(MemoryLimiter.LIMIT_IS_DISABLED);
+                limit = 200 * MB;
+                TestUtils.shellCommand(writeCmd(group, limit));
+                group.expectMemHigh(limit);
+            }
+
+        } finally {
+            helper.exit();
+            helper.waitExited(120_000);
+            TestApp.ignore(uid, false);
+        }
     }
 }
