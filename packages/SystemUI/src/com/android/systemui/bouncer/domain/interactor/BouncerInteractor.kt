@@ -27,6 +27,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
+import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Password
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pattern
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pin
@@ -63,12 +64,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 /** Encapsulates business logic and application state accessing use-cases. */
 @SysUISingleton
@@ -113,28 +116,58 @@ constructor(
     val isPinEnhancedPrivacyEnabled: StateFlow<Boolean> =
         authenticationInteractor.isPinEnhancedPrivacyEnabled
 
-    /** Whether the user switcher should be displayed within the bouncer UI on large screens. */
-    val isUserSwitcherVisible: Flow<Boolean> =
-        authenticationInteractor.authenticationMethod.map { authMethod ->
-            when (authMethod) {
-                Sim -> false
-                else -> repository.isUserSwitcherEnabledInConfig
-            }
+    private fun calculateIsUserSwitcherVisible(authMethod: AuthenticationMethodModel): Boolean {
+        return when (authMethod) {
+            Sim -> false
+            else -> repository.isUserSwitcherEnabledInConfig
         }
+    }
+
+    private fun calculateIsOneHandedModeSupported(
+        isUserSwitcherVisible: Boolean,
+        authMethod: AuthenticationMethodModel,
+    ): Boolean {
+        return isUserSwitcherVisible ||
+            (repository.isOneHandedBouncerSupportedInConfig && authMethod !is Password)
+    }
+
+    /** Whether the user switcher should be displayed within the bouncer UI on large screens. */
+    val isUserSwitcherVisible: StateFlow<Boolean> =
+        authenticationInteractor.authenticationMethod
+            .map { authMethod -> calculateIsUserSwitcherVisible(authMethod) }
+            .stateIn(
+                scope = applicationScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue =
+                    calculateIsUserSwitcherVisible(
+                        authenticationInteractor.authenticationMethod.value
+                    ),
+            )
 
     /**
      * Whether one handed bouncer mode is supported on large screen devices. This allows user to
      * double tap on the half of the screen to bring the bouncer input to that side of the screen.
      */
-    val isOneHandedModeSupported: Flow<Boolean> =
+    val isOneHandedModeSupported: StateFlow<Boolean> =
         combine(
-            isUserSwitcherVisible,
-            authenticationInteractor.authenticationMethod,
-            configurationInteractor.onAnyConfigurationChange,
-        ) { userSwitcherVisible, authMethod, _ ->
-            userSwitcherVisible ||
-                (repository.isOneHandedBouncerSupportedInConfig && (authMethod !is Password))
-        }
+                isUserSwitcherVisible,
+                authenticationInteractor.authenticationMethod,
+                configurationInteractor.onAnyConfigurationChange,
+            ) { userSwitcherVisible, authMethod, _ ->
+                calculateIsOneHandedModeSupported(userSwitcherVisible, authMethod)
+            }
+            .stateIn(
+                scope = applicationScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue =
+                    calculateIsOneHandedModeSupported(
+                        isUserSwitcherVisible =
+                            calculateIsUserSwitcherVisible(
+                                authenticationInteractor.authenticationMethod.value
+                            ),
+                        authMethod = authenticationInteractor.authenticationMethod.value,
+                    ),
+            )
 
     /** Whether characters in password/secret fields should be obfuscated based on input source. */
     val isPasswordObfuscationRequired: Flow<Boolean> =

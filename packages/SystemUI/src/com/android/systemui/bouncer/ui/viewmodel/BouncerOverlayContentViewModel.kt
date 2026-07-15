@@ -171,7 +171,6 @@ constructor(
             initialValue = bouncerActionButtonInteractor.currentActionButton
         )
 
-    private val _isOneHandedModeSupported = MutableStateFlow(false)
     /**
      * Whether the one-handed mode is supported.
      *
@@ -180,7 +179,7 @@ constructor(
      * side-by-side layout; these need to be shown with the standard layout so they can take up as
      * much width as possible.
      */
-    val isOneHandedModeSupported: StateFlow<Boolean> = _isOneHandedModeSupported.asStateFlow()
+    val isOneHandedModeSupported: StateFlow<Boolean> = bouncerInteractor.isOneHandedModeSupported
 
     /** Whether to show a "back" button on bouncer. */
     val showBackButton: Boolean
@@ -355,7 +354,6 @@ constructor(
                         ::Pair,
                     )
                     .collect { (isOneHandedModeSupported, lastRecordedNotificationTouchPosition) ->
-                        _isOneHandedModeSupported.value = isOneHandedModeSupported
                         if (
                             isOneHandedModeSupported &&
                                 lastRecordedNotificationTouchPosition != null

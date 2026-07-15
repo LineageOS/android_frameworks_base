@@ -381,6 +381,25 @@ class BouncerInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun isOneHandedModeSupported_hasCorrectValueOnFirstSynchronousRead() =
+        testScope.runTest {
+            // Regression guard: isOneHandedModeSupported must expose the correct value on the
+            // first synchronous read (i.e. the first composition frame reading .value), rather
+            // than emitting a stale `false` and correcting it asynchronously, which caused an
+            // extra bouncer recomposition.
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+                AuthenticationMethodModel.Pin
+            )
+            testableResources.addOverride(R.bool.can_use_one_handed_bouncer, true)
+            runCurrent()
+
+            // Read .value directly, without collecting, to mimic the first composition read.
+            assertThat(underTest.isOneHandedModeSupported.value).isTrue()
+
+            testableResources.removeOverride(R.bool.can_use_one_handed_bouncer)
+        }
+
+    @Test
     fun verifyPreferredInputSideUsesTheSettingValue_Left() =
         testScope.runTest {
             val preferredInputSide by collectLastValue(underTest.preferredBouncerInputSide)
