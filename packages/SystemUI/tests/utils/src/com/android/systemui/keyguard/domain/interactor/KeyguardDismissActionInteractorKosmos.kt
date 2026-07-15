@@ -16,29 +16,27 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
-import com.android.keyguard.logging.KeyguardLogger
+import com.android.keyguard.logging.keyguardLogger
 import com.android.systemui.bouncer.domain.interactor.primaryBouncerInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 
-val Kosmos.keyguardDismissActionInteractor by
-    Kosmos.Fixture {
-        KeyguardDismissActionInteractor(
-            repository = keyguardRepository,
-            transitionInteractor = keyguardTransitionInteractor,
-            dismissInteractor = keyguardDismissInteractor,
-            applicationScope = testScope.backgroundScope,
-            deviceUnlockedInteractor = { deviceUnlockedInteractor },
-            shadeInteractor = { shadeInteractor },
-            sceneInteractor = { sceneInteractor },
-            keyguardLogger = KeyguardLogger(logcatLogBuffer("keyguard-logger-for-test")),
-            primaryBouncerInteractor = primaryBouncerInteractor,
-            sceneBackInteractor = sceneBackInteractor,
-        )
-    }
+val Kosmos.keyguardDismissActionInteractor by Kosmos.Fixture {
+    KeyguardDismissActionInteractor(
+        repository = keyguardRepository,
+        transitionInteractor = keyguardTransitionInteractor,
+        dismissInteractor = keyguardDismissInteractor,
+        applicationScope = testScope.backgroundScope,
+        deviceUnlockedInteractor = { deviceUnlockedInteractor },
+        shadeInteractor = { shadeInteractor },
+        sceneInteractor = { sceneInteractor },
+        keyguardLogger = keyguardLogger,
+        primaryBouncerInteractor = primaryBouncerInteractor,
+        sceneBackInteractor = sceneBackInteractor,
+    )
+}

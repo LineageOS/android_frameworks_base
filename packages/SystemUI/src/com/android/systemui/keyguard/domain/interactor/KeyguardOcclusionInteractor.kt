@@ -170,6 +170,11 @@ constructor(
         repository.setOccludedFromRemoteAnimation(onTop, taskInfo)
     }
 
+    /** Called when the occluding task changes. Passing `null` will clear the task. */
+    fun setOccludingTask(taskInfo: RunningTaskInfo?) {
+        repository.setOccludingTask(taskInfo)
+    }
+
     /** Has the device been entered (Gone state) or asleep? */
     private val isGoneOrAsleep: StateFlow<Boolean> =
         anyOf(

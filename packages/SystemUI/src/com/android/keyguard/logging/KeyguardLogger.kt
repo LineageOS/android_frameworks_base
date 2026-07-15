@@ -16,10 +16,10 @@
 
 package com.android.keyguard.logging
 
+import android.app.ActivityManager.RunningTaskInfo
 import com.android.systemui.biometrics.AuthRippleController
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController
-import com.android.systemui.keyguard.data.model.OcclusionEventModel
-import com.android.systemui.keyguard.data.model.ShowWhenLockedActivityInfoModel
+import com.android.systemui.keyguard.shared.format
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.KeyguardLog
@@ -215,20 +215,42 @@ class KeyguardLogger @Inject constructor(@param:KeyguardLog val buffer: LogBuffe
         )
     }
 
-    fun logOcclusionStateChange(
-        event: OcclusionEventModel,
-        oldState: ShowWhenLockedActivityInfoModel,
-        newState: ShowWhenLockedActivityInfoModel,
-    ) {
+    fun logOccludedFromWm(isOccluded: Boolean) {
+        buffer.log(
+            "KeyguardOcclusion",
+            LogLevel.DEBUG,
+            { bool1 = isOccluded },
+            { "Occluded from WM: $bool1" },
+        )
+    }
+
+    fun logOccludingTaskChanged(taskInfo: RunningTaskInfo?) {
+        buffer.log(
+            "KeyguardOcclusion",
+            LogLevel.DEBUG,
+            { str1 = taskInfo.format() },
+            { "Occluding task changed: $str1" },
+        )
+    }
+
+    fun logOccludingTaskNullIgnored(retainedTaskInfo: RunningTaskInfo?) {
+        buffer.log(
+            "KeyguardOcclusion",
+            LogLevel.DEBUG,
+            { str1 = retainedTaskInfo.format() },
+            { "Received null occluding task while occluded; retaining task: $str1" },
+        )
+    }
+
+    fun logOccludedFromRemoteAnimation(onTop: Boolean, taskInfo: RunningTaskInfo?) {
         buffer.log(
             "KeyguardOcclusion",
             LogLevel.DEBUG,
             {
-                str1 = event.toString()
-                str2 = oldState.toString()
-                str3 = newState.toString()
+                bool1 = onTop
+                str1 = taskInfo.format()
             },
-            { "Occlusion Event: $str1 | Transition: $str2 -> $str3" },
+            { "Occlusion changed by remote animation (onTop=$bool1, task=$str1)" },
         )
     }
 }

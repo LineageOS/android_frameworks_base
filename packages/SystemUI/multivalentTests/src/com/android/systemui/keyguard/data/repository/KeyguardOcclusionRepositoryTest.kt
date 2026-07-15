@@ -18,204 +18,147 @@ package com.android.systemui.keyguard.data.repository
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.FlagsParameterization
 import android.service.dreams.Flags.FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION
-import android.view.Display
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.logging.KeyguardLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.testKosmos
-import com.android.wm.shell.ShellTaskOrganizer.KeyguardOccludingTaskListener
-import com.android.wm.shell.keyguard.keyguardTransitions
+import com.android.systemui.util.mockito.any
+import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.never
-import org.mockito.kotlin.verify
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4
-import platform.test.runner.parameterized.Parameters
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
 
 @SmallTest
-@RunWith(ParameterizedAndroidJunit4::class)
+@RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
-class KeyguardOcclusionRepositoryTest(flags: FlagsParameterization) : SysuiTestCase() {
+class KeyguardOcclusionRepositoryTest : SysuiTestCase() {
 
+    private val logger: KeyguardLogger = mock()
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest: KeyguardOcclusionRepository by
-        Kosmos.Fixture {
-            KeyguardOcclusionRepositoryImpl(
-                keyguardTransitions = keyguardTransitions,
-                logger = KeyguardLogger(logcatLogBuffer()),
-                applicationScope = applicationCoroutineScope,
-            )
-        }
-
-    companion object {
-        @JvmStatic
-        @Parameters(name = "{0}")
-        fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-        }
-    }
-
-    init {
-        mSetFlagsRule.setFlagsParameterization(flags)
+    private val Kosmos.underTest: KeyguardOcclusionRepository by Kosmos.Fixture {
+        KeyguardOcclusionRepositoryImpl(logger = logger)
     }
 
     @Test
-    fun showWhenLockedActivityInfo_initialValue() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            assertThat(info?.isOnTop).isFalse()
-            assertThat(info?.taskInfo).isNull()
-        }
+    fun showWhenLockedActivityInfo_initialValue() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isNull()
+    }
 
     @Test
-    fun setOccludedFromRemoteAnimation_updatesFlow() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            val taskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
-                }
+    fun setOccludedFromRemoteAnimation_updatesFlow() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD }
 
-            underTest.setOccludedFromRemoteAnimation(onTop = true, taskInfo = taskInfo)
+        underTest.setOccludedFromRemoteAnimation(onTop = true, taskInfo = taskInfo)
 
-            assertThat(info?.isOnTop).isTrue()
-            assertThat(info?.taskInfo).isEqualTo(taskInfo)
-        }
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+    }
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun setOccludedFromWm_updatesFlow_whenFlagOn() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+    fun setOccludedFromWm_updatesFlow_whenFlagOn() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
 
-            underTest.setOccludedFromWm(true)
-            assertThat(info?.isOnTop).isTrue()
+        underTest.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
 
-            underTest.setOccludedFromWm(false)
-            assertThat(info?.isOnTop).isFalse()
-            assertThat(info?.taskInfo).isNull()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun taskChanged_then_setOccluded_updatesFlow() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            val taskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
-                }
-            val listener = getOccludingTaskListener()
-
-            // Pre-signal from Shell
-            listener.onKeyguardOccludingTaskChanged(Display.DEFAULT_DISPLAY, taskInfo)
-            // State shouldn't be occluded yet, but task info is buffered
-            assertThat(info?.isOnTop).isFalse()
-            assertThat(info?.taskInfo).isEqualTo(taskInfo)
-
-            // Confirmation from WM
-            underTest.setOccludedFromWm(true)
-            assertThat(info?.isOnTop).isTrue()
-            assertThat(info?.taskInfo).isEqualTo(taskInfo)
-        }
+        underTest.setOccludedFromWm(false)
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isNull()
+    }
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun setOccluded_then_taskChanged_updatesFlow() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            val taskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
-                }
-            val listener = getOccludingTaskListener()
+    fun taskChanged_then_setOccluded_updatesFlow() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD }
 
-            // Confirmation from WM
-            underTest.setOccludedFromWm(true)
-            assertThat(info?.isOnTop).isTrue()
-            assertThat(info?.taskInfo).isNull()
+        // Pre-signal from Shell
+        underTest.setOccludingTask(taskInfo)
+        // State shouldn't be occluded yet, but task info is buffered
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
 
-            // Signal from Shell
-            listener.onKeyguardOccludingTaskChanged(Display.DEFAULT_DISPLAY, taskInfo)
-            assertThat(info?.isOnTop).isTrue()
-            assertThat(info?.taskInfo).isEqualTo(taskInfo)
-        }
+        // Confirmation from WM
+        underTest.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+    }
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun unoccludeSequence_maintainsTemporalStability() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            val taskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
-                }
-            val listener = getOccludingTaskListener()
+    fun setOccluded_then_taskChanged_updatesFlow() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD }
 
-            // Start occluded
-            listener.onKeyguardOccludingTaskChanged(Display.DEFAULT_DISPLAY, taskInfo)
-            underTest.setOccludedFromWm(true)
-            assertThat(info?.isOnTop).isTrue()
-            assertThat(info?.taskInfo).isEqualTo(taskInfo)
+        // Confirmation from WM
+        underTest.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isNull()
 
-            // Shell says task is gone (pre-signal for unocclude)
-            listener.onKeyguardOccludingTaskChanged(Display.DEFAULT_DISPLAY, null)
-
-            // State should NOT drop taskInfo yet, because we are still occluded!
-            assertThat(info?.isOnTop).isTrue()
-            assertThat(info?.taskInfo).isEqualTo(taskInfo)
-
-            // WM confirms unoccluded
-            underTest.setOccludedFromWm(false)
-            assertThat(info?.isOnTop).isFalse()
-            assertThat(info?.taskInfo).isNull()
-        }
+        // Signal from Shell
+        underTest.setOccludingTask(taskInfo)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+    }
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun wmOcclusionSignal_filtersDisplay_whenFlagOn() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            val taskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
-                }
-            val listener = getOccludingTaskListener()
+    fun unoccludeSequence_maintainsTemporalStability() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD }
 
-            // Signal for non-default display
-            listener.onKeyguardOccludingTaskChanged(Display.DEFAULT_DISPLAY + 1, taskInfo)
+        // Start occluded
+        underTest.setOccludingTask(taskInfo)
+        underTest.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
 
-            // Should remain at initial value
-            assertThat(info?.isOnTop).isFalse()
-        }
+        // Shell says task is gone (pre-signal for unocclude)
+        underTest.setOccludingTask(null)
+
+        // State should NOT drop taskInfo yet, because we are still occluded!
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+
+        // WM confirms unoccluded
+        underTest.setOccludedFromWm(false)
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isNull()
+    }
 
     @Test
-    @DisableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun wmOcclusionSignal_doesNotRun_whenFlagOff() =
-        kosmos.runTest {
-            val info by collectLastValue(underTest.showWhenLockedActivityInfo)
-            assertThat(info?.isOnTop).isFalse()
+    @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
+    fun setOccludingTask_nullTask_logsWhenOccluded() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD }
 
-            verify(keyguardTransitions, never()).registerOccludingTaskListener(any())
-        }
+        underTest.setOccludingTask(taskInfo)
+        underTest.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
 
-    private fun Kosmos.getOccludingTaskListener(): KeyguardOccludingTaskListener {
-        val captor = argumentCaptor<KeyguardOccludingTaskListener>()
-        verify(keyguardTransitions).registerOccludingTaskListener(captor.capture())
-        return captor.firstValue
+        verify(logger, never()).logOccludingTaskNullIgnored(any())
+
+        underTest.setOccludingTask(null)
+
+        verify(logger).logOccludingTaskNullIgnored(taskInfo)
     }
 }

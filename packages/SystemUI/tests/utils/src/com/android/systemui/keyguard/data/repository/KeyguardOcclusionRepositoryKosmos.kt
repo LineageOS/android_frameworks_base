@@ -16,7 +16,9 @@
 
 package com.android.systemui.keyguard.data.repository
 
+import com.android.keyguard.logging.keyguardLogger
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.keyguardOcclusionRepository: KeyguardOcclusionRepository by
-    Kosmos.Fixture { FakeKeyguardOcclusionRepository() }
+val Kosmos.keyguardOcclusionRepository: KeyguardOcclusionRepository by Kosmos.Fixture {
+    KeyguardOcclusionRepositoryImpl(logger = keyguardLogger)
+}
