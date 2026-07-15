@@ -157,6 +157,7 @@ public class NotifierTest {
 
     @Mock private BatteryStatsInternal mBatteryStatsInternal;
     @Mock private FrameworkStatsLogger mLogger;
+    @Mock private ScreenUndimDetector mScreenUndimDetector;
 
     private PowerManagerService mService;
     private Context mContextSpy;
@@ -1525,6 +1526,66 @@ public class NotifierTest {
                 USER_ID);
     }
 
+    @Test
+    public void testOnScreenPolicyUpdate_deduplicatesEqualPolicy() {
+        createNotifier();
+
+        mNotifier.onScreenPolicyUpdate(Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+        mTestLooper.dispatchAll();
+        verify(mScreenUndimDetector, times(1)).recordScreenPolicy(
+                Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+
+        // Second call with the same policy should NOT enqueue another message
+        mNotifier.onScreenPolicyUpdate(Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+        mTestLooper.dispatchAll();
+        verifyNoMoreInteractions(mScreenUndimDetector);
+    }
+
+    @Test
+    public void testOnScreenPolicyUpdate_coalescesRapidPolicyChanges() {
+        createNotifier();
+
+        // Send two rapid policy updates before the looper processes messages
+        mNotifier.onScreenPolicyUpdate(Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_DIM);
+        mNotifier.onScreenPolicyUpdate(Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+
+        mTestLooper.dispatchAll();
+
+        // The intermediate POLICY_DIM message should have been coalesced/removed,
+        // leaving only the final POLICY_BRIGHT update.
+        verify(mScreenUndimDetector, times(1)).recordScreenPolicy(
+                Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+        verify(mScreenUndimDetector, never()).recordScreenPolicy(
+                Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_DIM);
+    }
+
+    @Test
+    public void testOnScreenPolicyUpdate_independentDisplayGroups() {
+        createNotifier();
+
+        final int secondaryGroupId = 1;
+        mNotifier.onScreenPolicyUpdate(Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+        mNotifier.onScreenPolicyUpdate(secondaryGroupId,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_DIM);
+
+        mTestLooper.dispatchAll();
+
+        verify(mScreenUndimDetector).recordScreenPolicy(
+                Display.DEFAULT_DISPLAY_GROUP,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT);
+        verify(mScreenUndimDetector).recordScreenPolicy(
+                secondaryGroupId,
+                DisplayManagerInternal.DisplayPowerRequest.POLICY_DIM);
+    }
+
     private void createNotifier() {
         Notifier.Injector injector =
                 new Notifier.Injector() {
@@ -1576,7 +1637,7 @@ public class NotifierTest {
                 mInjector.createSuspendBlocker(mService, "testBlocker"),
                 mPolicy,
                 null,
-                null,
+                mScreenUndimDetector,
                 mTestExecutor, injector, mWakelockMapper);
     }
 
