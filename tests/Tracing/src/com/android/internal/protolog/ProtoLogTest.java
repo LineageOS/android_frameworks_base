@@ -71,6 +71,17 @@ public class ProtoLogTest {
     }
 
     @Test
+    public void log_withThrowable_whenUninitialized_doesNotThrow() {
+        Throwable tr = new RuntimeException("test");
+        ProtoLog.d(tr, TEST_GROUP_1, "Debug log call before init");
+        ProtoLog.v(tr, TEST_GROUP_1, "Verbose log call before init");
+        ProtoLog.i(tr, TEST_GROUP_1, "Info log call before init");
+        ProtoLog.w(tr, TEST_GROUP_1, "Warning log call before init");
+        ProtoLog.e(tr, TEST_GROUP_1, "Error log call before init");
+        ProtoLog.wtf(tr, TEST_GROUP_1, "WTF log call before init");
+    }
+
+    @Test
     public void canRunProtoLogInitMultipleTimes() {
         ProtoLog.init(TEST_GROUP_1);
         ProtoLog.init(TEST_GROUP_1);
