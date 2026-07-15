@@ -10527,7 +10527,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         List<EnforcingAdmin> enforcingAdmins =
                 dpm.getEnforcingAdminsForPolicy(
-                                PolicyIdentifier.SCREEN_CAPTURE, UserHandle.USER_SYSTEM)
+                                PolicyIdentifier.SCREEN_CAPTURE, UserHandle.USER_SYSTEM, false)
                         .getAllAdmins();
 
         assertThat(enforcingAdmins.size()).isEqualTo(1);
@@ -10570,13 +10570,65 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Query enforcing admins
         List<EnforcingAdmin> enforcingAdmins =
-                dpm.getEnforcingAdminsForPolicy(PolicyIdentifier.SCREEN_CAPTURE, userId)
+                dpm.getEnforcingAdminsForPolicy(PolicyIdentifier.SCREEN_CAPTURE, userId, false)
                         .getAllAdmins();
 
         // Verify both admins are enforcing the policy
         List<ComponentName> adminComponents =
                 enforcingAdmins.stream().map(it -> it.getComponentName()).toList();
         assertThat(adminComponents).containsExactly(admin1, admin2);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_ignoresDefaultWhenRequested()
+            throws Exception {
+        boolean ignoreDefault = true;
+        int defaultValue = PolicyIdentifier.SCREEN_CAPTURE_ALLOWED;
+
+        // Setup device owner.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        // Give necessary permissions.
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Set policy
+        dpm.setPolicy(PolicyIdentifier.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
+
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                PolicyIdentifier.SCREEN_CAPTURE,
+                                UserHandle.USER_SYSTEM,
+                                ignoreDefault)
+                        .getAllAdmins();
+
+        assertThat(enforcingAdmins.size()).isEqualTo(0);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_includesDefaultWhenRequested()
+            throws Exception {
+        boolean ignoreDefault = false;
+        int defaultValue = PolicyIdentifier.SCREEN_CAPTURE_ALLOWED;
+
+        // Setup device owner.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        // Give necessary permissions.
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Set policy
+        dpm.setPolicy(PolicyIdentifier.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
+
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                PolicyIdentifier.SCREEN_CAPTURE,
+                                UserHandle.USER_SYSTEM,
+                                ignoreDefault)
+                        .getAllAdmins();
+
+        assertThat(enforcingAdmins.size()).isEqualTo(1);
     }
 
     @Test
