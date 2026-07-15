@@ -305,6 +305,9 @@ class DragDropController {
                 }
 
                 final SurfaceControl.Transaction transaction = mDragState.mTransaction;
+                if (surfaceControl != null && isLocalDrag(flags)) {
+                    transaction.setSecure(surfaceControl, dragWindow.isSecure());
+                }
                 transaction.setAlpha(surfaceControl, mDragState.mStartDragAlpha);
                 transaction.show(surfaceControl);
                 displayContent.reparentToOverlay(transaction, surfaceControl);
@@ -415,19 +418,22 @@ class DragDropController {
         return callingTask.mTaskId;
     }
 
+    /** Returns whether a drag with the given flags is considered local to the source window. */
+    private boolean isLocalDrag(int dragFlags) {
+        return (dragFlags & (DRAG_FLAG_GLOBAL_SAME_APPLICATION | DRAG_FLAG_GLOBAL)) == 0;
+    }
+
     /**
      * Notifies the unhandled drag listener if needed.
      * @return whether the listener was notified and subsequent drag completion should be deferred
      *         until the listener calls back
      */
     boolean notifyUnhandledDrop(DragEvent dropEvent, String reason) {
-        final boolean isLocalDrag =
-                (mDragState.mFlags & (DRAG_FLAG_GLOBAL_SAME_APPLICATION | DRAG_FLAG_GLOBAL)) == 0;
         final boolean shouldDelegateUnhandledDrag =
                 (mDragState.mFlags & DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG) != 0;
         if (mGlobalDragListener == null
                 || !shouldDelegateUnhandledDrag
-                || isLocalDrag) {
+                || isLocalDrag(mDragState.mFlags)) {
             // Skip if the flag is disabled, there is no unhandled-drag listener, or if this is a
             // purely local drag
             if (DEBUG_DRAG) Slog.d(TAG_WM, "Skipping unhandled listener "
