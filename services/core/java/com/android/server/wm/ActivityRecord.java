@@ -6721,7 +6721,7 @@ final class ActivityRecord extends WindowToken {
             return;
         }
         if (newPersistentState != null) {
-            if (Flags.enableAppRestartAfterUpdate() && isRootOfTask()
+            if (isRootOfTask()
                     && info.persistableMode == PERSIST_ACROSS_REBOOTS) {
                 // Only supporting for the root activity initially as supporting multiple activities
                 // makes the work more complex and there is no use case for it.

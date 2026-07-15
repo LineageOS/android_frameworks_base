@@ -1714,7 +1714,6 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testStopAndKillAppForUpdate_processWithActivities_callsOrganizer() {
         class PackageUpdateOrganizer extends StubOrganizer {
             List<ActivityManager.RunningTaskInfo> mUpdatingTaskInfos = new ArrayList<>();

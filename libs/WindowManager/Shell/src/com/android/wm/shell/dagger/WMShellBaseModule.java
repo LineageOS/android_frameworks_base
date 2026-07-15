@@ -1276,14 +1276,8 @@ public abstract class WMShellBaseModule {
     static Optional<PackageUpdateController> providePackageUpdateController(
             @DynamicOverride Optional<Lazy<PackageUpdateController>> packageUpdateControllerLazy) {
         // Use optional-of-lazy for the dependency that this provider relies on.
-        // Lazy ensures that this provider will not be the cause the dependency is created
-        // when it will not be returned due to the condition below.
-        return packageUpdateControllerLazy.flatMap((lazy) -> {
-            if (com.android.window.flags.Flags.enableAppRestartAfterUpdate()) {
-                return Optional.of(lazy.get());
-            }
-            return Optional.empty();
-        });
+        // Lazy ensures that this provider will not be the cause the dependency is created.
+        return packageUpdateControllerLazy.map(Lazy::get);
     }
 
     @BindsOptionalOf

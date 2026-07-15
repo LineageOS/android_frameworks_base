@@ -279,9 +279,7 @@ class RootTaskDesksOrganizer(
             // Let any desktop task request to enter fullscreen mode.
             wct.setFullscreenRequestAllowMode(token, REQUEST_ALLOW_MODE_ENTER)
         }
-        if (Flags.enableAppRestartAfterUpdate()) {
-            wct.setHandlePackageUpdateForRootContainer(token, /* handlePackageUpdate= */ true)
-        }
+        wct.setHandlePackageUpdateForRootContainer(token, /* handlePackageUpdate= */ true)
         if (!wct.isEmpty) {
             shellTaskOrganizer.applyTransaction(wct)
         }

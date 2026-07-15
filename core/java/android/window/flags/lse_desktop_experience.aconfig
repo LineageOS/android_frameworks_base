@@ -292,12 +292,6 @@ flag {
     bug: "347165603"
 }
 
-flag {
-    name: "enable_app_restart_after_update"
-    namespace: "lse_desktop_experience"
-    description: "Enables the app restart after update feature."
-    bug: "448577499"
-}
 
 flag {
     name: "enable_attach_drag_indicator_to_desk"

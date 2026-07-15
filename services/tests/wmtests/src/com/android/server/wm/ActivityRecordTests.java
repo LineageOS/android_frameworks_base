@@ -100,7 +100,6 @@ import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_INVISI
 import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE;
 import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
-import static com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE;
 import static com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -1191,7 +1190,6 @@ public class ActivityRecordTests extends WindowTestsBase {
      * to its' task.
      */
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void onRootActivityStopped_stateSavedToPackageUpdateManager() {
         final ActivityRecord activity = createActivityWithTask();
         activity.info.persistableMode = PERSIST_ACROSS_REBOOTS;
@@ -1209,7 +1207,6 @@ public class ActivityRecordTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void onActivityStopped_shouldKillPackageAfterUpdateIsTrue_callsProcessToNotify() {
         final ActivityRecord activity = createActivityWithTask();
         final WindowProcessController wpc = mock(WindowProcessController.class);

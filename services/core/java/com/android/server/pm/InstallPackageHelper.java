@@ -1136,33 +1136,19 @@ final class InstallPackageHelper {
             }
         }
 
-        if (com.android.window.flags.Flags.enableAppRestartAfterUpdate()) {
-            final java.util.function.Consumer<Boolean> postCommitActions = (success) -> {
-                completeInstallProcess(requests, createdAppId, success);
-                Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
-                doPostInstall(requests, moveInfo);
-                releaseWakeLock(acquireTime, requests.size());
-            };
+        final java.util.function.Consumer<Boolean> postCommitActions = (success) -> {
+            completeInstallProcess(requests, createdAppId, success);
+            Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
+            doPostInstall(requests, moveInfo);
+            releaseWakeLock(acquireTime, requests.size());
+        };
 
-            if (!isDexoptCompleted) {
-                postCommitActions.accept(false);
-                return;
-            }
-
-            commitInstallPackagesAsync(reconciledPackages, postCommitActions);
-        } else {
-            boolean success = false;
-            try {
-                if (isDexoptCompleted && commitInstallPackages(reconciledPackages)) {
-                    success = true;
-                }
-            } finally {
-                completeInstallProcess(requests, createdAppId, success);
-                Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
-                doPostInstall(requests, moveInfo);
-                releaseWakeLock(acquireTime, requests.size());
-            }
+        if (!isDexoptCompleted) {
+            postCommitActions.accept(false);
+            return;
         }
+
+        commitInstallPackagesAsync(reconciledPackages, postCommitActions);
     }
 
     private void doPostInstall(List<InstallRequest> requests, MoveInfo moveInfo) {
@@ -1505,9 +1491,7 @@ final class InstallPackageHelper {
             final String packageName = installRequest.getParsedPackage().getPackageName();
             final CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
                 PackageFreezer freezer = freezePackageForInstall(packageName,
-                        UserHandle.USER_ALL, installRequest.getInstallFlags(),
-                        "installPackageLI", ApplicationExitInfo.REASON_PACKAGE_UPDATED,
-                        installRequest);
+                        installRequest.getInstallFlags(), installRequest);
                 installRequest.setFreezer(freezer);
             }, sExecutorForStopAndKill);
             freezerFutures.add(future);
@@ -1561,47 +1545,6 @@ final class InstallPackageHelper {
                 }, mPm.mHandler::post);
     }
 
-    private boolean commitInstallPackages(List<ReconciledPackage> reconciledPackages) {
-        final int[] allUsers = mPm.mUserManager.getUserIds();
-        final List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
-                sharedLibFailedPackagesToDelete = new ArrayList<>();
-        try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
-            // Postpone freezer until after reconcile
-            for (ReconciledPackage reconciledPkg : reconciledPackages) {
-                InstallRequest installRequest = reconciledPkg.mInstallRequest;
-                String packageName = installRequest.getParsedPackage().getPackageName();
-                PackageFreezer freezer = freezePackageForInstall(packageName,
-                        UserHandle.USER_ALL, installRequest.getInstallFlags(),
-                        "installPackageLI", ApplicationExitInfo.REASON_PACKAGE_UPDATED,
-                        installRequest);
-                installRequest.setFreezer(freezer);
-            }
-
-            deleteReplacedPackagesLIF(reconciledPackages, allUsers);
-
-            synchronized (mPm.mLock) {
-                try {
-                    Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "commitPackages");
-                    commitPackagesLocked(reconciledPackages, allUsers,
-                            sharedLibFailedPackagesToDelete);
-                } finally {
-                    Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
-                }
-            }
-
-            // Deletions must be executed outside of the synchronized mLock block
-            // to prevent lock inversion deadlocks (holding mLock while acquiring mInstallLock).
-            for (SharedLibrariesImpl.SharedLibFailedPackageToDelete p :
-                    sharedLibFailedPackagesToDelete) {
-                mDeletePackageHelper.deletePackageLIF(p.packageName, null, true,
-                        allUsers, p.flags, new PackageRemovedInfo(),
-                        true, Process.SYSTEM_UID);
-            }
-
-            executePostCommitStepsLIF(reconciledPackages);
-        }
-        return true;
-    }
 
     @GuardedBy("mPm.mInstallLock")
     private void deleteReplacedPackagesLIF(List<ReconciledPackage> reconciledPackages,
@@ -2673,21 +2616,16 @@ final class InstallPackageHelper {
         }
     }
 
-    private PackageFreezer freezePackageForInstall(String packageName, int userId, int installFlags,
-            String killReason, int exitInfoReason, InstallRequest request) {
+    private PackageFreezer freezePackageForInstall(String packageName, int installFlags,
+            InstallRequest request) {
         if ((installFlags & PackageManager.INSTALL_DONT_KILL_APP) != 0) {
             return new PackageFreezer(mPm, request);
         } else {
-            if (com.android.window.flags.Flags.enableAppRestartAfterUpdate()) {
-                return new PackageFreezer(packageName,
-                        UserHandle.USER_ALL, "installPackageLI", mPm,
-                        ApplicationExitInfo.REASON_PACKAGE_UPDATED,
-                        ApplicationExitInfo.SUBREASON_UNKNOWN,
-                        request, /*waitAppKilled =*/ false, /*waitAppStopped =*/ true);
-            } else {
-                return mPm.freezePackage(packageName, userId, killReason, exitInfoReason,
-                        ApplicationExitInfo.SUBREASON_UNKNOWN, request);
-            }
+            return new PackageFreezer(packageName,
+                    UserHandle.USER_ALL, "installPackageLI", mPm,
+                    ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                    ApplicationExitInfo.SUBREASON_UNKNOWN,
+                    request, /*waitAppKilled =*/ false, /*waitAppStopped =*/ true);
         }
     }
 

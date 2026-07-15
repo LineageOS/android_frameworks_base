@@ -7741,12 +7741,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
         @Override
         public void stopAndKillAppForUpdate(String packageName, @UserIdInt int userId, int appId) {
-            if (!com.android.window.flags.Flags.enableAppRestartAfterUpdate()) {
-                ProtoLog.e(WM_DEBUG_PACKAGE_UPDATE,
-                        "Cannot use stopAndKillApp when enableAppRestartAfterUpdate flag is "
-                                + "disabled");
-                return;
-            }
             if (packageName == null) {
                 return;
             }

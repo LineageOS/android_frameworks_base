@@ -28,7 +28,6 @@ import android.util.ArraySet;
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.protolog.ProtoLog;
-import com.android.window.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -78,9 +77,6 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
     }
 
     void onSystemReady() {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return;
-        }
         register(mService.mContext, UserHandle.ALL, BackgroundThread.getHandler());
         mService.getRecentTasks().registerCallback(this);
     }
@@ -90,9 +86,6 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
      * activity of the task is being started.
      */
     void addPersistentTaskForPackage(String pkg, int taskId, PersistableBundle persistableBundle) {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return;
-        }
         ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE, "Adding pkg= %s with task %d to persistent tasks", pkg,
                 taskId);
         mUpdatingPackageToPersistentTasks
@@ -106,9 +99,6 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
      */
     @Nullable
     PersistableBundle getPersistentStateForTask(Task task) {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return null;
-        }
         final String pkg = task.getBasePackageName();
         final Map<Integer, PersistableBundle> tasks = mUpdatingPackageToPersistentTasks.get(pkg);
 
@@ -145,9 +135,6 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
     }
 
     void addUpdatingTasksForPackage(String pkg, ArraySet<Task> updatingTasks) {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return;
-        }
         ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE, "Adding updating tasks for pkg= %s", pkg);
         ArrayList<Integer> allTasks = mUpdatingPackageToAllTasks.computeIfAbsent(pkg,
                 k -> new ArrayList<>());
@@ -160,9 +147,6 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
 
     @Override
     public void onPackageUpdateFinished(String packageName, int uid) {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return;
-        }
         synchronized (mService.mGlobalLock) {
             ArrayList<Integer> updatingTasks = mUpdatingPackageToAllTasks.remove(packageName);
 
@@ -196,9 +180,6 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
     @Override
     public void onRecentTaskRemoved(Task task, boolean wasTrimmed, boolean killProcess,
             Task replacingTask) {
-        if (!Flags.enableAppRestartAfterUpdate()) {
-            return;
-        }
         ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE, "onRecentTaskRemoved Removing task: %d", task.mTaskId);
         final String pkg = task.getBasePackageName();
         final Map<Integer, PersistableBundle> tasks = mUpdatingPackageToPersistentTasks.get(
