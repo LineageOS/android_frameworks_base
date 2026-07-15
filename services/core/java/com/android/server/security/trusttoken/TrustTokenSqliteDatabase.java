@@ -50,10 +50,15 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
 
     static TrustTokenSqliteDatabase create(
             @NonNull Context context, @NonNull File databaseFile, @NonNull Clock clock) {
-        OpenHelper helper = new OpenHelper(context, databaseFile);
-        // Initialize the database if needed.
-        helper.getWritableDatabase();
-        return new TrustTokenSqliteDatabase(helper, clock);
+        try {
+            OpenHelper helper = new OpenHelper(context, databaseFile);
+            // Initialize the database if needed.
+            helper.getWritableDatabase();
+            return new TrustTokenSqliteDatabase(helper, clock);
+        } catch (SQLiteDiskIOException e) {
+            throw new TrustTokenUnavailableException(
+                    TrustTokenUnavailableException.ERROR_DISK_IO, "unable to open the database", e);
+        }
     }
 
     @Override
