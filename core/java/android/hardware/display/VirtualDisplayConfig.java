@@ -569,8 +569,20 @@ public final class VirtualDisplayConfig implements Parcelable {
         /**
          * Sets the configuration for mirroring another display or task.
          *
+         * <p><strong>Note:</strong> Mirroring configurations are only supported on auto-mirroring
+         * virtual displays. When setting a mirroring configuration, the virtual display builder
+         * must be configured with {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR} via
+         * {@link #setFlags(int)}. If the auto-mirror flag is missing, creating the virtual
+         * display will throw an {@link IllegalArgumentException}.
+         *
+         * <p>See {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR} for the security and
+         * permission requirements to create an auto-mirroring virtual display. If the caller
+         * does not have the appropriate permissions, creating the display throws a
+         * {@link SecurityException}.
+         *
          * @param mirroringDisplayConfig the configuration for mirroring.
          * @return this builder.
+         * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
          */
         @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
         @SystemApi
@@ -790,6 +802,26 @@ public final class VirtualDisplayConfig implements Parcelable {
 
     /**
      * Configuration for a virtual display that mirrors another display or task.
+     *
+     * <p>Task-level mirroring and advanced mirroring controls (such as
+     * sensitive content protection and recording overlay exclusion) are only supported on
+     * auto-mirroring virtual displays. Requesters must specify
+     * {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR} when building the virtual display
+     * configuration. If the auto-mirror flag is missing, creating the virtual display will throw
+     * an {@link IllegalArgumentException}.
+     *
+     * <p>See {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR} for the security and
+     * permission requirements to create an auto-mirroring virtual display. If the caller
+     * does not have the appropriate permissions, creating the display throws a
+     * {@link SecurityException}.
+     *
+     * <p><strong>Scaling:</strong> If the size of the virtual display does not match the size
+     * of the mirrored content (task or display), the content is scaled proportionally to
+     * fit within the display bounds (maintaining aspect ratio), and centered (pillarboxed or
+     * letterboxed).
+     *
+     * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
+     * @see VirtualDisplayConfig.Builder#setMirroringDisplayConfig(MirroringDisplayConfig)
      */
     @SystemApi
     @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
@@ -955,6 +987,23 @@ public final class VirtualDisplayConfig implements Parcelable {
             /**
              * Enables single-app mirroring on this virtual display by setting the launch cookie
              * of the target task to be mirrored.
+             *
+             * <p><strong>Order of operations:</strong> The order of starting the target activity
+             * and calling {@link #setTaskToMirror(ActivityOptions.LaunchCookie)} on this builder
+             * does not matter. However, the target activity or task must be started with the
+             * specified launch cookie <em>before</em> the virtual display is created. If the task
+             * is not found at creation time, virtual display creation fails and returns
+             * {@code null}. Mirroring of the target task begins immediately
+             * upon successful creation of the virtual display.
+             *
+             * <p><strong>Visibility:</strong> If the mirrored task is moved to the back or becomes
+             * invisible, the virtual display will display a blank (black) screen. The mirroring
+             * session does not end, and mirroring will automatically resume once the task becomes
+             * visible again.
+             *
+             * @param taskToMirror The launch cookie of the task to mirror.
+             * @return This builder.
+             * @see ActivityOptions#setLaunchCookie(ActivityOptions.LaunchCookie)
              */
             @NonNull
             public Builder setTaskToMirror(@NonNull ActivityOptions.LaunchCookie taskToMirror) {
