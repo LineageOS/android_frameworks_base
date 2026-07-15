@@ -5213,9 +5213,14 @@ public final class ActiveServices {
             // assigned to it.
             return "";
         }
+        if ((r.serviceInfo.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) == 0) {
+            // This special casing applies only to isolated services.
+            return "";
+        }
         if (service == null || service.getAction() == null) {
             return "";
         }
+
         final String action = service.getAction();
         if (action.equals(HotwordDetectionService.SERVICE_INTERFACE)
                 || action.equals(VisualQueryDetectionService.SERVICE_INTERFACE)
