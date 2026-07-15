@@ -19527,7 +19527,7 @@ public class DevicePolicyManager {
      * @return The resolved value of the policy.
      * @throws IllegalArgumentException if the policy is not a device-wide resource.
      * @throws SecurityException If the caller does not have sufficient permissions to get the
-     *     specified policy. The QUERY_ADMIN_POLICY permission
+     *     specified policy. The {@code QUERY_ADMIN_POLICY} permission
      *     can in most cases be used to replace the per-policy permission, but the cross-user
      *     permission is still checked. Check the documentation of individual identifiers for more
      *     details.
@@ -19566,7 +19566,7 @@ public class DevicePolicyManager {
      * @return The resolved value of the policy.
      * @throws IllegalArgumentException if the policy is not a per-user resource.
      * @throws SecurityException If the caller does not have sufficient permissions to get the
-     *     specified policy. The QUERY_ADMIN_POLICY permission
+     *     specified policy. The {@code QUERY_ADMIN_POLICY} permission
      *     can in most cases be used to replace the per-policy permission, but the cross-user
      *     permission is still checked when querying a different user. Check the documentation of
      *     individual identifiers for more details.
