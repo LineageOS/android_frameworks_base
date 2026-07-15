@@ -147,6 +147,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 
@@ -254,8 +255,8 @@ public class UsageStatsService extends SystemService implements
     AppTimeLimitController mAppTimeLimit;
 
     /** Listener for app usage limits. */
-    @GuardedBy("mLock")
-    private final Map<String, AppUsageLimitListener> mAppUsageLimitListeners = new ArrayMap<>();
+    private final Map<String, AppUsageLimitListener> mAppUsageLimitListeners =
+            new ConcurrentHashMap<>();
 
     private final PackageMonitor mPackageMonitor = new MyPackageMonitor();
 
@@ -422,6 +423,17 @@ public class UsageStatsService extends SystemService implements
                                     + callbackIntent);
                         }
                     }
+
+                    @Override
+                    public void onAppUsageLimitReached(int userId, String packageName,
+                            long usageConsumedMs, long usageRemainingMs, String systemEntity) {
+                        final AppUsageLimitListener listener =
+                                getAppUsageLimitListener(systemEntity);
+                        if (listener != null) {
+                            listener.onUsageThresholdReached(
+                                    userId, packageName, usageConsumedMs, usageRemainingMs);
+                        }
+                    }
                 }, mHandler.getLooper());
 
         mAppStandby.addListener(mStandbyChangeListener);
@@ -461,9 +473,7 @@ public class UsageStatsService extends SystemService implements
     @VisibleForTesting
     @Nullable
     AppUsageLimitListener getAppUsageLimitListener(@NonNull String systemEntity) {
-        synchronized (mLock) {
-            return mAppUsageLimitListeners.get(systemEntity);
-        }
+        return mAppUsageLimitListeners.get(systemEntity);
     }
 
     @VisibleForTesting
@@ -3859,9 +3869,7 @@ public class UsageStatsService extends SystemService implements
 
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             Objects.requireNonNull(listener);
-            synchronized (mLock) {
-                mAppUsageLimitListeners.put(systemEntity, listener);
-            }
+            mAppUsageLimitListeners.put(systemEntity, listener);
         }
 
         @Override
@@ -3871,9 +3879,7 @@ public class UsageStatsService extends SystemService implements
             }
 
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
-            synchronized (mLock) {
-                mAppUsageLimitListeners.remove(systemEntity);
-            }
+            mAppUsageLimitListeners.remove(systemEntity);
         }
 
         @Override

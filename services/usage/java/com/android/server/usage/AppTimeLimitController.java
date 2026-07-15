@@ -16,6 +16,8 @@
 
 package com.android.server.usage;
 
+import static android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis;
+
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.AlarmManager;
@@ -248,6 +250,18 @@ public class AppTimeLimitController {
          */
         public void onSessionEnd(int observerId, @UserIdInt int userId, long timeElapsed,
                 PendingIntent callbackIntent);
+
+        /**
+         * App usage limit for a package has been reached.
+         *
+         * @param userId           The userId
+         * @param packageName      The package name whose usage limit was reached
+         * @param usageConsumedMs  How much time was actually spent on the app, in milliseconds
+         * @param usageRemainingMs The remaining usage time, in milliseconds
+         * @param systemEntity     The system entity authority that set the limit
+         */
+        public void onAppUsageLimitReached(@UserIdInt int userId, @NonNull String packageName,
+                long usageConsumedMs, long usageRemainingMs, @NonNull String systemEntity);
     }
 
     abstract class UsageGroup {
@@ -260,10 +274,10 @@ public class AppTimeLimitController {
         protected long mLastUsageEndTimeMs;
         protected WeakReference<UserData> mUserRef;
         protected WeakReference<ObserverAppData> mObserverAppRef;
-        protected PendingIntent mLimitReachedCallback;
+        protected UsageGroupCallback mLimitReachedCallback;
 
         UsageGroup(UserData user, ObserverAppData observerApp, int observerId, String[] observed,
-                long timeLimitMs, PendingIntent limitReachedCallback) {
+                long timeLimitMs, UsageGroupCallback limitReachedCallback) {
             mUserRef = new WeakReference<>(user);
             mObserverAppRef = new WeakReference<>(observerApp);
             mObserverId = observerId;
@@ -389,14 +403,26 @@ public class AppTimeLimitController {
             }
         }
 
-        @GuardedBy("mLock")
         public void onLimitReached() {
-            UserData user = mUserRef.get();
-            if (user == null) return;
-            if (mListener != null) {
-                mListener.onLimitReached(mObserverId, user.userId, mTimeLimitMs, mUsageTimeMs,
-                        mLimitReachedCallback);
+            final UsageGroupCallback callback;
+            final int observerId;
+            final int userId;
+            final long timeLimitMs;
+            final long usageTimeMs;
+            final String[] observed;
+            synchronized (mLock) {
+                UserData user = mUserRef.get();
+                if (user == null || mLimitReachedCallback == null) {
+                    return;
+                }
+                callback = mLimitReachedCallback;
+                observerId = mObserverId;
+                userId = user.userId;
+                timeLimitMs = mTimeLimitMs;
+                usageTimeMs = mUsageTimeMs;
+                observed = mObserved;
             }
+            callback.onLimitReached(observerId, userId, timeLimitMs, usageTimeMs, observed);
         }
 
         @GuardedBy("mLock")
@@ -418,7 +444,7 @@ public class AppTimeLimitController {
 
     class AppUsageGroup extends UsageGroup {
         public AppUsageGroup(UserData user, ObserverAppData observerApp, int observerId,
-                String[] observed, long timeLimitMs, PendingIntent limitReachedCallback) {
+                String[] observed, long timeLimitMs, UsageGroupCallback limitReachedCallback) {
             super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
         }
 
@@ -433,24 +459,23 @@ public class AppTimeLimitController {
         }
 
         @Override
-        @GuardedBy("mLock")
         public void onLimitReached() {
             super.onLimitReached();
-            // Unregister since the limit has been met and observer was informed.
-            remove();
+            synchronized (mLock) {
+                // Unregister since the limit has been met and observer was informed.
+                remove();
+            }
         }
     }
 
     class SessionUsageGroup extends UsageGroup implements AlarmManager.OnAlarmListener {
         private long mNewSessionThresholdMs;
-        private PendingIntent mSessionEndCallback;
 
         public SessionUsageGroup(UserData user, ObserverAppData observerApp, int observerId,
-                String[] observed, long timeLimitMs, PendingIntent limitReachedCallback,
-                long newSessionThresholdMs, PendingIntent sessionEndCallback) {
+                String[] observed, long timeLimitMs, UsageGroupCallback limitReachedCallback,
+                long newSessionThresholdMs) {
             super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
             this.mNewSessionThresholdMs = newSessionThresholdMs;
-            this.mSessionEndCallback = sessionEndCallback;
         }
 
         @Override
@@ -461,8 +486,6 @@ public class AppTimeLimitController {
             if (observerApp != null) {
                 observerApp.removeSessionUsageGroup(mObserverId);
             }
-            // Clear the callback, so any racy inflight messages will do nothing
-            mSessionEndCallback = null;
         }
 
         @Override
@@ -492,23 +515,27 @@ public class AppTimeLimitController {
             }
         }
 
-        @GuardedBy("mLock")
         public void onSessionEnd() {
-            UserData user = mUserRef.get();
-            if (user == null) return;
-            if (mListener != null) {
-                mListener.onSessionEnd(mObserverId,
-                                       user.userId,
-                                       mUsageTimeMs,
-                                       mSessionEndCallback);
+            final UsageGroupCallback callback;
+            final int observerId;
+            final int userId;
+            final long usageTimeMs;
+            synchronized (mLock) {
+                UserData user = mUserRef.get();
+                if (user == null || mLimitReachedCallback == null) {
+                    return;
+                }
+                callback = mLimitReachedCallback;
+                observerId = mObserverId;
+                userId = user.userId;
+                usageTimeMs = mUsageTimeMs;
             }
+            callback.onSessionEnd(observerId, userId, usageTimeMs);
         }
 
         @Override
         public void onAlarm() {
-            synchronized (mLock) {
-                onSessionEnd();
-            }
+            onSessionEnd();
         }
 
         @Override
@@ -525,7 +552,7 @@ public class AppTimeLimitController {
     class AppUsageLimitGroup extends UsageGroup {
         public AppUsageLimitGroup(UserData user, ObserverAppData observerApp, int observerId,
                 String[] observed, long timeLimitMs, long timeUsedMs,
-                PendingIntent limitReachedCallback) {
+                UsageGroupCallback limitReachedCallback) {
             super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
             mUsageTimeMs = timeUsedMs;
         }
@@ -541,7 +568,7 @@ public class AppTimeLimitController {
         }
 
         @GuardedBy("mLock")
-        long getTotaUsageLimit() {
+        long getTotalUsageLimit() {
             return mTimeLimitMs;
         }
 
@@ -573,9 +600,7 @@ public class AppTimeLimitController {
                     }
                     break;
                 case MSG_INFORM_LIMIT_REACHED_LISTENER:
-                    synchronized (mLock) {
-                        ((UsageGroup) msg.obj).onLimitReached();
-                    }
+                    ((UsageGroup) msg.obj).onLimitReached();
                     break;
                 default:
                     super.handleMessage(msg);
@@ -696,7 +721,7 @@ public class AppTimeLimitController {
                 }
             }
             return new UsageStatsManagerInternal.AppUsageLimitData(
-                    smallestGroup.getTotaUsageLimit(), smallestGroup.getUsageRemaining());
+                    smallestGroup.getTotalUsageLimit(), smallestGroup.getUsageRemaining());
         }
     }
 
@@ -768,8 +793,10 @@ public class AppTimeLimitController {
                 throw new IllegalStateException(
                         "Too many app usage observers added by uid " + requestingUid);
             }
+            UsageGroupCallback callback = new AppUsageLimitCallbackWithPendingIntent(
+                    callbackIntent, mListener);
             group = new AppUsageGroup(user, observerApp, observerId, observed, timeLimit,
-                    callbackIntent);
+                    callback);
             observerApp.appUsageGroups.append(observerId, group);
 
             if (DEBUG) {
@@ -825,8 +852,10 @@ public class AppTimeLimitController {
                 throw new IllegalStateException(
                         "Too many app usage observers added by uid " + requestingUid);
             }
+            UsageGroupCallback callback = new AppUsageLimitCallbackWithPendingIntent(
+                    limitReachedCallbackIntent, sessionEndCallbackIntent, mListener);
             group = new SessionUsageGroup(user, observerApp, observerId, observed, timeLimit,
-                    limitReachedCallbackIntent, sessionThresholdTime, sessionEndCallbackIntent);
+                    callback, sessionThresholdTime);
             observerApp.sessionUsageGroups.append(observerId, group);
 
             user.addUsageGroup(group);
@@ -877,8 +906,10 @@ public class AppTimeLimitController {
                 throw new IllegalStateException(
                         "Too many app usage observers added by uid " + requestingUid);
             }
+            UsageGroupCallback callback = new AppUsageLimitCallbackWithPendingIntent(
+                    timeUsed >= timeLimit ? null : callbackIntent, mListener);
             group = new AppUsageLimitGroup(user, observerApp, observerId, observed, timeLimit,
-                    timeUsed, timeUsed >= timeLimit ? null : callbackIntent);
+                    timeUsed, callback);
             observerApp.appUsageLimitGroups.append(observerId, group);
 
             if (DEBUG) {
@@ -1020,6 +1051,9 @@ public class AppTimeLimitController {
             long timeLimitMillis,
             @NonNull String systemEntity,
             @NonNull long[] remainingUsageThresholdMillis) {
+        if (!enableSupervisionPackageUsageApis()) {
+            return;
+        }
         // TODO: b/487304923 - Implement app usage limit registration.
         Slog.i(TAG, "addAppUsageLimit: Feature not implemented yet.");
     }
@@ -1027,6 +1061,9 @@ public class AppTimeLimitController {
     /** Remove the app usage limit for the specified package. */
     public void removeAppUsageLimit(
             @UserIdInt int userId, @NonNull String packageName, @NonNull String systemEntity) {
+        if (!enableSupervisionPackageUsageApis()) {
+            return;
+        }
         // TODO: b/487304923 - Implement app usage limit removal.
         Slog.i(TAG, "removeAppUsageLimit: Feature not implemented yet.");
     }

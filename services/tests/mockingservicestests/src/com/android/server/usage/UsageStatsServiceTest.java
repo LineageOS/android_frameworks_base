@@ -1090,6 +1090,8 @@ public class UsageStatsServiceTest {
     @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     public void testAddAppUsageLimit_ValidParameters_Success() throws Exception {
         UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        AppUsageLimitListener listener = mock(AppUsageLimitListener.class);
+        usmi.registerAppUsageLimitListener(SYSTEM_ENTITY, listener);
         spyOn(mService.mAppTimeLimit);
 
         // Valid parameters should not throw any exceptions
@@ -1098,7 +1100,8 @@ public class UsageStatsServiceTest {
 
         // TODO: b/487304923 - Update test once implementation is complete.
         verify(mService.mAppTimeLimit)
-                .addAppUsageLimit(TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, thresholds);
+                .addAppUsageLimit(
+                        TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, thresholds);
     }
 
     @Test
