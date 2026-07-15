@@ -82,6 +82,7 @@ import com.android.systemui.statusbar.SysuiStatusBarStateController
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.collectDirect
 import com.android.systemui.util.kotlin.getOrNull
 import com.android.systemui.util.kotlin.pairwise
@@ -147,6 +148,7 @@ constructor(
     private val sceneBackInteractor: SceneBackInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     private val sceneLogger: SceneLogger,
+    private val selectedUserInteractor: SelectedUserInteractor,
     shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>,
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -337,6 +339,7 @@ constructor(
         sharedSceneContainerInteractor.handlePowerState(applicationScope)
         handleDisableFlags()
         handleUserSwitching()
+        handleUserSwitchingOverlays()
     }
 
     private fun handleBouncerImeVisibility() {
@@ -397,6 +400,23 @@ constructor(
                     )
                 }
             }
+        }
+    }
+
+    private fun handleUserSwitchingOverlays() {
+        applicationScope.launch {
+            selectedUserInteractor.isUserSwitching
+                .filter { it }
+                .collect {
+                    sceneInteractor.instantlyHideOverlay(
+                        overlay = Overlays.QuickSettingsShade,
+                        loggingReason = "User switch in progress",
+                    )
+                    sceneInteractor.instantlyHideOverlay(
+                        overlay = Overlays.NotificationsShade,
+                        loggingReason = "User switch in progress",
+                    )
+                }
         }
     }
 
