@@ -18,8 +18,6 @@ package com.android.server.display;
 
 import android.view.DisplayInfo;
 
-import com.android.server.display.feature.flags.Flags;
-
 import java.util.Arrays;
 
 /** Represents {@link LogicalDisplay} events. */
@@ -87,8 +85,7 @@ final class LogicalDisplayEvent {
         if (oldDisplayInfo.state != newDisplayInfo.state) {
             mask |= LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
         }
-        if (Flags.committedStateSeparateEvent()
-                && oldDisplayInfo.committedState != newDisplayInfo.committedState) {
+        if (oldDisplayInfo.committedState != newDisplayInfo.committedState) {
             mask |= LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
         }
         return mask;

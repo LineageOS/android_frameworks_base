@@ -25,6 +25,7 @@ import android.os.IBinder;
 import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.view.Display;
+import android.view.IWindowId;
 
 /**
  * The connection between MediaProjection and system server is represented by IMediaProjection;
@@ -37,7 +38,6 @@ public final class FakeIMediaProjection extends IMediaProjection.Stub {
     IMediaProjectionCallback mIMediaProjectionCallback = null;
     int mDisplayId = Display.DEFAULT_DISPLAY;
     boolean mRecordingOverlay = false;
-    IBinder mRecordingOverlayStopAtLayer = null;
 
     FakeIMediaProjection(PermissionEnforcer enforcer) {
         super(enforcer);
@@ -118,7 +118,10 @@ public final class FakeIMediaProjection extends IMediaProjection.Stub {
     }
 
     @Override
-    @EnforcePermission(MANAGE_MEDIA_PROJECTION)
+    @EnforcePermission(anyOf = {
+            MANAGE_MEDIA_PROJECTION,
+            REMOTE_DISPLAY_PROVIDER,
+    })
     public void setRecordingOverlay(boolean isRecordingOverlay) throws RemoteException {
         setRecordingOverlay_enforcePermission();
         mRecordingOverlay = isRecordingOverlay;
@@ -129,21 +132,6 @@ public final class FakeIMediaProjection extends IMediaProjection.Stub {
     public boolean isRecordingOverlay() throws RemoteException {
         isRecordingOverlay_enforcePermission();
         return mRecordingOverlay;
-    }
-
-    @Override
-    @EnforcePermission(REMOTE_DISPLAY_PROVIDER)
-    public void setRecordingOverlayStopAtLayer(IBinder windowToken) throws RemoteException {
-        setRecordingOverlayStopAtLayer_enforcePermission();
-        mRecordingOverlay = windowToken != null;
-        mRecordingOverlayStopAtLayer = windowToken;
-    }
-
-    @Override
-    @EnforcePermission(MANAGE_MEDIA_PROJECTION)
-    public IBinder getRecordingOverlayStopAtLayer() throws RemoteException {
-        getRecordingOverlayStopAtLayer_enforcePermission();
-        return mRecordingOverlayStopAtLayer;
     }
 
     @Override

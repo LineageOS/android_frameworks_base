@@ -58,8 +58,11 @@ import android.os.WakeLockStats;
 import android.os.WorkSource;
 import android.os.connectivity.WifiActivityEnergyInfo;
 import android.os.connectivity.WifiBatteryStats;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.platform.test.ravenwood.RavenwoodRule;
 import android.util.SparseArray;
+import android.util.SparseLongArray;
 import android.view.Display;
 
 import androidx.test.InstrumentationRegistry;
@@ -71,6 +74,7 @@ import com.android.internal.os.KernelSingleUidTimeReader;
 import com.android.internal.os.LongArrayMultiStateCounter;
 import com.android.internal.os.MonotonicClock;
 import com.android.internal.os.PowerProfile;
+import com.android.server.power.optimization.Flags;
 import com.android.server.power.stats.processor.MultiStatePowerAttributor;
 
 import com.google.common.collect.ImmutableList;
@@ -94,6 +98,9 @@ import java.util.List;
 public class BatteryStatsImplTest {
     @Rule
     public final RavenwoodRule mRavenwood = new RavenwoodRule.Builder().build();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private KernelCpuUidFreqTimeReader mKernelUidCpuFreqTimeReader;
@@ -1018,6 +1025,60 @@ public class BatteryStatsImplTest {
         assertThat(uidStats.scanResultCount).isEqualTo(42);
         assertThat(uidStats.rxTimeMs).isEqualTo(7375);  // Some scan time is treated as RX
         assertThat(uidStats.txTimeMs).isEqualTo(7666);  // Some scan time is treated as TX
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATS_BLUETOOTH_SCAN_TIMER_FIX)
+    public void testRetrieveBluetoothScanTimes() {
+        mBatteryStatsImpl.setOnBatteryInternal(true);
+        mBatteryStatsImpl.updateTimeBasesLocked(true, Display.STATE_OFF, 0, 0);
+
+        final WorkSource ws = new WorkSource(10042);
+        final WorkSource ws2 = new WorkSource(10043);
+
+        // UID 10042 starts scanning
+        mMockClock.uptime = 1000;
+        mMockClock.realtime = 1000;
+        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws, false,
+                mMockClock.realtime, mMockClock.uptime);
+
+        // UID 10043 starts scanning
+        mMockClock.uptime = 2000;
+        mMockClock.realtime = 2000;
+        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws2, false,
+                mMockClock.realtime, mMockClock.uptime);
+
+        // UID 10042 stops scanning (duration 4000)
+        mMockClock.uptime = 5000;
+        mMockClock.realtime = 5000;
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws, false,
+                mMockClock.realtime, mMockClock.uptime);
+
+        // UID 10043 stops scanning (duration 6000)
+        mMockClock.uptime = 8000;
+        mMockClock.realtime = 8000;
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws2, false,
+                mMockClock.realtime, mMockClock.uptime);
+
+        final SparseLongArray uidScanTimes = new SparseLongArray();
+        mBatteryStatsImpl.retrieveBluetoothScanTimesLocked(
+                new BluetoothPowerStatsCollector.BluetoothStatsRetriever.Callback() {
+                    @Override
+                    public void onBluetoothScanTime(int uid, long scanTimeMs) {
+                        uidScanTimes.put(uid, scanTimeMs);
+                    }
+                });
+
+        // When multiple apps scan for Bluetooth at the exact same time, the TimerPool divides the
+        // elapsed time equally among all active scanners. This prevents the system from counting
+        // the same second of hardware radio time multiple times, which would over-attribute energy
+        // usage.
+
+        // UID 10042 scanned: 1000 ms alone (1000-2000) + 1500 ms shared (2000-5000)
+        assertThat(uidScanTimes.get(10042)).isEqualTo(2500);
+
+        // UID 10043 scanned: 1500 ms shared (2000-5000) + 3000 ms alone (5000-8000)
+        assertThat(uidScanTimes.get(10043)).isEqualTo(4500);
     }
 
     @Test

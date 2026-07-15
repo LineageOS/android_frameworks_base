@@ -16,11 +16,6 @@
 
 package android.app.admin;
 
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
-import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
-import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
-import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS;
@@ -28,19 +23,12 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
-import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
-import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.flags.Flags;
-import android.processor.devicepolicy.AllowedDpcTypes;
-import android.processor.devicepolicy.AllowedRoles;
-import android.processor.devicepolicy.EnumPolicyDefinition;
-import android.processor.devicepolicy.EnumResolutionMechanism;
-import android.processor.devicepolicy.PolicyDefinition;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -117,7 +105,15 @@ public final class PolicyIdentifier<T> {
         return mId;
     }
 
-    /** Possible values {@link FACTORY_RESET} */
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
+    public static final int FACTORY_RESET_DISALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
+    public static final int FACTORY_RESET_ALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -128,44 +124,9 @@ public final class PolicyIdentifier<T> {
             })
     public @interface FactoryResetValue {}
 
-    /** The settings menu of the user has factory reset disabled. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
-    public static final int FACTORY_RESET_DISALLOWED = 1;
-
-    /** The settings menu of the user has the factory reset option. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
-    public static final int FACTORY_RESET_ALLOWED = 2;
-
-    /**
-     * Policy that controls if the factory reset option is available in the settings menu. Even if
-     * it is disabled factory reset might still be possible through other means.
-     */
+    /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
     @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE, POLICY_SCOPE_USER},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_FACTORY_RESET,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            financedDeviceOwner = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = DISALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = FactoryResetValue.class,
-            defaultValue = FACTORY_RESET_ALLOWED,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {
-                                FACTORY_RESET_DISALLOWED,
-                                FACTORY_RESET_ALLOWED,
-                            }))
     public static final PolicyIdentifier<Integer> FACTORY_RESET =
             new PolicyIdentifier<>("FACTORY_RESET");
 

@@ -16,6 +16,7 @@
 
 package com.android.systemui.scene.domain.startable
 
+import android.app.ActivityManager
 import android.app.StatusBarManager
 import android.provider.DeviceConfig
 import android.view.WindowManagerPolicyConstants
@@ -61,7 +62,6 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.Parameter
@@ -234,19 +234,18 @@ class StatusBarStartableTest : SysuiTestCase() {
     }
 
     @Test
-    fun test() =
-        testScope.runTest {
-            val preconditions = checkNotNull(testSpec).preconditions
-            preconditions.assertValid()
+    fun test() = testScope.runTest {
+        val preconditions = checkNotNull(testSpec).preconditions
+        preconditions.assertValid()
 
-            setUpWith(preconditions)
+        setUpWith(preconditions)
 
-            runCurrent()
+        runCurrent()
 
-            verify(statusBarServiceMock, atLeastOnce())
-                .disableForUser(flagsCaptor.capture(), any(), any(), anyInt())
-            assertThat(flagsCaptor.lastValue).isEqualTo(checkNotNull(testSpec).expectedFlags)
-        }
+        verify(statusBarServiceMock, atLeastOnce())
+            .disableForUser(flagsCaptor.capture(), any(), any(), anyInt())
+        assertThat(flagsCaptor.lastValue).isEqualTo(checkNotNull(testSpec).expectedFlags)
+    }
 
     /** Sets up the state to match what's specified in the given [preconditions]. */
     private fun TestScope.setUpWith(preconditions: Preconditions) {
@@ -268,7 +267,12 @@ class StatusBarStartableTest : SysuiTestCase() {
 
         kosmos.keyguardOcclusionInteractor.setOccludedFromRemoteAnimation(
             onTop = preconditions.isOccluded,
-            taskInfo = if (preconditions.isOccluded) mock() else null,
+            taskInfo =
+                if (preconditions.isOccluded) {
+                    ActivityManager.RunningTaskInfo()
+                } else {
+                    null
+                },
         )
 
         kosmos.fakeDeviceConfigProxy.setProperty(

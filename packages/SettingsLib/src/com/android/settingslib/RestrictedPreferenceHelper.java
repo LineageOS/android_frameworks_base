@@ -25,6 +25,7 @@ import android.app.admin.DevicePolicyIdentifiers;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.PolicyEnforcementInfo;
+import android.app.admin.SystemAuthority;
 import android.app.admin.UnknownAuthority;
 import android.app.admin.flags.Flags;
 import android.app.supervision.SupervisionManager;
@@ -36,14 +37,10 @@ import android.os.Build;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
+import android.security.advancedprotection.AdvancedProtectionManager;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
@@ -269,14 +266,12 @@ public class RestrictedPreferenceHelper {
 
     public boolean isRestrictionEnforcedByAdvancedProtection() {
         if (Flags.policyTransparencyRefactorEnabled()) {
-            if (mRestriction == null) {
+            if (mRestriction == null || mEnforcingAdmin == null) {
                 return false;
             }
-            return mEnforcingAdmin != null
-                    && RestrictedLockUtilsInternal.isPolicyEnforcedByAdvancedProtection(mContext,
-                    // When the feature is enabled and we're using mEnforcingAdmin, the user
-                    // restriction is always stored on mRestriction.
-                    mRestriction.getRestriction(), UserHandle.myUserId());
+            return mEnforcingAdmin.getAuthority() instanceof SystemAuthority authority
+                    && AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY.equals(
+                            authority.getSystemEntity());
         } else {
             return mEnforcedAdmin != null
                     && RestrictedLockUtilsInternal.isPolicyEnforcedByAdvancedProtection(mContext,
@@ -343,9 +338,10 @@ public class RestrictedPreferenceHelper {
     @SuppressWarnings("NewApi")
     public boolean performClick() {
         if (mDisabledByAdmin) {
-            if (Flags.policyTransparencyRefactorEnabled() && mRestriction != null) {
+            if (Flags.policyTransparencyRefactorEnabled()) {
                 RestrictedLockUtils.sendShowAdminSupportDetailsIntent(
-                        mContext, mEnforcingAdmin, mRestriction.getRestriction());
+                        mContext, mEnforcingAdmin,
+                        mRestriction != null ? mRestriction.getRestriction() : null);
             } else {
                 RestrictedLockUtils.sendShowAdminSupportDetailsIntent(mContext, mEnforcedAdmin);
             }

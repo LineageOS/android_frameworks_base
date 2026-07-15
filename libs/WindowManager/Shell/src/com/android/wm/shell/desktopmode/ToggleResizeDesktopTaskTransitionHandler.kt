@@ -153,7 +153,6 @@ class ToggleResizeDesktopTaskTransitionHandler(
         val snapshot = change.snapshot
         val veilLessHelper =
             if (isVeilLess && snapshot != null) {
-                val rootLeash = TransitionUtil.getRootFor(change, info).leash
                 val isScaleUp =
                     endBounds.width() * endBounds.height() >
                         startBounds.width() * startBounds.height()
@@ -165,7 +164,7 @@ class ToggleResizeDesktopTaskTransitionHandler(
                         taskInfo,
                         animationConfig,
                     )
-                    .apply { start(startTransaction, rootLeash, startBounds) }
+                    .apply { start(startTransaction, startBounds) }
             } else {
                 null
             }

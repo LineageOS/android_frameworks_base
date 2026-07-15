@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
@@ -223,10 +224,12 @@ import android.util.SparseBooleanArray;
 import android.util.TypedValue;
 import android.util.proto.ProtoOutputStream;
 import android.view.ContentRecordingSession;
+import android.view.IWindowId;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.DisplayInfo;
 import android.view.DisplayShape;
+import android.view.WindowId;
 import android.view.Gravity;
 import android.view.IDecorViewGestureListener;
 import android.view.IDisplayWindowInsetsController;
@@ -7503,6 +7506,12 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         getContentRecorder().setContentRecordingSession(session);
     }
 
+    @VisibleForTesting
+    @Nullable
+    ContentRecordingSession getContentRecordingSession() {
+        return getContentRecorder().getContentRecordingSession();
+    }
+
     /**
      * This is to enable mirroring on virtual displays that specify the
      * {@link android.hardware.display.DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR} but don't
@@ -7551,9 +7560,23 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         }
 
         // Create a session for mirroring the display content to this virtual display.
-        ContentRecordingSession session = ContentRecordingSession
-                .createDisplaySession(mirrorDc.getDisplayId())
-                .setVirtualDisplayId(mDisplayId);
+        ContentRecordingSession session;
+        if (supportSingleAppMirroring()) {
+            IWindowId lowestExcludedLayer = mWmService.mDisplayWindowSettings
+                    .getLowestExcludedLayer(this);
+            if (lowestExcludedLayer != null) {
+                int ownerUid = mDisplayInfo.ownerUid;
+                session = ContentRecordingSession.createOverlaySession(
+                        mirrorDc.getDisplayId(), ownerUid, lowestExcludedLayer)
+                        .setVirtualDisplayId(mDisplayId);
+            } else {
+                session = ContentRecordingSession.createDisplaySession(mirrorDc.getDisplayId())
+                        .setVirtualDisplayId(mDisplayId);
+            }
+        } else {
+            session = ContentRecordingSession.createDisplaySession(mirrorDc.getDisplayId())
+                    .setVirtualDisplayId(mDisplayId);
+        }
         setContentRecordingSession(session);
         ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
                 "Content Recording: Successfully created a ContentRecordingSession for "

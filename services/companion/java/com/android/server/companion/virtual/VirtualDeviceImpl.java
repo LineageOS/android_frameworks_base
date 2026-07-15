@@ -215,7 +215,12 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     private final VirtualDeviceManagerService mService;
     @NonNull
     private final PendingTrampolineCallback mPendingTrampolineCallback;
+    // UID of the creator and owner of this virtual device.
     private final int mOwnerUid;
+    // AttributionSource of the client on whose behalf the virtual device is created
+    // (defaults to mAttributionSource).
+    @NonNull
+    private final AttributionSource mClientAttributionSource;
     @NonNull
     private final VirtualDeviceLog mVirtualDeviceLog;
     @NonNull
@@ -568,6 +573,8 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         mActivityListener = activityListener;
         mSoundEffectListener = soundEffectListener;
         mOwnerUid = attributionSource.getUid();
+        mClientAttributionSource = params.getClientAttributionSource() != null
+                ? params.getClientAttributionSource() : attributionSource;
         mDeviceId = deviceId;
         mDeviceProfile = deviceProfile;
         mAppToken = token;
@@ -628,7 +635,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
             throw e.rethrowFromSystemServer();
         }
         Slog.d(TAG, "Creating virtual device with deviceId: " + deviceId);
-        mVirtualDeviceLog.logCreated(deviceId, mOwnerUid, mDeviceProfile);
+        mVirtualDeviceLog.logCreated(deviceId, mClientAttributionSource.getUid(), mDeviceProfile);
 
         mPublicVirtualDeviceObject = new VirtualDevice(
                 this, getDeviceId(),
@@ -1004,7 +1011,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         }
 
         Slog.d(TAG, "Closing virtual device with deviceId: " + mDeviceId);
-        mVirtualDeviceLog.logClosed(mDeviceId, mOwnerUid, mDeviceProfile);
+        mVirtualDeviceLog.logClosed(mDeviceId, mClientAttributionSource.getUid(), mDeviceProfile);
 
         final long ident = Binder.clearCallingIdentity();
         try {
@@ -1580,6 +1587,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         fout.println(indent + "mDeviceProfile: "
                 + VirtualDeviceLog.deviceProfileToString(mDeviceProfile));
         fout.println(indent + "mOwnerPackageName: " + mOwnerPackageName);
+        fout.println(indent + "mClientAttributionSource: " + mClientAttributionSource);
         fout.println(indent + "mParams: ");
         mParams.dump(fout, indent + indent);
         synchronized (mVirtualDeviceLock) {

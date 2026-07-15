@@ -17,9 +17,9 @@
 package android.hardware.display;
 
 
+import static android.Manifest.permission.MANAGE_DISPLAYS;
 import static android.app.PropertyInvalidatedCache.MODULE_SYSTEM;
 import static android.hardware.display.DisplayManager.EventType;
-import static android.Manifest.permission.MANAGE_DISPLAYS;
 import static android.view.Display.HdrCapabilities.HdrType;
 
 import android.Manifest;
@@ -2135,11 +2135,9 @@ public final class DisplayManagerGlobal {
             baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED;
         }
 
-        if (Flags.committedStateSeparateEvent()) {
-            if ((privateEventFlags
-                    & DisplayManager.PRIVATE_EVENT_TYPE_DISPLAY_COMMITTED_STATE_CHANGED) != 0) {
-                baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_COMMITTED_STATE_CHANGED;
-            }
+        if ((privateEventFlags
+                & DisplayManager.PRIVATE_EVENT_TYPE_DISPLAY_COMMITTED_STATE_CHANGED) != 0) {
+            baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_COMMITTED_STATE_CHANGED;
         }
         return baseEventMask;
     }

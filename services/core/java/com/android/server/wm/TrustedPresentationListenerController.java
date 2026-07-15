@@ -46,6 +46,7 @@ import android.window.WindowInfosListener;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.wm.utils.RegionUtils;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -326,7 +327,9 @@ public class TrustedPresentationListenerController {
         Matrix tmpInverseMatrix = new Matrix();
         float[] tmpMatrix = new float[9];
         SparseArray<Region> coveredRegionsAboveByDisplay = new SparseArray<>();
+        SparseArray<Region> strictCoveredRegionsAboveByDisplay = new SparseArray<>();
         long currTimeMs = System.currentTimeMillis();
+        boolean isStrictOcclusionEnabled = Flags.trustedPresentationStrictOcclusion();
         ProtoLog.v(WM_DEBUG_TPL, "Checking %d windows", mLastWindowHandles.first.length);
 
         ArrayMap<ITrustedPresentationListener, Pair<IntArray, IntArray>> listenerUpdates =
@@ -338,7 +341,8 @@ public class TrustedPresentationListenerController {
             InputWindowHandle windowHandle = mLastWindowHandles.first[i];
             var isInvisible = ((windowHandle.inputConfig & InputConfig.NOT_VISIBLE)
                     == InputConfig.NOT_VISIBLE);
-            if (!windowHandle.canOccludePresentation || isInvisible) {
+            if (isInvisible || (!windowHandle.canOccludePresentation
+                    && !(isStrictOcclusionEnabled && windowHandle.opaque))) {
                 continue;
             }
             int displayId = INVALID_DISPLAY;
@@ -365,11 +369,11 @@ public class TrustedPresentationListenerController {
             }
 
             Region coveredRegionsAbove = coveredRegionsAboveByDisplay.get(displayId, new Region());
+            Region strictCoveredRegionsAbove = strictCoveredRegionsAboveByDisplay.get(displayId,
+                    new Region());
             IBinder windowToken = windowHandle.getWindowToken();
             var listeners = mRegisteredListeners.get(windowToken);
             if (listeners != null) {
-                Region region = new Region();
-                region.op(tmpRect, coveredRegionsAbove, Region.Op.DIFFERENCE);
                 windowHandle.transform.invert(tmpInverseMatrix);
                 tmpInverseMatrix.getValues(tmpMatrix);
                 float scaleX = (float) Math.sqrt(tmpMatrix[MSCALE_X] * tmpMatrix[MSCALE_X]
@@ -377,18 +381,42 @@ public class TrustedPresentationListenerController {
                 float scaleY = (float) Math.sqrt(tmpMatrix[MSCALE_Y] * tmpMatrix[MSCALE_Y]
                         + tmpMatrix[MSKEW_Y] * tmpMatrix[MSKEW_Y]);
 
-                float fractionRendered = computeFractionRendered(region, new RectF(tmpRect),
-                        windowHandle.contentSize,
-                        scaleX, scaleY);
+                float fractionRendered = -1f;
+                if (windowHandle.canOccludePresentation) {
+                    Region region = new Region();
+                    region.op(tmpRect, coveredRegionsAbove, Region.Op.DIFFERENCE);
+                    fractionRendered = computeFractionRendered(region, new RectF(tmpRect),
+                            windowHandle.contentSize,
+                            scaleX, scaleY);
+                }
+
+                float strictFractionRendered = -1f;
+                if (isStrictOcclusionEnabled) {
+                    Region strictRegion = new Region();
+                    strictRegion.op(tmpRect, strictCoveredRegionsAbove, Region.Op.DIFFERENCE);
+
+                    strictFractionRendered = computeFractionRendered(strictRegion,
+                            new RectF(tmpRect),
+                            windowHandle.contentSize,
+                            scaleX, scaleY);
+                }
 
                 windowStates.computeIfAbsent(windowToken, k -> new ArrayList<>())
-                        .add(new WindowRenderState(fractionRendered, windowHandle.alpha));
+                        .add(new WindowRenderState(fractionRendered, strictFractionRendered,
+                                windowHandle.alpha));
             }
 
-            coveredRegionsAbove.op(tmpRect, Region.Op.UNION);
-            coveredRegionsAboveByDisplay.put(displayId, coveredRegionsAbove);
-            ProtoLog.v(WM_DEBUG_TPL, "coveredRegionsAbove updated with %s frame:%s region:%s",
-                    windowHandle.name, tmpRect.toShortString(), coveredRegionsAbove);
+            if (windowHandle.canOccludePresentation) {
+                coveredRegionsAbove.op(tmpRect, Region.Op.UNION);
+                coveredRegionsAboveByDisplay.put(displayId, coveredRegionsAbove);
+                ProtoLog.v(WM_DEBUG_TPL, "coveredRegionsAbove updated with %s frame:%s region:%s",
+                        windowHandle.name, tmpRect.toShortString(), coveredRegionsAbove);
+            }
+
+            if (isStrictOcclusionEnabled && windowHandle.opaque) {
+                strictCoveredRegionsAbove.op(tmpRect, Region.Op.UNION);
+                strictCoveredRegionsAboveByDisplay.put(displayId, strictCoveredRegionsAbove);
+            }
         }
 
         for (int i = 0; i < mRegisteredListeners.mWindowToListeners.size(); i++) {
@@ -396,7 +424,7 @@ public class TrustedPresentationListenerController {
             var listeners = mRegisteredListeners.mWindowToListeners.valueAt(i);
             checkIfInThreshold(listeners, listenerUpdates,
                     windowStates.get(windowToken),
-                    currTimeMs);
+                    currTimeMs, isStrictOcclusionEnabled);
         }
 
         for (int i = 0; i < listenerUpdates.size(); i++) {
@@ -429,7 +457,8 @@ public class TrustedPresentationListenerController {
     private void checkIfInThreshold(
             ArrayList<TrustedPresentationInfo> listeners,
             ArrayMap<ITrustedPresentationListener, Pair<IntArray, IntArray>> listenerUpdates,
-            ArrayList<WindowRenderState> states, long currTimeMs) {
+            ArrayList<WindowRenderState> states, long currTimeMs,
+            boolean isStrictOcclusionEnabled) {
         if (states == null) {
             states = new ArrayList<>();
         }
@@ -438,8 +467,12 @@ public class TrustedPresentationListenerController {
             boolean newState = false;
             float bestAlpha = 0f;
             float bestFraction = 0f;
+            boolean isStrict = isStrictOcclusionEnabled
+                    && trustedPresentationInfo.mThresholds.getSignalMode()
+                    == TrustedPresentationThresholds.SIGNAL_MODE_STRICT_OCCLUSION;
             for (WindowRenderState state : states) {
-                float fractionRendered = state.mFractionRendered;
+                float fractionRendered = isStrict
+                        ? state.mStrictFractionRendered : state.mFractionRendered;
                 float alpha = state.mAlpha;
                 boolean meetsThreshold =
                         (alpha >= trustedPresentationInfo.mThresholds.getMinAlpha())
@@ -560,10 +593,12 @@ public class TrustedPresentationListenerController {
 
     private static class WindowRenderState {
         final float mFractionRendered;
+        final float mStrictFractionRendered;
         final float mAlpha;
 
-        WindowRenderState(float fractionRendered, float alpha) {
+        WindowRenderState(float fractionRendered, float strictFractionRendered, float alpha) {
             mFractionRendered = fractionRendered;
+            mStrictFractionRendered = strictFractionRendered;
             mAlpha = alpha;
         }
     }

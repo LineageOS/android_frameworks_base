@@ -60,11 +60,20 @@ public class DisplayManagerFlags {
             Flags::framerateOverrideTriggersRrCallbacks
     );
 
+    private final FlagState mRefreshRateEventForForegroundApps = new FlagState(
+            Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS,
+            Flags::refreshRateEventForForegroundApps
+    );
+
     private final FlagState mCommittedStateSeparateEvent = new FlagState(
             Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
             Flags::committedStateSeparateEvent
     );
 
+    private final FlagState mSeparateTimeouts = new FlagState(
+            Flags.FLAG_SEPARATE_TIMEOUTS,
+            Flags::separateTimeouts
+    );
 
     private final FlagState mDelayImplicitRrRegistrationUntilRrAccessed = new FlagState(
             Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED,
@@ -101,11 +110,27 @@ public class DisplayManagerFlags {
     }
 
     /**
+     * @return {@code true} if the flag for sending refresh rate events only for the apps in
+     * foreground is enabled
+     */
+    public boolean isRefreshRateEventForForegroundAppsEnabled() {
+        return mRefreshRateEventForForegroundApps.isEnabled();
+    }
+
+    /**
      * @return {@code true} if the flag for having a separate event for display's committed state
      * is enabled
      */
     public boolean isCommittedStateSeparateEventEnabled() {
         return mCommittedStateSeparateEvent.isEnabled();
+    }
+
+    /**
+     * @return {@code true} if the flag for having a separate timeouts for power groups
+     * is enabled
+     */
+    public boolean isSeparateTimeoutsEnabled() {
+        return mSeparateTimeouts.isEnabled();
     }
 
     /**
@@ -136,7 +161,9 @@ public class DisplayManagerFlags {
         pw.println(" " + mSyncedResolutionSwitch);
         pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
+        pw.println(" " + mRefreshRateEventForForegroundApps);
         pw.println(" " + mCommittedStateSeparateEvent);
+        pw.println(" " + mSeparateTimeouts);
         pw.println(" " + mDelayImplicitRrRegistrationUntilRrAccessed);
         pw.println(" " + mEnsureColorFadeWhenTurningOn);
         pw.println(" " + mIsMinmodeCapBrightnessEnabled);

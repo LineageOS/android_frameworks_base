@@ -21,7 +21,9 @@ import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_P
 
 import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,12 +42,20 @@ import static org.mockito.Mockito.when;
 
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
+import android.app.privatecompute.AuditLogDataEntry;
+import android.app.privatecompute.AuditLogDataQuery;
+import android.app.privatecompute.AuditLogMetadata;
 import android.app.privatecompute.DataMigrationToPccService;
+import android.app.privatecompute.IAuditLogDataCallback;
+import android.app.privatecompute.IAuditLogMetadataCallback;
+import android.app.privatecompute.IAuditModeStatusListener;
 import android.app.privatecompute.IDataMigrationToPccService;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.app.privatecompute.IMigrationRequestResultSender;
+import android.app.privatecompute.IResultCallback;
 import android.app.privatecompute.MigrationException;
 import android.app.privatecompute.MigrationRequestResult;
+import android.app.privatecompute.PccSandboxManager;
 import android.app.privatecompute.flags.Flags;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -55,14 +65,20 @@ import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.os.ParcelableException;
+import android.os.PermissionEnforcer;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
+import android.os.test.FakePermissionEnforcer;
+import android.permission.PermissionCheckerManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -123,16 +139,55 @@ public class PccSandboxManagerServiceImplTest {
 
     @Mock private Injector mInjector;
     @Mock private PccSandboxManagerInternal mInternal;
+    @Mock private KeyguardManager mKeyguardManager;
 
     private File mAuditLogDirUser1;
     private File mAuditLogDirUser2;
+    private FakePermissionEnforcer mPermissionEnforcer;
     private PccSandboxManagerServiceImpl mService;
 
     @Before
     public void setUp() throws Exception {
         mAuditLogDirUser1 = mLogFolderUser1.newFolder();
         mAuditLogDirUser2 = mLogFolderUser2.newFolder();
+        mPermissionEnforcer =
+                new FakePermissionEnforcer() {
+                    @Override
+                    @SuppressWarnings("DirectInvocationOnMock")
+                    protected int checkPermission(String permission, int pid, int uid) {
+                        if (uid == Process.SYSTEM_UID
+                                || uid == Process.ROOT_UID
+                                || uid == Process.SHELL_UID) {
+                            return PermissionCheckerManager.PERMISSION_GRANTED;
+                        }
+                        String[] pkgs =
+                                mPackageManager.getPackagesForUid(mInjector.getCallingUid());
+                        if (pkgs != null) {
+                            for (String pkg : pkgs) {
+                                if (mPackageManager.checkPermission(permission, pkg)
+                                        == PackageManager.PERMISSION_GRANTED) {
+                                    return PermissionCheckerManager.PERMISSION_GRANTED;
+                                }
+                            }
+                        }
+                        return super.checkPermission(permission, pid, uid);
+                    }
+                };
+        when(mContext.getSystemServiceName(PermissionEnforcer.class))
+                .thenReturn(Context.PERMISSION_ENFORCER_SERVICE);
+        when(mContext.getSystemService(Context.PERMISSION_ENFORCER_SERVICE))
+                .thenReturn(mPermissionEnforcer);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.getSystemService(KeyguardManager.class)).thenReturn(mKeyguardManager);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
@@ -140,11 +195,12 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getAlarmManager(any())).thenReturn(mAlarmManager);
         when(mInjector.getBackgroundLooper()).thenReturn(mBackgroundLooper);
         when(mInjector.getElapsedRealtime()).thenReturn(TEST_ELAPSED_REALTIME);
-        when(mInjector.getExecutorService()).thenReturn(newDirectExecutorService());
+        when(mInjector.getExecutorService()).thenAnswer(inv -> newDirectExecutorService());
         when(mInjector.getAuditLogFilesDirectory(anyInt())).thenReturn(mAuditLogDirUser1);
         when(mInjector.getAuditLogFilesDirectory(eq(10))).thenReturn(mAuditLogDirUser2);
         doCallRealMethod().when(mInjector).deleteAuditLogFiles(anyInt());
         when(mInjector.getUnlockedUserIds()).thenReturn(new int[] {0});
+        when(mInjector.getPermissionEnforcer(any())).thenReturn(mPermissionEnforcer);
         mService = new PccSandboxManagerServiceImpl(mContext, mInjector);
         mService.setPccSandboxManagerInternal(mInternal);
     }
@@ -896,5 +952,564 @@ public class PccSandboxManagerServiceImplTest {
         assertFalse(
                 mService.writeToAuditLogInternal(
                         data, TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testClearAuditLogs_flagDisabled_throwsException() {
+        mPermissionEnforcer.grant(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mService.clearAuditLogs(mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testClearAuditLogs_notSettings_throwsException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.example.other"});
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.clearAuditLogs(mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testClearAuditLogs_success() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        mAuditLogDirUser1.mkdirs();
+        File logFile = new File(mAuditLogDirUser1, "audit_log.0.bin");
+        logFile.createNewFile();
+        assertTrue(logFile.exists());
+
+        IResultCallback callback = mock(IResultCallback.class);
+        mService.clearAuditLogs(callback);
+
+        verify(callback).onSuccess();
+        assertFalse(logFile.exists());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testClearAuditLogs_keyguardLocked_throwsSecurityException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.clearAuditLogs(mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditModeStatus_success() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+
+        assertEquals(PccSandboxManager.STATUS_ALL, mService.getAuditModeStatus());
+
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        assertEquals(PccSandboxManager.STATUS_LIMITED, mService.getAuditModeStatus());
+
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_OFF);
+        assertEquals(PccSandboxManager.STATUS_OFF, mService.getAuditModeStatus());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditModeStatus_noPermission_throwsException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.example.other"});
+
+        assertThrows(SecurityException.class, () -> mService.getAuditModeStatus());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSetAuditModeStatus_success() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        IResultCallback callback = mock(IResultCallback.class);
+        mService.setAuditModeStatus(PccSandboxManager.STATUS_ALL, callback);
+
+        verify(callback).onSuccess();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSetAuditModeStatus_invalidStatus_throwsException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> mService.setAuditModeStatus(99, mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSetAuditModeStatus_noPermission_throwsException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.example.other"});
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.setAuditModeStatus(
+                                PccSandboxManager.STATUS_ALL, mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSetAuditModeStatus_keyguardLocked_throwsSecurityException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.setAuditModeStatus(
+                                PccSandboxManager.STATUS_ALL, mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogData_success() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        injectSyncAuditModeContextForUser(UserHandle.getUserId(TEST_UID), mAuditLogDirUser1);
+
+        List<PersistableBundle> data = new ArrayList<>(1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt("entry_type", AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        data.add(bundle);
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+        mService.stopAudit();
+
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(new AuditLogDataQuery.Builder().build(), callback);
+
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onResult(captor.capture());
+        List<AuditLogDataEntry> result = captor.getValue().getList();
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(TEST_PACKAGE_NAME, result.get(0).getAuditedPackageName());
+        assertEquals(AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION, result.get(0).getEntryType());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogData_flagDisabled_callsOnFailure() throws Exception {
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(new AuditLogDataQuery.Builder().build(), callback);
+
+        ArgumentCaptor<ParcelableException> captor =
+                ArgumentCaptor.forClass(ParcelableException.class);
+        verify(callback).onFailure(captor.capture());
+        assertTrue(captor.getValue().getCause() instanceof UnsupportedOperationException);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogData_nullQuery_throwsException() {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        assertThrows(
+                NullPointerException.class,
+                () -> mService.getAuditLogData(null, mock(IAuditLogDataCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogData_nullCallback_throwsException() {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        assertThrows(
+                NullPointerException.class,
+                () -> mService.getAuditLogData(new AuditLogDataQuery.Builder().build(), null));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogData_paginationAndFiltering() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        injectSyncAuditModeContextForUser(UserHandle.getUserId(TEST_UID), mAuditLogDirUser1);
+
+        List<PersistableBundle> data = new ArrayList<>(3);
+        PersistableBundle bundle1 = new PersistableBundle();
+        bundle1.putInt("entry_type", AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        data.add(bundle1);
+        PersistableBundle bundle2 = new PersistableBundle();
+        bundle2.putInt("entry_type", AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        data.add(bundle2);
+        PersistableBundle bundle3 = new PersistableBundle();
+        bundle3.putInt("entry_type", AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        data.add(bundle3);
+
+        mService.writeToAuditLogInternal(data, "com.pkg.one");
+        mService.writeToAuditLogInternal(List.of(bundle1), "com.pkg.two");
+        mService.stopAudit();
+
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        IAuditLogDataCallback callbackPkg = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(
+                new AuditLogDataQuery.Builder().setAuditedPackageName("com.pkg.two").build(),
+                callbackPkg);
+
+        ArgumentCaptor<ParceledListSlice> captorPkg =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callbackPkg).onResult(captorPkg.capture());
+        List<AuditLogDataEntry> resultPkg = captorPkg.getValue().getList();
+        assertNotNull(resultPkg);
+        assertEquals(1, resultPkg.size());
+        assertEquals("com.pkg.two", resultPkg.get(0).getAuditedPackageName());
+        assertEquals(
+                AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION, resultPkg.get(0).getEntryType());
+
+        IAuditLogDataCallback callbackMax = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(
+                new AuditLogDataQuery.Builder()
+                        .setAuditedPackageName("com.pkg.one")
+                        .setMaxNumberOfEntries(2)
+                        .build(),
+                callbackMax);
+
+        ArgumentCaptor<ParceledListSlice> captorMax =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callbackMax).onResult(captorMax.capture());
+        List<AuditLogDataEntry> resultMax = captorMax.getValue().getList();
+        assertNotNull(resultMax);
+        assertEquals(2, resultMax.size());
+
+        IAuditLogDataCallback callbackNextPage = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(
+                new AuditLogDataQuery.Builder()
+                        .setAuditedPackageName("com.pkg.one")
+                        .setPaginationToken("1")
+                        .build(),
+                callbackNextPage);
+
+        ArgumentCaptor<ParceledListSlice> captorNextPage =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callbackNextPage).onResult(captorNextPage.capture());
+        List<AuditLogDataEntry> resultNextPage = captorNextPage.getValue().getList();
+        assertNotNull(resultNextPage);
+        assertEquals(2, resultNextPage.size());
+
+        IAuditLogDataCallback callbackEmpty = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(
+                new AuditLogDataQuery.Builder().setPaginationToken("10").build(), callbackEmpty);
+
+        ArgumentCaptor<ParceledListSlice> captorEmpty =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callbackEmpty).onResult(captorEmpty.capture());
+        List<AuditLogDataEntry> resultEmpty = captorEmpty.getValue().getList();
+        assertNotNull(resultEmpty);
+        assertEquals(0, resultEmpty.size());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogData_keyguardLocked_throwsSecurityException() {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.getAuditLogData(
+                                new AuditLogDataQuery.Builder().build(),
+                                mock(IAuditLogDataCallback.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditModeStatus_flagDisabled_throwsException() {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        assertThrows(UnsupportedOperationException.class, () -> mService.getAuditModeStatus());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testSetAuditModeStatus_flagDisabled_throwsException() {
+        mPermissionEnforcer.grant(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () ->
+                        mService.setAuditModeStatus(
+                                PccSandboxManager.STATUS_ALL, mock(IResultCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testExportAuditLogData_success() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        mAuditLogDirUser1.mkdirs();
+        File logFile = new File(mAuditLogDirUser1, "audit_log.0.bin");
+        logFile.createNewFile();
+
+        File exportFile = new File(mAuditLogDirUser1, "export_test.bin");
+        ParcelFileDescriptor pfd =
+                ParcelFileDescriptor.open(
+                        exportFile,
+                        ParcelFileDescriptor.MODE_WRITE_ONLY | ParcelFileDescriptor.MODE_CREATE);
+
+        IResultCallback callback = mock(IResultCallback.class);
+        mService.exportAuditLogData(pfd, callback);
+
+        verify(callback).onSuccess();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testExportAuditLogData_keyguardLocked_throwsSecurityException() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        File exportFile = new File(mAuditLogDirUser1, "export_locked_test.bin");
+        ParcelFileDescriptor pfd =
+                ParcelFileDescriptor.open(
+                        exportFile,
+                        ParcelFileDescriptor.MODE_WRITE_ONLY | ParcelFileDescriptor.MODE_CREATE);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.exportAuditLogData(pfd, mock(IResultCallback.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testExportAuditLogData_flagDisabled_callsOnFailure() throws Exception {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        File exportFile = new File(mAuditLogDirUser1, "export_disabled_test.bin");
+        ParcelFileDescriptor pfd =
+                ParcelFileDescriptor.open(
+                        exportFile,
+                        ParcelFileDescriptor.MODE_WRITE_ONLY | ParcelFileDescriptor.MODE_CREATE);
+
+        IResultCallback callback = mock(IResultCallback.class);
+        mService.exportAuditLogData(pfd, callback);
+
+        ArgumentCaptor<ParcelableException> captor =
+                ArgumentCaptor.forClass(ParcelableException.class);
+        verify(callback).onFailure(captor.capture());
+        assertTrue(captor.getValue().getCause() instanceof UnsupportedOperationException);
+    }
+
+    private void injectSyncAuditModeContextForUser(int userId, File dir) {
+        synchronized (mService.mAuditModeLock) {
+            mService.mAuditModeContexts.put(
+                    userId,
+                    AuditModeContext.create(
+                            mContext,
+                            userId,
+                            dir,
+                            newDirectExecutorService(),
+                            newDirectExecutorService()));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testRegisterAuditModeStatusListener_notSettings_throwsException() {
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.example.other"});
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.registerAuditModeStatusListener(
+                                mock(IAuditModeStatusListener.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testRegisterAuditModeStatusListener_flagDisabled_throwsException() {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () ->
+                        mService.registerAuditModeStatusListener(
+                                mock(IAuditModeStatusListener.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testAuditModeStatusListener_receivesUpdates() throws Exception {
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        int[] receivedStatus = new int[] {-1};
+        IAuditModeStatusListener.Stub listener =
+                new IAuditModeStatusListener.Stub() {
+                    @Override
+                    public void onAuditModeStatusChanged(int status) {
+                        receivedStatus[0] = status;
+                    }
+                };
+        mService.registerAuditModeStatusListener(listener);
+
+        mService.setAuditModeStatus(PccSandboxManager.STATUS_LIMITED, null);
+        assertEquals(PccSandboxManager.STATUS_LIMITED, receivedStatus[0]);
+
+        receivedStatus[0] = -1;
+        mService.unregisterAuditModeStatusListener(listener);
+        mService.setAuditModeStatus(PccSandboxManager.STATUS_ALL, null);
+        assertEquals(-1, receivedStatus[0]);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_success() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        // Write one entry to the DB in mAuditLogDirUser1
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 1024 * 1024)) {
+            PersistableBundle bundle = new PersistableBundle();
+            db.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+        }
+
+        IAuditLogMetadataCallback callback = mock(IAuditLogMetadataCallback.class);
+        mService.getAuditLogMetadata(callback);
+
+        ArgumentCaptor<AuditLogMetadata> captor = ArgumentCaptor.forClass(AuditLogMetadata.class);
+        verify(callback).onResult(captor.capture());
+
+        AuditLogMetadata metadata = captor.getValue();
+        assertEquals(2000L, metadata.getLastAuditTimestampMillis());
+        assertTrue(metadata.getDatabaseSizeBytes() > 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_keyguardLocked_throwsSecurityException() throws Exception {
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_flagDisabled_throwsException() throws Exception {
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testGetAuditLogMetadata_untrustedApp_throwsSecurityException() {
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.example.other"});
+        assertThrows(
+                SecurityException.class,
+                () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
     }
 }

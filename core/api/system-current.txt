@@ -29,6 +29,7 @@ package android {
     field public static final String ACCESS_NOTIFICATIONS = "android.permission.ACCESS_NOTIFICATIONS";
     field @FlaggedApi("com.android.npumanager.npumanager_enabled") public static final String ACCESS_NPU_MODEL_MANAGER_API = "android.permission.ACCESS_NPU_MODEL_MANAGER_API";
     field public static final String ACCESS_PDB_STATE = "android.permission.ACCESS_PDB_STATE";
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final String ACCESS_PRIVATE_COMPUTE_AUDIT_DATA = "android.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA";
     field public static final String ACCESS_RCS_USER_CAPABILITY_EXCHANGE = "android.permission.ACCESS_RCS_USER_CAPABILITY_EXCHANGE";
     field public static final String ACCESS_SHARED_LIBRARIES = "android.permission.ACCESS_SHARED_LIBRARIES";
     field public static final String ACCESS_SHORTCUTS = "android.permission.ACCESS_SHORTCUTS";
@@ -317,6 +318,7 @@ package android {
     field @FlaggedApi("android.companion.task_continuity") public static final String MODIFY_HANDOFF_SETTINGS = "android.permission.MODIFY_HANDOFF_SETTINGS";
     field @Deprecated public static final String MODIFY_NETWORK_ACCOUNTING = "android.permission.MODIFY_NETWORK_ACCOUNTING";
     field public static final String MODIFY_PARENTAL_CONTROLS = "android.permission.MODIFY_PARENTAL_CONTROLS";
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final String MODIFY_PRIVATE_COMPUTE_AUDIT_STATE = "android.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE";
     field public static final String MODIFY_QUIET_MODE = "android.permission.MODIFY_QUIET_MODE";
     field public static final String MODIFY_SETTINGS_OVERRIDEABLE_BY_RESTORE = "android.permission.MODIFY_SETTINGS_OVERRIDEABLE_BY_RESTORE";
     field public static final String MONITOR_DEVICE_CONFIG_ACCESS = "android.permission.MONITOR_DEVICE_CONFIG_ACCESS";
@@ -399,7 +401,6 @@ package android {
     field public static final String READ_PRINT_SERVICE_RECOMMENDATIONS = "android.permission.READ_PRINT_SERVICE_RECOMMENDATIONS";
     field public static final String READ_PRIVILEGED_PHONE_STATE = "android.permission.READ_PRIVILEGED_PHONE_STATE";
     field public static final String READ_PROJECTION_STATE = "android.permission.READ_PROJECTION_STATE";
-    field @FlaggedApi("android.appwidget.flags.xr_widgets_support") public static final String READ_REMOTEVIEWS_DRAW_INSTRUCTIONS = "android.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS";
     field @FlaggedApi("android.companion.task_continuity") public static final String READ_REMOTE_TASKS = "android.permission.READ_REMOTE_TASKS";
     field public static final String READ_RESTRICTED_STATS = "android.permission.READ_RESTRICTED_STATS";
     field public static final String READ_RUNTIME_PROFILES = "android.permission.READ_RUNTIME_PROFILES";
@@ -3138,6 +3139,105 @@ package android.app.prediction {
     method public int describeContents();
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.prediction.AppTargetId> CREATOR;
+  }
+
+}
+
+package android.app.privatecompute {
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public final class AuditLogDataEntry implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getAuditTimestampMillis();
+    method @Nullable public String getAuditedPackageName();
+    method @Nullable public String getEgressPackageName();
+    method @Nullable public String getEgressedQuery();
+    method public int getEntryType();
+    method public int getFeature();
+    method @Nullable public String getPaginationToken();
+    method @Nullable public String getProactiveAssistanceQueryTriggerPackageName();
+    method @Nullable public String getResponse();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AuditLogDataEntry> CREATOR;
+    field public static final int ENTRY_TYPE_BINDER_TRANSACTION = 1; // 0x1
+    field public static final int ENTRY_TYPE_PCC_GATEWAY_NETWORK = 2; // 0x2
+    field public static final int ENTRY_TYPE_PROACTIVE_ASSISTANCE = 3; // 0x3
+    field public static final int ENTRY_TYPE_UNKNOWN = 0; // 0x0
+    field public static final int FEATURE_PROACTIVE_ASSISTANCE = 1; // 0x1
+    field public static final int FEATURE_UNSET = 0; // 0x0
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final class AuditLogDataEntry.Builder {
+    ctor public AuditLogDataEntry.Builder();
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry build();
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setAuditTimestampMillis(long);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setAuditedPackageName(@Nullable String);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setEgressPackageName(@Nullable String);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setEgressedQuery(@Nullable String);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setEntryType(int);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setFeature(int);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setPaginationToken(@Nullable String);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setProactiveAssistanceQueryTriggerPackageName(@Nullable String);
+    method @NonNull public android.app.privatecompute.AuditLogDataEntry.Builder setResponse(@Nullable String);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public final class AuditLogDataQuery implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public String getAuditedPackageName();
+    method public int getFeature();
+    method public int getMaxNumberOfEntries();
+    method @Nullable public String getPaginationToken();
+    method public boolean hasFeature();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AuditLogDataQuery> CREATOR;
+    field public static final int DEFAULT_MAX_NUMBER_OF_ENTRIES = 500; // 0x1f4
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final class AuditLogDataQuery.Builder {
+    ctor public AuditLogDataQuery.Builder();
+    method @NonNull public android.app.privatecompute.AuditLogDataQuery build();
+    method @NonNull public android.app.privatecompute.AuditLogDataQuery.Builder clearFeature();
+    method @NonNull public android.app.privatecompute.AuditLogDataQuery.Builder setAuditedPackageName(@Nullable String);
+    method @NonNull public android.app.privatecompute.AuditLogDataQuery.Builder setFeature(int);
+    method @NonNull public android.app.privatecompute.AuditLogDataQuery.Builder setMaxNumberOfEntries(int);
+    method @NonNull public android.app.privatecompute.AuditLogDataQuery.Builder setPaginationToken(@Nullable String);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public final class AuditLogMetadata implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getDatabaseSizeBytes();
+    method public long getLastAuditTimestampMillis();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AuditLogMetadata> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final class AuditLogMetadata.Builder {
+    ctor public AuditLogMetadata.Builder();
+    method @NonNull public android.app.privatecompute.AuditLogMetadata build();
+    method @NonNull public android.app.privatecompute.AuditLogMetadata.Builder setDatabaseSizeBytes(long);
+    method @NonNull public android.app.privatecompute.AuditLogMetadata.Builder setLastAuditTimestampMillis(long);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public class PccAuditException extends Exception {
+    ctor public PccAuditException(int, @Nullable String);
+    ctor public PccAuditException(int, @Nullable String, @Nullable Throwable);
+    ctor public PccAuditException(@Nullable String);
+    method public int getErrorCode();
+    field public static final int ERROR_UNAVAILABLE = 2; // 0x2
+    field public static final int ERROR_UNKNOWN = 1; // 0x1
+  }
+
+  public final class PccSandboxManager {
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE, conditional=true) public void clearAuditLogs(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.privatecompute.PccAuditException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public void exportAuditLogData(@NonNull android.os.ParcelFileDescriptor, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.privatecompute.PccAuditException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA, conditional=true) public void getAuditLogData(@NonNull android.app.privatecompute.AuditLogDataQuery, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.privatecompute.AuditLogDataEntry>, android.app.privatecompute.PccAuditException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA, conditional=true) public void getAuditLogMetadata(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AuditLogMetadata, android.app.privatecompute.PccAuditException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public int getAuditModeStatus();
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public void registerAuditModeStatusListener(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(value=android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE, conditional=true) public void setAuditModeStatus(int, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.privatecompute.PccAuditException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") @RequiresPermission(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA) public void unregisterAuditModeStatusListener(@NonNull java.util.function.Consumer<Integer>);
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final int STATUS_ALL = 2; // 0x2
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final int STATUS_LIMITED = 1; // 0x1
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final int STATUS_OFF = 0; // 0x0
   }
 
 }
@@ -6776,6 +6876,7 @@ package android.hardware.display {
 
   @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class VirtualDisplayConfig.MirroringDisplayConfig implements android.os.Parcelable {
     method public int describeContents();
+    method @Nullable public android.view.WindowId getCaptureLayersBelow();
     method @Nullable public android.app.ActivityOptions.LaunchCookie getTaskToMirror();
     method public boolean isSensitiveContentProtectionEnabled();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -6785,6 +6886,7 @@ package android.hardware.display {
   @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class VirtualDisplayConfig.MirroringDisplayConfig.Builder {
     ctor public VirtualDisplayConfig.MirroringDisplayConfig.Builder();
     method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig build();
+    method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setCaptureLayersBelow(@NonNull android.view.WindowId);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setSensitiveContentProtectionEnabled(boolean);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.MirroringDisplayConfig.Builder setTaskToMirror(@NonNull android.app.ActivityOptions.LaunchCookie);
   }
@@ -9590,7 +9692,7 @@ package android.media.musicrecognition {
 package android.media.projection {
 
   public final class MediaProjection {
-    method @FlaggedApi("com.android.media.projection.flags.recording_overlay_stop_at_layer") @RequiresPermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER) public void setRecordingOverlayStopAtLayer(@NonNull android.view.View);
+    method @FlaggedApi("com.android.media.projection.flags.recording_overlay_stop_at_layer") @RequiresPermission(anyOf={"android.permission.MANAGE_MEDIA_PROJECTION", android.Manifest.permission.REMOTE_DISPLAY_PROVIDER}) public void setCaptureLayersBelow(@NonNull android.view.WindowId);
   }
 
 }
@@ -15573,7 +15675,7 @@ package android.service.personalcontext {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PersonalContextManager {
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public static android.content.Intent createRequestEnableUnderstanderIntent(@NonNull android.content.ComponentName, int);
-    method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS) public boolean isEnabled();
+    method @FlaggedApi("android.service.personalcontext.public_apis") public boolean isEnabled();
     method @RequiresPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) public boolean isPersonalContextModeEnabled(@NonNull String);
     method @NonNull public android.service.personalcontext.Token mintToken();
     method @NonNull public android.service.personalcontext.hint.PublishedContextHint preparePublishedHint(@NonNull android.service.personalcontext.hint.ContextHint, @Nullable java.util.List<android.service.personalcontext.hint.ContextHint>);
@@ -15581,6 +15683,7 @@ package android.service.personalcontext {
     method public void publishTriggeringHint(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.service.personalcontext.RenderToken>);
     method public void publishTriggeringHint(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.service.personalcontext.RenderToken>, @Nullable java.util.List<android.service.personalcontext.hint.ContextHint>);
     method public void reportInsightEvent(@NonNull android.service.personalcontext.insight.PublishedContextInsight, int, @NonNull android.service.personalcontext.RenderToken);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void requestUnderstanderEnabled(@NonNull android.content.ComponentName, int);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE) public void setPersonalContextModeEnabled(@NonNull String, boolean);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setUnderstanderEnabled(@NonNull android.content.ComponentName, int, boolean);
@@ -15614,7 +15717,7 @@ package android.service.personalcontext {
   @FlaggedApi("android.service.personalcontext.allow_understander_registration") public class UnderstanderSettings {
     ctor public UnderstanderSettings(@NonNull android.content.Context);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @Nullable public static android.content.ComponentName getUnderstanderFromApplicationInfo(@NonNull android.content.pm.PackageManager, @NonNull android.content.pm.ApplicationInfo);
-    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName, int);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName);
   }
 
 }
@@ -22094,18 +22197,6 @@ package android.webkit {
     method @Deprecated public static android.webkit.WebViewProviderInfo[] getAllWebViewPackages();
     method @Deprecated public static String getCurrentWebViewPackageName();
     method @Deprecated @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public static android.webkit.WebViewProviderInfo[] getValidWebViewPackages();
-  }
-
-}
-
-package android.widget {
-
-  public class RemoteViews implements android.view.LayoutInflater.Filter android.os.Parcelable {
-    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @Nullable @RequiresPermission(value=android.Manifest.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS, conditional=true) public android.widget.RemoteViews.DrawInstructions getDrawInstructions();
-  }
-
-  @FlaggedApi("android.appwidget.flags.draw_data_parcel") public static final class RemoteViews.DrawInstructions {
-    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @NonNull public java.util.List<byte[]> getInstructionsBytes();
   }
 
 }

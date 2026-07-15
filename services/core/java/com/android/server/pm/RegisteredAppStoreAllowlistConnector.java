@@ -30,12 +30,14 @@ import android.content.pm.SigningDetails;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.UserHandle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.util.ArrayMap;
 import android.util.PackageUtils;
 import android.util.Slog;
+import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -58,12 +60,13 @@ public class RegisteredAppStoreAllowlistConnector {
         /**
          * Called when the allowlist status of a package changes.
          */
-        void onAllowlistStatusChanged(@NonNull SignedPackage signedPackage, boolean allowlisted);
+        void onAllowlistStatusChanged(@NonNull SignedPackage signedPackage, int userId,
+                boolean allowlisted);
 
         /**
          * Called when the initial query to AllowlistManager is complete.
          */
-        default void onInitialQueryComplete() {}
+        default void onInitialQueryComplete(int userId) {}
     }
 
     private final Object mLock = new Object();
@@ -71,30 +74,64 @@ public class RegisteredAppStoreAllowlistConnector {
     private final Context mContext;
     private final Handler mHandler;
 
-    @Nullable
-    private AllowlistManager mAllowlistManager;
-
     @GuardedBy("mLock")
     private final ArrayMap<Listener, Executor> mListeners = new ArrayMap<>();
 
     @GuardedBy("mLock")
-    private final ArrayMap<String, RegisteredAppStoreRecord> mRegisteredAppStores =
-            new ArrayMap<>();
+    private final SparseArray<UserState> mUserStates = new SparseArray<>();
 
-    @GuardedBy("mLock")
-    private boolean mInitialQueryProcessed = false;
+    private final class UserState {
+        final int mUserId;
+        final AllowlistManager mAllowlistManager;
+        final Consumer<AllowlistRequest> mAllowlistListener;
+        final Consumer<AllowlistResponse> mResponseConsumer;
+        final ArrayMap<String, RegisteredAppStoreRecord> mRegisteredAppStores = new ArrayMap<>();
+        boolean mInitialQueryProcessed = false;
 
-    private final Consumer<AllowlistRequest> mAllowlistListener = request -> queryAllowlistAsync();
-
-    private final Consumer<AllowlistResponse> mResponseConsumer = response -> {
-        if (response == null
-                || response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
-            Slog.w(TAG, "Failed to query AllowlistManager: "
-                    + (response != null ? response.getStatus() : "null response"));
-            return;
+        private UserState(int userId, AllowlistManager allowlistManager) {
+            mUserId = userId;
+            mAllowlistManager = allowlistManager;
+            mAllowlistListener = createAllowlistListener();
+            mResponseConsumer = createResponseConsumer();
         }
-        updateAllowlistedPackages(response.getData());
-    };
+
+        @Nullable
+        static UserState create(RegisteredAppStoreAllowlistConnector connector, int userId) {
+            AllowlistManager allowlistManager = connector.getAllowlistManagerForUser(userId);
+            if (allowlistManager == null) {
+                Slog.i(TAG, "AllowlistManager is not available for user " + userId
+                        + "; operating in mock/test mode");
+                return null;
+            }
+            return connector.new UserState(userId, allowlistManager);
+        }
+
+        private Consumer<AllowlistRequest> createAllowlistListener() {
+            return request -> queryAllowlistAsync(mUserId);
+        }
+
+        private Consumer<AllowlistResponse> createResponseConsumer() {
+            return response -> {
+                if (response == null
+                        || response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
+                    Slog.w(TAG, "Failed to query AllowlistManager for user " + mUserId + ": "
+                            + (response != null ? response.getStatus() : "null response"));
+                    return;
+                }
+                updateAllowlistedPackages(mUserId, response.getData());
+            };
+        }
+    }
+
+    private AllowlistManager getAllowlistManagerForUser(int userId) {
+        try {
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            return userContext.getSystemService(AllowlistManager.class);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to create context for user " + userId, e);
+            return null;
+        }
+    }
 
     public RegisteredAppStoreAllowlistConnector(@NonNull Context context,
             @NonNull Handler handler) {
@@ -103,49 +140,105 @@ public class RegisteredAppStoreAllowlistConnector {
     }
 
     /**
-     * Initializes the connector by adding allowlist listeners and warming up the cache.
-     * Note: This must be called after the system is ready as it depends on the AllowlistManager.
+     * Initializes the connector by adding allowlist listeners and warming up the cache for the
+     * initial users.
      */
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    public void initialize() {
-        if (mAllowlistManager == null) {
-            mAllowlistManager = mContext.getSystemService(AllowlistManager.class);
+    public void initialize(@NonNull int[] userIds) {
+        for (int i = 0; i < userIds.length; i++) {
+            initializeUserState(userIds[i]);
         }
-        if (mAllowlistManager == null) {
-            Slog.i(TAG, "AllowlistManager is not available; operating in mock/test mode");
+    }
+
+    /**
+     * Notifies the connector that a new user has been added.
+     */
+    public void onUserAdded(int userId) {
+        initializeUserState(userId);
+    }
+
+    /**
+     * Notifies the connector that a user has been removed.
+     */
+    public void onUserRemoved(int userId) {
+        UserState userState;
+        synchronized (mLock) {
+            userState = mUserStates.get(userId);
+            if (userState != null) {
+                mUserStates.remove(userId);
+            }
+        }
+        if (userState != null) {
+            try {
+                userState.mAllowlistManager.removeOnAllowlistChangedListener(
+                        userState.mAllowlistListener);
+            } catch (Exception e) {
+                Slog.w(TAG, "Failed to remove allowlist changed listener for user "
+                        + userId, e);
+            }
+        }
+    }
+
+    private void initializeUserState(int userId) {
+        synchronized (mLock) {
+            if (mUserStates.contains(userId)) {
+                return;
+            }
+        }
+
+        UserState userState = UserState.create(this, userId);
+        if (userState == null) {
             return;
+        }
+
+        synchronized (mLock) {
+            if (mUserStates.contains(userId)) {
+                return;
+            }
+            mUserStates.put(userId, userState);
         }
 
         // Add listener for changes.
         Bundle requestData = new Bundle();
-        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
+        // We need the whole list, not just installed apps
+        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, false);
         AllowlistRequest request = new AllowlistRequest(ALLOWLIST_ID_REGISTERED_STORE, requestData);
         try {
-            mAllowlistManager.addOnAllowlistChangedListener(
-                    request, mHandler::post, mAllowlistListener);
+            userState.mAllowlistManager.addOnAllowlistChangedListener(
+                    request, mHandler::post, userState.mAllowlistListener);
         } catch (Exception e) {
-            Slog.w(TAG, "Failed to initialize AllowlistManager interactions", e);
+            Slog.w(TAG, "Failed to initialize AllowlistManager interactions for user " + userId, e);
         }
         // Trigger initial query.
-        queryAllowlistAsync();
+        queryAllowlistAsync(userState);
     }
 
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    private void queryAllowlistAsync() {
-        if (mAllowlistManager == null) {
-            return;
+    private void queryAllowlistAsync(int userId) {
+        UserState userState;
+        synchronized (mLock) {
+            userState = mUserStates.get(userId);
         }
+        if (userState != null) {
+            queryAllowlistAsync(userState);
+        }
+    }
+
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    private void queryAllowlistAsync(@NonNull UserState userState) {
         Bundle requestData = new Bundle();
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
         AllowlistRequest request = new AllowlistRequest(ALLOWLIST_ID_REGISTERED_STORE, requestData);
         try {
-            mAllowlistManager.queryAllowlist(request, mHandler::post, mResponseConsumer);
+            userState.mAllowlistManager.queryAllowlist(request, mHandler::post,
+                    userState.mResponseConsumer);
         } catch (Exception e) {
-            Slog.w(TAG, "Failed to query allowlist asynchronously", e);
+            Slog.w(TAG, "Failed to query allowlist asynchronously for user "
+                    + userState.mUserId, e);
         }
     }
 
-    private void updateAllowlistedPackages(Bundle responseData) {
+    private void updateAllowlistedPackages(int userId, Bundle responseData) {
         ArrayMap<String, RegisteredAppStoreRecord> newRegisteredAppStores =
                 getNewRecordsFromResponse(responseData);
         ArrayMap<Listener, Executor> listenersCopy;
@@ -154,22 +247,30 @@ public class RegisteredAppStoreAllowlistConnector {
         boolean firstTimeProcessed;
 
         synchronized (mLock) {
+            UserState userState = mUserStates.get(userId);
+            if (userState == null) {
+                return;
+            }
+
+            ArrayMap<String, RegisteredAppStoreRecord> cachedStores =
+                    userState.mRegisteredAppStores;
+
             // Process existing cached records to find removed and updated/changed packages.
-            for (int i = mRegisteredAppStores.size() - 1; i >= 0; i--) {
-                String pkgName = mRegisteredAppStores.keyAt(i);
-                RegisteredAppStoreRecord existingRecord = mRegisteredAppStores.valueAt(i);
+            for (int i = cachedStores.size() - 1; i >= 0; i--) {
+                String pkgName = cachedStores.keyAt(i);
+                RegisteredAppStoreRecord existingRecord = cachedStores.valueAt(i);
                 RegisteredAppStoreRecord newRecord = newRegisteredAppStores.remove(pkgName);
                 if (newRecord == null) {
                     // A package in the existing record isn't included in the latest allowlist.
                     removed.add(existingRecord.getSignedPackage());
-                    mRegisteredAppStores.removeAt(i);
+                    cachedStores.removeAt(i);
                 } else if (!existingRecord.getSignedPackage().equals(
                         newRecord.getSignedPackage())) {
                     // The package is in the existing record but the cert in the
                     // allowlist has changed.
                     added.add(newRecord.getSignedPackage());
                     removed.add(existingRecord.getSignedPackage());
-                    mRegisteredAppStores.setValueAt(i, newRecord);
+                    cachedStores.setValueAt(i, newRecord);
                 }
             }
 
@@ -177,11 +278,11 @@ public class RegisteredAppStoreAllowlistConnector {
             for (int i = 0; i < newRegisteredAppStores.size(); i++) {
                 RegisteredAppStoreRecord newRecord = newRegisteredAppStores.valueAt(i);
                 added.add(newRecord.getSignedPackage());
-                mRegisteredAppStores.put(newRecord.getSignedPackage().getPackageName(), newRecord);
+                cachedStores.put(newRecord.getSignedPackage().getPackageName(), newRecord);
             }
 
-            firstTimeProcessed = !mInitialQueryProcessed;
-            mInitialQueryProcessed = true;
+            firstTimeProcessed = !userState.mInitialQueryProcessed;
+            userState.mInitialQueryProcessed = true;
 
             listenersCopy = new ArrayMap<>(mListeners);
         }
@@ -192,15 +293,15 @@ public class RegisteredAppStoreAllowlistConnector {
             Executor executor = listenersCopy.valueAt(i);
 
             if (firstTimeProcessed) {
-                executor.execute(() -> listener.onInitialQueryComplete());
+                executor.execute(() -> listener.onInitialQueryComplete(userId));
             } else {
                 for (int j = 0; j < added.size(); j++) {
                     final SignedPackage p = added.get(j);
-                    executor.execute(() -> listener.onAllowlistStatusChanged(p, true));
+                    executor.execute(() -> listener.onAllowlistStatusChanged(p, userId, true));
                 }
                 for (int j = 0; j < removed.size(); j++) {
                     final SignedPackage p = removed.get(j);
-                    executor.execute(() -> listener.onAllowlistStatusChanged(p, false));
+                    executor.execute(() -> listener.onAllowlistStatusChanged(p, userId, false));
                 }
             }
         }
@@ -243,16 +344,20 @@ public class RegisteredAppStoreAllowlistConnector {
 
     /**
      * Checks if the given package name and {@link SigningDetails} are allowlisted
-     * as a registered app store.
+     * as a registered app store for the given user.
      */
     public boolean isAllowlisted(@NonNull String packageName,
-            @NonNull SigningDetails signingDetails) {
+            @NonNull SigningDetails signingDetails, int userId) {
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(signingDetails);
 
         SignedPackage allowlistedPkg;
         synchronized (mLock) {
-            RegisteredAppStoreRecord record = mRegisteredAppStores.get(packageName);
+            UserState userState = mUserStates.get(userId);
+            if (userState == null) {
+                return false;
+            }
+            RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             if (record == null) {
                 return false;
             }
@@ -299,14 +404,18 @@ public class RegisteredAppStoreAllowlistConnector {
 
     /**
      * Returns the {@link PackageInstaller.RegisteredAppStoreInfo} for a given allowlisted
-     * package name, or {@code null} if not allowlisted or has no metadata.
+     * package name and user, or {@code null} if not allowlisted or has no metadata.
      */
     @Nullable
     public PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
-            @NonNull String packageName) {
+            @NonNull String packageName, int userId) {
         Objects.requireNonNull(packageName);
         synchronized (mLock) {
-            RegisteredAppStoreRecord record = mRegisteredAppStores.get(packageName);
+            UserState userState = mUserStates.get(userId);
+            if (userState == null) {
+                return null;
+            }
+            RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             return record != null ? record.getRegisteredAppStoreInfo() : null;
         }
     }

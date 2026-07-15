@@ -39,8 +39,6 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.app.PropertyInvalidatedCache;
 import android.content.Context;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.CopyOnWriteSparseArray;
 import android.view.Display;
 import android.view.DisplayEventReceiver.FrameRateOverride;
@@ -51,10 +49,8 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.display.feature.DisplayManagerFlags;
-import com.android.server.display.feature.flags.Flags;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -74,8 +70,6 @@ public class LogicalDisplayEventControllerTest {
     private static final float DISPLAY_REFRESH_RATE = 60.0f;
     private static final int MODE_ID = 1;
     private static final int LAYER_STACK = 0;
-
-    @Rule public final SetFlagsRule setFlagsRule = new SetFlagsRule();
 
     private final Context mContext = InstrumentationRegistry.getInstrumentation().getContext();
 
@@ -265,7 +259,6 @@ public class LogicalDisplayEventControllerTest {
                 .inOrder();
     }
 
-    @EnableFlags(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     @Test
     public void testDisplayBasicPropertyChanges_diffEverything_sendsBasicInfoChangedEventMask() {
         addDisplayAndClearEvents(mLogicalDisplay);
@@ -336,7 +329,6 @@ public class LogicalDisplayEventControllerTest {
                 .inOrder();
     }
 
-    @EnableFlags(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     @Test
     public void testMultipleDisplays_sendsSeparateEvents() {
         int otherDisplayId = 2;

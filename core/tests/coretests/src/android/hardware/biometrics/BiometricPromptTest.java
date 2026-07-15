@@ -682,6 +682,32 @@ public class BiometricPromptTest {
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)
     @Test
+    public void testOnStyleUpdated_propagatesToDelegate() throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+        final BiometricPrompt.EmbeddedPromptDelegate delegate =
+                mock(BiometricPrompt.EmbeddedPromptDelegate.class);
+
+        mBiometricPrompt.setEmbeddedPromptDelegate(delegate);
+        mBiometricPrompt.startAuthenticationSessionInternal(mCancellationSignal, mExecutor,
+                callback, START_MODE_IMMEDIATE);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        BiometricPromptStyleSpec spec = new BiometricPromptStyleSpec(
+                0xFF00FF00, 100, 200, 24);
+        biometricServiceReceiverCaptor.getValue().onStyleUpdated(spec);
+        mLooper.dispatchAll();
+
+        verify(delegate).onStyleUpdated(spec);
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
     public void testOnSystemEvent_tapout_propagatesToCallback() throws RemoteException {
         final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
                 ArgumentCaptor.forClass(IBiometricServiceReceiver.class);

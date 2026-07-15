@@ -13,15 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package android.app.appfunctions;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.appfunctions.flags.Flags;
 import android.os.IBinder;
+import android.os.ICancellationSignal;
 import android.os.RemoteException;
 import android.util.Log;
+
+import com.android.internal.annotations.GuardedBy;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -36,21 +39,20 @@ import java.util.concurrent.atomic.AtomicLong;
 @Hide
 public class SafeOneTimeExecuteAppFunctionCallback {
     private static final String TAG = "SafeOneTimeExecuteApp";
-
     private final AtomicBoolean mOnResultCalled = new AtomicBoolean(false);
-
     @NonNull private final IExecuteAppFunctionCallback mCallback;
 
-    @Nullable private ArrayList<CompletionCallback> mCompletionCallbacks;
+    private final Object mLock = new Object();
+
+    @GuardedBy("mLock")
+    @NonNull private final ArrayList<CompletionCallback> mCompletionCallbacks =
+            new ArrayList<>();
 
     @Nullable private final BeforeCompletionCallback mBeforeCompletionCallback;
-
     private final AtomicLong mExecutionStartTimeAfterBindMillis = new AtomicLong();
-
     public SafeOneTimeExecuteAppFunctionCallback(@NonNull IExecuteAppFunctionCallback callback) {
         this(callback, /* beforeCompletionCallback= */ null, /* completionCallback= */ null);
     }
-
     public SafeOneTimeExecuteAppFunctionCallback(
             @NonNull IExecuteAppFunctionCallback callback,
             @Nullable BeforeCompletionCallback beforeCompletionCallback,
@@ -58,11 +60,11 @@ public class SafeOneTimeExecuteAppFunctionCallback {
         mCallback = Objects.requireNonNull(callback);
         mBeforeCompletionCallback = beforeCompletionCallback;
         if (completionCallback != null) {
-            mCompletionCallbacks = new ArrayList<>(1);
-            mCompletionCallbacks.add(completionCallback);
+            synchronized (mLock) {
+                mCompletionCallbacks.add(completionCallback);
+            }
         }
     }
-
     /** Invoke wrapped callback with the result. */
     public void onResult(@NonNull ExecuteAppFunctionResponse result) {
         if (!mOnResultCalled.compareAndSet(false, true)) {
@@ -74,18 +76,15 @@ public class SafeOneTimeExecuteAppFunctionCallback {
                 mBeforeCompletionCallback.beforeOnSuccess(result);
             }
             mCallback.onSuccess(result);
-            if (mCompletionCallbacks != null) {
-                for (CompletionCallback completionCallback : mCompletionCallbacks) {
-                    completionCallback.finalizeOnSuccess(
-                            result, mExecutionStartTimeAfterBindMillis.get());
-                }
-            }
+            runCompletionCallbacksForSuccess(result);
         } catch (RemoteException ex) {
-            // Failed to notify the other end. Ignore.
             Log.w(TAG, "Failed to invoke the callback", ex);
+        } finally {
+            if (Flags.cancelExecutionOnCallerDeath()) {
+                runCleanUpCallbacks();
+            }
         }
     }
-
     /** Invoke wrapped callback with the error. */
     public void onError(@NonNull AppFunctionException error) {
         if (!mOnResultCalled.compareAndSet(false, true)) {
@@ -94,18 +93,50 @@ public class SafeOneTimeExecuteAppFunctionCallback {
         }
         try {
             mCallback.onError(error);
-            if (mCompletionCallbacks != null) {
-                for (CompletionCallback completionCallback : mCompletionCallbacks) {
-                    completionCallback.finalizeOnError(
-                            error, mExecutionStartTimeAfterBindMillis.get());
-                }
-            }
+            runCompletionCallbacksForError(error);
         } catch (RemoteException ex) {
-            // Failed to notify the other end. Ignore.
             Log.w(TAG, "Failed to invoke the callback", ex);
+        } finally {
+            if (Flags.cancelExecutionOnCallerDeath()) {
+                runCleanUpCallbacks();
+            }
         }
     }
-
+    private void runCompletionCallbacksForSuccess(@NonNull ExecuteAppFunctionResponse result) {
+        synchronized (mLock) {
+            for (CompletionCallback completionCallback : mCompletionCallbacks) {
+                try {
+                    completionCallback.finalizeOnSuccess(
+                            result, mExecutionStartTimeAfterBindMillis.get());
+                } catch (Exception e) {
+                    Log.w(TAG, "Error executing finalizeOnSuccess completion callback", e);
+                }
+            }
+        }
+    }
+    private void runCompletionCallbacksForError(@NonNull AppFunctionException error) {
+        synchronized (mLock) {
+            for (CompletionCallback completionCallback : mCompletionCallbacks) {
+                try {
+                    completionCallback.finalizeOnError(
+                            error, mExecutionStartTimeAfterBindMillis.get());
+                } catch (Exception e) {
+                    Log.w(TAG, "Error executing finalizeOnError completion callback", e);
+                }
+            }
+        }
+    }
+    private void runCleanUpCallbacks() {
+        synchronized (mLock) {
+            for (CompletionCallback completionCallback : mCompletionCallbacks) {
+                try {
+                    completionCallback.onCleanUp();
+                } catch (Exception e) {
+                    Log.w(TAG, "Error executing onCleanUp completion callback", e);
+                }
+            }
+        }
+    }
     /**
      * Disables this callback. Subsequent calls to {@link #onResult(ExecuteAppFunctionResponse)} or
      * {@link #onError(AppFunctionException)} will be ignored.
@@ -113,7 +144,6 @@ public class SafeOneTimeExecuteAppFunctionCallback {
     public void disable() {
         mOnResultCalled.set(true);
     }
-
     /**
      * Sets the execution start time of the request. Used to calculate the overhead latency of
      * requests.
@@ -124,7 +154,6 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             Log.w(TAG, "Ignore subsequent calls to setExecutionStartTimeAfterBindMillis()");
         }
     }
-
     /**
      * Creates an {@link IExecuteAppFunctionCallback} that delegates its calls to the {@link
      * #onResult(ExecuteAppFunctionResponse)} and {@link #onError(AppFunctionException)} methods of
@@ -161,27 +190,103 @@ public class SafeOneTimeExecuteAppFunctionCallback {
                                                 AppFunctionException.ERROR_APP_UNKNOWN_ERROR,
                                                 "Remote process has gone away"));
         binder.linkToDeath(listener, 0);
+        if (Flags.cancelExecutionOnCallerDeath()) {
+            synchronized (mLock) {
+                mCompletionCallbacks.add(
+                        new CompletionCallback() {
+                            @Override
+                            public void finalizeOnSuccess(
+                                    @NonNull ExecuteAppFunctionResponse result,
+                                    long executionStartTimeMillis) {}
 
-        if (mCompletionCallbacks == null) {
-            mCompletionCallbacks = new ArrayList<>(1);
+                            @Override
+                            public void finalizeOnError(
+                                    @NonNull AppFunctionException error,
+                                    long executionStartTimeMillis) {}
+
+                            @Override
+                            public void onCleanUp() {
+                                try {
+                                    binder.unlinkToDeath(listener, 0);
+                                } catch (Exception e) {
+                                    Log.w(TAG, "Failed to unlink death recipient", e);
+                                }
+                            }
+                        });
+            }
+        } else {
+            synchronized (mLock) {
+                mCompletionCallbacks.add(
+                        new CompletionCallback() {
+                            @Override
+                            public void finalizeOnSuccess(
+                                    @NonNull ExecuteAppFunctionResponse result,
+                                    long executionStartTimeMillis) {
+                                try {
+                                    binder.unlinkToDeath(listener, 0);
+                                } catch (Exception e) {
+                                    Log.w(TAG, "Failed to unlink death recipient", e);
+                                }
+                            }
+
+                            @Override
+                            public void finalizeOnError(
+                                    @NonNull AppFunctionException error,
+                                    long executionStartTimeMillis) {
+                                try {
+                                    binder.unlinkToDeath(listener, 0);
+                                } catch (Exception e) {
+                                    Log.w(TAG, "Failed to unlink death recipient", e);
+                                }
+                            }
+                        });
+            }
         }
-        mCompletionCallbacks.add(
-                new CompletionCallback() {
-                    @Override
-                    public void finalizeOnSuccess(
-                            @NonNull ExecuteAppFunctionResponse result,
-                            long executionStartTimeMillis) {
-                        binder.unlinkToDeath(listener, 0);
-                    }
-
-                    @Override
-                    public void finalizeOnError(
-                            @NonNull AppFunctionException error, long executionStartTimeMillis) {
-                        binder.unlinkToDeath(listener, 0);
-                    }
-                });
     }
+    /**
+     * Attaches a death recipient to the caller binder to cancel execution if the caller dies.
+     *
+     * @param callerBinder Binder of the caller process
+     * @param cancellationTransport Transport to cancel when the caller process dies
+     * @throws RemoteException if callerBinder is already dead
+     */
+    public void attachCallerOnDeathListener(
+            @NonNull IBinder callerBinder,
+            @NonNull ICancellationSignal cancellationTransport) throws RemoteException {
+        IBinder.DeathRecipient listener =
+                () -> {
+                    Log.w(TAG, "Caller process died. Cancelling AppFunction.");
+                    try {
+                        cancellationTransport.cancel();
+                    } catch (Exception e) {
+                        Log.e(TAG, "Failed to cancel AppFunction execution on caller death.", e);
+                    }
+                };
+        callerBinder.linkToDeath(listener, 0);
+        synchronized (mLock) {
+            mCompletionCallbacks.add(
+                    new CompletionCallback() {
+                        @Override
+                        public void finalizeOnSuccess(
+                                @NonNull ExecuteAppFunctionResponse result,
+                                long executionStartTimeMillis) {}
 
+                        @Override
+                        public void finalizeOnError(
+                                @NonNull AppFunctionException error,
+                                long executionStartTimeMillis) {}
+
+                        @Override
+                        public void onCleanUp() {
+                            try {
+                                callerBinder.unlinkToDeath(listener, 0);
+                            } catch (Exception e) {
+                                Log.w(TAG, "Failed to unlink death recipient", e);
+                            }
+                        }
+                    });
+        }
+    }
     /**
      * Provides a hook to execute additional actions after the {@link IExecuteAppFunctionCallback}
      * has been invoked.
@@ -193,6 +298,12 @@ public class SafeOneTimeExecuteAppFunctionCallback {
 
         /** Called after {@link IExecuteAppFunctionCallback#onError}. */
         void finalizeOnError(@NonNull AppFunctionException error, long executionStartTimeMillis);
+
+        /**
+         * Called after dispatching the result or error, regardless of whether the IPC
+         * was successful or threw an exception.
+         */
+        default void onCleanUp() {}
     }
 
     /**

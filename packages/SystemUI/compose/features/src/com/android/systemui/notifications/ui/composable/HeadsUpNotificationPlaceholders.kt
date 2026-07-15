@@ -19,6 +19,8 @@ package com.android.systemui.notifications.ui.composable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -60,6 +65,7 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaCard
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
+import com.android.systemui.statusbar.notification.stack.ui.viewmodel.HeadsUpMediaAlertViewModel
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.roundToInt
 
@@ -73,9 +79,6 @@ import kotlin.math.roundToInt
  * @param stackScrollView The legacy view that hosts the notification stack.
  * @param viewModel The view model for placeholder state.
  * @param modifier The [Modifier] to be applied to this placeholder.
- * @param onMediaHunPlaced A callback invoked when the Media HUN (`Media` composable) is placed on
- *   the screen, providing its exact measured height (in pixels) to dynamically calculate off-screen
- *   gesture boundaries.
  * @param extraContent Optional extra content (like [MediaCard]) to be composed only when necessary.
  */
 @Composable
@@ -84,76 +87,39 @@ fun ContentScope.HeadsUpPlaceholder(
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
-    onMediaHunPlaced: ((Float) -> Unit)? = null,
     extraContent: @Composable () -> Unit = {},
 ) {
-    val mediaAlertVm = viewModel.headsUpMediaAlertViewModel
-    if (Flags.umoHeadsUp()) {
-        // TODO(b/516870353) Rename elementKey and composable to HeadsUpContent
-        Box(
-            modifier =
-                modifier
-                    .element(Notifications.Elements.HeadsUpPlaceholder)
-                    .onPlaced { coordinates ->
-                        // Note: [boundsInWindow] doesn't scroll off the screen, so use
-                        // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
-                        val rawBounds = coordinates.rawYSpaceInWindow()
-                        viewModel.setHeadsUpBounds(rawBounds)
-                        debugLog(viewModel) {
-                            "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
-                        }
+    // Custom modifier sets a height floor. Box does not propagate min constraints by default,
+    // so dynamic children (extraContent) can still measure themselves independently.
+    Box(
+        modifier =
+            modifier
+                .element(Notifications.Elements.HeadsUpPlaceholder)
+                .fillMaxWidth()
+                .notificationHeadsUpHeight(stackScrollView)
+                .debugBackground(viewModel, DEBUG_HUN_COLOR)
+                .onPlaced { coordinates ->
+                    // Note: [boundsInWindow] doesn't scroll off the screen, so use
+                    // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
+                    val rawBounds = coordinates.rawYSpaceInWindow()
+                    viewModel.setHeadsUpBounds(rawBounds)
+                    debugLog(viewModel) {
+                        "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
                     }
-                    .onUnplaced {
-                        debugLog(viewModel) { "$tag.HUNS onUnplaced" }
-                        viewModel.resetHeadsUpBounds()
-                    }
-        ) {
-            extraContent()
-            // TODO(b/526678846) Remove Box if unneeded for Media transitions.
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .notificationHeadsUpHeight(stackScrollView)
-                        .debugBackground(viewModel, DEBUG_HUN_COLOR)
-            ) {
-                if (viewModel.isVisualDebuggingEnabled) {
-                    Text(
-                        text = "$tag.HUNPlaceholder",
-                        color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
-                        modifier = Modifier.align(Alignment.TopCenter),
-                    )
                 }
-            }
-        }
-    } else { // Flags.umoHeadsUp() is false so we do not need Media here
-        Box(
-            modifier =
-                modifier
-                    .element(Notifications.Elements.HeadsUpPlaceholder)
-                    .fillMaxWidth()
-                    .notificationHeadsUpHeight(stackScrollView)
-                    .debugBackground(viewModel, DEBUG_HUN_COLOR)
-                    .onPlaced { coordinates: LayoutCoordinates ->
-                        // Note: [boundsInWindow] doesn't scroll off the screen, so use
-                        // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
-                        val rawBounds = coordinates.rawYSpaceInWindow()
-                        viewModel.setHeadsUpBounds(rawBounds)
-                        debugLog(viewModel) {
-                            "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
-                        }
-                    }
-                    .onUnplaced {
-                        debugLog(viewModel) { "$tag.HUNS onUnplaced" }
-                        viewModel.resetHeadsUpBounds()
-                    }
-        ) {
-            if (viewModel.isVisualDebuggingEnabled) {
-                Text(
-                    text = "$tag.HUNPlaceholder",
-                    color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-            }
+                .onUnplaced {
+                    debugLog(viewModel) { "$tag.HUNS onUnplaced" }
+                    viewModel.resetHeadsUpBounds()
+                }
+    ) {
+        extraContent()
+
+        if (viewModel.isVisualDebuggingEnabled) {
+            Text(
+                text = "$tag.HUNPlaceholder",
+                color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }
@@ -301,9 +267,9 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                             .scrollable(orientation = Orientation.Vertical, state = scrollableState)
                     }
                 },
-        onMediaHunPlaced = { height -> mediaHunPlacedHeight = height },
     ) {
-        if (mediaAlertVm != null) {
+        val currentMediaAlertVm by rememberUpdatedState(mediaAlertVm)
+        if (Flags.umoHeadsUp() && mediaAlertVm != null) {
             MediaCard(
                 viewModelFactory = mediaAlertVm.mediaViewModelFactory,
                 location = Media.Location.STATUS_BAR_POPUP,
@@ -312,6 +278,36 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                             horizontal =
                                 dimensionResource(id = R.dimen.notification_side_paddings_single)
                         )
+                        .pointerInput(Unit) {
+                            // Save media session in case it changes or is canceled during gesture
+                            var vmOnTouch: HeadsUpMediaAlertViewModel? = null
+                            try {
+                                awaitEachGesture {
+                                    awaitFirstDown(
+                                        // Process touches that parents have processed (swipes)
+                                        requireUnconsumed = false,
+                                        // Process touches before children do (media card internals)
+                                        pass = PointerEventPass.Initial,
+                                    )
+                                    val vm = currentMediaAlertVm
+                                    vm?.onTouchDown()
+                                    vmOnTouch = vm
+
+                                    // Pause dismiss timer for duration of touch inside card bounds
+                                    do {
+                                        val event =
+                                            awaitPointerEvent(pass = PointerEventPass.Initial)
+                                    } while (event.changes.any { it.pressed })
+
+                                    vmOnTouch?.onTouchUp()
+                                    vmOnTouch = null
+                                }
+                            } finally {
+                                // Ensure onTouchUp is called if the gesture is canceled
+                                // so timer resets and HUN does not get stuck on screen
+                                vmOnTouch?.onTouchUp()
+                            }
+                        }
                         .onPlaced { coords: LayoutCoordinates ->
                             val rawBounds = coords.rawBoundsInWindow()
                             mediaAlertVm.setBounds(rawBounds)

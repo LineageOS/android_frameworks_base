@@ -26,6 +26,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_TASKS;
 
 import android.annotation.Nullable;
 import android.content.pm.ActivityInfo;
+import android.os.Process;
 import android.os.UserHandle;
 import android.util.Slog;
 import android.view.Display;
@@ -189,6 +190,24 @@ class DisplayLaunchPermissionChecker {
                 ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: allow launch for owner"
                         + " of the display");
                 return true;
+            }
+        }
+
+        if (android.companion.virtualdevice.flags.Flags.computerControlSystemOwnedA11yProxy()) {
+            final int ccSessionOwnerUid =
+                    mService.mTaskSupervisor.getVirtualDeviceManagerInternal() != null
+                            ? mService.mTaskSupervisor.getVirtualDeviceManagerInternal()
+                                    .getComputerControlSessionOwnerForDisplay(launchDisplayId)
+                            : Process.INVALID_UID;
+            if (ccSessionOwnerUid != Process.INVALID_UID) {
+                if (ccSessionOwnerUid == callingUid
+                        || (android.companion.virtualdevice.flags.Flags
+                                .computerControlStartShortcut()
+                                && ccSessionOwnerUid == initiatorUid)) {
+                    ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: allow launch for "
+                            + "computer control session owner of the display");
+                    return true;
+                }
             }
         }
 

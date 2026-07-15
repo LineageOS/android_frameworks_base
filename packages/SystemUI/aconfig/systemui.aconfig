@@ -494,6 +494,13 @@ flag {
 }
 
 flag {
+    name: "dream_overlay_udf"
+    namespace: "systemui"
+    description: "Guard for refactoring dream overlay service to use UDF"
+    bug: "498128367"
+}
+
+flag {
     name: "dream_overlay_updated_ui"
     namespace: "systemui"
     description: "Flag to enable updated UI for dream overlay"
@@ -1150,6 +1157,16 @@ flag {
     namespace: "systemui"
     description: "Enable lockscreen blur for notifications"
     bug: "496207304"
+}
+
+flag {
+    name: "lockscreen_blur_throttling"
+    namespace: "systemui"
+    description: "Throttle blur fps on the lockscreen"
+    bug: "530345246"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1899,6 +1916,16 @@ flag {
     namespace: "systemui"
     description: "Consolidate the share screen privacy indicator into the VC panel."
     bug: "462280666"
+}
+
+flag {
+    name: "shortcut_helper_dialog"
+    namespace: "systemui"
+    description: "Show keyboard shortcut helper in a dialog instead of a bottom sheet"
+    bug: "488399473"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

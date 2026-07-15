@@ -27,10 +27,9 @@ import androidx.annotation.RequiresPermission;
 import java.lang.ref.WeakReference;
 
 /**
- * LocalBluetoothManager provides a simplified interface on top of a subset of
- * the Bluetooth API. Note that {@link #getInstance} will return null
- * if there is no Bluetooth adapter on this device, and callers must be
- * prepared to handle this case.
+ * LocalBluetoothManager provides a simplified interface on top of a subset of the Bluetooth API.
+ * Note that {@link #getInstance} will return null if there is no Bluetooth adapter on this device,
+ * and callers must be prepared to handle this case.
  */
 public class LocalBluetoothManager {
     private static final String TAG = "LocalBluetoothManager";
@@ -52,11 +51,21 @@ public class LocalBluetoothManager {
 
     /** The broadcast receiver event manager. */
     private final BluetoothEventManager mEventManager;
-    private int mCachedFocussedDisplayId = -1;
 
+    private int mCachedFocusedDisplayId = -1;
+
+    /**
+     * Returns the singleton instance of {@link LocalBluetoothManager}, initializing it with default
+     * parameters (null Handler and null UserHandle) if it has not been initialized yet.
+     *
+     * <p>If your process requires a custom configuration (e.g., SystemUI requiring a background
+     * Handler and UserHandle.ALL), you MUST call {@link #create} first to initialize the manager.
+     * Calling {@code getInstance} before {@code create} will initialize the manager with default
+     * parameters, and subsequent calls to {@code create} will ignore the custom parameters.
+     */
     @Nullable
-    public static synchronized LocalBluetoothManager getInstance(Context context,
-            BluetoothManagerCallback onInitCallback) {
+    public static synchronized LocalBluetoothManager getInstance(
+            Context context, BluetoothManagerCallback onInitCallback) {
         if (sInstance == null) {
             LocalBluetoothAdapter adapter =
                     LocalBluetoothAdapter.getInstance(context, context.getUser());
@@ -64,11 +73,12 @@ public class LocalBluetoothManager {
                 return null;
             }
             // This will be around as long as this process is
-            sInstance = new LocalBluetoothManager(adapter, context, /* handler= */ null,
-                    /* userHandle= */ null);
+            sInstance =
+                    new LocalBluetoothManager(
+                            adapter, context, /* handler= */ null, /* userHandle= */ null);
             if (onInitCallback != null) {
-                onInitCallback.onBluetoothManagerInitialized(context.getApplicationContext(),
-                        sInstance);
+                onInitCallback.onBluetoothManagerInitialized(
+                        context.getApplicationContext(), sInstance);
             }
         }
 
@@ -76,50 +86,78 @@ public class LocalBluetoothManager {
     }
 
     /**
-     * Returns a new instance of {@link LocalBluetoothManager} or null if Bluetooth is not
-     * supported for this hardware. This instance should be globally cached by the caller.
+     * Returns the existing instance of {@link LocalBluetoothManager} if already initialized, or
+     * creates a new one if not. Returns null if Bluetooth is not supported for this hardware.
+     *
+     * <p>If this manager has already been initialized (e.g. via {@link #getInstance} or another
+     * {@link #create} call), the existing instance is returned and the passed parameters are
+     * ignored.
      */
     @Nullable
     public static LocalBluetoothManager create(Context context, Handler handler) {
-        LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance(context);
-        if (adapter == null) {
-            return null;
+        synchronized (LocalBluetoothManager.class) {
+            if (sInstance != null) {
+                Log.w(
+                        TAG,
+                        "LocalBluetoothManager is already initialized. "
+                                + "The passed Handler will be ignored.");
+                return sInstance;
+            }
+            LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance(context);
+            if (adapter == null) {
+                return null;
+            }
+            sInstance =
+                    new LocalBluetoothManager(
+                            adapter, context, handler, /* userHandle= */ null);
+            return sInstance;
         }
-        return new LocalBluetoothManager(adapter, context, handler, /* userHandle= */ null);
     }
 
     /**
-     * Returns a new instance of {@link LocalBluetoothManager} or null if Bluetooth is not
-     * supported for this hardware. This instance should be globally cached by the caller.
+     * Returns the existing instance of {@link LocalBluetoothManager} if already initialized, or
+     * creates a new one if not. Returns null if Bluetooth is not supported for this hardware.
      *
-     * <p> Allows to specify a {@link UserHandle} for which to receive bluetooth events.
+     * <p>Allows to specify a {@link UserHandle} for which to receive bluetooth events.
      *
-     * <p> Requires {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission.
+     * <p>Requires {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission.
+     *
+     * <p>If this manager has already been initialized (e.g. via {@link #getInstance} or another
+     * {@link #create} call), the existing instance is returned and the passed parameters are
+     * ignored.
      */
     @Nullable
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-    public static LocalBluetoothManager create(Context context, Handler handler,
-            UserHandle userHandle) {
-        LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance(context, userHandle);
-        if (adapter == null) {
-            return null;
+    public static LocalBluetoothManager create(
+            Context context, Handler handler, UserHandle userHandle) {
+        synchronized (LocalBluetoothManager.class) {
+            if (sInstance != null) {
+                Log.w(
+                        TAG,
+                        "LocalBluetoothManager is already initialized. "
+                                + "The passed Handler and UserHandle will be ignored.");
+                return sInstance;
+            }
+            LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance(context, userHandle);
+            if (adapter == null) {
+                return null;
+            }
+            sInstance = new LocalBluetoothManager(adapter, context, handler, userHandle);
+            return sInstance;
         }
-        return new LocalBluetoothManager(adapter, context, handler, userHandle);
     }
 
-    private LocalBluetoothManager(LocalBluetoothAdapter adapter, Context context, Handler handler,
+    private LocalBluetoothManager(
+            LocalBluetoothAdapter adapter,
+            Context context,
+            Handler handler,
             UserHandle userHandle) {
         mContext = context.getApplicationContext();
         mLocalAdapter = adapter;
         mCachedDeviceManager = new CachedBluetoothDeviceManager(mContext, this);
         mEventManager =
                 new BluetoothEventManager(
-                        mLocalAdapter,
-                        this,
-                        mCachedDeviceManager,
-                        mContext,
-                        handler,
-                        userHandle);
+                        mLocalAdapter, this, mCachedDeviceManager, mContext, handler, userHandle);
         mProfileManager =
                 new LocalBluetoothProfileManager(
                         mContext, mLocalAdapter, mCachedDeviceManager, mEventManager);
@@ -137,9 +175,7 @@ public class LocalBluetoothManager {
     }
 
     public Context getForegroundActivity() {
-        return mForegroundActivity == null
-                ? null
-                : mForegroundActivity.get();
+        return mForegroundActivity == null ? null : mForegroundActivity.get();
     }
 
     public boolean isForegroundActivity() {
@@ -150,7 +186,7 @@ public class LocalBluetoothManager {
         if (context != null) {
             Log.d(TAG, "setting foreground activity to non-null context");
             mForegroundActivity = new WeakReference<>(context);
-            mCachedFocussedDisplayId = context.getDisplayId();
+            mCachedFocusedDisplayId = context.getDisplayId();
         } else {
             if (mForegroundActivity != null) {
                 Log.d(TAG, "setting foreground activity to null");
@@ -173,11 +209,18 @@ public class LocalBluetoothManager {
 
     /** The displayId cached from the latest focussed display. */
     public int getCachedFocussedDisplayId() {
-        return mCachedFocussedDisplayId;
+        return mCachedFocusedDisplayId;
     }
 
+    /** Callback interface for being notified when the LocalBluetoothManager is initialized. */
     public interface BluetoothManagerCallback {
-        void onBluetoothManagerInitialized(Context appContext,
-                LocalBluetoothManager bluetoothManager);
+        /**
+         * Called when the LocalBluetoothManager has been initialized.
+         *
+         * @param appContext the application context
+         * @param bluetoothManager the initialized LocalBluetoothManager instance
+         */
+        void onBluetoothManagerInitialized(
+                Context appContext, LocalBluetoothManager bluetoothManager);
     }
 }

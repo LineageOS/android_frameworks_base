@@ -160,7 +160,7 @@ public class ContextComponentManager
 
     private void registerAdditionalUnderstandersFromSetting() {
         final List<UnderstanderSettings.EnabledUnderstander> enabledComponents =
-                mUnderstanderSettings.getEnabledUnderstanders(mUserHandle.getIdentifier());
+                mUnderstanderSettings.getEnabledUnderstanders();
         for (UnderstanderSettings.EnabledUnderstander enabled : enabledComponents) {
             final ComponentName componentName = enabled.getComponentName();
             try {

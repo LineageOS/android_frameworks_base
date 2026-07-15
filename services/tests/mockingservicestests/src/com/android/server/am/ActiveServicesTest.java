@@ -1297,7 +1297,7 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         Intent intent = new Intent(OnDeviceSandboxedInferenceService.SERVICE_INTERFACE);
@@ -1310,7 +1310,7 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         Intent intent = new Intent(WearableSensingService.SERVICE_INTERFACE);
@@ -1325,11 +1325,24 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         Intent intent = new Intent(WearableSensingService.SERVICE_INTERFACE);
         when(mService.hasRestrictedAssociations(r.packageName)).thenReturn(true);
+        String seInfo = activeServices.generateAdditionalSeInfoFromService(intent, r);
+        assertThat(seInfo).isEmpty();
+    }
+
+    @Test
+    public void testGenerateAdditionalSeInfoFromService_notIsolatedProcess_returnsEmpty() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
         String seInfo = activeServices.generateAdditionalSeInfoFromService(intent, r);
         assertThat(seInfo).isEmpty();
     }
@@ -1386,7 +1399,7 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         r.appInfo = new ApplicationInfo();
@@ -1403,7 +1416,7 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         r.appInfo = new ApplicationInfo();
@@ -1420,7 +1433,7 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         r.appInfo = new ApplicationInfo();
@@ -1439,7 +1452,7 @@ public final class ActiveServicesTest {
         ActiveServices activeServices = new ActiveServices(mService);
         final ServiceRecord r = mock(ServiceRecord.class);
         final ServiceInfo si = new ServiceInfo();
-        si.flags = 0;
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
         setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
         setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
         r.appInfo = new ApplicationInfo();

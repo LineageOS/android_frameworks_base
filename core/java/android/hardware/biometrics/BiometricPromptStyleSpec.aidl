@@ -13,22 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package android.hardware.biometrics;
 
-package com.android.systemui.apps.apppicker
-
-import android.app.Activity
-import com.android.systemui.apps.apppicker.ui.activity.AppLaunchQuickAffordancePickerActivity
-import dagger.Binds
-import dagger.Module
-import dagger.multibindings.ClassKey
-import dagger.multibindings.IntoMap
-
-@Module
-interface AppPickerModule {
-    @Binds
-    @IntoMap
-    @ClassKey(AppLaunchQuickAffordancePickerActivity::class)
-    fun bindAppLaunchQuickAffordancePickerActivity(
-        activity: AppLaunchQuickAffordancePickerActivity
-    ): Activity
-}
+/* Parcelable with style attributes of BiometricPrompt. */
+parcelable BiometricPromptStyleSpec;

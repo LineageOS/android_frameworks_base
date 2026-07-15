@@ -45,6 +45,7 @@ java_library {
     defaults: ["sysui_testlib"],
     static_libs: [
         "com.android.systemui.screencapture.record.control.aidl_api",
+        "androidx.core_core",
         "truth",
     ],
 }

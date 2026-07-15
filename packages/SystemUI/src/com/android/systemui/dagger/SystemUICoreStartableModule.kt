@@ -23,6 +23,7 @@ import com.android.systemui.SliceBroadcastRelayHandler
 import com.android.systemui.accessibility.Magnification
 import com.android.systemui.back.domain.interactor.BackActionInteractor
 import com.android.systemui.biometrics.BiometricNotificationService
+import com.android.systemui.bluetooth.BroadcastSinkStartable
 import com.android.systemui.bouncer.domain.startable.BouncerStartable
 import com.android.systemui.clipboardoverlay.ClipboardListener
 import com.android.systemui.complication.ComplicationTypesUpdater
@@ -40,6 +41,7 @@ import com.android.systemui.keyevent.SysUIKeyGestureEventInitializer
 import com.android.systemui.keyguard.KeyguardViewConfigurator
 import com.android.systemui.keyguard.KeyguardViewMediator
 import com.android.systemui.keyguard.data.quickaffordance.MuteQuickAffordanceCoreStartable
+import com.android.systemui.keyguard.domain.startable.KeyguardOcclusionStartable
 import com.android.systemui.keyguard.ui.binder.KeyguardDismissActionBinder
 import com.android.systemui.keyguard.ui.binder.KeyguardDismissBinder
 import com.android.systemui.log.SessionTracker
@@ -134,6 +136,12 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(LatencyTester::class)
     abstract fun bindLatencyTester(sysui: LatencyTester): CoreStartable
+
+    /** Inject into BroadcastSinkStartable. */
+    @Binds
+    @IntoMap
+    @ClassKey(BroadcastSinkStartable::class)
+    abstract fun bindBroadcastSinkStartable(sysui: BroadcastSinkStartable): CoreStartable
 
     /** Inject into NotificationChannels. */
     @Binds
@@ -329,4 +337,9 @@ abstract class SystemUICoreStartableModule {
     abstract fun bindSysUIKeyGestureEventInitializer(
         keyGestureEventInitializer: SysUIKeyGestureEventInitializer
     ): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(KeyguardOcclusionStartable::class)
+    abstract fun bindKeyguardOcclusionStartable(impl: KeyguardOcclusionStartable): CoreStartable
 }

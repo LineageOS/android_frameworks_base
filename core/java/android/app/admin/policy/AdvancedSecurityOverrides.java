@@ -284,6 +284,12 @@ public class AdvancedSecurityOverrides {
      * architectures (such as x86 devices). If an admin attempts to set this policy to enforce or
      * disable MTE on hardware that lacks MTE support, {@link DevicePolicyManager#setPolicy} will
      * throw an {@link UnsupportedHardwareException}.
+     *
+     * <p>Note that setting this policy to {@link #MEMORY_TAGGING_EXTENSION_DISABLED} is restricted
+     * to device owner admins only. If a non-device owner admin (such as a profile owner of an
+     * organization-owned device) attempts to set this policy to {@link
+     * #MEMORY_TAGGING_EXTENSION_DISABLED}, {@link DevicePolicyManager#setPolicy} will throw a
+     * {@link SecurityException}.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
     @NonNull

@@ -122,4 +122,5 @@ Landroid/app/admin/metadata/DeviceConnectivityManagementPolicies;
 Landroid/app/admin/metadata/DeviceRadioStatePolicies;
 Landroid/app/admin/metadata/PolicyIdentifierPolicies;
 Landroid/app/admin/metadata/ReportingPolicies;
+Landroid/app/admin/metadata/SecurityPolicies;
 Landroid/app/admin/metadata/SystemPoliciesPolicies;

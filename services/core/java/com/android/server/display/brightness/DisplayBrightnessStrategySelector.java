@@ -181,7 +181,24 @@ public class DisplayBrightnessStrategySelector {
         } else if (isAutoBrightnessFallbackStrategyValid()) {
             displayBrightnessStrategy = mAutoBrightnessFallbackStrategy;
         } else {
-                displayBrightnessStrategy = mFallbackBrightnessStrategy;
+            displayBrightnessStrategy = mFallbackBrightnessStrategy;
+            if (mAutomaticBrightnessStrategy != null
+                    && mAutomaticBrightnessStrategy.shouldUseAutoBrightness()) {
+                // If auto-brightness is enabled in settings, the fallback is either due to
+                // stylus usage or some invalid state (e.g. display off, doze disabled).
+                if (strategySelectionRequest.isStylusBeingUsed()) {
+                    mFallbackBrightnessStrategy.setFallbackReason(
+                            BrightnessReason.FALLBACK_REASON_STYLUS_IN_USE);
+                } else {
+                    mFallbackBrightnessStrategy.setFallbackReason(
+                            mAutomaticBrightnessStrategy.getReasonForInvalid());
+                }
+            } else {
+                // If auto-brightness is disabled in settings, this is the primary reason
+                // we fall back, even if other conditions (like stylus) are also true.
+                mFallbackBrightnessStrategy.setFallbackReason(
+                        BrightnessReason.FALLBACK_REASON_SETTINGS_DISABLED);
+            }
         }
 
         postProcess(constructStrategySelectionNotifyRequest(displayBrightnessStrategy,

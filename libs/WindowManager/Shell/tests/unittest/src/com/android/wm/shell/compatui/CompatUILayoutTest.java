@@ -88,7 +88,8 @@ public class CompatUILayoutTest extends ShellTestCase {
         mTaskInfo = createTaskInfo(/* hasSizeCompat= */ false);
         mWindowManager = new CompatUIWindowManager(mContext, mTaskInfo, mSyncTransactionQueue,
                 mCallback, mTaskListener, new DisplayLayout(), new CompatUIHintsState(),
-                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState);
+                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState,
+                taskId -> false);
 
         mLayout = (CompatUILayout)
                 LayoutInflater.from(mContext).inflate(R.layout.compat_ui_layout, null);

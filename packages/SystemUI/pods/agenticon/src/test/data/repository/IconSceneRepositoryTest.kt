@@ -16,11 +16,18 @@
 
 package com.android.systemui.agenticon.data.repository
 
+import android.R
+import android.app.PendingIntent
+import android.content.Intent
 import android.graphics.Rect
+import android.graphics.drawable.Icon
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.iconSceneRepository
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
@@ -34,6 +41,76 @@ class IconSceneRepositoryTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     private val Kosmos.underTest by Kosmos.Fixture { iconSceneRepository }
+
+    private val Kosmos.icon by Kosmos.Fixture {
+        UntrustedIconModel(
+            Icon.createWithResource("android", R.drawable.ic_menu_add),
+            "Add Icon",
+            FAKE_PACKAGE,
+        )
+    }
+
+    private val Kosmos.fakeClickAction by Kosmos.Fixture {
+        PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    @Test
+    fun setToTaskIcon_setsCorrectly() =
+        kosmos.runTest {
+            val state =
+                AgentTaskStateModel(
+                    icon = icon,
+                    clickAction = fakeClickAction,
+                    shouldLoopAnimation = true,
+                )
+
+            underTest.setToTaskIcon(state)
+
+            assertThat(underTest.icon).isEqualTo(icon)
+            assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
+            assertThat(underTest.shouldLoopAnimation).isTrue()
+            assertThat(underTest.isShowingDefaultState).isFalse()
+        }
+
+    @Test
+    fun setToDefaultIcon_setsCorrectly() =
+        kosmos.runTest {
+            val defaultState =
+                AgentDefaultStateModel(
+                    packageName = FAKE_PACKAGE,
+                    icon = icon,
+                    clickAction = fakeClickAction,
+                )
+
+            underTest.setToDefaultIcon(defaultState)
+
+            assertThat(underTest.icon).isEqualTo(icon)
+            assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
+            assertThat(underTest.shouldLoopAnimation).isFalse()
+            assertThat(underTest.isShowingDefaultState).isTrue()
+        }
+
+    @Test
+    fun clearIcon_clearsValues() =
+        kosmos.runTest {
+            val state =
+                AgentTaskStateModel(
+                    icon = icon,
+                    clickAction = fakeClickAction,
+                    shouldLoopAnimation = true,
+                )
+
+            underTest.setToTaskIcon(state)
+            assertThat(underTest.icon).isEqualTo(icon)
+            assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
+            assertThat(underTest.shouldLoopAnimation).isTrue()
+
+            underTest.clearIcon()
+
+            assertThat(underTest.icon).isNull()
+            assertThat(underTest.clickIntent).isNull()
+            assertThat(underTest.shouldLoopAnimation).isNull()
+        }
 
     @Test
     fun updateAgentIconBounds_addsNewBounds() =
@@ -93,4 +170,8 @@ class IconSceneRepositoryTest : SysuiTestCase() {
 
             assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to primaryBounds))
         }
+
+    companion object {
+        private const val FAKE_PACKAGE = "fake.pkg"
+    }
 }

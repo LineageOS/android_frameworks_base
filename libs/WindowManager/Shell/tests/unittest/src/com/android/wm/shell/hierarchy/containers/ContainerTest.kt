@@ -282,6 +282,37 @@ class ContainerTest : ShellTestCase() {
     }
 
     @Test
+    fun testToList_singleContainer_returnsSelf() {
+        val container = Container(name = "container")
+        assertThat(container.toList()).containsExactly(container)
+    }
+
+    @Test
+    fun testToList_withChildren_returnsParentAndChildren() {
+        val parent = Container(name = "parent")
+        val child1 = Container(name = "child1").apply { this.parent = parent }
+        val child2 = Container(name = "child2").apply { this.parent = parent }
+
+        assertThat(parent.toList()).containsExactly(parent, child1, child2).inOrder()
+        assertThat(child1.toList()).containsExactly(child1)
+        assertThat(child2.toList()).containsExactly(child2)
+    }
+
+    @Test
+    fun testToList_nestedHierarchy_returnsBfsOrder() {
+        val parent = Container(name = "parent")
+        val child1 = Container(name = "child1").apply { this.parent = parent }
+        val child2 = Container(name = "child2").apply { this.parent = parent }
+        val grandchild1 = Container(name = "grandchild1").apply { this.parent = child1 }
+        val grandchild2 = Container(name = "grandchild2").apply { this.parent = child1 }
+        val grandchild3 = Container(name = "grandchild3").apply { this.parent = child2 }
+
+        assertThat(parent.toList())
+            .containsExactly(parent, child1, child2, grandchild1, grandchild2, grandchild3)
+            .inOrder()
+    }
+
+    @Test
     fun testFindContainer_matchesRoot() {
         val container = Container()
         val actual = container.findContainer { it == container }

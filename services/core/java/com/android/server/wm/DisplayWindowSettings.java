@@ -35,6 +35,7 @@ import android.provider.Settings;
 import android.util.Slog;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.view.IWindowId;
 import android.view.IWindowManager;
 import android.view.Surface;
 import android.view.WindowManager;
@@ -318,6 +319,37 @@ class DisplayWindowSettings {
         final SettingsProvider.SettingsEntry overrideSettings =
                 mSettingsProvider.getOverrideSettings(displayInfo);
         overrideSettings.mIsHomeSupported = supported;
+        mSettingsProvider.updateOverrideSettings(displayInfo, overrideSettings);
+    }
+
+    /**
+     * Retrieves the window ID of the lowest layer to exclude from mirroring on the specified
+     * display.
+     */
+    @Nullable
+    IWindowId getLowestExcludedLayer(@NonNull DisplayContent dc) {
+        final DisplayInfo displayInfo = dc.getDisplayInfo();
+        final SettingsProvider.SettingsEntry settings = mSettingsProvider.getSettings(displayInfo);
+        return settings.mLowestExcludedLayer;
+    }
+
+    /**
+     * Specifies the lowest window layer in Z-order that should be excluded from mirroring.
+     * All layers at or above this window's layer in the z-order will be excluded from the
+     * mirrored output.
+     *
+     * @param displayUniqueId The unique ID of the display.
+     * @param displayType The type of the display.
+     * @param windowId The window ID of the lowest layer to exclude.
+     */
+    void setLowestExcludedLayer(@NonNull String displayUniqueId, int displayType,
+            @Nullable IWindowId windowId) {
+        final DisplayInfo displayInfo = new DisplayInfo();
+        displayInfo.uniqueId = displayUniqueId;
+        displayInfo.type = displayType;
+        final SettingsProvider.SettingsEntry overrideSettings =
+                mSettingsProvider.getOverrideSettings(displayInfo);
+        overrideSettings.mLowestExcludedLayer = windowId;
         mSettingsProvider.updateOverrideSettings(displayInfo, overrideSettings);
     }
 
@@ -608,6 +640,13 @@ class DisplayWindowSettings {
             Boolean mCanStealTopFocus;
             @Nullable
             Boolean mSensitiveContentProtectionEnabled;
+            /**
+             * The window ID of the lowest layer that should be excluded from mirroring.
+             * All layers at or above this window's layer in the z-order will be excluded
+             * from the mirrored output.
+             */
+            @Nullable
+            IWindowId mLowestExcludedLayer;
 
             SettingsEntry() {}
 
@@ -707,6 +746,10 @@ class DisplayWindowSettings {
                 if (!Objects.equals(other.mSensitiveContentProtectionEnabled,
                         mSensitiveContentProtectionEnabled)) {
                     mSensitiveContentProtectionEnabled = other.mSensitiveContentProtectionEnabled;
+                    changed = true;
+                }
+                if (!Objects.equals(other.mLowestExcludedLayer, mLowestExcludedLayer)) {
+                    mLowestExcludedLayer = other.mLowestExcludedLayer;
                     changed = true;
                 }
                 return changed;
@@ -822,6 +865,11 @@ class DisplayWindowSettings {
                     mSensitiveContentProtectionEnabled = delta.mSensitiveContentProtectionEnabled;
                     changed = true;
                 }
+                if (delta.mLowestExcludedLayer != null && !Objects.equals(
+                        delta.mLowestExcludedLayer, mLowestExcludedLayer)) {
+                    mLowestExcludedLayer = delta.mLowestExcludedLayer;
+                    changed = true;
+                }
                 return changed;
             }
 
@@ -844,7 +892,8 @@ class DisplayWindowSettings {
                         && mDontMoveToTop == null
                         && mIgnoreActivitySizeRestrictions == null
                         && mCanStealTopFocus == null
-                        && mSensitiveContentProtectionEnabled == null;
+                        && mSensitiveContentProtectionEnabled == null
+                        && mLowestExcludedLayer == null;
             }
 
             @Override
@@ -872,10 +921,10 @@ class DisplayWindowSettings {
                         && Objects.equals(mDontMoveToTop, that.mDontMoveToTop)
                         && Objects.equals(mIgnoreActivitySizeRestrictions,
                         that.mIgnoreActivitySizeRestrictions)
-                        && Objects.equals(mCanStealTopFocus,
-                        that.mCanStealTopFocus)
+                        && Objects.equals(mCanStealTopFocus, that.mCanStealTopFocus)
                         && Objects.equals(mSensitiveContentProtectionEnabled,
-                        that.mSensitiveContentProtectionEnabled);
+                                that.mSensitiveContentProtectionEnabled)
+                        && Objects.equals(mLowestExcludedLayer, that.mLowestExcludedLayer);
             }
 
             @Override
@@ -886,7 +935,7 @@ class DisplayWindowSettings {
                         mShouldShowSystemDecors, mIsHomeSupported, mImePolicy, mFixedToUserRotation,
                         mIgnoreOrientationRequest, mIgnoreDisplayCutout, mDontMoveToTop,
                         mIgnoreActivitySizeRestrictions, mCanStealTopFocus,
-                        mSensitiveContentProtectionEnabled);
+                        mSensitiveContentProtectionEnabled, mLowestExcludedLayer);
             }
 
             @Override
@@ -913,6 +962,7 @@ class DisplayWindowSettings {
                         + ", mCanStealTopFocus=" + mCanStealTopFocus
                         + ", mSensitiveContentProtectionEnabled="
                         + mSensitiveContentProtectionEnabled
+                        + ", mLowestExcludedLayer=" + mLowestExcludedLayer
                         + '}';
             }
         }

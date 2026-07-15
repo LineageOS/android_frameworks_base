@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import com.android.systemui.dump.dumpManager
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
@@ -41,5 +42,6 @@ val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by
             kairos,
             commonNotifCollection,
             activityStarter,
+            dumpManager,
         )
     }

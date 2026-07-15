@@ -27,8 +27,6 @@ import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.os.Handler;
 import android.os.UserHandle;
-import android.os.UserManager;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -39,6 +37,7 @@ import com.android.internal.util.ArrayUtils;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -61,8 +60,6 @@ public class RegisteredAppStoreController {
     private final RegisteredAppStoreAllowlistConnector mAllowlistConnector;
     @Nullable
     private RoleManager mRoleManager;
-    @Nullable
-    private UserManager mUserManager;
     private final Supplier<Computer> mSnapshotSupplier;
     private RegisteredAppStoreAllowlistConnector.Listener mListener;
 
@@ -93,23 +90,19 @@ public class RegisteredAppStoreController {
         mHandler = Objects.requireNonNull(handler);
         mAllowlistConnector = Objects.requireNonNull(connector);
         mRoleManager = context.getSystemService(RoleManager.class);
-        mUserManager = context.getSystemService(UserManager.class);
         mSnapshotSupplier = Objects.requireNonNull(snapshotSupplier);
     }
 
     /**
      * Initializes the controller and its connector, and performs allowlist
-     * synchronization on system ready.
+     * synchronization on system ready for the given users.
      */
-    public void initialize() {
+    public void initialize(@NonNull int[] userIds) {
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return;
         }
         if (mRoleManager == null) {
             mRoleManager = mContext.getSystemService(RoleManager.class);
-        }
-        if (mUserManager == null) {
-            mUserManager = mContext.getSystemService(UserManager.class);
         }
 
         if (mListener == null) {
@@ -120,66 +113,76 @@ public class RegisteredAppStoreController {
         mAllowlistConnector.addListener(mListener, mHandler::post);
 
         // 2. Initialize the connector to trigger the initial allowlist query.
-        mAllowlistConnector.initialize();
+        mAllowlistConnector.initialize(userIds);
+    }
+
+    /**
+     * Notifies the controller that a new user has been added.
+     */
+    public void onUserAdded(int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return;
+        }
+        mAllowlistConnector.onUserAdded(userId);
+    }
+
+    /**
+     * Notifies the controller that a user has been removed.
+     */
+    public void onUserRemoved(int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return;
+        }
+        mAllowlistConnector.onUserRemoved(userId);
+        synchronized (mLock) {
+            mGainedStatusPackages.remove(userId);
+            mLostStatusPackages.remove(userId);
+        }
     }
 
     private RegisteredAppStoreAllowlistConnector.Listener createListener() {
         return new RegisteredAppStoreAllowlistConnector.Listener() {
             @Override
-            public void onAllowlistStatusChanged(
-                    @NonNull SignedPackage signedPackage, boolean allowlisted) {
+            public void onAllowlistStatusChanged(@NonNull SignedPackage signedPackage,
+                    int userId, boolean allowlisted) {
                 if (allowlisted) {
-                    mHandler.post(() -> handlePackageAllowlisted(signedPackage));
+                    mHandler.post(() -> handlePackageAllowlisted(signedPackage, userId));
                 } else {
                     // If a package is disallowlisted dynamically, revoke its role.
                     mHandler.post(
-                            () -> handlePackageDisallowlisted(signedPackage));
+                            () -> handlePackageDisallowlisted(signedPackage, userId));
                 }
             }
 
             @Override
-            public void onInitialQueryComplete() {
-                mHandler.post(() -> syncAllowlistWithRoles());
+            public void onInitialQueryComplete(int userId) {
+                mHandler.post(() -> syncAllowlistWithRolesForUser(userId));
             }
         };
     }
 
-    @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    private void syncAllowlistWithRoles() {
-        if (mRoleManager == null || mUserManager == null) {
-            Slog.w(TAG, "RoleManager or UserManager is not available; skipping sync");
+    private void syncAllowlistWithRolesForUser(int userId) {
+        if (mRoleManager == null) {
+            Slog.w(TAG, "RoleManager is not available; skipping sync");
             return;
         }
 
         final Computer snapshot = mSnapshotSupplier.get();
-        List<UserHandle> users = mUserManager.getUserHandles(/* excludeDying= */ true);
-        // Cache the allowlist status of packages across users to avoid redundantly resolving
-        // and recomputing SHA-256 digests for the same app installed on different users.
-        ArrayMap<String, Boolean> packageAllowlistCache = new ArrayMap<>();
-        final int userCount = users != null ? users.size() : 0;
-        for (int i = 0; i < userCount; i++) {
-            syncAllowlistWithRolesForUser(snapshot, users.get(i), packageAllowlistCache);
-        }
+        syncAllowlistWithRolesForUser(snapshot, UserHandle.of(userId));
     }
 
-    private void syncAllowlistWithRolesForUser(Computer snapshot, UserHandle user,
-            ArrayMap<String, Boolean> packageAllowlistCache) {
+    private void syncAllowlistWithRolesForUser(Computer snapshot, UserHandle user) {
         List<String> roleHolders = mRoleManager.getRoleHoldersAsUser(
                 RoleManager.ROLE_REGISTERED_APP_STORE, user);
         if (roleHolders == null || roleHolders.isEmpty()) {
             return;
         }
 
+        final int userId = user.getIdentifier();
         final int size = roleHolders.size();
         for (int i = 0; i < size; i++) {
             final String packageName = roleHolders.get(i);
-            Boolean isAllowlisted = packageAllowlistCache.get(packageName);
-            if (isAllowlisted == null) {
-                isAllowlisted = checkPackageAllowlisted(snapshot, packageName);
-                packageAllowlistCache.put(packageName, isAllowlisted);
-            }
-
-            if (!isAllowlisted) {
+            if (!checkPackageAllowlisted(snapshot, packageName, userId)) {
                 Slog.i(TAG, "Package " + packageName
                         + " is not in allowlist; revoking role for user " + user);
                 revokeRole(packageName, user);
@@ -187,18 +190,18 @@ public class RegisteredAppStoreController {
         }
     }
 
-    private boolean checkPackageAllowlisted(Computer snapshot, String packageName) {
+    private boolean checkPackageAllowlisted(Computer snapshot, String packageName, int userId) {
         PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
         if (ps == null) {
             return false;
         }
-        return mAllowlistConnector.isAllowlisted(packageName, ps.getSigningDetails());
+        return mAllowlistConnector.isAllowlisted(packageName, ps.getSigningDetails(), userId);
     }
 
-    private void handlePackageAllowlisted(SignedPackage signedPackage) {
-        if (mRoleManager == null || mUserManager == null) {
-            // These managers should always be non-null if the controller is initialized.
-            Slog.e(TAG, "RoleManager or UserManager is null in handlePackageAllowlisted");
+    private void handlePackageAllowlisted(SignedPackage signedPackage, int userId) {
+        if (mRoleManager == null) {
+            // RoleManager should always be non-null if the controller is initialized.
+            Slog.e(TAG, "RoleManager is null in handlePackageAllowlisted");
             return;
         }
 
@@ -212,24 +215,20 @@ public class RegisteredAppStoreController {
 
         // Make sure the installed package matches the registered app store criteria and cert
         if (!ps.getPkg().isRegisteredAppStoreCandidate()
-                || !isPackageAllowlisted(packageName, ps.getSigningDetails())) {
+                || !isPackageAllowlisted(packageName, ps.getSigningDetails(), userId)) {
             return;
         }
 
-        List<UserHandle> users = mUserManager.getUserHandles(/* excludeDying= */ true);
-        final int userCount = users != null ? users.size() : 0;
-        for (int i = 0; i < userCount; i++) {
-            UserHandle user = users.get(i);
-            if (ps.getUserStateOrDefault(user.getIdentifier()).isInstalled()) {
-                grantRole(packageName, user);
-            }
+        UserHandle user = UserHandle.of(userId);
+        if (ps.getUserStateOrDefault(userId).isInstalled()) {
+            grantRole(packageName, user);
         }
     }
 
-    private void handlePackageDisallowlisted(SignedPackage signedPackage) {
-        if (mRoleManager == null || mUserManager == null) {
-            // These managers should always be non-null if the controller is initialized.
-            Slog.e(TAG, "RoleManager or UserManager is null in handlePackageDisallowlisted");
+    private void handlePackageDisallowlisted(SignedPackage signedPackage, int userId) {
+        if (mRoleManager == null) {
+            // RoleManager should always be non-null if the controller is initialized.
+            Slog.e(TAG, "RoleManager is null in handlePackageDisallowlisted");
             return;
         }
         final String packageName = signedPackage.getPackageName();
@@ -241,15 +240,11 @@ public class RegisteredAppStoreController {
                 return;
             }
         }
-        List<UserHandle> users = mUserManager.getUserHandles(/* excludeDying= */ true);
-        final int userCount = users != null ? users.size() : 0;
-        for (int i = 0; i < userCount; i++) {
-            UserHandle user = users.get(i);
-            List<String> roleHolders = mRoleManager.getRoleHoldersAsUser(
-                    RoleManager.ROLE_REGISTERED_APP_STORE, user);
-            if (roleHolders != null && roleHolders.contains(packageName)) {
-                revokeRole(packageName, user);
-            }
+        UserHandle user = UserHandle.of(userId);
+        List<String> roleHolders = mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, user);
+        if (roleHolders != null && roleHolders.contains(packageName)) {
+            revokeRole(packageName, user);
         }
     }
 
@@ -341,24 +336,24 @@ public class RegisteredAppStoreController {
 
     /**
      * Checks if the package (represented by its package name and its {@link SigningDetails})
-     * is allowlisted in the allowlist.
+     * is allowlisted in the allowlist for the given user.
      */
     public boolean isPackageAllowlisted(@NonNull String packageName,
-            @NonNull SigningDetails signingDetails) {
+            @NonNull SigningDetails signingDetails, int userId) {
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(signingDetails);
-        return mAllowlistConnector.isAllowlisted(packageName, signingDetails);
+        return mAllowlistConnector.isAllowlisted(packageName, signingDetails, userId);
     }
 
     /**
      * Returns the {@link PackageInstaller.RegisteredAppStoreInfo}
-     * for a given allowlisted package name, or {@code null} if not allowlisted
+     * for a given allowlisted package name and user, or {@code null} if not allowlisted
      * or has no metadata.
      */
     @Nullable
     public PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
-            @NonNull String packageName) {
-        return mAllowlistConnector.getRegisteredAppStoreInfo(packageName);
+            @NonNull String packageName, int userId) {
+        return mAllowlistConnector.getRegisteredAppStoreInfo(packageName, userId);
     }
 
     /**
@@ -375,37 +370,42 @@ public class RegisteredAppStoreController {
         }
 
         final int[] userIds = installRequest.getNewUsers();
-
-        boolean shouldGrant = mRoleManager != null
-                && !ArrayUtils.isEmpty(userIds)
-                && isAllowlistedCandidate(installRequest);
-
-        if (!shouldGrant) {
+        if (mRoleManager == null || ArrayUtils.isEmpty(userIds)) {
             executor.execute(callback);
             return;
         }
 
-        final AtomicInteger remainingUsers = new AtomicInteger(userIds.length);
+        final AndroidPackage pkg = installRequest.getPkg();
+        if (pkg == null || !pkg.isRegisteredAppStoreCandidate()) {
+            executor.execute(callback);
+            return;
+        }
+
+        // Filter user IDs to only those where the package is allowlisted.
+        final ArrayList<Integer> allowlistedUserIds = new ArrayList<>();
         for (int i = 0; i < userIds.length; i++) {
             final int userId = userIds[i];
+            if (isPackageAllowlisted(pkg.getPackageName(), pkg.getSigningDetails(), userId)) {
+                allowlistedUserIds.add(userId);
+            }
+        }
+
+        if (allowlistedUserIds.isEmpty()) {
+            executor.execute(callback);
+            return;
+        }
+
+        final AtomicInteger remainingUsers = new AtomicInteger(allowlistedUserIds.size());
+        for (int i = 0; i < allowlistedUserIds.size(); i++) {
+            final int userId = allowlistedUserIds.get(i);
             Consumer<Boolean> consumer = (result) -> {
                 if (remainingUsers.decrementAndGet() == 0) {
                     executor.execute(callback);
                 }
             };
             mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE,
-                    installRequest.getPkg().getPackageName(), /* flags= */ 0, UserHandle.of(userId),
+                    pkg.getPackageName(), /* flags= */ 0, UserHandle.of(userId),
                     executor, consumer);
         }
-    }
-
-    private boolean isAllowlistedCandidate(@NonNull InstallRequest installRequest) {
-        // installRequest.getPkg() is non-null for both install-existing
-        // and standard installs when successful.
-        final AndroidPackage pkg = installRequest.getPkg();
-        if (pkg == null || !pkg.isRegisteredAppStoreCandidate()) {
-            return false;
-        }
-        return isPackageAllowlisted(pkg.getPackageName(), pkg.getSigningDetails());
     }
 }

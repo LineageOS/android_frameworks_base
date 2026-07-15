@@ -179,7 +179,8 @@ public final class PersonalContextManager {
      */
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
-    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS)
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @RequiresNoPermission
     public boolean isEnabled() {
         try {
             return mService.isEnabled(mMetadata);
@@ -611,6 +612,27 @@ public final class PersonalContextManager {
         requireNonNull(componentName, "componentName must not be null");
         try {
             mService.setUnderstanderEnabled(mMetadata, componentName, type, enabled);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Requests enabling an Understander component of the specified type.
+     *
+     * @param componentName The component name of the understander to enable.
+     * @param type The type of the understander.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    @SystemApi
+    public void requestUnderstanderEnabled(
+            @NonNull ComponentName componentName, @UnderstanderType int type) {
+        requireNonNull(componentName, "componentName must not be null");
+        try {
+            mService.requestUnderstanderEnabled(mMetadata, componentName, type);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

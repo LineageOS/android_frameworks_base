@@ -493,7 +493,6 @@ private fun ContentScope.QuickSettingsLayout(
                     onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
                     modifier = Modifier,
                     location = Media.Location.QS,
-                    elementKeyPrefix = "media_qs",
                 )
             },
             sliders = {

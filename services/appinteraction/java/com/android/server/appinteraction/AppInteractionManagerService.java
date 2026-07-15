@@ -20,13 +20,21 @@ import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.app.AppInteractionAccessServiceInterface;
+import android.app.AppInteractionException;
 import android.app.AppInteractionManager;
 import android.app.IAppInteractionManager;
+import android.app.IAppInteractionSession;
+import android.app.IAppInteractionSessionCreateCallback;
 import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Binder;
 import android.os.RemoteException;
+import android.os.UserHandle;
+import android.os.UserManager;
+import android.util.ArraySet;
 
+import android.util.Slog;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
@@ -36,13 +44,17 @@ import java.util.Objects;
 
 /** Service that manages app interactions access control. */
 public class AppInteractionManagerService extends SystemService {
-    @NonNull
-    private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
+    private static final String TAG = "AppInteractionManagerService";
+
+    @NonNull private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
+
+    @NonNull private final UserManager mUserManager;
 
     public AppInteractionManagerService(Context context) {
         super(context);
         mAppInteractionAccessService =
                 LocalServices.getService(AppInteractionAccessServiceInterface.class);
+        mUserManager = context.getSystemService(UserManager.class);
     }
 
     @Override
@@ -54,6 +66,7 @@ public class AppInteractionManagerService extends SystemService {
     public void onUserStarting(@NonNull TargetUser user) {
         mAppInteractionAccessService.onUserStarting(user.getUserIdentifier());
     }
+
 
     private final class BinderService extends IAppInteractionManager.Stub {
         @Override
@@ -130,6 +143,63 @@ public class AppInteractionManagerService extends SystemService {
         public void removeOnAccessChangedListener(
                 @NonNull IOnAppInteractionAccessChangeListener listener, int userId) {
             mAppInteractionAccessService.removeOnAccessChangedListener(listener, userId);
+        }
+
+        @Override
+        @RequiresNoPermission
+        public void createSession(
+                int targetUserId, @NonNull IAppInteractionSessionCreateCallback callback) {
+            try {
+                enforceNoCrossUserOrSecondaryProfileInteraction(targetUserId);
+            } catch (SecurityException e) {
+                try {
+                    callback.onError(AppInteractionException.ERROR_UNKNOWN, e.getMessage());
+                } catch (RemoteException re) {
+                    Slog.w(TAG, "Failed to send error callback", re);
+                }
+                return;
+            }
+
+            AppInteractionSessionServer session =
+                    AppInteractionSessionServer.startSession(callback.asBinder());
+            if (session == null) {
+                try {
+                    callback.onError(
+                            AppInteractionException.ERROR_UNKNOWN, "Failed to start session");
+                } catch (RemoteException re) {
+                    Slog.w(TAG, "Failed to send error callback", re);
+                }
+                return;
+            }
+            try {
+                callback.onSessionCreated(session);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to send session callback", e);
+            }
+        }
+
+        private void enforceNoCrossUserOrSecondaryProfileInteraction(int targetUserId) {
+            int callingUid = Binder.getCallingUid();
+            final long callingToken = Binder.clearCallingIdentity();
+            try {
+                UserHandle targetUserHandle = UserHandle.of(targetUserId);
+                UserHandle callingUserHandle = UserHandle.getUserHandleForUid(callingUid);
+                if (!callingUserHandle.equals(targetUserHandle)) {
+                    throw new SecurityException(
+                            "Permission denied while calling from uid "
+                                    + callingUid
+                                    + " with "
+                                    + targetUserHandle
+                                    + "; Cross user interaction is not allowed");
+                }
+
+                if (mUserManager.isProfile(targetUserHandle.getIdentifier())) {
+                    throw new SecurityException(
+                            "Permission denied while calling from secondary profile");
+                }
+            } finally {
+                Binder.restoreCallingIdentity(callingToken);
+            }
         }
     }
 }

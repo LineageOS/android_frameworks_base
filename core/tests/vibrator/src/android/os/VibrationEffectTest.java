@@ -2327,6 +2327,16 @@ public class VibrationEffectTest {
         assertThat(effect).isEqualTo(expectedEffect);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_VIBRATION_XML_APIS_V2)
+    public void testParseFromXml_invalidXml_throwsVibrationParseException() {
+        String xml = "<hapticPattern version=\"2.0\"><invalidTag/></hapticPattern>";
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(
+                xml.getBytes(StandardCharsets.UTF_8));
+        assertThrows(VibrationEffect.VibrationParseException.class,
+                () -> VibrationEffect.parseFromXml(inputStream));
+    }
+
 
     private void assertArrayEq(long[] expected, long[] actual) {
         assertTrue(

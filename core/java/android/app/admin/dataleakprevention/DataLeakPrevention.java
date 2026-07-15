@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,6 +30,7 @@ import java.util.Objects;
 
 /** Data Leak Prevention (DLP) configuration. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class DataLeakPrevention implements Parcelable {
 
     private final List<DataLeakPreventionRule> mRules;

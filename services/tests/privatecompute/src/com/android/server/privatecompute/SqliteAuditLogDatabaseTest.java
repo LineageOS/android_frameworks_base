@@ -18,6 +18,10 @@ package com.android.server.privatecompute;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
+
+import android.app.privatecompute.AuditLogDataEntry;
+import android.app.privatecompute.AuditLogDataQuery;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -198,5 +202,124 @@ public class SqliteAuditLogDatabaseTest {
                                             SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME)))
                     .isEqualTo(gatewayPackage);
         }
+    }
+
+    @Test
+    public void testReadDataEntries_withFiltersAndPagination() throws Exception {
+        PersistableBundle b1 = new PersistableBundle();
+        b1.putInt("feature", 1);
+        b1.putInt("entry_type", 1);
+        b1.putString("egressed_query", "query1");
+        byte[] p1 = serializeBundle(b1);
+        mDatabase.write(1000L, 2000L, 111, "com.pkg1", b1, p1);
+
+        PersistableBundle b2 = new PersistableBundle();
+        b2.putInt("feature", 1);
+        b2.putInt("entry_type", 1);
+        b2.putString("egressed_query", "query2");
+        byte[] p2 = serializeBundle(b2);
+        mDatabase.write(1001L, 2001L, 222, "com.pkg2", b2, p2);
+
+        PersistableBundle b3 = new PersistableBundle();
+        b3.putInt("feature", 2);
+        b3.putInt("entry_type", 1);
+        b3.putString("egressed_query", "query3");
+        byte[] p3 = serializeBundle(b3);
+        mDatabase.write(1002L, 2002L, 111, "com.pkg1", b3, p3);
+
+        PersistableBundle b4 = new PersistableBundle();
+        b4.putInt("feature", 1);
+        b4.putInt("entry_type", 1);
+        b4.putString("egressed_query", "query4");
+        byte[] p4 = serializeBundle(b4);
+        mDatabase.write(1003L, 2003L, 111, "com.pkg1", b4, p4);
+
+        AuditLogDataQuery q1 =
+                new AuditLogDataQuery.Builder().setAuditedPackageName("com.pkg1").build();
+        List<AuditLogDataEntry> r1 = mDatabase.readDataEntries(q1);
+        assertThat(r1).hasSize(3);
+        assertThat(r1.get(0).getAuditedPackageName()).isEqualTo("com.pkg1");
+        assertThat(r1.get(0).getEgressedQuery()).isEqualTo("query1");
+        assertThat(r1.get(1).getEgressedQuery()).isEqualTo("query3");
+        assertThat(r1.get(2).getEgressedQuery()).isEqualTo("query4");
+
+        AuditLogDataQuery q2 = new AuditLogDataQuery.Builder().setFeature(1).build();
+        List<AuditLogDataEntry> r2 = mDatabase.readDataEntries(q2);
+        assertThat(r2).hasSize(3);
+        assertThat(r2.get(0).getEgressedQuery()).isEqualTo("query1");
+        assertThat(r2.get(1).getEgressedQuery()).isEqualTo("query2");
+        assertThat(r2.get(2).getEgressedQuery()).isEqualTo("query4");
+
+        AuditLogDataQuery q3 =
+                new AuditLogDataQuery.Builder()
+                        .setAuditedPackageName("com.pkg1")
+                        .setFeature(1)
+                        .build();
+        List<AuditLogDataEntry> r3 = mDatabase.readDataEntries(q3);
+        assertThat(r3).hasSize(2);
+        assertThat(r3.get(0).getEgressedQuery()).isEqualTo("query1");
+        assertThat(r3.get(1).getEgressedQuery()).isEqualTo("query4");
+
+        AuditLogDataQuery q4 =
+                new AuditLogDataQuery.Builder()
+                        .setAuditedPackageName("com.pkg1")
+                        .setMaxNumberOfEntries(2)
+                        .build();
+        List<AuditLogDataEntry> r4 = mDatabase.readDataEntries(q4);
+        assertThat(r4).hasSize(2);
+        assertThat(r4.get(0).getEgressedQuery()).isEqualTo("query1");
+        assertThat(r4.get(1).getEgressedQuery()).isEqualTo("query3");
+
+        String token = r4.get(1).getPaginationToken();
+        assertThat(token).isNotNull();
+
+        AuditLogDataQuery q5 =
+                new AuditLogDataQuery.Builder()
+                        .setAuditedPackageName("com.pkg1")
+                        .setPaginationToken(token)
+                        .setMaxNumberOfEntries(2)
+                        .build();
+        List<AuditLogDataEntry> r5 = mDatabase.readDataEntries(q5);
+        assertThat(r5).hasSize(1);
+        assertThat(r5.get(0).getEgressedQuery()).isEqualTo("query4");
+    }
+
+    @Test
+    public void testReadDataEntries_invalidPaginationToken_throwsException() {
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setPaginationToken("invalid_token").build();
+        assertThrows(IllegalArgumentException.class, () -> mDatabase.readDataEntries(query));
+    }
+
+    private byte[] serializeBundle(PersistableBundle bundle) throws Exception {
+        try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
+            bundle.writeToStream(stream);
+            return stream.toByteArray();
+        }
+    }
+
+    @Test
+    public void testGetLastEntryTimestamp() throws Exception {
+        assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(0L);
+
+        PersistableBundle bundle1 = new PersistableBundle();
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle1, new byte[0]);
+        assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(2000L);
+
+        PersistableBundle bundle2 = new PersistableBundle();
+        mDatabase.write(3000L, 4000L, 123, "com.test.pkg", bundle2, new byte[0]);
+        assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(4000L);
+    }
+
+    @Test
+    public void testGetDatabaseFileSize() throws Exception {
+        // File doesn't exist yet
+        assertThat(mDatabase.getDatabaseFileSize()).isEqualTo(0L);
+
+        PersistableBundle bundle = new PersistableBundle();
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+
+        long size = mDatabase.getDatabaseFileSize();
+        assertThat(size).isGreaterThan(0L);
     }
 }

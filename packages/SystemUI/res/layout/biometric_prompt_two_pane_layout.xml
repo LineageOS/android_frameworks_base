@@ -22,7 +22,7 @@ android:layout_height="match_parent">
         android:id="@+id/auth_screen"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:constraint_referenced_ids="button_bar, scrollView, indicator, close_button"/>
+        app:constraint_referenced_ids="button_bar, indicator"/>
 
     <View
         android:id="@+id/panel"
@@ -106,7 +106,7 @@ android:layout_height="match_parent">
         android:fadeScrollbars="false"
         app:layout_constraintBottom_toTopOf="@+id/button_bar"
         app:layout_constraintRight_toLeftOf="@+id/midGuideline"
-        app:layout_constraintLeft_toLeftOf="@id/leftGuideline"
+        app:layout_constraintLeft_toLeftOf="@+id/leftGuideline"
         app:layout_constraintTop_toTopOf="@+id/topGuideline">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -245,10 +245,9 @@ android:layout_height="match_parent">
         layout="@layout/biometric_prompt_button_bar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toTopOf="@id/bottomGuideline"
+        app:layout_constraintBottom_toBottomOf="@id/bottomGuideline"
         app:layout_constraintEnd_toEndOf="@id/scrollView"
-        app:layout_constraintStart_toStartOf="@id/scrollView"
-        app:layout_constraintTop_toBottomOf="@id/scrollView" />
+        app:layout_constraintStart_toStartOf="@id/scrollView" />
 
     <ImageButton
         android:id="@+id/close_button"
@@ -267,7 +266,7 @@ android:layout_height="match_parent">
         android:layout_height="wrap_content"
         app:barrierAllowsGoneWidgets="false"
         app:barrierDirection="top"
-        app:constraint_referenced_ids="scrollView, fallback_view, compose_credential_view" />
+        app:constraint_referenced_ids="scrollView, fallback_view, compose_credential_view, biometric_icon, button_bar" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/leftGuideline"
@@ -307,4 +306,9 @@ android:layout_height="match_parent">
         android:orientation="horizontal"
         app:layout_constraintGuide_begin="0dp" />
 
+    <SurfaceView
+        android:id="@+id/surface_view"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:visibility="invisible" />
 </androidx.constraintlayout.widget.ConstraintLayout>

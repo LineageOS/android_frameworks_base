@@ -13372,6 +13372,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             (i.arguments.first() as Rect).set(oldStableBounds)
             return@thenAnswer Unit
         }
+        whenever(displayController.getDisplay(eq(SECONDARY_DISPLAY_ID)))
+            .thenReturn(mock(Display::class.java))
         whenever(oldDisplayLayout.densityDpi()).thenReturn(160)
 
         val transition = Binder()
@@ -13398,6 +13400,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             return@thenAnswer Unit
         }
         whenever(oldDisplayLayout.densityDpi()).thenReturn(160)
+        whenever(displayController.getDisplay(eq(SECONDARY_DISPLAY_ID)))
+            .thenReturn(mock(Display::class.java))
 
         val transition = Binder()
         whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), isNull()))
@@ -13443,6 +13447,32 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer, never()).deactivateDesk(any(), anyInt(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_DESKTOP_SCRIM_DISPLAY_LAYOUT_CHANGE_TRANSITION_BUGFIX,
+    )
+    fun onDisplayLayoutChanging_noDisplayFound_noOpsTransition() {
+        val displayId = SECONDARY_DISPLAY_ID
+        val newConfig = android.content.res.Configuration()
+        val oldDisplayLayout = mock(DisplayLayout::class.java)
+
+        val oldStableBounds = Rect(0, 0, 1000, 1000)
+        whenever(oldDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(oldStableBounds)
+            return@thenAnswer Unit
+        }
+        whenever(oldDisplayLayout.densityDpi()).thenReturn(160)
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), isNull()))
+            .thenReturn(transition)
+        whenever(displayController.getDisplay(eq(SECONDARY_DISPLAY_ID))).thenReturn(null)
+
+        controller.onDisplayLayoutChanging(displayId, newConfig, oldDisplayLayout)
+
+        verify(transitions, never()).startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull())
     }
 
     private companion object {

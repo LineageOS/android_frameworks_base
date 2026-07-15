@@ -44,6 +44,7 @@ import static android.hardware.display.HdrConversionMode.HDR_CONVERSION_SYSTEM;
 import static android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS;
 import static android.provider.Settings.Secure.INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY;
 import static android.provider.Settings.Secure.MIRROR_BUILT_IN_DISPLAY;
+import static android.view.ContentRecordingSession.RECORD_CONTENT_BELOW_OVERLAY;
 import static android.view.ContentRecordingSession.RECORD_CONTENT_DISPLAY;
 import static android.view.ContentRecordingSession.RECORD_CONTENT_TASK;
 import static android.view.Display.HdrCapabilities.HDR_TYPE_INVALID;
@@ -172,6 +173,8 @@ import android.util.SparseIntArray;
 import android.util.Spline;
 import android.view.ContentRecordingSession;
 import android.view.Display;
+import android.view.IWindowId;
+import android.view.WindowId;
 import android.view.DisplayAdjustments;
 import android.view.DisplayCutout;
 import android.view.DisplayEventReceiver;
@@ -1954,6 +1957,53 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_withCaptureLayersBelow() throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.windowManagerAndInputReady();
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mContext.checkCallingPermission(CAPTURE_VIDEO_OUTPUT))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final WindowId windowIdMock = mock(WindowId.class);
+        final IWindowId iWindowIdMock = mock(IWindowId.class);
+        when(windowIdMock.getTarget()).thenReturn(iWindowIdMock);
+
+        MirroringDisplayConfig mirroringConfig = new MirroringDisplayConfig.Builder()
+                .setCaptureLayersBelow(windowIdMock)
+                .build();
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- stop layer")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                        .setMirroringDisplayConfig(mirroringConfig);
+
+        int displayId = localService.createVirtualDisplay(
+                builder.build(),
+                mMockAppToken /* callback */,
+                virtualDevice /* virtualDeviceToken */,
+                mock(DisplayWindowPolicyController.class),
+                PACKAGE_NAME,
+                Process.myUid());
+
+        String uniqueId = localService.getDisplayInfo(displayId).uniqueId;
+        verify(mMockWindowManagerInternal).setCaptureLayersBelow(
+                eq(uniqueId),
+                eq(Display.TYPE_VIRTUAL),
+                eq(iWindowIdMock));
+    }
+
+    @Test
     public void createVirtualDisplay_uniqueIdProvidedWithoutTrustedPermission_throwsException() {
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
@@ -2610,6 +2660,56 @@ public class DisplayManagerServiceTest {
         assertThat(session.getContentToRecord()).isEqualTo(RECORD_CONTENT_DISPLAY);
         assertThat(session.getVirtualDisplayId()).isEqualTo(displayId);
         assertThat(session.getDisplayToRecord()).isEqualTo(displayToRecord);
+        assertThat(session.isWaitingForConsent()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testCreateVirtualDisplay_setContentRecordingSession_projection_captureLayersBelow()
+            throws RemoteException {
+        final int displayToRecord = 50;
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+        IMediaProjection projection = mock(IMediaProjection.class);
+        doReturn(true).when(projection).isValid();
+        when(mMockProjectionService
+                .setContentRecordingSession(any(ContentRecordingSession.class), eq(projection)))
+                .thenReturn(true);
+        doReturn(true).when(mMockProjectionService).isCurrentProjection(eq(projection));
+        doReturn(true).when(projection).isRecordingOverlay();
+        when(projection.applyVirtualDisplayFlags(anyInt())).thenAnswer(i -> i.getArguments()[0]);
+        doReturn(true).when(projection).canProjectVideo();
+
+        final WindowId windowIdMock = mock(WindowId.class);
+        final IWindowId iWindowIdMock = mock(IWindowId.class);
+        when(windowIdMock.getTarget()).thenReturn(iWindowIdMock);
+
+        MirroringDisplayConfig mirroringConfig = new MirroringDisplayConfig.Builder()
+                .setDisplayIdToMirror(displayToRecord)
+                .setCaptureLayersBelow(windowIdMock)
+                .build();
+
+        final VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(
+                VIRTUAL_DISPLAY_NAME, 600, 800, 320);
+        builder.setUniqueId("uniqueId --- projection stop layer");
+        builder.setMirroringDisplayConfig(mirroringConfig);
+        builder.setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.windowManagerAndInputReady();
+
+        DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
+        final int displayId = binderService.createVirtualDisplay(builder.build(),
+                mMockAppToken /* callback */, projection, PACKAGE_NAME);
+
+        assertThat(displayId).isNotEqualTo(Display.INVALID_DISPLAY);
+        verify(mMockProjectionService, atLeastOnce()).setContentRecordingSession(
+                mContentRecordingSessionCaptor.capture(), nullable(IMediaProjection.class));
+        ContentRecordingSession session = mContentRecordingSessionCaptor.getValue();
+        assertThat(session.getContentToRecord()).isEqualTo(RECORD_CONTENT_BELOW_OVERLAY);
+        assertThat(session.getVirtualDisplayId()).isEqualTo(displayId);
+        assertThat(session.getDisplayToRecord()).isEqualTo(displayToRecord);
+        assertThat(session.getLowestExcludedLayer()).isEqualTo(iWindowIdMock);
         assertThat(session.isWaitingForConsent()).isFalse();
     }
 
@@ -8359,6 +8459,74 @@ public class DisplayManagerServiceTest {
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
                         .setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
                                 .setTaskToMirror(new LaunchCookie())
+                                .build())
+                        // Explicitly do NOT set VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            localService.createVirtualDisplay(
+                    builder.build(),
+                    mMockAppToken /* callback */,
+                    virtualDevice /* virtualDeviceToken */,
+                    mock(DisplayWindowPolicyController.class),
+                    PACKAGE_NAME,
+                    Process.myUid());
+        });
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_sensitiveContentProtectionWithoutAutoMirror_throws()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
+                                .setSensitiveContentProtectionEnabled(true)
+                                .build())
+                        // Explicitly do NOT set VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            localService.createVirtualDisplay(
+                    builder.build(),
+                    mMockAppToken /* callback */,
+                    virtualDevice /* virtualDeviceToken */,
+                    mock(DisplayWindowPolicyController.class),
+                    PACKAGE_NAME,
+                    Process.myUid());
+        });
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_captureLayersBelowWithoutAutoMirror_throws()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setMirroringDisplayConfig(new MirroringDisplayConfig.Builder()
+                                .setCaptureLayersBelow(mock(WindowId.class))
                                 .build())
                         // Explicitly do NOT set VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED);

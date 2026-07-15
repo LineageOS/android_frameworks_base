@@ -24,25 +24,17 @@ import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVE
 
 import static com.google.common.truth.Truth.assertThat;
 
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.DisplayInfo;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.server.display.feature.flags.Flags;
-
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class LogicalDisplayEventTest {
-
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     private static final DisplayInfo EMPTY_INFO = new DisplayInfo();
 
     @Test
@@ -76,7 +68,6 @@ public class LogicalDisplayEventTest {
                 .isEqualTo(LOGICAL_DISPLAY_EVENT_STATE_CHANGED);
     }
 
-    @EnableFlags(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     @Test
     public void forNonBasicDisplayPropertyChanges_committedStateChanges_committedStateChanged() {
         DisplayInfo newInfo = new DisplayInfo();

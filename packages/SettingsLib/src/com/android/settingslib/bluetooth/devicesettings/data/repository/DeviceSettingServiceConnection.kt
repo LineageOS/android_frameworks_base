@@ -217,6 +217,9 @@ class DeviceSettingServiceConnection(
         } catch (e: RemoteException) {
             Log.i(TAG, "Fail to get config", e)
             continuation.resume(null)
+        } catch (e: SecurityException) {
+            Log.i(TAG, "Fail to get config due to security violation", e)
+            continuation.resume(null)
         }
     }
 

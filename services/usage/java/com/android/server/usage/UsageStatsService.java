@@ -112,7 +112,6 @@ import android.util.SparseSetArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
-import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -125,6 +124,9 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.usage.AppStandbyInternal.AppIdleStateChangeListener;
 import com.android.server.utils.AlarmQueue;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import libcore.util.EmptyArray;
 
 import java.io.BufferedReader;
@@ -139,6 +141,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -147,6 +151,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 
@@ -254,8 +259,8 @@ public class UsageStatsService extends SystemService implements
     AppTimeLimitController mAppTimeLimit;
 
     /** Listener for app usage limits. */
-    @GuardedBy("mLock")
-    private final Map<String, AppUsageLimitListener> mAppUsageLimitListeners = new ArrayMap<>();
+    private final Map<String, AppUsageLimitListener> mAppUsageLimitListeners =
+            new ConcurrentHashMap<>();
 
     private final PackageMonitor mPackageMonitor = new MyPackageMonitor();
 
@@ -422,6 +427,17 @@ public class UsageStatsService extends SystemService implements
                                     + callbackIntent);
                         }
                     }
+
+                    @Override
+                    public void onAppUsageLimitReached(int userId, String packageName,
+                            long usageConsumedMs, long usageRemainingMs, String systemEntity) {
+                        final AppUsageLimitListener listener =
+                                getAppUsageLimitListener(systemEntity);
+                        if (listener != null) {
+                            listener.onUsageThresholdReached(
+                                    userId, packageName, usageConsumedMs, usageRemainingMs);
+                        }
+                    }
                 }, mHandler.getLooper());
 
         mAppStandby.addListener(mStandbyChangeListener);
@@ -436,6 +452,12 @@ public class UsageStatsService extends SystemService implements
 
         getContext().registerReceiverAsUser(new UidRemovedReceiver(), UserHandle.ALL,
                 new IntentFilter(ACTION_UID_REMOVED), null, /* scheduler= */ mHandler);
+
+        if (enableSupervisionPackageUsageApis()) {
+            IntentFilter tzFilter = new IntentFilter(Intent.ACTION_TIMEZONE_CHANGED);
+            getContext().registerReceiverAsUser(new TimezoneChangedReceiver(), UserHandle.ALL,
+                    tzFilter, null, /* scheduler= */ mHandler);
+        }
 
         mRealTimeSnapshot = SystemClock.elapsedRealtime();
         mSystemTimeSnapshot = System.currentTimeMillis();
@@ -455,9 +477,7 @@ public class UsageStatsService extends SystemService implements
     @VisibleForTesting
     @Nullable
     AppUsageLimitListener getAppUsageLimitListener(@NonNull String systemEntity) {
-        synchronized (mLock) {
-            return mAppUsageLimitListeners.get(systemEntity);
-        }
+        return mAppUsageLimitListeners.get(systemEntity);
     }
 
     @VisibleForTesting
@@ -731,6 +751,29 @@ public class UsageStatsService extends SystemService implements
         }
     };
 
+    private final class TimezoneChangedReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
+            }
+
+            if (Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
+                final long now = System.currentTimeMillis();
+                mIoHandler.post(() -> {
+                    synchronized (mLock) {
+                        for (int userId : mUserUnlockedStates) {
+                            UserUsageStatsService userService = mUserState.get(userId);
+                            if (userService != null) {
+                                userService.onTimeZoneChanged(now);
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
     @Override
     public void onStatsUpdated() {
         mHandler.sendEmptyMessageDelayed(MSG_FLUSH_TO_DISK, FLUSH_INTERVAL);
@@ -820,9 +863,6 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
-    /**
-     * This should the be only way to fetch the usage stats service for a specific user.
-     */
     private UserUsageStatsService getUserUsageStatsServiceLocked(int userId) {
         final UserUsageStatsService service = mUserState.get(userId);
         if (service == null) {
@@ -3833,9 +3873,7 @@ public class UsageStatsService extends SystemService implements
 
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             Objects.requireNonNull(listener);
-            synchronized (mLock) {
-                mAppUsageLimitListeners.put(systemEntity, listener);
-            }
+            mAppUsageLimitListeners.put(systemEntity, listener);
         }
 
         @Override
@@ -3845,9 +3883,7 @@ public class UsageStatsService extends SystemService implements
             }
 
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
-            synchronized (mLock) {
-                mAppUsageLimitListeners.remove(systemEntity);
-            }
+            mAppUsageLimitListeners.remove(systemEntity);
         }
 
         @Override
@@ -3862,8 +3898,8 @@ public class UsageStatsService extends SystemService implements
             }
 
             Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
-            Preconditions.checkArgumentNonnegative(
-                    timeLimitMillis, "Time limit must be positive or zero");
+            Preconditions.checkArgument(
+                    timeLimitMillis > 0, "Time limit must be positive");
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             Objects.requireNonNull(
                     remainingUsageThresholdMillis,
@@ -3875,10 +3911,14 @@ public class UsageStatsService extends SystemService implements
                 Preconditions.checkArgumentNonnegative(
                         threshold, "Remaining usage threshold must be positive or zero");
             }
+
+            final long timeUsedMs = getDailyUsageMillis(userId, packageName);
+
             mAppTimeLimit.addAppUsageLimit(
                     userId,
                     packageName,
                     timeLimitMillis,
+                    timeUsedMs,
                     systemEntity,
                     remainingUsageThresholdMillis);
         }
@@ -3902,7 +3942,33 @@ public class UsageStatsService extends SystemService implements
             }
 
             Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
-            // TODO: b/487303957 - Implement usage stats query.
+
+            final ZoneId systemZone = ZoneId.systemDefault();
+            final ZonedDateTime currentZonedTime = ZonedDateTime.now(systemZone);
+            final long now = currentZonedTime.toInstant().toEpochMilli();
+            final long startOfDay = currentZonedTime.toLocalDate()
+                    .atStartOfDay(systemZone)
+                    .toInstant()
+                    .toEpochMilli();
+
+            if (now <= startOfDay) {
+                return 0L;
+            }
+
+            final AppUsageDurationQuery query = new AppUsageDurationQuery.Builder(
+                    startOfDay, now, UsageStatsManager.INTERVAL_DAILY).build();
+
+            final List<AppUsageDuration> durations =
+                    UsageStatsService.this.queryAppUsageDuration(
+                            userId, query, /* obfuscateInstantApps= */ false);
+
+            if (durations != null) {
+                for (AppUsageDuration duration : durations) {
+                    if (packageName.equals(duration.getPackageName())) {
+                        return duration.getTotalUsageDurationMillis();
+                    }
+                }
+            }
             return 0L;
         }
 

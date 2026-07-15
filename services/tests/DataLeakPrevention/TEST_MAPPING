@@ -3,5 +3,11 @@
     {
       "name": "FrameworksDataLeakPreventionTests"
     }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "FrameworksDataLeakPreventionTestsRavenwood",
+      "host": true
+    }
   ]
 }

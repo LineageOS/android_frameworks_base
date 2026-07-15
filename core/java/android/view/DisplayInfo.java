@@ -46,7 +46,6 @@ import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.display.BrightnessSynchronizer;
-import com.android.server.display.feature.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1117,11 +1116,7 @@ public final class DisplayInfo implements Parcelable {
     }
 
     private boolean hasStateChanged(@NonNull DisplayInfo other) {
-        boolean stateChanged = state != other.state;
-        if (!Flags.committedStateSeparateEvent()) {
-            stateChanged |= (committedState != other.committedState);
-        }
-        return stateChanged;
+        return state != other.state;
     }
 
     // For debugging purposes

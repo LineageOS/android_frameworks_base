@@ -41,6 +41,7 @@ import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.IBiometricContextListener;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
@@ -77,6 +78,9 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.biometrics.domain.interactor.LogContextInteractor;
 import com.android.systemui.biometrics.plugins.AuthContextPlugins;
+import com.android.systemui.biometrics.prompt.ui.AuthControllerUi;
+import com.android.systemui.biometrics.prompt.ui.AuthControllerUiManager;
+import com.android.systemui.biometrics.prompt.ui.AuthDialogCallback;
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -87,11 +91,7 @@ import com.android.systemui.log.core.LogLevel;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.policy.ConfigurationController;
-import com.android.systemui.util.concurrency.DelayableExecutor;
 import com.android.systemui.util.concurrency.Execution;
-import com.android.systemui.biometrics.prompt.ui.AuthControllerUi;
-import com.android.systemui.biometrics.prompt.ui.AuthControllerUiManager;
-import com.android.systemui.biometrics.prompt.ui.AuthDialogCallback;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 
 import dagger.Lazy;
@@ -417,6 +417,21 @@ public class AuthController implements
             receiver.onTryAgainPressed();
         } catch (RemoteException e) {
             Log.e(TAG, "RemoteException when handling try again", e);
+        }
+    }
+
+    @Override
+    public void onStyleUpdated(long requestId, BiometricPromptStyleSpec spec) {
+        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        if (receiver == null) {
+            Log.w(TAG, "Skip onStyleUpdated");
+            return;
+        }
+
+        try {
+            receiver.onStyleUpdated(spec);
+        } catch (RemoteException e) {
+            Log.e(TAG, "RemoteException when handling onStyleUpdated", e);
         }
     }
 
@@ -1170,6 +1185,7 @@ public class AuthController implements
         // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're done.
         mAuthControllerUiManager.reset();
     }
+
     @Override
     public void resumeAuthentication(long sessionId) {
         final AuthControllerUi authControllerUi = getCurrentDialog();

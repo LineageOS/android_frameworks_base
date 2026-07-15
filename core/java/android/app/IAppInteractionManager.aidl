@@ -16,9 +16,10 @@
 
 package android.app;
 
+import android.app.IAppInteractionSession;
+import android.app.IAppInteractionSessionCreateCallback;
 import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Intent;
-
 import java.util.List;
 
 /**
@@ -27,31 +28,16 @@ import java.util.List;
  * @hide
  */
 interface IAppInteractionManager {
-    @RequiresNoPermission
-    Intent createRequestAccessIntent(in String targetPackageName);
+    @RequiresNoPermission Intent createRequestAccessIntent(in String targetPackageName);
 
-    int getAccessRequestState(
-        in String agentPackageName,
-        int agentUserId,
-        in String targetPackageName,
-        int targetUserId
-    );
+    int getAccessRequestState(in String agentPackageName, int agentUserId,
+            in String targetPackageName, int targetUserId);
 
-    int getAccessFlags(
-        in String agentPackageName,
-        int agentUserId,
-        in String targetPackageName,
-        int targetUserId
-    );
+    int getAccessFlags(in String agentPackageName, int agentUserId, in String targetPackageName,
+            int targetUserId);
 
-    boolean updateAccessFlags(
-        in String agentPackageName,
-        int agentUserId,
-        in String targetPackageName,
-        int targetUserId,
-        int flagMask,
-        int flags
-    );
+    boolean updateAccessFlags(in String agentPackageName, int agentUserId,
+            in String targetPackageName, int targetUserId, int flagMask, int flags);
 
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
     List<String> getAgentPackageNames(int userId);
@@ -67,4 +53,9 @@ interface IAppInteractionManager {
     void addOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 
     void removeOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
+
+    @RequiresNoPermission
+    void createSession(
+            int targetUserId,
+            in IAppInteractionSessionCreateCallback callback);
 }

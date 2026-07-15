@@ -542,7 +542,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                                 mDynamicAppFunctionRegistry.executeAppFunction(
                                         requestInternal,
                                         safeExecuteAppFunctionCallback,
-                                        localCancelTransport);
+                                        localCancelTransport,
+                                        callerBinder);
                             } else {
                                 executeMultiServiceAppFunctionInternal(
                                         requestInternal,

@@ -219,6 +219,17 @@ constructor(
         enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, blurEffect) }
     }
 
+    /** Requests for throttling on the blur applied. */
+    fun requestBlurThrottling(transitionState: TransitionState) {
+        enqueueOnActivatedScope {
+            val throttled = transitionState.currentScene == Scenes.Lockscreen
+            if (transitionState is Idle) {
+                logger.logBlurThrottlingApplied(throttled)
+                blurChoreographer.applyBlurThrottling(throttled)
+            }
+        }
+    }
+
     private fun applyWindowBackgroundBlur(
         transitionState: TransitionState,
         blurEffect: BlurEffect,

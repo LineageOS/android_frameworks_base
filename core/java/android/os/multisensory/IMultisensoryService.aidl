@@ -17,6 +17,7 @@ package android.os.multisensory;
 
 import android.os.multisensory.IMultisensoryPlayer;
 import android.os.multisensory.MultisensoryContinuousEffectModifier;
+import android.os.VibrationAttributes;
 
 /**
 * The Multisensory Service is the system service responsible for delivering audio-haptic feedback
@@ -32,7 +33,8 @@ oneway interface IMultisensoryService {
     /**
     * Play feedback for a given multisensory token constant
     */
-    void playToken(in int tokenConstant, in boolean withAudio) = 1;
+    void playToken(in int tokenConstant, in boolean withAudio,
+        in @nullable VibrationAttributes vibrationAttributes) = 1;
 
     /**
     * Open a continuous feedback session for a token by loading any necessary resources for realtime

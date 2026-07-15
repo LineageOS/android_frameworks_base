@@ -11,7 +11,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-//
 
 package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
@@ -27,4 +26,45 @@ java_library {
         "kotlinx_coroutines",
         // go/keep-sorted end
     ],
+}
+
+java_library {
+    name: "com.android.systemui.apps.data_main",
+    defaults: ["sysui_main"],
+    static_libs: [
+        // go/keep-sorted start
+        "SystemUISharedLib",
+        "com.android.systemui.apps.data_api",
+        "com.android.systemui.apps_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.apps.data_dagger",
+    defaults: ["sysui_dagger"],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.apps.data_api",
+        "com.android.systemui.apps.data_main",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.apps.data_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.apps.data_api",
+        "com.android.systemui.apps_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+filegroup {
+    name: "com.android.systemui.apps.data_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
 }

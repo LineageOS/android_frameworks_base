@@ -1328,6 +1328,20 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags({FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI, FLAG_ENABLE_ANIMATED_NOTIFICATION_UI})
+    public void bothFlagsOn_resetNotifRow_animatedBackgroundDoesNotReset() {
+        mKosmos.setAnimatedNotificationBackgroundProvider(
+                mAnimatedNotificationBackgroundProvider);
+
+        ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+
+        assertThat(hasChildWithType(row, AnimatedNotificationBackground.class)).isTrue();
+        verify(mAnimatedNotificationBackground.getWrappedMock(), never()).reset();
+    }
+
+    @Test
     @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
     public void updateBackgroundColors_resetsAnimatedBgColors() {
         mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);

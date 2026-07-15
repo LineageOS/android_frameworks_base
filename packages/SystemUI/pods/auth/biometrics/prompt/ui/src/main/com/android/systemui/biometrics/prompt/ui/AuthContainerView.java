@@ -30,23 +30,26 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricPrompt;
-import android.hardware.biometrics.PromptInfo;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
+import android.hardware.display.DisplayManager;
 import android.hardware.face.FaceSensorPropertiesInternal;
 import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.UserManager;
 import android.util.Log;
+import android.view.Display;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.Surface;
 import android.view.SurfaceControlViewHost;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewPropertyAnimator;
@@ -79,6 +82,7 @@ import com.android.systemui.biometrics.ui.CredentialView;
 import com.android.systemui.biometrics.ui.binder.BiometricViewBinder;
 import com.android.systemui.biometrics.ui.binder.BiometricViewSizeBinder;
 import com.android.systemui.biometrics.ui.binder.CredentialViewBinder;
+import com.android.systemui.biometrics.ui.binder.EmbeddedSurfaceViewBinder;
 import com.android.systemui.biometrics.ui.binder.Spaghetti;
 import com.android.systemui.biometrics.ui.viewmodel.CredentialViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.PromptFallbackViewModel;
@@ -94,6 +98,10 @@ import com.android.systemui.utils.windowmanager.WindowManagerUtils;
 
 import com.google.android.msdl.domain.MSDLPlayer;
 
+import dagger.assisted.Assisted;
+import dagger.assisted.AssistedFactory;
+import dagger.assisted.AssistedInject;
+
 import kotlinx.coroutines.CoroutineScope;
 
 import java.io.PrintWriter;
@@ -105,10 +113,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import javax.inject.Provider;
-
-import dagger.assisted.Assisted;
-import dagger.assisted.AssistedFactory;
-import dagger.assisted.AssistedInject;
 
 /**
  * Top level container/controller for the BiometricPrompt UI.
@@ -123,6 +127,7 @@ public class AuthContainerView extends LinearLayout
 
     private static final int ANIMATION_DURATION_SHOW_MS = 250;
     private static final int ANIMATION_DURATION_AWAY_MS = 350;
+    private static final int ANIMATION_DURATION_EMBEDDED_AWAY_MS = 150;
 
     private static final int STATE_UNKNOWN = 0;
     private static final int STATE_ANIMATING_IN = 1;
@@ -166,6 +171,7 @@ public class AuthContainerView extends LinearLayout
 
     @Nullable private Spaghetti mBiometricView;
     @Nullable private View mCredentialView;
+    private final SurfaceView mSurfaceView;
     private final AuthPanelController mPanelController;
     private final ViewGroup mLayout;
     private final ImageView mBackgroundView;
@@ -182,6 +188,8 @@ public class AuthContainerView extends LinearLayout
     @Nullable @BiometricPrompt.DismissedReason private Integer mPendingCallbackReason;
     // HAT received from LockSettingsService when credential is verified.
     @Nullable private byte[] mCredentialAttestation;
+    private int mLastReportedWidth = -1;
+    private int mLastReportedHeight = -1;
 
     @VisibleForTesting
     final class BiometricCallback implements Spaghetti.Callback {
@@ -376,11 +384,16 @@ public class AuthContainerView extends LinearLayout
 
         // Setting visibility here to avoid unflagged layout changes
         mLayout.findViewById(R.id.auth_screen).setVisibility(View.GONE);
+        if (embeddedBpApi() && mConfig.mPromptInfo.isDelayedAuthEnabled()) {
+            mLayout.findViewById(R.id.scrollView).setVisibility(View.GONE);
+        }
 
         addView(mLayout);
         mBackgroundView = mLayout.findViewById(R.id.background);
 
         mPanelView = mLayout.findViewById(R.id.panel);
+        mSurfaceView = mLayout.findViewById(R.id.surface_view);
+        mSurfaceView.setVisibility(View.GONE);
         mPanelController = new AuthPanelController(mContext, mPanelView);
         mInteractionJankMonitor = jankMonitor;
         mCredentialViewModelFactory = credentialViewModelFactory;
@@ -495,6 +508,16 @@ public class AuthContainerView extends LinearLayout
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         mPanelController.setContainerDimensions(getMeasuredWidth(), getMeasuredHeight());
+
+        int width = getMeasuredWidth();
+        int height = getMeasuredHeight();
+        if (width != mLastReportedWidth || height != mLastReportedHeight) {
+            mLastReportedWidth = width;
+            mLastReportedHeight = height;
+
+            mPromptViewModel.setMeasuredDimensions(width, height);
+            reportStyle(mPromptViewModel.getStyleSpec());
+        }
     }
 
     public void onOrientationChanged() {
@@ -505,7 +528,10 @@ public class AuthContainerView extends LinearLayout
      * the paused authentication state.
      */
     public void pauseAuthentication() {
-        // TODO(b/492291599): Implement prompt transition
+        mContext.getMainExecutor().execute(() -> {
+            mPromptViewModel.setIsAuthenticationDelayed(true);
+            mSurfaceView.setAlpha(1.0f);
+        });
     }
 
     /**
@@ -513,8 +539,10 @@ public class AuthContainerView extends LinearLayout
      * state.
      */
     public void resumeAuthentication() {
-        // TODO(b/492291599): Implement prompt transition
-
+        mContext.getMainExecutor().execute(() -> {
+            mPromptViewModel.setIsAuthenticationDelayed(false);
+            mSurfaceView.setAlpha(1.0f);
+        });
     }
 
     /**
@@ -522,7 +550,10 @@ public class AuthContainerView extends LinearLayout
      * @param isDelayed whether the prompt should delay authentication when initially launched
      */
     public void setIsAuthenticationDelayed(boolean isDelayed) {
-        // TODO(b/492291599): Implement prompt transition
+        mContext.getMainExecutor().execute(() -> {
+            mPromptViewModel.setIsAuthenticationDelayed(isDelayed);
+            mSurfaceView.setAlpha(1.0f);
+        });
     }
 
     /**
@@ -550,6 +581,27 @@ public class AuthContainerView extends LinearLayout
 
         super.onAttachedToWindow();
 
+        boolean isEmbedded = mConfig.mPromptInfo.isEmbeddedPrompt();
+        if (embeddedBpApi() && isEmbedded) {
+            // Reserve layout bounds for the SurfaceView, but keep invisible until the
+            // SurfacePackage arrives
+            mSurfaceView.setVisibility(View.INVISIBLE);
+            EmbeddedSurfaceViewBinder.bind(
+                    mLayout,
+                    mSurfaceView,
+                    mPromptViewModel,
+                    (hostToken, width, height) -> {
+                        mConfig.mCallback.onHostTokenAvailable(
+                                getRequestId(),
+                                mContext.getDisplayId(),
+                                hostToken,
+                                width,
+                                height
+                        );
+                    }
+            );
+        }
+
         final WindowInsetsController insetsController = getWindowInsetsController();
         if (insetsController != null) {
             if ((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
@@ -568,20 +620,45 @@ public class AuthContainerView extends LinearLayout
             mContainerState = STATE_SHOWING;
         } else {
             mContainerState = STATE_ANIMATING_IN;
-            setY(mTranslationY);
-            setAlpha(0f);
-            final long animateDuration = mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_SHOW_MS;
-            postOnAnimation(() -> {
-                animate()
-                        .alpha(1f)
-                        .translationY(0)
-                        .setDuration(animateDuration)
-                        .setInterpolator(mLinearOutSlowIn)
-                        .withLayer()
-                        .setListener(getJankListener(this, SHOW, animateDuration))
-                        .withEndAction(this::onDialogAnimatedIn)
-                        .start();
-            });
+            if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                float previousTranslationOffset =
+                        mConfig.mPromptInfo.getPreviousTranslationOffset();
+                float translationOffset = previousTranslationOffset != -1
+                        ? previousTranslationOffset : mTranslationY;
+                setY(translationOffset);
+                setAlpha(0f);
+                final long animateDuration =
+                        mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_SHOW_MS;
+                postOnAnimation(() -> {
+                    animate()
+                            .alpha(1f)
+                            .translationY(0)
+                            .setDuration(animateDuration)
+                            .setInterpolator(mLinearOutSlowIn)
+                            .setListener(getJankListener(this, SHOW, animateDuration))
+                            .withEndAction(this::onDialogAnimatedIn)
+                            .start();
+                });
+            } else {
+                float previousTranslationOffset =
+                        mConfig.mPromptInfo.getPreviousTranslationOffset();
+                float translationOffset =
+                        previousTranslationOffset != -1 ? previousTranslationOffset : mTranslationY;
+                setY(translationOffset);
+                setAlpha(0f);
+                final long animateDuration =
+                        mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_SHOW_MS;
+                postOnAnimation(() -> {
+                    animate()
+                            .alpha(1f)
+                            .translationY(0)
+                            .setDuration(animateDuration)
+                            .setInterpolator(mLinearOutSlowIn)
+                            .setListener(getJankListener(this, SHOW, animateDuration))
+                            .withEndAction(this::onDialogAnimatedIn)
+                            .start();
+                });
+            }
         }
         OnBackInvokedDispatcher dispatcher = findOnBackInvokedDispatcher();
         if (dispatcher != null) {
@@ -646,7 +723,8 @@ public class AuthContainerView extends LinearLayout
     @Override
     public void show(WindowManager wm) {
         wm.addView(this, getLayoutParams(mWindowToken, mConfig.mPromptInfo.getTitle(),
-                mPromptViewModel.getPromptKind().getValue().isCredential()));
+                mPromptViewModel.getPromptKind().getValue().isCredential(),
+                mConfig.mPromptInfo.isEmbeddedPrompt()));
     }
 
     private void forceExecuteAnimatedIn() {
@@ -782,27 +860,62 @@ public class AuthContainerView extends LinearLayout
             removeWindowIfAttached();
         };
 
-        final long animateDuration = mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_AWAY_MS;
+        boolean isEmbeddedPrompt = embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt();
+
+        final long animateDuration;
+        if (mConfig.mSkipAnimation) {
+            animateDuration = 0;
+        } else if (isEmbeddedPrompt) {
+            animateDuration = ANIMATION_DURATION_EMBEDDED_AWAY_MS;
+        } else {
+            animateDuration = ANIMATION_DURATION_AWAY_MS;
+        }
+
+        float nextTranslationOffset = mConfig.mPromptInfo.getNextTranslationOffset();
         postOnAnimation(() -> {
-            final ViewPropertyAnimator animator = animate()
-                    .alpha(0f)
-                    .translationY(mTranslationY)
-                    .setDuration(animateDuration)
+            final ViewPropertyAnimator animator = animate().alpha(0f);
+            final boolean isLandscape = mContext.getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE;
+            if (embeddedBpApi() && isEmbeddedPrompt && nextTranslationOffset != -1) {
+                if (isLandscape) {
+                    float promptWidth = mSurfaceView.getWidth();
+                    if (promptWidth > nextTranslationOffset) {
+                        int screenWidthPx = mContext.getResources().getDisplayMetrics().widthPixels;
+                        int displayId = mConfig.mPromptInfo.getDisplayId();
+                        DisplayManager dm = mContext.getSystemService(DisplayManager.class);
+                        Display display = dm != null ? dm.getDisplay(displayId) : null;
+                        int rotation = display != null ? display.getRotation() : Surface.ROTATION_0;
+
+                        float targetX = 0f;
+                        if (rotation == Surface.ROTATION_90) {
+                            targetX = screenWidthPx - nextTranslationOffset;
+                        } else if (rotation == Surface.ROTATION_270) {
+                            targetX = nextTranslationOffset - promptWidth;
+                        }
+                        animator.translationX(targetX - mSurfaceView.getX());
+                    }
+                } else {
+                    animator.translationY(nextTranslationOffset - mSurfaceView.getY());
+                }
+            } else {
+                animator.translationY(mTranslationY);
+            }
+
+            animator.setDuration(animateDuration)
                     .setInterpolator(mLinearOutSlowIn)
                     .setListener(getJankListener(this, DISMISS, animateDuration))
+                    .setUpdateListener(animation -> {
+                        mSurfaceView.setAlpha(getAlpha());
+                        if (mWindowManager != null && getViewRootImpl() != null) {
+                            final WindowManager.LayoutParams lp =
+                                    getViewRootImpl().mWindowAttributes;
+                            lp.dimAmount = getAlpha() * BACKGROUND_DIM_AMOUNT;
+                            mWindowManager.updateViewLayout(this, lp);
+                        }
+                    })
                     .withLayer();
 
             if (animateDuration > 0) {
-                animator.setUpdateListener(animation -> {
-                    if (mWindowManager == null || getViewRootImpl() == null) {
-                        Log.w(TAG, "skip updateViewLayout() for dim animation.");
-                        return;
-                    }
-                    final WindowManager.LayoutParams lp = getViewRootImpl().mWindowAttributes;
-                    lp.dimAmount = (1.0f - (Float) animation.getAnimatedValue())
-                            * BACKGROUND_DIM_AMOUNT;
-                    mWindowManager.updateViewLayout(this, lp);
-                });
                 animator.withEndAction(endActionRunnable);
             }
 
@@ -813,17 +926,12 @@ public class AuthContainerView extends LinearLayout
         });
     }
 
-    private void sendPendingCallbackIfNotNull() {
-        Log.d(TAG, "pendingCallback: " + mPendingCallbackReason);
+    private void removeWindowIfAttached() {
         if (mPendingCallbackReason != null) {
             mConfig.mCallback.onDismissed(mPendingCallbackReason,
                     mCredentialAttestation, getRequestId());
             mPendingCallbackReason = null;
         }
-    }
-
-    private void removeWindowIfAttached() {
-        sendPendingCallbackIfNotNull();
 
         if (mContainerState == STATE_GONE) {
             return;
@@ -846,6 +954,10 @@ public class AuthContainerView extends LinearLayout
             return;
         }
         mContainerState = STATE_SHOWING;
+        if (mSurfaceView != null) {
+            mSurfaceView.setAlpha(1.0f);
+            mSurfaceView.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
         if (mBiometricView != null) {
             final boolean delayFingerprint = mBiometricView.isCoex()
                     && !mConfig.mRequireConfirmation && mBiometricView.isFingerprintPending();
@@ -856,27 +968,52 @@ public class AuthContainerView extends LinearLayout
 
     @VisibleForTesting
     static WindowManager.LayoutParams getLayoutParams(IBinder windowToken, CharSequence title,
-            boolean isCredentialView) {
-        final int windowFlags = WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-                | WindowManager.LayoutParams.FLAG_SECURE
-                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                | WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+            boolean isCredentialView, boolean isEmbeddedPrompt) {
+        final int windowFlags;
+        if (embeddedBpApi() && isEmbeddedPrompt) {
+            windowFlags = WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                    | WindowManager.LayoutParams.FLAG_SECURE
+                    | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
+        } else {
+            windowFlags = WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                    | WindowManager.LayoutParams.FLAG_SECURE
+                    | WindowManager.LayoutParams.FLAG_DIM_BEHIND
+                    | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
+        }
+
         final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG,
                 windowFlags,
                 PixelFormat.TRANSLUCENT);
+
         lp.privateFlags |= WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
+        if (embeddedBpApi() && isEmbeddedPrompt) {
+            lp.privateFlags |= WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY;
+        }
+
         lp.setFitInsetsTypes(lp.getFitInsetsTypes() & ~WindowInsets.Type.ime()
                 & ~WindowInsets.Type.systemBars());
         lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         lp.setTitle("BiometricPrompt");
         lp.accessibilityTitle = isCredentialView ? " " : title;
-        lp.dimAmount = BACKGROUND_DIM_AMOUNT;
+
+        if (embeddedBpApi() && isEmbeddedPrompt) {
+            // Dimming usually blocks touch-through in Keyguard layers
+            lp.dimAmount = 0.0f;
+        } else {
+            lp.dimAmount = BACKGROUND_DIM_AMOUNT;
+        }
+
+
         lp.token = windowToken;
         return lp;
+    }
+
+    private void reportStyle(BiometricPromptStyleSpec spec) {
+        mConfig.mCallback.onStyleUpdated(getRequestId(), spec);
     }
 
     @Override

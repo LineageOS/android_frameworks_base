@@ -17,6 +17,8 @@
 package com.android.server.privatecompute;
 
 import android.annotation.Nullable;
+import android.app.privatecompute.AuditLogDataEntry;
+import android.app.privatecompute.AuditLogDataQuery;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -300,6 +302,134 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         return entries;
     }
 
+    /** Reads structured audit log entries matching the query criteria. */
+    List<AuditLogDataEntry> readDataEntries(AuditLogDataQuery query) {
+        List<AuditLogDataEntry> entries = new ArrayList<>();
+        synchronized (mLock) {
+            if (query.getPaginationToken() != null) {
+                try {
+                    Long.parseLong(query.getPaginationToken());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException(
+                            "Invalid pagination token: " + query.getPaginationToken(), e);
+                }
+            }
+
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                return entries;
+            }
+
+            SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+
+            StringBuilder selection = new StringBuilder();
+            List<String> selectionArgs = new ArrayList<>();
+
+            if (query.getAuditedPackageName() != null) {
+                selection.append(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME).append(" = ?");
+                selectionArgs.add(query.getAuditedPackageName());
+            }
+
+            if (query.hasFeature()) {
+                if (selection.length() > 0) {
+                    selection.append(" AND ");
+                }
+                selection.append(SqliteAuditLogSchema.COLUMN_FEATURE).append(" = ?");
+                selectionArgs.add(String.valueOf(query.getFeature()));
+            }
+
+            if (query.getPaginationToken() != null) {
+                long lastId = Long.parseLong(query.getPaginationToken());
+                if (selection.length() > 0) {
+                    selection.append(" AND ");
+                }
+                selection.append(SqliteAuditLogSchema.COLUMN_ID).append(" > ?");
+                selectionArgs.add(String.valueOf(lastId));
+            }
+
+            String selectionStr = selection.length() > 0 ? selection.toString() : null;
+            String[] selectionArgsArr =
+                    selectionArgs.isEmpty() ? null : selectionArgs.toArray(new String[0]);
+
+            String limit = null;
+            if (query.getMaxNumberOfEntries() != Integer.MAX_VALUE) {
+                limit = String.valueOf(query.getMaxNumberOfEntries());
+            }
+
+            try (Cursor cursor =
+                    db.query(
+                            SqliteAuditLogSchema.TABLE_NAME,
+                            new String[] {
+                                SqliteAuditLogSchema.COLUMN_ID,
+                                SqliteAuditLogSchema.COLUMN_ENTRY_TYPE,
+                                SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS,
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME,
+                                SqliteAuditLogSchema.COLUMN_FEATURE,
+                                SqliteAuditLogSchema.COLUMN_TRIGGER,
+                                SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME,
+                                SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY,
+                                SqliteAuditLogSchema.COLUMN_RESPONSE
+                            },
+                            selectionStr,
+                            selectionArgsArr,
+                            null,
+                            null,
+                            SqliteAuditLogSchema.COLUMN_ID + " ASC",
+                            limit)) {
+
+                int idIdx = cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_ID);
+                int entryTypeIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE);
+                int timestampIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS);
+                int auditedPkgIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME);
+                int featureIdx = cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_FEATURE);
+                int triggerIdx = cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_TRIGGER);
+                int destPkgIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME);
+                int egressedQueryIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY);
+                int responseIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_RESPONSE);
+
+                while (cursor.moveToNext()) {
+                    long id = cursor.getLong(idIdx);
+                    int entryType = cursor.getInt(entryTypeIdx);
+                    long timestamp = cursor.getLong(timestampIdx);
+                    String auditedPkg = cursor.getString(auditedPkgIdx);
+                    int feature = cursor.getInt(featureIdx);
+                    String trigger = cursor.getString(triggerIdx);
+                    String destPkg = cursor.getString(destPkgIdx);
+                    String egressedQuery = cursor.getString(egressedQueryIdx);
+                    String response = cursor.getString(responseIdx);
+
+                    AuditLogDataEntry entry =
+                            new AuditLogDataEntry.Builder()
+                                    .setEntryType(entryType)
+                                    .setAuditTimestampMillis(timestamp)
+                                    .setAuditedPackageName(auditedPkg)
+                                    .setFeature(feature)
+                                    .setProactiveAssistanceQueryTriggerPackageName(trigger)
+                                    .setEgressPackageName(destPkg)
+                                    .setEgressedQuery(egressedQuery)
+                                    .setResponse(response)
+                                    .setPaginationToken(String.valueOf(id))
+                                    .build();
+                    entries.add(entry);
+                }
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error reading audit log data entries", e);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Runtime error reading audit log data entries", e);
+            }
+        }
+        return entries;
+    }
+
     /** Deletes all entries inside the table. */
     void clear() {
         synchronized (mLock) {
@@ -342,6 +472,45 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         long pageCount = DatabaseUtils.longForQuery(db, "PRAGMA page_count;", null);
         long freelistCount = DatabaseUtils.longForQuery(db, "PRAGMA freelist_count;", null);
         return (pageCount - freelistCount) * mCachedPageSize;
+    }
+
+    /** Returns the timestamp of the last audit log entry, or 0 if empty. */
+    long getLastEntryTimestamp() {
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                return 0;
+            }
+
+            SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+            try (Cursor cursor =
+                    db.query(
+                            SqliteAuditLogSchema.TABLE_NAME,
+                            new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS},
+                            null,
+                            null,
+                            null,
+                            null,
+                            SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " DESC",
+                            "1")) {
+                if (cursor.moveToFirst()) {
+                    return cursor.getLong(0);
+                }
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error reading last entry timestamp", e);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Runtime error reading last entry timestamp", e);
+            }
+        }
+        return 0;
+    }
+
+    /** Returns the database file size on disk in bytes, or 0 if it doesn't exist. */
+    long getDatabaseFileSize() {
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            return dbFile.exists() ? dbFile.length() : 0;
+        }
     }
 
     /** Closes the database helper connection pool. */

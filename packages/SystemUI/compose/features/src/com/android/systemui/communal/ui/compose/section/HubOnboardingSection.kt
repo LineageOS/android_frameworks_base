@@ -151,6 +151,7 @@ private fun HubOnboardingBottomSheetContent(onButtonClicked: () -> Unit) {
         Text(
             text = stringResource(R.string.hub_onboarding_bottom_sheet_title),
             style = MaterialTheme.typography.headlineMedium,
+            color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(32.dp))

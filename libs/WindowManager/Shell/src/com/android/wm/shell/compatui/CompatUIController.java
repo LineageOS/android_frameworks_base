@@ -50,6 +50,7 @@ import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.animation.DelegateActivityTransitionController;
 import com.android.systemui.animation.RemoteAnimationRunnerCompat;
 import com.android.wm.shell.ShellTaskOrganizer;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener;
 import com.android.wm.shell.common.DisplayImeController;
@@ -216,6 +217,9 @@ public class CompatUIController implements OnDisplaysChangedListener,
     private final CompatUIStatusManager mCompatUIStatusManager;
 
     @NonNull
+    private final Lazy<Optional<BubbleHelper>> mBubbleHelperLazy;
+
+    @NonNull
     private final Optional<DesktopUserRepositories> mDesktopUserRepositories;
 
     @NonNull
@@ -245,9 +249,11 @@ public class CompatUIController implements OnDisplaysChangedListener,
             @NonNull Optional<DesktopUserRepositories> desktopUserRepositories,
             @NonNull DesktopState desktopState,
             @NonNull Lazy<ActivityTransitionAnimator> activityTransitionAnimator,
-            @NonNull Lazy<StartingWindowController> startingWindowController) {
+            @NonNull Lazy<StartingWindowController> startingWindowController,
+            @NonNull Lazy<Optional<BubbleHelper>> bubbleHelperLazy) {
         mContext = context;
         mShellController = shellController;
+        mBubbleHelperLazy = bubbleHelperLazy;
         mDisplayController = displayController;
         mDisplayInsetsController = displayInsetsController;
         mImeController = imeController;
@@ -563,7 +569,9 @@ public class CompatUIController implements OnDisplaysChangedListener,
         return new CompatUIWindowManager(context,
                 taskInfo, mSyncQueue, mCallback, taskListener,
                 mDisplayController.getDisplayLayout(taskInfo.displayId), mCompatUIHintsState,
-                mCompatUIConfiguration, this::onRestartButtonClicked, mDesktopState);
+                mCompatUIConfiguration, this::onRestartButtonClicked, mDesktopState,
+                taskId -> mBubbleHelperLazy.get().map(h -> h.isAppBubbleRootTask(taskId)).orElse(
+                        false));
     }
 
     private void onRestartButtonClicked(

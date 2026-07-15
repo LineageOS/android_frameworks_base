@@ -16,7 +16,9 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import android.content.Context
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAwareStatusBar
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.AvControlsChipInteractor
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
@@ -43,6 +45,7 @@ constructor(
     val liveCaptionsViewModelFactory: LiveCaptionsViewModel.Factory,
     val cameraFramingViewModelFactory: CameraFramingViewModel.Factory,
     val privacyButtonsViewModelFactory: PrivacyButtonsViewModel.Factory,
+    @DisplayAwareStatusBar val context: Context,
     @Assisted val setCurrentPage: (PageType) -> Unit,
 ) : HydratedActivatable() {
 
@@ -57,7 +60,12 @@ constructor(
             avControlsChipInteractor.model.map { it.sensorActivityModel },
             desktopEffectInteractor.model.map { isEffectSupported(it) },
         ) { sensorActivityModel, supported ->
-            supported &&
+            val enableDesktopVCEffects =
+                context.resources.getBoolean(
+                    com.android.systemui.res.R.bool.config_enableDesktopVCEffects
+                )
+            enableDesktopVCEffects &&
+                supported &&
                 when (sensorActivityModel) {
                     is SensorActivityModel.Active ->
                         when (sensorActivityModel.sensors) {
@@ -95,7 +103,13 @@ constructor(
                 avControlsChipInteractor.model.map { it.sensorActivityModel },
                 desktopEffectInteractor.model.map { it.liveCaptionsSupported },
             ) { sensorActivityModel, supported ->
-                supported && sensorActivityModel is SensorActivityModel.Active
+                val enableDesktopVCEffects =
+                    context.resources.getBoolean(
+                        com.android.systemui.res.R.bool.config_enableDesktopVCEffects
+                    )
+                enableDesktopVCEffects &&
+                    supported &&
+                    sensorActivityModel is SensorActivityModel.Active
             }
             .hydratedStateOf(initialValue = false)
 

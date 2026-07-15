@@ -98,10 +98,12 @@ import android.view.ImeFocusController;
 import android.view.InputChannel;
 import android.view.InputEvent;
 import android.view.InputEventSender;
+import android.view.InsetsController;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewRootImpl;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams.SoftInputModeFlags;
 import android.view.autofill.AutofillId;
@@ -110,6 +112,7 @@ import android.window.ImeBackCallbackProxy;
 import android.window.WindowOnBackInvokedDispatcher;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.inputmethod.DirectBootAwareness;
 import com.android.internal.inputmethod.IBooleanListener;
 import com.android.internal.inputmethod.IConnectionlessHandwritingCallback;
@@ -128,6 +131,7 @@ import com.android.internal.inputmethod.UnbindReason;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.protolog.common.LogLevel;
+import com.android.internal.util.Preconditions;
 import com.android.internal.view.IInputMethodManager;
 
 import java.io.FileDescriptor;
@@ -136,6 +140,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Proxy;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -527,6 +532,9 @@ public final class InputMethodManager {
     @FlaggedApi(FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR)
     public static final int HANDWRITING_DELEGATE_FLAG_HOME_DELEGATOR_ALLOWED = 0x0001;
 
+    @Hide @VisibleForTesting
+    public static final Duration MAX_IME_ANIMATION_DURATION_OVERRIDE = Duration.ofSeconds(5);
+
     /**
      * @deprecated Use {@link IInputMethodManagerGlobalInvoker} instead.
      */
@@ -568,8 +576,6 @@ public final class InputMethodManager {
      */
     @GuardedBy("mH")
     private boolean mFullscreenMode;
-
-    // -----------------------------------------------------------
 
     /**
      * This is the view that should currently be served by an input method,
@@ -689,8 +695,6 @@ public final class InputMethodManager {
     @GuardedBy("mH")
     private CursorAnchorInfo mCursorAnchorInfo = null;
 
-    // -----------------------------------------------------------
-
     /**
      * Encapsulates per-binding state from {@link InputBindResult}.
      */
@@ -727,8 +731,6 @@ public final class InputMethodManager {
     private boolean mFocusRequestedAfterImeSessionReset = false;
 
     private static boolean sPreventImeStartupUnlessTextEditor;
-
-    // -----------------------------------------------------------
 
     private static final int MSG_DUMP = 1;
     private static final int MSG_BIND = 2;
@@ -2766,6 +2768,141 @@ public final class InputMethodManager {
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
     public void hideSoftInputFromServerForTest() {
         IInputMethodManagerGlobalInvoker.hideSoftInputFromServerForTest();
+    }
+
+    /**
+     * Returns the IME show animation duration override for a given view tree.
+     *
+     * @param view the view to query the view tree of
+     * @return the duration override, or {@code null} if no override is set or if the view has no
+     *     associated {@link WindowInsetsController}
+     * @see #setImeShowAnimationDurationOverride(View, Duration)
+     */
+    @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
+    @Nullable
+    public Duration getImeShowAnimationDurationOverride(@NonNull View view) {
+        Objects.requireNonNull(view, "view must not be null");
+
+        var controller = view.getWindowInsetsController();
+        if (controller == null) {
+            return null;
+        }
+
+        var durationMillis = controller.getImeShowAnimationDurationOverride();
+        if (durationMillis == WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE) {
+            return null;
+        }
+
+        return Duration.ofMillis(durationMillis);
+    }
+
+    /**
+     * Returns the IME hide animation duration override for a given view tree.
+     *
+     * @param view the view to query the view tree of
+     * @return the duration override, or {@code null} if no override is set or if the view has no
+     *     associated {@link WindowInsetsController}
+     * @see #setImeHideAnimationDurationOverride(View, Duration)
+     */
+    @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
+    @Nullable
+    public Duration getImeHideAnimationDurationOverride(@NonNull View view) {
+        Objects.requireNonNull(view, "view must not be null");
+
+        var controller = view.getWindowInsetsController();
+        if (controller == null) {
+            return null;
+        }
+
+        var durationMillis = controller.getImeHideAnimationDurationOverride();
+        if (durationMillis == WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE) {
+            return null;
+        }
+
+        return Duration.ofMillis(durationMillis);
+    }
+
+    /**
+     * Sets or clears the IME show animation duration override.
+     *
+     * <p>When set, this value is used as the requested duration for the animation of the IME
+     * showing. This also includes animations during which the IME is animated simultaneously with
+     * other insets. Note that there are factors which may cause the actual animation duration to
+     * differ from this requested value, including:
+     *
+     * <ul>
+     *   <li>The value getting clamped to a reasonable range by the system. Call {@link
+     *       #getImeShowAnimationDurationOverride} after calling this setter to obtain the value
+     *       after it has been clamped.
+     *   <li>The current {@link android.animation.ValueAnimator#getDurationScale animation duration
+     *       scale}.
+     *   <li>Whether the relevant window is in multi-window mode, in which case the system directly
+     *       controls IME animations, rather than the application.
+     * </ul>
+     *
+     * @param view the view whose tree the duration override is to be applied to
+     * @param duration the non-negative duration override being set, or {@code null} to clear the
+     *     duration override.
+     * @throws IllegalArgumentException If the provided duration is negative
+     */
+    @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
+    public void setImeShowAnimationDurationOverride(
+            @NonNull View view, @Nullable Duration duration) {
+        setImeAnimationDurationOverride(view, duration, /* show= */ true);
+    }
+
+    /**
+     * Sets or clears the IME hide animation duration override.
+     *
+     * <p>When set, this value is used as the requested duration for the animation of the IME
+     * hiding. This also includes animations during which where the IME is animated simultaneously
+     * with other insets. Note that there are factors which may cause the actual animation duration
+     * to differ from this requested value, including:
+     *
+     * <ul>
+     *   <li>The value getting clamped to a reasonable range by the system. Call {@link
+     *       #getImeHideAnimationDurationOverride} after calling this setter to obtain the value
+     *       after it has been clamped.
+     *   <li>The current {@link android.animation.ValueAnimator#getDurationScale animation duration
+     *       scale}.
+     *   <li>Whether the relevant window is in multi-window mode, in which case the system directly
+     *       controls IME animations, rather than the application.
+     * </ul>
+     *
+     * @param view the view whose tree the duration override is to be applied to
+     * @param duration the non-negative duration override being set, or {@code null} to clear the
+     *     duration override.
+     * @throws IllegalArgumentException If the provided duration is negative
+     */
+    @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
+    public void setImeHideAnimationDurationOverride(
+            @NonNull View view, @Nullable Duration duration) {
+        setImeAnimationDurationOverride(view, duration, /* show= */ false);
+    }
+
+    private void setImeAnimationDurationOverride(
+            @NonNull View view, @Nullable Duration duration, boolean show) {
+        Objects.requireNonNull(view, "view must not be null");
+        Preconditions.checkArgument(
+                duration == null || !duration.isNegative(),
+                "IME animation duration override must not be negative");
+
+        if (duration != null && duration.compareTo(MAX_IME_ANIMATION_DURATION_OVERRIDE) > 0) {
+            duration = MAX_IME_ANIMATION_DURATION_OVERRIDE;
+        }
+
+        var controller = view.getWindowInsetsController();
+        if (controller != null) {
+            long durationMillis =
+                    duration != null
+                            ? duration.toMillis()
+                            : InsetsController.NO_ANIMATION_DURATION_OVERRIDE;
+            if (show) {
+                controller.setImeShowAnimationDurationOverride(durationMillis);
+            } else {
+                controller.setImeHideAnimationDurationOverride(durationMillis);
+            }
+        }
     }
 
     /**

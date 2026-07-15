@@ -62,6 +62,25 @@ public class AuthPanelController extends ViewOutlineProvider {
     private float mCornerRadius;
     private int mMargin;
 
+    private boolean mIsEmbedded;
+
+    /**
+     * Sets whether this is an instance of embedded BiometricPrompt.
+     * @param isEmbedded whether this is an instance of embedded BiometricPrompt.
+     */
+    public void setIsEmbedded(boolean isEmbedded) {
+        mIsEmbedded = isEmbedded;
+        mPanelView.setClipToOutline(true);
+    }
+
+    /**
+     * Returns whether this is an instance of embedded BiometricPrompt.
+     * @return whether this is an instance of embedded BiometricPrompt.
+     */
+    public boolean isEmbedded() {
+        return mIsEmbedded;
+    }
+
     @Override
     public void getOutline(View view, Outline outline) {
         final int left = getLeftBound(mPosition);

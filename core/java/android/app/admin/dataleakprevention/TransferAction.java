@@ -22,22 +22,19 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-/**
- * Specific data movement types.
- */
+/** Specific data movement types. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class TransferAction implements Parcelable {
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({
-        ACTION_TYPE_DATA_TRANSFER,
-        ACTION_TYPE_SCREEN_CAPTURE
-    })
+    @IntDef({ACTION_TYPE_DATA_TRANSFER, ACTION_TYPE_SCREEN_CAPTURE})
     public @interface ActionType {}
 
     public static final int ACTION_TYPE_DATA_TRANSFER = 1;
@@ -56,8 +53,7 @@ public final class TransferAction implements Parcelable {
     }
 
     private void checkActionType(@ActionType int actionType) {
-        if (actionType != ACTION_TYPE_DATA_TRANSFER
-                && actionType != ACTION_TYPE_SCREEN_CAPTURE) {
+        if (actionType != ACTION_TYPE_DATA_TRANSFER && actionType != ACTION_TYPE_SCREEN_CAPTURE) {
             throw new IllegalArgumentException("Invalid action type: " + actionType);
         }
     }

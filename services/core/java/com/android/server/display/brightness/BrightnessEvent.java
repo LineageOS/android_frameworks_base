@@ -84,6 +84,9 @@ public final class BrightnessEvent {
     private String mDisplayBrightnessStrategyName;
     @AutomaticBrightnessController.AutomaticBrightnessMode
     private int mAutoBrightnessMode;
+
+    private @BrightnessReason.FallbackReason int mStrategyFallbackReason =
+            BrightnessReason.FALLBACK_REASON_NONE;
     private boolean mSlowChange;
     private float mRampSpeed;
     private float mAmbientColorTemperature;
@@ -146,6 +149,7 @@ public final class BrightnessEvent {
         mRampSpeed = that.mRampSpeed;
         mAmbientColorTemperature = that.mAmbientColorTemperature;
         mThermalStatus = that.mThermalStatus;
+        mStrategyFallbackReason = that.mStrategyFallbackReason;
     }
 
     /**
@@ -192,6 +196,7 @@ public final class BrightnessEvent {
         mRampSpeed = 0;
         mAmbientColorTemperature = PowerManager.BRIGHTNESS_INVALID_FLOAT;
         mThermalStatus = PowerManager.THERMAL_STATUS_NONE;
+        mStrategyFallbackReason = BrightnessReason.FALLBACK_REASON_NONE;
     }
 
     /**
@@ -246,7 +251,8 @@ public final class BrightnessEvent {
                 && mAdjustmentFlags == that.mAdjustmentFlags
                 && mAutomaticBrightnessEnabled == that.mAutomaticBrightnessEnabled
                 && mDisplayBrightnessStrategyName.equals(that.mDisplayBrightnessStrategyName)
-                && mAutoBrightnessMode == that.mAutoBrightnessMode;
+                && mAutoBrightnessMode == that.mAutoBrightnessMode
+                && mStrategyFallbackReason == that.mStrategyFallbackReason;
     }
 
     /**
@@ -282,6 +288,10 @@ public final class BrightnessEvent {
                 + autoBrightnessModeToString(mAutoBrightnessMode) + ")"
                 // Throttling info
                 + ", unclampedBrt=" + mUnclampedBrightness
+                + (mStrategyFallbackReason != BrightnessReason.FALLBACK_REASON_NONE
+                        ? ", selectionReason="
+                                + BrightnessReason.fallbackReasonToString(mStrategyFallbackReason)
+                        : "")
                 + (!BrightnessSynchronizer.floatEquals(mBrightnessMin, 0)
                 || !BrightnessSynchronizer.floatEquals(mBrightnessMax, getHbmMax()) ? ", brtRange=["
                 + mBrightnessMin + ", " + mBrightnessMax + "]" : "")
@@ -570,6 +580,20 @@ public final class BrightnessEvent {
 
     public void setSlowChange(boolean slowChange) {
         mSlowChange = slowChange;
+    }
+
+    /**
+      * Sets the strategy fallback reason.
+     */
+    public void setStrategyFallbackReason(@BrightnessReason.FallbackReason int reason) {
+        mStrategyFallbackReason = reason;
+    }
+
+    /**
+    * Gets the strategy fallback reason.
+    */
+    public @BrightnessReason.FallbackReason int getStrategyFallbackReason() {
+        return mStrategyFallbackReason;
     }
 
     public void setRampSpeed(float rampSpeed) {

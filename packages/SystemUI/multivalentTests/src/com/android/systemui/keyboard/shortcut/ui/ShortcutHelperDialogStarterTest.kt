@@ -19,8 +19,13 @@ package com.android.systemui.keyboard.shortcut.ui
 import android.content.Context
 import android.content.Context.INPUT_SERVICE
 import android.content.applicationContext
+import android.content.res.Configuration
 import android.hardware.input.fakeInputManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.DisabledOnRavenwood
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import android.view.Gravity
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -29,6 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.keyboard.shortcut.appsShortcutCategoryRepository
 import com.android.systemui.keyboard.shortcut.data.repository.FakeAppsShortcutCategoryRepository
@@ -50,9 +56,11 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.res.R
 import com.android.systemui.runOnMainThreadAndWaitForIdleSync
 import com.android.systemui.settings.FakeUserTracker
 import com.android.systemui.settings.userTracker
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -70,6 +78,7 @@ import org.mockito.kotlin.whenever
 class ShortcutHelperDialogStarterTest : SysuiTestCase() {
 
     @get:Rule val composeTestRule = createEmptyComposeRule()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val fakeSystemSource = FakeKeyboardShortcutGroupsSource()
     private val fakeMultiTaskingSource = FakeKeyboardShortcutGroupsSource()
@@ -123,12 +132,14 @@ class ShortcutHelperDialogStarterTest : SysuiTestCase() {
     }
 
     @Test
-    fun start_onToggle_showsDialog() = runTestAndDismiss {
+    @DisableFlags(Flags.FLAG_SHORTCUT_HELPER_DIALOG)
+    fun start_onToggle_showsBottomSheetWhenFlagDisabled() = runTestAndDismiss {
         starter.start()
 
         runOnMainThreadAndWaitForIdleSync { testHelper.toggle(deviceId = 456) }
 
         assertThat(starter.dialog?.isShowing).isTrue()
+        assertThat(starter.isBottomSheet).isTrue()
     }
 
     @Test
@@ -269,6 +280,85 @@ class ShortcutHelperDialogStarterTest : SysuiTestCase() {
 
         val activeState = viewModel.shortcutsUiState.value as? ShortcutsUiState.Active
         assertThat(activeState?.searchQuery).isEqualTo("split")
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHORTCUT_HELPER_DIALOG)
+    fun start_onToggle_withFlagEnabled_onLargeScreen_showsCorrectDialogVisualsAndFlags() =
+        runTestAndDismiss {
+            val originalConfig = Configuration(context.resources.configuration)
+            val newConfig =
+                Configuration(originalConfig).apply {
+                    screenWidthDp = 1024
+                    screenHeightDp = 768
+                    orientation = Configuration.ORIENTATION_LANDSCAPE
+                }
+            val configurationContext = context.createConfigurationContext(newConfig)
+            val localStarter =
+                ShortcutHelperDialogStarter(
+                    coroutineScope,
+                    configurationContext,
+                    viewModel,
+                    kosmos.shortcutCustomizationDialogStarterFactory,
+                    dialogFactory,
+                    kosmos.userTracker,
+                    kosmos.activityStarter,
+                    kosmos.testDispatcher,
+                )
+            localStarter.start()
+
+            runOnMainThreadAndWaitForIdleSync { testHelper.toggle(deviceId = 456) }
+
+            val dialog = localStarter.dialog
+            assertThat(dialog?.isShowing).isTrue()
+            assertThat(localStarter.isBottomSheet).isFalse()
+
+            val window = dialog?.window
+            val attributes = window?.attributes
+
+            // Verify Width
+            val expectedWidth =
+                SystemUIDialog.calculateDialogWidthWithInsets(
+                    dialog!!,
+                    ShortcutHelperDialogStarter.LARGE_SCREEN_WIDTH_LANDSCAPE_DP,
+                )
+            assertThat(attributes?.width).isEqualTo(expectedWidth)
+
+            // Verify Gravity
+            assertThat(attributes?.gravity).isEqualTo(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+
+            // Verify Private Flags
+            val privateFlags = attributes?.privateFlags ?: 0
+            assertThat(privateFlags and PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS).isNotEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHORTCUT_HELPER_DIALOG)
+    fun start_onToggle_withFlagEnabled_onCompactScreen_showsBottomSheet() = runTestAndDismiss {
+        val originalConfig = Configuration(context.resources.configuration)
+        val newConfig =
+            Configuration(originalConfig).apply {
+                screenWidthDp = 500
+                screenHeightDp = 800
+            }
+        val configurationContext = context.createConfigurationContext(newConfig)
+        val localStarter =
+            ShortcutHelperDialogStarter(
+                coroutineScope,
+                configurationContext,
+                viewModel,
+                kosmos.shortcutCustomizationDialogStarterFactory,
+                dialogFactory,
+                kosmos.userTracker,
+                kosmos.activityStarter,
+                kosmos.testDispatcher,
+            )
+        localStarter.start()
+
+        runOnMainThreadAndWaitForIdleSync { testHelper.toggle(deviceId = 456) }
+
+        assertThat(localStarter.dialog?.isShowing).isTrue()
+        assertThat(localStarter.isBottomSheet).isTrue()
     }
 
     /** Runs the given test block and dismisses any dialog at the end. */

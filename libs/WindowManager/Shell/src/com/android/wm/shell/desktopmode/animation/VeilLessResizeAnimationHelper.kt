@@ -23,7 +23,6 @@ import android.graphics.Rect
 import android.view.SurfaceControl
 import com.android.wm.shell.shared.R
 
-
 /**
  * Helper to manage the snapshot and background layers during a veil-less resize transition. It
  * shows the snapshot at the start (while hiding the leash) and swaps them when the progress reaches
@@ -48,17 +47,17 @@ class VeilLessResizeAnimationHelper(
             animationConfig.getResizeAnimationScaleDownSwapPoint(taskInfo.displayId)
         }
 
-    fun start(t: SurfaceControl.Transaction, rootLeash: SurfaceControl, initialBounds: Rect) {
+    fun start(t: SurfaceControl.Transaction, initialBounds: Rect) {
         snapshotContainer =
             SurfaceControl.Builder()
                 .setName("VeilLessResizeAnimationHelper snapshot container")
                 .setContainerLayer()
-                .setParent(rootLeash)
+                .setParent(taskLeash)
                 .setCallsite("VeilLessResizeAnimationHelper.start")
                 .build()
 
         t.setLayer(snapshotContainer, SNAPSHOT_LAYER)
-        t.setPosition(snapshotContainer, initialBounds.left.toFloat(), initialBounds.top.toFloat())
+        t.setPosition(snapshotContainer, 0f, 0f)
         t.setWindowCrop(snapshotContainer, initialBounds.width(), initialBounds.height())
         t.show(snapshotContainer)
 
@@ -72,9 +71,6 @@ class VeilLessResizeAnimationHelper(
         t.reparent(snapshot, snapshotContainer)
         t.setLayer(snapshot, SNAPSHOT_CONTENT_LAYER)
         t.setPosition(snapshot, 0f, 0f)
-
-        // Explicitly hide the leash while the snapshot is visible
-        t.hide(taskLeash)
 
         // Set background color layer if available to fill empty spaces during scale-up.
         // If not set (0), fallback to Color.WHITE.
@@ -106,17 +102,10 @@ class VeilLessResizeAnimationHelper(
     fun update(t: SurfaceControl.Transaction, interpolatedFraction: Float, currentBounds: Rect) {
         if (!snapshotVisible) return
         if (interpolatedFraction < swapPoint) {
-            t.hide(taskLeash)
-            t.setPosition(
-                snapshotContainer,
-                currentBounds.left.toFloat(),
-                currentBounds.top.toFloat(),
-            )
             t.setWindowCrop(snapshotContainer, currentBounds.width(), currentBounds.height())
         } else {
             // Swap: Hide snapshot container and reveal leash
             t.hide(snapshotContainer)
-            t.show(taskLeash)
             snapshotVisible = false
         }
     }
@@ -124,7 +113,6 @@ class VeilLessResizeAnimationHelper(
     fun cleanUp(t: SurfaceControl.Transaction) {
         if (snapshotVisible) {
             t.hide(snapshotContainer)
-            t.show(taskLeash)
         }
         if (::snapshotBackground.isInitialized) {
             t.remove(snapshotBackground)

@@ -58,6 +58,24 @@ import java.util.function.Consumer;
 public final class AgentTaskEvent implements Parcelable, IconUriPermissionCheckable {
 
     /**
+     * Takes the first n elements of a list.
+     *
+     * It will return the same list if the size is not greater than n.
+     *
+     * @throws IllegalArgumentException if n < 0.
+     */
+    private static <T> ArrayList<T> constrainToSize(ArrayList<T> list, int n) {
+        if (n < 0) {
+            throw new IllegalArgumentException("Cannot take " + n + " elements from list");
+        }
+        if (list.size() > n) {
+            return new ArrayList<T>(list.subList(0, n));
+        } else {
+            return list;
+        }
+    }
+
+    /**
      * Maximum allowed number of leading icons to appear before the text (if any).
      *
      * @return the maximum number of allowed leading icons
@@ -108,19 +126,12 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     private AgentTaskEvent(Parcel in) {
         mText = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
         mBackground = in.readTypedObject(Icon.CREATOR);
-        mLeadingIcons = Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
-        if (mLeadingIcons.size() > getMaxAllowedLeadingIcons()) {
-            throw new IllegalArgumentException(
-                    "There can be a maximum of " + getMaxAllowedLeadingIcons()
-                            + " leading icons. The list size is " + mLeadingIcons.size() + ".");
-        }
-        mTrailingIcons = Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
-        if (mTrailingIcons.size() > getMaxAllowedTrailingIcons()) {
-            throw new IllegalArgumentException(
-                    "There can be a maximum of " + getMaxAllowedTrailingIcons()
-                            + " trailing icons. The list size is " + mTrailingIcons.size()
-                            + ".");
-        }
+        ArrayList<Icon> leadingIcons =
+                Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
+        mLeadingIcons = constrainToSize(leadingIcons, getMaxAllowedLeadingIcons());
+        ArrayList<Icon> trailingIcons =
+                Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
+        mTrailingIcons = constrainToSize(trailingIcons, getMaxAllowedTrailingIcons());
         mClickAction = in.readTypedObject(PendingIntent.CREATOR);
         mContentDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
     }
@@ -367,13 +378,13 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * <p>In this case, the text to show is empty by default.
          * <p>At least one of the two lists must be non-empty.
          * <p>The icons will be shown as is, with no tinting (only scaling to size).
+         * <p>If any of the list has more elements than the corresponding
+         * {@link #getMaxAllowedLeadingIcons()} or {@link #getMaxAllowedTrailingIcons()}, that list
+         * will be truncated to that size.
          *
          * @param leadingIcons a list of leading icons for the event.
          * @param trailingIcons a list of trailing icons for the event.
-         * @throws IllegalArgumentException if both lists are empty, or they contain more than
-         *                                  {@link AgentTaskEvent#getMaxAllowedLeadingIcons()} or
-         *                                  {@link AgentTaskEvent#getMaxAllowedTrailingIcons()}
-         *                                  elements respectively.
+         * @throws IllegalArgumentException if both lists are empty
          * @throws NullPointerException     if any of the lists contain {@code null} elements.
          */
         public Builder(
@@ -382,17 +393,6 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         ) {
             Objects.requireNonNull(leadingIcons);
             Objects.requireNonNull(trailingIcons);
-            if (leadingIcons.size() > getMaxAllowedLeadingIcons()) {
-                throw new IllegalArgumentException(
-                        "There can be a maximum of " + getMaxAllowedLeadingIcons()
-                                + " leading icons. The list size is " + leadingIcons.size() + ".");
-            }
-            if (trailingIcons.size() > getMaxAllowedTrailingIcons()) {
-                throw new IllegalArgumentException(
-                        "There can be a maximum of " + getMaxAllowedTrailingIcons()
-                                + " trailing icons. The list size is " + trailingIcons.size()
-                                + ".");
-            }
             if (leadingIcons.isEmpty() && trailingIcons.isEmpty()) {
                 throw new IllegalArgumentException(
                         "The lists of leading icons and trailing icons must not both be empty."
@@ -499,23 +499,17 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          *
          * <p>The list can be empty. Events must have text, icons, or both.
          * <p>The icons will be shown as is, with no tinting (only scaling to size).
+         * <p>If the list has more than {@link #getMaxAllowedLeadingIcons()} elements, it will be
+         * truncated to that size.
          *
          * @param leadingIcons the icons to show at the start side of the event.
          * @return this {@link Builder}
-         * @throws IllegalArgumentException if the list contains more than
-         *                                  {@link AgentTaskEvent#getMaxAllowedLeadingIcons()}
-         *                                  elements.
          * @throws NullPointerException     if the list contains {@code null} elements.
          * @see AgentTaskEvent#getMaxAllowedLeadingIcons()
          */
         @NonNull
         public Builder setLeadingIcons(@NonNull List<Icon> leadingIcons) {
             Objects.requireNonNull(leadingIcons);
-            if (leadingIcons.size() > getMaxAllowedLeadingIcons()) {
-                throw new IllegalArgumentException(
-                        "There can be a maximum of " + getMaxAllowedLeadingIcons()
-                                + " leading icons. The list size is " + leadingIcons.size() + ".");
-            }
             validateIconList(leadingIcons);
             mLeadingIcons = new ArrayList<>(leadingIcons);
             return this;
@@ -526,24 +520,17 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          *
          * <p>The list can be empty. Events must have text, icons, or both.
          * <p>The icons will be shown as is, with no tinting (only scaling to size).
+         * <p>If the list has more than {@link #getMaxAllowedTrailingIcons()} elements, it will be
+         * truncated to that size.
          *
          * @param trailingIcons the icons to show at the end side of the event.
          * @return this {@link Builder}
-         * @throws IllegalArgumentException if the list contains more than
-         *                                  {@link AgentTaskEvent#getMaxAllowedTrailingIcons()}
-         *                                  elements.
          * @throws NullPointerException     if the list contains {@code null} elements.
          * @see AgentTaskEvent#getMaxAllowedTrailingIcons()
          */
         @NonNull
         public Builder setTrailingIcons(@NonNull List<Icon> trailingIcons) {
             Objects.requireNonNull(trailingIcons);
-            if (trailingIcons.size() > getMaxAllowedTrailingIcons()) {
-                throw new IllegalArgumentException(
-                        "There can be a maximum of " + getMaxAllowedTrailingIcons()
-                                + " trailing icons. The list size is " + trailingIcons.size()
-                                + ".");
-            }
             validateIconList(trailingIcons);
             mTrailingIcons = new ArrayList<>(trailingIcons);
             return this;
@@ -601,6 +588,9 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         /**
          * Creates the {@link AgentTaskEvent} instance.
          *
+         * <p>The lists of icons may be truncated if more than {@link #getMaxAllowedLeadingIcons()}
+         * or {@link #getMaxAllowedTrailingIcons()} icons were set respectively.
+         *
          * @throws IllegalStateException if the event text and the lists of icons are all empty
          */
         @NonNull
@@ -614,17 +604,25 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
             if (mBackground != null) {
                 mBackground.scaleDownIfNecessary(maxSize, maxSize);
             }
-            for (int i = 0; i < mLeadingIcons.size(); i++) {
-                mLeadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+
+            ArrayList<Icon> leadingIcons =
+                    constrainToSize(mLeadingIcons, getMaxAllowedLeadingIcons());
+
+            ArrayList<Icon> trailingIcons =
+                    constrainToSize(mTrailingIcons, getMaxAllowedTrailingIcons());
+
+            for (int i = 0; i < leadingIcons.size(); i++) {
+                leadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
             }
-            for (int i = 0; i < mTrailingIcons.size(); i++) {
-                mTrailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+            for (int i = 0; i < trailingIcons.size(); i++) {
+                trailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
             }
+
             return new AgentTaskEvent(
                     mText,
                     mBackground,
-                    mLeadingIcons,
-                    mTrailingIcons,
+                    leadingIcons,
+                    trailingIcons,
                     mClickAction,
                     mContentDescription
             );

@@ -22,16 +22,6 @@ flag {
 }
 
 flag {
-    name: "lock_on_power_group_disconnect"
-    namespace: "lse_desktop_experience"
-    description: "Fixes device locking when all remaining power groups are disconnected"
-    bug: "449662568"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "partial_sleep_wakelocks"
     namespace: "power"
     description: "Enable new wakelock to keep device asleep - for the user, but ensure that the CPU remains awake."
@@ -47,16 +37,6 @@ flag {
     bug: "331963926"
     metadata {
       purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    name: "wait_for_user_boot_complete"
-    namespace: "power"
-    description: "When enabled, holds the BootSuspendBlocker until after the ACTION_BOOT_COMPLETED broadcast is sent. This prevents the CPU from suspending prematurely during a quiescent reboot."
-    bug: "440425374"
-    metadata {
-          purpose: PURPOSE_BUGFIX
     }
 }
 
@@ -142,4 +122,11 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "wait_for_user_boot_complete_enabled"
+    namespace: "power"
+    description: "Keep BootingSuspendBlocker held until ACTION_LOCKED_BOOT_COMPLETED is broadcast in quiescent boots to prevent early suspend."
+    bug: "534390214"
 }

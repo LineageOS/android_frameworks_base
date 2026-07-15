@@ -4791,7 +4791,8 @@ public class Editor {
             updateReplaceItem(menu);
             mHelper.updateAssistMenuItems(menu, null);
 
-            if (android.view.flags.Flags.forwardTextSelectionToSystemui()) {
+            if (android.view.flags.Flags.forwardTextSelectionToSystemui()
+                    && !mTextView.usesCustomLocalTextClassifier()) {
                 mode.setTextSelection(
                         mTextView.getText(),
                         mTextView.getSelectionStart(),
@@ -4852,7 +4853,8 @@ public class Editor {
         public void onDestroyActionMode(ActionMode mode) {
             // Clear mTextActionMode not to recursively destroy action mode by clearing selection.
             getSelectionActionModeHelper().onDestroyActionMode();
-            if (android.view.flags.Flags.forwardTextSelectionToSystemui()) {
+            if (android.view.flags.Flags.forwardTextSelectionToSystemui()
+                    && !mTextView.usesCustomLocalTextClassifier()) {
                 mode.clearTextSelection();
             }
             mTextActionMode = null;

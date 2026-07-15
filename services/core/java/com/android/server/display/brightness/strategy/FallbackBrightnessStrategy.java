@@ -32,6 +32,16 @@ import java.io.PrintWriter;
  * the logic for evaluating the manual brightness will be moved to a separate strategy
  */
 public class FallbackBrightnessStrategy implements DisplayBrightnessStrategy{
+    private @BrightnessReason.FallbackReason int mFallbackReason =
+            BrightnessReason.FALLBACK_REASON_NONE;
+
+    /**
+     * Sets the reason why this fallback strategy was selected.
+     */
+    public void setFallbackReason(@BrightnessReason.FallbackReason int fallbackReason) {
+        mFallbackReason = fallbackReason;
+    }
+
     @Override
     public DisplayBrightnessState updateBrightness(
             StrategyExecutionRequest strategyExecutionRequest) {
@@ -48,6 +58,7 @@ public class FallbackBrightnessStrategy implements DisplayBrightnessStrategy{
                 // of the system by updating the setting
                 .setShouldUpdateScreenBrightnessSetting(true)
                 .setIsUserInitiatedChange(strategyExecutionRequest.isUserSetBrightnessChanged())
+                .setStrategyFallbackReason(mFallbackReason)
                 .build();
     }
 
@@ -64,7 +75,9 @@ public class FallbackBrightnessStrategy implements DisplayBrightnessStrategy{
 
     @Override
     public void dump(PrintWriter writer) {
-
+        writer.println("FallbackBrightnessStrategy:");
+        writer.println("  mFallbackReason="
+                + BrightnessReason.fallbackReasonToString(mFallbackReason));
     }
 
     @Override

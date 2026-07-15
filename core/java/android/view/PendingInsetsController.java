@@ -48,6 +48,8 @@ public class PendingInsetsController implements WindowInsetsController {
     @Behavior
     private int mBehavior = KEEP_BEHAVIOR;
     private boolean mAnimationsDisabled;
+    private long mImeShowAnimationDurationOverride = NO_ANIMATION_DURATION_OVERRIDE;
+    private long mImeHideAnimationDurationOverride = NO_ANIMATION_DURATION_OVERRIDE;
     @NonNull
     private final InsetsState mDummyState = new InsetsState();
     @Nullable
@@ -147,6 +149,40 @@ public class PendingInsetsController implements WindowInsetsController {
     }
 
     @Override
+    public void setImeShowAnimationDurationOverride(long durationMillis) {
+        if (mReplayedInsetsController != null) {
+            mReplayedInsetsController.setImeShowAnimationDurationOverride(durationMillis);
+        } else {
+            mImeShowAnimationDurationOverride = durationMillis;
+        }
+    }
+
+    @Override
+    public void setImeHideAnimationDurationOverride(long durationMillis) {
+        if (mReplayedInsetsController != null) {
+            mReplayedInsetsController.setImeHideAnimationDurationOverride(durationMillis);
+        } else {
+            mImeHideAnimationDurationOverride = durationMillis;
+        }
+    }
+
+    @Override
+    public long getImeShowAnimationDurationOverride() {
+        if (mReplayedInsetsController != null) {
+            return mReplayedInsetsController.getImeShowAnimationDurationOverride();
+        }
+        return mImeShowAnimationDurationOverride;
+    }
+
+    @Override
+    public long getImeHideAnimationDurationOverride() {
+        if (mReplayedInsetsController != null) {
+            return mReplayedInsetsController.getImeHideAnimationDurationOverride();
+        }
+        return mImeHideAnimationDurationOverride;
+    }
+
+    @Override
     @NonNull
     public InsetsState getState() {
         return mDummyState;
@@ -203,6 +239,12 @@ public class PendingInsetsController implements WindowInsetsController {
         if (mAnimationsDisabled) {
             controller.setAnimationsDisabled(true);
         }
+        if (mImeShowAnimationDurationOverride != NO_ANIMATION_DURATION_OVERRIDE) {
+            controller.setImeShowAnimationDurationOverride(mImeShowAnimationDurationOverride);
+        }
+        if (mImeHideAnimationDurationOverride != NO_ANIMATION_DURATION_OVERRIDE) {
+            controller.setImeHideAnimationDurationOverride(mImeHideAnimationDurationOverride);
+        }
         int size = mRequests.size();
         for (int i = 0; i < size; i++) {
             mRequests.get(i).replay(controller);
@@ -225,6 +267,8 @@ public class PendingInsetsController implements WindowInsetsController {
         mAppearanceFromResource = 0;
         mAppearanceFromResourceMask = 0;
         mAnimationsDisabled = false;
+        mImeShowAnimationDurationOverride = NO_ANIMATION_DURATION_OVERRIDE;
+        mImeHideAnimationDurationOverride = NO_ANIMATION_DURATION_OVERRIDE;
         mLoggingListener = null;
         mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
         // After replaying, we forward everything directly to the replayed instance.

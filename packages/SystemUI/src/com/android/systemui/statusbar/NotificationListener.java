@@ -303,9 +303,9 @@ public class NotificationListener extends NotificationListenerWithPlugins implem
                     /* isBubble= */ false,
                     /* proposedImportance= */ 0,
                     /* sensitiveContent= */ false,
-                    /* summarization = */ null,
-                    /* highestPriorityMatchingRule = */ 0
-            );
+                    /* summarization= */ null,
+                    /* highestPriorityMatchingRule= */ 0,
+                    /* agentInteractionFlags= */ 0);
         }
         return ranking;
     }

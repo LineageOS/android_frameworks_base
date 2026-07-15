@@ -1467,6 +1467,9 @@ class MemoryLimiter implements AutoCloseable {
                     mBaseline = mUserAppLimits;
                 }
                 ControllerEnabled.this.setPidUid(mPid, mUid);
+                synchronized (this) {
+                    refreshLimitsLocked();
+                }
             }
 
             /**

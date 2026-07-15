@@ -6432,7 +6432,8 @@ public class BatteryStatsImpl extends BatteryStats {
         }
     }
 
-    private void retrieveBluetoothScanTimesLocked(
+    @VisibleForTesting
+    void retrieveBluetoothScanTimesLocked(
             BluetoothPowerStatsCollector.BluetoothStatsRetriever.Callback callback) {
         long elapsedTimeUs = mClock.elapsedRealtime() * 1000;
         for (int i = mUidStats.size() - 1; i >= 0; i--) {
@@ -6441,8 +6442,10 @@ public class BatteryStatsImpl extends BatteryStats {
                 continue;
             }
 
-            long scanTimeUs = mBluetoothScanTimer.getTotalTimeLocked(elapsedTimeUs,
-                    STATS_SINCE_CHARGED);
+            Timer timer = Flags.batteryStatsBluetoothScanTimerFix()
+                    ? uidStats.mBluetoothScanTimer
+                    : mBluetoothScanTimer;
+            long scanTimeUs = timer.getTotalTimeLocked(elapsedTimeUs, STATS_SINCE_CHARGED);
             if (scanTimeUs != 0) {
                 int uid = mUidStats.keyAt(i);
                 callback.onBluetoothScanTime(uid, (scanTimeUs + 500) / 1000);

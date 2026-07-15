@@ -244,6 +244,12 @@ public class PersonalContextManagerService extends SystemService {
                 Context context, AccessController.EventListener eventListener, UserHandle user);
     }
 
+    /** Factory interface for creating {@link UnderstanderSettings} instances. */
+    public interface UnderstanderSettingsFactory {
+        /** Get an {@link UnderstanderSettings} instance for the user. */
+        UnderstanderSettings getSettingsForUser(int userId);
+    }
+
     // TODO(b/454430085): Inject these fields.
     private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
@@ -255,7 +261,7 @@ public class PersonalContextManagerService extends SystemService {
     private final AccessControllerFactory mAccessControllerFactory;
 
     private final PackageMonitorProxy mPackageMonitorProxy;
-    private final UnderstanderSettings mUnderstanderSettings;
+    private final UnderstanderSettingsFactory mUnderstanderSettingsFactory;
     private final PersonalContextManagerInternal mInternalService = new LocalService();
     private @PersonalContextManager.OperatingMode int mCurrentOperatingMode =
             PersonalContextManager.OPERATING_MODE_DEFAULT;
@@ -275,7 +281,8 @@ public class PersonalContextManagerService extends SystemService {
                 EmbeddedInsightRenderer::new,
                 AccessController::new,
                 new PackageMonitorProxy(context),
-                new UnderstanderSettings(context));
+                userId -> new UnderstanderSettings(
+                        context.createContextAsUser(UserHandle.of(userId), 0)));
     }
 
     protected PersonalContextManagerService(
@@ -284,7 +291,7 @@ public class PersonalContextManagerService extends SystemService {
             EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
             AccessControllerFactory accessControllerFactory,
             PackageMonitorProxy packageMonitorProxy,
-            UnderstanderSettings understanderSettings) {
+            UnderstanderSettingsFactory understanderSettingsFactory) {
         super(context);
 
         mExecutor = executor;
@@ -295,7 +302,11 @@ public class PersonalContextManagerService extends SystemService {
         mEmbeddedInsightRendererFactory = embeddedInsightRendererFactory;
         mAccessControllerFactory = accessControllerFactory;
         mPackageMonitorProxy = packageMonitorProxy;
-        mUnderstanderSettings = understanderSettings;
+        mUnderstanderSettingsFactory = understanderSettingsFactory;
+    }
+
+    private UnderstanderSettings getSettingsForUser(int userId) {
+        return mUnderstanderSettingsFactory.getSettingsForUser(userId);
     }
 
     private boolean areOperatingModePropertyFlagsPresentForUser(int userId,
@@ -352,7 +363,8 @@ public class PersonalContextManagerService extends SystemService {
                             getContext(), mLogger, user.getUserHandle());
             final ContextComponentManager componentManager =
                     new ContextComponentManager(userContext, user.getUserHandle(),
-                            operatingModeProvider, accessController, mUnderstanderSettings);
+                            operatingModeProvider, accessController,
+                            getSettingsForUser(userId));
             final ContextComponentMonitor monitor =
                     new ContextComponentMonitor(componentManager, mExecutor);
             final HintInvalidationUnderstander hintInvalidationUnderstander =
@@ -1209,8 +1221,8 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
         mExecutor.execute(() -> {
-            if (mUnderstanderSettings.setUnderstanderEnabled(
-                    componentName, type, enabled, userId)) {
+            UnderstanderSettings settings = getSettingsForUser(userId);
+            if (settings.setUnderstanderEnabled(componentName, type, enabled)) {
                 reloadComponentsFromPackage(componentName.getPackageName(), userId);
             }
         });
@@ -1225,10 +1237,9 @@ public class PersonalContextManagerService extends SystemService {
         }
         mExecutor.execute(
                 () -> {
-                    if (mUnderstanderSettings.isUnderstanderPreviouslyEnabled(
-                            componentName, userId)) {
-                        if (mUnderstanderSettings.setUnderstanderEnabled(
-                                componentName, type, true, userId)) {
+                    UnderstanderSettings settings = getSettingsForUser(userId);
+                    if (settings.isUnderstanderPreviouslyEnabled(componentName)) {
+                        if (settings.setUnderstanderEnabled(componentName, type, true)) {
                             reloadComponentsFromPackage(componentName.getPackageName(), userId);
                         }
                     } else {
@@ -1256,7 +1267,8 @@ public class PersonalContextManagerService extends SystemService {
 
     void clearEnabledUnderstandersAndReload(int userId) {
         mExecutor.execute(() -> {
-            if (mUnderstanderSettings.clearEnabledUnderstanders(userId)) {
+            UnderstanderSettings settings = getSettingsForUser(userId);
+            if (settings.clearEnabledUnderstanders()) {
                 unregisterComponentsForCurrentUser(userId, "clear-enabled-understanders");
                 registerComponentsForCurrentUser(userId, "clear-enabled-understanders");
             }
@@ -1265,7 +1277,8 @@ public class PersonalContextManagerService extends SystemService {
 
     void clearPreviouslyEnabledUnderstanders(int userId) {
         mExecutor.execute(() -> {
-            mUnderstanderSettings.clearPreviouslyEnabledUnderstanders(userId);
+            UnderstanderSettings settings = getSettingsForUser(userId);
+            settings.clearPreviouslyEnabledUnderstanders();
         });
     }
 
@@ -1946,6 +1959,26 @@ public class PersonalContextManagerService extends SystemService {
                             componentName, understanderType, enabled, metadata.getUserId(),
                             metadata.getPackageName())
             );
+        }
+        @SuppressWarnings("MissingEnforcePermissionHelper")
+        @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+        @Override
+        public void requestUnderstanderEnabled(
+                PersonalContextManagerMetadata metadata,
+                ComponentName componentName,
+                @PersonalContextManager.UnderstanderType int understanderType) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException("requestUnderstanderEnabled is disabled");
+            }
+            verifyMetadata(metadata);
+            if (enforcePermissions(metadata.getUserId())) {
+                requestUnderstanderEnabled_enforcePermission();
+            }
+            Binder.withCleanCallingIdentity(
+                    () ->
+                            getService()
+                                    .requestUnderstanderEnabled(
+                                            componentName, understanderType, metadata.getUserId()));
         }
         @RequiresNoPermission
         @Override

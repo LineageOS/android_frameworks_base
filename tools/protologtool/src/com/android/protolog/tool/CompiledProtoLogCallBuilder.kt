@@ -29,6 +29,7 @@ data class Argument(val type: LogArgumentType, val expression: String)
 
 data class CompiledCall(
     val implClass: String,
+    val throwableExpression: String?,
     val level: LogLevel,
     val groupExpression: String,
     val messageHash: Long,

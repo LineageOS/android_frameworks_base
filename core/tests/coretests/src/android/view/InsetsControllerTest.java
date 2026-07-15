@@ -32,10 +32,13 @@ import static android.view.WindowInsets.Type.navigationBars;
 import static android.view.WindowInsets.Type.statusBars;
 import static android.view.WindowInsets.Type.systemBars;
 import static android.view.WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP;
+import static android.view.WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 
 import static com.android.window.flags.Flags.FLAG_LAYOUT_INSETS_DURING_ANIMATION_MODE_VISIBLE_TYPES;
+
+import static java.util.concurrent.TimeUnit.SECONDS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -54,8 +57,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-
-import static java.util.concurrent.TimeUnit.SECONDS;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1343,6 +1344,118 @@ public class InsetsControllerTest {
     }
 
     @Test
+    public void testGetAndSetImeAnimationDurationOverrides() {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            assertImeAnimationDurationOverrides(
+                                    NO_ANIMATION_DURATION_OVERRIDE, NO_ANIMATION_DURATION_OVERRIDE);
+
+                            mController.setImeHideAnimationDurationOverride(3459);
+                            assertImeAnimationDurationOverrides(
+                                    NO_ANIMATION_DURATION_OVERRIDE, 3459);
+
+                            mController.setImeShowAnimationDurationOverride(1531);
+                            assertImeAnimationDurationOverrides(1531, 3459);
+
+                            mController.setImeShowAnimationDurationOverride(
+                                    NO_ANIMATION_DURATION_OVERRIDE);
+                            assertImeAnimationDurationOverrides(
+                                    NO_ANIMATION_DURATION_OVERRIDE, 3459);
+
+                            mController.setImeHideAnimationDurationOverride(
+                                    NO_ANIMATION_DURATION_OVERRIDE);
+                            assertImeAnimationDurationOverrides(
+                                    NO_ANIMATION_DURATION_OVERRIDE, NO_ANIMATION_DURATION_OVERRIDE);
+                        });
+    }
+
+    @Test
+    public void testImeAnimationDurationOverridesAffectImeAnimations() {
+        testImeAnimationDurationOverridesAffectAnimations(ime());
+    }
+
+    @Test
+    public void testImeAnimationDurationOverridesAffectCombinedImeAndNonImeAnimations() {
+        testImeAnimationDurationOverridesAffectAnimations(ime() | navigationBars());
+    }
+
+    private void testImeAnimationDurationOverridesAffectAnimations(@InsetsType int types) {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            final long defaultShowDuration =
+                                    getAnimationDuration(types, /* show= */ true);
+                            final long defaultHideDuration =
+                                    getAnimationDuration(types, /* show= */ false);
+
+                            mController.setImeHideAnimationDurationOverride(3459);
+                            assertAnimationDurations(types, defaultShowDuration, 3459L);
+
+                            mController.setImeShowAnimationDurationOverride(1531);
+                            assertAnimationDurations(types, 1531L, 3459L);
+
+                            mController.setImeShowAnimationDurationOverride(
+                                    NO_ANIMATION_DURATION_OVERRIDE);
+                            assertAnimationDurations(types, defaultShowDuration, 3459L);
+
+                            mController.setImeHideAnimationDurationOverride(
+                                    NO_ANIMATION_DURATION_OVERRIDE);
+                            assertAnimationDurations(
+                                    types, defaultShowDuration, defaultHideDuration);
+                        });
+    }
+
+    @Test
+    public void testImeAnimationDurationOverridesDoNotAffectNonImeAnimations() {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            final long defaultShowDuration =
+                                    getAnimationDuration(statusBars(), /* show= */ true);
+                            final long defaultHideDuration =
+                                    getAnimationDuration(statusBars(), /* show= */ false);
+
+                            mController.setImeHideAnimationDurationOverride(3459);
+                            mController.setImeShowAnimationDurationOverride(1531);
+                            assertAnimationDurations(
+                                    statusBars(), defaultShowDuration, defaultHideDuration);
+                        });
+    }
+
+    private void assertImeAnimationDurationOverrides(
+            long showDurationMillis, long hideDurationMillis) {
+        assertEquals(showDurationMillis, mController.getImeShowAnimationDurationOverride());
+        assertEquals(hideDurationMillis, mController.getImeHideAnimationDurationOverride());
+    }
+
+    private long getAnimationDuration(@InsetsType int types, boolean show) {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+        prepareControls();
+
+        clearInvocations(mTestHost);
+
+        mController.applyAnimation(
+                types,
+                /* show= */ show,
+                /* skipsAnim= */ false,
+                /* skipsCallbacks= */ false,
+                /* statsToken= */ null);
+
+        var animationCaptor = ArgumentCaptor.forClass(WindowInsetsAnimation.class);
+        verify(mTestHost)
+                .dispatchWindowInsetsAnimationPrepare(
+                        animationCaptor.capture(), anyBoolean(), anyBoolean(), anyBoolean());
+        return animationCaptor.getValue().getDurationMillis();
+    }
+
+    private void assertAnimationDurations(
+            @InsetsType int types, long showDurationMillis, long hideDurationMillis) {
+        assertEquals(showDurationMillis, getAnimationDuration(types, /* show= */ true));
+        assertEquals(hideDurationMillis, getAnimationDuration(types, /* show= */ false));
+    }
+
+    @Test
     public void testAnimatingTypes() throws Exception {
         prepareControls();
 
@@ -1367,24 +1480,42 @@ public class InsetsControllerTest {
         // Create reference listeners to get the expected interpolator and duration
         InsetsController.InternalAnimationControlListener listenerSync =
                 new InsetsController.InternalAnimationControlListener(
-                        false /* show */, true /* hasAnimationCallbacks */, ime(),
-                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
-                        0 /* floatingImeBottomInset */, null /* loggingListener */,
-                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+                        false /* show */,
+                        true /* hasAnimationCallbacks */,
+                        ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT,
+                        false /* disable */,
+                        0 /* floatingImeBottomInset */,
+                        null /* loggingListener */,
+                        null /* jankContext */,
+                        false /* usesSyncedInsetsAnimationByDefault */,
+                        NO_ANIMATION_DURATION_OVERRIDE);
         InsetsController.InternalAnimationControlListener listenerUnsync =
                 new InsetsController.InternalAnimationControlListener(
-                        false /* show */, false /* hasAnimationCallbacks */, ime(),
-                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
-                        0 /* floatingImeBottomInset */, null /* loggingListener */,
-                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+                        false /* show */,
+                        false /* hasAnimationCallbacks */,
+                        ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT,
+                        false /* disable */,
+                        0 /* floatingImeBottomInset */,
+                        null /* loggingListener */,
+                        null /* jankContext */,
+                        false /* usesSyncedInsetsAnimationByDefault */,
+                        NO_ANIMATION_DURATION_OVERRIDE);
 
         // The listener under test (no app callbacks, but synced by default)
         InsetsController.InternalAnimationControlListener listenerSyncedByDefault =
                 new InsetsController.InternalAnimationControlListener(
-                        false /* show */, false /* hasAnimationCallbacks */, ime(),
-                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
-                        0 /* floatingImeBottomInset */, null /* loggingListener */,
-                        null /* jankContext */, true /* usesSyncedInsetsAnimationByDefault */);
+                        false /* show */,
+                        false /* hasAnimationCallbacks */,
+                        ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT,
+                        false /* disable */,
+                        0 /* floatingImeBottomInset */,
+                        null /* loggingListener */,
+                        null /* jankContext */,
+                        true /* usesSyncedInsetsAnimationByDefault */,
+                        NO_ANIMATION_DURATION_OVERRIDE);
 
         // If synced by default (and flag is enabled), behavior should match listenerSync
         assertEquals(listenerSync.getInsetsInterpolator(false /* hasZeroInsetsIme */),
@@ -1395,10 +1526,16 @@ public class InsetsControllerTest {
         // The listener under test (no app callbacks, NOT synced by default)
         InsetsController.InternalAnimationControlListener listenerNotSyncedByDefault =
                 new InsetsController.InternalAnimationControlListener(
-                        false /* show */, false /* hasAnimationCallbacks */, ime(),
-                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
-                        0 /* floatingImeBottomInset */, null /* loggingListener */,
-                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+                        false /* show */,
+                        false /* hasAnimationCallbacks */,
+                        ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT,
+                        false /* disable */,
+                        0 /* floatingImeBottomInset */,
+                        null /* loggingListener */,
+                        null /* jankContext */,
+                        false /* usesSyncedInsetsAnimationByDefault */,
+                        NO_ANIMATION_DURATION_OVERRIDE);
 
         // If NOT synced by default (even with flag enabled), behavior should match listenerUnsync
         assertEquals(listenerUnsync.getInsetsInterpolator(false /* hasZeroInsetsIme */),
@@ -1407,6 +1544,36 @@ public class InsetsControllerTest {
                 listenerNotSyncedByDefault.getDurationMs(false /* hasZeroInsetsIme */));
     }
 
+    @Test
+    public void testInternalAnimationControlListener_imeDurationOverride() {
+        InsetsController.InternalAnimationControlListener listenerSync =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */,
+                        true /* hasAnimationCallbacks */,
+                        ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT,
+                        false /* disable */,
+                        0 /* floatingImeBottomInset */,
+                        null /* loggingListener */,
+                        null /* jankContext */,
+                        false /* usesSyncedInsetsAnimationByDefault */,
+                        2001 /* animationDurationOverrideMillis */);
+        assertEquals(2001, listenerSync.getDurationMs(false /* hasZeroInsetsIme */));
+
+        InsetsController.InternalAnimationControlListener listenerUnsync =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */,
+                        false /* hasAnimationCallbacks */,
+                        ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT,
+                        false /* disable */,
+                        0 /* floatingImeBottomInset */,
+                        null /* loggingListener */,
+                        null /* jankContext */,
+                        false /* usesSyncedInsetsAnimationByDefault */,
+                        2002 /* animationDurationOverrideMillis */);
+        assertEquals(2002, listenerUnsync.getDurationMs(false /* hasZeroInsetsIme */));
+    }
 
     private void waitUntilNextFrame() throws Exception {
         final CountDownLatch latch = new CountDownLatch(1);

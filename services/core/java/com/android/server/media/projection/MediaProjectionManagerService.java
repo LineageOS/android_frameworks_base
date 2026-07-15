@@ -200,12 +200,7 @@ public final class MediaProjectionManagerService extends SystemService
                 this::maybeStopMediaProjection);
         Watchdog.getInstance().addMonitor(this);
 
-        // Video frame tracing captures actual on-screen content (encoded display video), which is
-        // far more sensitive than typical trace data. Restrict registration to
-        // debuggable builds so a production trace can never capture screen video.
-        if (android.os.Build.isDebuggable()) {
-            mVideoFrameTracing = new VideoFrameTracing(mContext);
-        }
+        mVideoFrameTracing = new VideoFrameTracing(mContext);
     }
 
     private void maybeStopMediaProjection(int reason) {
@@ -1295,10 +1290,6 @@ public final class MediaProjectionManagerService extends SystemService
         private int mTaskId = -1;
         private LaunchCookie mLaunchCookie = null;
         private boolean mIsRecordingOverlay = false;
-        // The window token where the recording overlay should stop at. If null, the recording
-        // overlay will stop at the first overlay window.
-        @Nullable
-        private IBinder mRecordingOverlayStopAtLayer = null;
 
         // Count of number of times IMediaProjection#start is invoked.
         private int mCountStarts = 0;
@@ -1563,24 +1554,15 @@ public final class MediaProjectionManagerService extends SystemService
             mTaskId = taskId;
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
+        @android.annotation.EnforcePermission(anyOf = {
+                android.Manifest.permission.MANAGE_MEDIA_PROJECTION,
+                android.Manifest.permission.REMOTE_DISPLAY_PROVIDER
+        })
         @Override // Binder call
         public void setRecordingOverlay(boolean isRecordingOverlay) {
             setRecordingOverlay_enforcePermission();
             mIsRecordingOverlay = isRecordingOverlay;
 
-        }
-
-        @android.annotation.EnforcePermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER)
-        @Override // Binder call
-        public void setRecordingOverlayStopAtLayer(@Nullable IBinder windowToken) {
-            setRecordingOverlayStopAtLayer_enforcePermission();
-            if (!Flags.recordingOverlayStopAtLayer()) {
-                return;
-            }
-
-            mIsRecordingOverlay = windowToken != null;
-            mRecordingOverlayStopAtLayer = windowToken;
         }
 
         @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
@@ -1602,13 +1584,6 @@ public final class MediaProjectionManagerService extends SystemService
         public boolean isRecordingOverlay() {
             isRecordingOverlay_enforcePermission();
             return mIsRecordingOverlay;
-        }
-
-        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
-        @Override // Binder call
-        public IBinder getRecordingOverlayStopAtLayer() {
-            getRecordingOverlayStopAtLayer_enforcePermission();
-            return mRecordingOverlayStopAtLayer;
         }
 
         @Override // Binder call
@@ -1697,7 +1672,6 @@ public final class MediaProjectionManagerService extends SystemService
             pw.println("    granted SAW: " + mRestoreSystemAlertWindow);
             pw.println("    granted SAO: " + mRestoreSystemApplicationOverlay);
             pw.println("    mIsRecordingOverlay: " + mIsRecordingOverlay);
-            pw.println("    mRecordingOverlayStopAtLayer: " + mRecordingOverlayStopAtLayer);
             pw.println("    displayId of the mirror display: " + mVirtualDisplayId);
             pw.println("    displayId of the display to mirror: " + mDisplayId);
             pw.println("    taskId to mirror: " + mTaskId);

@@ -18,7 +18,6 @@ package com.android.systemui.screencapture.common.ui.viewmodel
 
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Icon
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.createBitmap
@@ -82,7 +81,7 @@ class AppContentViewModelTest : SysuiTestCase() {
                     contentId = 1,
                     label = "FakeLabel",
                     thumbnail = null,
-                    icon = Icon.createWithBitmap(fakeIconBitmap),
+                    icon = fakeIconBitmap,
                 )
             val viewModel = AppContentViewModel(fakeAppContent, mContext)
 
@@ -154,21 +153,9 @@ class AppContentViewModelTest : SysuiTestCase() {
             val initialIconBitmap = createBitmap(10, 10)
             val updatedIconBitmap = createBitmap(20, 20)
             val initialAppContent =
-                ScreenCaptureAppContent(
-                    "pkg",
-                    1,
-                    "Label 1",
-                    null,
-                    Icon.createWithBitmap(initialIconBitmap),
-                )
+                ScreenCaptureAppContent("pkg", 1, "Label 1", null, initialIconBitmap)
             val updatedAppContent =
-                ScreenCaptureAppContent(
-                    "pkg",
-                    1,
-                    "Label 2",
-                    null,
-                    Icon.createWithBitmap(updatedIconBitmap),
-                )
+                ScreenCaptureAppContent("pkg", 1, "Label 2", null, updatedIconBitmap)
 
             val viewModel = AppContentViewModel(initialAppContent, mContext)
             viewModel.activateIn(testScope)

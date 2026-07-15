@@ -782,46 +782,6 @@ public class VibrationFallbackAdapterTest {
 
     @Test
     @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
-    public void testPwleToWaveform_withAmpControl_fallbackToOnOffConfigTrue_mapsToOnOff() {
-        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
-
-        List<VibrationEffectSegment> segments =
-                new ArrayList<>(Arrays.asList(new BasicPwleSegment(0.5f, 1f, 0f, 1f, 100, -1)));
-
-        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
-
-        for (VibrationEffectSegment s : segments) {
-            assertTrue(s instanceof StepSegment);
-            StepSegment step = (StepSegment) s;
-            assertTrue(step.getAmplitude() == 0f
-                    || step.getAmplitude() == VibrationEffect.DEFAULT_AMPLITUDE);
-        }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
-    public void testPwleToWaveform_withAmpControl_fallbackToOnOffConfigFalse_usesAmpControl() {
-        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(false);
-
-        List<VibrationEffectSegment> segments =
-                new ArrayList<>(Arrays.asList(new BasicPwleSegment(0.5f, 1f, 0f, 1f, 100, -1)));
-
-        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
-
-        boolean hasIntermediateAmplitude = false;
-        for (VibrationEffectSegment s : segments) {
-            assertTrue(s instanceof StepSegment);
-            StepSegment step = (StepSegment) s;
-            if (step.getAmplitude() > 0f
-                    && step.getAmplitude() != VibrationEffect.DEFAULT_AMPLITUDE) {
-                hasIntermediateAmplitude = true;
-            }
-        }
-        assertTrue(hasIntermediateAmplitude);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPwleToWaveform_fallbackToOnOff_preservesRepeatIndexAfter() {
         when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
 
@@ -911,5 +871,53 @@ public class VibrationFallbackAdapterTest {
 
         assertThat(segments).hasSize(1);
         assertThat(segments.get(0)).isEqualTo(stepSegment);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withAmpControl_fallbackToOnOffConfigTrue_sophisticated() {
+        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new BasicPwleSegment(0.5f, 0.8f, 0.7f, 0.7f, 100, -1)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
+
+        // It should merge into a single StepSegment
+        assertThat(segments).hasSize(1);
+        assertTrue(segments.get(0) instanceof StepSegment);
+        StepSegment step = (StepSegment) segments.get(0);
+        // At resonant frequency (sharpness 0.7), intensity maps 1:1 to amplitude (max 0.8).
+        assertThat(step.getAmplitude()).isWithin(0.01f).of(0.8f);
+        assertThat(step.getDuration()).isEqualTo(100);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withAmpControl_fallbackToOnOffConfigFalse_usesAmpControl() {
+        when(mSettings.shouldFallbackToOnOffDirectly()).thenReturn(false);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new BasicPwleSegment(0.5f, 0.8f, 0.7f, 0.7f, 100, -1)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
+
+        // If config is false, it should NOT merge into a single On/Off segment.
+        // It should keep the staircase with multiple segments of varying amplitudes.
+        assertThat(segments.size()).isGreaterThan(1);
+        boolean hasIntermediateAmplitude = false;
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+            StepSegment step = (StepSegment) s;
+            if (step.getAmplitude() > 0f
+                    && step.getAmplitude() < 1f) {
+                hasIntermediateAmplitude = true;
+            }
+        }
+        assertTrue(hasIntermediateAmplitude);
     }
 }

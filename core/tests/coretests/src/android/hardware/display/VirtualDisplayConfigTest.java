@@ -20,7 +20,10 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import android.app.ActivityOptions;
+import android.companion.virtualdevice.flags.Flags;
 import android.graphics.SurfaceTexture;
+import android.os.Binder;
+import android.os.IBinder;
 import android.os.Parcel;
 import android.companion.virtualdevice.flags.Flags;
 import android.platform.test.annotations.EnableFlags;
@@ -28,9 +31,12 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.DisplayMetrics;
 import android.view.Surface;
+import android.view.View;
+import android.view.WindowId;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -143,11 +149,14 @@ public class VirtualDisplayConfigTest {
     @Test
     @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testParcelAndUnparcel_withMirroringDisplayConfig() {
+        IBinder binder = new Binder();
+        WindowId windowId = new WindowId(binder);
         VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
                         .setWindowManagerMirroringEnabled(true)
                         .setSensitiveContentProtectionEnabled(true)
+                        .setCaptureLayersBelow(windowId)
                         .build();
         VirtualDisplayConfig originalConfig =
                 new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
@@ -169,15 +178,20 @@ public class VirtualDisplayConfigTest {
                 recreatedConfig.getMirroringDisplayConfig()
                         .isSensitiveContentProtectionEnabled()).isTrue();
         assertThat(recreatedConfig.isWindowManagerMirroringEnabled()).isTrue();
+        assertThat(recreatedConfig.getMirroringDisplayConfig().getCaptureLayersBelow())
+                .isEqualTo(windowId);
     }
 
     @Test
     @EnableFlags(Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testEquals_withMirroringDisplayConfig() {
+        IBinder binder = new Binder();
+        WindowId windowId = new WindowId(binder);
         VirtualDisplayConfig.MirroringDisplayConfig mirroringConfig1 =
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
                         .setSensitiveContentProtectionEnabled(true)
+                        .setCaptureLayersBelow(windowId)
                         .build();
         VirtualDisplayConfig config1 =
                 new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)
@@ -190,6 +204,7 @@ public class VirtualDisplayConfigTest {
                 new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
                         .setDisplayIdToMirror(DISPLAY_ID_TO_MIRROR)
                         .setSensitiveContentProtectionEnabled(true)
+                        .setCaptureLayersBelow(windowId)
                         .build();
         VirtualDisplayConfig config2 =
                 new VirtualDisplayConfig.Builder(NAME, WIDTH, HEIGHT, DENSITY)

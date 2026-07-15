@@ -31,6 +31,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BEEP;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BLINK;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BUZZ;
@@ -283,9 +284,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_PRIORITY_NOTIFICATIONS)))
                 .thenReturn(mPriorityNotificationLight);
 
+        NotificationManagerPrivate nmPrivate = spy(mService.mNotificationManagerPrivate);
+        doReturn(true).when(nmPrivate).hasEnabledNotificationAssistant(anyInt());
+
         mAttentionHelper = new NotificationAttentionHelper(mContext, new Object(),
                 lightsManager, mAccessibilityManager, mPackageManager,
-                mUserManager, mUsageStats, mService.mNotificationManagerPrivate,
+                mUserManager, mUsageStats, nmPrivate,
                 mVibrationStatsWriter);
         mAttentionHelper.onSystemReady();
         mAttentionHelper.setVibratorHelper(spy(new VibratorHelper(mContext)));
@@ -2457,6 +2461,46 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
         assertEquals(-1, r3.getLastAudiblyAlertedMs());
+    }
+
+    @Test
+    public void testBeepVolume_politeNotif_notEnabledIfNoNAS() throws Exception {
+        initAttentionHelper();
+        mAttentionHelper.setIntelligenceEnabled(mUserId, false);
+
+        triggerAvalancheEvent();
+
+        NotificationRecord r = getBeepyNotification();
+
+        // set up internal state
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        assertThat(r.getLastAudiblyAlertedMs()).isGreaterThan(0);
+        Mockito.reset(mRingtonePlayer);
+
+        // Use different package for next notifications
+        NotificationRecord r2 = getNotificationRecord(mId, false /* insistent */, false /* once */,
+                true /* noisy */, false /* buzzy*/, false /* lights */, true, true,
+                false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg");
+
+        // update should beep at 100% volume
+        int buzzBeepBlink = mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+        assertThat(r2.getLastAudiblyAlertedMs()).isGreaterThan(0);
+        verifyBeepVolume(DEFAULT_VOLUME);
+        assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_BEEP);
+
+        // Use different package for next notifications
+        NotificationRecord r3 = getNotificationRecord(mId, false /* insistent */, false /* once */,
+                true /* noisy */, false /* buzzy*/, false /* lights */, true, true,
+                false, null, Notification.GROUP_ALERT_ALL, false, mUser, "yetAnotherPkg");
+
+        // 2nd update should also beep at 100% volume
+        Mockito.reset(mRingtonePlayer);
+        buzzBeepBlink = mAttentionHelper.buzzBeepBlinkLocked(r3, DEFAULT_SIGNALS);
+        assertThat(r3.getLastAudiblyAlertedMs()).isGreaterThan(0);
+        verifyBeepVolume(DEFAULT_VOLUME);
+        assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_BEEP);
+
+        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
     }
 
     @Test

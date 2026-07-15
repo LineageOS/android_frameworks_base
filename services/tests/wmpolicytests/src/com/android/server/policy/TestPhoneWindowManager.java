@@ -889,6 +889,52 @@ class TestPhoneWindowManager {
         Mockito.clearInvocations(mContext);
     }
 
+    void assertDismissKeyguardToLaunchCategory(String category) {
+        mTestLooper.dispatchAll();
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        try {
+            verify(mKeyguardServiceDelegate).dismissKeyguardToLaunch(intentCaptor.capture());
+            Assert.assertTrue(intentCaptor.getValue().getSelector().hasCategory(category));
+        } catch (Throwable t) {
+            throw new AssertionError("failed to assert dismiss keyguard to launch " + category, t);
+        }
+        Mockito.clearInvocations(mKeyguardServiceDelegate);
+    }
+
+    void assertDismissKeyguardToLaunchRole(String role) {
+        mTestLooper.dispatchAll();
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        try {
+            verify(mKeyguardServiceDelegate).dismissKeyguardToLaunch(intentCaptor.capture());
+            switch (role) {
+                case RoleManager.ROLE_BROWSER:
+                    Assert.assertEquals(mBrowserIntent, intentCaptor.getValue());
+                    break;
+                case RoleManager.ROLE_SMS:
+                    Assert.assertEquals(mSmsIntent, intentCaptor.getValue());
+                    break;
+                default:
+                    throw new AssertionError("Role " + role + " not supported in tests.");
+            }
+        } catch (Throwable t) {
+            throw new AssertionError("failed to assert dismiss keyguard to launch " + role, t);
+        }
+        Mockito.clearInvocations(mKeyguardServiceDelegate);
+    }
+
+    void assertDismissKeyguardToLaunchActivity(ComponentName targetActivity) {
+        mTestLooper.dispatchAll();
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        try {
+            verify(mKeyguardServiceDelegate).dismissKeyguardToLaunch(intentCaptor.capture());
+            Assert.assertEquals(targetActivity, intentCaptor.getValue().getComponent());
+        } catch (Throwable t) {
+            throw new AssertionError("failed to assert dismiss keyguard to launch "
+                    + targetActivity, t);
+        }
+        Mockito.clearInvocations(mKeyguardServiceDelegate);
+    }
+
     void assertShowRecentApps() {
         mTestLooper.dispatchAll();
         verify(mStatusBarManagerInternal).showRecentApps(anyBoolean());

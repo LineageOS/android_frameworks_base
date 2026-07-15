@@ -88,6 +88,7 @@ class TaskInfoLetterboxLifecycleEventFactoryTest : ShellTestCase() {
     @Test
     fun `With TaskInfo for Bubble a bubble event is returned with task hierarchy enabled`() {
         runTestScenario { r ->
+            r.isAppBubbleRootTask = { it == 2 }
             testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
                 val inputLeash = mock<SurfaceControl>()
                 val inputToken = mock<WindowContainerToken>()
@@ -96,7 +97,7 @@ class TaskInfoLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                     runningTaskInfo { ti ->
                         ti.taskId = 10
                         ti.token = inputToken
-                        ti.isAppBubble = true
+                        ti.parentTaskId = 2
                         ti.appCompatTaskInfo.setIsLeafTask(true)
                     }
                     endAbsBounds = Rect(0, 0, 500, 1000)
@@ -344,11 +345,14 @@ class TaskInfoLetterboxLifecycleEventFactoryTest : ShellTestCase() {
 
         val taskIdResolver = TaskIdResolver(letterboxTaskInfoRepository)
 
+        var isAppBubbleRootTask: (Int) -> Boolean = { false }
+
         fun getLetterboxLifecycleEventFactory(): () -> LetterboxLifecycleEventFactory = {
             TaskInfoLetterboxLifecycleEventFactory(
                 dependencyHelper,
                 letterboxTaskInfoRepository,
                 taskIdResolver,
+                isAppBubbleRootTask,
             )
         }
 

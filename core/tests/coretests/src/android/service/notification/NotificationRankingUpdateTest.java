@@ -129,7 +129,8 @@ public class NotificationRankingUpdateTest {
                     getProposedImportance(i),
                     hasSensitiveContent(i),
                     getSummarization(i),
-                    getHighestPriorityMatchingRule(i)
+                    getHighestPriorityMatchingRule(i),
+                    /* agentInteractionFlags= */ 0
             );
             rankings[i] = ranking;
         }
@@ -452,7 +453,8 @@ public class NotificationRankingUpdateTest {
                 /* proposedImportance= */ 0,
                 /* sensitiveContent= */ false,
                 /* summarization = */ null,
-                /* highestPriorityMatchingRule = */ 0
+                /* highestPriorityMatchingRule = */ 0,
+                /* agentInteractionFlags= */ 0
         );
         return ranking;
     }
@@ -536,7 +538,8 @@ public class NotificationRankingUpdateTest {
                 tweak.getProposedImportance(),
                 tweak.hasSensitiveContent(),
                 tweak.getSummarization(),
-                tweak.getHighestPriorityMatchingRule()
+                tweak.getHighestPriorityMatchingRule(),
+                /* agentInteractionFlags= */ 0
         );
         assertNotEquals(nru, nru2);
     }

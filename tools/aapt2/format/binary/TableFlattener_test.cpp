@@ -1138,4 +1138,24 @@ TEST_F(TableFlattenerTest, UsesReadWriteFeatureFlagSerializesCorrectly) {
   ASSERT_EQ(flags, ResTable_entry::FLAG_USES_FEATURE_FLAGS);
 }
 
+TEST_F(TableFlattenerTest, TypeSpecConfigMaskUnions) {
+  std::unique_ptr<ResourceTable> table =
+      test::ResourceTableBuilder()
+          .AddValue("com.app.test:integer/one", ResourceId(0x7f030000),
+                    util::make_unique<BinaryPrimitive>(uint8_t(Res_value::TYPE_INT_DEC), 1u))
+          .AddValue("com.app.test:integer/one", test::ParseConfigOrDie("land"),
+                    ResourceId(0x7f030000),
+                    util::make_unique<BinaryPrimitive>(uint8_t(Res_value::TYPE_INT_DEC), 2u))
+          .AddValue("com.app.test:integer/one", test::ParseConfigOrDie("v21"),
+                    ResourceId(0x7f030000),
+                    util::make_unique<BinaryPrimitive>(uint8_t(Res_value::TYPE_INT_DEC), 3u))
+          .Build();
+
+  ResTable res_table;
+  ASSERT_TRUE(Flatten(context_.get(), {}, table.get(), &res_table));
+
+  EXPECT_TRUE(Exists(&res_table, "com.app.test:integer/one", ResourceId(0x7f030000), {},
+                     Res_value::TYPE_INT_DEC, 1u,
+                     ResTable_config::CONFIG_ORIENTATION | ResTable_config::CONFIG_VERSION));
+}
 }  // namespace aapt

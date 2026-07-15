@@ -49,6 +49,7 @@ import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricsProtoEnums;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
@@ -140,6 +141,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
     private final List<Integer> mSfpsSensorIds;
 
     private IBiometricServiceReceiver mClientReceiver;
+    @Nullable private BiometricPromptStyleSpec mStyleSpec;
     // The current state, which can be either idle, called, or started
     private @SessionState int mState = STATE_AUTH_IDLE;
     private int[] mSensors;
@@ -514,7 +516,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
 
         if ((mState == STATE_AUTH_PAUSED || mState == STATE_AUTH_PAUSED_RESUMING)
-                && error == BiometricConstants.BIOMETRIC_ERROR_CANCELED) {
+                && (error == BiometricConstants.BIOMETRIC_ERROR_CANCELED
+                        || error == BiometricConstants.BIOMETRIC_ERROR_USER_CANCELED)) {
             return false;
         }
 
@@ -584,6 +587,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
             }
 
             case STATE_AUTH_PAUSED:
+                Slog.d(TAG, "Biometric error, ignoring from state: " + mState);
+                break;
+
             case STATE_AUTH_PAUSED_RESUMING: {
                 // In the "try again" state, we should forward canceled errors to
                 // the client and clean up. The only error we should get here is
@@ -854,6 +860,19 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
         try {
             mClientReceiver.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth, maxHeight);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException", e);
+        }
+    }
+
+    void onStyleUpdated(BiometricPromptStyleSpec spec) {
+        if (hasAuthenticatedAndConfirmed()) {
+            Slog.d(TAG, "onStyleUpdated after successful auth");
+            return;
+        }
+        mStyleSpec = spec;
+        try {
+            mClientReceiver.onStyleUpdated(spec);
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException", e);
         }
@@ -1243,6 +1262,13 @@ public final class AuthSession implements IBinder.DeathRecipient {
     void updateClientReceiver(IBinder token, IBiometricServiceReceiver receiver) {
         mToken = token;
         mClientReceiver = receiver;
+        if (mStyleSpec != null) {
+            try {
+                mClientReceiver.onStyleUpdated(mStyleSpec);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException sending cached style spec", e);
+            }
+        }
     }
 
     void setEmbeddedContentState(Bundle state) {

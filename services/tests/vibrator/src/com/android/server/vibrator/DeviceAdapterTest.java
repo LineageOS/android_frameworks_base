@@ -752,4 +752,44 @@ public class DeviceAdapterTest {
         assertThat(adapter.getTargetVibratorIds())
                 .isEqualTo(new int[] {EMPTY_VIBRATOR_ID, BASIC_VIBRATOR_ID});
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testAdaptToVibrator_withCompositionApiEnabled_truncatesLongRepeatingDuration() {
+        long initialDuration = 70 * 60 * 1000L;
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(
+                Arrays.asList(new StepSegment(1f, 100)), /* repeatIndex= */ 0, initialDuration);
+
+        VibrationEffect.Composed adapted = (VibrationEffect.Composed) mAdapter.adaptToVibrator(
+                BASIC_VIBRATOR_ID, effect);
+
+        assertThat(adapted.getRepeatingDurationMillis()).isEqualTo(60 * 60 * 1000L); // 60 minutes
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testAdaptToVibrator_withCompositionApiEnabled_keepsShortRepeatingDuration() {
+        long initialDuration = 50 * 60 * 1000L;
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(
+                Arrays.asList(new StepSegment(1f, 100)), /* repeatIndex= */ 0, initialDuration);
+
+        VibrationEffect.Composed adapted = (VibrationEffect.Composed) mAdapter.adaptToVibrator(
+                BASIC_VIBRATOR_ID, effect);
+
+        assertThat(adapted.getRepeatingDurationMillis()).isEqualTo(initialDuration);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testAdaptToVibrator_withCompositionApiDisabled_doesNotTruncateRepeatingDuration() {
+        long initialDuration = 70 * 60 * 1000L;
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(
+                Arrays.asList(new StepSegment(1f, 100)), /* repeatIndex= */ 0, initialDuration);
+
+        VibrationEffect.Composed adapted = (VibrationEffect.Composed) mAdapter.adaptToVibrator(
+                BASIC_VIBRATOR_ID, effect);
+
+        assertThat(adapted.getRepeatingDurationMillis()).isEqualTo(initialDuration);
+    }
 }
+

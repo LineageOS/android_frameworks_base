@@ -172,6 +172,23 @@ constructor(
         transactionApplier.scheduleApply(builder.build())
     }
 
+    /**
+     * Applies throttling on the blur applied to a {@link ViewRootImpl}.
+     *
+     * @param viewRootImpl The window root.
+     * @param throttled whether blur is throttled.
+     */
+    fun applyBlurThrottling(viewRootImpl: ViewRootImpl?, throttled: Boolean) {
+        if (viewRootImpl == null || !viewRootImpl.surfaceControl.isValid) {
+            return
+        }
+        updateTransactionApplier(viewRootImpl)
+        val builder =
+            SyncRtSurfaceTransactionApplier.SurfaceParams.Builder(viewRootImpl.surfaceControl)
+        builder.withBlurThrottlingTargetFps(if (throttled) 30 else 0)
+        transactionApplier.scheduleApply(builder.build())
+    }
+
     private fun updateTransactionApplier(viewRootImpl: ViewRootImpl) {
         if (lastTargetViewRootImpl == viewRootImpl) return
         _transactionApplier = SyncRtSurfaceTransactionApplier(viewRootImpl.view)

@@ -331,7 +331,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(
-                anyInt(), mSessionArgumentCaptor.capture());
+                anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
         assertTrue(mProcessor.isNotificationChannelAssociatedWithAnyComputerControlSession(
                 OWNER_PACKAGE_NAME, CALLING_USER_ID, NOTIFICATION_CHANNEL_ID));
@@ -344,7 +344,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(
-                anyInt(), mSessionArgumentCaptor.capture());
+                anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
         assertFalse(mProcessor.isNotificationChannelAssociatedWithAnyComputerControlSession(
                 OWNER_PACKAGE_NAME, CALLING_USER_ID, "other_channel"));
@@ -445,7 +445,7 @@ public class ComputerControlSessionProcessorTest {
                 mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -515,7 +515,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -528,7 +528,8 @@ public class ComputerControlSessionProcessorTest {
             }
             verify(mComputerControlSessionCallback,
                     timeout(CALLBACK_TIMEOUT_MS).times(MAXIMUM_CONCURRENT_SESSIONS))
-                    .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                    .onSessionCreated(
+                            anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
             mProcessor.processNewSessionRequest(
                     mAppThread, ATTRIBUTION_SOURCE, generateUniqueParamsBuilder(-1).build(),
@@ -547,7 +548,8 @@ public class ComputerControlSessionProcessorTest {
                     mComputerControlSessionCallback);
             verify(mComputerControlSessionCallback,
                     timeout(CALLBACK_TIMEOUT_MS).times(MAXIMUM_CONCURRENT_SESSIONS + 1))
-                    .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                    .onSessionCreated(
+                            anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
         } finally {
             for (IComputerControlSession session : mSessionArgumentCaptor.getAllValues()) {
                 session.close();
@@ -569,7 +571,7 @@ public class ComputerControlSessionProcessorTest {
                 Intent.EXTRA_RESULT_RECEIVER, ResultReceiver.class);
         resultReceiver.send(Activity.RESULT_OK, null);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -594,7 +596,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
         assertThrows(IllegalArgumentException.class,
                 () -> mProcessor.processNewSessionRequest(
                         mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS,
@@ -607,7 +609,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -622,7 +624,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -659,7 +661,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
@@ -681,7 +683,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback,
                 timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
         IComputerControlSession session = mSessionArgumentCaptor.getValue();
         session.initialize(mLifecycleCallback, mSurface);
 
@@ -710,7 +712,7 @@ public class ComputerControlSessionProcessorTest {
                 mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback,
                 timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
         mSessionArgumentCaptor.getValue().attachNotificationInfo(notificationId, notificationTag);
 
@@ -725,7 +727,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS).times(1))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
 
         assertFalse(mProcessor.isComputerControlNotification(5, "hello", OWNER_PACKAGE_NAME));
     }
@@ -739,7 +741,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
         IComputerControlSession session = mSessionArgumentCaptor.getValue();
         session.initialize(mLifecycleCallback, mSurface);
 
@@ -762,7 +764,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
         IComputerControlSession session = mSessionArgumentCaptor.getValue();
         session.initialize(mLifecycleCallback, mSurface);
 
@@ -783,7 +785,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
 
         // Verify session exists before trying to close a different one.
         assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
@@ -900,7 +902,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
         IComputerControlSession session = mSessionArgumentCaptor.getValue();
         session.initialize(mLifecycleCallback, mSurface);
 
@@ -957,7 +959,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
         IComputerControlSession session = mSessionArgumentCaptor.getValue();
         session.initialize(mLifecycleCallback, mSurface);
@@ -970,7 +972,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
         IComputerControlSession session = mSessionArgumentCaptor.getValue();
         session.initialize(mLifecycleCallback, mSurface);
@@ -997,7 +999,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
 
         PendingIntent factoryResult = mock(PendingIntent.class);
         when(mPendingIntentFactory.create(any(), anyInt(), eq(mockIntent)))
@@ -1021,7 +1023,8 @@ public class ComputerControlSessionProcessorTest {
 
             verify(mComputerControlSessionCallback,
                     timeout(CALLBACK_TIMEOUT_MS).times(MAXIMUM_CONCURRENT_SESSIONS + 1))
-                    .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                    .onSessionCreated(
+                            anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
         } finally {
             for (IComputerControlSession session : mSessionArgumentCaptor.getAllValues()) {
                 session.close();
@@ -1041,7 +1044,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
     }
 
     @Test
@@ -1056,7 +1059,7 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
     }
 
     @Test
@@ -1184,7 +1187,7 @@ public class ComputerControlSessionProcessorTest {
         receiverCaptor.getValue().onResult(message);
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
     }
 
     @Test
@@ -1303,6 +1306,11 @@ public class ComputerControlSessionProcessorTest {
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
+    }
+
+    @Test
+    public void getComputerControlSessionOwnerForDisplay_unknownDisplay_returnsInvalidUid() {
+        assertEquals(Process.INVALID_UID, mProcessor.getComputerControlSessionOwnerForDisplay(999));
     }
 
     private void verifySessionClosed() throws Exception {

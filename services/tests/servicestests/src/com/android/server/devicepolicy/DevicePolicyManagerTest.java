@@ -122,7 +122,6 @@ import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PreferentialNetworkServiceConfig;
-import android.app.admin.SystemAuthority;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.UnsupportedHardwareException;
 import android.app.admin.WifiSsidPolicy;
@@ -6100,17 +6099,16 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertThat(dpm.getDeviceOwnerOrganizationName()).isNull();
     }
 
-
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_USE_REMOVE_USER_WHEN_POSSIBLE_FOR_WIPE_FOREGROUND_USER)
     public void testWipeForegroundUser_noSwitchableSystemUser_switchesToSwitchableUser()
             throws Exception {
         final int USER_TO_WIPE = 15;
         final int FULL_USER = 10;
-        mContext.binder.callingUid = setupPackageInPackageManager(
-                mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
+        mContext.binder.callingUid =
+                setupPackageInPackageManager(mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
         when(getServices().packageManager.getPackagesForUid(anyInt()))
-                .thenReturn(new String[]{mContext.getPackageName()});
+                .thenReturn(new String[] {mContext.getPackageName()});
         mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
         mServiceContext.permissions.add(permission.MANAGE_DEVICE_POLICY_WIPE_DATA);
         when(getServices().iactivityManager.getCurrentUser())
@@ -6118,9 +6116,11 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         when(getServices().userManager.removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true))
                 .thenReturn(android.os.UserManager.REMOVE_RESULT_DEFERRED);
 
-        when(getServices().userManager.getAliveUsers()).thenReturn(Arrays.asList(
-                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
-                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
+        when(getServices().userManager.getAliveUsers())
+                .thenReturn(
+                        Arrays.asList(
+                                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
+                                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
 
         dpm.wipeData(0);
 
@@ -6134,20 +6134,23 @@ public class DevicePolicyManagerTest extends DpmTestBase {
             throws Exception {
         final int USER_TO_WIPE = 15;
         final int FULL_USER = 10;
-        mContext.binder.callingUid = setupPackageInPackageManager(
-                mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
+        mContext.binder.callingUid =
+                setupPackageInPackageManager(mContext.getPackageName(), USER_TO_WIPE, 19436, 0);
         when(getServices().packageManager.getPackagesForUid(anyInt()))
-                .thenReturn(new String[]{mContext.getPackageName()});
+                .thenReturn(new String[] {mContext.getPackageName()});
         mServiceContext.permissions.add(permission.INTERACT_ACROSS_USERS_FULL);
         mServiceContext.permissions.add(permission.MANAGE_DEVICE_POLICY_WIPE_DATA);
         when(getServices().iactivityManager.getCurrentUser())
                 .thenReturn(new UserInfo(USER_TO_WIPE, "user to wipe", 0));
         when(getServices().userManager.removeUserWhenPossible(UserHandle.of(USER_TO_WIPE), true))
                 .thenReturn(android.os.UserManager.REMOVE_RESULT_DEFERRED);
-        when(getServices().userManager.getAliveUsers()).thenReturn(java.util.Arrays.asList(
-                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
-                new UserInfo(UserHandle.USER_SYSTEM, "system user", UserInfo.FLAG_FULL),
-                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
+        when(getServices().userManager.getAliveUsers())
+                .thenReturn(
+                        java.util.Arrays.asList(
+                                new UserInfo(FULL_USER, "main user", UserInfo.FLAG_FULL),
+                                new UserInfo(
+                                        UserHandle.USER_SYSTEM, "system user", UserInfo.FLAG_FULL),
+                                new UserInfo(USER_TO_WIPE, "user to wipe", 0)));
 
         dpm.wipeData(0);
 
@@ -10577,33 +10580,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
-    public void getEnforcingAdminsForPolicyIdentifier_baseRestrictionsAdded() throws Exception {
-        // Setup device owner.
-        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
-        setupDeviceOwner();
-        // Give necessary permissions.
-        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
-
-        // Pretend a base restriction is enforced by the system
-        String restriction = UserManager.ENSURE_VERIFY_APPS;
-        when(getServices()
-                        .userManager
-                        .hasBaseUserRestriction(
-                                eq(restriction), eq(UserHandle.of(UserHandle.USER_SYSTEM))))
-                .thenReturn(true);
-
-        // Get the enforcing admins, and see the base restriction.
-        List<EnforcingAdmin> enforcingAdmins =
-                dpm.getEnforcingAdminsForPolicy(
-                                AdvancedSecurityOverrides.VERIFY_APPS, UserHandle.USER_SYSTEM)
-                        .getAllAdmins();
-
-        assertThat(enforcingAdmins.size()).isEqualTo(1);
-        assertThat(enforcingAdmins.getFirst().getAuthority()).isInstanceOf(SystemAuthority.class);
-    }
-
-    @Test
     public void testGetPermittedA11yServices_withPolicy_returnPolicy() throws Exception {
         mServiceContext.permissions.add(permission.MANAGE_USERS);
         mServiceContext.permissions.add(permission.QUERY_ADMIN_POLICY);
@@ -11202,6 +11178,14 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 .thenReturn(false);
     }
 
+    private void mockMteSupported() {
+        when(getServices()
+                        .systemProperties
+                        .getBoolean(
+                                eq("ro.arm64.memtag.bootctl_device_policy_manager"), anyBoolean()))
+                .thenReturn(true);
+    }
+
     @Test
     @RequiresFlagsEnabled({
         Flags.FLAG_POLICY_STREAMLINING,
@@ -11290,5 +11274,92 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                                 AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
                                 DevicePolicyManager.POLICY_SCOPE_DEVICE))
                 .isNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setPolicy_mte_disabled_byNonDeviceOwner_throwsSecurityException() throws Exception {
+        setupProfileOwner();
+        configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mockMteSupported();
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        dpm.setPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                                DevicePolicyManager.MTE_DISABLED));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setPolicy_mte_disabled_byNonDeviceOwner_notSupported_throwsUnsupportedHardwareException()
+            throws Exception {
+        setupProfileOwner();
+        configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mockMteNotSupported();
+
+        assertThrows(
+                UnsupportedHardwareException.class,
+                () ->
+                        dpm.setPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                                DevicePolicyManager.MTE_DISABLED));
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setPolicy_mte_disabled_byDeviceOwner_succeeds() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mockMteSupported();
+
+        dpm.setPolicy(
+                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                DevicePolicyManager.MTE_DISABLED);
+
+        assertThat(
+                        dpm.getPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE))
+                .isEqualTo(DevicePolicyManager.MTE_DISABLED);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
+    })
+    public void setPolicy_mte_enabled_byProfileOwnerOfOrgOwnedDevice_succeeds() throws Exception {
+        setupProfileOwner();
+        configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);
+        mockMteSupported();
+
+        dpm.setPolicy(
+                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                DevicePolicyManager.POLICY_SCOPE_DEVICE,
+                DevicePolicyManager.MTE_ENABLED);
+
+        assertThat(
+                        dpm.getPolicy(
+                                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                                DevicePolicyManager.POLICY_SCOPE_DEVICE))
+                .isEqualTo(DevicePolicyManager.MTE_ENABLED);
     }
 }

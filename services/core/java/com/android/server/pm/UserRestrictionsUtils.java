@@ -365,6 +365,7 @@ public class UserRestrictionsUtils {
             UserManager.DISALLOW_ADD_USER,
             UserManager.DISALLOW_DEBUGGING_FEATURES,
             UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES,
+            UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES,
             UserManager.DISALLOW_SAFE_BOOT,
             UserManager.DISALLOW_CONFIG_DATE_TIME,
             UserManager.DISALLOW_OUTGOING_CALLS

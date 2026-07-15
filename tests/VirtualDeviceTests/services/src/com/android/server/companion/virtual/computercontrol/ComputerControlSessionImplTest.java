@@ -540,6 +540,9 @@ public class ComputerControlSessionImplTest {
         assertThat(mVirtualDeviceParamsArgumentCaptor.getValue()
                 .getDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS))
                 .isEqualTo(DEVICE_POLICY_CUSTOM);
+        assertThat(mVirtualDeviceParamsArgumentCaptor.getValue()
+                .getClientAttributionSource().getUid())
+                .isEqualTo(UserHandle.getUid(USER_ID, 0));
 
         verify(mVirtualDevice).createVirtualDisplay(
                 mVirtualDisplayConfigArgumentCaptor.capture(), any(), any());
@@ -832,6 +835,18 @@ public class ComputerControlSessionImplTest {
     public void getVirtualDisplayId_returnsCreatedDisplay() {
         createComputerControlSession(mDefaultParams);
         assertThat(mSession.getVirtualDisplayId()).isEqualTo(VIRTUAL_DISPLAY_ID);
+    }
+
+    @Test
+    public void getVirtualDisplayWidth_returnsConfiguredWidth() {
+        createComputerControlSession(mDefaultParams);
+        assertThat(mSession.getVirtualDisplayWidth()).isEqualTo(DISPLAY_WIDTH);
+    }
+
+    @Test
+    public void getVirtualDisplayHeight_returnsConfiguredHeight() {
+        createComputerControlSession(mDefaultParams);
+        assertThat(mSession.getVirtualDisplayHeight()).isEqualTo(DISPLAY_HEIGHT);
     }
 
     @Test

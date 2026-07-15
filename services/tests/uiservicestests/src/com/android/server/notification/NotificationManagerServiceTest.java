@@ -85,6 +85,7 @@ import static android.content.pm.PackageManager.FEATURE_TELECOM;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.content.pm.UserInfo.FLAG_FULL;
 import static android.media.AudioAttributes.USAGE_MEDIA;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.os.PowerManager.PARTIAL_WAKE_LOCK;
@@ -21583,6 +21584,44 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void updateNotificationRules_fromPackageAdded_notifiesAssistants() throws Exception {
+        // Add two rules with the to-be-added package in each of the unrestored included & excluded
+        // package lists.
+        String pkgDesc = NotificationRule.Filter.unrestoredPackageDescriptor(PKG_O, FLAG_FULL);
+        NotificationRule rule = new NotificationRule.Builder(123,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addExcludedPackageWithoutUid(pkgDesc)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+        // add a second to make sure we update all affected
+        NotificationRule rule2 = new NotificationRule.Builder(124,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT))
+                .addFilter(new NotificationRule.Filter.Builder()
+                        .addIncludedPackageWithoutUid(pkgDesc)
+                        .build())
+                .build();
+        mBinderService.addNotificationRule(mUserId, rule2, 0);
+
+        String[] pkgs = new String[] {PKG_O};
+        int[] uids = new int[] {UID_O};
+        mService.handleOnPackageChanged(/* removingPackage= */ false, mUserId, pkgs, uids);
+
+        ArgumentCaptor<NotificationRule> captor = ArgumentCaptor.forClass(NotificationRule.class);
+        verify(mAssistants, times(2)).notifyNotificationRuleModified(eq(mUserId), captor.capture());
+
+        List<NotificationRule> capturedRules = captor.getAllValues();
+        assertThat(capturedRules.get(0).getId()).isEqualTo(124);
+        assertThat(capturedRules.get(0).getFilters().getFirst().getIncludedPackageUids())
+                .containsExactly(UID_O);
+        assertThat(capturedRules.get(1).getId()).isEqualTo(123);
+        assertThat(capturedRules.get(1).getFilters().getFirst().getExcludedPackageUids())
+                .containsExactly(UID_O);
+    }
+
+    @Test
     public void getAllowedClassificationTypes_defaults() throws RemoteException {
         assertThat(mBinderService.getAllowedClassificationTypes()).asList()
                 .containsExactlyElementsIn(List.of(TYPE_PROMOTION, TYPE_NEWS));
@@ -22475,52 +22514,94 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @DisableFlags(FLAG_STATUS_BAR_AGENT_ICON)
-    public void testFixNotification_statusBarAgentIconOff_clearsAgentFlags() throws Exception {
+    public void testMakeRankingUpdate_statusBarAgentIconOff_clearsAgentFlags()
+            throws Exception {
         doAnswer(unused -> true).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
 
-        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
-        n.setAgentInteractionFlags(
-                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
-                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        r =
+                addAgentFlags(
+                        r,
+                        Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        mService.addNotification(r);
 
-        mService.fixNotification(
-                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.RankingMap rankingMap = nru.getRankingMap();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+        rankingMap.getRanking(r.getSbn().getKey(), ranking);
 
-        assertEquals(0, n.getAgentInteractionFlags());
+        assertEquals(0, ranking.getAgentInteractionFlags());
     }
 
     @Test
     @EnableFlags(FLAG_STATUS_BAR_AGENT_ICON)
-    public void testFixNotification_statusBarAgentIconOn_callerIsAssistant_keepsAgentFlags()
-            throws Exception {
+    public void
+            testMakeRankingUpdate_statusBarAgentIconOn_callerIsAssistant_keepsAgentFlags()
+                    throws Exception {
         doAnswer(unused -> true).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
 
-        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
-        int flags =
-                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
-                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON;
-        n.setAgentInteractionFlags(flags);
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        r =
+                addAgentFlags(
+                        r,
+                        Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        mService.addNotification(r);
 
-        mService.fixNotification(
-                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.RankingMap rankingMap = nru.getRankingMap();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+        rankingMap.getRanking(r.getSbn().getKey(), ranking);
 
-        assertEquals(flags, n.getAgentInteractionFlags());
+        assertEquals(Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON,
+                ranking.getAgentInteractionFlags()
+                & (Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON));
     }
 
     @Test
     @EnableFlags(FLAG_STATUS_BAR_AGENT_ICON)
-    public void testFixNotification_statusBarAgentIconOn_callerIsNotAssistant_clearsAgentFlags()
-            throws Exception {
+    public void
+            testMakeRankingUpdate_statusBarAgentIconOn_callerIsNotAssistant_clearsAgentFlags()
+                    throws Exception {
         doAnswer(unused -> false).when(mStatusBar).canSetAgentTask(mPkg, mUserId);
 
-        Notification n = new Notification.Builder(mContext, "test").setSmallIcon(1).build();
-        n.setAgentInteractionFlags(
-                Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
-                        | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
+        r =
+                addAgentFlags(
+                        r,
+                        Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS
+                                | Notification.FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON);
+        mService.addNotification(r);
 
-        mService.fixNotification(
-                n, mPkg, "tag", 9, mUserId, mUid, NOT_FOREGROUND_SERVICE, true, true);
+        NotificationRankingUpdate nru = mService.makeRankingUpdateLocked(mListenerInfo);
+        NotificationListenerService.RankingMap rankingMap = nru.getRankingMap();
+        NotificationListenerService.Ranking ranking = new NotificationListenerService.Ranking();
+        rankingMap.getRanking(r.getSbn().getKey(), ranking);
 
-        assertEquals(0, n.getAgentInteractionFlags());
+        assertEquals(0, ranking.getAgentInteractionFlags());
+    }
+
+    private NotificationRecord addAgentFlags(NotificationRecord r, int flags) {
+        Notification n =
+                new Notification.Builder(mContext, r.getNotification())
+                        .setAgentInteractionFlags(flags)
+                        .build();
+        return new NotificationRecord(
+                mContext,
+                new StatusBarNotification(
+                        r.getSbn().getPackageName(),
+                        r.getSbn().getOpPkg(),
+                        r.getSbn().getId(),
+                        r.getSbn().getTag(),
+                        r.getSbn().getUid(),
+                        r.getSbn().getInitialPid(),
+                        n,
+                        r.getSbn().getUser(),
+                        r.getSbn().getOverrideGroupKey(),
+                        r.getSbn().getPostTime()),
+                r.getChannel());
     }
 }

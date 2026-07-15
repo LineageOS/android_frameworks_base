@@ -3659,10 +3659,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION:
                 AppLaunchData data = event.getAppLaunchData();
-                if (complete && canLaunchApp && data != null) {
+                if (complete && isUserSetupComplete() && data != null) {
                     Intent intent = mModifierShortcutManager.getIntentFromAppLaunchData(data);
                     if (intent != null) {
-                        startActivityAsUser(intent, UserHandle.of(mCurrentUserId), displayId);
+                        if (!keyguardOn) {
+                            startActivityAsUser(intent, UserHandle.of(mCurrentUserId), displayId);
+                        } else {
+                            mKeyguardDelegate.dismissKeyguardToLaunch(intent);
+                        }
                     }
                 }
                 break;

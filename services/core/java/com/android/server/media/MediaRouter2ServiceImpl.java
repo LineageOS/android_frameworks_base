@@ -2745,8 +2745,8 @@ class MediaRouter2ServiceImpl {
             return null;
         }
 
-        /** Returns true if the given RouterRecord is binded to the service. */
-        boolean isRouterRecordBinded(RouterRecord routerRecordToCheck) {
+        /** Returns true if the given RouterRecord is bound to the service. */
+        boolean isRouterRecordBound(RouterRecord routerRecordToCheck) {
             for (RouterRecord routerRecord : mRouterRecords) {
                 if (routerRecord.mRouterId == routerRecordToCheck.mRouterId) {
                     return true;
@@ -4174,7 +4174,7 @@ class MediaRouter2ServiceImpl {
 
             mSessionCreationRequests.remove(matchingRequest);
 
-            if (!mUserRecord.isRouterRecordBinded(matchingRequest.mRouterRecord)) {
+            if (!mUserRecord.isRouterRecordBound(matchingRequest.mRouterRecord)) {
                 Slog.w(
                         TAG,
                         "Ignoring session creation request for unbound router:"
@@ -4275,7 +4275,7 @@ class MediaRouter2ServiceImpl {
                         + sessionInfo);
                 return;
             }
-            if (mUserRecord.isRouterRecordBinded(routerRecord)) {
+            if (mUserRecord.isRouterRecordBound(routerRecord)) {
                 notifySessionInfoChangedToRouters(Arrays.asList(routerRecord), sessionInfo);
             }
         }
@@ -4294,7 +4294,7 @@ class MediaRouter2ServiceImpl {
                 return;
             }
 
-            if (mUserRecord.isRouterRecordBinded(routerRecord)) {
+            if (mUserRecord.isRouterRecordBound(routerRecord)) {
                 routerRecord.notifySessionReleased(sessionInfo);
             }
             mSessionToRouterMap.remove(sessionInfo.getId());
@@ -4352,7 +4352,7 @@ class MediaRouter2ServiceImpl {
 
             mSessionCreationRequests.remove(matchingRequest);
 
-            if (!mUserRecord.isRouterRecordBinded(matchingRequest.mRouterRecord)) {
+            if (!mUserRecord.isRouterRecordBound(matchingRequest.mRouterRecord)) {
                 Slog.w(
                         TAG,
                         "handleSessionCreationRequestFailed | Ignoring with unbound router:"

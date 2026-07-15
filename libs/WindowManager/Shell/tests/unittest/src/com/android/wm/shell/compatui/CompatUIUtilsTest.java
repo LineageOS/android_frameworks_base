@@ -49,15 +49,16 @@ public class CompatUIUtilsTest extends ShellTestCase {
     public void shouldShowSizeCompatForPhoneSizedDisplay_BubbleSmallScreenWidth() {
         TaskInfo taskInfo =
                 createTaskInfo(
-                        /* isAppBubble= */ true,
+                        /* parentTaskId= */ 2,
                         /* smallestScreenWidthDp= */ SMALL_SCREEN_WIDTH_DP);
-        assertFalse(CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo));
+        assertFalse(CompatUIUtils.shouldShowSizeCompatRestartForPhoneScreen(taskInfo,
+                taskId -> taskId == 2));
     }
 
-    private static TaskInfo createTaskInfo(boolean isAppBubble, int smallestScreenWidthDp) {
+    private static TaskInfo createTaskInfo(int parentTaskId, int smallestScreenWidthDp) {
         ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
         taskInfo.taskId = TASK_ID;
-        taskInfo.isAppBubble = isAppBubble;
+        taskInfo.parentTaskId = parentTaskId;
         taskInfo.configuration.smallestScreenWidthDp = smallestScreenWidthDp;
         return taskInfo;
     }

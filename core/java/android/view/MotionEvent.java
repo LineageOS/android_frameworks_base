@@ -18,8 +18,11 @@ package android.view;
 
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.input.flags.Flags.FLAG_ENABLE_AXIS_TWIST;
+
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -1485,6 +1488,24 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     @Hide
     public static final int AXIS_GESTURE_SWIPE_FINGER_COUNT = 53;
 
+    /**
+     * Axis constant: Stylus twist (barrel rotation) axis of a motion event.
+     * <p>
+     * For a stylus, this axis reports the absolute twist angle of the pen around
+     * its own longitudinal (Z) axis, measured in radians.
+     * <p>
+     * Twist is commonly used in drawing or painting applications to control the orientation of
+     * non-symmetrical brush shapes, such as a chisel tip or calligraphy nib.
+     * <p>
+     * The reported value is absolute (capturing the current physical rotation of the stylus) rather
+     * than a relative delta from the previous event.
+     * The range is [-PI, PI], where a positive value indicates a clockwise rotation and a negative
+     * value indicates a counter-clockwise rotation, when looking from the eraser end of the stylus
+     * towards the tip.
+     */
+    @FlaggedApi(FLAG_ENABLE_AXIS_TWIST)
+    public static final int AXIS_TWIST = 54;
+
     // NOTE: If you add a new axis here you must also add it to:
     //  frameworks/native/include/android/input.h
     //  frameworks/native/libs/input/InputEventLabels.cpp
@@ -1545,6 +1566,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         names.append(AXIS_GESTURE_SCROLL_Y_DISTANCE, "AXIS_GESTURE_SCROLL_Y_DISTANCE");
         names.append(AXIS_GESTURE_PINCH_SCALE_FACTOR, "AXIS_GESTURE_PINCH_SCALE_FACTOR");
         names.append(AXIS_GESTURE_SWIPE_FINGER_COUNT, "AXIS_GESTURE_SWIPE_FINGER_COUNT");
+        names.append(AXIS_TWIST, "AXIS_TWIST");
     }
 
     @Hide
@@ -1600,6 +1622,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             AXIS_GESTURE_SCROLL_Y_DISTANCE,
             AXIS_GESTURE_PINCH_SCALE_FACTOR,
             AXIS_GESTURE_SWIPE_FINGER_COUNT,
+            AXIS_TWIST,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Axis {}

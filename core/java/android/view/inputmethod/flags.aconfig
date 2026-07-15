@@ -43,6 +43,7 @@ flag {
   namespace: "input_method"
   description: "Allows the IME animation duration to be configured."
   bug: "517858022"
+  is_exported: true
 }
 
 flag {
@@ -184,6 +185,18 @@ flag {
     description: "Feature flag for APIs for revamping the Input Method Switcher menu"
     bug: "311791923"
     is_fixed_read_only: true
+}
+
+flag {
+  name: "inherit_ime_handwriting_surface_bounds_from_parent_surface"
+  namespace: "input_method"
+  description: "When stylus handwriting is initialized, set bounds of IME Handwriting surface as"
+               " tracking its parent's bounds so that display bounds changes are propagated also to"
+               " IME Handwriting surface."
+  bug: "503233865"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }
 
 flag {

@@ -19,9 +19,11 @@ package com.android.server.media.projection.tracing;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.internal.perfetto.protos.TracePacketOuterClass.TracePacket;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.util.Log;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
@@ -87,6 +89,17 @@ public class VideoFrameTracing {
     /** Called from {@link VideoFrameDataSource.Instance#onStart}. */
     void onStart(VideoFrameDataSource.Config config) {
         Log.d(TAG, "onStart: scale=" + config.scale);
+
+        // Video frame tracing captures actual on-screen content (encoded display video), which is
+        // far more sensitive than typical trace data. We allow userdebug devices to capture this
+        // but user builds need to explicitly allow a debug system property to use it.
+        final boolean isAllowed = Build.isDebuggable()
+                || SystemProperties.getBoolean("debug.tracing_video_allowed", false);
+        if (!isAllowed) {
+            Log.w(TAG, "Video tracing consent not granted. Aborting start.");
+            return;
+        }
+
         mConfig = config;
         mWorkerThread = new HandlerThread("VideoFrameTracing");
         mWorkerThread.start();

@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DEFAULT;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DISABLED;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_ENABLED;
@@ -32,7 +33,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
-import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -45,12 +45,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import android.annotation.NonNull;
 import android.app.WindowConfiguration;
 import android.content.ContentResolver;
+import android.os.IBinder;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.view.IWindowId;
 import android.view.Surface;
 
 import androidx.test.filters.SmallTest;
@@ -634,6 +636,31 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         mDisplayWindowSettings.onDisplayRemoved(mSecondaryDisplay);
         assertFalse(mDisplayWindowSettings
                 .isSensitiveContentProtectionEnabledLocked(mSecondaryDisplay));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testLowestExcludedLayer() {
+        final IWindowId windowId = mock(IWindowId.class);
+        final IBinder binder = mock(IBinder.class);
+        doReturn(binder).when(windowId).asBinder();
+
+        final SettingsEntry settingsEntry = new SettingsEntry();
+        final DisplayInfo fullInfo = mSecondaryDisplay.getDisplayInfo();
+        mSettingsProvider.mOverrideSettingsCache.put(fullInfo, settingsEntry);
+
+        final DisplayInfo partialInfo = new DisplayInfo();
+        partialInfo.uniqueId = fullInfo.uniqueId;
+        partialInfo.type = fullInfo.type;
+        mSettingsProvider.mOverrideSettingsCache.put(partialInfo, settingsEntry);
+
+        mDisplayWindowSettings.setLowestExcludedLayer(
+                fullInfo.uniqueId,
+                fullInfo.type,
+                windowId);
+
+        assertEquals(windowId, mDisplayWindowSettings.getLowestExcludedLayer(
+                mSecondaryDisplay));
     }
 
     public final class TestSettingsProvider implements DisplayWindowSettings.SettingsProvider {

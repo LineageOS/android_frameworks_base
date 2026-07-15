@@ -2453,6 +2453,11 @@ public class NotificationManagerService extends SystemService {
          public Map<String, NotificationRecord> getSummaryMap() {
              return mSummaryByGroupKey;
          }
+
+         @Override
+         public boolean hasEnabledNotificationAssistant(@UserIdInt  int userId) {
+             return !mAssistants.getAllowedComponents(userId).isEmpty();
+         }
      };
 
     @VisibleForTesting
@@ -8528,6 +8533,9 @@ public class NotificationManagerService extends SystemService {
                         mConditionProviders.setPackageOrComponentEnabled(
                                 assistant.flattenToString(), userId, false, granted);
                     }
+                    if (nmContextualDisplayLaunch() && mAttentionHelper != null) {
+                        mAttentionHelper.setIntelligenceEnabled(userId, granted);
+                    }
                     mAssistants.setPackageOrComponentEnabled(assistant.flattenToString(),
                             userId, true, granted, userSet);
                     mAssistants.setNasUnsupportedDefaults(userId);
@@ -10176,10 +10184,6 @@ public class NotificationManagerService extends SystemService {
             }
         }
 
-        if (!android.app.Flags.statusBarAgentIcon()
-                || !(mStatusBar != null && mStatusBar.canSetAgentTask(pkg, userId))) {
-            notification.setAgentInteractionFlags(0);
-        }
 
         notification.flags &= ~FLAG_FSI_REQUESTED_BUT_DENIED;
 
@@ -12326,6 +12330,18 @@ public class NotificationManagerService extends SystemService {
         }
         preferencesChanged |= mPreferencesHelper.onPackagesChanged(
                 removingPackage, changeUserId, pkgList, uidList);
+
+        if (nmContextualDisplayLaunch()) {
+            List<Pair<Integer, NotificationRule>> updatedRules =
+                    mNotificationRuleManager.onPackagesChanged(removingPackage, pkgList, uidList);
+            if (!updatedRules.isEmpty()) {
+                handleSaveRulesFile();
+                for (Pair<Integer, NotificationRule> rule : updatedRules) {
+                    mAssistants.notifyNotificationRuleModified(rule.first, rule.second);
+                }
+            }
+        }
+
         if (removingPackage) {
             int size = Math.min(pkgList.length, uidList.length);
             for (int i = 0; i < size; i++) {
@@ -12338,16 +12354,6 @@ public class NotificationManagerService extends SystemService {
                 mHistoryManager.onPackageRemoved(userHandle, pkg);
                 // Remove from NLS Stats (in case the package included an NLS).
                 mNotificationListenerStats.onPackageRemoved(uid, pkg);
-                if (nmContextualDisplayLaunch()) {
-                    List<Pair<Integer, NotificationRule>> updatedRules =
-                            mNotificationRuleManager.onPackageRemoved(uid, pkg);
-                    if (!updatedRules.isEmpty()) {
-                        handleSaveRulesFile();
-                        for (Pair<Integer, NotificationRule> rule : updatedRules) {
-                            mAssistants.notifyNotificationRuleModified(rule.first, rule.second);
-                        }
-                    }
-                }
             }
         }
         if (preferencesChanged) {
@@ -13809,6 +13815,15 @@ public class NotificationManagerService extends SystemService {
                 highestPriorityRule = record.getHighestPriorityMatchingRule();
             }
 
+            int agentFlags = 0;
+            if (android.app.Flags.statusBarAgentIcon()
+                    && mStatusBar != null
+                    && mStatusBar.canSetAgentTask(
+                            record.getSbn().getPackageName(),
+                            record.getSbn().getNormalizedUserId())) {
+                agentFlags = record.getNotification().getAgentInteractionFlags();
+            }
+
             ranking.populate(
                     key,
                     rankings.size(),
@@ -13834,8 +13849,8 @@ public class NotificationManagerService extends SystemService {
                     record.getProposedImportance(),
                     hasSensitiveContent,
                     summarization,
-                    highestPriorityRule
-            );
+                    highestPriorityRule,
+                    agentFlags);
             rankings.add(ranking);
         }
 

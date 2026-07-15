@@ -61,6 +61,7 @@ import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.companion.virtualdevice.flags.Flags;
 import android.content.ActivityNotFoundException;
+import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -223,6 +224,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     // The VirtualDisplay is owned by the system and its token must not be leaked to the client.
     private final VirtualDisplay mVirtualDisplay;
     private final int mVirtualDisplayId;
+    private final int mVirtualDisplayWidth;
+    private final int mVirtualDisplayHeight;
     private final int mVirtualDeviceId;
     private final int mMainDisplayId;
     @Nullable
@@ -632,18 +635,24 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
                                 DEVICE_POLICY_CUSTOM)
                         .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM)
-                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT);
+                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT)
+                        .setClientAttributionSource(request.attributionSource());
         final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
 
         final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(
                 UUID.randomUUID().toString(), getTargetDisplayInfo());
         final int displayWidth = virtualDisplayConfig.getWidth();
         final int displayHeight = virtualDisplayConfig.getHeight();
+        mVirtualDisplayWidth = displayWidth;
+        mVirtualDisplayHeight = displayHeight;
 
         VirtualDevice virtualDevice = null;
         try {
+            final AttributionSource attributionSource = Flags.computerControlSystemOwnedA11yProxy()
+                    ? AttributionSource.myAttributionSource()
+                    : request.attributionSource();
             virtualDevice = virtualDeviceFactory.createVirtualDevice(
-                    request.appToken(), request.attributionSource(), virtualDeviceParams);
+                    request.appToken(), attributionSource, virtualDeviceParams);
             mVirtualDevice = virtualDevice;
             mVirtualDeviceId = mVirtualDevice.getDeviceId();
             mVirtualDevice.addActivityListener(mScheduler, new ComputerControlActivityListener());
@@ -819,6 +828,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     int getVirtualDisplayId() {
         return mVirtualDisplayId;
+    }
+
+    int getVirtualDisplayWidth() {
+        return mVirtualDisplayWidth;
+    }
+
+    int getVirtualDisplayHeight() {
+        return mVirtualDisplayHeight;
     }
 
     int getDeviceId() {
@@ -1918,7 +1935,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mAudioInjector.close();
         mAudioCapture.close();
         if (mA11yProxy != null) {
-            mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+            try {
+                mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "Failed to unregister accessibility display proxy", e);
+            }
             mA11yProxy.close();
         }
         mVirtualDevice.close(); // closes also the VirtualAudioDevice

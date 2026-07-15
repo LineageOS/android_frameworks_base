@@ -55,16 +55,6 @@ class HierarchyUtils {
         }
 
         /**
-         * Returns a list of containers in top-down breadth-first traversal order. Includes the
-         * provided root container.
-         */
-        fun toContainersList(root: Container): List<Container> {
-            val containers = mutableListOf<Container>()
-            forEachContainer(root, {}, { _ -> true }, containers)
-            return containers
-        }
-
-        /**
          * Breadth-first traversal of container hierarchy starting at the given container as the
          * root, applying the test function to each container. If the test function returns true,
          * then it will be added to the collector list, and the consumer function will be called

@@ -36,9 +36,8 @@ import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScr
 fun Modifier.notificationHeadsUpHeight(view: NotificationScrollView) =
     this then HeadsUpLayoutElement(view)
 
-private data class HeadsUpLayoutElement(
-    val view: NotificationScrollView,
-) : ModifierNodeElement<HeadsUpLayoutNode>() {
+private data class HeadsUpLayoutElement(val view: NotificationScrollView) :
+    ModifierNodeElement<HeadsUpLayoutNode>() {
 
     override fun create(): HeadsUpLayoutNode = HeadsUpLayoutNode(view)
 
@@ -64,13 +63,17 @@ private class HeadsUpLayoutNode(val view: NotificationScrollView) :
 
     override fun MeasureScope.measure(
         measurable: Measurable,
-        constraints: Constraints
+        constraints: Constraints,
     ): MeasureResult {
         // TODO(b/339181697) make sure, that the row is already measured.
         val contentHeight = view.topHeadsUpHeight
         val placeable =
             measurable.measure(
-                constraints.copy(minHeight = contentHeight, maxHeight = contentHeight)
+                constraints.copy(
+                    minHeight = contentHeight,
+                    // Prevent Compose validation crash if parent restricts maxHeight
+                    maxHeight = constraints.maxHeight.coerceAtLeast(contentHeight),
+                )
             )
         return layout(placeable.width, placeable.height) { placeable.place(IntOffset.Zero) }
     }

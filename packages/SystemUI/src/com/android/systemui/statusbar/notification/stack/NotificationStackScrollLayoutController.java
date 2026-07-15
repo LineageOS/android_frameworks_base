@@ -1111,7 +1111,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         Expandable hunExpandable = row.getViewState().getExpandable();
         if (chipExpandable == null || hunExpandable == null) {
             // The animation won't run, so this state needs to be reset here.
-            row.setSharedContainerAnimationRunning(false);
+            onOriginDisappearAnimationAborted(row);
             then.accept(/* success */ false);
             return;
         }
@@ -1131,16 +1131,24 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 unused -> Unit.INSTANCE,
                 exception -> {
                     chipExpandable.resetVisibilityOverrides();
-                    row.setSharedContainerAnimationRunning(false);
+                    onOriginDisappearAnimationAborted(row);
                     then.accept(/* success */ false);
                     return Unit.INSTANCE;
                 },
                 throwable -> {
                     chipExpandable.resetVisibilityOverrides();
-                    row.setSharedContainerAnimationRunning(false);
+                    onOriginDisappearAnimationAborted(row);
                     then.accept(/* success */ false);
                     return Unit.INSTANCE;
                 });
+    }
+
+    /**
+     * Resets a row's internal state following a failure to run or complete an origin disappear
+     * animation.
+     */
+    public void onOriginDisappearAnimationAborted(ExpandableNotificationRow row) {
+        row.setSharedContainerAnimationRunning(false);
     }
 
     public void setApplyHunTranslation(boolean apply) {

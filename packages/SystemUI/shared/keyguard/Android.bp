@@ -13,6 +13,9 @@ android_library {
     srcs: [
         "src/**/*.java",
     ],
+    static_libs: [
+        "android.os.flags-aconfig-java",
+    ],
     min_sdk_version: "current",
     strict_deps: "error",
 }

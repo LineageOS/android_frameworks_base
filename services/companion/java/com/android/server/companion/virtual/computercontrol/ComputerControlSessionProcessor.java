@@ -169,10 +169,11 @@ public final class ComputerControlSessionProcessor {
          * @param deviceId the ID of the virtual device associated with the session.
          * @param ownerPackageName the package name of the session owner.
          * @param ownerUserId the userId on which the session owner is running.
+         * @param ownerUid the UID of the session owner.
          * @param targetPackages the packages targeted in the automation session.
          */
         void onSessionTargetPackagesChanged(int deviceId, @NonNull String ownerPackageName,
-                int ownerUserId, @NonNull ArraySet<String> targetPackages);
+                int ownerUserId, int ownerUid, @NonNull ArraySet<String> targetPackages);
     }
 
     public ComputerControlSessionProcessor(
@@ -262,14 +263,14 @@ public final class ComputerControlSessionProcessor {
     }
 
     private void notifySessionTargetPackagesChanged(int deviceId, @NonNull String ownerPackageName,
-            int ownerUserId, @NonNull ArraySet<String> targetPackages) {
+            int ownerUserId, int ownerUid, @NonNull ArraySet<String> targetPackages) {
         final List<TargetPackagesListener> listeners;
         synchronized (mTargetPackagesListeners) {
             listeners = new ArrayList<>(mTargetPackagesListeners);
         }
         for (int i = 0; i < listeners.size(); i++) {
             listeners.get(i).onSessionTargetPackagesChanged(deviceId, ownerPackageName, ownerUserId,
-                    targetPackages);
+                    ownerUid, targetPackages);
         }
     }
 
@@ -724,7 +725,7 @@ public final class ComputerControlSessionProcessor {
                     (ccSession, targetPackages) ->
                             notifySessionTargetPackagesChanged(ccSession.getDeviceId(),
                                     ccSession.getOwnerPackageName(), ccSession.getOwnerUserId(),
-                                    targetPackages));
+                                    ccSession.getOwnerUid(), targetPackages));
 
             session.addLifecycleStateConsumer(
                     (state) -> notifySessionStateChanged(session.getDeviceId(), state));
@@ -745,7 +746,8 @@ public final class ComputerControlSessionProcessor {
         }
 
         try {
-            request.callback().onSessionCreated(session.getVirtualDisplayId(), session);
+            request.callback().onSessionCreated(session.getVirtualDisplayId(),
+                    session.getVirtualDisplayWidth(), session.getVirtualDisplayHeight(), session);
         } catch (RemoteException e) {
             Slog.e(TAG, "Failed to notify ComputerControlSession " + request.name()
                     + " about session creation success");
@@ -991,6 +993,17 @@ public final class ComputerControlSessionProcessor {
     public boolean isComputerControlDisplay(int displayId) {
         synchronized (mSessions) {
             return findSessionByDisplayIdLocked(displayId) != null;
+        }
+    }
+
+    /**
+     * Returns the owner UID of the Computer Control session associated with the given display ID,
+     * or Process.INVALID_UID if not found.
+     */
+    public int getComputerControlSessionOwnerForDisplay(int displayId) {
+        synchronized (mSessions) {
+            final var session = findSessionByDisplayIdLocked(displayId);
+            return session != null ? session.getOwnerUid() : Process.INVALID_UID;
         }
     }
 

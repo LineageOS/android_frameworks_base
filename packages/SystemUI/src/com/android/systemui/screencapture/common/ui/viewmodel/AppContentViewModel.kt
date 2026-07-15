@@ -71,23 +71,20 @@ constructor(
         snapshotFlow { model }
             .collectDirect { currentModel ->
                 traceCoroutine("AppContentViewModel#icon") {
-                    val drawable =
-                        try {
-                            currentModel.icon?.loadDrawable(context)
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            null
-                        }
+                    val bitmap =
+                        currentModel.icon
                             ?: try {
-                                context.packageManager.getApplicationIcon(currentModel.packageName)
+                                context.packageManager
+                                    .getApplicationIcon(currentModel.packageName)
+                                    .toBitmap()
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
                                 null
                             }
 
                     icon =
-                        if (drawable != null) {
-                            Result.success(drawable.toBitmap())
+                        if (bitmap != null) {
+                            Result.success(bitmap)
                         } else {
                             Result.failure(
                                 IllegalStateException(

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.apps.apppicker.ui.activity
+package com.android.systemui.apps.apppicker.quickaffordances.ui.activity
 
 import android.os.Bundle
 import android.util.Log

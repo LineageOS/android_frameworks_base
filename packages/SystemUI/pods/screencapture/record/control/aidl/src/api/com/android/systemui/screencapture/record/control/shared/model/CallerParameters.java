@@ -16,16 +16,19 @@
 
 package com.android.systemui.screencapture.record.control.shared.model;
 
-import android.annotation.Nullable;
+import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 import java.util.Objects;
 
+/**
+ * Parameters for the System UI to use to identify which component called the Media Projection API.
+ */
 public record CallerParameters(
-        @Nullable ComponentName callingComponent,
-        @Nullable Integer callingUserId
+        @NonNull ComponentName callingComponent,
+        @NonNull Integer callingUserId
 ) implements Parcelable {
 
     public CallerParameters {

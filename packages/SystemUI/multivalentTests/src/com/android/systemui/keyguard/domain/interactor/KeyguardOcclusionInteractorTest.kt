@@ -64,8 +64,9 @@ class KeyguardOcclusionInteractorTest(flags: FlagsParameterization) : SysuiTestC
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private val Kosmos.underTest: KeyguardOcclusionInteractor by
-        Kosmos.Fixture { keyguardOcclusionInteractor }
+    private val Kosmos.underTest: KeyguardOcclusionInteractor by Kosmos.Fixture {
+        keyguardOcclusionInteractor
+    }
 
     companion object {
         @JvmStatic
@@ -81,180 +82,170 @@ class KeyguardOcclusionInteractorTest(flags: FlagsParameterization) : SysuiTestC
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun occlusionState_whenNotOccluded_isNone() =
-        kosmos.runTest {
-            val occlusionState by collectLastValue(underTest.occlusionState)
-            keyguardOcclusionRepository.setOccludedFromWm(false)
-            assertThat(occlusionState).isEqualTo(OcclusionStateModel.NONE)
-        }
+    fun occlusionState_whenNotOccluded_isNone() = kosmos.runTest {
+        val occlusionState by collectLastValue(underTest.occlusionState)
+        keyguardOcclusionRepository.setOccludedFromWm(false)
+        assertThat(occlusionState).isEqualTo(OcclusionStateModel.NONE)
+    }
 
     @Test
     @DisableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun occlusionState_whenOccluded_flagOff_isLegacy() =
-        kosmos.runTest {
-            val occlusionState by collectLastValue(underTest.occlusionState)
-            powerInteractor.setAwakeForTest()
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            assertThat(occlusionState).isEqualTo(OcclusionStateModel.LEGACY_OCCLUDED_GENERIC)
-        }
+    fun occlusionState_whenOccluded_flagOff_isLegacy() = kosmos.runTest {
+        val occlusionState by collectLastValue(underTest.occlusionState)
+        powerInteractor.setAwakeForTest()
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(occlusionState).isEqualTo(OcclusionStateModel.LEGACY_OCCLUDED_GENERIC)
+    }
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun occlusionState_whenOccludedByApp_flagOn_isApp() =
-        kosmos.runTest {
-            val occlusionState by collectLastValue(underTest.occlusionState)
-            powerInteractor.setAwakeForTest()
-            val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_STANDARD }
-            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, taskInfo)
-            assertThat(occlusionState).isEqualTo(OcclusionStateModel.APP)
-        }
+    fun occlusionState_whenOccludedByApp_flagOn_isApp() = kosmos.runTest {
+        val occlusionState by collectLastValue(underTest.occlusionState)
+        powerInteractor.setAwakeForTest()
+        val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_STANDARD }
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, taskInfo)
+        assertThat(occlusionState).isEqualTo(OcclusionStateModel.APP)
+    }
 
     @Test
     @EnableFlags(FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION)
-    fun occlusionState_whenOccludedByDream_flagOn_isDream() =
-        kosmos.runTest {
-            val occlusionState by collectLastValue(underTest.occlusionState)
-            powerInteractor.setAwakeForTest()
-            val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_DREAM }
-            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, taskInfo)
-            assertThat(occlusionState).isEqualTo(OcclusionStateModel.DREAM)
-        }
+    fun occlusionState_whenOccludedByDream_flagOn_isDream() = kosmos.runTest {
+        val occlusionState by collectLastValue(underTest.occlusionState)
+        powerInteractor.setAwakeForTest()
+        val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_DREAM }
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, taskInfo)
+        assertThat(occlusionState).isEqualTo(OcclusionStateModel.DREAM)
+    }
 
     @Test
-    fun transitionFromPowerGesture_whileGoingToSleep_isTrue() =
-        kosmos.runTest {
-            powerInteractor.setAwakeForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                testScope = testScope,
-                throughTransitionState = TransitionState.RUNNING,
-            )
+    fun transitionFromPowerGesture_whileGoingToSleep_isTrue() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+            throughTransitionState = TransitionState.RUNNING,
+        )
 
-            powerInteractor.onCameraLaunchGestureDetected()
+        powerInteractor.onCameraLaunchGestureDetected()
 
-            assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isTrue()
-        }
-
-    @Test
-    fun transitionFromPowerGesture_whileAsleep_isTrue() =
-        kosmos.runTest {
-            powerInteractor.setAwakeForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                testScope = testScope,
-            )
-
-            powerInteractor.onCameraLaunchGestureDetected()
-
-            assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isTrue()
-        }
+        assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isTrue()
+    }
 
     @Test
-    fun transitionFromPowerGesture_whileWaking_isFalse() =
-        kosmos.runTest {
-            powerInteractor.setAwakeForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                testScope = testScope,
-            )
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.AOD,
-                to = KeyguardState.LOCKSCREEN,
-                testScope = testScope,
-                throughTransitionState = TransitionState.RUNNING,
-            )
+    fun transitionFromPowerGesture_whileAsleep_isTrue() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+        )
 
-            powerInteractor.onCameraLaunchGestureDetected()
+        powerInteractor.onCameraLaunchGestureDetected()
 
-            assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isFalse()
-        }
+        assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isTrue()
+    }
 
     @Test
-    fun transitionFromPowerGesture_whileAwake_isFalse() =
-        kosmos.runTest {
-            powerInteractor.setAwakeForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                testScope = testScope,
-            )
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.AOD,
-                to = KeyguardState.LOCKSCREEN,
-                testScope = testScope,
-            )
+    fun transitionFromPowerGesture_whileWaking_isFalse() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+        )
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.AOD,
+            to = KeyguardState.LOCKSCREEN,
+            testScope = testScope,
+            throughTransitionState = TransitionState.RUNNING,
+        )
 
-            powerInteractor.onCameraLaunchGestureDetected()
+        powerInteractor.onCameraLaunchGestureDetected()
 
-            assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isFalse()
-        }
+        assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isFalse()
+    }
 
     @Test
-    fun showWhenLockedActivityLaunchedFromPowerGesture_notTrueSecondTime() =
-        kosmos.runTest {
-            val values by collectValues(underTest.showWhenLockedActivityLaunchedFromPowerGesture)
-            powerInteractor.setAsleepForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                testScope = testScope,
+    fun transitionFromPowerGesture_whileAwake_isFalse() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+        )
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.AOD,
+            to = KeyguardState.LOCKSCREEN,
+            testScope = testScope,
+        )
+
+        powerInteractor.onCameraLaunchGestureDetected()
+
+        assertThat(underTest.shouldTransitionFromPowerButtonGesture()).isFalse()
+    }
+
+    @Test
+    fun showWhenLockedActivityLaunchedFromPowerGesture_notTrueSecondTime() = kosmos.runTest {
+        val values by collectValues(underTest.showWhenLockedActivityLaunchedFromPowerGesture)
+        powerInteractor.setAsleepForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+        )
+
+        powerInteractor.onCameraLaunchGestureDetected()
+        powerInteractor.setAwakeForTest()
+
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(values).containsExactly(false, true)
+
+        keyguardOcclusionRepository.setOccludedFromWm(false)
+        assertThat(values).containsExactly(false, true, false)
+
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(values)
+            .containsExactly(
+                false,
+                true,
+                // Power button gesture was not triggered a second time, so this should remain
+                // false.
+                false,
             )
-
-            powerInteractor.onCameraLaunchGestureDetected()
-            powerInteractor.setAwakeForTest()
-
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            assertThat(values).containsExactly(false, true)
-
-            keyguardOcclusionRepository.setOccludedFromWm(false)
-            assertThat(values).containsExactly(false, true, false)
-
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            assertThat(values)
-                .containsExactly(
-                    false,
-                    true,
-                    // Power button gesture was not triggered a second time, so this should remain
-                    // false.
-                    false,
-                )
-        }
+    }
 
     @Test
     @DisableSceneContainer
-    fun showWhenLockedActivityLaunchedFromPowerGesture_falseIfReturningToGone() =
-        kosmos.runTest {
-            val values by collectValues(underTest.showWhenLockedActivityLaunchedFromPowerGesture)
-            powerInteractor.setAwakeForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.GONE,
-                testScope = testScope,
-            )
+    fun showWhenLockedActivityLaunchedFromPowerGesture_falseIfReturningToGone() = kosmos.runTest {
+        val values by collectValues(underTest.showWhenLockedActivityLaunchedFromPowerGesture)
+        powerInteractor.setAwakeForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.GONE,
+            testScope = testScope,
+        )
 
-            powerInteractor.setAsleepForTest()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.GONE,
-                to = KeyguardState.AOD,
-                testScope = testScope,
-                throughTransitionState = TransitionState.RUNNING,
-            )
+        powerInteractor.setAsleepForTest()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.GONE,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+            throughTransitionState = TransitionState.RUNNING,
+        )
 
-            powerInteractor.onCameraLaunchGestureDetected()
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            powerInteractor.setAwakeForTest()
+        powerInteractor.onCameraLaunchGestureDetected()
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        powerInteractor.setAwakeForTest()
 
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.AOD,
-                to = KeyguardState.GONE,
-                testScope = testScope,
-            )
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.AOD,
+            to = KeyguardState.GONE,
+            testScope = testScope,
+        )
 
-            assertThat(values).containsExactly(false)
-        }
+        assertThat(values).containsExactly(false)
+    }
 
     @Test
     @EnableSceneContainer
@@ -290,97 +281,150 @@ class KeyguardOcclusionInteractorTest(flags: FlagsParameterization) : SysuiTestC
 
     @Test
     @EnableSceneContainer
-    fun occludingActivityWillDismissKeyguard() =
-        kosmos.runTest {
-            val occludingActivityWillDismissKeyguard by
-                collectLastValue(underTest.occludingActivityWillDismissKeyguard)
-            assertThat(occludingActivityWillDismissKeyguard).isFalse()
-            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+    fun occludingActivityWillDismissKeyguard() = kosmos.runTest {
+        val occludingActivityWillDismissKeyguard by
+            collectLastValue(underTest.occludingActivityWillDismissKeyguard)
+        assertThat(occludingActivityWillDismissKeyguard).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
 
-            // Unlock device:
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = 0,
-            )
-            assertThat(occludingActivityWillDismissKeyguard).isTrue()
+        // Unlock device:
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = 0,
+        )
+        assertThat(occludingActivityWillDismissKeyguard).isTrue()
 
-            // Re-lock device:
-            powerInteractor.setAsleepForTest()
-            kosmos.lockAfterDelayInteractor.timeoutElapsedForTesting()
-            assertThat(occludingActivityWillDismissKeyguard).isFalse()
-        }
-
-    @Test
-    @EnableSceneContainer
-    fun isKeyguardOccluded_whenOnLockscreen_isTrue() =
-        kosmos.runTest {
-            val values by collectLastValue(underTest.isKeyguardOccluded)
-            setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.UNDEFINED,
-                to = KeyguardState.LOCKSCREEN,
-                testScope = testScope,
-                throughTransitionState = TransitionState.RUNNING,
-            )
-
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-
-            assertThat(values).isTrue()
-        }
+        // Re-lock device:
+        powerInteractor.setAsleepForTest()
+        kosmos.lockAfterDelayInteractor.timeoutElapsedForTesting()
+        assertThat(occludingActivityWillDismissKeyguard).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun isKeyguardOccluded_whenDeviceEntered_isFalse() =
-        kosmos.runTest {
-            val values by collectLastValue(underTest.isKeyguardOccluded)
-            sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
-            sceneInteractor.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(Scenes.Lockscreen))
-            )
+    fun isKeyguardOccluded_whenOnLockscreen_isTrue() = kosmos.runTest {
+        val values by collectLastValue(underTest.isKeyguardOccluded)
+        setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.UNDEFINED,
+            to = KeyguardState.LOCKSCREEN,
+            testScope = testScope,
+            throughTransitionState = TransitionState.RUNNING,
+        )
 
-            // Make sure to unlock the device so it can be considered "Entered"
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = 0,
-            )
+        keyguardOcclusionRepository.setOccludedFromWm(true)
 
-            sceneInteractor.changeScene(Scenes.Gone, "reason")
-            sceneInteractor.setTransitionState(flowOf(ObservableTransitionState.Idle(Scenes.Gone)))
-
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.UNDEFINED,
-                testScope = testScope,
-            )
-
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            assertThat(values).isFalse()
-        }
+        assertThat(values).isTrue()
+    }
 
     @Test
     @EnableSceneContainer
-    fun isKeyguardOccluded_whenAsleep_isFalse() =
-        kosmos.runTest {
-            val values by collectLastValue(underTest.isKeyguardOccluded)
-            setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
-            powerInteractor.setAsleepForTest()
+    fun isKeyguardOccluded_whenDeviceEntered_isFalse() = kosmos.runTest {
+        val values by collectLastValue(underTest.isKeyguardOccluded)
+        sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
+        sceneInteractor.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(Scenes.Lockscreen))
+        )
 
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            assertThat(values).isFalse()
-        }
+        // Make sure to unlock the device so it can be considered "Entered"
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = 0,
+        )
+
+        sceneInteractor.changeScene(Scenes.Gone, "reason")
+        sceneInteractor.setTransitionState(flowOf(ObservableTransitionState.Idle(Scenes.Gone)))
+
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.UNDEFINED,
+            testScope = testScope,
+        )
+
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(values).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun isKeyguardOccluded_whenAwake_isTrue() =
-        kosmos.runTest {
-            val values by collectLastValue(underTest.isKeyguardOccluded)
-            setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
-            powerInteractor.setAsleepForTest()
+    fun isKeyguardOccluded_whenAsleep_isFalse() = kosmos.runTest {
+        val values by collectLastValue(underTest.isKeyguardOccluded)
+        setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
+        powerInteractor.setAsleepForTest()
 
-            keyguardOcclusionRepository.setOccludedFromWm(true)
-            powerInteractor.setAwakeForTest()
-            assertThat(values).isTrue()
-        }
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(values).isFalse()
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun isKeyguardOccluded_whenAwake_isTrue() = kosmos.runTest {
+        val values by collectLastValue(underTest.isKeyguardOccluded)
+        setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
+        powerInteractor.setAsleepForTest()
+
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        powerInteractor.setAwakeForTest()
+        assertThat(values).isTrue()
+    }
+
+    @Test
+    fun showWhenLockedActivityInfo_initialValue() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isNull()
+    }
+
+    @Test
+    fun taskChanged_then_setOccluded_correctlySetsIsOnTop() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_STANDARD }
+
+        keyguardOcclusionRepository.setOccludingTask(taskInfo)
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+    }
+
+    @Test
+    fun setOccluded_then_taskChanged_updatesTaskInfo() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_STANDARD }
+
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isNull()
+
+        keyguardOcclusionRepository.setOccludingTask(taskInfo)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+    }
+
+    @Test
+    fun unoccludeSequence() = kosmos.runTest {
+        val info by collectLastValue(underTest.showWhenLockedActivityInfo)
+        val taskInfo = RunningTaskInfo().apply { topActivityType = ACTIVITY_TYPE_STANDARD }
+
+        // Initial state: occluded
+        keyguardOcclusionRepository.setOccludingTask(taskInfo)
+        keyguardOcclusionRepository.setOccludedFromWm(true)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+
+        // WM task callback comes in first, but we remain occluded until the WM occlusion
+        // signal comes. This avoids dropping the task until the unocclusion animation actually
+        // plays.
+        keyguardOcclusionRepository.setOccludingTask(null)
+        assertThat(info?.isOnTop).isTrue()
+        assertThat(info?.taskInfo).isEqualTo(taskInfo)
+
+        keyguardOcclusionRepository.setOccludedFromWm(false)
+        assertThat(info?.isOnTop).isFalse()
+        assertThat(info?.taskInfo).isNull()
+    }
 }

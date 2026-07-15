@@ -37,7 +37,7 @@ class AuditLogInMemoryBuffer {
 
     private static final String TAG = "PccSandboxManagerServiceAuditMode.AuditLogInMemoryBuffer";
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     final File mAuditLogFile;
 
     private final Object mLock = new Object();

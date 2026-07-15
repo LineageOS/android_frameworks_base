@@ -44,6 +44,7 @@ public final class DisplayBrightnessState {
     private final boolean mShouldUseAutoBrightness;
 
     private final boolean mIsSlowChange;
+    private final @BrightnessReason.FallbackReason int mStrategyFallbackReason;
     private final boolean mShouldUpdateScreenBrightnessSetting;
 
     private final float mCustomAnimationRate;
@@ -72,6 +73,7 @@ public final class DisplayBrightnessState {
         mBrightnessAdjustmentFlag = builder.getBrightnessAdjustmentFlag();
         mIsUserInitiatedChange = builder.isUserInitiatedChange();
         mBrightnessMaxReason = builder.getBrightnessMaxReason();
+        mStrategyFallbackReason = builder.getStrategyFallbackReason();
     }
 
     /**
@@ -115,6 +117,13 @@ public final class DisplayBrightnessState {
      */
     public boolean isSlowChange() {
         return mIsSlowChange;
+    }
+
+    /**
+     * @return The reason why the strategy fell back to manual.
+     */
+    public @BrightnessReason.FallbackReason int getStrategyFallbackReason() {
+        return mStrategyFallbackReason;
     }
 
     /**
@@ -206,6 +215,8 @@ public final class DisplayBrightnessState {
         stringBuilder.append("\n    mIsUserInitiatedChange:").append(mIsUserInitiatedChange);
         stringBuilder.append("\n    mBrightnessMaxReason:")
                 .append(BrightnessInfo.briMaxReasonToString(mBrightnessMaxReason));
+        stringBuilder.append("\n    mSelectionReason:")
+                .append(BrightnessReason.fallbackReasonToString(mStrategyFallbackReason));
         return stringBuilder.toString();
     }
 
@@ -240,7 +251,8 @@ public final class DisplayBrightnessState {
                 && Objects.equals(mBrightnessEvent, otherState.getBrightnessEvent())
                 && mBrightnessAdjustmentFlag == otherState.getBrightnessAdjustmentFlag()
                 && mIsUserInitiatedChange == otherState.isUserInitiatedChange()
-                && mBrightnessMaxReason == otherState.getBrightnessMaxReason();
+                && mBrightnessMaxReason == otherState.getBrightnessMaxReason()
+                && mStrategyFallbackReason == otherState.getStrategyFallbackReason();
     }
 
     @Override
@@ -249,7 +261,7 @@ public final class DisplayBrightnessState {
                 mShouldUseAutoBrightness, mIsSlowChange, mMaxBrightness, mMinBrightness,
                 mCustomAnimationRate, mCustomAnimationDurationMillis,
                 mShouldUpdateScreenBrightnessSetting, mBrightnessEvent, mBrightnessAdjustmentFlag,
-                mIsUserInitiatedChange, mBrightnessMaxReason);
+                mIsUserInitiatedChange, mBrightnessMaxReason, mStrategyFallbackReason);
     }
 
     /**
@@ -277,6 +289,8 @@ public final class DisplayBrightnessState {
         private BrightnessEvent mBrightnessEvent;
         private int mBrightnessAdjustmentFlag = 0;
         private boolean mIsUserInitiatedChange;
+        private @BrightnessReason.FallbackReason int mStrategyFallbackReason =
+                BrightnessReason.FALLBACK_REASON_NONE;
         private @BrightnessInfo.BrightnessMaxReason int mBrightnessMaxReason =
                 BrightnessInfo.BRIGHTNESS_MAX_REASON_NONE;
 
@@ -304,6 +318,7 @@ public final class DisplayBrightnessState {
             builder.setBrightnessAdjustmentFlag(state.getBrightnessAdjustmentFlag());
             builder.setIsUserInitiatedChange(state.isUserInitiatedChange());
             builder.setBrightnessMaxReason(state.getBrightnessMaxReason());
+            builder.setStrategyFallbackReason(state.getStrategyFallbackReason());
             return builder;
         }
 
@@ -413,6 +428,22 @@ public final class DisplayBrightnessState {
         public Builder setIsSlowChange(boolean isSlowChange) {
             this.mIsSlowChange = isSlowChange;
             return this;
+        }
+
+        /**
+         * Sets the strategy fallback reason.
+         */
+        public Builder setStrategyFallbackReason(
+                @BrightnessReason.FallbackReason int strategyFallbackReason) {
+            mStrategyFallbackReason = strategyFallbackReason;
+            return this;
+        }
+
+        /**
+         * Gets the strategy fallback reason.
+         */
+        public @BrightnessReason.FallbackReason int getStrategyFallbackReason() {
+            return  mStrategyFallbackReason;
         }
 
         /**

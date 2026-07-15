@@ -13488,7 +13488,8 @@ public class Intent implements Parcelable, Cloneable {
                                 context.getApplicationInfo().uid,
                                 grantType,
                                 IMPLICIT_URI_GRANT_EVENT_REPORTED__ACCESS_TYPE__READ,
-                                IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__SEND);
+                                IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__SEND,
+                                context.getApplicationInfo().targetSdkVersion);
                     }
                     return true;
                 }
@@ -13553,7 +13554,8 @@ public class Intent implements Parcelable, Cloneable {
                                 context.getApplicationInfo().uid,
                                 grantType,
                                 IMPLICIT_URI_GRANT_EVENT_REPORTED__ACCESS_TYPE__READ,
-                                IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__SEND_MULTIPLE);
+                                IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__SEND_MULTIPLE,
+                                context.getApplicationInfo().targetSdkVersion);
                     }
                     return true;
                 }
@@ -13597,7 +13599,8 @@ public class Intent implements Parcelable, Cloneable {
                             context.getApplicationInfo().uid,
                             grantType,
                             IMPLICIT_URI_GRANT_EVENT_REPORTED__ACCESS_TYPE__READ,
-                            IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__IMAGE_CAPTURE);
+                            IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__IMAGE_CAPTURE,
+                            context.getApplicationInfo().targetSdkVersion);
                 }
                 if (isMissingGrantFlag(FLAG_GRANT_WRITE_URI_PERMISSION)) {
                     String errorMessage =
@@ -13624,7 +13627,8 @@ public class Intent implements Parcelable, Cloneable {
                             context.getApplicationInfo().uid,
                             grantType,
                             IMPLICIT_URI_GRANT_EVENT_REPORTED__ACCESS_TYPE__WRITE,
-                            IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__IMAGE_CAPTURE);
+                            IMPLICIT_URI_GRANT_EVENT_REPORTED__ACTION_TYPE__IMAGE_CAPTURE,
+                            context.getApplicationInfo().targetSdkVersion);
                 }
                 return true;
             }

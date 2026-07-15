@@ -21,6 +21,7 @@ import static android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS;
 import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED;
 
 import android.Manifest;
+import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -35,7 +36,9 @@ import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.os.Binder;
+import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 
@@ -475,6 +478,51 @@ public final class AppInteractionManager {
                 throw e.rethrowFromSystemServer();
             }
             mListeners.remove(listener);
+        }
+    }
+
+    /**
+     * Creates an app interaction session for the given params.
+     *
+     * @param params The params to create the session.
+     * @param executor The executor to run the callback on.
+     * @param callback The callback to be called when the session is created or an error occurs.
+     */
+    @UserHandleAware
+    public void createSession(
+            @NonNull AppInteractionSession.CreateParams params,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<AppInteractionSession, AppInteractionException> callback) {
+        try {
+            mService.createSession(
+                    mContext.getUserId(),
+                    new IAppInteractionSessionCreateCallback.Stub() {
+                        @Override
+                        public void onSessionPending(IntentSender intentSender) {
+                            params.getOnStartIntentSenderCallbackExecutor()
+                                    .execute(
+                                            () ->
+                                                    params.getOnStartIntentSenderCallback()
+                                                            .accept(intentSender));
+                        }
+
+                        @Override
+                        public void onSessionCreated(IAppInteractionSession session) {
+                            executor.execute(
+                                    () -> callback.onResult(new AppInteractionSession(session)));
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String message) {
+                            executor.execute(
+                                    () ->
+                                            callback.onError(
+                                                    AppInteractionException.create(
+                                                            errorCode, message)));
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
         }
     }
 

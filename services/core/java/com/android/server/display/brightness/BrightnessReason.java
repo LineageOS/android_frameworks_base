@@ -47,6 +47,36 @@ public final class BrightnessReason {
     public static final int REASON_DOZE_MANUAL = 12;
     public static final int REASON_MAX = REASON_DOZE_MANUAL;
 
+    // Reasons for falling back to manual brightness strategy
+    public static final int FALLBACK_REASON_NONE = 0;
+    public static final int FALLBACK_REASON_SETTINGS_DISABLED = 1;
+    // Auto-brightness is disabled because the display is off.
+    public static final int FALLBACK_REASON_DISPLAY_OFF = 2;
+    public static final int FALLBACK_REASON_DOZE_DISABLED = 3;
+    public static final int FALLBACK_REASON_BRIGHTNESS_OVERRIDE = 4;
+    public static final int FALLBACK_REASON_CONTROLLER_NULL = 5;
+    public static final int FALLBACK_REASON_INVALID_LUX = 6;
+    public static final int FALLBACK_REASON_STYLUS_IN_USE = 7;
+    // Auto-brightness is disabled because the display is in a state that doesn't support it
+    // (e.g. VR, SUSPEND) and it is not explicitly OFF or DOZE.
+    public static final int FALLBACK_REASON_DISPLAY_STATE_RESTRICTION = 8;
+    public static final int FALLBACK_REASON_UNKNOWN = 9;
+
+    @IntDef(prefix = {"FALLBACK_REASON_"}, value = {
+            FALLBACK_REASON_NONE,
+            FALLBACK_REASON_SETTINGS_DISABLED,
+            FALLBACK_REASON_DISPLAY_OFF,
+            FALLBACK_REASON_DOZE_DISABLED,
+            FALLBACK_REASON_BRIGHTNESS_OVERRIDE,
+            FALLBACK_REASON_CONTROLLER_NULL,
+            FALLBACK_REASON_INVALID_LUX,
+            FALLBACK_REASON_STYLUS_IN_USE,
+            FALLBACK_REASON_DISPLAY_STATE_RESTRICTION,
+            FALLBACK_REASON_UNKNOWN
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface FallbackReason {}
+
     public static final int MODIFIER_NONE = 0x0;
     public static final int MODIFIER_DIMMED = 0x1;
     public static final int MODIFIER_LOW_POWER = 0x2;
@@ -275,6 +305,36 @@ public final class BrightnessReason {
                 return "doze_manual";
             default:
                 return Integer.toString(reason);
+        }
+    }
+
+    /**
+     * Translates a fallback reason integer code into a logging string.
+     */
+    @Nullable
+    public static String fallbackReasonToString(@FallbackReason int fallbackReason) {
+        switch (fallbackReason) {
+            case FALLBACK_REASON_SETTINGS_DISABLED:
+                return "settings_disabled";
+            case FALLBACK_REASON_DISPLAY_OFF:
+                return "display_off";
+            case FALLBACK_REASON_DOZE_DISABLED:
+                return "doze_disabled";
+            case FALLBACK_REASON_BRIGHTNESS_OVERRIDE:
+                return "brightness_override";
+            case FALLBACK_REASON_CONTROLLER_NULL:
+                return "controller_null";
+            case FALLBACK_REASON_INVALID_LUX:
+                return "invalid_lux";
+            case FALLBACK_REASON_STYLUS_IN_USE:
+                return "stylus_in_use";
+            case FALLBACK_REASON_DISPLAY_STATE_RESTRICTION:
+                return "display_state_restriction";
+            case FALLBACK_REASON_UNKNOWN:
+                return "unknown";
+            case FALLBACK_REASON_NONE:
+            default:
+                return null;
         }
     }
 }

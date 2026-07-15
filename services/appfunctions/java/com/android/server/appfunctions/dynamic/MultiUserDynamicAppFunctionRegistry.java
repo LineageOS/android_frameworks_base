@@ -27,6 +27,7 @@ import android.app.appfunctions.ExecuteAppFunctionAidlRequest;
 import android.app.appfunctions.IAppFunctionExecutor;
 import android.app.appfunctions.SafeOneTimeExecuteAppFunctionCallback;
 import android.os.Build;
+import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -175,17 +176,20 @@ public final class MultiUserDynamicAppFunctionRegistry {
      * @param request Request to execute.
      * @param safeExecuteAppFunctionCallback Callback to report results to.
      * @param cancellationTransport The cancellation signal.
+     * @param callerBinder Binder of the caller process.
      * @throws IllegalStateException If the user was not unlocked.
      */
     public void executeAppFunction(
             @NonNull ExecuteAppFunctionAidlRequest request,
             @NonNull SafeOneTimeExecuteAppFunctionCallback safeExecuteAppFunctionCallback,
-            @NonNull ICancellationSignal cancellationTransport) {
+            @NonNull ICancellationSignal cancellationTransport,
+            @NonNull IBinder callerBinder) {
         getPerUserRegistry(request.getUserHandle())
                 .executeAppFunction(
                         request.getClientRequest(),
                         safeExecuteAppFunctionCallback,
-                        cancellationTransport);
+                        cancellationTransport,
+                        callerBinder);
     }
 
     /**

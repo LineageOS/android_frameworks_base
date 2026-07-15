@@ -118,7 +118,8 @@ public class CompatUIWindowManagerTest extends ShellTestCase {
         mDisplayLayout.setInsets(mContext.getResources(), insetsState);
         mWindowManager = new CompatUIWindowManager(mContext, mTaskInfo, mSyncTransactionQueue,
                 mCallback, mTaskListener, mDisplayLayout, new CompatUIHintsState(),
-                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState);
+                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState,
+                taskId -> false);
 
         spyOn(mWindowManager);
         doReturn(mLayout).when(mWindowManager).inflateLayout();
@@ -402,7 +403,8 @@ public class CompatUIWindowManagerTest extends ShellTestCase {
         doReturn(85).when(mCompatUIConfiguration).getHideSizeCompatRestartButtonTolerance();
         mWindowManager = new CompatUIWindowManager(mContext, mTaskInfo, mSyncTransactionQueue,
                 mCallback, mTaskListener, mDisplayLayout, new CompatUIHintsState(),
-                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState);
+                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState,
+                taskId -> false);
 
         // Simulate rotation of activity in square display
         TaskInfo taskInfo = createTaskInfo(true);
@@ -441,7 +443,8 @@ public class CompatUIWindowManagerTest extends ShellTestCase {
         doReturn(false).when(mCompatUIConfiguration).isRestartButtonConfigEnabled();
         mWindowManager = new CompatUIWindowManager(mContext, mTaskInfo, mSyncTransactionQueue,
                 mCallback, mTaskListener, mDisplayLayout, new CompatUIHintsState(),
-                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState);
+                mCompatUIConfiguration, mOnRestartButtonClicked, mDesktopState,
+                taskId -> false);
 
         // Simulate rotation of activity in square display
         TaskInfo taskInfo = createTaskInfo(true);

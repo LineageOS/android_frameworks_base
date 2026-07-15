@@ -1183,7 +1183,7 @@ public final class ViewRootImpl implements ViewParent,
             InputEventConsistencyVerifier.isInstrumentationEnabled() ?
                     new InputEventConsistencyVerifier(this, 0) : null;
 
-    private final InsetsController mInsetsController;
+    @NonNull private final InsetsController mInsetsController;
     private final ImeBackAnimationController mImeBackAnimationController;
     private final ImeFocusController mImeFocusController;
 
@@ -3472,9 +3472,7 @@ public final class ViewRootImpl implements ViewParent,
                     // Cancelled in flight (unscheduleTraversals was called concurrently
                     // and transitioned the state to UNSET with a higher version).
                     // Clean up the barrier we just posted.
-                    try {
-                        mQueue.removeSyncBarrier(newBarrier);
-                    } catch (IllegalStateException ignore) {}
+                    removeSyncBarrier(newBarrier);
                 } else {
                     boolean callbackSuccessful = false;
                     try {
@@ -3491,9 +3489,7 @@ public final class ViewRootImpl implements ViewParent,
                             // If successful, we also clean up the sync barrier.
                             if (mTraversalState.compareAndSet(
                                     targetState, pack(version + 2, false, false, 0))) {
-                                try {
-                                    mQueue.removeSyncBarrier(newBarrier);
-                                } catch (IllegalStateException ignore) {}
+                                removeSyncBarrier(newBarrier);
                             }
                         }
                     }
@@ -3512,9 +3508,7 @@ public final class ViewRootImpl implements ViewParent,
             final long targetState = pack(version + 1, true, false, newBarrier);
             if (mTraversalState.compareAndSet(current, targetState)) {
                 if (hasBarrier(current)) {
-                    try {
-                        mQueue.removeSyncBarrier(unpackToken(current));
-                    } catch (Throwable ignore) {}
+                    removeSyncBarrier(unpackToken(current));
                 }
                 break;
             }
@@ -3533,10 +3527,7 @@ public final class ViewRootImpl implements ViewParent,
             final long targetState = pack(version + 1, false, false, 0);
             if (mTraversalState.compareAndSet(current, targetState)) {
                 if (hasBarrier(current)) {
-                    final int barrier = unpackToken(current);
-                    try {
-                        mQueue.removeSyncBarrier(barrier);
-                    } catch (Throwable ignore) {}
+                    removeSyncBarrier(unpackToken(current));
                 }
                 try {
                     mChoreographer.removeVsyncCallback(
@@ -3545,6 +3536,22 @@ public final class ViewRootImpl implements ViewParent,
                 mTraversalScheduled = false;
                 break;
             }
+        }
+    }
+
+    private void removeSyncBarrier(int barrier) {
+        if (Thread.currentThread() == mThread) {
+            // MessageQueue assumes removeSyncBarrier happens on the looper thread.
+            // If we are on the UI thread, we can remove it immediately.
+            mQueue.removeSyncBarrier(barrier);
+        } else {
+            // If we are on a background thread, defer the removal to the UI thread
+            // to prevent lost wakeup races in MessageQueue.
+            Message msg = Message.obtain(mHandler, () -> {
+                mQueue.removeSyncBarrier(barrier);
+            });
+            msg.setAsynchronous(true);
+            mHandler.sendMessageAtFrontOfQueue(msg);
         }
     }
 
@@ -3566,9 +3573,7 @@ public final class ViewRootImpl implements ViewParent,
             }
         }
         if (hasBarrierToRemove) {
-            try {
-                mQueue.removeSyncBarrier(barrier);
-            } catch (Throwable ignore) {}
+            removeSyncBarrier(barrier);
             mTraversalScheduled = false;
             performTraversals(frameTimeNanos);
         }
@@ -4116,6 +4121,7 @@ public final class ViewRootImpl implements ViewParent,
                         == LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     }
 
+    @NonNull
     public InsetsController getInsetsController() {
         return mInsetsController;
     }

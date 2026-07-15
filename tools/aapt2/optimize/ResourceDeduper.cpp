@@ -109,6 +109,11 @@ class DominatedKeyValueRemover : public DominatorTree::BottomUpVisitor {
 };
 
 static void DedupeEntry(IAaptContext* context, ResourceEntry* entry) {
+  // An entry needs at least two values before a dedupe is possible.
+  if (entry->values.size() <= 1) {
+    return;
+  }
+
   DominatorTree tree(entry->values);
   DominatedKeyValueRemover remover(context, entry);
   tree.Accept(&remover);

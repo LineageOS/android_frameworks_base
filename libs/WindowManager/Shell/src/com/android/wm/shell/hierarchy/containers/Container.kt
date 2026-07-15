@@ -233,6 +233,21 @@ open class Container(
         // No-op
     }
 
+    /**
+     * Returns a list of containers in top-down breadth-first traversal order. Includes the provided
+     * root container.
+     */
+    fun toList(): List<Container> {
+        var index = 0
+        val containerList = mutableListOf<Container>(this)
+        while (index < containerList.size) {
+            val container = containerList[index]
+            containerList.addAll(container.children)
+            index++
+        }
+        return containerList
+    }
+
     /** Returns the associated mode if present. */
     fun associatedModeOrNull(): Mode? {
         return findParent(Container::hasMode)?.mode

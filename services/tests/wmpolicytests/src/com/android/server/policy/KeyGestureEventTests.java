@@ -40,7 +40,6 @@ import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
 import android.util.SparseArray;
 import android.view.KeyEvent;
-import android.view.Display;
 
 import androidx.test.filters.MediumTest;
 
@@ -594,5 +593,47 @@ public class KeyGestureEventTests extends ShortcutKeyTestBase {
         mPhoneWindowManager.assertActivityTargetLaunched(
                 new ComponentName("com.test", "com.test.BookmarkTest"));
 
+    }
+
+    @Test
+    public void testAppLaunchShortcuts_withKeyguardOn() {
+        mPhoneWindowManager.overrideKeyguardOn(true);
+        for (int i = 0; i < INTENT_SHORTCUTS.size(); i++) {
+            final String category = INTENT_SHORTCUTS.valueAt(i);
+            mPhoneWindowManager.sendKeyGestureEvent(
+                    new KeyGestureEvent.Builder()
+                            .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION)
+                            .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                            .setAppLaunchData(AppLaunchData.createLaunchDataForCategory(category))
+                            .build()
+            );
+            mPhoneWindowManager.assertDismissKeyguardToLaunchCategory(category);
+        }
+
+        mPhoneWindowManager.overrideRoleManager();
+        for (int i = 0; i < ROLE_SHORTCUTS.size(); i++) {
+            final String role = ROLE_SHORTCUTS.valueAt(i);
+
+            mPhoneWindowManager.sendKeyGestureEvent(
+                    new KeyGestureEvent.Builder()
+                            .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION)
+                            .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                            .setAppLaunchData(AppLaunchData.createLaunchDataForRole(role))
+                            .build()
+            );
+            mPhoneWindowManager.assertDismissKeyguardToLaunchRole(role);
+        }
+
+        mPhoneWindowManager.sendKeyGestureEvent(
+                new KeyGestureEvent.Builder()
+                        .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION)
+                        .setAction(KeyGestureEvent.ACTION_GESTURE_COMPLETE)
+                        .setAppLaunchData(
+                                new AppLaunchData.ComponentData("com.test",
+                                        "com.test.BookmarkTest"))
+                        .build()
+        );
+        mPhoneWindowManager.assertDismissKeyguardToLaunchActivity(
+                new ComponentName("com.test", "com.test.BookmarkTest"));
     }
 }

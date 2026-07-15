@@ -25,6 +25,8 @@ android_library {
 
     static_libs: [
         // go/keep-sorted start
+        "com.android.systemui.apps.apppicker.quickaffordances_dagger",
+        "com.android.systemui.apps.data_dagger",
         // go/keep-sorted end
     ],
 

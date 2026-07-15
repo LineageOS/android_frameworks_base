@@ -437,13 +437,11 @@ class PackageFlattener {
         entry_config_masks |= android::util::HostToDevice32(ResTable_typeSpec::SPEC_STAGED_API);
       }
 
+      // Collect all diffs against the default config (at position 0).
       const size_t config_count = entry.values.size();
-      for (size_t i = 0; i < config_count; i++) {
-        const ConfigDescription& config = entry.values[i]->config;
-        for (size_t j = i + 1; j < config_count; j++) {
-          config_masks[entry_id] |=
-              android::util::HostToDevice32(config.diff(entry.values[j]->config));
-        }
+      for (size_t i = 1; i < config_count; i++) {
+        config_masks[entry_id] |=
+            android::util::HostToDevice32(entry.values[0]->config.diff(entry.values[i]->config));
       }
     }
     type_spec_writer.Finish();

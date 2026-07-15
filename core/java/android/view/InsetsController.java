@@ -422,6 +422,13 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         private final boolean mShow;
         private final boolean mHasAnimationCallbacks;
         private final boolean mUsesSyncedInsetsAnimationByDefault;
+
+        /**
+         * An application-provided override for the duration of the animation, or {@link
+         * #NO_ANIMATION_DURATION_OVERRIDE} if there is no such override.
+         */
+        private final long mAnimationDurationOverrideMillis;
+
         @InsetsType
         private final int mRequestedTypes;
         @Behavior
@@ -433,12 +440,17 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         @Nullable
         private final InputMethodJankContext mInputMethodJankContext;
 
-        public InternalAnimationControlListener(boolean show, boolean hasAnimationCallbacks,
-                @InsetsType int requestedTypes, @Behavior int behavior, boolean disable,
+        public InternalAnimationControlListener(
+                boolean show,
+                boolean hasAnimationCallbacks,
+                @InsetsType int requestedTypes,
+                @Behavior int behavior,
+                boolean disable,
                 int floatingImeBottomInset,
                 @Nullable WindowInsetsAnimationControlListener loggingListener,
                 @Nullable InputMethodJankContext jankContext,
-                boolean usesSyncedInsetsAnimationByDefault) {
+                boolean usesSyncedInsetsAnimationByDefault,
+                long animationDurationOverrideMillis) {
             mShow = show;
             mHasAnimationCallbacks = hasAnimationCallbacks;
             mUsesSyncedInsetsAnimationByDefault = usesSyncedInsetsAnimationByDefault;
@@ -448,6 +460,7 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             mFloatingImeBottomInset = floatingImeBottomInset;
             mLoggingListener = loggingListener;
             mInputMethodJankContext = jankContext;
+            mAnimationDurationOverrideMillis = animationDurationOverrideMillis;
         }
 
         @Override
@@ -602,6 +615,10 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
 
         @Override
         public long getDurationMs(boolean hasZeroInsetsIme) {
+            if (mAnimationDurationOverrideMillis >= 0) {
+                return mAnimationDurationOverrideMillis;
+            }
+
             if ((mRequestedTypes & ime()) != 0) {
                 if ((mHasAnimationCallbacks || mUsesSyncedInsetsAnimationByDefault)
                         && !hasZeroInsetsIme) {
@@ -730,6 +747,19 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
     private boolean mStartingAnimation;
     private int mImeCaptionBarInsetsHeight = 0;
     private boolean mAnimationsDisabled;
+
+    /**
+     * An application-provided override for the duration of IME show animations, or {@link
+     * #NO_ANIMATION_DURATION_OVERRIDE} if there is no such override set.
+     */
+    private long mImeShowAnimationDurationOverrideMillis = NO_ANIMATION_DURATION_OVERRIDE;
+
+    /**
+     * An application-provided override for the duration of IME hide animations, or {@link
+     * #NO_ANIMATION_DURATION_OVERRIDE} if there is no such override set.
+     */
+    private long mImeHideAnimationDurationOverrideMillis = NO_ANIMATION_DURATION_OVERRIDE;
+
     private boolean mCompatSysUiVisibilityStaled;
     @Appearance
     private int mAppearanceControlled;
@@ -2064,11 +2094,25 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                 mHost.usesSyncedInsetsAnimationByDefault();
         final boolean useInsetsAnimationThread =
                 (!hasAnimationCallbacks && !usesSyncedInsetsAnimationByDefault) || skipsCallbacks;
+        final long animationDurationOverrideMillis =
+                (types & ime()) != 0
+                        ? (show
+                                ? mImeShowAnimationDurationOverrideMillis
+                                : mImeHideAnimationDurationOverrideMillis)
+                        : NO_ANIMATION_DURATION_OVERRIDE;
 
-        final var listener = new InternalAnimationControlListener(
-                show, hasAnimationCallbacks, types, mHost.getSystemBarsBehavior(),
-                skipsAnim || mAnimationsDisabled, mHost.dipToPx(FLOATING_IME_BOTTOM_INSET_DP),
-                mLoggingListener, mJankContext, usesSyncedInsetsAnimationByDefault);
+        final var listener =
+                new InternalAnimationControlListener(
+                        show,
+                        hasAnimationCallbacks,
+                        types,
+                        mHost.getSystemBarsBehavior(),
+                        skipsAnim || mAnimationsDisabled,
+                        mHost.dipToPx(FLOATING_IME_BOTTOM_INSET_DP),
+                        mLoggingListener,
+                        mJankContext,
+                        usesSyncedInsetsAnimationByDefault,
+                        animationDurationOverrideMillis);
 
         // We are about to playing the default animation (show/hide). Passing a null frame indicates
         // the controlled types should be animated regardless of the frame.
@@ -2248,6 +2292,26 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
     @Override
     public void setAnimationsDisabled(boolean disable) {
         mAnimationsDisabled = disable;
+    }
+
+    @Override
+    public void setImeShowAnimationDurationOverride(long durationMillis) {
+        mImeShowAnimationDurationOverrideMillis = durationMillis;
+    }
+
+    @Override
+    public void setImeHideAnimationDurationOverride(long durationMillis) {
+        mImeHideAnimationDurationOverrideMillis = durationMillis;
+    }
+
+    @Override
+    public long getImeShowAnimationDurationOverride() {
+        return mImeShowAnimationDurationOverrideMillis;
+    }
+
+    @Override
+    public long getImeHideAnimationDurationOverride() {
+        return mImeHideAnimationDurationOverrideMillis;
     }
 
     @InsetsType

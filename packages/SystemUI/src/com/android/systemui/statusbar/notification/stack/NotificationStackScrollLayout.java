@@ -3726,6 +3726,7 @@ public class NotificationStackScrollLayout
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
                 // Remove the HUN from the active list now since no event will be created.
                 if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+                    mController.onOriginDisappearAnimationAborted(row);
                     mController.removeActiveHun(row.getKey());
                 }
                 continue;
@@ -3773,6 +3774,10 @@ public class NotificationStackScrollLayout
                     continue;
                 }
             } else {
+                if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+                    mController.onOriginDisappearAnimationAborted(row);
+                }
+
                 ExpandableViewState viewState = row.getViewState();
                 if (viewState == null) {
                     // A view state was never generated for this view, so we don't need to animate
@@ -3785,20 +3790,23 @@ public class NotificationStackScrollLayout
                 boolean hasAnimatedBackground =
                         row instanceof ExpandableNotificationRow enr
                                 && enr.usingAnimatedBackground();
-                if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
-                    type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
-                } else if (isHeadsUp && (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed)) {
-                    if (pinnedAndClosed || shouldHunAppearFromTheBottom || hasAnimatedBackground) {
-                        // Our custom add animation
-                        type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR;
-                        if (mStackScrollAlgorithm.isCyclingIn(row, mAmbientState)) {
-                            type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_IN;
+                if (isHeadsUp) {
+                    if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
+                        type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
+                    } else if (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed) {
+                        if (pinnedAndClosed
+                                || shouldHunAppearFromTheBottom || hasAnimatedBackground) {
+                            // Our custom add animation
+                            type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR;
+                            if (mStackScrollAlgorithm.isCyclingIn(row, mAmbientState)) {
+                                type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_IN;
+                            }
+                        } else {
+                            // Normal add animation
+                            type = AnimationEvent.ANIMATION_TYPE_ADD;
                         }
-                    } else {
-                        // Normal add animation
-                        type = AnimationEvent.ANIMATION_TYPE_ADD;
+                        onBottom = !pinnedAndClosed;
                     }
-                    onBottom = !pinnedAndClosed;
                 }
             }
             generateAnimationEventFromHeadsUpEvent(headsUpEvent, row, type, onBottom, isHeadsUp);
@@ -5946,7 +5954,7 @@ public class NotificationStackScrollLayout
                     + " hasStatusBarChip=" + hasStatusBarChip);
         }
 
-        if (HeadlineHunAnimation.isEnabled() && hasStatusBarChip && !isHeadsUp) {
+        if (HeadlineHunAnimation.isEnabled() && hasStatusBarChip && !isHeadsUp && addAnimation) {
             // The actual start of the animation comes later, and requires waiting for both sources
             // (origin and target) to become available. Meanwhile, the internal view state of the
             // row has already been updated. For this reason, it needs to be marked as animation in

@@ -10,7 +10,7 @@
         android:id="@+id/auth_screen"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:constraint_referenced_ids="button_bar, scrollView, indicator, close_button"/>
+        app:constraint_referenced_ids="button_bar, indicator"/>
 
     <ImageView
         android:id="@+id/background"
@@ -234,7 +234,7 @@
         android:layout_height="wrap_content"
         app:barrierAllowsGoneWidgets="false"
         app:barrierDirection="top"
-        app:constraint_referenced_ids="scrollView, fallback_view, compose_credential_view" />
+        app:constraint_referenced_ids="scrollView, fallback_view, compose_credential_view, biometric_icon, button_bar" />
 
     <androidx.constraintlayout.widget.Barrier
         android:id="@+id/scrollBarrier"
@@ -272,6 +272,13 @@
         android:orientation="horizontal"
         app:layout_constraintGuide_begin="@dimen/biometric_prompt_one_pane_medium_top_guideline_padding" />
 
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/topHeaderGuideline"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_begin="0dp" />
+
     <com.android.systemui.biometrics.BiometricPromptLottieViewWrapper
         android:id="@+id/biometric_icon"
         android:layout_width="wrap_content"
@@ -296,4 +303,11 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
+
+    <SurfaceView
+        android:id="@+id/surface_view"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:visibility="invisible"
+        app:layout_constraintVertical_bias="1.0" />
 </androidx.constraintlayout.widget.ConstraintLayout>
