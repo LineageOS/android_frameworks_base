@@ -344,10 +344,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 .create(any(), any(), any(), any(), any(), any(), any(),
                         any(), any(), any(), any(), any()))
                 .thenReturn(mMockAppHeaderViewHolder);
-        when(mMockAppHandleViewHolderFactory
-                .create(any(), any(), any(), any(), any(), any(),
-                        any(), any(), any(), any(), any(), any()))
-                .thenReturn(mMockAppHandleViewHolder);
+        when(mMockAppHandleViewHolderFactory.create(any(), any(), any(), any(), any(), any(), any(),
+                any())).thenReturn(mMockAppHandleViewHolder);
         when(mMockDesktopUserRepositories.getCurrent()).thenReturn(mDesktopRepository);
         when(mMockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mDesktopRepository);
         when(mMockWindowDecorViewHostSupplier.acquire(any(), eq(mDefaultDisplay)))
