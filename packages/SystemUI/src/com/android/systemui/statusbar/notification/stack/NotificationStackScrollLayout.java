@@ -30,6 +30,7 @@ import static com.android.systemui.Flags.animateShadeLsAlpha;
 import static com.android.systemui.Flags.dualShadeNsslExpansionFix;
 import static com.android.systemui.Flags.notifFocusableWithQsOpen;
 import static com.android.systemui.Flags.notificationDebugDrawing;
+import static com.android.systemui.Flags.nsslUnclippedSinglePassRendering;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
@@ -134,6 +135,7 @@ import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand;
 import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
+import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState;
@@ -2239,6 +2241,16 @@ public class NotificationStackScrollLayout
      */
     private int getLayoutHeight() {
         return Math.min(mMaxLayoutHeight, mCurrentStackHeight);
+    }
+
+    @Override
+    public void setUnclippedChildTypes(
+            @NonNull Set<NotificationShadeChildType> types) {
+        if (!nsslUnclippedSinglePassRendering()) {
+            return;
+        }
+        mScrollViewFields.unclippedChildTypes = types;
+        invalidate(); // Trigger a redraw to apply the new clipping rules
     }
 
     public void setQsHeaderBoundsProvider(QSHeaderBoundsProvider qsHeaderBoundsProvider) {
@@ -7185,6 +7197,63 @@ public class NotificationStackScrollLayout
         return super.verifyDrawable(who);
     }
 
+    /**
+     * Determines if clipping should be evaluated on a per-child basis instead of globally.
+     */
+    private boolean shouldClipIndividually() {
+        return mLaunchingNotification
+                || !mScrollViewFields.unclippedChildTypes.isEmpty()
+                || hasHeadsUpNotifications();
+    }
+
+    /**
+     * Determines whether a specific child should be clipped by the NSSL bounds when individual
+     * clipping is active.
+     */
+    private boolean shouldClipChild(View child) {
+        if (child instanceof ExpandableNotificationRow row && row.isHeadsUpState()) {
+            // Do not clip HUNs
+            return false;
+        }
+
+        if (mLaunchingNotification && child instanceof ExpandableView) {
+            // Do not clip the specific expanding notification
+            ExpandableView expandableView = (ExpandableView) child;
+            if (expandableView.isExpandAnimationRunning() || expandableView.hasExpandingChild()) {
+                return false;
+            }
+        }
+
+        NotificationShadeChildType type = getShadeChildType(child);
+        if (type != null && mScrollViewFields.unclippedChildTypes.contains(type)) {
+            // Do not clip specific transition types requested by the ViewModel
+            return false;
+        }
+
+        return true;
+    }
+
+    @Nullable
+    private NotificationShadeChildType getShadeChildType(View view) {
+        if (view instanceof ExpandableNotificationRow) {
+            return NotificationShadeChildType.NotificationRow;
+        } else if (view instanceof NotificationShelf) {
+            return NotificationShadeChildType.Shelf;
+        } else if (view instanceof FooterView) {
+            return NotificationShadeChildType.Footer;
+        } else if (view instanceof EmptyShadeView || view instanceof EmptyShadeIconView) {
+            return NotificationShadeChildType.EmptyShade;
+        } else if (view instanceof SectionHeaderView) {
+            return NotificationShadeChildType.SectionHeader;
+        }
+        return null;
+    }
+
+    private boolean hasHeadsUpNotifications() {
+        return (mTopHeadsUpRow != null && mTopHeadsUpRow.isHeadsUpState())
+                || mHeadsUpAnimatingAway;
+    }
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (mBlurEffect != null) {
@@ -7212,10 +7281,16 @@ public class NotificationStackScrollLayout
                 }
             }
         } else {
-            if (!mLaunchingNotification) {
-                // When launching notifications, we're clipping the children individually instead
-                //  of in dispatchDraw
-                applyClipToCanvas(canvas);
+            if (nsslUnclippedSinglePassRendering()) {
+                if (!shouldClipIndividually()) {
+                    applyClipToCanvas(canvas);
+                }
+            } else {
+                if (!mLaunchingNotification) {
+                    // When launching notifications, we're clipping the children individually
+                    // instead of in dispatchDraw
+                    applyClipToCanvas(canvas);
+                }
             }
             super.dispatchDraw(canvas);
         }
@@ -7312,6 +7387,10 @@ public class NotificationStackScrollLayout
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         boolean shouldUseClipping =
                 mShouldUseRoundedRectClipping || mShouldUseNegativeRoundedRectClipping;
+        boolean clipIndividually = nsslUnclippedSinglePassRendering()
+                ? shouldClipIndividually()
+                : mLaunchingNotification;
+
         if (mBlurEffect != null) {
             if (shouldSkipBlurForChild(child)) {
                 // skip drawing this child during the regular dispatchDraw pass
@@ -7321,32 +7400,44 @@ public class NotificationStackScrollLayout
                 // affected by clipping either
                 return super.drawChild(canvas, child, drawingTime);
             }
-        } else if (mLaunchingNotification && shouldUseClipping) {
-            // Let's clip children individually during notification launch
-            canvas.save();
-            ExpandableView expandableView = (ExpandableView) child;
-            Path clipPath;
-            Path clipOutPath;
-            if (expandableView.isExpandAnimationRunning()
-                    || ((ExpandableView) child).hasExpandingChild()) {
-                // When launching the notification, it is not clipped by this layout, but by the
-                // view itself. This is because the view is Translating in Z, where this clipPath
-                // wouldn't apply.
-                clipPath = null;
-                clipOutPath = null;
+        } else if (clipIndividually && shouldUseClipping) {
+            if (nsslUnclippedSinglePassRendering()) {
+                if (shouldClipChild(child)) {
+                    canvas.save();
+                    applyClipToCanvas(canvas);
+                    boolean result = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return result;
+                } else {
+                    return super.drawChild(canvas, child, drawingTime);
+                }
             } else {
-                clipPath = mRoundedClipPath;
-                clipOutPath = mNegativeRoundedClipPath;
+                // Let's clip children individually during notification launch
+                canvas.save();
+                ExpandableView expandableView = (ExpandableView) child;
+                Path clipPath;
+                Path clipOutPath;
+                if (expandableView.isExpandAnimationRunning()
+                        || ((ExpandableView) child).hasExpandingChild()) {
+                    // When launching the notification, it is not clipped by this layout, but by
+                    // the view itself. This is because the view is Translating in Z, where this
+                    // clipPath wouldn't apply.
+                    clipPath = null;
+                    clipOutPath = null;
+                } else {
+                    clipPath = mRoundedClipPath;
+                    clipOutPath = mNegativeRoundedClipPath;
+                }
+                if (mShouldUseRoundedRectClipping && clipPath != null) {
+                    canvas.clipPath(clipPath);
+                }
+                if (mShouldUseNegativeRoundedRectClipping && clipOutPath != null) {
+                    canvas.clipOutPath(clipOutPath);
+                }
+                boolean result = super.drawChild(canvas, child, drawingTime);
+                canvas.restore();
+                return result;
             }
-            if (mShouldUseRoundedRectClipping && clipPath != null) {
-                canvas.clipPath(clipPath);
-            }
-            if (mShouldUseNegativeRoundedRectClipping && clipOutPath != null) {
-                canvas.clipOutPath(clipOutPath);
-            }
-            boolean result = super.drawChild(canvas, child, drawingTime);
-            canvas.restore();
-            return result;
         } else {
             return super.drawChild(canvas, child, drawingTime);
         }

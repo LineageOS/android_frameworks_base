@@ -27,6 +27,7 @@ import android.view.ViewGroup;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.keyguard.BouncerPanelExpansionCalculator;
+import com.android.systemui.Flags;
 import com.android.systemui.animation.ShadeInterpolation;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -56,6 +57,7 @@ public class StackScrollAlgorithm {
 
     private static final String TAG = "StackScrollAlgorithm";
     private static final SourceType STACK_SCROLL_ALGO = SourceType.from("StackScrollAlgorithm");
+    private static final float FULLY_EXPANDED_FRACTION = 1.0f;
     private final ViewGroup mHostView;
     private final HeadsUpAnimator mHeadsUpAnimator;
 
@@ -704,10 +706,17 @@ public class StackScrollAlgorithm {
         );
         if (view instanceof FooterView) {
             if (SceneContainerFlag.isEnabled()) {
-                if (!ambientState.isExpansionChanging()) {
+                if (Flags.nsslUnclippedSinglePassRendering()
+                        || !ambientState.isExpansionChanging()) {
                     final float footerEnd =
                             stackTop + viewState.getYTranslation() + view.getIntrinsicHeight();
-                    final boolean noSpaceForFooter = footerEnd > ambientState.getStackCutoff();
+                    final boolean isBelowCutoff = footerEnd > ambientState.getStackCutoff();
+
+                    final boolean isFullyExpanded = Flags.nsslUnclippedSinglePassRendering()
+                            && ambientState.getExpansionFraction() >= FULLY_EXPANDED_FRACTION;
+
+                    final boolean noSpaceForFooter = isBelowCutoff && !isFullyExpanded;
+
                     ((FooterView.FooterViewState) viewState).hideContent =
                             noSpaceForFooter || (ambientState.isClearAllInProgress()
                                     && !hasNonClearableNotifs(algorithmState));

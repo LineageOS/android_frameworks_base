@@ -145,6 +145,16 @@ flag {
 }
 
 flag {
+    name: "nssl_unclipped_single_pass_rendering"
+    namespace: "notifications"
+    description: "Reimplements HUN and Dual Shade clipping bypasses cleanly in a single pass at the drawChild level instead of dispatchDraw"
+    bug: "533371880"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "prefer_app_icon_in_headline_by_default"
     namespace: "notifications"
     description: "[TESTING ONLY] If the app has not specified a preference, use the app's icon in headline instead of the small icon."
