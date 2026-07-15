@@ -179,7 +179,8 @@ public final class PersonalContextManager {
      */
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
-    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS)
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @RequiresNoPermission
     public boolean isEnabled() {
         try {
             return mService.isEnabled(mMetadata);
