@@ -26,8 +26,6 @@ import android.os.Parcelable;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
-import com.android.internal.annotations.VisibleForTesting;
-
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -54,7 +52,6 @@ public final class ComputerControlUiSnapshot implements Parcelable {
      * @param windows The list of accessibility windows to capture.
      * @return A read-only snapshot of the visible UI structure.
      */
-    @VisibleForTesting
     @NonNull
     public static ComputerControlUiSnapshot fromAccessibilityWindowInfos(
             @NonNull List<AccessibilityWindowInfo> windows) {
