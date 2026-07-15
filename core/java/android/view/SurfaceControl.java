@@ -4176,7 +4176,7 @@ public final class SurfaceControl implements Parcelable {
          * surface. If no crop is specified and the surface has no buffer, the surface bounds is
          * only constrained by the size of its parent bounds.
          *
-         * To unset the crop, pass in an invalid Rect (0, 0, -1, -1)
+         * To unset the crop, pass in {@code null}.
          *
          * @param sc   SurfaceControl to set crop of.
          * @param crop Bounds of the crop to apply.
