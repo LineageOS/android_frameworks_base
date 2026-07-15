@@ -1132,6 +1132,13 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_the_feature_pack"
+  namespace: "enterprise"
+  description: "Policy streamlining infrastructure work after the MVP."
+  bug: "521793346"
+}
+
+flag {
   name: "xdr_reporting_enabled"
   namespace: "enterprise"
   description: "Enables XDR reporting feature in DevicePolicyManagerService."
