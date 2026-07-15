@@ -165,19 +165,18 @@ public class InputMethodPreference extends PrimarySwitchPreference
 
     @Override
     public boolean onPreferenceChange(final Preference preference, final Object newValue) {
-        // Always returns false to prevent default behavior.
-        // See {@link TwoStatePreference#onClick()}.
         if (isChecked()) {
             // Disable this IME.
             setCheckedInternal(false);
-            return false;
-        }
-        if (mImi.isSystem()) {
+        } else if (mImi.isSystem()) {
             // Enable a system IME. No need to show a security warning dialog.
             onSecurityWarnDialogSkippedOrOkayed();
         } else {
             showSecurityWarnDialog();
         }
+
+        // Returns false to NOT have the state of the preference updated with the new value. Such
+        // updates should only be done explicitly via setCheckedInternal() when applicable.
         return false;
     }
 
