@@ -19426,12 +19426,12 @@ public class DevicePolicyManager {
      * specified id. Check the documentation of individual identifiers for more details.
      * @throws IllegalArgumentException The passed value failed validation. Check the
      * documentation of individual identifiers for more details.
+     * { @if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION))
+     * { throws UnsupportedHardwareException if the policy is not supported on this device. }}
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     public <T> void setPolicy(
-            @NonNull PolicyIdentifier<T> id,
-            @PolicyScope int scope,
-            @Nullable T value) {
+            @NonNull PolicyIdentifier<T> id, @PolicyScope int scope, @Nullable T value) {
         throwIfParentInstance("setPolicy");
         if (mService != null) {
             try {
