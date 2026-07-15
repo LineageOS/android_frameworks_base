@@ -25,6 +25,7 @@ import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
+import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
 import static android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON;
 import static android.app.Flags.FLAG_STATUS_BAR_SETTINGS;
@@ -22672,4 +22673,47 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                         r.getSbn().getPostTime()),
                 r.getChannel());
     }
+
+    @Test
+    @EnableFlags(FLAG_NM_UPDATABLE_NAS)
+    public void testUpdateAssistantAccessIfNecessary() throws Exception {
+        ComponentName oldDefault = ComponentName.unflattenFromString("package/old.default");
+        ComponentName newDefault = ComponentName.unflattenFromString("package/new.default");
+
+        ArraySet<ComponentName> validAssistants = new ArraySet<>(
+                Arrays.asList(oldDefault, newDefault));
+        doReturn(validAssistants).when(mAssistants).queryPackageForServices(any(), anyInt(),
+                anyInt());
+        when(mPackageManager.getServiceInfo(any(), anyLong(), anyInt())).thenAnswer(invocation -> {
+            ComponentName cn = invocation.getArgument(0);
+            ServiceInfo si = new ServiceInfo();
+            si.packageName = cn.getPackageName();
+            si.name = cn.getClassName();
+            si.permission = Manifest.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE;
+            return si;
+        });
+
+        String policyXml = "<notification-policy version=\"4\">"
+                + "<enabled_assistants defaults=\"" + oldDefault.flattenToString() + "\">"
+                + "<service_listing approved=\"" + oldDefault.flattenToString()
+                + "\" user=\"0\" primary=\"true\" />"
+                + "</enabled_assistants>"
+                + "</notification-policy>";
+
+        FileOutputStream fos = mPolicyFile.startWrite();
+        fos.write(policyXml.getBytes());
+        mPolicyFile.finishWrite(fos);
+
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.string.config_defaultAssistantAccessComponent,
+                newDefault.flattenToString());
+
+        mAssistants.mDefaultFromConfig = null;
+        mService.loadPolicyFile();
+
+        List<ComponentName> allowed = mAssistants.getAllowedComponents(0);
+        assertTrue(allowed.contains(newDefault));
+        assertFalse(allowed.contains(oldDefault));
+    }
+
 }

@@ -46,7 +46,6 @@ import android.telecom.TelecomManager;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
 import android.util.AtomicFile;
-import android.util.Slog;
 
 import androidx.annotation.Nullable;
 import androidx.test.InstrumentationRegistry;
@@ -154,6 +153,8 @@ public class TestableNotificationManagerService extends NotificationManagerServi
         ConditionProviders conditionProviders = refactorModesCode() ? null
                 : new ConditionProviders(mTestableContext, mUserProfiles,
                 mock(IPackageManager.class));
+
+        mDefaultUnsupportedAdjustments = new String[] {};
 
         super.init(spy(new WorkerHandler(mTestableLooper.getLooper())),
                 mock(RankingHandler.class), new Handler(mTestableLooper.getLooper()),
