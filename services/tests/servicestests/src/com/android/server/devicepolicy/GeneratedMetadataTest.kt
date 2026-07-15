@@ -28,6 +28,7 @@ import android.app.admin.metadata.IntegerPolicyMetadata
 import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE
 import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE_ALLOWED
 import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED
+import android.app.admin.policy.Security
 import android.app.admin.policy.SystemPolicies
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -118,7 +119,7 @@ class GeneratedMetadataTest {
                 // TODO(b/507761296): Fix this.
                 // unexpected (2): UNAFFILIATED_FULL_USER_PROFILE_OWNER,
                 // AFFILIATED_FULL_USER_PROFILE_OWNER
-                PolicyIdentifier.FACTORY_RESET,
+                Security.FACTORY_RESET,
             )
 
         fun toPermissionToDpcTypesMap(

@@ -20,12 +20,12 @@ import static android.app.admin.DevicePolicyManager.DEVICE_OWNER;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.admin.PolicyIdentifier;
 import android.app.admin.UnsupportedHardwareException;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
+import android.app.admin.policy.Security;
 import android.app.admin.policy.SystemPolicies;
 import android.os.UserManager;
 
@@ -154,11 +154,11 @@ public class PolicyHandlerFactory {
                                 .USER_CONFIGURED_VPN_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.FACTORY_RESET,
+                        Security.FACTORY_RESET,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_FACTORY_RESET),
-                        /* trueValue= */ PolicyIdentifier.FACTORY_RESET_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.FACTORY_RESET_ALLOWED));
+                        /* trueValue= */ Security.FACTORY_RESET_DISALLOWED,
+                        /* falseValue= */ Security.FACTORY_RESET_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         SystemPolicies.EASTER_EGGS,
