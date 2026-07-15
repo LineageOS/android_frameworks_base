@@ -94,7 +94,6 @@ import android.os.RemoteException;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -281,9 +280,7 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     public void test_committedStateChanged_eventEmitted() {
-        when(mFlagsMock.isCommittedStateSeparateEventEnabled()).thenReturn(true);
         initLogicalDisplayMapper();
         TestDisplayDevice device = createDisplayDevice(TYPE_INTERNAL, 600, 800,
                 FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
@@ -2252,11 +2249,9 @@ public class LogicalDisplayMapperTest {
 
     // TODO(b/377856043): Remove this test once display_event_controller_enabled is enabled.
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT)
     public void testUpdateLogicalDisplays_multiplePropertyChangesAreBatched() {
         // This test verifies that when multiple properties of a single display change in one
         // update cycle, they are batched into a single event notification with a combined mask.
-        when(mFlagsMock.isCommittedStateSeparateEventEnabled()).thenReturn(true);
         initLogicalDisplayMapper();
 
         // 1. Add an initial display device and let it settle.
