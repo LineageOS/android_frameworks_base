@@ -17,18 +17,20 @@ package android.app.appfunctions;
 
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 
+import android.annotation.Nullable;
+import android.app.IAppInteractionSession;
+import android.app.AppInteractionSession;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
 
 import java.util.Objects;
 
-/**
- * An internal request to execute an app function.
- */
+/** An internal request to execute an app function. */
 @Hide
 @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public final class ExecuteAppFunctionAidlRequest implements Parcelable {
@@ -43,12 +45,20 @@ public final class ExecuteAppFunctionAidlRequest implements Parcelable {
                     String callingPackage = in.readString8();
                     long requestTime = in.readLong();
                     long requestWallTime = in.readLong();
+                    IAppInteractionSession session = null;
+                    if (android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
+                        IBinder sessionBinder = in.readStrongBinder();
+                        if (sessionBinder != null) {
+                            session = IAppInteractionSession.Stub.asInterface(sessionBinder);
+                        }
+                    }
                     return new ExecuteAppFunctionAidlRequest(
                             clientRequest,
                             userHandle,
                             callingPackage,
                             requestTime,
-                            requestWallTime);
+                            requestWallTime,
+                            session);
                 }
 
                 @Override
@@ -72,17 +82,36 @@ public final class ExecuteAppFunctionAidlRequest implements Parcelable {
     /** The wall clock time when calling executeAppFunction(). */
     private final long mRequestWallTime;
 
+    @Nullable private final IAppInteractionSession mSession;
+
     public ExecuteAppFunctionAidlRequest(
             ExecuteAppFunctionRequest clientRequest,
             UserHandle userHandle,
             String callingPackage,
             long requestTime,
             long requestWallTime) {
+        this(
+                clientRequest,
+                userHandle,
+                callingPackage,
+                requestTime,
+                requestWallTime,
+                /* session= */ null);
+    }
+
+    public ExecuteAppFunctionAidlRequest(
+            ExecuteAppFunctionRequest clientRequest,
+            UserHandle userHandle,
+            String callingPackage,
+            long requestTime,
+            long requestWallTime,
+            @Nullable IAppInteractionSession session) {
         this.mClientRequest = Objects.requireNonNull(clientRequest);
         this.mUserHandle = Objects.requireNonNull(userHandle);
         this.mCallingPackage = Objects.requireNonNull(callingPackage);
         this.mRequestTime = requestTime;
         this.mRequestWallTime = requestWallTime;
+        this.mSession = session;
     }
 
     @Override
@@ -97,6 +126,9 @@ public final class ExecuteAppFunctionAidlRequest implements Parcelable {
         dest.writeString8(mCallingPackage);
         dest.writeLong(mRequestTime);
         dest.writeLong(mRequestWallTime);
+        if (android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
+            dest.writeStrongBinder(mSession == null ? null : mSession.asBinder());
+        }
     }
 
     /** Returns the client request to execute an app function. */
@@ -125,5 +157,11 @@ public final class ExecuteAppFunctionAidlRequest implements Parcelable {
     /** Returns the wall time when calling executeAppFunction(). */
     public long getRequestWallTime() {
         return mRequestWallTime;
+    }
+
+    /** Returns the {@link IAppInteractionSession}. */
+    @Nullable
+    public IAppInteractionSession getSession() {
+        return mSession;
     }
 }

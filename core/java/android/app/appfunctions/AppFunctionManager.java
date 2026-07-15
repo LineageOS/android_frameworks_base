@@ -23,6 +23,7 @@ import static android.app.appfunctions.AppFunctionManagerHelper.executionExcepti
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
+import android.app.AppInteractionSession;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
@@ -204,7 +205,63 @@ public final class AppFunctionManager {
                         mContext.getPackageName(),
                         /* requestTime= */ SystemClock.elapsedRealtime(),
                         /* requestWallTime= */ System.currentTimeMillis());
+        executeAppFunction(aidlRequest, executor, cancellationSignal, callback);
+    }
 
+    /**
+     * Executes the app function with an {@link AppInteractionSession}.
+     *
+     * <p>Applications can execute functions they define. To execute functions defined in another
+     * component, the caller must have the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS} or
+     * {@link Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM} permissions.
+     *
+     * <p>A function can only be executed while its {@link AppFunctionState#isEnabled} is true.
+     *
+     * <p>See {@link AppFunctionException} for possible failures.
+     *
+     * @see android.app.AppInteractionManager#createSession
+     * @param appInteractionSession the app interaction session to associate with the function
+     *     execution.
+     * @param request the request to execute the app function
+     * @param executor the executor to run the callback
+     * @param cancellationSignal the cancellation signal to cancel the execution.
+     * @param callback the callback to receive the function execution result or error.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.EXECUTE_APP_FUNCTIONS,
+                Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM
+            },
+            conditional = true)
+    @UserHandleAware
+    public void executeAppFunction(
+            @NonNull AppInteractionSession appInteractionSession,
+            @NonNull ExecuteAppFunctionRequest request,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull CancellationSignal cancellationSignal,
+            @NonNull OutcomeReceiver<ExecuteAppFunctionResponse, AppFunctionException> callback) {
+        Objects.requireNonNull(appInteractionSession);
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        ExecuteAppFunctionAidlRequest aidlRequest =
+                new ExecuteAppFunctionAidlRequest(
+                        request,
+                        mContext.getUser(),
+                        mContext.getPackageName(),
+                        /* requestTime= */ SystemClock.elapsedRealtime(),
+                        /* requestWallTime= */ System.currentTimeMillis(),
+                        appInteractionSession.getInterface());
+        executeAppFunction(aidlRequest, executor, cancellationSignal, callback);
+    }
+
+    private void executeAppFunction(
+            @NonNull ExecuteAppFunctionAidlRequest aidlRequest,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull CancellationSignal cancellationSignal,
+            @NonNull OutcomeReceiver<ExecuteAppFunctionResponse, AppFunctionException> callback) {
         try {
             ICancellationSignal cancellationTransport =
                     mService.executeAppFunction(
