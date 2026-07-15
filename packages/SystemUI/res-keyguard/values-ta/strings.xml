@@ -96,8 +96,8 @@
     <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"தவறான பேட்டர்ன் மூலம் பலமுறை முயன்றுவிட்டீர்கள்\n<xliff:g id="SHORTLINK">{shortlink}</xliff:g> இல் மேலும் அறிக"</string>
     <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"தவறான கடவுச்சொல் மூலம் பலமுறை முயன்றுவிட்டீர்கள்\n<xliff:g id="SHORTLINK">{shortlink}</xliff:g> இல் மேலும் அறிக"</string>
     <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{# வினாடியில் மீண்டும் முயலவும்.}other{# வினாடிகளில் மீண்டும் முயலவும்.}}"</string>
-    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{# வினாடி கழித்து மீண்டும் முயலவும்}other{# வினாடிகள் கழித்து மீண்டும் முயலவும்}}"</string>
-    <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{# நிமிடம் கழித்து மீண்டும் முயலவும்}other{# நிமிடங்கள் கழித்து மீண்டும் முயலவும்}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{# வினாடி கழித்து மீண்டும் முயலுங்கள்}other{# வினாடிகள் கழித்து மீண்டும் முயலுங்கள்}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{# நிமிடம் கழித்து மீண்டும் முயலுங்கள்}other{# நிமிடங்கள் கழித்து மீண்டும் முயலுங்கள்}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_hours" msgid="4895375498917738857">"{count,plural, =1{# மணிநேரம் கழித்து மீண்டும் முயலவும்}other{# மணிநேரம் கழித்து மீண்டும் முயலவும்}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_days" msgid="5427787465019979593">"{count,plural, =1{# நாள் கழித்து மீண்டும் முயலவும்}other{# நாட்கள் கழித்து மீண்டும் முயலவும்}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_years" msgid="7115333753941425268">"{count,plural, =1{# வருடம் கழித்து மீண்டும் முயலவும்}other{# வருடங்கள் கழித்து மீண்டும் முயலவும்}}"</string>

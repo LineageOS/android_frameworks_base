@@ -86,15 +86,15 @@
     <string name="kg_face_locked_out" msgid="2751559491287575">"Không mở được bằng khuôn mặt. Đã thử quá nhiều lần."</string>
     <string name="kg_fp_locked_out" msgid="6228277682396768830">"Không mở được bằng vân tay. Đã thử quá nhiều lần."</string>
     <string name="kg_trust_agent_disabled" msgid="5400691179958727891">"Không dùng được tác nhân tin cậy"</string>
-    <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Bạn đã nhập sai mã PIN quá nhiều lần"</string>
+    <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Quá nhiều lần nhập sai mã PIN"</string>
     <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"Bạn đã thử mã PIN đó rồi. Hãy thử một mã khác."</string>
     <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Bạn đã thử hình mở khoá đó rồi. Hãy thử một hình mở khoá khác."</string>
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Bạn đã thử mật khẩu đó rồi. Hãy thử một mật khẩu khác."</string>
-    <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Bạn đã vẽ sai hình mở khoá quá nhiều lần"</string>
-    <string name="kg_primary_auth_locked_out_password" msgid="6170245108400198659">"Bạn đã nhập sai mật khẩu quá nhiều lần"</string>
-    <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Bạn đã nhập sai mã PIN quá nhiều lần\nTìm hiểu thêm tại <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
-    <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Bạn đã vẽ sai hình mở khoá quá nhiều lần\nTìm hiểu thêm tại <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
-    <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Bạn đã nhập sai mật khẩu quá nhiều lần\nTìm hiểu thêm tại <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
+    <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Quá nhiều lần vẽ sai hình mở khoá"</string>
+    <string name="kg_primary_auth_locked_out_password" msgid="6170245108400198659">"Quá nhiều lần nhập sai mật khẩu"</string>
+    <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Quá nhiều lần nhập sai mã PIN\nTìm hiểu thêm tại <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
+    <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Quá nhiều lần vẽ sai hình mở khoá\nTìm hiểu thêm tại <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
+    <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Quá nhiều lần nhập sai mật khẩu\nTìm hiểu thêm tại <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{Hãy thử lại sau # giây.}other{Hãy thử lại sau # giây.}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{Hãy thử lại sau # giây}other{Hãy thử lại sau # giây}}"</string>
     <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{Hãy thử lại sau # phút}other{Hãy thử lại sau # phút}}"</string>
