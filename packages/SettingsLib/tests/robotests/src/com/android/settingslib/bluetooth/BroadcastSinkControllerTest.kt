@@ -356,6 +356,39 @@ class BroadcastSinkControllerTest {
     }
 
     @Test
+    fun onBluetoothAssistantDisconnected_duringSync_triggersUnsync() {
+        // Setup: Start sync but don't complete it
+        setupSyncConditions(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify sync is in progress
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+
+        // Mock assistant disconnected when we query it next time in reconcile
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(emptyList())
+        `when`(localLeBroadcastSinkProfile.unsyncSourceStream(TEST_BROADCAST_ID))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        // Trigger BASS disconnect callback
+        val mockDevice = mock(BluetoothDevice::class.java)
+        val cachedDevice = mock(CachedBluetoothDevice::class.java)
+        `when`(cachedDevice.device).thenReturn(mockDevice)
+        bluetoothCallback.onProfileConnectionStateChanged(
+            cachedDevice,
+            BluetoothAdapter.STATE_DISCONNECTED,
+            BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT,
+        )
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify that unsync was triggered because we were in progress
+        verify(localLeBroadcastSinkProfile).unsyncSourceStream(TEST_BROADCAST_ID)
+    }
+
+    @Test
     fun onServiceDisconnected_withActiveSync_clearsSyncStateAndUnregistersAudioPolicy() {
         // 1. Setup active sync state
         setupSyncConditions(TEST_BROADCAST_ID)

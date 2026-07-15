@@ -634,11 +634,13 @@ constructor(
 
         if (!shouldEvaluateSync) {
             var needStopSearch = false
+            var idToUnsync: Int? = null
             synchronized(lock) {
                 if (isSearching) {
                     isSearching = false
                     needStopSearch = true
                 }
+                idToUnsync = syncedBroadcastId ?: syncingBroadcastId
                 if (targetSession != null) {
                     clearTargetSessionLocked()
                 }
@@ -646,10 +648,9 @@ constructor(
             if (needStopSearch) {
                 stopSearchingInBackground()
             }
-            val syncedId = synchronized(lock) { if (isLocalSinkSynced) syncedBroadcastId else null }
-            if (syncedId != null) {
-                Log.d(TAG, "reconcileLocalSinkState(): Unsync needed, immediate unsync.")
-                executeLocalSinkUnsync(syncedId)
+            idToUnsync?.let { id ->
+                Log.d(TAG, "reconcileLocalSinkState(): Unsync needed for id=$id")
+                executeLocalSinkUnsync(id)
             }
             return
         }
