@@ -80,7 +80,6 @@ import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.power.FrameworkStatsLogger.WakelockEventType;
-import com.android.server.power.feature.PowerManagerFlags;
 import com.android.server.power.feature.flags.Flags;
 import com.android.server.statusbar.StatusBarManagerInternal;
 
@@ -223,8 +222,6 @@ public class Notifier {
 
     private final Injector mInjector;
 
-    private final PowerManagerFlags mFlags;
-
     private final BatteryStatsInternal mBatteryStatsInternal;
     private final FrameworkStatsLogger mFrameworkStatsLogger;
     private final WakelockMapper mWakelockMapper;
@@ -332,11 +329,9 @@ public class Notifier {
     public Notifier(Looper looper, Context context, IBatteryStats batteryStats,
             SuspendBlocker suspendBlocker, WindowManagerPolicy policy,
             FaceDownDetector faceDownDetector, ScreenUndimDetector screenUndimDetector,
-            Executor backgroundExecutor, PowerManagerFlags powerManagerFlags, Injector injector,
-            WakelockMapper wakelockMapper) {
+            Executor backgroundExecutor, Injector injector, WakelockMapper wakelockMapper) {
         mContext = context;
         mInjector = (injector == null) ? new RealInjector() : injector;
-        mFlags = powerManagerFlags;
         mBatteryStats = batteryStats;
         mAppOps = mInjector.getAppOpsManager(context);
         mSuspendBlocker = suspendBlocker;

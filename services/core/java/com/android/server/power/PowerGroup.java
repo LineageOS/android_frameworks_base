@@ -49,7 +49,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.LatencyTracker;
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
-import com.android.server.power.feature.PowerManagerFlags;
 
 /**
  * Used to store power related requests to every display in a
@@ -75,7 +74,6 @@ public class PowerGroup {
     private final DisplayManagerInternal mDisplayManagerInternal;
     private final boolean mSupportsSandman;
     private final int mGroupId;
-    private final PowerManagerFlags mFeatureFlags;
 
     private final boolean mIsDefaultGroupAdjacent;
 
@@ -112,8 +110,7 @@ public class PowerGroup {
 
     PowerGroup(int groupId, PowerGroupListener wakefulnessListener, Notifier notifier,
             DisplayManagerInternal displayManagerInternal, int wakefulness, boolean ready,
-            boolean supportsSandman, long eventTime, PowerManagerFlags featureFlags,
-            boolean isDefaultGroupAdjacent) {
+            boolean supportsSandman, long eventTime, boolean isDefaultGroupAdjacent) {
         mGroupId = groupId;
         mWakefulnessListener = wakefulnessListener;
         mNotifier = notifier;
@@ -123,7 +120,6 @@ public class PowerGroup {
         mSupportsSandman = supportsSandman;
         mLastWakeTime = eventTime;
         mLastSleepTime = eventTime;
-        mFeatureFlags = featureFlags;
         mIsDefaultGroupAdjacent = isDefaultGroupAdjacent;
 
         long dimDuration = INVALID_TIMEOUT;
@@ -152,7 +148,7 @@ public class PowerGroup {
 
     PowerGroup(int wakefulness, PowerGroupListener wakefulnessListener, Notifier notifier,
             DisplayManagerInternal displayManagerInternal, long eventTime,
-            PowerManagerFlags featureFlags, boolean isDefaultGroupAdjacent) {
+            boolean isDefaultGroupAdjacent) {
         mGroupId = Display.DEFAULT_DISPLAY_GROUP;
         mWakefulnessListener = wakefulnessListener;
         mNotifier = notifier;
@@ -162,7 +158,6 @@ public class PowerGroup {
         mSupportsSandman = true;
         mLastWakeTime = eventTime;
         mLastSleepTime = eventTime;
-        mFeatureFlags = featureFlags;
         mDimDuration = INVALID_TIMEOUT;
         mScreenOffTimeout = INVALID_TIMEOUT;
         mIsDefaultGroupAdjacent = isDefaultGroupAdjacent;
