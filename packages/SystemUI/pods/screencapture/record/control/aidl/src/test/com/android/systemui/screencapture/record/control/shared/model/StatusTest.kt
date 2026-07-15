@@ -16,8 +16,8 @@
 
 package com.android.systemui.screencapture.record.control.shared.model
 
-import android.net.Uri
 import android.os.Parcel
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -55,7 +55,7 @@ class StatusTest : SysuiTestCase() {
 
     @Test
     fun parcelAndUnparcel_saved_isEqual() {
-        val uri = Uri.parse("content://media/external/video/media/123")
+        val uri = "content://media/external/video/media/123".toUri()
         val original = Status.saved(uri)
         val parceled = writeAndReadParcel(original)
         assertThat(parceled).isEqualTo(original)
@@ -75,21 +75,21 @@ class StatusTest : SysuiTestCase() {
         assertThat(Status.stopped()).isNotEqualTo(Status.started())
         assertThat(Status.stopped()).isNotEqualTo(Status.cancelled())
         assertThat(Status.started()).isNotEqualTo(Status.cancelled())
-        val uri = Uri.parse("content://media/external/video/media/123")
+        val uri = "content://media/external/video/media/123".toUri()
         assertThat(Status.stopped()).isNotEqualTo(Status.saved(uri))
     }
 
     @Test
     fun equals_sameSavedUri_isTrue() {
-        val uri1 = Uri.parse("content://media/external/video/media/123")
-        val uri2 = Uri.parse("content://media/external/video/media/123")
+        val uri1 = "content://media/external/video/media/123".toUri()
+        val uri2 = "content://media/external/video/media/123".toUri()
         assertThat(Status.saved(uri1)).isEqualTo(Status.saved(uri2))
     }
 
     @Test
     fun equals_differentSavedUri_isFalse() {
-        val uri1 = Uri.parse("content://media/external/video/media/123")
-        val uri2 = Uri.parse("content://media/external/video/media/456")
+        val uri1 = "content://media/external/video/media/123".toUri()
+        val uri2 = "content://media/external/video/media/456".toUri()
         assertThat(Status.saved(uri1)).isNotEqualTo(Status.saved(uri2))
     }
 

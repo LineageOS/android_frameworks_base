@@ -52,7 +52,7 @@ public record RecordingUiParameters(
                 new BooleanSetting(),
                 true,
                 true,
-                setOf(RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP),
+                Set.of(RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP),
                 null,
                 null,
                 null);
@@ -159,13 +159,5 @@ public record RecordingUiParameters(
         if (!predicate) {
             throw new IllegalArgumentException(message);
         }
-    }
-
-    private static Set<Integer> setOf(int... values) {
-        final Set<Integer> result = new HashSet<>();
-        for (int value : values) {
-            result.add(value);
-        }
-        return result;
     }
 }
