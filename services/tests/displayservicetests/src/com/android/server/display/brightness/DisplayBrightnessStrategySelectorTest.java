@@ -378,6 +378,8 @@ public final class DisplayBrightnessStrategySelectorTest {
                                 /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
                                 STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
                                 /* isChargingModeEnabled= */ false)));
+        verify(mFallbackBrightnessStrategy).setFallbackReason(
+                BrightnessReason.FALLBACK_REASON_SETTINGS_DISABLED);
     }
 
     @Test
@@ -531,13 +533,14 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mTemporaryBrightnessStrategy.getTemporaryScreenBrightness()).thenReturn(Float.NaN);
         when(mAutomaticBrightnessStrategy.shouldUseAutoBrightness()).thenReturn(false);
         when(mAutomaticBrightnessStrategy.isAutoBrightnessValid()).thenReturn(false);
-        assertEquals(mDisplayBrightnessStrategySelector.selectStrategy(
+        assertEquals(mFallbackBrightnessStrategy, mDisplayBrightnessStrategySelector.selectStrategy(
                         new StrategySelectionRequest(displayPowerRequest, Display.STATE_ON,
                                 /* lastUserSetScreenBrightness= */ 0.1f,
                                 /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
                                 STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
-                                /* isChargingModeEnabled= */ false)),
-                mFallbackBrightnessStrategy);
+                                /* isChargingModeEnabled= */ false)));
+        verify(mFallbackBrightnessStrategy).setFallbackReason(
+                BrightnessReason.FALLBACK_REASON_SETTINGS_DISABLED);
     }
 
     @Test
@@ -671,5 +674,59 @@ public final class DisplayBrightnessStrategySelectorTest {
                 .setAllowAutoBrightnessWhileDozing(mDisplayOffloadSession,
                         /* useNormalBrightnessForDoze= */ true);
         assertTrue(mDisplayBrightnessStrategySelector.isAllowAutoBrightnessWhileDozing());
+    }
+
+    @Test
+    public void selectStrategy_selectsFallbackStrategyWhenStylusInUse_setsStylusReason() {
+        mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
+                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+        DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
+                DisplayManagerInternal.DisplayPowerRequest.class);
+        displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
+        displayPowerRequest.screenBrightnessOverride = Float.NaN;
+        when(mFollowerBrightnessStrategy.getBrightnessToFollow()).thenReturn(Float.NaN);
+        when(mTemporaryBrightnessStrategy.getTemporaryScreenBrightness()).thenReturn(Float.NaN);
+        when(mAutomaticBrightnessStrategy.shouldUseAutoBrightness()).thenReturn(true);
+        when(mAutomaticBrightnessStrategy.isAutoBrightnessValid()).thenReturn(true);
+        when(mOffloadBrightnessStrategy.getOffloadScreenBrightness()).thenReturn(Float.NaN);
+
+        assertEquals(mFallbackBrightnessStrategy,
+                mDisplayBrightnessStrategySelector.selectStrategy(
+                        new StrategySelectionRequest(displayPowerRequest, Display.STATE_ON,
+                                /* lastUserSetScreenBrightness= */ 0.1f,
+                                /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
+                                STYLUS_IS_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
+                                /* isChargingModeEnabled= */ false)));
+
+        verify(mFallbackBrightnessStrategy).setFallbackReason(
+                BrightnessReason.FALLBACK_REASON_STYLUS_IN_USE);
+    }
+
+    @Test
+    public void selectStrategy_selectsFallbackWhenAutoBrightnessInvalid_setsReason() {
+        mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
+                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+        DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
+                DisplayManagerInternal.DisplayPowerRequest.class);
+        displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
+        displayPowerRequest.screenBrightnessOverride = Float.NaN;
+        when(mFollowerBrightnessStrategy.getBrightnessToFollow()).thenReturn(Float.NaN);
+        when(mTemporaryBrightnessStrategy.getTemporaryScreenBrightness()).thenReturn(Float.NaN);
+        when(mAutomaticBrightnessStrategy.shouldUseAutoBrightness()).thenReturn(true);
+        when(mAutomaticBrightnessStrategy.isAutoBrightnessValid()).thenReturn(false);
+        when(mAutomaticBrightnessStrategy.getReasonForInvalid()).thenReturn(
+                BrightnessReason.FALLBACK_REASON_INVALID_LUX);
+        when(mOffloadBrightnessStrategy.getOffloadScreenBrightness()).thenReturn(Float.NaN);
+
+        assertEquals(mFallbackBrightnessStrategy,
+                mDisplayBrightnessStrategySelector.selectStrategy(
+                        new StrategySelectionRequest(displayPowerRequest, Display.STATE_ON,
+                                /* lastUserSetScreenBrightness= */ 0.1f,
+                                /* userSetBrightnessChanged= */ false, mDisplayOffloadSession,
+                                STYLUS_IS_NOT_BEING_USED, /* isBedtimeModeWearEnabled= */ false,
+                                /* isChargingModeEnabled= */ false)));
+
+        verify(mFallbackBrightnessStrategy).setFallbackReason(
+                BrightnessReason.FALLBACK_REASON_INVALID_LUX);
     }
 }

@@ -123,7 +123,10 @@ public class DisplayBrightnessStateTest {
                 .append(displayBrightnessState.isUserInitiatedChange())
                 .append("\n    mBrightnessMaxReason:")
                 .append(BrightnessInfo.briMaxReasonToString(
-                        displayBrightnessState.getBrightnessMaxReason()));
+                        displayBrightnessState.getBrightnessMaxReason()))
+                .append("\n    mSelectionReason:")
+                .append(BrightnessReason.fallbackReasonToString(
+                        displayBrightnessState.getStrategyFallbackReason()));
         return sb.toString();
     }
 }
