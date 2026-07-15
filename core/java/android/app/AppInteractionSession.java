@@ -53,6 +53,13 @@ public final class AppInteractionSession implements AutoCloseable {
         mSession = Objects.requireNonNull(session);
     }
 
+    /** Returns the {@link IAppInteractionSession} for the {@link AppInteractionSession}. */
+    @Hide
+    @NonNull
+    public IAppInteractionSession getInterface() {
+        return Objects.requireNonNull(mSession);
+    }
+
     /** Closes the session. */
     @Override
     public void close() {

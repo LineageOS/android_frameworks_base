@@ -485,49 +485,60 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                         requestInternal.getCallingPackage(),
                         targetPackageName,
                         requestInternal.getClientRequest().getFunctionIdentifier())
-                .thenCompose(
+                .thenApply(
                         canExecuteResult -> {
                             if (canExecuteResult == CAN_EXECUTE_APP_FUNCTIONS_DENIED) {
-                                return AndroidFuture.failedFuture(
-                                        new SecurityException(
-                                                "Caller does not have permission to execute the"
-                                                        + " appfunction"));
+                                throw new SecurityException(
+                                        "Caller does not have permission to execute the"
+                                                + " appfunction");
                             }
                             if (canExecuteResult
                                     == CAN_EXECUTE_APP_FUNCTIONS_DENIED_NOT_ALLOWLISTED) {
-                                return AndroidFuture.failedFuture(
-                                        new SecurityException(
-                                                "Caller "
-                                                        + requestInternal.getCallingPackage()
-                                                        + " is not allowed to call "
-                                                        + targetPackageName));
+                                throw new SecurityException(
+                                        "Caller "
+                                                + requestInternal.getCallingPackage()
+                                                + " is not allowed to call "
+                                                + targetPackageName);
                             }
-
+                            return canExecuteResult;
+                        })
+                .thenApply(
+                        canExecuteResult -> {
                             validateExecuteAppFunctionRequestTargetScope(
                                     requestInternal.getClientRequest(),
                                     targetPackageName,
                                     targetUser);
-
-                            return isAppFunctionEnabledInternal(
-                                            requestInternal
-                                                    .getClientRequest()
-                                                    .getFunctionIdentifier(),
-                                            requestInternal
-                                                    .getClientRequest()
-                                                    .getTargetPackageName(),
-                                            getAppSearchManagerAsUser(
-                                                    requestInternal.getUserHandle()),
-                                            THREAD_POOL_EXECUTOR,
-                                            requestInternal.getUserHandle().getIdentifier())
-                                    .thenApply(
-                                            isEnabled -> {
-                                                if (!isEnabled) {
-                                                    throw new DisabledAppFunctionException(
-                                                            "The app function is disabled");
-                                                }
-                                                return canExecuteResult;
-                                            });
+                            return canExecuteResult;
                         })
+                .thenCompose(
+                        canExecuteResult -> {
+                            if (android.permission.flags.Flags.appInteractionAccessControlEnabled()
+                                    && requestInternal.getSession() != null) {
+                                // TODO(b/526928327): Checks the access request state.
+                            }
+                            return AndroidFuture.completedFuture(canExecuteResult);
+                        })
+                .thenCompose(
+                        canExecuteResult ->
+                                isAppFunctionEnabledInternal(
+                                                requestInternal
+                                                        .getClientRequest()
+                                                        .getFunctionIdentifier(),
+                                                requestInternal
+                                                        .getClientRequest()
+                                                        .getTargetPackageName(),
+                                                getAppSearchManagerAsUser(
+                                                        requestInternal.getUserHandle()),
+                                                THREAD_POOL_EXECUTOR,
+                                                requestInternal.getUserHandle().getIdentifier())
+                                        .thenApply(
+                                                isEnabled -> {
+                                                    if (!isEnabled) {
+                                                        throw new DisabledAppFunctionException(
+                                                                "The app function is disabled");
+                                                    }
+                                                    return canExecuteResult;
+                                                }))
                 .thenAccept(
                         canExecuteResult -> {
                             if (mAppFunctionMetadataReader.isDynamicFunction(
