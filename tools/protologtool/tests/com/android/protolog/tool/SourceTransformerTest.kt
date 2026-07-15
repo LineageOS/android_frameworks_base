@@ -50,16 +50,28 @@ class SourceTransformerTest {
             tempFile.writeText(processedInput)
             mockProtoLog.writeText(
                 """
-                    package com.android.internal.protolog;
+                package com.android.internal.protolog;
 
-                    public class ProtoLog {
-                        public static void w(Object group, String message, Object... args) {}
-                        public static void d(Object group, String message, Object... args) {}
-                        public static void i(Object group, String message, Object... args) {}
-                        public static void v(Object group, String message, Object... args) {}
-                        public static void e(Object group, String message, Object... args) {}
-                        public static void wtf(Object group, String message, Object... args) {}
-                    }
+                public class ProtoLog {
+                    public static void w(Object group, String message, Object... args) {}
+                    public static void d(Object group, String message, Object... args) {}
+                    public static void i(Object group, String message, Object... args) {}
+                    public static void v(Object group, String message, Object... args) {}
+                    public static void e(Object group, String message, Object... args) {}
+                    public static void wtf(Object group, String message, Object... args) {}
+                    public static void w(Throwable tr, Object group, String message, \
+                    Object... args) {}
+                    public static void d(Throwable tr, Object group, String message, \
+                    Object... args) {}
+                    public static void i(Throwable tr, Object group, String message, \
+                    Object... args) {}
+                    public static void v(Throwable tr, Object group, String message, \
+                    Object... args) {}
+                    public static void e(Throwable tr, Object group, String message, \
+                    Object... args) {}
+                    public static void wtf(Throwable tr, Object group, String message, \
+                    Object... args) {}
+                }
                 """
                     .trimIndent()
             )
@@ -167,14 +179,14 @@ class SourceTransformerTest {
     fun processFile_java_basic() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1);
                 }
+            }
             """
                 .trimIndent()
 
@@ -221,14 +233,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_basic() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1)
                 }
+            }
             """
                 .trimIndent()
 
@@ -275,14 +287,14 @@ class SourceTransformerTest {
     fun processFile_java_noArgs() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test");
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test");
                 }
+            }
             """
                 .trimIndent()
 
@@ -323,14 +335,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_noArgs() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test")
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test")
                 }
+            }
             """
                 .trimIndent()
 
@@ -367,17 +379,17 @@ class SourceTransformerTest {
     fun processFile_preserveMultiline() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP,
-                            "test %d %f",
-                            100,
-                            0.1);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP,
+                        "test %d %f",
+                        100,
+                        0.1);
                 }
+            }
             """
                 .trimIndent()
 
@@ -427,14 +439,14 @@ class SourceTransformerTest {
     fun processFile_java_stringConcat() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test " + "%d", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test " + "%d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -481,14 +493,14 @@ class SourceTransformerTest {
     fun processFile_java_stringConcat_polyadic() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test " + "%d" + " polyadic", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test " + "%d" + " polyadic", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -535,15 +547,15 @@ class SourceTransformerTest {
     fun processFile_java_stringConcat_multiline() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test %d " +
-                            "multiline", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test %d " +
+                        "multiline", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -588,18 +600,72 @@ class SourceTransformerTest {
     }
 
     @Test
+    fun processFile_java_stringConcat_with_integer() {
+        val code =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test " + 100);
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall(
+                    "test 100",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    6,
+                )
+                .hash
+
+        val expected =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[com.android.internal.protolog.common.LogLevel.WARN.ordinal()]) { android.test.ProtoLogImpl.w(TEST_GROUP, ${hash}L, 0L, (Object[]) null); }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.java",
+            listOf(
+                ProtoLogTool.LogCall(
+                    "test 100",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    6,
+                )
+            ),
+        )
+    }
+
+    @Test
     fun processFile_java_stringConcat_nonStatic_fails() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        String message = "dynamic";
-                        ProtoLog.w(TEST_GROUP, "test " + message, 100);
-                    }
+            class Test {
+                void test() {
+                    String message = "dynamic";
+                    ProtoLog.w(TEST_GROUP, "test " + message, 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -610,14 +676,14 @@ class SourceTransformerTest {
     fun processFile_java_argLengthMismatch_fails() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test %d", 100, 200);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test %d", 100, 200);
                 }
+            }
             """
                 .trimIndent()
 
@@ -628,14 +694,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_argLengthMismatch_fails() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test %d", 100, 200)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test %d", 100, 200)
                 }
+            }
             """
                 .trimIndent()
 
@@ -646,15 +712,15 @@ class SourceTransformerTest {
     fun processFile_kotlin_skipComment_above() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        // protolog:skip-transform
-                        ProtoLog.w(TEST_GROUP, "test %d", 100)
-                    }
+            class Test {
+                fun test() {
+                    // protolog:skip-transform
+                    ProtoLog.w(TEST_GROUP, "test %d", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -665,14 +731,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_skipComment_sameLine() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test again %d", 200) // protolog:skip-transform
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test again %d", 200) // protolog:skip-transform
                 }
+            }
             """
                 .trimIndent()
 
@@ -683,15 +749,15 @@ class SourceTransformerTest {
     fun processFile_java_skipComment_above() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        // protolog:skip-transform
-                        ProtoLog.w(TEST_GROUP, "test %d", 100);
-                    }
+            class Test {
+                void test() {
+                    // protolog:skip-transform
+                    ProtoLog.w(TEST_GROUP, "test %d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -702,14 +768,14 @@ class SourceTransformerTest {
     fun processFile_java_skipComment_sameLine() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test again %d", 200); // protolog:skip-transform
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test again %d", 200); // protolog:skip-transform
                 }
+            }
             """
                 .trimIndent()
 
@@ -720,17 +786,17 @@ class SourceTransformerTest {
     fun processFile_kotlin_preserveMultiline() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP,
-                            "test %d %f",
-                            100,
-                            0.1)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP,
+                        "test %d %f",
+                        100,
+                        0.1)
                 }
+            }
             """
                 .trimIndent()
 
@@ -780,14 +846,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_stringConcat() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test " + "%d", 100)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test " + "%d", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -828,14 +894,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_stringConcat_polyadic() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test " + "%d" + " polyadic", 100)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test " + "%d" + " polyadic", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -882,17 +948,17 @@ class SourceTransformerTest {
     fun processFile_kotlin_stringConcat_rawString() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, ""${'"'}
-                            test %d
-                            raw
-                        ""${'"'}, 100)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, ""${'"'}
+                        test %d
+                        raw
+                    ""${'"'}, 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -942,15 +1008,15 @@ class SourceTransformerTest {
     fun processFile_kotlin_stringConcat_templateWithVar_fails() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        val message = "dynamic"
-                        ProtoLog.w(TEST_GROUP, "test ${'$'}message", 100)
-                    }
+            class Test {
+                fun test() {
+                    val message = "dynamic"
+                    ProtoLog.w(TEST_GROUP, "test ${'$'}message", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -961,14 +1027,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_literalDollarSign() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "Cost: ${'$'}100")
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "Cost: ${'$'}100")
                 }
+            }
             """
                 .trimIndent()
 
@@ -1015,15 +1081,15 @@ class SourceTransformerTest {
     fun processFile_kotlin_stringTemplate_block_fails() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        val message = "dynamic"
-                        ProtoLog.w(TEST_GROUP, "test ${'$'}{message.length}", 100)
-                    }
+            class Test {
+                fun test() {
+                    val message = "dynamic"
+                    ProtoLog.w(TEST_GROUP, "test ${'$'}{message.length}", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1034,14 +1100,14 @@ class SourceTransformerTest {
     fun processFile_java_logLevelDebug() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.d(TEST_GROUP, "test %d", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.d(TEST_GROUP, "test %d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1088,14 +1154,14 @@ class SourceTransformerTest {
     fun processFile_java_unknownGroup() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(UNKNOWN_GROUP, "test %d", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(UNKNOWN_GROUP, "test %d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1142,14 +1208,14 @@ class SourceTransformerTest {
     fun processFile_java_emptyFormatString() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "");
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "");
                 }
+            }
             """
                 .trimIndent()
 
@@ -1183,14 +1249,14 @@ class SourceTransformerTest {
     fun processFile_java_argsNoSpecifiers_fails() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1218,15 +1284,15 @@ class SourceTransformerTest {
     fun processFile_java_multicalls() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); /* ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); */ ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1);
-                        ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); /* ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); */ ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1);
+                    ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1297,15 +1363,15 @@ class SourceTransformerTest {
     fun processFile_kotlin_multicalls() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); /* ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); */ ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1)
-                        ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); /* ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1); */ ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1)
+                    ProtoLog.w(TEST_GROUP, "test %d %f", 100, 0.1)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1376,14 +1442,14 @@ class SourceTransformerTest {
     fun processFile_java_moreThan16Params() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w(TEST_GROUP, "test %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w(TEST_GROUP, "test %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1431,14 +1497,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_moreThan16Params() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP, "test %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP, "test %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1486,14 +1552,14 @@ class SourceTransformerTest {
     fun processFile_java_nonLiteralParams() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test(int param0, double param1, String param2, Object param3, boolean param4) {
-                        ProtoLog.d(TEST_GROUP, "test %d %f %s %s %b", param0, param1, param2, param3, param4);
-                    }
+            class Test {
+                void test(int param0, double param1, String param2, Object param3, boolean param4) {
+                    ProtoLog.d(TEST_GROUP, "test %d %f %s %s %b", param0, param1, param2, param3, param4);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1540,14 +1606,14 @@ class SourceTransformerTest {
     fun processFile_kotlin_nonLiteralParams() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test(param0: Int, param1: Double, param2: String, param3: Any, param4: Boolean) {
-                        ProtoLog.d(TEST_GROUP, "test %d %f %s %s %b", param0, param1, param2, param3, param4)
-                    }
+            class Test {
+                fun test(param0: Int, param1: Double, param2: String, param3: Any, param4: Boolean) {
+                    ProtoLog.d(TEST_GROUP, "test %d %f %s %s %b", param0, param1, param2, param3, param4)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1710,14 +1776,14 @@ class Test {
     fun processFile_java_staticImport() {
         val code =
             """
-                package android.test;
-                import static com.android.internal.protolog.ProtoLog.w;
+            package android.test;
+            import static com.android.internal.protolog.ProtoLog.w;
 
-                class Test {
-                    void test() {
-                        w(TEST_GROUP, "test %d %f", 100, 0.1);
-                    }
+            class Test {
+                void test() {
+                    w(TEST_GROUP, "test %d %f", 100, 0.1);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1764,14 +1830,14 @@ class Test {
     fun processFile_kotlin_staticImport() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog.Companion.w
+            package android.test
+            import com.android.internal.protolog.ProtoLog.Companion.w
 
-                class Test {
-                    fun test() {
-                        w(TEST_GROUP, "test %d %f", 100, 0.1)
-                    }
+            class Test {
+                fun test() {
+                    w(TEST_GROUP, "test %d %f", 100, 0.1)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1818,15 +1884,15 @@ class Test {
     fun processFile_java_falsePositive_logMessageContainsProtoLog() {
         val code =
             """
-                package android.test;
-                import android.util.Log;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import android.util.Log;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        Log.i("TAG", "Initializing ProtoLog.");
-                    }
+            class Test {
+                void test() {
+                    Log.i("TAG", "Initializing ProtoLog.");
                 }
+            }
             """
                 .trimIndent()
 
@@ -1839,14 +1905,14 @@ class Test {
     fun processFile_java_staticImport_withWhitespace() {
         val code =
             """
-                package android.test;
-                import static com.android.internal.protolog.ProtoLog.w;
+            package android.test;
+            import static com.android.internal.protolog.ProtoLog.w;
 
-                class Test {
-                    void test() {
-                        w  (TEST_GROUP, "test %d %f", 100, 0.1);
-                    }
+            class Test {
+                void test() {
+                    w  (TEST_GROUP, "test %d %f", 100, 0.1);
                 }
+            }
             """
                 .trimIndent()
 
@@ -1893,14 +1959,14 @@ class Test {
     fun processFile_kotlin_errorOnMalformedCall_fails() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w(TEST_GROUP)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w(TEST_GROUP)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1921,14 +1987,14 @@ class Test {
     fun processFile_kotlin_commentBetweenMethodAndParenthesis() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        ProtoLog.w /* comment */ (TEST_GROUP, "test %d", 100)
-                    }
+            class Test {
+                fun test() {
+                    ProtoLog.w /* comment */ (TEST_GROUP, "test %d", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -1969,14 +2035,14 @@ class Test {
     fun processFile_java_commentBetweenMethodAndParenthesis() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        ProtoLog.w /* comment */ (TEST_GROUP, "test %d", 100);
-                    }
+            class Test {
+                void test() {
+                    ProtoLog.w /* comment */ (TEST_GROUP, "test %d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -2023,14 +2089,14 @@ class Test {
     fun processFile_kotlin_booleanTypeChecking() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test(b: Boolean) {
-                        ProtoLog.d(TEST_GROUP, "test %b", b)
-                    }
+            class Test {
+                fun test(b: Boolean) {
+                    ProtoLog.d(TEST_GROUP, "test %b", b)
                 }
+            }
             """
                 .trimIndent()
 
@@ -2071,13 +2137,13 @@ class Test {
     fun processFile_java_fullyQualifiedCall() {
         val code =
             """
-                package android.test;
+            package android.test;
 
-                class Test {
-                    void test() {
-                        com.android.internal.protolog.ProtoLog.d(TEST_GROUP, "test %d", 100);
-                    }
+            class Test {
+                void test() {
+                    com.android.internal.protolog.ProtoLog.d(TEST_GROUP, "test %d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -2123,13 +2189,13 @@ class Test {
     fun processFile_kotlin_fullyQualifiedCall() {
         val code =
             """
-                package android.test
+            package android.test
 
-                class Test {
-                    fun test() {
-                        com.android.internal.protolog.ProtoLog.d(TEST_GROUP, "test %d", 100)
-                    }
+            class Test {
+                fun test() {
+                    com.android.internal.protolog.ProtoLog.d(TEST_GROUP, "test %d", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -2169,14 +2235,14 @@ class Test {
     fun processFile_kotlin_importAlias() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog as PL
+            package android.test
+            import com.android.internal.protolog.ProtoLog as PL
 
-                class Test {
-                    fun test() {
-                        PL.d(TEST_GROUP, "test %d", 100)
-                    }
+            class Test {
+                fun test() {
+                    PL.d(TEST_GROUP, "test %d", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -2217,14 +2283,14 @@ class Test {
     fun processFile_kotlin_wildcardImport() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog.*
+            package android.test
+            import com.android.internal.protolog.ProtoLog.*
 
-                class Test {
-                    fun test() {
-                        d(TEST_GROUP, "test %d", 100)
-                    }
+            class Test {
+                fun test() {
+                    d(TEST_GROUP, "test %d", 100)
                 }
+            }
             """
                 .trimIndent()
 
@@ -2265,14 +2331,14 @@ class Test {
     fun processFile_java_wildcardImport() {
         val code =
             """
-                package android.test;
-                import static com.android.internal.protolog.ProtoLog.*;
+            package android.test;
+            import static com.android.internal.protolog.ProtoLog.*;
 
-                class Test {
-                    void test() {
-                        d(TEST_GROUP, "test %d", 100);
-                    }
+            class Test {
+                void test() {
+                    d(TEST_GROUP, "test %d", 100);
                 }
+            }
             """
                 .trimIndent()
 
@@ -2319,16 +2385,16 @@ class Test {
     fun processFile_kotlin_callInsideLambda() {
         val code =
             """
-                package android.test
-                import com.android.internal.protolog.ProtoLog
+            package android.test
+            import com.android.internal.protolog.ProtoLog
 
-                class Test {
-                    fun test() {
-                        listOf(1).forEach {
-                            ProtoLog.d(TEST_GROUP, "test %d", it)
-                        }
+            class Test {
+                fun test() {
+                    listOf(1).forEach {
+                        ProtoLog.d(TEST_GROUP, "test %d", it)
                     }
                 }
+            }
             """
                 .trimIndent()
 
@@ -2371,14 +2437,14 @@ class Test {
     fun processFile_java_singleExpressionLambda_fails() {
         val code =
             """
-                package android.test;
-                import com.android.internal.protolog.ProtoLog;
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
 
-                class Test {
-                    void test() {
-                        Runnable r = () -> ProtoLog.d(TEST_GROUP, "test");
-                    }
+            class Test {
+                void test() {
+                    Runnable r = () -> ProtoLog.d(TEST_GROUP, "test");
                 }
+            }
             """
                 .trimIndent()
 
@@ -2388,6 +2454,338 @@ class Test {
             "Test.java",
             listOf(),
             expectedError = "ProtoLog calls inside single-expression lambdas are not supported",
+        )
+    }
+
+    @Test
+    fun processFile_java_withThrowable() {
+        val code =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    Throwable dummyThrowable = new RuntimeException("Error");
+                    ProtoLog.w(dummyThrowable, TEST_GROUP, "test %s", "arg1");
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall(
+                    "test %s",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    7,
+                )
+                .hash
+
+        val expected =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    Throwable dummyThrowable = new RuntimeException("Error");
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[\
+                    com.android.internal.protolog.common.LogLevel.WARN.ordinal()]) \
+                    { String protoLogParam0 = String.valueOf("arg1"); \
+                    android.test.ProtoLogImpl.w(dummyThrowable, TEST_GROUP, \
+                    ${hash}L, 0L, new Object[] { protoLogParam0 }); }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.java",
+            listOf(
+                ProtoLogTool.LogCall(
+                    "test %s",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    7,
+                )
+            ),
+        )
+    }
+
+    @Test
+    fun processFile_kotlin_withThrowable() {
+        val code =
+            """
+            package android.test
+            import com.android.internal.protolog.ProtoLog
+
+            class Test {
+                fun test() {
+                    val dummyThrowable = IllegalArgumentException("Error")
+                    ProtoLog.w(dummyThrowable, TEST_GROUP, "test %s", "arg1")
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall("test %s", LogLevel.WARN, "TEST_GROUP", "android/test/Test.kt", 7)
+                .hash
+
+        val expected =
+            """
+            package android.test
+            import com.android.internal.protolog.ProtoLog
+
+            class Test {
+                fun test() {
+                    val dummyThrowable = IllegalArgumentException("Error")
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[\
+                    com.android.internal.protolog.common.LogLevel.WARN.ordinal]) { \
+                    val protoLogParam0: String = java.lang.String.valueOf("arg1"); \
+                    android.test.ProtoLogImpl.w(dummyThrowable, TEST_GROUP, ${hash}L, \
+                    0L, protoLogParam0) }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.kt",
+            listOf(
+                ProtoLogTool.LogCall(
+                    "test %s",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.kt",
+                    7,
+                )
+            ),
+        )
+    }
+
+    @Test
+    fun processFile_java_withThrowable_noArgs() {
+        val code =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    Throwable dummyThrowable = new RuntimeException("Error");
+                    ProtoLog.w(dummyThrowable, TEST_GROUP, "test");
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall("test", LogLevel.WARN, "TEST_GROUP", "android/test/Test.java", 7)
+                .hash
+
+        val expected =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    Throwable dummyThrowable = new RuntimeException("Error");
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[\
+                    com.android.internal.protolog.common.LogLevel.WARN.ordinal()]) \
+                    { android.test.ProtoLogImpl.w(dummyThrowable, TEST_GROUP, ${hash}L, \
+                    0L, (Object[]) null); }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.java",
+            listOf(
+                ProtoLogTool.LogCall(
+                    "test",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    7,
+                )
+            ),
+        )
+    }
+
+    @Test
+    fun processFile_kotlin_withThrowable_noArgs() {
+        val code =
+            """
+            package android.test
+            import com.android.internal.protolog.ProtoLog
+
+            class Test {
+                fun test() {
+                    val dummyThrowable = IllegalArgumentException("Error")
+                    ProtoLog.w(dummyThrowable, TEST_GROUP, "test")
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall("test", LogLevel.WARN, "TEST_GROUP", "android/test/Test.kt", 7)
+                .hash
+
+        val expected =
+            """
+            package android.test
+            import com.android.internal.protolog.ProtoLog
+
+            class Test {
+                fun test() {
+                    val dummyThrowable = IllegalArgumentException("Error")
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[\
+                    com.android.internal.protolog.common.LogLevel.WARN.ordinal]) \
+                    { android.test.ProtoLogImpl.w(dummyThrowable, TEST_GROUP, ${hash}L, 0L) }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.kt",
+            listOf(
+                ProtoLogTool.LogCall("test", LogLevel.WARN, "TEST_GROUP", "android/test/Test.kt", 7)
+            ),
+        )
+    }
+
+    @Test
+    fun processFile_java_withThrowable_polyadic() {
+        val code =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    Throwable dummyThrowable = new RuntimeException("Error");
+                    ProtoLog.w(dummyThrowable, TEST_GROUP, "test " + "%d" + " polyadic", 100);
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall(
+                    "test %d polyadic",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    7,
+                )
+                .hash
+
+        val expected =
+            """
+            package android.test;
+            import com.android.internal.protolog.ProtoLog;
+
+            class Test {
+                void test() {
+                    Throwable dummyThrowable = new RuntimeException("Error");
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[\
+                    com.android.internal.protolog.common.LogLevel.WARN.ordinal()]) \
+                    { long protoLogParam0 = 100; android.test.ProtoLogImpl.w(dummyThrowable, \
+                    TEST_GROUP, ${hash}L, 1L, new Object[] { protoLogParam0 }); }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.java",
+            listOf(
+                ProtoLogTool.LogCall(
+                    "test %d polyadic",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.java",
+                    7,
+                )
+            ),
+        )
+    }
+
+    @Test
+    fun processFile_kotlin_withThrowable_polyadic() {
+        val code =
+            """
+            package android.test
+            import com.android.internal.protolog.ProtoLog
+
+            class Test {
+                fun test() {
+                    val dummyThrowable = IllegalArgumentException("Error")
+                    ProtoLog.w(dummyThrowable, TEST_GROUP, "test " + "%d" + " polyadic", 100)
+                }
+            }
+            """
+                .trimIndent()
+
+        val hash =
+            ProtoLogTool.LogCall(
+                    "test %d polyadic",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.kt",
+                    7,
+                )
+                .hash
+
+        val expected =
+            """
+            package android.test
+            import com.android.internal.protolog.ProtoLog
+
+            class Test {
+                fun test() {
+                    val dummyThrowable = IllegalArgumentException("Error")
+                    if (android.test.ProtoLogImpl.Cache.TEST_GROUP_enabled[\
+                    com.android.internal.protolog.common.LogLevel.WARN.ordinal]) \
+                    { val protoLogParam0: Long = ProtoLogTypeChecker_Test_toLong(100); \
+                    android.test.ProtoLogImpl.w(dummyThrowable, TEST_GROUP, ${hash}L, 1L, \
+                    protoLogParam0) }
+                }
+            }
+        """
+                .trimIndent()
+
+        assertTransformation(
+            code,
+            expected,
+            "Test.kt",
+            listOf(
+                ProtoLogTool.LogCall(
+                    "test %d polyadic",
+                    LogLevel.WARN,
+                    "TEST_GROUP",
+                    "android/test/Test.kt",
+                    7,
+                )
+            ),
         )
     }
 }

@@ -25,11 +25,16 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiImportStatement
 import com.intellij.psi.PsiImportStaticStatement
 import com.intellij.psi.PsiJavaFile
+import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiMethodCallExpression
+import com.intellij.psi.PsiPolyadicExpression
 import com.intellij.psi.PsiRecursiveElementVisitor
 import kotlin.math.max
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 
 class SourceTransformer(
     private val generatedProtoLogImplClass: String,
@@ -210,6 +215,7 @@ class SourceTransformer(
     }
 
     private fun buildCompiledCall(
+        throwableExpr: String?,
         level: LogLevel,
         groupSource: String,
         messageHash: Long,
@@ -219,6 +225,7 @@ class SourceTransformer(
     ): CompiledCall {
         return CompiledCall(
             implClass = generatedProtoLogImplClass,
+            throwableExpression = throwableExpr,
             level = level,
             groupExpression = groupSource,
             messageHash = messageHash,
@@ -310,23 +317,40 @@ class SourceTransformer(
             )
         }
 
-        val level = getLogLevel(methodName)
-        val groupSource = args[0].text
-        val groupName = CodeUtils.resolveGroupName(groupSource)
-        val formatString = stringResolver.resolveValue(args[1], parsingContext)
+        val formatAndIndex = resolveFormatStringAndIndex(args, stringResolver, parsingContext)
 
-        val logCall = ProtoLogTool.LogCall(formatString, level, groupName, filePath, lineNum)
+        val level = getLogLevel(methodName)
+        val (formatString, formatIndex) = formatAndIndex
+        val throwableExpr = if (formatIndex == 2) args[0].text else null
+        val groupSource = if (formatIndex == 2) args[1].text else args[0].text
+        val varArgs = if (formatIndex == 2) args.drop(3) else args.drop(2)
+
+        val logCall =
+            ProtoLogTool.LogCall(
+                formatString,
+                level,
+                CodeUtils.resolveGroupName(groupSource),
+                filePath,
+                lineNum,
+            )
 
         val argTypes = parseArgTypes(formatString, parsingContext) ?: return null
 
-        val varArgs = args.drop(2)
         validateArgsCount(argTypes.size, varArgs.size, callElement.text, parsingContext)
 
         val messageHash = logCall.hash
         val paramMask = LogDataType.logDataTypesToBitMask(argTypes)
 
         val callData =
-            buildCompiledCall(level, groupSource, messageHash, paramMask, argTypes, varArgs)
+            buildCompiledCall(
+                throwableExpr,
+                level,
+                groupSource,
+                messageHash,
+                paramMask,
+                argTypes,
+                varArgs,
+            )
         val replacementString = callBuilder.buildReplacement(callData)
 
         val edit = buildEdit(parsedCall.targetElement, replacementString, fileContent)
@@ -377,5 +401,44 @@ class SourceTransformer(
     private fun getLineNumber(offset: Int, lineStarts: IntArray): Int {
         val idx = lineStarts.binarySearch(offset)
         return if (idx >= 0) idx + 1 else -idx - 1
+    }
+
+    private fun isStringFormatExpression(expr: PsiElement): Boolean {
+        return when (expr) {
+            // Java
+            is PsiLiteralExpression,
+            is PsiPolyadicExpression -> true
+
+            // Kotlin
+            is KtStringTemplateExpression,
+            is KtBinaryExpression,
+            is KtConstantExpression -> true
+
+            else -> false
+        }
+    }
+
+    private fun resolveFormatStringAndIndex(
+        args: List<PsiElement>,
+        stringResolver: StaticStringResolver,
+        parsingContext: ParsingContext,
+    ): Pair<String, Int> {
+        val formatIndex =
+            if (args.size > 1 && isStringFormatExpression(args[1])) {
+                // ProtoLog.x(group, messageString, args...)
+                1
+            } else if (args.size > 2 && isStringFormatExpression(args[2])) {
+                // ProtoLog.x(throwable, group, messageString, args...)
+                2
+            } else {
+                throw InvalidProtoLogCallException(
+                    "Unable to detect the right function signature",
+                    parsingContext,
+                )
+            }
+
+        val formatString = stringResolver.resolveValue(args[formatIndex], parsingContext)
+
+        return Pair(formatString, formatIndex)
     }
 }
