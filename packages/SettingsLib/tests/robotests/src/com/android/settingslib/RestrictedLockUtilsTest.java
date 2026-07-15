@@ -41,6 +41,7 @@ import android.app.admin.DevicePolicyIdentifiers;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.PolicyEnforcementInfo;
+import android.app.admin.PolicyIdentifier;
 import android.app.admin.RoleAuthority;
 import android.app.admin.SystemAuthority;
 import android.app.admin.UnknownAuthority;
@@ -228,6 +229,49 @@ public class RestrictedLockUtilsTest {
         assertThat(enforcedAdmin).isNotNull();
         assertThat(enforcedAdmin.enforcedRestriction).isEqualTo(userRestriction);
         assertThat(enforcedAdmin.component).isEqualTo(mAdmin1);
+    }
+
+    @RequiresFlagsDisabled(Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    @Test
+    public void checkIfPolicyEnforced_flagDisabled_returnsNull() {
+        PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
+
+        EnforcingAdmin enforcingAdmin = RestrictedLockUtilsInternal
+                .checkIfPolicyEnforced(mContext, policyIdentifier, mUserId);
+
+        assertThat(enforcingAdmin).isNull();
+    }
+
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    @Test
+    public void checkIfPolicyEnforced_shouldNotShowAdminDetails_returnsNull() {
+        PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
+        PolicyEnforcementInfo info = new PolicyEnforcementInfo(Collections.emptyList());
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                policyIdentifier, mUserId)).thenReturn(info);
+
+        EnforcingAdmin enforcingAdmin = RestrictedLockUtilsInternal
+                .checkIfPolicyEnforced(mContext, policyIdentifier, mUserId);
+
+        assertThat(enforcingAdmin).isNull();
+    }
+
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    @Test
+    public void checkIfPolicyEnforced_shouldShowAdminDetails_returnsAdmin() {
+        PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
+        final EnforcingAdmin admin = new EnforcingAdmin(mAdmin1.getPackageName(), DPC_AUTHORITY,
+                UserHandle.of(mUserId), mAdmin1);
+        PolicyEnforcementInfo info = new PolicyEnforcementInfo(List.of(admin));
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                policyIdentifier, mUserId)).thenReturn(info);
+
+        EnforcingAdmin enforcingAdmin = RestrictedLockUtilsInternal
+                .checkIfPolicyEnforced(mContext, policyIdentifier, mUserId);
+
+        assertThat(enforcingAdmin).isNotNull();
+        assertThat(enforcingAdmin.getComponentName()).isEqualTo(mAdmin1);
+        assertThat(enforcingAdmin.getUserHandle()).isEqualTo(UserHandle.of(mUserId));
     }
 
     @Test
