@@ -1073,9 +1073,20 @@ public class UsageStatsServiceTest {
     @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     public void testGetDailyUsageMillis_FlagEnabled() throws Exception {
         UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        List<AppUsageDuration> mockResults = new ArrayList<>();
+        mockResults.add(
+                new AppUsageDuration(
+                        TEST_PKG,
+                        /* totalUsageDurationMillis= */ 1000L,
+                        /* startTimeMillis= */ 0L,
+                        /* endTimeMillis= */ 1000L));
+        doReturn(mockResults)
+                .when(mService)
+                .queryAppUsageDuration(
+                        eq(TEST_USER_ID), any(AppUsageDurationQuery.class), anyBoolean());
+
         long dailyUsage = usmi.getDailyUsageMillis(TEST_USER_ID, TEST_PKG);
-        // TODO: b/487303957 - update test once implementation is complete.
-        assertEquals(0L, dailyUsage);
+        assertEquals(1000L, dailyUsage);
     }
 
     @Test
@@ -1094,14 +1105,30 @@ public class UsageStatsServiceTest {
         usmi.registerAppUsageLimitListener(SYSTEM_ENTITY, listener);
         spyOn(mService.mAppTimeLimit);
 
+        List<AppUsageDuration> mockResults = new ArrayList<>();
+        mockResults.add(
+                new AppUsageDuration(
+                        TEST_PKG,
+                        /* totalUsageDurationMillis= */ 300L,
+                        /* startTimeMillis= */ 0L,
+                        /* endTimeMillis= */ 300L));
+        doReturn(mockResults)
+                .when(mService)
+                .queryAppUsageDuration(
+                        eq(TEST_USER_ID), any(AppUsageDurationQuery.class), anyBoolean());
+
         // Valid parameters should not throw any exceptions
         long[] thresholds = new long[] {500L, 0L};
         usmi.addAppUsageLimit(TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, thresholds);
 
-        // TODO: b/487304923 - Update test once implementation is complete.
         verify(mService.mAppTimeLimit)
                 .addAppUsageLimit(
-                        TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, thresholds);
+                        TEST_USER_ID,
+                        TEST_PKG,
+                        /* timeLimitMs= */ 1000L,
+                        /* timeUsedMs= */ 300L,
+                        SYSTEM_ENTITY,
+                        thresholds);
     }
 
     @Test
@@ -1176,7 +1203,7 @@ public class UsageStatsServiceTest {
         usmi.addAppUsageLimit(TEST_USER_ID, "", -1L, "", null);
 
         verify(mService.mAppTimeLimit, never())
-                .addAppUsageLimit(anyInt(), anyString(), anyLong(), anyString(), any());
+                .addAppUsageLimit(anyInt(), anyString(), anyLong(), anyLong(), anyString(), any());
     }
 
     @Test

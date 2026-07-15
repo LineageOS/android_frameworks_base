@@ -1209,30 +1209,40 @@ public class AppTimeLimitController {
         mHandler.removeMessages(MyHandler.MSG_CHECK_TIMEOUT, group);
     }
 
-    /** Add an app usage limit for the specified package. */
+    /**
+     * Add an app usage limit for the specified package.
+     *
+     * @param userId The user id of the observer.
+     * @param packageName The package name of the app to observe.
+     * @param timeLimitMs The time limit for the app in milliseconds.
+     * @param timeUsedMs The time already used by the app in milliseconds.
+     * @param systemEntity The system entity of the app.
+     * @param remainingUsageThresholdMs The remaining usage thresholds for the app in milliseconds.
+     */
     public void addAppUsageLimit(
             @UserIdInt int userId,
             @NonNull String packageName,
-            long timeLimitMillis,
+            long timeLimitMs,
+            long timeUsedMs,
             @NonNull String systemEntity,
-            @NonNull long[] remainingUsageThresholdMillis) {
+            @NonNull long[] remainingUsageThresholdMs) {
         if (!enableSupervisionPackageUsageApis()) {
             return;
         }
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(systemEntity);
-        Objects.requireNonNull(remainingUsageThresholdMillis);
-        if (timeLimitMillis <= 0) {
-            throw new IllegalArgumentException("Time limit must be positive: " + timeLimitMillis);
+        Objects.requireNonNull(remainingUsageThresholdMs);
+        if (timeLimitMs <= 0) {
+            throw new IllegalArgumentException("Time limit must be positive: " + timeLimitMs);
         }
-        if (remainingUsageThresholdMillis.length == 0) {
+        if (remainingUsageThresholdMs.length == 0) {
             throw new IllegalArgumentException("Thresholds array cannot be empty.");
         }
-        long[] sortedThresholds = remainingUsageThresholdMillis.clone();
+        long[] sortedThresholds = remainingUsageThresholdMs.clone();
         Arrays.sort(sortedThresholds);
         for (int i = 0; i < sortedThresholds.length; i++) {
             long threshold = sortedThresholds[i];
-            if (threshold < 0 || threshold >= timeLimitMillis) {
+            if (threshold < 0 || threshold >= timeLimitMs) {
                 throw new IllegalArgumentException("Invalid threshold: " + threshold);
             }
             if (i > 0 && threshold == sortedThresholds[i - 1]) {
@@ -1259,19 +1269,33 @@ public class AppTimeLimitController {
                             observerApp,
                             observerId,
                             new String[] {packageName},
-                            timeLimitMillis,
-                            // TODO: b/487304923 - Add used time to avoid restarting the usage if
-                            // a new limit is set.
-                            0L,
+                            timeLimitMs,
+                            timeUsedMs,
                             sortedThresholds,
                             callback);
             observerApp.appUsageLimitGroups.append(observerId, group);
 
             if (DEBUG) {
-                Slog.d(TAG, "addAppUsageLimit " + packageName + " for " + timeLimitMillis);
+                Slog.d(TAG, "addAppUsageLimit " + packageName + " for " + timeLimitMs);
             }
 
             user.addUsageGroup(group);
+
+            boolean thresholdReached = timeUsedMs >= timeLimitMs;
+            if (!thresholdReached && timeUsedMs > 0) {
+                final long timeRemainingMs = timeLimitMs - timeUsedMs;
+                for (long threshold : sortedThresholds) {
+                    if (timeRemainingMs <= threshold) {
+                        thresholdReached = true;
+                        break;
+                    }
+                }
+            }
+
+            if (thresholdReached) {
+                postInformLimitReachedListenerLocked(group);
+            }
+
             noteActiveLocked(user, group, getElapsedRealtime());
         }
     }
