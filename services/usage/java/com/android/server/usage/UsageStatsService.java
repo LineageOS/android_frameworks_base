@@ -437,6 +437,12 @@ public class UsageStatsService extends SystemService implements
         getContext().registerReceiverAsUser(new UidRemovedReceiver(), UserHandle.ALL,
                 new IntentFilter(ACTION_UID_REMOVED), null, /* scheduler= */ mHandler);
 
+        if (enableSupervisionPackageUsageApis()) {
+            IntentFilter tzFilter = new IntentFilter(Intent.ACTION_TIMEZONE_CHANGED);
+            getContext().registerReceiverAsUser(new TimezoneChangedReceiver(), UserHandle.ALL,
+                    tzFilter, null, /* scheduler= */ mHandler);
+        }
+
         mRealTimeSnapshot = SystemClock.elapsedRealtime();
         mSystemTimeSnapshot = System.currentTimeMillis();
 
@@ -731,6 +737,29 @@ public class UsageStatsService extends SystemService implements
         }
     };
 
+    private final class TimezoneChangedReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
+            }
+
+            if (Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
+                final long now = System.currentTimeMillis();
+                mIoHandler.post(() -> {
+                    synchronized (mLock) {
+                        for (int userId : mUserUnlockedStates) {
+                            UserUsageStatsService userService = mUserState.get(userId);
+                            if (userService != null) {
+                                userService.onTimeZoneChanged(now);
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
     @Override
     public void onStatsUpdated() {
         mHandler.sendEmptyMessageDelayed(MSG_FLUSH_TO_DISK, FLUSH_INTERVAL);
@@ -820,9 +849,6 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
-    /**
-     * This should the be only way to fetch the usage stats service for a specific user.
-     */
     private UserUsageStatsService getUserUsageStatsServiceLocked(int userId) {
         final UserUsageStatsService service = mUserState.get(userId);
         if (service == null) {
