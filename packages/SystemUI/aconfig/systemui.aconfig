@@ -494,6 +494,13 @@ flag {
 }
 
 flag {
+    name: "dream_overlay_udf"
+    namespace: "systemui"
+    description: "Guard for refactoring dream overlay service to use UDF"
+    bug: "498128367"
+}
+
+flag {
     name: "dream_overlay_updated_ui"
     namespace: "systemui"
     description: "Flag to enable updated UI for dream overlay"
