@@ -26,6 +26,8 @@ public class IconConsumer implements Consumer<Icon> {
 
     @Override
     public void accept(Icon icon) {
-        mAccepted.add(icon);
+        if (icon != null) {
+            mAccepted.add(icon);
+        }
     }
 }

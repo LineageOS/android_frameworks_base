@@ -76,6 +76,16 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     }
 
     /**
+     * Validates a list of icons and throws an exception if there are {@code null} elements.
+     */
+    private static void validateIconList(List<Icon> listToValidate) {
+        for (int i = 0; i < listToValidate.size(); i++) {
+            Icon icon = listToValidate.get(i);
+            Objects.requireNonNull(icon);
+        }
+    }
+
+    /**
      * Maximum allowed number of leading icons to appear before the text (if any).
      *
      * @return the maximum number of allowed leading icons
@@ -107,13 +117,16 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     private final PendingIntent mClickAction;
     @Nullable
     private final CharSequence mContentDescription;
+    @Nullable
+    private final ExtraContent mExtraContent;
     private AgentTaskEvent(
             @Nullable CharSequence text,
             @Nullable Icon background,
             @NonNull ArrayList<Icon> leadingIcons,
             @NonNull ArrayList<Icon> trailingIcons,
             @Nullable PendingIntent clickAction,
-            @Nullable CharSequence contentDescription
+            @Nullable CharSequence contentDescription,
+            @Nullable ExtraContent extraContent
     ) {
         mText = text;
         mBackground = background;
@@ -121,6 +134,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         mTrailingIcons = trailingIcons;
         mClickAction = clickAction;
         mContentDescription = contentDescription;
+        mExtraContent = extraContent;
     }
 
     private AgentTaskEvent(Parcel in) {
@@ -134,6 +148,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         mTrailingIcons = constrainToSize(trailingIcons, getMaxAllowedTrailingIcons());
         mClickAction = in.readTypedObject(PendingIntent.CREATOR);
         mContentDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
+        mExtraContent = in.readTypedObject(ExtraContent.CREATOR);
     }
 
     /**
@@ -280,6 +295,15 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         return mContentDescription;
     }
 
+    /**
+     * Returns the extension content for this event, or {@code null} if there is no extension.
+     * @return an {@link ExtraContent} for this event, or {@code null}.
+     */
+    @Nullable
+    public ExtraContent getExtraContent() {
+        return mExtraContent;
+    }
+
     @Hide
     @Override
     public void checkPermissionForIcons(Consumer<Icon> iconCheck) {
@@ -289,6 +313,9 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         }
         for (int i = 0; i < mTrailingIcons.size(); i++) {
             iconCheck.accept(mTrailingIcons.get(i));
+        }
+        if (mExtraContent != null) {
+            mExtraContent.checkPermissionForIcons(iconCheck);
         }
     }
 
@@ -300,6 +327,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         dest.writeTypedList(mTrailingIcons, flags);
         dest.writeTypedObject(mClickAction, flags);
         TextUtils.writeToParcel(mContentDescription, dest, flags);
+        dest.writeTypedObject(mExtraContent, flags);
     }
 
     @Override
@@ -332,6 +360,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         private ArrayList<Icon> mTrailingIcons = new ArrayList<>();
         private PendingIntent mClickAction = null;
         private CharSequence mContentDescription = null;
+        private ExtraContent mExtraContent = null;
 
         /**
          * Creates a new Builder.
@@ -416,6 +445,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
             mTrailingIcons = other.mTrailingIcons;
             mClickAction = other.mClickAction;
             mContentDescription = other.mContentDescription;
+            mExtraContent = other.mExtraContent;
         }
 
         /**
@@ -586,6 +616,17 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         }
 
         /**
+         * Sets an extension for the content of the event to be built.
+         * @param extraContent an extension with extra content to show in this event
+         * @return this {@link Builder}
+         */
+        @NonNull
+        public Builder setExtraContent(@Nullable ExtraContent extraContent) {
+            mExtraContent = extraContent;
+            return this;
+        }
+
+        /**
          * Creates the {@link AgentTaskEvent} instance.
          *
          * <p>The lists of icons may be truncated if more than {@link #getMaxAllowedLeadingIcons()}
@@ -624,17 +665,307 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
                     leadingIcons,
                     trailingIcons,
                     mClickAction,
-                    mContentDescription
+                    mContentDescription,
+                    mExtraContent
             );
+        }
+    }
+
+    /**
+     * An extension with extra content for a {@link AgentTaskEvent}.
+     *
+     * <p>Normally, an {@link AgentTaskEvent} will not occupy the full width of the available space,
+     * instead using a part of the width, or being even shorter if the content (text and icons)
+     * don't take enough space.
+     *
+     * <p>By providing an {@link ExtraContent}, the {@link AgentTaskEvent} will be displayed taking
+     * the full available width, with the content of the {@link AgentTaskEvent} on the start side of
+     * the element and the content of the {@link ExtraContent} on the end side of the element.
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public static final class ExtraContent implements Parcelable, IconUriPermissionCheckable {
+
+        /**
+         * Maximum allowed number of leading icons to appear before the text (if any).
+         *
+         * @return the maximum number of allowed leading icons
+         */
+        @IntRange(from = 1)
+        public static int getMaxAllowedLeadingIcons() {
+            return 3;
         }
 
         /**
-         * Validates a list of icons and throws an exception if there are {@code null} elements.
+         * Maximum allowed number of trailing icons to appear after the text (if any).
+         *
+         * @return the maximum number of allowed trailing icons
          */
-        private void validateIconList(List<Icon> listToValidate) {
-            for (int i = 0; i < listToValidate.size(); i++) {
-                Icon icon = listToValidate.get(i);
-                Objects.requireNonNull(icon);
+        @IntRange(from = 1)
+        public static int getMaxAllowedTrailingIcons() {
+            return 1;
+        }
+
+        @Nullable
+        private final CharSequence mText;
+        @NonNull
+        private final ArrayList<Icon> mLeadingIcons;
+        @NonNull
+        private final ArrayList<Icon> mTrailingIcons;
+        private ExtraContent(CharSequence text, ArrayList<Icon> leadingIcons,
+                ArrayList<Icon> trailingIcons) {
+            mText = text;
+            mLeadingIcons = leadingIcons;
+            mTrailingIcons = trailingIcons;
+        }
+
+        private ExtraContent(Parcel in) {
+            mText = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
+            ArrayList<Icon> leadingIcons =
+                    Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
+            mLeadingIcons = constrainToSize(leadingIcons, getMaxAllowedLeadingIcons());
+            ArrayList<Icon> trailingIcons =
+                    Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
+            mTrailingIcons = constrainToSize(trailingIcons, getMaxAllowedTrailingIcons());
+        }
+
+        /**
+         * Optional text to show to the user.
+         *
+         * <p> This can only be {@code null} or empty if one of {@link #getLeadingIcons} or
+         * {@link #getTrailingIcons} is not empty.
+         * <p> The text may be truncated if there's not enough space to show it.
+         *
+         * @return the text to show as part of the event extension.
+         */
+        @Nullable
+        public CharSequence getText() {
+            return mText;
+        }
+
+        /**
+         * List of trailing icons to show at the end of the event extension, after the text (if
+         * available) or the leading icons.
+         *
+         * <p>This list could be empty. If so, {@link #getText()} or {@link #getLeadingIcons()} must
+         * not be empty.
+         * <p>Some of the icons may not be displayed, if there's not enough space.
+         *
+         * @return the list of trailing icons
+         * @see #getMaxAllowedTrailingIcons()
+         */
+        @NonNull
+        public List<Icon> getTrailingIcons() {
+            return new ArrayList<>(mTrailingIcons);
+        }
+
+        /**
+         * List of leading icons to show at the start of the event content, before any text (if
+         * available) or the trailing icons.
+         *
+         * <p>This list could be empty. If so, {@link #getText()} or {@link #getTrailingIcons()}
+         * must not be empty.
+         * <p>Some of the icons may not be displayed, if there's not enough space.
+         *
+         * @return the list of leading icons
+         * @see #getMaxAllowedLeadingIcons()
+         */
+        @NonNull
+        public List<Icon> getLeadingIcons() {
+            return new ArrayList<>(mLeadingIcons);
+        }
+
+        @Hide
+        @Override
+        public void checkPermissionForIcons(Consumer<Icon> iconCheck) {
+            for (int i = 0; i < mLeadingIcons.size(); i++) {
+                iconCheck.accept(mLeadingIcons.get(i));
+            }
+            for (int i = 0; i < mTrailingIcons.size(); i++) {
+                iconCheck.accept(mTrailingIcons.get(i));
+            }
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            TextUtils.writeToParcel(mText, dest, flags);
+            dest.writeTypedList(mLeadingIcons, flags);
+            dest.writeTypedList(mTrailingIcons, flags);
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @NonNull
+        public static final Parcelable.Creator<ExtraContent> CREATOR =
+                new Parcelable.Creator<ExtraContent>() {
+                    @Override
+                    public ExtraContent createFromParcel(Parcel in) {
+                        return new ExtraContent(in);
+                    }
+
+                    @Override
+                    public ExtraContent[] newArray(int size) {
+                        return new ExtraContent[size];
+                    }
+                };
+
+        /**
+         * Builder for creating instances of {@link ExtraContent}.
+         */
+        @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        public static final class Builder {
+            private CharSequence mText;
+            private ArrayList<Icon> mLeadingIcons = new ArrayList<>();
+            private ArrayList<Icon> mTrailingIcons = new ArrayList<>();
+
+            /**
+             * Creates a new Builder with a given non-empty text for the event extension.
+             *
+             * <p>In this case, the lists of icons are empty by default.
+             *
+             * @param text the text to show.
+             * @throws IllegalArgumentException if the text is empty.
+             */
+            public Builder(@NonNull CharSequence text) {
+                mText = Objects.requireNonNull(text);
+                if (TextUtils.isEmpty(mText)) {
+                    throw new IllegalArgumentException("The text must not be empty.");
+                }
+            }
+
+            /**
+             * Creates a new Builder with given lists of leading and trailing icons.
+             *
+             * <p>In this case, the text to show is empty by default.
+             * <p>At least one of the two lists must be non-empty.
+             * <p>The icons will be shown as is, with no tinting (only scaling to size).
+             * <p>If any of the list has more elements than the corresponding
+             * {@link #getMaxAllowedLeadingIcons()} or {@link #getMaxAllowedTrailingIcons()},
+             * that list will be truncated to that size.
+             *
+             * @param leadingIcons  a list of leading icons for the event extension.
+             * @param trailingIcons a list of trailing icons for the event extension.
+             * @throws IllegalArgumentException if both lists are empty
+             * @throws NullPointerException     if any of the lists contain {@code null} elements.
+             */
+            public Builder(@NonNull List<Icon> leadingIcons, @NonNull List<Icon> trailingIcons) {
+                Objects.requireNonNull(leadingIcons);
+                Objects.requireNonNull(trailingIcons);
+                if (leadingIcons.isEmpty() && trailingIcons.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "The lists of leading icons and trailing icons must not both be empty"
+                                    + ".");
+                }
+                validateIconList(leadingIcons);
+                validateIconList(trailingIcons);
+                mLeadingIcons = new ArrayList<>(leadingIcons);
+                mTrailingIcons = new ArrayList<>(trailingIcons);
+            }
+
+            /**
+             * Creates a new Builder from another Builder.
+             *
+             * @param other a {@link Builder} to copy
+             */
+            public Builder(@NonNull Builder other) {
+                mText = other.mText;
+                mLeadingIcons = other.mLeadingIcons;
+                mTrailingIcons = other.mTrailingIcons;
+            }
+
+            /**
+             * Sets the text to show.
+             *
+             * <p>If {@code null}, the extension will have no text. Extensions must have either
+             * text, or leading icons, or both.
+             *
+             * @param text the text to show as part of this event. It's recommended that it be short
+             *             to fit in a reduced space.
+             * @return this {@link Builder}
+             */
+            @NonNull
+            public Builder setText(@Nullable CharSequence text) {
+                mText = text;
+                return this;
+            }
+
+            /**
+             * Set the leading icons to show in the event
+             *
+             * <p>The list can be empty. Extensions must have text, icons, or both.
+             * <p>The icons will be shown as is, with no tinting (only scaling to size).
+             * <p>If the list has more than {@link #getMaxAllowedLeadingIcons()} elements, it will
+             * be truncated to that size.
+             *
+             * @param leadingIcons the icons to show at the start side of the event.
+             * @return this {@link Builder}
+             * @throws NullPointerException     if the list contains {@code null} elements.
+             * @see ExtraContent#getMaxAllowedLeadingIcons()
+             */
+            @NonNull
+            public Builder setLeadingIcons(@NonNull List<Icon> leadingIcons) {
+                Objects.requireNonNull(leadingIcons);
+                validateIconList(leadingIcons);
+                mLeadingIcons = new ArrayList<>(leadingIcons);
+                return this;
+            }
+
+            /**
+             * Set the trailing icons to show in the event
+             *
+             * <p>The list can be empty. Extensions must have text, icons, or both.
+             * <p>The icons will be shown as is, with no tinting (only scaling to size).
+             * <p>If the list has more than {@link #getMaxAllowedTrailingIcons()} elements, it will
+             * be truncated to that size.
+             *
+             * @param trailingIcons the icons to show at the end side of the event.
+             * @return this {@link Builder}
+             * @throws NullPointerException     if the list contains {@code null} elements.
+             * @see ExtraContent#getMaxAllowedTrailingIcons()
+             */
+            @NonNull
+            public Builder setTrailingIcons(@NonNull List<Icon> trailingIcons) {
+                Objects.requireNonNull(trailingIcons);
+                validateIconList(trailingIcons);
+                mTrailingIcons = new ArrayList<>(trailingIcons);
+                return this;
+            }
+
+            /**
+             * Creates the {@link ExtraContent} instance.
+             *
+             * <p>The lists of icons may be truncated if more than
+             * {@link #getMaxAllowedLeadingIcons()} or {@link #getMaxAllowedTrailingIcons()} icons
+             * were set respectively.
+             *
+             * @throws IllegalStateException if the extension text and the lists of icons are all
+             *                               empty
+             */
+            @NonNull
+            public ExtraContent build() {
+                int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+                if (TextUtils.isEmpty(mText) && mLeadingIcons.isEmpty()
+                        && mTrailingIcons.isEmpty()) {
+                    throw new IllegalStateException(
+                            "Extension cannot have both empty text and no icons");
+                }
+
+                ArrayList<Icon> leadingIcons =
+                        constrainToSize(mLeadingIcons, getMaxAllowedLeadingIcons());
+
+                ArrayList<Icon> trailingIcons =
+                        constrainToSize(mTrailingIcons, getMaxAllowedTrailingIcons());
+
+                for (int i = 0; i < leadingIcons.size(); i++) {
+                    leadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+                }
+                for (int i = 0; i < trailingIcons.size(); i++) {
+                    trailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+                }
+
+                return new ExtraContent(mText, leadingIcons, trailingIcons);
             }
         }
     }
