@@ -83,6 +83,7 @@
         <item name="focusRingsEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">true</item>
         <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
         <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+        <item name="android:radioButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.RadioButton.FocusRing</item>
     </style>
 
 </resources>
