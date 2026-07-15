@@ -17,11 +17,14 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.widget.ImageView
+import androidx.compose.runtime.getValue
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
+import com.android.systemui.display.domain.interactor.DisplayStateInteractor
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent.IconItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineBriefItemKey
@@ -38,6 +41,7 @@ import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedD
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class DisplayAwareHeadlineViewModelImpl
@@ -45,14 +49,25 @@ class DisplayAwareHeadlineViewModelImpl
 constructor(
     @field:DisplayId @DisplayAware thisDisplayId: Int,
     @DisplayAware private val adapter: HeadlineItemsAdapter,
+    @DisplayAware private val displayStateInteractor: DisplayStateInteractor,
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
     private val delegateViewModel: MutableHeadlineViewModel,
     private val briefsInteractor: NotificationBriefsInteractor,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
+
+    override val format: HeadlineFormat by
+        displayStateInteractor.isLargeScreen
+            .map(::headlineFormat)
+            .hydratedStateOf("format", headlineFormat(displayStateInteractor.isLargeScreen.value))
+
     private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
         iconViewStoreFactory.create(thisDisplayId)
 
     private var briefExpandable: Pair<ActiveNotificationsStore.Key.Individual, Expandable>? = null
+
+    private fun headlineFormat(largeScreen: Boolean): HeadlineFormat {
+        return if (largeScreen) HeadlineFormat.EXPANDED else HeadlineFormat.CAROUSEL
+    }
 
     override fun iconView(key: String): ImageView? {
         return iconViewStore.iconView(key)
