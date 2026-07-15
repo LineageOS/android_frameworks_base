@@ -306,6 +306,15 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     List<AuditLogDataEntry> readDataEntries(AuditLogDataQuery query) {
         List<AuditLogDataEntry> entries = new ArrayList<>();
         synchronized (mLock) {
+            if (query.getPaginationToken() != null) {
+                try {
+                    Long.parseLong(query.getPaginationToken());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException(
+                            "Invalid pagination token: " + query.getPaginationToken(), e);
+                }
+            }
+
             File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
             if (!dbFile.exists()) {
                 return entries;
@@ -330,17 +339,12 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             }
 
             if (query.getPaginationToken() != null) {
-                try {
-                    long lastId = Long.parseLong(query.getPaginationToken());
-                    if (selection.length() > 0) {
-                        selection.append(" AND ");
-                    }
-                    selection.append(SqliteAuditLogSchema.COLUMN_ID).append(" > ?");
-                    selectionArgs.add(String.valueOf(lastId));
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException(
-                            "Invalid pagination token: " + query.getPaginationToken(), e);
+                long lastId = Long.parseLong(query.getPaginationToken());
+                if (selection.length() > 0) {
+                    selection.append(" AND ");
                 }
+                selection.append(SqliteAuditLogSchema.COLUMN_ID).append(" > ?");
+                selectionArgs.add(String.valueOf(lastId));
             }
 
             String selectionStr = selection.length() > 0 ? selection.toString() : null;
