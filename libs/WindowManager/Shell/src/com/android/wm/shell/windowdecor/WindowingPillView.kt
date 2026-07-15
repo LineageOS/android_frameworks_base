@@ -43,7 +43,7 @@ import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
-import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
+import com.android.wm.shell.windowdecor.common.createFocusableBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isPinned
 import com.android.wm.shell.windowdecor.extension.isRtl
@@ -93,6 +93,9 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
 
     private val iconButtonDrawableInsetEnd
         get() = if (context.isRtl) iconButtonDrawableInsetsLeft else iconButtonDrawableInsetsRight
+
+    private val focusStrokeWidth =
+        context.resources.getDimensionPixelSize(R.dimen.desktop_mode_button_focus_stroke_width)
 
     private lateinit var decorThemeUtil: DecorThemeUtil
     private lateinit var bubbleFeatureConfig: BubbleFeatureConfig
@@ -298,32 +301,36 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         desktopBtn.imageTintList = style.buttonColor
 
         fullscreenBtn.background =
-            createBackgroundDrawable(
-                color = style.textColor,
+            createFocusableBackgroundDrawable(
+                color = style.hoverAndFocusColor,
                 cornerRadius = iconButtonRippleRadius,
-                drawableInsets = iconButtonDrawableInsetStart,
+                drawableInsets = iconButtonDrawableInsetsBase,
+                strokeWidth = focusStrokeWidth,
             )
 
         splitscreenBtn.background =
-            createBackgroundDrawable(
-                color = style.textColor,
+            createFocusableBackgroundDrawable(
+                color = style.hoverAndFocusColor,
                 cornerRadius = iconButtonRippleRadius,
                 drawableInsets = iconButtonDrawableInsetsBase,
+                strokeWidth = focusStrokeWidth,
             )
         updateSplitScreenButtonOrientation(taskInfo.configuration)
 
         bubbleBtn.background =
-            createBackgroundDrawable(
-                color = style.textColor,
+            createFocusableBackgroundDrawable(
+                color = style.hoverAndFocusColor,
                 cornerRadius = iconButtonRippleRadius,
                 drawableInsets = iconButtonDrawableInsetsBase,
+                strokeWidth = focusStrokeWidth,
             )
 
         desktopBtn.background =
-            createBackgroundDrawable(
-                color = style.textColor,
+            createFocusableBackgroundDrawable(
+                color = style.hoverAndFocusColor,
                 cornerRadius = iconButtonRippleRadius,
-                drawableInsets = iconButtonDrawableInsetEnd,
+                drawableInsets = iconButtonDrawableInsetsBase,
+                strokeWidth = focusStrokeWidth,
             )
     }
 
@@ -362,6 +369,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
     private data class MenuStyle(
         @ColorInt val backgroundColor: Int,
         @ColorInt val textColor: Int,
+        @ColorInt val hoverAndFocusColor: Int,
         val buttonColor: ColorStateList,
     )
 
@@ -370,6 +378,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         return MenuStyle(
             backgroundColor = colorScheme.surfaceBright.toArgb(),
             textColor = colorScheme.onSurface.toArgb(),
+            hoverAndFocusColor = colorScheme.primary.toArgb(),
             buttonColor =
                 ColorStateList(
                     arrayOf(

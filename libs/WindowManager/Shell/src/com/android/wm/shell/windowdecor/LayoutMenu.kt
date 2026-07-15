@@ -482,11 +482,10 @@ class LayoutMenu(
                 //  that can be added to avoid manual tracking. Also because these button
                 //  colors/state logic is only being applied on hover events, but there's pressed,
                 //  focused and selected states that should be responsive too.
-                val snapLayoutBoundsRelToOverlay =
-                    hoverTempRect.also { rect ->
-                        snapButtonsLayout.getDrawingRect(rect)
-                        rootView.offsetDescendantRectToMyCoords(snapButtonsLayout, rect)
-                    }
+                val snapLayoutBoundsRelToOverlay = hoverTempRect.also { rect ->
+                    snapButtonsLayout.getDrawingRect(rect)
+                    rootView.offsetDescendantRectToMyCoords(snapButtonsLayout, rect)
+                }
                 if (event.action == ACTION_HOVER_ENTER || event.action == ACTION_HOVER_MOVE) {
                     if (snapLayoutBoundsRelToOverlay.contains(event.x.toInt(), event.y.toInt())) {
                         // Hover is inside the snap layout, anything left of center is the left
@@ -1099,6 +1098,7 @@ class LayoutMenu(
                         activeStrokeColor = colorScheme.primary.toArgb(),
                         inactiveBackgroundColor = menuBackgroundColor,
                         activeBackgroundColor = colorScheme.primary.toArgb().withAlpha(OPACITY_12),
+                        focusedStrokeColor = colorScheme.onPrimary.toArgb(),
                     ),
             )
         }
@@ -1140,8 +1140,8 @@ class LayoutMenu(
                         style.snapOptions.inactiveSnapSideColor,
                     ),
                 )
-            snapLeftButton.background?.setTintList(snapSideColorList)
-            snapRightButton.background?.setTintList(snapSideColorList)
+            snapLeftButton.background = createSnapButtonDrawable(snapSideColorList)
+            snapRightButton.background = createSnapButtonDrawable(snapSideColorList)
             with(snapButtonsLayout) {
                 setBackgroundResource(R.drawable.desktop_mode_layout_menu_layout_background)
                 (background as GradientDrawable).apply {
@@ -1165,12 +1165,54 @@ class LayoutMenu(
             }
             if (activateLeft) {
                 // Highlight snap left button, partially highlight the other side.
-                snapLeftButton.background.setTint(style.snapOptions.activeSnapSideColor)
-                snapRightButton.background.setTint(style.snapOptions.semiActiveSnapSideColor)
+                snapLeftButton.background =
+                    createSnapButtonDrawable(
+                        ColorStateList.valueOf(style.snapOptions.activeSnapSideColor)
+                    )
+                snapRightButton.background =
+                    createSnapButtonDrawable(
+                        ColorStateList.valueOf(style.snapOptions.semiActiveSnapSideColor)
+                    )
             } else {
                 // Highlight snap right button, partially highlight the other side.
-                snapRightButton.background.setTint(style.snapOptions.activeSnapSideColor)
-                snapLeftButton.background.setTint(style.snapOptions.semiActiveSnapSideColor)
+                snapRightButton.background =
+                    createSnapButtonDrawable(
+                        ColorStateList.valueOf(style.snapOptions.activeSnapSideColor)
+                    )
+                snapLeftButton.background =
+                    createSnapButtonDrawable(
+                        ColorStateList.valueOf(style.snapOptions.semiActiveSnapSideColor)
+                    )
+            }
+        }
+
+        private fun createSnapButtonDrawable(colorStateList: ColorStateList): Drawable {
+            val radii = FloatArray(8) { outlineRadius.toFloat() }
+            val unfocusedDrawable =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadii = radii
+                    color = colorStateList
+                }
+            val focusedDrawable =
+                LayerDrawable(
+                        arrayOf(
+                            GradientDrawable().apply {
+                                shape = GradientDrawable.RECTANGLE
+                                cornerRadii = radii
+                                color = colorStateList
+                            },
+                            GradientDrawable().apply {
+                                shape = GradientDrawable.RECTANGLE
+                                cornerRadii = FloatArray(8) { outlineRadius.toFloat() }
+                                setStroke(2 * outlineStroke, style.snapOptions.focusedStrokeColor)
+                            },
+                        )
+                    )
+                    .apply { setLayerInset(1, 2) } // 2dp inset gap
+            return StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), focusedDrawable)
+                addState(android.util.StateSet.WILD_CARD, unfocusedDrawable)
             }
         }
 
@@ -1353,6 +1395,7 @@ class LayoutMenu(
                 @ColorInt val activeStrokeColor: Int,
                 @ColorInt val inactiveBackgroundColor: Int,
                 @ColorInt val activeBackgroundColor: Int,
+                @ColorInt val focusedStrokeColor: Int,
             )
         }
 
