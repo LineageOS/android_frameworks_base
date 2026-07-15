@@ -20,7 +20,6 @@ import static android.view.InputDevice.SOURCE_MOUSE;
 import static android.view.InputDevice.SOURCE_TOUCHPAD;
 import static android.view.MotionEvent.TOOL_TYPE_FINGER;
 import static android.view.MotionEvent.TOOL_TYPE_MOUSE;
-import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_EXCLUDE_FROM_SCREEN_MAGNIFICATION;
 
 import static com.android.systemui.classifier.Classifier.BACK_GESTURE;
 import static com.android.systemui.navigationbar.gestural.Utilities.isTrackpadThreeFingerSwipe;
@@ -40,7 +39,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -204,7 +202,6 @@ public class EdgeBackGestureHandler {
     private Consumer<Boolean> mButtonForcedVisibleCallback;
 
     private final NavigationModeController mNavigationModeController;
-    private final BackPanelController.Factory mBackPanelControllerFactory;
     private final ViewConfiguration mViewConfiguration;
     private final WindowManager mDefaultWindowManager;
     private final IWindowManager mWindowManagerService;
@@ -454,7 +451,6 @@ public class EdgeBackGestureHandler {
             @Background Handler bgHandler,
             UserTracker userTracker,
             NavigationModeController navigationModeController,
-            BackPanelController.Factory backPanelControllerFactory,
             ViewConfiguration viewConfiguration,
             WindowManager windowManager,
             IWindowManager windowManagerService,
@@ -479,7 +475,6 @@ public class EdgeBackGestureHandler {
         mLauncherProxyService = launcherProxyService;
         mSysUiState = sysUiState;
         mNavigationModeController = navigationModeController;
-        mBackPanelControllerFactory = backPanelControllerFactory;
         mViewConfiguration = viewConfiguration;
         mDefaultWindowManager = windowManager;
         mWindowManagerService = windowManagerService;
@@ -850,27 +845,6 @@ public class EdgeBackGestureHandler {
      */
     public void setPipStashExclusionBounds(Rect bounds) {
         mPipExcludedBounds.set(bounds);
-    }
-
-    private WindowManager.LayoutParams createLayoutParams() {
-        Resources resources = mContext.getResources();
-        WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
-                resources.getDimensionPixelSize(R.dimen.navigation_edge_panel_width),
-                resources.getDimensionPixelSize(R.dimen.navigation_edge_panel_height),
-                WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT);
-        layoutParams.accessibilityTitle = mContext.getString(R.string.nav_bar_edge_panel);
-        layoutParams.windowAnimations = 0;
-        layoutParams.privateFlags |=
-                (WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
-                | PRIVATE_FLAG_EXCLUDE_FROM_SCREEN_MAGNIFICATION);
-        layoutParams.setTitle(TAG + mContext.getDisplayId());
-        layoutParams.setFitInsetsTypes(0 /* types */);
-        layoutParams.setTrustedOverlay();
-        return layoutParams;
     }
 
     private void onInputEvent(InputEvent ev) {
