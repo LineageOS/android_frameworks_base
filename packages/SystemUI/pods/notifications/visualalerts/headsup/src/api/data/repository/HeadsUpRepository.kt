@@ -84,4 +84,10 @@ interface HeadsUpRepository {
 
     /** Immediately removes the alert associated with [key]. */
     fun removeAlertImmediately(key: String)
+
+    /** Pauses or resumes the auto-dismiss timer for the HUN with the given [key]. */
+    fun setHeadsUpDismissTimerPaused(key: String, paused: Boolean)
+
+    /** Resets the timeout for a heads-up notification back to full duration. */
+    fun resetTimeout(key: String)
 }

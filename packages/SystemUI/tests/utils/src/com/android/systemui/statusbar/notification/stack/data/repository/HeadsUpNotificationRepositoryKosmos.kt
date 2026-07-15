@@ -107,6 +107,17 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         orderedHeadsUpRows.value += showMediaAlertRow
         return showMediaAlertRow
     }
+
+    val pausedTimers = mutableMapOf<String, Boolean>()
+    val resetTimeoutKeys = mutableListOf<String>()
+
+    override fun setHeadsUpDismissTimerPaused(key: String, paused: Boolean) {
+        pausedTimers[key] = paused
+    }
+
+    override fun resetTimeout(key: String) {
+        resetTimeoutKeys.add(key)
+    }
 }
 
 class FakeHeadsUpRowRepository(

@@ -710,4 +710,47 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(kosmos.mediaDataRepository.mediaEntries.value[umoAlert.key]).isNull()
         }
     }
+
+    @Test
+    fun mediaHun_onTouchDown_pausesTimer() = testScope.runTest {
+        // GIVEN a media HUN
+        val session = kosmos.fakeMediaSessionModel
+        val mediaAlert = AlertingMediaEntryImpl(session.key)
+        val row = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
+        headsUpRepository.setNotifications(row)
+        runCurrent()
+
+        val interactor = underTest.headsUpMedia(row)
+        assertThat(interactor).isNotNull()
+
+        // WHEN onTouchDown is called
+        interactor!!.onTouchDown()
+
+        // THEN the timer is paused
+        val fakeRepo = headsUpRepository as FakeHeadsUpNotificationRepository
+        assertThat(fakeRepo.pausedTimers[mediaAlert.key]).isTrue()
+    }
+
+    @Test
+    fun mediaHun_onTouchUp_resumesTimerAndResetsTimeout() = testScope.runTest {
+        // GIVEN a media HUN
+        val session = kosmos.fakeMediaSessionModel
+        val mediaAlert = AlertingMediaEntryImpl(session.key)
+        val row = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
+        headsUpRepository.setNotifications(row)
+        runCurrent()
+
+        val interactor = underTest.headsUpMedia(row)
+        assertThat(interactor).isNotNull()
+
+        // WHEN onTouchUp is called
+        interactor!!.onTouchUp()
+
+        // THEN the timer is resumed (paused = false)
+        val fakeRepo = headsUpRepository as FakeHeadsUpNotificationRepository
+        assertThat(fakeRepo.pausedTimers[mediaAlert.key]).isFalse()
+
+        // AND the timeout is reset
+        assertThat(fakeRepo.resetTimeoutKeys).contains(mediaAlert.key)
+    }
 }

@@ -1106,6 +1106,19 @@ public class HeadsUpManagerImpl
         }
     }
 
+    /**
+     * Resets the timeout for heads up back to full duration.
+     *
+     * @param entryKey the key of the HeadsUpEntry
+     */
+    @Override
+    public void resetTimeout(@NonNull String entryKey) {
+        HeadsUpEntry headsUpEntry = getHeadsUpEntry(entryKey);
+        if (headsUpEntry != null) {
+            headsUpEntry.updateEntry(true /* updatePostTime */, "resetTimeout");
+        }
+    }
+
     @Override
     public void extendHeadsUp() {
         HeadsUpEntry topEntry = getTopHeadsUpEntryPhone();

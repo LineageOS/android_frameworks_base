@@ -24,6 +24,16 @@ class HeadsUpMediaAlertViewModel(
     val mediaViewModelFactory: MediaViewModel.Factory,
     private val interactor: HeadsUpMediaAlertInteractor,
 ) {
+    /** Called when the user touches down on the media HUN. */
+    fun onTouchDown() {
+        interactor.onTouchDown()
+    }
+
+    /** Called when the user lifts finger after touching the media HUN. */
+    fun onTouchUp() {
+        interactor.onTouchUp()
+    }
+
     fun setBounds(bounds: Rect?) {
         interactor.setBounds(bounds)
     }
