@@ -541,44 +541,6 @@ class BubbleTaskViewListenerTest() {
     }
 
     @Test
-    fun onTaskRemovalStarted_noReparent_chatBubble() {
-        val mockTaskView = mock<TaskView> { on { controller } doReturn taskViewTaskController }
-        val bubbleController = mock<BubbleController>()
-        bubbleTaskView = BubbleTaskView(mockTaskView, mainExecutor, bubbleController)
-
-        bubbleTaskViewListener =
-            BubbleTaskViewListener(
-                context,
-                bubbleTaskView,
-                parentView,
-                expandedViewManager,
-                listenerCallback,
-            )
-
-        val target = Intent(context, TestActivity::class.java)
-        val pendingIntent =
-            PendingIntent.getActivity(context, 0, target, PendingIntent.FLAG_MUTABLE)
-        val b = createChatBubble("key", pendingIntent)
-        bubbleTaskViewListener.setBubble(b)
-
-        getInstrumentation().runOnMainSync { bubbleTaskViewListener.onInitialized() }
-        getInstrumentation().waitForIdleSync()
-
-        val taskId = 1
-        taskInfo.isRunning = true
-        taskInfo.token = taskViewTaskToken
-        bubbleHelper.stub { on { isAppBubbleTask(eq(taskInfo)) } doReturn false }
-        getInstrumentation().runOnMainSync { bubbleTaskViewListener.onTaskRemovalStarted(taskId) }
-
-        verify(expandedViewManager).removeBubble(b.key, taskId, Bubbles.DISMISS_TASK_FINISHED)
-        verify(mockTaskView).release()
-
-        verify(taskOrganizer, never()).applyTransaction(any())
-        assertThat(parentView.lastRemovedView).isEqualTo(mockTaskView)
-        assertThat(bubbleTaskViewListener.taskView).isNull()
-    }
-
-    @Test
     fun onTaskRemovalStarted_reparentedToAnotherRoot_skipsExitTransaction() {
         val mockTaskView = mock<TaskView> { on { controller } doReturn taskViewTaskController }
         val bubbleController = mock<BubbleController>()

@@ -511,13 +511,8 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                 taskView.hashCode());
         final WindowContainerTransaction wct;
         if (mBubbleHelper.isPresent()) {
-            boolean isApp = mBubbleHelper.get().isAppBubbleTask(taskView.getTaskInfo());
-            wct =
-                    getExitBubbleTransaction(
-                            mBubbleHelper.get(),
-                            taskToken,
-                            taskView.getCaptionInsetsOwner(),
-                            isApp);
+            wct = getExitBubbleTransaction(mBubbleHelper.get(), taskToken,
+                    taskView.getCaptionInsetsOwner());
         } else {
             // Not a Bubble TaskView, reset all overrides.
             wct = new WindowContainerTransaction();
