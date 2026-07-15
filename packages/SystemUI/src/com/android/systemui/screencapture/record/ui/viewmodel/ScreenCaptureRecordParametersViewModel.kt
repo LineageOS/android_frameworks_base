@@ -143,7 +143,7 @@ constructor(
         get() = interactor.areTouchesAllowed
 
     val canUseFrontCamera: Boolean by
-        if (screenCaptureRecordFeaturesInteractor.isSelfieAvailable && interactor.isSelfieAllowed) {
+        if (interactor.isSelfieAllowed) {
                 combine(
                     recordDetailsTargetInteractor.model.map { it.currentTargetModel.canUseCamera },
                     screenRecordCameraInteractor.isCameraSupported,
