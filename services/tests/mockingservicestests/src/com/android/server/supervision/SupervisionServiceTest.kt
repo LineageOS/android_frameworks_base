@@ -2621,10 +2621,9 @@ class SupervisionServiceTest {
 
     private fun addDefaultAndTestUsersHsum() {
         whenever(mockUserManagerInternal.isHeadlessSystemUserMode()).thenReturn(true)
-        val userInfos =
-            userData.map { (userId, flags) ->
-                UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
-            }
+        val userInfos = userData.map { (userId, flags) ->
+            UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
+        }
         whenever(mockUserManagerInternal.getUsers(any<UserFilter>())).thenReturn(userInfos)
     }
 
