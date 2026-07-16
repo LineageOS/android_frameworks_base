@@ -884,7 +884,7 @@ constructor(
                         ?.inflate() as? LinearLayout)
         }
 
-        if (canConfigMobileData || !Flags.internetDialogDelegateLegacyDeprecation()) {
+        if (canConfigMobileData) {
             secondaryMobileNetworkLayout?.setOnClickListener { view: View? ->
                 this.onClickConnectedSecondarySub(view)
             }
@@ -936,9 +936,7 @@ constructor(
 
         contentView.requireViewById<ImageView>(R.id.secondary_settings_icon).apply {
             setColorFilter(context.getColor(R.color.connected_network_primary_color))
-            if (Flags.internetDialogDelegateLegacyDeprecation()) {
-                visibility = if (canConfigMobileData) View.VISIBLE else View.INVISIBLE
-            }
+            visibility = if (canConfigMobileData) View.VISIBLE else View.INVISIBLE
         }
 
         // set secondary visual for default data sub

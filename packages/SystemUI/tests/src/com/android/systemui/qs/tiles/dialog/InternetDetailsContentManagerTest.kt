@@ -30,6 +30,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
 import android.widget.CompoundButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.ui.semantics.text
@@ -1130,6 +1131,44 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             assertThat(mobileToggleSwitch!!.visibility).isEqualTo(View.INVISIBLE)
+        }
+    }
+
+    @Test
+    fun updateContent_canConfigMobileDataFalse_secondarySettingsIconHidden() {
+        internetDetailsContentManager =
+            InternetDetailsContentManager(
+                internetDetailsContentController,
+                canConfigMobileData = false,
+                canConfigWifi = true,
+                isInDialog = isInDialog,
+                uiEventLogger = mock<UiEventLogger>(),
+                handler = handler,
+                backgroundExecutor = bgExecutor,
+                keyguard = keyguard,
+                userRepository = userRepository,
+                troubleshootingViewModelFactory = troubleshootingViewModelFactory,
+                mainDispatcher = kosmos.testDispatcher,
+            )
+        internetDetailsContentManager.bind(contentView, null, testScope)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId).thenReturn(1)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isCarrierNetworkActive).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val secondarySettingsIcon: ImageView =
+                contentView.requireViewById(R.id.secondary_settings_icon)
+            assertThat(secondarySettingsIcon.visibility).isEqualTo(View.INVISIBLE)
+
+            val secondaryLayout: LinearLayout? =
+                contentView.findViewById(R.id.secondary_mobile_network_layout)
+            assertThat(secondaryLayout?.hasOnClickListeners()).isFalse()
         }
     }
 
