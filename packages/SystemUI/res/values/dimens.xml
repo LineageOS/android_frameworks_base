@@ -2356,4 +2356,6 @@
     <dimen name="ime_switcher_menu_corner_radius">36dp</dimen>
     <!-- IME Switcher Dialog values end -->
 
+    <!-- The alpha of the scrim behind lockscreen which dims the wallpaper. -->
+    <item name="lockscreen_behind_scrim_alpha" format="float" type="dimen">0.20</item>
 </resources>

@@ -22,7 +22,9 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.keyguard.data.repository.aodDimRepository
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
@@ -41,74 +43,69 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
     private val underTest = kosmos.lockscreenBehindScrimViewModelFactory.create()
 
     @Test
-    fun isVisible_whenIdleOnLockscreen_true() =
-        kosmos.runTest {
-            sceneInteractor.snapToScene(Scenes.Lockscreen, "")
-            assertThat(sceneInteractor.transitionState)
-                .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))
+    fun isVisible_whenIdleOnLockscreen_true() = kosmos.runTest {
+        sceneInteractor.snapToScene(Scenes.Lockscreen, "")
+        assertThat(sceneInteractor.transitionState)
+            .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))
 
-            assertThat(underTest.isVisible).isTrue()
-        }
-
-    @Test
-    fun isVisible_whenTransitioningIntoLockscreen_true() =
-        kosmos.runTest {
-            sceneInteractor.snapToScene(Scenes.Shade, "")
-            assertThat(sceneInteractor.transitionState)
-                .isEqualTo(TransitionState.Idle(Scenes.Shade))
-            sceneInteractor.startTransitionImmediately(
-                MidwayTransition(fromScene = Scenes.Shade, toScene = Scenes.Lockscreen)
-            )
-            assertThat(
-                    sceneInteractor.transitionState.isTransitioning(
-                        from = Scenes.Shade,
-                        to = Scenes.Lockscreen,
-                    )
-                )
-                .isTrue()
-
-            assertThat(underTest.isVisible).isTrue()
-        }
+        assertThat(underTest.isVisible).isTrue()
+    }
 
     @Test
-    fun isVisible_whenTransitioningAwayFromLockscreen_true() =
-        kosmos.runTest {
-            sceneInteractor.snapToScene(Scenes.Lockscreen, "")
-            assertThat(sceneInteractor.transitionState)
-                .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))
-            sceneInteractor.startTransitionImmediately(
-                MidwayTransition(fromScene = Scenes.Lockscreen, toScene = Scenes.Shade)
-            )
-            assertThat(
-                    sceneInteractor.transitionState.isTransitioning(
-                        from = Scenes.Lockscreen,
-                        to = Scenes.Shade,
-                    )
+    fun isVisible_whenTransitioningIntoLockscreen_true() = kosmos.runTest {
+        sceneInteractor.snapToScene(Scenes.Shade, "")
+        assertThat(sceneInteractor.transitionState).isEqualTo(TransitionState.Idle(Scenes.Shade))
+        sceneInteractor.startTransitionImmediately(
+            MidwayTransition(fromScene = Scenes.Shade, toScene = Scenes.Lockscreen)
+        )
+        assertThat(
+                sceneInteractor.transitionState.isTransitioning(
+                    from = Scenes.Shade,
+                    to = Scenes.Lockscreen,
                 )
-                .isTrue()
+            )
+            .isTrue()
 
-            assertThat(underTest.isVisible).isTrue()
-        }
+        assertThat(underTest.isVisible).isTrue()
+    }
 
     @Test
-    fun isVisible_whenTransitioningAwayFromLockscreenToOccluded_false() =
-        kosmos.runTest {
-            sceneInteractor.snapToScene(Scenes.Lockscreen, "")
-            assertThat(sceneInteractor.transitionState)
-                .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))
-            sceneInteractor.startTransitionImmediately(
-                MidwayTransition(fromScene = Scenes.Lockscreen, toScene = Scenes.Occluded)
-            )
-            assertThat(
-                    sceneInteractor.transitionState.isTransitioning(
-                        from = Scenes.Lockscreen,
-                        to = Scenes.Occluded,
-                    )
+    fun isVisible_whenTransitioningAwayFromLockscreen_true() = kosmos.runTest {
+        sceneInteractor.snapToScene(Scenes.Lockscreen, "")
+        assertThat(sceneInteractor.transitionState)
+            .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))
+        sceneInteractor.startTransitionImmediately(
+            MidwayTransition(fromScene = Scenes.Lockscreen, toScene = Scenes.Shade)
+        )
+        assertThat(
+                sceneInteractor.transitionState.isTransitioning(
+                    from = Scenes.Lockscreen,
+                    to = Scenes.Shade,
                 )
-                .isTrue()
+            )
+            .isTrue()
 
-            assertThat(underTest.isVisible).isFalse()
-        }
+        assertThat(underTest.isVisible).isTrue()
+    }
+
+    @Test
+    fun isVisible_whenTransitioningAwayFromLockscreenToOccluded_false() = kosmos.runTest {
+        sceneInteractor.snapToScene(Scenes.Lockscreen, "")
+        assertThat(sceneInteractor.transitionState)
+            .isEqualTo(TransitionState.Idle(Scenes.Lockscreen))
+        sceneInteractor.startTransitionImmediately(
+            MidwayTransition(fromScene = Scenes.Lockscreen, toScene = Scenes.Occluded)
+        )
+        assertThat(
+                sceneInteractor.transitionState.isTransitioning(
+                    from = Scenes.Lockscreen,
+                    to = Scenes.Occluded,
+                )
+            )
+            .isTrue()
+
+        assertThat(underTest.isVisible).isFalse()
+    }
 
     @Test
     fun isVisible_whenIdleOnBouncer_false() = kosmos.runTest {
@@ -146,6 +143,23 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
             )
         )
         assertThat(underTest.isVisible).isTrue()
+    }
+
+    @Test
+    fun alpha_withZeroAodDim_returnsResourceAlpha() = kosmos.runTest {
+        context.orCreateTestableResources.addOverride(R.dimen.lockscreen_behind_scrim_alpha, 0.24f)
+        kosmos.aodDimRepository.wallpaperDimAmount = 0f
+
+        assertThat(underTest.alpha).isWithin(0.01f).of(0.24f)
+    }
+
+    @Test
+    fun alpha_withNonZeroAodDim_returnsCompositedAlpha() = kosmos.runTest {
+        context.orCreateTestableResources.addOverride(R.dimen.lockscreen_behind_scrim_alpha, 0.24f)
+        kosmos.aodDimRepository.wallpaperDimAmount = 0.5f
+
+        // Composited alpha = 0.5 + 0.24 * (1 - 0.5) = 0.62
+        assertThat(underTest.alpha).isWithin(0.01f).of(0.62f)
     }
 
     private class MidwayTransition(
