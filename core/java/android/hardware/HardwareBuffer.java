@@ -81,6 +81,7 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
             RGBA_14141414,
             BGRA_1010102,
             BGRX_1010102,
+            IMPLEMENTATION_DEFINED,
     })
     public @interface Format {
     }
@@ -100,6 +101,9 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
     public static final int RGBA_1010102 = 0x2b;
     /** Format: opaque format used for raw data transfer; must have a height of 1 */
     public static final int BLOB         = 0x21;
+    @Hide
+    /* Format: the choice of format is entirely up to the allocator. */
+    public static final int IMPLEMENTATION_DEFINED = 0x22;
     /** Format: Planar YCbCr 420; must have an even width and height */
     public static final int YCBCR_420_888 = 0x23;
     /** Format: 16 bits depth */
