@@ -15,6 +15,7 @@
  */
 package com.android.systemui.statusbar.notification.collection.coordinator
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
@@ -58,6 +59,8 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntryB
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.Pluggable.PluggableListener
 import com.android.systemui.statusbar.notification.collection.notifPipeline
+import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
+import com.android.systemui.statusbar.notification.shared.SuppressReorderingAllowedDuringInteraction
 import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.visibilityLocationProvider
@@ -69,6 +72,7 @@ import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -1073,6 +1077,118 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
                     TransitionState.RUNNING,
                 )
         }
+    }
+
+    @Test
+    @EnableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testReorderingAllowed_suppressedDuringShadeDrag() = testScope.runTest {
+        // GIVEN shade is collapsed, reordering is allowed
+        setPanelExpanded(false)
+        val provider = kosmos.visualStabilityProvider
+        assertThat(provider.isReorderingAllowed).isTrue()
+
+        // GIVEN user starts dragging the shade (interaction starts, shade expands)
+        kosmos.setSceneTransition(
+            Transition(
+                from = Scenes.Gone,
+                to = Scenes.Shade,
+                progress = MutableStateFlow(0.5f),
+                isInitiatedByUserInput = true,
+                isUserInputOngoing = flowOf(true),
+            )
+        )
+        statusBarStateListener.onExpandedChanged(true)
+        testScope.testScheduler.runCurrent()
+
+        // THEN the provider's reordering allowed state remains TRUE (suppressed!)
+        assertThat(provider.isReorderingAllowed).isTrue()
+
+        // GIVEN the user releases their finger, cancelling the gesture (animating back to Gone)
+        // But interaction is still ongoing until the transition finishes
+        kosmos.setSceneTransition(
+            Transition(
+                from = Scenes.Gone,
+                to = Scenes.Shade,
+                progress = MutableStateFlow(0.5f),
+                isInitiatedByUserInput = true,
+                isUserInputOngoing = flowOf(false),
+            )
+        )
+        testScope.testScheduler.runCurrent()
+
+        // THEN the provider still remains TRUE (suppressed)
+        assertThat(provider.isReorderingAllowed).isTrue()
+
+        // GIVEN the transition finishes, returning to Idle Gone (shade fully collapsed)
+        setPanelExpanded(false)
+
+        // THEN the provider is never updated to false (stays true throughout)
+        assertThat(provider.isReorderingAllowed).isTrue()
+    }
+
+    @Test
+    @EnableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testReorderingAllowed_notSuppressedWhenShadeDragCompleted() = testScope.runTest {
+        // GIVEN shade is collapsed, reordering is allowed
+        setPanelExpanded(false)
+        val provider = kosmos.visualStabilityProvider
+        assertThat(provider.isReorderingAllowed).isTrue()
+
+        // GIVEN user starts dragging the shade (interaction starts, shade expands)
+        kosmos.setSceneTransition(
+            Transition(
+                from = Scenes.Gone,
+                to = Scenes.Shade,
+                progress = MutableStateFlow(0.5f),
+                isInitiatedByUserInput = true,
+                isUserInputOngoing = flowOf(true),
+            )
+        )
+        statusBarStateListener.onExpandedChanged(true)
+        testScope.testScheduler.runCurrent()
+
+        // BUT the provider's state remains TRUE (suppressed)
+        assertThat(provider.isReorderingAllowed).isTrue()
+
+        // GIVEN the user completes the gesture (interaction ends on Shade scene)
+        setPanelExpanded(true)
+
+        // THEN the provider is finally updated to FALSE
+        assertThat(provider.isReorderingAllowed).isFalse()
+    }
+
+    @Test
+    @DisableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testReorderingAllowed_notSuppressedWhenFlagDisabled() = testScope.runTest {
+        // GIVEN shade is collapsed, reordering is allowed
+        setPanelExpanded(false)
+        val provider = kosmos.visualStabilityProvider
+        assertThat(provider.isReorderingAllowed).isTrue()
+
+        // GIVEN user starts dragging the shade (interaction starts, shade expands)
+        kosmos.setSceneTransition(
+            Transition(
+                from = Scenes.Gone,
+                to = Scenes.Shade,
+                progress = MutableStateFlow(0.5f),
+                isInitiatedByUserInput = true,
+                isUserInputOngoing = flowOf(true),
+            )
+        )
+        statusBarStateListener.onExpandedChanged(true)
+        testScope.testScheduler.runCurrent()
+
+        // THEN the provider's state is immediately updated to FALSE (no suppression!)
+        assertThat(provider.isReorderingAllowed).isFalse()
+
+        // GIVEN the user cancels the gesture, collapsing the shade
+        setPanelExpanded(false)
+
+        // THEN the provider becomes TRUE again (triggering the HUN removal bug!)
+        assertThat(provider.isReorderingAllowed).isTrue()
     }
 }
 
