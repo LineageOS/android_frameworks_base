@@ -229,6 +229,10 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         return mServiceInfo;
     }
 
+    protected final Intent getServiceIntent() {
+        return mServiceIntent;
+    }
+
     @Override
     public String toString() {
         return TextUtils.formatSimple(

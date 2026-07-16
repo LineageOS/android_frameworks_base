@@ -23,6 +23,7 @@ import static org.mockito.Mockito.verify;
 
 import android.os.ParcelUuid;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
@@ -181,5 +182,172 @@ public class ContextUnderstanderServiceTest {
         final List<ContextInsight> insights =
                 new ArrayList<>(insightCaptor.getValue().getInsights().values());
         assertThat(insights).containsExactly(generatedInsight);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_LEGACY_UNDERSTANDER_API)
+    public void testOnUnderstand_restrictEnabled_allowLegacyFalse_returnsNoInsight()
+            throws RemoteException {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextDestination dest1 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
+        final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        final UUID componentId = UUID.randomUUID();
+        final boolean[] legacyCalled = new boolean[]{false};
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @NonNull
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        legacyCalled[0] = true;
+                        return List.of(new BundleInsight.Builder().build());
+                    }
+                };
+        service.setExecutor(Runnable::run);
+
+        final android.content.Intent intent = new android.content.Intent();
+        intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(intent);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                ContextHintWrapper.wrapList(List.of(hint1)),
+                List.of(dest1, dest2),
+                mIUnderstandCallback,
+                opCallback);
+
+        verify(opCallback).signalCompletion();
+        assertThat(legacyCalled[0]).isFalse();
+
+        ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
+        verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
+
+        final Map<ContextDestination, ContextInsight> insights =
+                insightCaptor.getValue().getInsights();
+        assertThat(insights).hasSize(2);
+        assertThat(insights.get(dest1))
+                .isInstanceOf(android.service.personalcontext.insight.NoResultInsight.class);
+        assertThat(insights.get(dest2))
+                .isInstanceOf(android.service.personalcontext.insight.NoResultInsight.class);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_LEGACY_UNDERSTANDER_API)
+    public void testOnUnderstand_restrictEnabled_allowLegacyTrue_callsLegacy()
+            throws RemoteException {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextDestination dest1 = new ContextDestination(
+                LegacyRenderTokenDestinationSpec.INSTANCE);
+
+        final BundleInsight generatedInsight = new BundleInsight.Builder().build();
+        final UUID componentId = UUID.randomUUID();
+        final boolean[] legacyCalled = new boolean[]{false};
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @NonNull
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        legacyCalled[0] = true;
+                        return List.of(generatedInsight);
+                    }
+                };
+        service.setExecutor(Runnable::run);
+
+        final android.content.Intent intent = new android.content.Intent();
+        intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, true);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(intent);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                ContextHintWrapper.wrapList(List.of(hint1)),
+                List.of(dest1),
+                mIUnderstandCallback,
+                opCallback);
+
+        verify(opCallback).signalCompletion();
+        assertThat(legacyCalled[0]).isTrue();
+
+        ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
+        verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
+
+        final Map<ContextDestination, ContextInsight> insights =
+                insightCaptor.getValue().getInsights();
+        assertThat(insights).hasSize(1);
+        assertThat(insights.get(dest1)).isEqualTo(generatedInsight);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RESTRICT_LEGACY_UNDERSTANDER_API)
+    public void testOnUnderstand_restrictDisabled_allowLegacyFalse_callsLegacy()
+            throws RemoteException {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextDestination dest1 = new ContextDestination(
+                LegacyRenderTokenDestinationSpec.INSTANCE);
+
+        final BundleInsight generatedInsight = new BundleInsight.Builder().build();
+        final UUID componentId = UUID.randomUUID();
+        final boolean[] legacyCalled = new boolean[]{false};
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @NonNull
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        legacyCalled[0] = true;
+                        return List.of(generatedInsight);
+                    }
+                };
+        service.setExecutor(Runnable::run);
+
+        final android.content.Intent intent = new android.content.Intent();
+        intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(intent);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                ContextHintWrapper.wrapList(List.of(hint1)),
+                List.of(dest1),
+                mIUnderstandCallback,
+                opCallback);
+
+        verify(opCallback).signalCompletion();
+        assertThat(legacyCalled[0]).isTrue();
+
+        ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
+        verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
+
+        final Map<ContextDestination, ContextInsight> insights =
+                insightCaptor.getValue().getInsights();
+        assertThat(insights).hasSize(1);
+        assertThat(insights.get(dest1)).isEqualTo(generatedInsight);
     }
 }
