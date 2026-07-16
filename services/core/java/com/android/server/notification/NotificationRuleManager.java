@@ -339,39 +339,42 @@ public class NotificationRuleManager {
     // cleaned up
     protected void writeLegacyBundleStorageTags(TypedXmlSerializer out) throws IOException {
         if (nmContextualDisplayLaunch()) {
-            for (int user : mNotificationRules.keySet()) {
-                out.startTag(null, TAG_ENABLED_TYPES);
-                out.attributeInt(null, ATT_USER_ID, user);
-                out.attribute(null, ATT_TYPES,
-                        TextUtils.join(",", getAllowedClassificationTypes(user)));
-                out.endTag(null, TAG_ENABLED_TYPES);
-            }
-
-            List<Integer> classificationPrefSetByUsers = new ArrayList<>();
-            for (int user : mNotificationRules.keySet()) {
-                NotificationRule staticBundleRule = getStaticBundleRule(user);
-                List<UserHandle> users = staticBundleRule.getFilters().getFirst().getUsers();
-                if (users.isEmpty() || !users.contains(UserHandle.of(user))) {
-                    classificationPrefSetByUsers.add(user);
-                }
-                Optional<UserHandle> profileUser = users.stream().filter(userHandle ->
-                        !UserHandle.of(user).equals(userHandle)).findFirst();
-                if (profileUser.isPresent()) {
-                    classificationPrefSetByUsers.add(profileUser.get().getIdentifier());
-                }
-            }
-            out.startTag(null, TAG_SET_BY_USERS);
-            out.attribute(null, ATT_USER_LIST, TextUtils.join(",", classificationPrefSetByUsers));
-            out.endTag(null, TAG_SET_BY_USERS);
-
-            for (int user : mNotificationRules.keySet()) {
-                Set<String> pkgs = getClassificationDeniedPackages(user);
-                if (!pkgs.isEmpty()) {
-                    out.startTag(null, TAG_DENIED_KEY);
+            synchronized (mLock) {
+                for (int user : mNotificationRules.keySet()) {
+                    out.startTag(null, TAG_ENABLED_TYPES);
                     out.attributeInt(null, ATT_USER_ID, user);
-                    out.attribute(null, ATT_DENIED_KEY, KEY_TYPE);
-                    out.attribute(null, ATT_DENIED_KEY_APPS, TextUtils.join(",", pkgs));
-                    out.endTag(null, TAG_DENIED_KEY);
+                    out.attribute(null, ATT_TYPES,
+                            TextUtils.join(",", getAllowedClassificationTypes(user)));
+                    out.endTag(null, TAG_ENABLED_TYPES);
+                }
+
+                List<Integer> classificationPrefSetByUsers = new ArrayList<>();
+                for (int user : mNotificationRules.keySet()) {
+                    NotificationRule staticBundleRule = getStaticBundleRule(user);
+                    List<UserHandle> users = staticBundleRule.getFilters().getFirst().getUsers();
+                    if (users.isEmpty() || !users.contains(UserHandle.of(user))) {
+                        classificationPrefSetByUsers.add(user);
+                    }
+                    Optional<UserHandle> profileUser = users.stream().filter(userHandle ->
+                            !UserHandle.of(user).equals(userHandle)).findFirst();
+                    if (profileUser.isPresent()) {
+                        classificationPrefSetByUsers.add(profileUser.get().getIdentifier());
+                    }
+                }
+                out.startTag(null, TAG_SET_BY_USERS);
+                out.attribute(null, ATT_USER_LIST,
+                        TextUtils.join(",", classificationPrefSetByUsers));
+                out.endTag(null, TAG_SET_BY_USERS);
+
+                for (int user : mNotificationRules.keySet()) {
+                    Set<String> pkgs = getClassificationDeniedPackages(user);
+                    if (!pkgs.isEmpty()) {
+                        out.startTag(null, TAG_DENIED_KEY);
+                        out.attributeInt(null, ATT_USER_ID, user);
+                        out.attribute(null, ATT_DENIED_KEY, KEY_TYPE);
+                        out.attribute(null, ATT_DENIED_KEY_APPS, TextUtils.join(",", pkgs));
+                        out.endTag(null, TAG_DENIED_KEY);
+                    }
                 }
             }
         } else {
