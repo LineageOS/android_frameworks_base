@@ -54,7 +54,12 @@ constructor(
                     .collect { (data, animationsEnabled) ->
                         val (pinned, all, statusBarChips) = data
 
-                        val added = all.union(pinned) - previousKeys
+                        val added =
+                            if (HeadlineHunAnimation.isEnabled) {
+                                pinned - previousKeys
+                            } else {
+                                all.union(pinned) - previousKeys
+                            }
                         val removed = previousKeys - pinned
                         previousKeys = pinned
 

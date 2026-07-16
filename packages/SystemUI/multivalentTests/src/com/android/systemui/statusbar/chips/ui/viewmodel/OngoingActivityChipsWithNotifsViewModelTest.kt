@@ -29,13 +29,17 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
@@ -49,6 +53,10 @@ import com.android.systemui.mediaprojection.taskswitcher.FakeActivityTaskManager
 import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.res.R
+import com.android.systemui.scene.SceneHelper.setDeviceEntered
+import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.screenRecordRepository
 import com.android.systemui.statusbar.chips.StatusBarChipToHunAnimation
@@ -78,6 +86,7 @@ import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCall
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.junit.Before
@@ -130,6 +139,8 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
     fun setUp() {
         setUpPackageManagerForMediaProjection(kosmos)
         kosmos.statusBarNotificationChipsInteractor.start()
+        kosmos.setDeviceEnteredState(entered = true)
+
         val icon =
             BitmapDrawable(
                 context.resources,
@@ -281,6 +292,41 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
 
             assertThat(latest!![callNotificationKey]).isEqualTo(RectF(1f, 2f, 3f, 4f))
             assertThat(latest!![otherNotificationKey]).isEqualTo(RectF(5f, 6f, 7f, 8f))
+        }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME, StatusBarChipToHunAnimation.FLAG_NAME)
+    fun visibleNotificationChipsWithBounds_animFlagOn_deviceNotEntered_boundsSet_noBounds() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
+
+            setDeviceEnteredState(entered = false)
+            val callNotificationKey = "call"
+            addOngoingCallState(callNotificationKey)
+            deviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+
+            assertThat(latest!![callNotificationKey]).isNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun visibleNotificationChipsWithBounds_animFlagOff_deviceNotEntered_boundsSet_noBounds() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
+
+            setDeviceEnteredState(entered = false)
+            val callNotificationKey = "call"
+            addOngoingCallState(callNotificationKey)
+            deviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+
+            assertThat(latest!![callNotificationKey]).isNull()
         }
 
     @Test
@@ -1020,6 +1066,27 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                 Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
                 null,
             )
+
+        private fun Kosmos.setDeviceEnteredState(entered: Boolean) {
+            if (SceneContainerFlag.isEnabled) {
+                setDeviceEntered(entered)
+            } else {
+                deviceEntryRepository.deviceUnlockStatus.value =
+                    DeviceUnlockStatus(isUnlocked = entered, deviceUnlockSource = null)
+                val targetScene =
+                    if (entered) {
+                        Scenes.Gone
+                    } else {
+                        Scenes.Lockscreen
+                    }
+                sceneInteractor.changeScene(toScene = targetScene, loggingReason = "test")
+                sceneInteractor.setTransitionState(
+                    flowOf(ObservableTransitionState.Idle(targetScene))
+                )
+                runCurrent()
+            }
+            setDeviceEntered(entered)
+        }
 
         /**
          * Assuming that the click listener in [latest] opens a dialog, this fetches the action
