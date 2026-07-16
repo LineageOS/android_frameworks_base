@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"સ્ક્રીન લૉક કરેલી હોય તો પણ ટાસ્ક પૂર્ણ કરવામાં તમારી મદદ કરવા માટે, તમે મંજૂરી આપેલી ઍપની સ્ક્રીન પરનું કન્ટેન્ટ જુઓ અને તેની સાથે ક્રિયાપ્રતિક્રિયા કરો."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"પ્રોઍક્ટિવ આસિસ્ટન્સ"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ઍપના સ્ક્રીન કન્ટેન્ટનો ઉપયોગ કરે છે, જેથી તમે સૂચનો જોઈ શકો."</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>

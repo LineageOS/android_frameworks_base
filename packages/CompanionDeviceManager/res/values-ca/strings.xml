@@ -39,7 +39,7 @@
     <string name="profile_name_medical_possessive" msgid="5938871981810330748">"el teu dispositiu mèdic"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Vols permetre que &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; reprodueixi en continu aplicacions i funcions del sistema entre el dispositiu (<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>) i &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"Es concediran els permisos següents a <xliff:g id="APP_NAME">%1$s</xliff:g>:"</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> demana permís en nom del dispositiu <xliff:g id="DEVICE_NAME">%2$s</xliff:g> per reproduir en continu aplicacions i funcions del sistema entre els teus dispositius."</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> demana permís (en nom de: <xliff:g id="DEVICE_NAME">%2$s</xliff:g>) per reproduir en continu aplicacions i funcions del sistema entre els teus dispositius."</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Permet que &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; accedeixi a aquesta informació del <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Consulta el contingut de la pantalla de les aplicacions que has permès i interacciona-hi per ajudar-te a completar tasques, fins i tot si la pantalla està bloquejada."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Assistència proactiva"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Utilitza el contingut de la pantalla d\'una aplicació perquè puguis veure suggeriments."</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>

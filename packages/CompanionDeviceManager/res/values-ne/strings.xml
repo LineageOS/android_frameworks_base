@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"तपाईंलाई कार्यहरू पूरा गर्न सघाउन तपाईंले अनुमति दिनुभएका एपहरूको स्क्रिनमा भएको सामग्री हेर्न र उक्त सामग्रीसँग अन्तर्क्रिया गर्न सक्छन्। स्क्रिन लक भएका बेला पनि यसो गर्न सक्छन्।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"प्रोएक्टिभ एसिस्टेन्स"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"तपाईं सुझावहरू देख्न सक्नुहोस् भन्नाका लागि एपको स्क्रिनमा भएको सामग्री प्रयोग गर्छ।"</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>
