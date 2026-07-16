@@ -1172,6 +1172,78 @@ public class BatteryStatsImplTest {
         assertThat(uidStats.txTimeMs).isEqualTo(0);
     }
 
+    private void startBluetoothScan(WorkSource ws, long timeMs) {
+        mMockClock.realtime = timeMs;
+        mMockClock.uptime = timeMs;
+        // isUnoptimized is hardcoded to false because this test suite focuses on global duration
+        // tracking rather than unoptimized scan differences.
+        mBatteryStatsImpl.noteBluetoothScanStartedFromSourceLocked(ws, /* isUnoptimized= */ false,
+                /* elapsedRealtimeMs= */ timeMs, /* uptimeMs= */ timeMs);
+    }
+
+    private void stopBluetoothScan(WorkSource ws, long timeMs) {
+        mMockClock.realtime = timeMs;
+        mMockClock.uptime = timeMs;
+        // isUnoptimized is hardcoded to false because this test suite focuses on global duration
+        // tracking rather than unoptimized scan differences.
+        mBatteryStatsImpl.noteBluetoothScanStoppedFromSourceLocked(ws, /* isUnoptimized= */ false,
+                /* elapsedRealtimeMs= */ timeMs, /* uptimeMs= */ timeMs);
+    }
+
+    @Test
+    public void testGetBluetoothScanTime() {
+        final int uid1 = 10042;
+        final int uid2 = 10043;
+
+        mBatteryStatsImpl.setOnBatteryInternal(/* onBatteryInternal= */ true);
+        mBatteryStatsImpl.updateTimeBasesLocked(/* batteryConnectionChanged= */ true,
+                Display.STATE_OFF, /* uptimeUs= */ 0, /* realtimeUs= */ 0);
+
+        final WorkSource ws1 = new WorkSource(uid1);
+        final WorkSource ws2 = new WorkSource(uid2);
+
+        startBluetoothScan(ws1, /* timeMs= */ 1_000);
+        startBluetoothScan(ws2, /* timeMs= */ 2_000);
+        stopBluetoothScan(ws1, /* timeMs= */ 3_000);
+        stopBluetoothScan(ws2, /* timeMs= */ 4_000);
+
+        // Global scan time should be 3000ms (from 1000 to 4000)
+        long scanTimeUs = mBatteryStatsImpl.getBluetoothScanTime(
+                /* realtimeUs= */ mMockClock.realtime * 1_000, BatteryStats.STATS_SINCE_CHARGED);
+        assertThat(scanTimeUs).isEqualTo(3_000 * 1_000);
+    }
+
+    @Test
+    public void testNoteResetBluetoothScanLocked() {
+        final int uid = 10042;
+
+        mBatteryStatsImpl.setOnBatteryInternal(/* onBatteryInternal= */ true);
+        mBatteryStatsImpl.updateTimeBasesLocked(/* batteryConnectionChanged= */ true,
+                Display.STATE_OFF, /* uptimeUs= */ 0, /* realtimeUs= */ 0);
+
+        final WorkSource ws = new WorkSource(uid);
+
+        startBluetoothScan(ws, /* timeMs= */ 1_000);
+
+        mMockClock.realtime = 3_000;
+        mMockClock.uptime = 3_000;
+        mBatteryStatsImpl.noteResetBluetoothScanLocked(
+                /* elapsedRealtimeMs= */ mMockClock.realtime,
+                /* uptimeMs= */ mMockClock.uptime);
+
+        // Global scan time should be 2000ms (from 1000 to 3000)
+        long scanTimeUs = mBatteryStatsImpl.getBluetoothScanTime(
+                /* realtimeUs= */ mMockClock.realtime * 1_000, BatteryStats.STATS_SINCE_CHARGED);
+        assertThat(scanTimeUs).isEqualTo(2_000 * 1_000);
+
+        // Further time should not be counted since the scan was reset
+        mMockClock.realtime = 5_000;
+        mMockClock.uptime = 5_000;
+        scanTimeUs = mBatteryStatsImpl.getBluetoothScanTime(
+                /* realtimeUs= */ mMockClock.realtime * 1_000, BatteryStats.STATS_SINCE_CHARGED);
+        assertThat(scanTimeUs).isEqualTo(2_000 * 1_000);
+    }
+
     /** A regression test for b/266128651 */
     @Test
     public void testGetNetworkActivityBytes_multipleUpdates() {
@@ -1181,15 +1253,17 @@ public class BatteryStatsImplTest {
         mBatteryStatsImpl.updateTimeBasesLocked(true, Display.STATE_OFF, 0, 0);
 
         BluetoothActivityEnergyInfo info1 = createBluetoothActivityEnergyInfo(
-                /* timestamp= */ 10000,
-                /* controllerTxTimeMs= */ 9000,
-                /* controllerRxTimeMs= */ 8000,
-                /* controllerIdleTimeMs= */ 2000,
-                /* controllerEnergyUsed= */
-                createUidTraffic(/* appUid= */ 10042, /* rxBytes= */ 3000, /* txBytes= */ 4000),
-                createUidTraffic(/* appUid= */ 10043, /* rxBytes= */ 5000, /* txBytes= */ 8000));
+                /* timestamp= */ 10_000,
+                /* controllerTxTimeMs= */ 9_000,
+                /* controllerRxTimeMs= */ 8_000,
+                /* controllerIdleTimeMs= */ 2_000,
+                /* uidTraffic...= */
+                createUidTraffic(
+                        /* appUid= */ 10_042, /* rxBytes= */ 3_000, /* txBytes= */ 4_000),
+                createUidTraffic(
+                        /* appUid= */ 10_043, /* rxBytes= */ 5_000, /* txBytes= */ 8_000));
 
-        mBatteryStatsImpl.updateBluetoothStateLocked(info1, 1000, 1000);
+        mBatteryStatsImpl.updateBluetoothStateLocked(info1, 1_000, 1_000);
 
         long totalRx1 = mBatteryStatsImpl.getNetworkActivityBytes(
                 BatteryStats.NETWORK_BT_RX_DATA, BatteryStats.STATS_SINCE_CHARGED);
