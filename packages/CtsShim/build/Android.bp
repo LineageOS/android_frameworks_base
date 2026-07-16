@@ -47,6 +47,7 @@ android_app {
     // v2/v3 signature.
     use_embedded_native_libs: true,
 
+    libs: ["android.test.runner.stubs"],
     uses_libs: ["android.test.runner"],
 
     apex_available: [
@@ -124,6 +125,7 @@ android_app {
     // v2/v3 signature.
     use_embedded_native_libs: true,
 
+    libs: ["android.test.runner.stubs"],
     uses_libs: ["android.test.runner"],
 }
 
