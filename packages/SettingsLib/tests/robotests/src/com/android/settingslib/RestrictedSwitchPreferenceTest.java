@@ -53,6 +53,11 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
 
+import android.app.Application;
+import android.os.Looper;
+import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowApplication;
+
 import androidx.preference.PreferenceViewHolder;
 import androidx.test.core.app.ApplicationProvider;
 
@@ -109,6 +114,9 @@ public class RestrictedSwitchPreferenceTest {
 
     @After
     public void tearDown() throws Exception {
+        if (mPreference != null) {
+            mPreference.onDetached();
+        }
         mMockCloseable.close();
     }
 
@@ -276,6 +284,68 @@ public class RestrictedSwitchPreferenceTest {
         View supervisionIcon = widgetFrame.findViewWithTag(
                 RestrictedPreferenceHelper.TAG_TRAILING_ICON);
         assertThat(supervisionIcon).isNull();
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED,
+            FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES
+    })
+    public void userRestrictionUpdateRegistryLifecycle() {
+        Intent intent = new Intent(UserManager.ACTION_USER_RESTRICTIONS_CHANGED);
+        ShadowApplication shadowApplication =
+                Shadows.shadowOf((Application) mContext.getApplicationContext());
+
+        // 1. Verify initially no receiver is registered
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isEmpty();
+
+        // 2. Attach preference -> Verify receiver gets registered
+        mPreference.onAttached();
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isNotEmpty();
+
+        // 3. Detach preference -> Verify receiver gets unregistered
+        mPreference.onDetached();
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isEmpty();
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED,
+            FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES
+    })
+    public void broadcastUserRestrictionRefresh_updatesIcon() {
+        mPreference.onAttached();
+
+        final String restriction = UserManager.DISALLOW_FACTORY_RESET;
+        mPreference.setUserRestriction(restriction);
+
+        // Bind initially - icon should not be present
+        mPreference.onBindViewHolder(mViewHolder);
+        ViewGroup widgetFrame = (ViewGroup) mViewHolder.findViewById(android.R.id.widget_frame);
+        View initialIcon = widgetFrame.findViewWithTag(
+                RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+        assertThat(initialIcon).isNull();
+
+        // Mock SupervisionManager
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager).when(mContext)
+                .getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(true);
+
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        Shadows.shadowOf(userManager).setUserRestriction(
+                UserHandle.of(UserHandle.myUserId()), restriction, true);
+
+        // Send broadcast and idle looper
+        mContext.sendBroadcast(new Intent(UserManager.ACTION_USER_RESTRICTIONS_CHANGED));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        // Bind again and verify the supervision icon is added and visible
+        mPreference.onBindViewHolder(mViewHolder);
+        View supervisionIcon = widgetFrame.findViewWithTag(
+                RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+        assertThat(supervisionIcon).isNotNull();
+        assertThat(supervisionIcon.getVisibility()).isEqualTo(View.VISIBLE);
     }
 }
 

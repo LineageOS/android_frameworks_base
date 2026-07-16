@@ -76,6 +76,8 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.ParameterizedRobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowApplication;
 
 import java.util.Collections;
 import java.util.List;
@@ -931,6 +933,24 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.mRestriction).isNotNull();
         assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
         assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void testRegistryLifecycle() {
+        Intent intent = new Intent(UserManager.ACTION_USER_RESTRICTIONS_CHANGED);
+        ShadowApplication shadowApplication = Shadows.shadowOf(RuntimeEnvironment.application);
+
+        // 1. Verify initially no receiver is registered
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isEmpty();
+
+        // 2. Attach helper -> Verify receiver gets registered
+        mHelper.onAttached();
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isNotEmpty();
+
+        // 3. Detach helper -> Verify receiver gets unregistered
+        mHelper.onDetached();
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isEmpty();
     }
 }
 

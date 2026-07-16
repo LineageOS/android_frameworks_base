@@ -17,7 +17,7 @@
 package com.android.settingslib;
 
 import static android.app.admin.DevicePolicyResources.Strings.Settings.CONTROLLED_BY_ADMIN_SUMMARY;
-
+import static android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates;
 import static com.android.internal.R.drawable.ic_account_child_invert;
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
@@ -29,8 +29,10 @@ import android.app.admin.SystemAuthority;
 import android.app.admin.UnknownAuthority;
 import android.app.admin.flags.Flags;
 import android.app.supervision.SupervisionManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -39,7 +41,9 @@ import android.os.UserManager;
 import android.provider.Settings;
 import android.security.advancedprotection.AdvancedProtectionManager;
 import android.text.TextUtils;
+import android.util.ArraySet;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.util.TypedValue;
 import android.widget.TextView;
 
@@ -155,6 +159,9 @@ public class RestrictedPreferenceHelper {
     private boolean mDisabledBySupervision;
     private boolean mDisabledBySupervisionOverridable;
     private boolean mIsSupervisionEnabled;
+
+    private Runnable mOnStateChangedListener;
+
     /**
      * Request code used when starting the activity to bypass a parental control restriction.
      *
@@ -168,6 +175,52 @@ public class RestrictedPreferenceHelper {
      * Tag used to identify the trailing icon view added to the preference.
      */
     public static final String TAG_TRAILING_ICON = "trailing_icon";
+
+    /**
+     * Registers a callback to be invoked when the restriction state changes.
+     */
+    public void setOnStateChangedListener(@Nullable Runnable listener) {
+        mOnStateChangedListener = listener;
+    }
+
+    /**
+     * Notifies the registered listener to perform a UI refresh.
+     */
+    public void notifyStateChanged() {
+        if (mOnStateChangedListener != null) {
+            mOnStateChangedListener.run();
+        }
+    }
+
+    /**
+     * Called when the Preference is attached to the view hierarchy (enters screen).
+     */
+    public void onAttached() {
+        if (enableSupervisionSettingsSessionUpdates()) {
+            UserRestrictionsListenerRegistry.getInstance(mContext).registerListener(this);
+        }
+    }
+
+    /**
+     * Called when the Preference is detached from the view hierarchy (leaves screen).
+     */
+    public void onDetached() {
+        if (enableSupervisionSettingsSessionUpdates()) {
+            UserRestrictionsListenerRegistry.getInstance(mContext).unregisterListener(this);
+        }
+    }
+
+    /**
+     * Called when system restrictions change, dispatched by the registry singleton.
+     */
+    public void onUserRestrictionsChanged() {
+        if (mRestriction == null || !mRestriction.isUserRestriction()) {
+            return;
+        }
+        if (setUserRestriction(mRestriction.getRestriction())) {
+            notifyStateChanged();
+        }
+    }
 
     public RestrictedPreferenceHelper(Context context, Preference preference,
             AttributeSet attrs, String packageName, int uid) {
@@ -542,7 +595,7 @@ public class RestrictedPreferenceHelper {
     public boolean setDisabledByAdmin(EnforcedAdmin admin) {
         if (Flags.policyTransparencyRefactorEnabled()) {
             EnforcingAdmin enforcingAdmin = getEnforcingAdminFromEnforcedAdmin(admin);
-            // Ensure that mAttrUserRestriction is set to the value passed in admin if it's unset.
+            // Ensure that mRestriction is set to the value passed in admin if it's unset.
             // If it's already set, we don't need to update the value.
             if (admin != null && mRestriction == null && admin.enforcedRestriction != null) {
                 mRestriction = Restriction.ofUserRestriction(admin.enforcedRestriction);
@@ -704,7 +757,7 @@ public class RestrictedPreferenceHelper {
     }
 
     private void updateSupervisionState(@Nullable String userRestriction) {
-        if (!android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates()) {
+        if (!enableSupervisionSettingsSessionUpdates()) {
             return;
         }
         SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
@@ -760,5 +813,63 @@ public class RestrictedPreferenceHelper {
             return ic_account_child_invert;
         }
         return 0;
+    }
+
+    private static class UserRestrictionsListenerRegistry {
+        private static UserRestrictionsListenerRegistry sInstance;
+
+        private final Context mAppContext;
+        private final Set<RestrictedPreferenceHelper> mListeners = new ArraySet<>();
+        private boolean mRegistered = false;
+
+        private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(@NonNull Context context, @NonNull Intent intent) {
+                if (UserManager.ACTION_USER_RESTRICTIONS_CHANGED.equals(
+                        intent.getAction())) {
+                    synchronized (mListeners) {
+                        for (RestrictedPreferenceHelper helper : mListeners) {
+                            helper.onUserRestrictionsChanged();
+                        }
+                    }
+                }
+            }
+        };
+
+        static synchronized UserRestrictionsListenerRegistry getInstance(
+                @NonNull Context context) {
+            if (sInstance == null) {
+                sInstance = new UserRestrictionsListenerRegistry(context.getApplicationContext());
+            }
+            return sInstance;
+        }
+
+        private UserRestrictionsListenerRegistry(Context context) {
+            mAppContext = context;
+        }
+
+        void registerListener(@NonNull RestrictedPreferenceHelper listener) {
+            synchronized (mListeners) {
+                if (mListeners.add(listener) && !mRegistered) {
+                    IntentFilter filter = new IntentFilter(
+                            UserManager.ACTION_USER_RESTRICTIONS_CHANGED);
+                    mAppContext.registerReceiver(mReceiver, filter, Context.RECEIVER_EXPORTED);
+                    mRegistered = true;
+                }
+            }
+        }
+
+        void unregisterListener(@NonNull RestrictedPreferenceHelper listener) {
+            synchronized (mListeners) {
+                if (mListeners.remove(listener) && mListeners.isEmpty() && mRegistered) {
+                    try {
+                        mAppContext.unregisterReceiver(mReceiver);
+                    } catch (IllegalArgumentException e) {
+                        Log.w(TAG, "Receiver already unregistered", e);
+                    }
+                    mRegistered = false;
+                }
+            }
+        }
     }
 }

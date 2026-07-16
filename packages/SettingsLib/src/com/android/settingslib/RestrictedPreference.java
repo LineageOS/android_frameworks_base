@@ -51,6 +51,7 @@ public class RestrictedPreference extends TwoTargetPreference implements
             int defStyleAttr, int defStyleRes, String packageName, int uid) {
         super(context, attrs, defStyleAttr, defStyleRes);
         mHelper = new RestrictedPreferenceHelper(context, this, attrs, packageName, uid);
+        mHelper.setOnStateChangedListener(this::notifyChanged);
     }
 
     public RestrictedPreference(Context context, AttributeSet attrs,
@@ -142,6 +143,18 @@ public class RestrictedPreference extends TwoTargetPreference implements
     protected void onAttachedToHierarchy(PreferenceManager preferenceManager) {
         mHelper.onAttachedToHierarchy();
         super.onAttachedToHierarchy(preferenceManager);
+    }
+
+    @Override
+    public void onAttached() {
+        super.onAttached();
+        mHelper.onAttached();
+    }
+
+    @Override
+    public void onDetached() {
+        super.onDetached();
+        mHelper.onDetached();
     }
 
     public void checkRestrictionAndSetDisabled(String userRestriction) {
