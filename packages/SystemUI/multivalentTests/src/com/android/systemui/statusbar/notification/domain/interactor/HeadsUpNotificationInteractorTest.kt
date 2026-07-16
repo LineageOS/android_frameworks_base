@@ -654,26 +654,26 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         FakeHeadsUpRowRepository(key = key, isPinned = isPinned)
 
     @Test
-    fun headsUpUmo_onSwipeUp_removesNotificationCorrectly() {
+    fun mediaHun_onSwipeUp_removesNotificationCorrectly() {
         testScope.runTest {
-            // GIVEN a pinned UMO HUN
+            // GIVEN a pinned media HUN
             val session = kosmos.fakeMediaSessionModel
-            val umoAlert = AlertingMediaEntryImpl(session.key)
-            val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+            val mediaAlert = AlertingMediaEntryImpl(session.key)
+            val row = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
             headsUpRepository.setNotifications(row)
             runCurrent()
 
-            val umoInteractor = underTest.headsUpMedia(row)
-            assertThat(umoInteractor).isNotNull()
+            val hunInteractor = underTest.headsUpMedia(row)
+            assertThat(hunInteractor).isNotNull()
 
             // WHEN onSwipeUp is called
-            umoInteractor!!.onSwipeUp()
+            hunInteractor!!.onSwipeUp()
 
             // THEN the correct notification is removed with releaseImmediately = true
             val fakeRepo = headsUpRepository as FakeHeadsUpNotificationRepository
             assertThat(fakeRepo.removedNotifications).hasSize(1)
             val removed = fakeRepo.removedNotifications[0]
-            assertThat(removed.key).isEqualTo(umoAlert.key)
+            assertThat(removed.key).isEqualTo(mediaAlert.key)
             assertThat(removed.releaseImmediately).isTrue()
             assertThat(removed.reason).isEqualTo("media hun swipe up")
         }
@@ -684,32 +684,32 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         testScope.runTest {
             // GIVEN a media HUN
             val session = kosmos.fakeMediaSessionModel
-            val umoAlert = AlertingMediaEntryImpl(session.key)
-            val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+            val mediaAlert = AlertingMediaEntryImpl(session.key)
+            val row = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
             headsUpRepository.setNotifications(row)
 
             val mediaData = kosmos.fakeActiveMediaData.copy(instanceId = session.key)
-            kosmos.mediaDataRepository.addMediaEntry(umoAlert.key, mediaData)
+            kosmos.mediaDataRepository.addMediaEntry(mediaAlert.key, mediaData)
             runCurrent()
 
-            val umoInteractor = underTest.headsUpMedia(row)
-            assertThat(umoInteractor).isNotNull()
+            val hunInteractor = underTest.headsUpMedia(row)
+            assertThat(hunInteractor).isNotNull()
 
             // WHEN onSwipeDismiss is called
-            umoInteractor!!.onSwipeDismiss()
+            hunInteractor!!.onSwipeDismiss()
 
             // THEN the HUN is removed with releaseImmediately = true
             val fakeRepo = headsUpRepository as FakeHeadsUpNotificationRepository
             assertThat(fakeRepo.removedNotifications).hasSize(1)
             val removed = fakeRepo.removedNotifications[0]
-            assertThat(removed.key).isEqualTo(umoAlert.key)
+            assertThat(removed.key).isEqualTo(mediaAlert.key)
             assertThat(removed.releaseImmediately).isTrue()
             assertThat(removed.reason).isEqualTo("media hun swipe dismiss")
 
             // AND the media card stays in carousel but is marked inactive
             kosmos.fakeExecutor.runAllReady()
             runCurrent()
-            val mediaEntry = kosmos.mediaDataRepository.mediaEntries.value[umoAlert.key]
+            val mediaEntry = kosmos.mediaDataRepository.mediaEntries.value[mediaAlert.key]
             assertThat(mediaEntry).isNotNull()
             assertThat(mediaEntry!!.active).isFalse()
         }
