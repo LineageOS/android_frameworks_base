@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"حذف"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"شعار التطبيق"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"تأكيد"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"يُرجى التأكيد للدفع"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"يُرجى التأكيد لتسجيل الدخول"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"إعادة المحاولة"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"انقر لإلغاء المصادقة."</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"يُرجى إعادة المحاولة."</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"لإعادة إعداد ميزة \"فتح الجهاز ببصمة الإصبع\"، سيتم حذف صور بصمة الإصبع ونموذجها.\n\nبعد حذفها، عليك إعادة إعداد ميزة \"فتح الجهاز ببصمة الإصبع\" لتتمكن من استخدام بصمة الإصبع في فتح قفل الهاتف أو إثبات هويتك."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"تعذّر إعداد ميزة \"فتح الجهاز ببصمة الإصبع\". انتقِل إلى \"الإعدادات\" لإعادة المحاولة."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"يُرجى لمس أداة استشعار بصمة الإصبع"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"يُرجى لمس أداة استشعار بصمة الإصبع للدفع"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"يُرجى لمس أداة استشعار بصمة الإصبع لتسجيل الدخول"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"للمتابعة، اضغط على رمز فتح القفل."</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"لم يتم التعرّف على وجهك. يُرجى استخدام بصمة إصبعك."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"التدوير التلقائي"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"شاشات العرض الخارجية"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"يُرجى اختيار شاشة لعرض محتوى شاشتك عليها"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"اقتراحات"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"الشاشات"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"جارٍ التوسيع"</string>
@@ -1373,7 +1373,7 @@
     <string name="running_foreground_services_title" msgid="5137313173431186685">"التطبيقات التي تعمل في الخلفية"</string>
     <string name="running_foreground_services_msg" msgid="3009459259222695385">"انقر للحصول على تفاصيل حول البطارية واستخدام البيانات"</string>
     <string name="mobile_data_disable_title" msgid="5366476131671617790">"هل تريد إيقاف بيانات الجوّال؟"</string>
-    <string name="mobile_data_enable_title" msgid="8259903353761259200">"هل المطلوب تفعيل بيانات الجوّال؟"</string>
+    <string name="mobile_data_enable_title" msgid="8259903353761259200">"تفعيل بيانات الجوّال؟"</string>
     <string name="mobile_data_enable_message" msgid="2013861580086078913">"قد يتم تحصيل رسوم مقابل استخدام بيانات الجوّال حسب خطة خدمة الجوّال."</string>
     <string name="mobile_data_enable_turn_on" msgid="5577732543207882533">"تفعيل"</string>
     <string name="mobile_data_disable_message" msgid="8604966027899770415">"‏لن يكون بإمكانك استخدام البيانات أو الإنترنت من خلال <xliff:g id="CARRIER">%s</xliff:g>. ولن يتوفر اتصال الإنترنت إلا عبر Wi-Fi."</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"للحصول على درجة دقة أعلى، اقلِب الهاتف."</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"جهاز قابل للطي يجري فتحه"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"جهاز قابل للطي يجري قلبه"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"تم تفعيل الشاشة الأمامية"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"يُرجى التمرير لاستخدام الشاشة الداخلية"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"يمكنك تدوير الهاتف لاستخدام الشاشة الأمامية"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"يمكنك التمرير سريعًا للخروج واستخدام الشاشة الداخلية"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"مطوي"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"غير مطوي"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"‫%1$s / %2$s"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"زرّ الإعدادات"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"زر إرسال الملاحظات \"يعجبني\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"زر إرسال الملاحظات \"لا يعجبني\""</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

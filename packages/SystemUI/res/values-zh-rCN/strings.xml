@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"删除"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"应用徽标"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"确认"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"确认付款"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"确认登录"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"重试"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"点按即可取消身份验证"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"请重试"</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"如需重新设置“指纹解锁”功能，系统将删除当前所用的指纹图像和模型。\n\n删除后，您需要重新设置“指纹解锁”功能，才能使用指纹解锁手机或验证身份。"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"无法设置“指纹解锁”功能。请前往“设置”重试。"</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"请触摸指纹传感器"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"轻触指纹传感器即可付款"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"轻触指纹传感器即可登录"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"按下解锁图标即可继续"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"无法识别面孔，请改用指纹。"</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"自动屏幕旋转"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"外接显示屏"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"选择要将屏幕扩展到哪个显示屏"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"建议"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"显示屏"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"正在扩展"</string>
@@ -1373,8 +1373,8 @@
     <string name="running_foreground_services_title" msgid="5137313173431186685">"在后台运行的应用"</string>
     <string name="running_foreground_services_msg" msgid="3009459259222695385">"点按即可详细了解电量和流量消耗情况"</string>
     <string name="mobile_data_disable_title" msgid="5366476131671617790">"要关闭移动数据网络吗？"</string>
-    <string name="mobile_data_enable_title" msgid="8259903353761259200">"要开启移动数据网络吗？"</string>
-    <string name="mobile_data_enable_message" msgid="2013861580086078913">"使用移动数据网络可能会产生费用，具体取决于您的移动套餐。"</string>
+    <string name="mobile_data_enable_title" msgid="8259903353761259200">"要开启移动数据吗？"</string>
+    <string name="mobile_data_enable_message" msgid="2013861580086078913">"使用移动数据可能会产生费用，具体取决于您的移动套餐。"</string>
     <string name="mobile_data_enable_turn_on" msgid="5577732543207882533">"开启"</string>
     <string name="mobile_data_disable_message" msgid="8604966027899770415">"关闭后，您将无法通过<xliff:g id="CARRIER">%s</xliff:g>使用移动数据或互联网，只能通过 WLAN 连接到互联网。"</string>
     <string name="mobile_data_disable_message_default_carrier" msgid="6496033312431658238">"您的运营商"</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"若要获得更高的分辨率，请翻转手机"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"正在展开可折叠设备"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"正在翻转可折叠设备"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"前屏已开启"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"滑动即可使用内屏"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"翻转手机即可使用正面屏幕"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"滑动即可退出并使用内屏"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"折叠状态"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"展开状态"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s/%2$s"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"“设置”按钮"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"“我喜欢”反馈按钮"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"“不喜欢”反馈按钮"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"Silin"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Tətbiq loqosu"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Təsdiq"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Ödəmək üçün təsdiqləyin"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Daxil olmaq üçün təsdiqləyin"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Yenidən cəhd edin"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Doğrulanmanı ləğv etmək üçün toxunun"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Yenidən cəhd edin"</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"Barmaqla Kiliddən Açmanı yenidən ayarlamaq üçün cari barmaq izi şəkil və modelləri silinəcək.\n\nSilindikdən sonra telefonu barmaq izi ilə kiliddən çıxarmaq və ya kimliyi doğrulamaq üçün Barmaqla Kiliddən Açmanı yenidən ayarlamalısınız."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Barmaqla kiliddən açma ayarlanmadı. Yenidən cəhd etmək üçün Ayarlara keçin."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Barmaq izi sensoruna klikləyin"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"Ödəniş etmək üçün barmaq izi sensoruna toxunun"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"Daxil olmaq üçün barmaq izi sensoruna toxunun"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"\"Kiliddən çıxarın\" ikonasını basaraq davam edin"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Üz tanınmadı. Barmaq izindən istifadə edin."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Avtodönüş"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Xarici displeylər"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Ekranı genişləndirmək üçün displey seçin"</string>
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"Hazırdır"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"Ayarlar"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Təklif edilənlər"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Displeylər"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Müddəti uzadılır"</string>
@@ -1716,8 +1714,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Daha yüksək ayırdetmə dəqiqliyi üçün telefonu çevirin"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Qatlana bilən cihaz açılır"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Qatlana bilən cihaz fırladılır"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Ön ekran aktiv edildi"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"Daxili ekrandan istifadə etmək üçün sürüşdürün"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Ön ekrandan istifadə etmək üçün telefonu çevirin"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Çıxmaq və daxili ekrandan istifadə etmək üçün çəkin"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"qatlanmış"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"açıq"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1996,4 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Ayarlar düyməsi"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Müsbət rəy düyməsi"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Mənfi rəy düyməsi"</string>
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"Şəxsi Yardım üzrə giriş sorğusu"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; tətbiqinə şəxsi kontekstə daxil olmaq icazəsi verilsin?"</string>
 </resources>

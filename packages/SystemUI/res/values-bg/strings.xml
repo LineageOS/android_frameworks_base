@@ -187,7 +187,7 @@
     <string name="screen_record_video_saved" msgid="1345283626390232282">"Видеокл. бе запазен"</string>
     <string name="screen_record_video_deleted" msgid="30786214839944540">"Видеоклипът е изтрит"</string>
     <string name="screen_record_undo" msgid="7942716736019800870">"Отмяна"</string>
-    <string name="screen_record_take_another" msgid="5877933424208100617">"Ново"</string>
+    <string name="screen_record_take_another" msgid="5877933424208100617">"Нов запис"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"Редактиране"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"Да се изтрие ли този запис?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"Изтриването на този запис ще изтрие за постоянно видеофайла от устройството ви."</string>
@@ -493,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Авт. ориентация"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Външни екрани"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Изберете дисплей, за да разширите екрана си"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Предложени"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Екрани"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Удължава се"</string>
@@ -709,7 +713,7 @@
     <string name="icon_description_for_pending_widget" msgid="8413816401868001755">"Икона на приложение, чието приспособление се инсталира"</string>
     <string name="edit_widget" msgid="9030848101135393954">"Редактиране на приспособлението"</string>
     <string name="button_to_remove_widget" msgid="3948204829181214098">"Премахване"</string>
-    <string name="hub_mode_add_widget_button_text" msgid="4831464661209971729">"Добавяне на приспособление"</string>
+    <string name="hub_mode_add_widget_button_text" msgid="4831464661209971729">"Приспособление"</string>
     <string name="hub_mode_editing_exit_button_text" msgid="3704686734192264771">"Готово"</string>
     <string name="label_for_button_in_empty_state_cta" msgid="7314975555382055823">"Добавяне на приспособления"</string>
     <string name="title_for_empty_state_cta" msgid="3515697043504449320">"Получете бърз достъп до любимите си приспособления за приложения, без да отключвате устройството си."</string>
@@ -1712,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"За по-висока разделителна способност обърнете телефона"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Разгъване на сгъваемо устройство"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Обръщане на сгъваемо устройство"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Предният екран е включен"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"Плъзнете, за да използвате вътрешния екран"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Обърнете телефона, за да използвате предния екран"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Плъзнете, за да излезете и да използвате вътрешния екран"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"затворено"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"отворено"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s/%2$s"</string>
@@ -1992,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Бутон за настройки"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Бутон за отзив „Харесва ми“"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Бутон за отзив „Не ми харесва“"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

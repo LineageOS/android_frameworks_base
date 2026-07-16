@@ -493,6 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"បង្វិល​ស្វ័យ​ប្រវត្តិ"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ផ្ទាំងអេក្រង់ខាងក្រៅ"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"ជ្រើសរើសផ្ទាំងអេក្រង់ ដើម្បីពង្រីកអេក្រង់របស់អ្នក"</string>
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"រួចរាល់"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"ការកំណត់"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"បាន​ណែនាំ"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ផ្ទាំងអេក្រង់"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"កំពុងបន្ថែម"</string>
@@ -1712,8 +1714,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"សម្រាប់កម្រិតគុណភាពកាន់តែខ្ពស់ សូមត្រឡប់ទូរសព្ទ"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"ឧបករណ៍អាច​បត់បានកំពុងត្រូវបានលា"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"ឧបករណ៍អាច​បត់បានកំពុងត្រូវបានលា"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"បានបើកអេក្រង់ខាងមុខ"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"រំកិលដើម្បីប្រើអេក្រង់ខាងក្នុង"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"ត្រឡប់ទូរសព្ទ ដើម្បីប្រើអេក្រង់ខាងមុខ"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"អូសដើម្បីចាកចេញ និងប្រើអេក្រង់ខាងក្នុង"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"បត់"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"លា"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1992,4 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ប៊ូតុងការកំណត់"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"ប៊ូតុងប្រតិកម្មដោយលើកមេដៃ"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"ប៊ូតុងប្រតិកម្មដោយឱ្យមេដៃ​ចុះ"</string>
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"សំណើសុំសិទ្ធិចូលប្រើជំនួយផ្ទាល់ខ្លួន"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"អនុញ្ញាតឱ្យ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ចូលប្រើបរិបទផ្ទាល់ខ្លួនឬ?"</string>
 </resources>
