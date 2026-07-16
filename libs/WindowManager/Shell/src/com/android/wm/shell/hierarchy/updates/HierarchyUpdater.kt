@@ -16,6 +16,7 @@
 package com.android.wm.shell.hierarchy.updates
 
 import android.app.ActivityManager
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.content.Context
 import android.content.pm.UserInfo
 import android.graphics.Rect
@@ -52,6 +53,7 @@ import com.android.wm.shell.hierarchy.properties.ContainerProperties
 import com.android.wm.shell.hierarchy.properties.DeviceState
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
+import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.properties.WallpaperContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils
@@ -404,6 +406,93 @@ class HierarchyUpdater(
         prevUpdateSnapshot = EMPTY_SNAPSHOT
     }
 
+    fun updateContainerFromWindowChange(
+        parent: Container?,
+        container: Container,
+        change: TransitionInfo.Change,
+    ) {
+        val wasAlwaysOnTop = container.props.alwaysOnTop
+        container.props.updateFromWindowChange(change)
+
+        // Only update the parent after the other properties have been updated since those
+        // properties affect how the parent is resolved
+        container.parent = parent
+
+        // Update the position of the child in the parent given the change
+        val moveToFront =
+            (change.mode == WindowManager.TRANSIT_TO_FRONT) ||
+                (change.flags and TransitionInfo.FLAG_MOVED_TO_TOP) != 0
+                // The transitions that affect always-on-top are not always OPEN or TO_TOP/FRONT
+                || (!wasAlwaysOnTop && container.props.alwaysOnTop)
+        val moveToBack = (change.mode == WindowManager.TRANSIT_TO_BACK)
+        if (container.parent != null && (moveToFront || moveToBack)) {
+            // Only reorder the child in the parent if necessary
+            container.parent?.reorderChild(container, moveToFront)
+        }
+
+        container.updateSurfaceFromPropertyChanges()
+        // Update the leash, we make a copy otherwise the transition system will release the surface
+        // after the transition plays
+        // TODO: Still need to clean up the last copy when the container is no longer used
+        container.leash.release()
+        container.leash = SurfaceControl(change.leash, "Container.updateFromWindowChange")
+
+        // Update shell-only container's configurations as necessary
+        for (child in container.children) {
+            child.updateConfigurationFromParentIfNeeded(container.props.config)
+        }
+    }
+
+    /** Returns the expected parent of the given container. */
+    fun resolveParentForContainer(
+        container: Container,
+        parentToken: WindowContainerToken?,
+        displayId: Int,
+    ): Container? {
+        when (container.props) {
+            is RootContainerProperties -> {
+                // Root container has no parent
+                return null
+            }
+
+            is DisplayContainerProperties -> {
+                // Display containers are always rooted to the root container
+                return hierarchy.root
+            }
+
+            is DisplayAreaContainerProperties -> {
+                // Display areas are rooted to the display
+                // NOTE: We need this for now because a transition can result in an intermediate
+                // temporary DA being reported which is technically the parent of the TDA.
+                // We should
+                return hierarchy.root.findContainer(Container.byDisplayId(displayId))
+            }
+
+            is TaskContainerProperties -> {
+                // TODO(b/484363228): Remove this once we always set a valid parent token in the
+                //  TransitionInfo
+                return if (container.props.taskInfo.parentTaskId == INVALID_TASK_ID) {
+                    hierarchy.getTaskDisplayArea(container.props.taskInfo.displayId)
+                } else {
+                    hierarchy.getTask(container.props.taskInfo.parentTaskId)
+                }
+            }
+
+            else -> {
+                if (parentToken != null) {
+                    // Use the explicitly set parent token if provided
+                    return hierarchy.root.findContainer(Container.byToken(parentToken))
+                } else if (displayId >= 0) {
+                    // Fall back to the valid display otherwise
+                    return hierarchy.root.findContainer(Container.byDisplayId(displayId))
+                } else {
+                    // By default just return the container's current parent
+                    return container.parent
+                }
+            }
+        }
+    }
+
     /**
      * Updates the containers in the hierarchy based on changes in the given transition.
      *
@@ -440,7 +529,8 @@ class HierarchyUpdater(
         }
 
         // Apply the change to the container
-        container.updateFromWindowChange(hierarchy.root, change)
+        val parent = resolveParentForContainer(container, change.parent, change.endDisplayId)
+        updateContainerFromWindowChange(parent, container, change)
 
         // Add a warning log if we somehow created an unparented container (this should never
         // happen outside of tests)

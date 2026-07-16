@@ -183,6 +183,18 @@ class ContainerHierarchyTest : ShellTestCase() {
         assertThat(orphan.findParent(Container::isDisplay)).isNull()
     }
 
+    @Test
+    fun testToContainerList_returnsAllContainersInBfsOrder() {
+        val display = createDisplayContainer(1)
+        val tda = createDisplayAreaContainer(display, 0)
+        val task1 = createTaskContainer(tda, 10)
+        val task2 = createTaskContainer(tda, 20)
+
+        assertThat(hierarchy.toContainerList())
+            .containsExactly(hierarchy.root, display, tda, task1, task2)
+            .inOrder()
+    }
+
     private fun createDisplayContainer(displayId: Int) =
         Container(WindowContainerToken.createProxy("test"), DisplayContainerProperties(displayId))
             .apply { parent = hierarchy.root }
