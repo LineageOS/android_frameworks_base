@@ -41,10 +41,12 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.app.Activity;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions.LaunchCookie;
 import android.app.AppOpsManager;
 import android.app.IProcessObserver;
+import android.app.PendingIntent;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
@@ -52,6 +54,7 @@ import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -101,12 +104,20 @@ import com.android.server.media.projection.tracing.VideoFrameTracing;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
+import com.android.systemui.screencapture.record.control.ICallback;
+import com.android.systemui.screencapture.record.control.IScreenRecordingControlService;
+import com.android.systemui.screencapture.record.control.shared.model.BooleanSetting;
+import com.android.systemui.screencapture.record.control.shared.model.CallerParameters;
+import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget;
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters;
+import com.android.systemui.screencapture.record.control.shared.model.Status;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Manages MediaProjection sessions.
@@ -165,6 +176,8 @@ public final class MediaProjectionManagerService extends SystemService
     private IBinder mPermissionOwner;
     private ActivityTaskManagerInternal mAtmInternal;
     private ComponentName mDefaultScreenRecorderComponent;
+    @GuardedBy("mLock")
+    private ServiceConnection mActiveScreenRecordingConnection;
 
     @GuardedBy("mLock")
     private IBinder mProjectionToken;
@@ -1211,40 +1224,23 @@ public final class MediaProjectionManagerService extends SystemService
                 throw new SecurityException("Background apps cannot start screen recording");
             }
 
-            final Uri outputUri = config.getCustomSaveLocationUri();
-            if (outputUri != null) {
-                final int callingUserId = UserHandle.getUserId(callingUid);
-                final long token = Binder.clearCallingIdentity();
-                try {
-                    final ComponentName recorderComponent = getDefaultScreenRecorderComponent();
-                    if (recorderComponent == null) {
-                        throw new IllegalStateException(
-                                "Default screen recorder component not configured");
-                    }
-                    final String recorderPackage = recorderComponent.getPackageName();
-                    getUgmInternal().grantUriPermissionFromOwner(
-                            getPermissionOwner(),
-                            callingUid,
-                            recorderPackage,
-                            ContentProvider.getUriWithoutUserId(outputUri),
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                            ContentProvider.getUserIdFromUri(outputUri, callingUserId),
-                            UserHandle.USER_SYSTEM
-                    );
-                    Slog.d(TAG, "Screen Recording: Delegated URI permission to recorder package: "
-                            + recorderPackage);
-                } catch (SecurityException e) {
-                    Slog.e(TAG, "Screen Recording: Failed to delegate URI permission. Does the "
-                            + "caller have write access to the provided URI?", e);
-                    throw e;
-                } catch (Exception e) {
-                    Slog.e(TAG, "Screen Recording: Failed to delegate URI permission", e);
-                    throw new IllegalStateException("Failed to delegate URI permission", e);
-                } finally {
-                    Binder.restoreCallingIdentity(token);
+            final ComponentName recorderComponent = getDefaultScreenRecorderComponent();
+            if (recorderComponent == null) {
+                throw new IllegalStateException(
+                        "Default screen recorder component not configured");
+            }
+
+            synchronized (mLock) {
+                if (mActiveScreenRecordingConnection != null) {
+                    throw new IllegalStateException("A screen recording session is already active");
                 }
             }
-            // TODO(b/518562180): Implement screen recorder proxy handoff.
+
+            final Uri outputUri = config.getCustomSaveLocationUri();
+            if (outputUri != null) {
+                grantOutputUriPermission(outputUri, callingUid, recorderComponent.getPackageName());
+            }
+            bindAndLaunchScreenRecorder(config, outputUri, callingUid, recorderComponent);
         }
 
         @Override // Binder call
@@ -2061,6 +2057,10 @@ public final class MediaProjectionManagerService extends SystemService
         }
     }
 
+    /**
+     * Returns the default screen recorder component configured via framework resource overlay
+     * ({@code R.string.config_defaultScreenRecorderComponent}).
+     */
     private ComponentName getDefaultScreenRecorderComponent() {
         if (mDefaultScreenRecorderComponent == null) {
             final String componentStr = mContext.getResources().getString(
@@ -2070,6 +2070,245 @@ public final class MediaProjectionManagerService extends SystemService
             }
         }
         return mDefaultScreenRecorderComponent;
+    }
+
+    /**
+     * Binds to the system screen recorder service, delegates UI configuration and callbacks,
+     * and handles session cleanup (URI permission revocation, unbinding, and completion intent).
+     *
+     * @param config the screen recording configuration
+     * @param outputUri optional custom destination URI for saving the recording
+     * @param callingUid the UID of the application initiating screen recording
+     * @param recorderComponent the target screen recorder service component to bind
+     * @throws IllegalStateException if binding to the screen recorder service fails
+     */
+    private void bindAndLaunchScreenRecorder(@NonNull ScreenRecordingConfig config,
+            @Nullable Uri outputUri, int callingUid, @NonNull ComponentName recorderComponent) {
+        final Intent serviceIntent = new Intent();
+        serviceIntent.setComponent(recorderComponent);
+
+        final ServiceConnection connection = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {
+                final ServiceConnection currentConnection = this;
+                try {
+                    IScreenRecordingControlService controlService =
+                            IScreenRecordingControlService.Stub.asInterface(service);
+                    CallerParameters callerParameters = getRecordingCallerParameters(callingUid);
+                    RecordingUiParameters uiParameters =
+                            createScreenRecorderUiParameters(outputUri, callerParameters);
+                    controlService.showScreenRecordingUi(uiParameters, new ICallback.Stub() {
+                        @Override
+                        public void onStatusChanged(Status status) {
+                            Slog.d(TAG, "Screen Recording [" + recorderComponent.getPackageName()
+                                    + "]: Received status update: " + status);
+                            if (status.status == Status.STATUS_SAVED
+                                    || status.status == Status.STATUS_CANCELLED) {
+                                cleanupScreenRecorderSession(currentConnection, outputUri,
+                                        callingUid, recorderComponent.getPackageName());
+
+                                final PendingIntent completionIntent =
+                                        config.getCompletionIntent();
+                                if (status.status == Status.STATUS_SAVED) {
+                                    final Status.Saved savedStatus = (Status.Saved) status;
+                                    final Intent fillInIntent = new Intent();
+                                    if (savedStatus.uri != null) {
+                                        fillInIntent.setData(savedStatus.uri);
+                                    }
+                                    sendScreenRecorderCompletionIntent(completionIntent,
+                                            Activity.RESULT_OK, fillInIntent);
+                                } else {
+                                    sendScreenRecorderCompletionIntent(completionIntent,
+                                            Activity.RESULT_CANCELED, null);
+                                }
+                            }
+                        }
+                    });
+                } catch (RemoteException e) {
+                    Slog.e(TAG,
+                            "Failed to call showScreenRecordingUi on screen recorder service", e);
+                    cleanupScreenRecorderSession(currentConnection, outputUri, callingUid,
+                            recorderComponent.getPackageName());
+                    sendScreenRecorderCompletionIntent(config.getCompletionIntent(),
+                            Activity.RESULT_CANCELED, null);
+                }
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+                Slog.w(TAG, "Screen recorder service disconnected unexpectedly: " + name);
+                cleanupScreenRecorderSession(this, outputUri, callingUid,
+                        recorderComponent.getPackageName());
+                sendScreenRecorderCompletionIntent(config.getCompletionIntent(),
+                        Activity.RESULT_CANCELED, null);
+            }
+
+            @Override
+            public void onBindingDied(ComponentName name) {
+                Slog.w(TAG, "Screen recorder service binding died: " + name);
+                cleanupScreenRecorderSession(this, outputUri, callingUid,
+                        recorderComponent.getPackageName());
+                sendScreenRecorderCompletionIntent(config.getCompletionIntent(),
+                        Activity.RESULT_CANCELED, null);
+            }
+        };
+
+        synchronized (mLock) {
+            mActiveScreenRecordingConnection = connection;
+        }
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            boolean bound = mContext.bindServiceAsUser(
+                    serviceIntent, connection, Context.BIND_AUTO_CREATE,
+                    UserHandle.SYSTEM);
+            if (!bound) {
+                synchronized (mLock) {
+                    if (mActiveScreenRecordingConnection == connection) {
+                        mActiveScreenRecordingConnection = null;
+                    }
+                }
+                Slog.e(TAG, "Failed to bind to screen recorder service: " + recorderComponent);
+                if (outputUri != null) {
+                    revokeOutputUriPermission(outputUri, callingUid,
+                            recorderComponent.getPackageName());
+                }
+                throw new IllegalStateException("Failed to bind to screen recorder service: "
+                        + recorderComponent);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private void sendScreenRecorderCompletionIntent(@Nullable PendingIntent completionIntent,
+            int resultCode, @Nullable Intent fillInIntent) {
+        if (completionIntent == null) return;
+        try {
+            completionIntent.send(mContext, resultCode, fillInIntent);
+        } catch (PendingIntent.CanceledException e) {
+            Slog.w(TAG, "Screen Recording completion intent canceled", e);
+        }
+    }
+
+    /**
+     * Unbinds the screen recorder service connection and revokes any output URI permission grant.
+     */
+    private void cleanupScreenRecorderSession(@NonNull ServiceConnection connection,
+            @Nullable Uri outputUri, int callingUid, @NonNull String recorderPackage) {
+        synchronized (mLock) {
+            if (mActiveScreenRecordingConnection == connection) {
+                mActiveScreenRecordingConnection = null;
+            }
+        }
+
+        try {
+            mContext.unbindService(connection);
+        } catch (Exception e) {
+            Slog.w(TAG, "Failed to unbind screen recorder service", e);
+        }
+
+        if (outputUri != null) {
+            revokeOutputUriPermission(outputUri, callingUid, recorderPackage);
+        }
+    }
+
+    /**
+     * Grants temporary write URI permission for {@code outputUri} to the target screen
+     * recorder package.
+     */
+    private void grantOutputUriPermission(@NonNull Uri outputUri, int callingUid,
+            @NonNull String recorderPackage) {
+        final int callingUserId = UserHandle.getUserId(callingUid);
+        final long token = Binder.clearCallingIdentity();
+        try {
+            getUgmInternal().grantUriPermissionFromOwner(
+                    getPermissionOwner(),
+                    callingUid,
+                    recorderPackage,
+                    ContentProvider.getUriWithoutUserId(outputUri),
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    ContentProvider.getUserIdFromUri(outputUri, callingUserId),
+                    UserHandle.USER_SYSTEM
+            );
+            Slog.d(TAG, "Screen Recording: Delegated URI permission to recorder package: "
+                    + recorderPackage);
+        } catch (SecurityException e) {
+            Slog.e(TAG, "Screen Recording: Failed to delegate URI permission. Does the "
+                    + "caller have write access to the provided URI?", e);
+            throw e;
+        } catch (Exception e) {
+            Slog.e(TAG, "Screen Recording: Failed to delegate URI permission", e);
+            throw new IllegalStateException("Failed to delegate URI permission", e);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    /**
+     * Revokes temporary write URI permission for {@code outputUri} from the target screen
+     * recorder package.
+     */
+    private void revokeOutputUriPermission(@NonNull Uri outputUri, int callingUid,
+            @NonNull String recorderPackage) {
+        final int callingUserId = UserHandle.getUserId(callingUid);
+        final long token = Binder.clearCallingIdentity();
+        try {
+            getUgmInternal().revokeUriPermissionFromOwner(
+                    getPermissionOwner(),
+                    ContentProvider.getUriWithoutUserId(outputUri),
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    ContentProvider.getUserIdFromUri(outputUri, callingUserId),
+                    recorderPackage,
+                    UserHandle.USER_SYSTEM);
+            Slog.d(TAG, "Screen Recording: Revoked URI permission from " + recorderPackage);
+        } catch (Exception e) {
+            Slog.w(TAG, "Failed to revoke URI permission", e);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    /**
+     * Creates {@link CallerParameters} containing the caller package name and user ID for
+     * screen recording UI customization.
+     *
+     * @param callingUid the UID of the application initiating screen recording
+     * @return the {@link CallerParameters} instance, or {@code null} if package name
+     *         cannot be resolved
+     */
+    private @Nullable CallerParameters getRecordingCallerParameters(int callingUid) {
+        final String[] packages = mContext.getPackageManager().getPackagesForUid(callingUid);
+        if (packages != null && packages.length > 0) {
+            final int callingUserId = UserHandle.getUserId(callingUid);
+            return new CallerParameters(new ComponentName(packages[0], ""), callingUserId);
+        }
+        return null;
+    }
+
+    /**
+     * Creates default {@link RecordingUiParameters} for system screen recording sessions
+     * requested via {@link #startScreenRecorder(ScreenRecordingConfig)}.
+     */
+    private static RecordingUiParameters createScreenRecorderUiParameters(
+            @Nullable Uri outputUri, @Nullable CallerParameters caller) {
+        BooleanSetting defaultBooleanSetting = new BooleanSetting();
+        BooleanSetting selfieSetting = new BooleanSetting(
+                /* isAllowed= */ true, /* isEnabled= */ true);
+        Set<Integer> recordingTargets = Set.of(
+                RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP);
+        return new RecordingUiParameters(
+                /* selfie= */ selfieSetting,
+                /* markup= */ defaultBooleanSetting,
+                /* touches= */ defaultBooleanSetting,
+                /* micAudio= */ defaultBooleanSetting,
+                /* deviceAudio= */ defaultBooleanSetting,
+                /* isScreenshotAllowed= */ false,
+                /* shouldShowPostRecording= */ false,
+                /* recordingTargets= */ recordingTargets,
+                /* defaultRecordingTarget= */ null,
+                /* caller= */ caller,
+                /* outputUri= */ outputUri);
     }
 
     private static String typeToString(int type) {

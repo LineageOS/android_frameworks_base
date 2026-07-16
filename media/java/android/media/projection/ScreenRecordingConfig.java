@@ -19,6 +19,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -172,6 +173,9 @@ public final class ScreenRecordingConfig implements Parcelable {
          * PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent,
          *         PendingIntent.FLAG_MUTABLE);
          * </pre>
+         *
+         * <p>The target component can then retrieve the saved video's {@link Uri} from the
+         * intent data field via {@link Intent#getData()}.
          *
          * @param intent The intent to fire when the recording finishes.
          * @return This builder.
