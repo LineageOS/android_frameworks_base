@@ -580,7 +580,7 @@ constructor(
     private fun handleUserSwitching() {
         applicationScope.launch {
             sceneInteractor.currentScene.collect { currentScene ->
-                // TODO(b/491405729): Adjust the condition below to only switch to the UserSelection
+                // TODO(b/530129410): Adjust the condition below to only switch to the UserSelection
                 // scene when the device is in HSU mode and is currently running as user 0. When we
                 // do this, add unit tests to verify that this transition happens when it should.
                 if (Flags.enableHsumLoginScreenInSysui() && currentScene != Scenes.UserSelection) {
@@ -1104,9 +1104,9 @@ constructor(
                     from == Scenes.Gone && to == Scenes.Dream && isDreamingAndNotInPreviewMode()
                 ) {
                     // [DreamManager.isDreaming] will return false if the user is previewing a
-                    // dream, in which case we want to leave Gone on the back stack. Otherwise Dream
-                    // is a keyguard scene, and [KeyguardWakeDirectlyToGoneInteractor] will
-                    // determine if the user can go back to Gone when finished Dream
+                    // dream, in which case we want to leave Gone on the back stack. Otherwise,
+                    // Dream is a keyguard scene, and [KeyguardWakeDirectlyToGoneInteractor] will
+                    // determine if the user can go back to Gone when finished Dream.
                     sceneBackInteractor.replaceGoneSceneOnBackStack(
                         "removing gone from backstack on dream start"
                     )

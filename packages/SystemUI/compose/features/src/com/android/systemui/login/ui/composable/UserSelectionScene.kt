@@ -43,9 +43,7 @@ import kotlinx.coroutines.flow.Flow
  * Considering that the HSU can never be in a locked state, this scene is not considered part of
  * keyguard.
  *
- * TODO(b/491405729): Revisit the decision of marking this as a keyguard scene, and update
- *   `KeyguardScenes.kt` accordingly, if needed.
- * TODO(b/491405729): Complement this class with the basic UI content and scene transition logic.
+ * TODO(b/530817759): Complement this class with the basic UI logic for this scene.
  */
 @SysUISingleton
 class UserSelectionScene
@@ -78,10 +76,7 @@ constructor(
 }
 
 @Composable
-private fun ContentScope.UserSelectionScene(
-    viewModel: UserSelectionViewModel,
-    modifier: Modifier = Modifier,
-) {
+private fun UserSelectionScene(viewModel: UserSelectionViewModel, modifier: Modifier = Modifier) {
     val backgroundColor = viewModel.backgroundColor
     Box(modifier.fillMaxSize().background(color = backgroundColor, shape = RectangleShape))
 }
