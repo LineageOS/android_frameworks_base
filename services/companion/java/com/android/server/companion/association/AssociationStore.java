@@ -240,7 +240,8 @@ public class AssociationStore {
     /**
      * Update an association by applying an updater function on an association.
      */
-    public void updateAssociation(int associationId,
+    @NonNull
+    public AssociationInfo updateAssociation(int associationId,
             @NonNull UnaryOperator<AssociationInfo> updater) {
         final AssociationInfo current;
         final AssociationInfo updated;
@@ -250,7 +251,7 @@ public class AssociationStore {
             updated = updater.apply(current);
             if (current.equals(updated)) {
                 Slog.w(TAG, "Association is the same.");
-                return;
+                return current;
             }
 
             mIdToAssociationMap.put(updated.getId(), updated);
@@ -260,12 +261,14 @@ public class AssociationStore {
         Slog.i(TAG, "Done updating association.");
 
         broadcastAssociationChange(current, updated);
+        return updated;
     }
 
     /**
      * Update an Association by filtering a device id.
      */
-    public void updateAssociationByDeviceId(int userId, @NonNull DeviceId deviceId,
+    @NonNull
+    public AssociationInfo updateAssociationByDeviceId(int userId, @NonNull DeviceId deviceId,
             @NonNull UnaryOperator<AssociationInfo> updater) {
         final AssociationInfo current;
         final AssociationInfo updated;
@@ -280,7 +283,7 @@ public class AssociationStore {
             updated = updater.apply(current);
             if (current.equals(updated)) {
                 Slog.w(TAG, "Association is the same.");
-                return;
+                return current;
             }
 
             mIdToAssociationMap.put(updated.getId(), updated);
@@ -290,6 +293,7 @@ public class AssociationStore {
         Slog.i(TAG, "Done updating association.");
 
         broadcastAssociationChange(current, updated);
+        return updated;
     }
 
     private void broadcastAssociationChange(@NonNull AssociationInfo current,

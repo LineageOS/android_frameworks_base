@@ -100,7 +100,24 @@ public final class OutOfBandPairingRequest implements Parcelable {
         public Builder() {}
 
         /**
-         * Sets whether Bluetooth out-of-band pairing is requested.
+         * Sets whether Bluetooth out-of-band (OOB) pairing is requested.
+         *
+         * <p><b>Important requirements for Bluetooth OOB pairing:</b>
+         * <ul>
+         *   <li><b>Transport & Connection:</b> Bluetooth OOB pairing via {@link CompanionDeviceManager}
+         *       operates exclusively over Bluetooth Low Energy (LE). The remote device must be an LE
+         *       device, and an active LE connection (e.g., an L2CAP LE data channel) must already be
+         *       established between the two devices prior to requesting OOB pairing.</li>
+         *   <li><b>Device Address Registration:</b> Because LE devices frequently rotate their air
+         *       addresses (Resolvable Private Addresses), you must explicitly register the remote
+         *       device's active LE MAC address using {@link CompanionDeviceManager#createAndSetDeviceId}
+         *       before starting Bluetooth OOB pairing. {@link CompanionDeviceManager} relies on the
+         *       registered {@link DeviceId} MAC address to target the correct underlying radio link
+         *       during the cryptographic OOB pairing handshake.</li>
+         * </ul>
+         *
+         * @param bluetooth {@code true} to request Bluetooth out-of-band pairing, {@code false} otherwise.
+         * @return this builder instance.
          */
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
