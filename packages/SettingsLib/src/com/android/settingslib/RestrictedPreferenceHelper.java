@@ -196,19 +196,23 @@ public class RestrictedPreferenceHelper {
                 return;
             }
             if (Flags.policyTransparencyRefactorEnabled()) {
-                PolicyEnforcementInfo policyEnforcementInfo =
+                if (android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates()) {
+                    mRestriction = Restriction.ofUserRestriction(data.toString());
+                } else {
+                    PolicyEnforcementInfo policyEnforcementInfo =
                         getPolicyEnforcementInfo(
                                 mContext,
                                 DevicePolicyIdentifiers.getIdentifierForUserRestriction(
                                         data.toString()),
                                 UserHandle.myUserId());
-                if (policyEnforcementInfo != null
-                        && policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
-                    // Set mRestriction if and only if the restriction is enforced and
-                    // admin details should be shown. Leave it to null if there is no
-                    // need to show admin details, for example when this preference is
-                    // only disabled by a base restriction.
-                    mRestriction = Restriction.ofUserRestriction(data.toString());
+                    if (policyEnforcementInfo != null
+                            && policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
+                        // Set mRestriction if and only if the restriction is enforced and
+                        // admin details should be shown. Leave it to null if there is no
+                        // need to show admin details, for example when this preference is
+                        // only disabled by a base restriction.
+                        mRestriction = Restriction.ofUserRestriction(data.toString());
+                    }
                 }
             } else if (!RestrictedLockUtilsInternal.hasBaseUserRestriction(
                     mContext, data.toString(), UserHandle.myUserId())) {
