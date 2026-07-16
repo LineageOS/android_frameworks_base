@@ -26,6 +26,11 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +48,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -57,8 +64,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -144,8 +154,10 @@ import com.android.systemui.statusbar.ui.viewmodel.StatusBarRegionSamplingViewMo
 import com.android.systemui.util.boundsOnScreen
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 
 /** Factory to simplify the dependency management for [StatusBarRoot] */
 @PerDisplaySingleton
@@ -699,7 +711,9 @@ private fun addStartSideComposable(
                                             with(LocalDensity.current) { 8.sp.toDp() }
                                         headlineComposer.ExpandedContent(
                                             headlineViewModel,
-                                            modifier = Modifier.padding(start = paddingStart),
+                                            modifier =
+                                                Modifier.animateHorizontalPlacement()
+                                                    .padding(start = paddingStart),
                                         )
                                     }
                                 }
@@ -996,4 +1010,36 @@ private fun dispatchAndConsume(event: PointerEvent, legacyView: View) {
 
 internal fun PointerInputChange.exceedsTouchSlop(downPosition: Offset, touchSlop: Float): Boolean {
     return (position - downPosition).getDistance() > touchSlop
+}
+
+/**
+ * Helper modifier to smoothly animate horizontal placement changes using the official Compose
+ * layout placement animation pattern completely free of parent measure phase evaluations.
+ */
+@Composable
+private fun Modifier.animateHorizontalPlacement(
+    animationSpec: AnimationSpec<Float> = spring()
+): Modifier {
+    val coroutineScope = rememberCoroutineScope()
+    var targetX by remember { mutableFloatStateOf(Float.NaN) }
+    var animatable by remember { mutableStateOf<Animatable<Float, AnimationVector1D>?>(null) }
+    return this.onPlaced { coordinates ->
+            val currentX = coordinates.positionInParent().x
+            targetX = currentX
+            val anim =
+                animatable ?: Animatable(currentX, Float.VectorConverter).also { animatable = it }
+            if (anim.targetValue != currentX) {
+                coroutineScope.launch { anim.animateTo(currentX, animationSpec) }
+            }
+        }
+        .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) {
+                val offsetX =
+                    animatable?.let {
+                        if (!targetX.isNaN()) (it.value - targetX).roundToInt() else 0
+                    } ?: 0
+                placeable.placeRelative(offsetX, 0)
+            }
+        }
 }
