@@ -45894,6 +45894,7 @@ package android.service.wallpaper {
     method @MainThread public void onVisibilityChanged(boolean);
     method @MainThread public void onWallpaperFlagsChanged(int);
     method @MainThread public void onZoomChanged(@FloatRange(from=0.0f, to=1.0f) float);
+    method @FlaggedApi("android.view.flags.wallpaper_observed_insets") public void setObservedInsetsTypes(int);
     method public void setOffsetNotificationsEnabled(boolean);
     method public void setTouchEventsEnabled(boolean);
   }

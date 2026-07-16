@@ -21,6 +21,7 @@ android_test {
         "mockito-target-minus-junit4",
         "truth",
         "platform-test-annotations",
+        "flag-junit",
         "flickerlib-parsers",
         "perfetto_trace_java_protos",
         "ravenwood-junit",
