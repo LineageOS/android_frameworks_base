@@ -5462,6 +5462,7 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final class AppInteractionSession.CreateParams {
+    method @NonNull public android.os.Bundle getExtras();
     method @NonNull public java.util.function.Consumer<android.content.IntentSender> getOnStartIntentSenderCallback();
     method @NonNull public java.util.List<String> getTargetPackages();
   }
@@ -5469,6 +5470,7 @@ package android.app {
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final class AppInteractionSession.CreateParams.Builder {
     ctor public AppInteractionSession.CreateParams.Builder();
     method @NonNull public android.app.AppInteractionSession.CreateParams build();
+    method @NonNull public android.app.AppInteractionSession.CreateParams.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.app.AppInteractionSession.CreateParams.Builder setOnStartIntentSenderCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.content.IntentSender>);
     method @NonNull public android.app.AppInteractionSession.CreateParams.Builder setTargetPackages(@NonNull java.util.List<String>);
   }
