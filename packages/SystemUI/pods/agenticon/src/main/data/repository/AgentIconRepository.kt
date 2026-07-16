@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.Resources
+import android.os.UserHandle
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +87,10 @@ constructor(
         }
         backgroundScope.launch {
             secureSettings
-                .observerFlow(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED)
+                .observerFlow(
+                    UserHandle.USER_CURRENT,
+                    Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                )
                 .onStart { emit(Unit) }
                 .flowOn(backgroundDispatcher)
                 .collect { setAgentIconEnabledSetting() }
@@ -96,7 +100,11 @@ constructor(
     private suspend fun setAgentIconEnabledSetting() {
         withContext(backgroundDispatcher) {
             isAgentIconSettingEnabled =
-                secureSettings.getInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1) == 1
+                secureSettings.getIntForUser(
+                    Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                    1,
+                    UserHandle.USER_CURRENT,
+                ) == 1
         }
     }
 }
