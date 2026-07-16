@@ -25,7 +25,6 @@ import static android.media.audio.Flags.FLAG_ASSISTANT_VOLUME_CONTROL;
 import static android.media.audio.Flags.FLAG_AUDIO_FOCUS_DESKTOP;
 import static android.media.audio.Flags.FLAG_DEPRECATE_STREAM_BT_SCO;
 import static android.media.audio.Flags.FLAG_BT_AUDIO_DISCONNECT_API;
-import static android.media.audio.Flags.FLAG_FOCUS_EXCLUSIVE_WITH_RECORDING;
 import static android.media.audio.Flags.FLAG_FOCUS_FREEZE_TEST_API;
 import static android.media.audio.Flags.FLAG_AMSCO_AVAILABLE_API;
 import static android.media.audio.Flags.FLAG_BT_DEVICE_CATEGORY_API;
@@ -888,6 +887,15 @@ public class AudioManager {
      */
     @Hide
     public static final int RINGER_MODE_MAX = RINGER_MODE_NORMAL;
+
+    @Hide
+    @IntDef(flag = false, prefix = "RINGER_MODE", value = {
+            RINGER_MODE_SILENT,
+            RINGER_MODE_VIBRATE,
+            RINGER_MODE_NORMAL
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface RingerMode {}
 
     /**
      * Vibrate type that corresponds to the ringer.
@@ -8131,12 +8139,28 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
+     * TODO(b/535295752): Deprecate this method in favor of getInternalRingerMode
      */
     @Hide
     @UnsupportedAppUsage
     public int getRingerModeInternal() {
         try {
             return getService().getRingerModeInternal();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the current internal ringer mode.
+     * Only useful for volume controllers.
+     */
+    @SystemApi
+    @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL)
+    @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
+    public @RingerMode int getInternalRingerMode() {
+        try {
+            return getService().getInternalRingerMode();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
