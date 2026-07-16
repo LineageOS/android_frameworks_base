@@ -6289,11 +6289,11 @@ package android.hardware.biometrics {
   }
 
   public class BiometricPrompt {
-    field @FlaggedApi("android.hardware.biometrics.clear_fallback_option") public static final int FALLBACK_TYPE_IDENTITY_CHECK = 1; // 0x1
+    field public static final int FALLBACK_TYPE_IDENTITY_CHECK = 1; // 0x1
   }
 
   public static class BiometricPrompt.Builder {
-    method @FlaggedApi("android.hardware.biometrics.clear_fallback_option") @NonNull @RequiresPermission(android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED) public android.hardware.biometrics.BiometricPrompt.Builder setHideSystemFallbackOption(int);
+    method @NonNull @RequiresPermission(android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED) public android.hardware.biometrics.BiometricPrompt.Builder setHideSystemFallbackOption(int);
   }
 
 }

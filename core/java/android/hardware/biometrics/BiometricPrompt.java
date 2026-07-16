@@ -23,7 +23,6 @@ import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.hardware.biometrics.BiometricManager.Authenticators;
 import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
 import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
-import static android.hardware.biometrics.Flags.FLAG_CLEAR_FALLBACK_OPTION;
 import static android.hardware.biometrics.Flags.FLAG_GET_OP_ID_CRYPTO_OBJECT;
 import static android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE;
 import static android.hardware.biometrics.Flags.embeddedBpApi;
@@ -224,7 +223,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      * disables credential authentication.
      */
     @SystemApi
-    @FlaggedApi(FLAG_CLEAR_FALLBACK_OPTION)
     public static final int FALLBACK_TYPE_IDENTITY_CHECK = 1;
 
     /**
@@ -609,7 +607,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          */
         @NonNull
         @SystemApi
-        @FlaggedApi(FLAG_CLEAR_FALLBACK_OPTION)
         @RequiresPermission(SET_BIOMETRIC_DIALOG_ADVANCED)
         public Builder setHideSystemFallbackOption(@FallbackType int fallbackOptionType) {
             if (fallbackOptionType == FALLBACK_TYPE_IDENTITY_CHECK) {

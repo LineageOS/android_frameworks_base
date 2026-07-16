@@ -52,9 +52,7 @@ public class IdentityCheckInfo implements Parcelable {
     protected IdentityCheckInfo(Parcel in) {
         mIdentityCheckActive = in.readBoolean();
         mIdentityCheckInactiveReason = in.readInt();
-        if (Flags.clearFallbackOption()) {
-            mClearIdentityCheckFallbackOption = in.readBoolean();
-        }
+        mClearIdentityCheckFallbackOption = in.readBoolean();
         if (Flags.doubleAuth()) {
             mDeviceCredentialAndIdentityCheck = in.readBoolean();
         }
@@ -81,9 +79,7 @@ public class IdentityCheckInfo implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeBoolean(mIdentityCheckActive);
         dest.writeInt(mIdentityCheckInactiveReason);
-        if (Flags.clearFallbackOption()) {
-            dest.writeBoolean(mClearIdentityCheckFallbackOption);
-        }
+        dest.writeBoolean(mClearIdentityCheckFallbackOption);
         if (Flags.doubleAuth()) {
             dest.writeBoolean(mDeviceCredentialAndIdentityCheck);
         }
