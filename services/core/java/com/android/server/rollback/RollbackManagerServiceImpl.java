@@ -950,8 +950,9 @@ class RollbackManagerServiceImpl extends IRollbackManager.Stub implements Rollba
                 + ", originalSessionId:" + rollback.getOriginalSessionId());
 
         final String installerPackageName = session.getInstallerPackageName();
-        if (!enableRollbackAllowed(installerPackageName, packageName)) {
-            Slog.e(TAG, "Installer " + installerPackageName
+        final int userId = UserHandle.getUserId(session.getInstallerUid());
+        if (!isEnableRollbackAllowed(installerPackageName, packageName, userId)) {
+            Slog.e(TAG, "Installer " + installerPackageName + " for user " + userId
                     + " is not allowed to enable rollback on " + packageName);
             return false;
         }
@@ -1086,15 +1087,21 @@ class RollbackManagerServiceImpl extends IRollbackManager.Stub implements Rollba
 
     /**
      * Returns true if the installer is allowed to enable rollback for the
-     * given named package, false otherwise.
+     * given named package on the specified user, false otherwise.
+     *
+     * @param installerPackageName the package name of the installer
+     * @param packageName the package name of the app being installed
+     * @param userId the user ID under which the installer session is evaluated
      */
     @AnyThread
-    private boolean enableRollbackAllowed(String installerPackageName, String packageName) {
+    private boolean isEnableRollbackAllowed(String installerPackageName, String packageName,
+            int userId) {
         if (installerPackageName == null) {
             return false;
         }
 
-        PackageManager pm = mContext.getPackageManager();
+        PackageManager pm = mContext.createContextAsUser(UserHandle.of(userId), 0 /* flags */)
+                .getPackageManager();
         boolean manageRollbacksGranted = pm.checkPermission(
                 Manifest.permission.MANAGE_ROLLBACKS,
                 installerPackageName) == PackageManager.PERMISSION_GRANTED;
