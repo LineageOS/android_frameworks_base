@@ -83,13 +83,15 @@ public final class WallpaperDescription implements Parcelable {
     // NB: This is not saved to XML since it's only used in the preview flow.
     @Nullable private final PreviewConfig mPreviewConfig;
     private final float mSampleSize;
+    @Nullable private final String mSettingsActivityOverride;
 
     private WallpaperDescription(@Nullable ComponentName component,
             @Nullable String id, @Nullable Uri thumbnail, @Nullable CharSequence title,
             @Nullable List<CharSequence> description, @Nullable Uri contextUri,
             @Nullable CharSequence contextDescription,
             @Nullable PersistableBundle content, @NonNull SparseArray<Rect> cropHints,
-            @Nullable PreviewConfig previewConfig, float sampleSize) {
+            @Nullable PreviewConfig previewConfig, float sampleSize,
+            @Nullable String settingsActivityOverride) {
         this.mComponent = component;
         this.mId = id;
         this.mThumbnail = thumbnail;
@@ -101,6 +103,7 @@ public final class WallpaperDescription implements Parcelable {
         this.mCropHints = cropHints;
         this.mPreviewConfig = previewConfig;
         this.mSampleSize = sampleSize;
+        this.mSettingsActivityOverride = settingsActivityOverride;
     }
 
     /** @return the component for this wallpaper, or {@code null} for a static wallpaper */
@@ -172,6 +175,15 @@ public final class WallpaperDescription implements Parcelable {
     }
 
     /**
+     * @return the settings activity override for this wallpaper, or {@code null} if not provided
+     */
+    @Hide
+    @Nullable
+    public String getSettingsActivityOverride() {
+        return mSettingsActivityOverride;
+    }
+
+    /**
      * @return the subsampling size as described in {@link Builder#setSampleSize(float)}.
      */
     @Hide
@@ -226,6 +238,9 @@ public final class WallpaperDescription implements Parcelable {
             out.attributeInt(null, "cropBottom" + attrName, cropHint.bottom);
         }
         out.attributeFloat(null, "sampleSize", mSampleSize);
+        if (mSettingsActivityOverride != null) {
+            out.attribute(null, "settingsActivityOverride", mSettingsActivityOverride);
+        }
 
         out.startTag(null, XML_TAG_DESCRIPTION);
         for (CharSequence s : mDescription) out.attribute(null, "descriptionline", toHtml(s));
@@ -271,6 +286,7 @@ public final class WallpaperDescription implements Parcelable {
             if (!crop.isEmpty()) cropHints.put(orientation, crop);
         });
         float sampleSize = in.getAttributeFloat(null, "sampleSize", 1f);
+        String settingsActivityOverride = in.getAttributeValue(null, "settingsActivityOverride");
 
         List<CharSequence> description = new ArrayList<>();
         PersistableBundle content = null;
@@ -291,7 +307,8 @@ public final class WallpaperDescription implements Parcelable {
         }
 
         return new WallpaperDescription(componentName, id, thumbnail, title, description,
-                contextUri, contextDescription, content, cropHints, null, sampleSize);
+                contextUri, contextDescription, content, cropHints, null, sampleSize,
+                settingsActivityOverride);
     }
 
     private static String toHtml(@NonNull CharSequence c) {
@@ -339,6 +356,7 @@ public final class WallpaperDescription implements Parcelable {
         });
         mSampleSize = in.readFloat();
         mPreviewConfig = in.readTypedObject(PreviewConfig.CREATOR);
+        mSettingsActivityOverride = in.readString8();
     }
 
     @NonNull
@@ -375,6 +393,7 @@ public final class WallpaperDescription implements Parcelable {
         });
         dest.writeFloat(mSampleSize);
         dest.writeTypedObject(mPreviewConfig, flags);
+        dest.writeString8(mSettingsActivityOverride);
     }
 
     ////// Builder
@@ -396,7 +415,8 @@ public final class WallpaperDescription implements Parcelable {
                 .setContent(mContent.deepCopy())
                 .setCropHints(mCropHints)
                 .setSampleSize(mSampleSize)
-                .setPreviewConfig(mPreviewConfig);
+                .setPreviewConfig(mPreviewConfig)
+                .setSettingsActivityOverride(mSettingsActivityOverride);
     }
 
     /** Builder for the immutable {@link WallpaperDescription} class */
@@ -413,6 +433,7 @@ public final class WallpaperDescription implements Parcelable {
         private SparseArray<Rect> mCropHints = new SparseArray<>();
         @Nullable private PreviewConfig mPreviewConfig;
         private float mSampleSize = 1f;
+        @Nullable private String mSettingsActivityOverride;
 
         /** Creates a new, empty {@link Builder}. */
         public Builder() {}
@@ -577,12 +598,31 @@ public final class WallpaperDescription implements Parcelable {
             return this;
         }
 
+        /**
+         * Set the settings activity override for this wallpaper.
+         *
+         * <p>An individual wallpaper might override the settings activity provided by
+         * [app.wallpaper.WallpaperInfo#getSettingsActivity()]. This is useful when one wallpaper
+         * service implements multiple wallpaper types: a given service can only have one
+         * WallpaperInfo, but different wallpaper types in that service may have different settings
+         * activities.
+         *
+         * @param settingsActivityOverride the settings activity override, or {@code null} for
+         *     default
+         */
+        @Hide
+        @NonNull
+        public Builder setSettingsActivityOverride(@Nullable String settingsActivityOverride) {
+            mSettingsActivityOverride = settingsActivityOverride;
+            return this;
+        }
+
         /** Creates and returns the {@link WallpaperDescription} represented by this builder. */
         @NonNull
         public WallpaperDescription build() {
             return new WallpaperDescription(mComponent, mId, mThumbnail, mTitle, mDescription,
                     mContextUri, mContextDescription, mContent, mCropHints, mPreviewConfig,
-                    mSampleSize);
+                    mSampleSize, mSettingsActivityOverride);
         }
     }
 
