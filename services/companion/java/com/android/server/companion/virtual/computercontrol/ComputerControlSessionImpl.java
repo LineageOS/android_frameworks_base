@@ -95,6 +95,7 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -851,6 +852,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 .setFlags(displayFlags)
                 .setIgnoreActivitySizeRestrictions(true)
                 .build();
+    }
+
+    @Nullable
+    CrossDeviceAuthenticatedMessage getCrossDeviceAuthenticatedMessage() {
+        return mRequest.crossDeviceAuthenticatedMessage();
     }
 
     int getVirtualDisplayId() {

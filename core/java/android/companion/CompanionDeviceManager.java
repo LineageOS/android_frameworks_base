@@ -411,6 +411,7 @@ public final class CompanionDeviceManager {
             MESSAGE_REQUEST_PERMISSION_RESTORE, MESSAGE_REQUEST_METADATA_UPDATE,
             MESSAGE_REQUEST_TRUSTED_DEVICE, MESSAGE_ONEWAY_TO_WEARABLE,
             MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
+            MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD,
             MESSAGE_REQUEST_TRUST_PAIRING})
     public @interface MessageType {}
 
@@ -451,6 +452,15 @@ public final class CompanionDeviceManager {
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int
             MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION = 0x43494441; // +IDA
+
+    /**
+     * Message header assigned to computer control cross-device payloads.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int
+            MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD = 0x43434350; // +CCP
+
     /**
      * Message header assigned to the telecom context sync metadata.
      */
