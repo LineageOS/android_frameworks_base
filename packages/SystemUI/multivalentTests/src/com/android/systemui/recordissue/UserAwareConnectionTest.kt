@@ -28,8 +28,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
-import org.mockito.Mockito.any
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -66,5 +67,20 @@ class UserAwareConnectionTest : SysuiTestCase() {
         underTest.doBind()
 
         verify(userContextProvider, times(1)).userContext
+    }
+
+    @Test
+    fun doBindService_callsBindServiceOnUserContext() {
+        underTest.doBind()
+
+        verify(mockContext).bindService(any(), eq(underTest), anyInt())
+    }
+
+    @Test
+    fun doUnBind_callsUnbindServiceOnUserContext_ifAlreadyBound() {
+        underTest.doBind()
+        underTest.doUnBind()
+
+        verify(mockContext).unbindService(underTest)
     }
 }

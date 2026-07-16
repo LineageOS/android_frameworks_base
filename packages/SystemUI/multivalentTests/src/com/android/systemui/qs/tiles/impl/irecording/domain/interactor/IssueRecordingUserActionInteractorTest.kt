@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.tiles.impl.irecording.domain.interactor
 
+import android.content.Context
 import android.os.Handler
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
@@ -85,7 +86,10 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
         with(kosmos) {
             val factory =
                 object : RecordIssueDialogDelegate.Factory {
-                    override fun create(onStarted: Runnable): RecordIssueDialogDelegate {
+                    override fun create(
+                        context: Context,
+                        onStarted: Runnable,
+                    ): RecordIssueDialogDelegate {
                         hasCreatedDialogDelegate = true
 
                         // Inside some tests in presubmit, createDialog throws an error because
