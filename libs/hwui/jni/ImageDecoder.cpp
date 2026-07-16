@@ -649,40 +649,8 @@ static jobject ImageDecoder_nCreateBitmapFromAshmem(JNIEnv* env, jobject /*clazz
     SkImageInfo info = SkImageInfo::Make(width, height, static_cast<SkColorType>(colorType),
                                          static_cast<SkAlphaType>(alphaType), colorSpace);
 
-    size_t size = info.computeMinByteSize();
-    if (size == SIZE_MAX) {
-        return nullptr;
-    }
-
-    int ashmemSize = ashmem_get_size_region(fd);
-    if (ashmemSize < 0 || static_cast<size_t>(ashmemSize) < size) {
-        ALOGE("%s: ashmem size %d is smaller than required size %zu for %dx%d bitmap",
-              __func__, ashmemSize, size, info.width(), info.height());
-        return nullptr;
-    }
-
-    int prot = PROT_READ;
-    if (isMutable) {
-        prot |= PROT_WRITE;
-    }
-    void* addr = mmap(NULL, size, prot, MAP_SHARED, fd, 0);
-    if (addr == MAP_FAILED) {
-        return nullptr;
-    }
-
-    // Bitmap::createFrom takes ownership of the FD and will close it.
-    // We must dup it because the caller (Java ParcelFileDescriptor) also owns it.
-    int dupFd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
-    if (dupFd < 0) {
-        munmap(addr, size);
-        return nullptr;
-    }
-
-    sk_sp<Bitmap> nativeBitmap =
-            Bitmap::createFrom(info, info.minRowBytes(), dupFd, addr, size, !isMutable);
+    sk_sp<Bitmap> nativeBitmap = Bitmap::createFromAshmem(info, fd, !isMutable);
     if (!nativeBitmap) {
-        close(dupFd);
-        munmap(addr, size);
         return nullptr;
     }
 
