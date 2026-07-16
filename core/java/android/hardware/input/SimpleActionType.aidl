@@ -47,4 +47,8 @@ enum SimpleActionType {
     CONTEXTUAL_SEARCH = 23,
     CONTEXTUAL_QUERY = 24,
     VOICE_ASSIST = 25,
+    COPY = 26,
+    PASTE = 27,
+    CUT = 28,
+    SWITCH_INPUT_LANGUAGE = 29,
 }

@@ -22738,6 +22738,8 @@ package android.hardware.input {
     field public static final int TYPE_CONTEXTUAL_INSERT = 22; // 0x16
     field public static final int TYPE_CONTEXTUAL_QUERY = 24; // 0x18
     field public static final int TYPE_CONTEXTUAL_SEARCH = 23; // 0x17
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization_api_v2") public static final int TYPE_COPY = 26; // 0x1a
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization_api_v2") public static final int TYPE_CUT = 28; // 0x1c
     field public static final int TYPE_DICTATION = 5; // 0x5
     field public static final int TYPE_DO_NOTHING = 18; // 0x12
     field public static final int TYPE_EMOJI_MENU = 6; // 0x6
@@ -22747,9 +22749,11 @@ package android.hardware.input {
     field public static final int TYPE_MEDIA_PLAY_PAUSE = 10; // 0xa
     field public static final int TYPE_MEDIA_PREVIOUS = 11; // 0xb
     field public static final int TYPE_PARTIAL_SCREENSHOT = 20; // 0x14
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization_api_v2") public static final int TYPE_PASTE = 27; // 0x1b
     field public static final int TYPE_PRINT_SCREEN = 12; // 0xc
     field public static final int TYPE_SCREEN_CAPTURE = 13; // 0xd
     field public static final int TYPE_SHOW_DESKTOP = 14; // 0xe
+    field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization_api_v2") public static final int TYPE_SWITCH_INPUT_LANGUAGE = 29; // 0x1d
     field public static final int TYPE_VOICE_ASSIST = 25; // 0x19
     field public static final int TYPE_VOLUME_DOWN = 15; // 0xf
     field public static final int TYPE_VOLUME_MUTE = 16; // 0x10

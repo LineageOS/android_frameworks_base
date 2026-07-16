@@ -16,7 +16,9 @@
 
 package android.hardware.input;
 
+import static com.android.hardware.input.Flags.enablePoemInputCustomizationApiV2;
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
+import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2;
 import static com.android.internal.util.Preconditions.checkArgument;
 
 import android.annotation.FlaggedApi;
@@ -231,6 +233,44 @@ public final class SimpleCustomizationAction extends CustomizationAction {
      */
     public static final int TYPE_VOICE_ASSIST = SimpleActionType.VOICE_ASSIST;
 
+    /**
+     * Action type: Copy.
+     * <p>
+     * Specifies the action to trigger copying of any pre-selected content onto the clipboard when
+     * the peripheral input is triggered.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    public static final int TYPE_COPY = SimpleActionType.COPY;
+
+    /**
+     * Action type: Paste.
+     * <p>
+     * Specifies the action to trigger pasting of the current clipboard content into the focused
+     * input field when the peripheral input is triggered.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    public static final int TYPE_PASTE = SimpleActionType.PASTE;
+
+    /**
+     * Action type: Cut.
+     * <p>
+     * Specifies the action to trigger cutting of any pre-selected content onto the clipboard when
+     * the peripheral input is triggered.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    public static final int TYPE_CUT = SimpleActionType.CUT;
+
+    /**
+     * Action type: Language Switch.
+     * <p>
+     * Specifies the action to trigger toggling the current input language when the peripheral
+     * input is triggered.
+     * <p>
+     * It can be used for example to switch between English and Japanese on a QWERTY keyboard.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2)
+    public static final int TYPE_SWITCH_INPUT_LANGUAGE = SimpleActionType.SWITCH_INPUT_LANGUAGE;
+
     @Hide
     @IntDef(prefix = "TYPE_", value = {
             TYPE_BACK,
@@ -257,7 +297,11 @@ public final class SimpleCustomizationAction extends CustomizationAction {
             TYPE_CONTEXTUAL_INSERT,
             TYPE_CONTEXTUAL_SEARCH,
             TYPE_CONTEXTUAL_QUERY,
-            TYPE_VOICE_ASSIST
+            TYPE_VOICE_ASSIST,
+            TYPE_COPY,
+            TYPE_PASTE,
+            TYPE_CUT,
+            TYPE_SWITCH_INPUT_LANGUAGE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Type {
@@ -276,7 +320,10 @@ public final class SimpleCustomizationAction extends CustomizationAction {
      */
     public SimpleCustomizationAction(@Type int actionType) {
         // Manual validation because @Type is SOURCE-retained.
-        checkArgument(actionType >= TYPE_BACK && actionType <= TYPE_VOICE_ASSIST,
+        checkArgument(
+                actionType >= TYPE_BACK
+                        && actionType <= (enablePoemInputCustomizationApiV2()
+                                ? TYPE_SWITCH_INPUT_LANGUAGE : TYPE_VOICE_ASSIST),
                 "Invalid Type: %s", actionType);
 
         mAidlSimpleAction = new AidlSimpleAction();
