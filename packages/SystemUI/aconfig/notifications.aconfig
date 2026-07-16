@@ -182,6 +182,16 @@ flag {
 }
 
 flag {
+    name: "suppress_reordering_allowed_during_interaction"
+    namespace: "notifications"
+    description: "Suppress reordering allowed updates to the visual stability provider during user interaction."
+    bug: "525766990"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "umo_heads_up"
     namespace: "notifications"
     description: "Shows UMO in the heads-up space when the headline media chip is tapped."
