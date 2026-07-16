@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +17,6 @@
 package android.app.people;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
-import static com.android.internal.util.Preconditions.checkState;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -38,9 +37,7 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class Operand implements Parcelable {
 
-    /**
-     * Supported types of operands.
-     */
+    /** Supported types of operands. */
     @Hide
     @IntDef({
         TYPE_KEY,
@@ -51,10 +48,10 @@ public final class Operand implements Parcelable {
     public @interface Type {}
 
     /**
-     * Denotes the type of operand as the key of a {@link Feature} or a common constant (e.g. pi).
-     * When it refers to a feature, the key should be either the id of a predefined base feature
-     * (defined by {@link Constants#BaseFeature}) or the id of a derived feature represented as map
-     * keys in {@link RankingSpec#getFeatures}.
+     * Denotes the type of operand as the key of a {@link Feature} or a common constant (e.g. {@link
+     * Constants#KEY_E}). When it refers to a feature, the key should be either the id of a
+     * predefined base feature (defined by {@link FeatureId#BaseFeature}) or the id of a derived
+     * feature represented as map keys in {@link RankingSpec#getFeatures}.
      */
     public static final int TYPE_KEY = 1;
 
@@ -93,9 +90,10 @@ public final class Operand implements Parcelable {
     }
 
     /**
-     * Creates an {@link Operand} with the given key, which is either the id of a predefined base
-     * feature (defined by {@link Constants#BaseFeature}) or the id of a derived feature represented
-     * as map keys in {@link RankingSpec#getFeatures}.
+     * Creates an {@link Operand} with the given key, which refers to either a common constant (e.g.
+     * {@link Constants#KEY_E}), the id of a predefined base feature (defined by {@link
+     * FeatureId#BaseFeature}) or the id of a derived feature represented as map keys in {@link
+     * RankingSpec#getFeatures}.
      *
      * @param key The key of the operand.
      * @return A new {@link Operand} with the given key.

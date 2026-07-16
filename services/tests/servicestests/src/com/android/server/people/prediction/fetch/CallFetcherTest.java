@@ -23,9 +23,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -131,7 +131,7 @@ public class CallFetcherTest {
                         mContext,
                         mContext,
                         Instant.now(),
-                        Set.of(Constants.CALL_DIALED_TIME_MILLIS));
+                        Set.of(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS));
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
@@ -164,8 +164,8 @@ public class CallFetcherTest {
                         mContext,
                         Instant.ofEpochMilli(10000),
                         Set.of(
-                                Constants.CALL_DIALED_TIME_MILLIS,
-                                Constants.CALL_ANSWERED_TIME_MILLIS));
+                                FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS,
+                                FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS));
 
         EntityStore.Builder storeBuilder = mCallFetcher.fetchAll(requestContext);
         assertThat(storeBuilder).isNotNull();
@@ -176,7 +176,7 @@ public class CallFetcherTest {
         assertThat(builder1).isNotNull();
         EntityInternal entity1 = builder1.build();
 
-        Feature dialed1 = entity1.getFeature(Constants.CALL_DIALED_TIME_MILLIS);
+        Feature dialed1 = entity1.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS);
         assertThat(dialed1).isNotNull();
         // The call starts at 1000ms with a duration of 600 seconds.
         // With a sampling interval of 5 minutes (300 seconds), it generates timestamps at:
@@ -185,7 +185,7 @@ public class CallFetcherTest {
         // - Start + 600s: 1000 + 600 * 1000 = 601000ms
         assertThat(dialed1.getLongValues()).containsExactly(1000L, 301000L, 601000L).inOrder();
 
-        Feature answered1 = entity1.getFeature(Constants.CALL_ANSWERED_TIME_MILLIS);
+        Feature answered1 = entity1.getFeature(FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS);
         assertThat(answered1).isNotNull();
         assertThat(answered1.getLongValues()).containsExactly(2000L);
 
@@ -195,7 +195,7 @@ public class CallFetcherTest {
         assertThat(builder2).isNotNull();
         EntityInternal entity2 = builder2.build();
 
-        Feature dialed2 = entity2.getFeature(Constants.CALL_DIALED_TIME_MILLIS);
+        Feature dialed2 = entity2.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS);
         assertThat(dialed2).isNotNull();
         assertThat(dialed2.getLongValues()).containsExactly(3000L);
 
@@ -205,7 +205,7 @@ public class CallFetcherTest {
         assertThat(builder3).isNotNull();
         EntityInternal entity3 = builder3.build();
 
-        Feature answered3 = entity3.getFeature(Constants.CALL_ANSWERED_TIME_MILLIS);
+        Feature answered3 = entity3.getFeature(FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS);
         assertThat(answered3).isNotNull();
         assertThat(answered3.getLongValues()).containsExactly(4000L);
 
@@ -215,7 +215,7 @@ public class CallFetcherTest {
         assertThat(builderNorm).isNotNull();
         EntityInternal entityNorm = builderNorm.build();
 
-        Feature dialedNorm = entityNorm.getFeature(Constants.CALL_DIALED_TIME_MILLIS);
+        Feature dialedNorm = entityNorm.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS);
         assertThat(dialedNorm).isNotNull();
         assertThat(dialedNorm.getLongValues()).containsExactly(5000L, 6000L).inOrder();
     }
@@ -253,8 +253,8 @@ public class CallFetcherTest {
                         mContext,
                         Instant.ofEpochMilli(10000),
                         Set.of(
-                                Constants.CALL_DIALED_TIME_MILLIS,
-                                Constants.CALL_ANSWERED_TIME_MILLIS));
+                                FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS,
+                                FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS));
 
         EntityId targetId1 = EntityId.phoneNumber("11111");
         EntityId targetId2 = EntityId.phoneNumber("22222");
@@ -268,7 +268,7 @@ public class CallFetcherTest {
         assertThat(builder1).isNotNull();
         EntityInternal entity1 = builder1.build();
 
-        Feature dialed1 = entity1.getFeature(Constants.CALL_DIALED_TIME_MILLIS);
+        Feature dialed1 = entity1.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS);
         assertThat(dialed1).isNotNull();
         // The call starts at 1000ms with a duration of 600 seconds.
         // With a sampling interval of 5 minutes (300 seconds), it generates timestamps at:
@@ -277,7 +277,7 @@ public class CallFetcherTest {
         // - Start + 600s: 1000 + 600 * 1000 = 601000ms
         assertThat(dialed1.getLongValues()).containsExactly(1000L, 301000L, 601000L).inOrder();
 
-        Feature answered1 = entity1.getFeature(Constants.CALL_ANSWERED_TIME_MILLIS);
+        Feature answered1 = entity1.getFeature(FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS);
         assertThat(answered1).isNotNull();
         assertThat(answered1.getLongValues()).containsExactly(2000L);
 
@@ -286,7 +286,7 @@ public class CallFetcherTest {
         assertThat(builder2).isNotNull();
         EntityInternal entity2 = builder2.build();
 
-        Feature dialed2 = entity2.getFeature(Constants.CALL_DIALED_TIME_MILLIS);
+        Feature dialed2 = entity2.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS);
         assertThat(dialed2).isNotNull();
         assertThat(dialed2.getLongValues()).containsExactly(3000L);
 
@@ -314,7 +314,10 @@ public class CallFetcherTest {
         Instant requestTime = Instant.ofEpochMilli(10000);
         RequestContext requestContext =
                 new RequestContext(
-                        mContext, mContext, requestTime, Set.of(Constants.CALL_DIALED_TIME_MILLIS));
+                        mContext,
+                        mContext,
+                        requestTime,
+                        Set.of(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS));
 
         EntityId targetId = EntityId.phoneNumber("11111");
         mCallFetcher.fetchSpecific(requestContext, Set.of(targetId));

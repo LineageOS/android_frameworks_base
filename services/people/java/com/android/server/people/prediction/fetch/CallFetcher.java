@@ -19,9 +19,9 @@ package com.android.server.people.prediction.fetch;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.pm.PackageManager;
 import android.provider.CallLog.Calls;
 import android.text.TextUtils;
@@ -245,16 +245,16 @@ public final class CallFetcher implements Fetcher {
 
     private static Integer toCallLogType(int featureId) {
         return switch (featureId) {
-            case Constants.CALL_DIALED_TIME_MILLIS -> Calls.OUTGOING_TYPE;
-            case Constants.CALL_ANSWERED_TIME_MILLIS -> Calls.INCOMING_TYPE;
+            case FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS -> Calls.OUTGOING_TYPE;
+            case FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS -> Calls.INCOMING_TYPE;
             default -> null;
         };
     }
 
     private static Integer toFeatureId(int callLogType) {
         return switch (callLogType) {
-            case Calls.OUTGOING_TYPE -> Constants.CALL_DIALED_TIME_MILLIS;
-            case Calls.INCOMING_TYPE -> Constants.CALL_ANSWERED_TIME_MILLIS;
+            case Calls.OUTGOING_TYPE -> FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS;
+            case Calls.INCOMING_TYPE -> FeatureId.FEATURE_CALL_ANSWERED_TIME_MILLIS;
             default -> null;
         };
     }

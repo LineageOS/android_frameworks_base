@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -20,8 +20,10 @@ import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
@@ -42,6 +44,9 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class ListTopPeopleRequest implements Parcelable {
+    @SuppressLint("MinMaxConstant")
+    public static final int MAX_LIMIT = 10000;
+
     @NonNull private final RequestParams mParams;
     private final int mLimit;
 
@@ -63,7 +68,11 @@ public final class ListTopPeopleRequest implements Parcelable {
         return mParams;
     }
 
-    /** Returns the maximum number of result {@link Entity}s to return. */
+    /**
+     * Returns the maximum number of result {@link Entity}s to return. Default to 10 if not
+     * specified otherwise.
+     */
+    @IntRange(from = 1, to = MAX_LIMIT)
     public int getLimit() {
         return mLimit;
     }
@@ -114,7 +123,7 @@ public final class ListTopPeopleRequest implements Parcelable {
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
         @NonNull private final RequestParams mParams;
-        private int mLimit = 0;
+        private int mLimit = 10;
 
         /**
          * Creates a new {@link Builder} for constructing a {@link ListTopPeopleRequest}.
@@ -130,9 +139,10 @@ public final class ListTopPeopleRequest implements Parcelable {
          *
          * @param limit The maximum number of result {@link Entity}s to return.
          * @return The {@link Builder} for chaining.
+         * @throws IllegalArgumentException if the limit is not positive.
          */
         @NonNull
-        public Builder setLimit(int limit) {
+        public Builder setLimit(@IntRange(from = 1, to = MAX_LIMIT) int limit) {
             checkArgument(limit > 0, "limit must be positive");
             mLimit = limit;
             return this;
