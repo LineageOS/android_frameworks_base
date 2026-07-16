@@ -883,7 +883,6 @@ public class DeviceConfigTest {
     }
 
     @Test
-    @Ignore("b/300174188")
     public void syncDisabling() throws Exception {
         Properties properties1 = new Properties.Builder(NAMESPACE)
                 .setString(KEY, VALUE)
