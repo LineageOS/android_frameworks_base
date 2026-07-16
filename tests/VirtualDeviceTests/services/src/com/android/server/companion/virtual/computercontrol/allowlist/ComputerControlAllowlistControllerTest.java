@@ -1002,7 +1002,7 @@ public class ComputerControlAllowlistControllerTest {
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR) {
                 consumer.accept(automatableResponse);
             } else {
                 consumer.accept(emptyResponse);
@@ -1205,7 +1205,7 @@ public class ComputerControlAllowlistControllerTest {
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR) {
                 consumer.accept(agentResponse);
             } else {
                 consumer.accept(emptyResponse);
@@ -1242,7 +1242,7 @@ public class ComputerControlAllowlistControllerTest {
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR) {
                 consumer.accept(agentResponse);
             } else {
                 consumer.accept(emptyResponse);
@@ -1279,7 +1279,7 @@ public class ComputerControlAllowlistControllerTest {
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR) {
                 consumer.accept(agentResponse);
             } else {
                 consumer.accept(emptyResponse);
@@ -1387,7 +1387,7 @@ public class ComputerControlAllowlistControllerTest {
         doAnswer(invocation -> {
             AllowlistRequest req = invocation.getArgument(0);
             Consumer<AllowlistResponse> consumer = invocation.getArgument(2);
-            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS) {
+            if (req.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR) {
                 consumer.accept(agentResponse);
             } else {
                 consumer.accept(emptyResponse);

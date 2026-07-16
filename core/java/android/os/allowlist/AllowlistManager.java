@@ -66,10 +66,6 @@ public final class AllowlistManager {
     public static final int ALLOWLIST_ID_APP_FUNCTION = 2;
     /** An allowlist ID representing the Computer Control target apps allowlist */
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3;
-    /** An allowlist ID representing the Computer Control agent allowlist. */
-    @Hide
-    public static final int ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS = 4;
-    // TODO(528471982): Refactor agents list to reference interactor
     /** An allowlist ID representing the Computer Control interactor allowlist. */
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR = 4;
@@ -94,7 +90,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_TEST,
             ALLOWLIST_ID_APP_FUNCTION,
             ALLOWLIST_ID_COMPUTER_CONTROL,
-            ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
+            ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR,
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
@@ -130,7 +126,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_TEST,
             ALLOWLIST_ID_APP_FUNCTION,
             ALLOWLIST_ID_COMPUTER_CONTROL,
-            ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
+            ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR,
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
@@ -150,7 +146,7 @@ public final class AllowlistManager {
     public static final SparseBooleanArray ROOT_DEBUGGABLE_ALLOWLISTS = new SparseBooleanArray();
     static {
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL, true);
-        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, true);
+        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR, true);
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS, true);
         ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION, true);
     }
