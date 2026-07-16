@@ -77,7 +77,7 @@ public class GeolocationPermissions {
      *
      * @param callback a {@link ValueCallback} to receive the result of this
      *                 request. This object's
-     *                 {@link ValueCallback#onReceiveValue(T) onReceiveValue()}
+     *                 {@link ValueCallback#onReceiveValue onReceiveValue()}
      *                 method will be invoked asynchronously with a set of
      *                 Strings containing the origins for which Geolocation
      *                 permissions are stored.
@@ -96,7 +96,7 @@ public class GeolocationPermissions {
      * @param origin the origin for which Geolocation permission is requested
      * @param callback a {@link ValueCallback} to receive the result of this
      *                 request. This object's
-     *                 {@link ValueCallback#onReceiveValue(T) onReceiveValue()}
+     *                 {@link ValueCallback#onReceiveValue onReceiveValue()}
      *                 method will be invoked asynchronously with a boolean
      *                 indicating whether or not the origin can use the
      *                 Geolocation API.
