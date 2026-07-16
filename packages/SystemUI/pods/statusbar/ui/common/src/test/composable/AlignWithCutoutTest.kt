@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.headline.ui.composable
+package com.android.systemui.statusbar.ui.common.composable
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

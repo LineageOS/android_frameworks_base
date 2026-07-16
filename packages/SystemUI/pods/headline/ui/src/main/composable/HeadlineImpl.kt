@@ -156,6 +156,7 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.formatTimeRemainingData
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberTimeRemainingState
 import com.android.systemui.statusbar.chips.ui.viewmodel.toFormatter
+import com.android.systemui.statusbar.ui.common.composable.alignWithCutout
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
