@@ -1368,11 +1368,11 @@ package android.app {
   }
 
   public class SearchManager implements android.content.DialogInterface.OnCancelListener android.content.DialogInterface.OnDismissListener {
-    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void addOnSearchEngineRoleAvailabilityChangedListener(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.os.UserHandle>);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void addOnSearchEngineRoleAvailabilityChangedListenerAsUser(@NonNull android.os.UserHandle, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.os.UserHandle>);
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public String getUserSetupSearchEngineRoleHolder();
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean isSearchEngineRoleAvailable();
     method public void launchAssist(@Nullable android.os.Bundle);
-    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void removeOnSearchEngineRoleAvailabilityChangedListener(@NonNull java.util.function.Consumer<android.os.UserHandle>);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void removeOnSearchEngineRoleAvailabilityChangedListenerAsUser(@NonNull android.os.UserHandle, @NonNull java.util.function.Consumer<android.os.UserHandle>);
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE) public void setSearchEngineRoleAvailable(boolean);
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE) public void setUserSetupSearchEngineRoleHolder(@Nullable String);
   }
