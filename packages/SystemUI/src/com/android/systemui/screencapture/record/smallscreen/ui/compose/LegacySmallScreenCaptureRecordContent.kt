@@ -449,7 +449,7 @@ private fun ToggleToolbarButton(
             content = icon,
             shapes = ToggleButtonShapes(shape = shape, pressedShape = shape, checkedShape = shape),
             colors =
-                ToggleButtonDefaults.tonalToggleButtonColors(
+                ToggleButtonDefaults.filledTonalToggleButtonColors(
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     checkedContainerColor = MaterialTheme.colorScheme.secondary,
