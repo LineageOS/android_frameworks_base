@@ -145,7 +145,7 @@ import java.util.Set;
  * </ul>
  */
 class SyntheticPasswordManager {
-    private static final String SP_BLOB_NAME = "spblob";
+    @VisibleForTesting static final String SP_BLOB_NAME = "spblob";
     private static final String SP_E0_NAME = "e0";
     private static final String SP_P1_NAME = "p1";
     private static final String SP_HANDLE_NAME = "handle";
@@ -2027,7 +2027,8 @@ class SyntheticPasswordManager {
         return 100000 + userId;
     }
 
-    private String getProtectorKeyAlias(long protectorId) {
+    @VisibleForTesting
+    String getProtectorKeyAlias(long protectorId) {
         // Note, this arguably has a bug: %x should be %016x so that the protector ID is left-padded
         // with zeroes, like how the synthetic password state files are named.  It's too late to fix
         // this, though, and it doesn't actually matter.
