@@ -236,6 +236,9 @@ public class ComputerControlSessionProcessorTest {
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.addService(WindowManagerInternal.class, mWindowManagerInternal);
 
+        LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
+        LocalServices.addService(VirtualDeviceManagerInternal.class, mVirtualDeviceManagerInternal);
+
         // Needed only for getMainDisplayAssignedToUser in ComputerControlSessionImpl.
         LocalServices.removeServiceForTest(UserManagerInternal.class);
         LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
@@ -321,6 +324,7 @@ public class ComputerControlSessionProcessorTest {
 
     @After
     public void tearDown() throws Exception {
+        LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
         mMockitoSession.close();
     }
 
