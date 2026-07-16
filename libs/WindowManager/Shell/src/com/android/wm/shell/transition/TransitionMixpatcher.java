@@ -94,6 +94,12 @@ public class TransitionMixpatcher {
         @NonNull final IBinder mTransition;
         int mDebugId = -1;
 
+        /** Toggle to check if LegacyPlanner took the transition. */
+        @Nullable ITransitionPlanner mUnDispatchLegacyPlanner = null;
+
+        /** Backup of the startT to prevent it from being cleared during legacy finish.*/
+        @Nullable SurfaceControl.Transaction mLegacyStartT = null;
+
         /** List of planners that are interested in the result of this specific transition. */
         List<ITransitionPlanner> mInterest = null;
 
@@ -107,7 +113,7 @@ public class TransitionMixpatcher {
          * Information needed to start all the animations. Used during dispatch and transfer.
          * Becomes {@code null} once the animations have started.
          */
-        AnimationPlan mPlan;
+        @Nullable AnimationPlan mPlan;
 
         /** List of the animations currently playing for this transition. */
         final ArrayList<ITransitionAnimation> mAnimations = new ArrayList<>();
@@ -267,6 +273,19 @@ public class TransitionMixpatcher {
         mHierarchyObserverPlanner = planner;
     }
 
+    /**
+     * Used for marking that the legacy planner did not find a TransitionHandler
+     * to take the transition.
+     */
+    public void setLegacySkipped(@NonNull IBinder transition,
+            @NonNull ITransitionPlanner legacyPlanner,
+            @NonNull SurfaceControl.Transaction startTransaction) {
+        TransitionState ts = getKnownTransition(transition);
+        ts.mUnDispatchLegacyPlanner = legacyPlanner;
+        ts.mLegacyStartT = new SurfaceControl.Transaction();
+        ts.mLegacyStartT.merge(startTransaction);
+    }
+
     private static int findTransition(@NonNull IBinder transition,
             @NonNull ArrayList<TransitionState> list) {
         for (int i = 0; i < list.size(); ++i) {
@@ -289,7 +308,10 @@ public class TransitionMixpatcher {
             return mReadyOrder.get(idx);
         }
         idx = findTransition(transition, mPending);
-        return idx < 0 ? null : mPending.get(idx);
+        if (idx >= 0) {
+            return mPending.get(idx);
+        }
+        throw new IllegalArgumentException("Transition " + transition + " can't be found");
     }
 
     private int findAnimatingContainer(@NonNull WindowContainerToken token) {
@@ -396,7 +418,7 @@ public class TransitionMixpatcher {
         mObserverNotifier.onTransitionReady(transition, info, startT, finishT);
         TransitionState state = takeTransition(transition, mPending);
         if (state == null) {
-            if (getKnownTransition(transition) != null) {
+            if (findTransition(transition, mReadyOrder) >= 0) {
                 Log.wtf(TAG, "Trying to re-dispatch a transition that is no-longer pending #"
                         + info.getDebugId() + " " + transition);
             } else {
@@ -513,9 +535,23 @@ public class TransitionMixpatcher {
         state.mPlan = plan;
 
         // Now, update our records of which animation each container is part-of.
+        commitAnimationPlan(plan, state);
+
+        mObserverNotifier.onTransitionStarting(state.mTransition);
+        if (plan.hasPendingTransfer()) {
+            startTransfer(state);
+        } else {
+            startAnimations(state);
+        }
+    }
+
+    private void commitAnimationPlan(AnimationPlan plan, TransitionState transitionState) {
         for (int i = 0; i < plan.mAnims.size(); ++i) {
             final ITransitionAnimation nextAnim = plan.mAnims.keyAt(i);
-            state.mAnimations.add(nextAnim);
+            if (transitionState.mAnimations.contains(nextAnim)) {
+                continue;
+            }
+            transitionState.mAnimations.add(nextAnim);
             for (int c = 0; c < plan.mAnims.valueAt(i).getChanges().size(); ++c) {
                 final WindowContainerToken container =
                         plan.mAnims.valueAt(i).getChanges().get(c).getContainer();
@@ -529,13 +565,6 @@ public class TransitionMixpatcher {
                 mContainers.get(existing).mAnimation = nextAnim;
             }
         }
-
-        mObserverNotifier.onTransitionStarting(state.mTransition);
-        if (plan.hasPendingTransfer()) {
-            startTransfer(state);
-        } else {
-            startAnimations(state);
-        }
     }
 
     /**
@@ -548,6 +577,9 @@ public class TransitionMixpatcher {
      * {@link #mTransferring} state until all the detachments finish.
      */
     private void startTransfer(@NonNull TransitionState state) {
+        if (state.mPlan == null) {
+            throw new IllegalStateException("Can't start transfer on a transition without a plan");
+        }
         if (!state.mPlan.hasPendingTransfer()) {
             throw new IllegalStateException("Can't start non-existent transfer");
         }
@@ -636,15 +668,24 @@ public class TransitionMixpatcher {
 
     private void startAnimations(@NonNull TransitionState transit) {
         final AnimationPlan start = transit.mPlan;
+        if (start == null) {
+            throw new IllegalStateException("Can't start animations on a transition "
+                    + "without a plan");
+        }
         transit.mPlan = null;
         mPlaying.add(transit);
         if (start.mLegacyAnimation != null) {
             // Legacy needs to apply startT on its own, so let it do so (first).
             int i = start.mAnims.indexOfKey(start.mLegacyAnimation);
             startPlannedAnimation(start, i, transit);
+            if (transit.mUnDispatchLegacyPlanner != null) {
+                revertLegacySetup(start, transit);
+                transit.mStartT.apply();
+            }
         } else {
             transit.mStartT.apply();
         }
+
         for (int i = 0; i < start.mAnims.size(); ++i) {
             if (start.mLegacyAnimation != null && start.mAnims.keyAt(i) == start.mLegacyAnimation) {
                 continue;
@@ -670,6 +711,37 @@ public class TransitionMixpatcher {
         }
     }
 
+    private void revertLegacySetup(AnimationPlan plan, TransitionState transitionState) {
+        ProtoLog.v(WM_SHELL_MIXPATCHER, "reverting | LegacyDispatch took no "
+                + "changes, pass over to next planners.");
+        // The Transitions.onFinish() clears the start transaction referenced by the
+        // transition state. Restore the backed-up operations so we don't lose the
+        // initial layout setup.
+        if (transitionState.mLegacyStartT != null) {
+            transitionState.mStartT.merge(transitionState.mLegacyStartT);
+            transitionState.mLegacyStartT.close();
+            transitionState.mLegacyStartT = null;
+        }
+        // As LegacyDispatch took all the changes in the first planning iteration,
+        // we need to make them plannable again.
+        plan.mUnplannedInfo = plan.mAnims.remove(plan.mLegacyAnimation);
+
+        int nextPlannerIdx = mPlanners.indexOf(transitionState.mUnDispatchLegacyPlanner) - 1;
+        for (int i = nextPlannerIdx; i >= 0; --i) {
+            final ITransitionPlanner planner = mPlanners.get(i);
+            // We skip interest as they are already planned
+            boolean isInterestPlanner = transitionState.mInterest != null
+                    && transitionState.mInterest.contains(planner);
+            if (isInterestPlanner) {
+                continue;
+            }
+            addToPlan(plan, transitionState.mBaseInfo, planner, transitionState.mTransition,
+                    transitionState.mStartT);
+        }
+
+        // Update the container tracking records for the newly planned animations
+        commitAnimationPlan(plan, transitionState);
+    }
     /** end animations which are currently playing (and haven't been ended yet). */
     private void flushAnimations() {
         if (mActiveSleep == null) {
@@ -737,7 +809,12 @@ public class TransitionMixpatcher {
             // Avoid disrupting the order of transition state changes mid state-change. Animation
             // states have been updated by this point so nothing should treat the animations as
             // still active.
-            mMainExecutor.executeDelayed(() -> finishTransition(transit), 0);
+            mMainExecutor.executeDelayed(() -> {
+                // If legacy finished synchronously during start, re-check now that
+                // the replanning loop has had a chance to add new animations.
+                if (!transit.mAnimations.isEmpty()) return;
+                finishTransition(transit);
+            }, 0);
         } else {
             finishTransition(transit);
         }
