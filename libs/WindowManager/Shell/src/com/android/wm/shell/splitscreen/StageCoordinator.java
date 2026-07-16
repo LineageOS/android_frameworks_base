@@ -2483,7 +2483,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         mLaunchAdjacentController.clearLaunchAdjacentRoot();
         applyExitSplitScreen(null /* childrenToTop */, wct, EXIT_REASON_ROOT_TASK_VANISHED);
-        // TODO: b/393217881 - replace mSplitLayout after making SplitLayout display aware.
         mDisplayInsetsController.removeInsetsChangedListener(
                 mSplitRootTaskInfo.displayId, mSplitLayout);
     }
@@ -4308,7 +4307,6 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 Slog.w(TAG, "divider leash was released or not be created!");
                 return;
             }
-            // TODO: b/393217881 - replace DEFAULT DISPLAY with the current display id
             finishT.reparent(leash, mRootTaskLeash);
             setDividerVisibility(true, finishT);
             mSplitLayout.populateTouchZones();
