@@ -19,6 +19,7 @@ package com.android.systemui.scene.domain.startable
 import android.app.DreamManager
 import android.app.StatusBarManager
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.view.SurfaceControl
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.snapshotFlow
@@ -78,7 +79,6 @@ import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.NotificationShadeWindowController
 import com.android.systemui.statusbar.SysuiStatusBarStateController
-import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
@@ -87,6 +87,7 @@ import com.android.systemui.util.kotlin.getOrNull
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.google.android.msdl.data.model.MSDLToken
+import com.google.android.msdl.domain.InteractionProperties
 import com.google.android.msdl.domain.MSDLPlayer
 import dagger.Lazy
 import java.io.PrintWriter
@@ -155,7 +156,6 @@ constructor(
     private val surfaceBehindInteractor: KeyguardSurfaceBehindInteractor,
     private val sysuiStateInteractor: SysUIStateDisplaysInteractor,
     @SceneFrameworkTableLog private val tableLogBuffer: TableLogBuffer,
-    private val vibratorHelper: VibratorHelper,
     private val windowController: NotificationShadeWindowController,
     // go/keep-sorted end
 ) : CoreStartable {
@@ -163,6 +163,8 @@ constructor(
         get() = centralSurfacesOptLazy.get().getOrNull()
 
     private val authInteractionProperties = AuthInteractionProperties()
+    private val hardwareVibrationAttributes =
+        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
 
     private val shadePendingDisplayId: Flow<Int> = shadeDisplaysInteractor.get().pendingDisplayId
 
@@ -407,14 +409,22 @@ constructor(
                         launch {
                             deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry.collect {
                                 currentScene ->
-                                if (Flags.msdlFeedback()) {
+                                val playAudio = deviceEntryHapticsInteractor.isEntrySoundEnabled()
+                                if (
+                                    Flags.useMultisensoryManagerFeedback() &&
+                                        android.os.multisensory.Flags.enableMultisensoryFeedback()
+                                ) {
+                                    msdlPlayer.playToken(
+                                        MSDLToken.UNLOCK,
+                                        InteractionProperties.SoundControlProperties(
+                                            playAudio,
+                                            vibrationAttributes = hardwareVibrationAttributes,
+                                        ),
+                                    )
+                                } else {
                                     msdlPlayer.playToken(
                                         MSDLToken.UNLOCK,
                                         authInteractionProperties,
-                                    )
-                                } else {
-                                    vibratorHelper.vibrateAuthSuccess(
-                                        "$TAG, $currentScene device-entry::success"
                                     )
                                 }
                             }
@@ -422,16 +432,7 @@ constructor(
 
                         launch {
                             deviceEntryHapticsInteractor.playErrorHaptic.collect { currentScene ->
-                                if (Flags.msdlFeedback()) {
-                                    msdlPlayer.playToken(
-                                        MSDLToken.FAILURE,
-                                        authInteractionProperties,
-                                    )
-                                } else {
-                                    vibratorHelper.vibrateAuthError(
-                                        "$TAG, $currentScene device-entry::error"
-                                    )
-                                }
+                                msdlPlayer.playToken(MSDLToken.FAILURE, authInteractionProperties)
                             }
                         }
                     }

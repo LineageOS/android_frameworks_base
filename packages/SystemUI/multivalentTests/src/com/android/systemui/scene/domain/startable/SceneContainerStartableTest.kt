@@ -23,6 +23,8 @@ import android.app.StatusBarManager
 import android.app.WindowConfiguration
 import android.hardware.face.FaceManager
 import android.os.PowerManager
+import android.os.VibrationAttributes
+import android.os.multisensory.Flags.FLAG_ENABLE_MULTISENSORY_FEEDBACK
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
@@ -41,8 +43,8 @@ import com.android.internal.policy.IKeyguardDismissCallback
 import com.android.internal.widget.lockPatternUtils
 import com.android.keyguard.AuthInteractionProperties
 import com.android.keyguard.keyguardUpdateMonitor
-import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.activityTransitionAnimator
@@ -147,6 +149,7 @@ import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.settings.fakeSettings
 import com.google.android.msdl.data.model.MSDLToken
+import com.google.android.msdl.domain.InteractionProperties
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -157,7 +160,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito
 import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
@@ -189,6 +191,8 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
     private val kosmos = testKosmos()
     private val authInteractionProperties = AuthInteractionProperties()
+    private val hardwareVibrationAttributes =
+        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
     private val mockFalsingCollector =
         mock<FalsingCollector>().also { kosmos.falsingCollector = it }
     private val mockVibratorHelper = mock<VibratorHelper>().also { kosmos.vibratorHelper = it }
@@ -645,6 +649,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
+    @EnableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK, FLAG_ENABLE_MULTISENSORY_FEEDBACK)
     fun enterDeviceWhileInShadeWhenDeviceIsUnlockedViaFingerPrint() = kosmos.runTest {
         enableSingleShade()
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
@@ -665,7 +670,13 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
         assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
         assertThat(fakeMSDLPlayer.latestTokenPlayed).isEqualTo(MSDLToken.UNLOCK)
-        assertThat(fakeMSDLPlayer.latestPropertiesPlayed).isEqualTo(authInteractionProperties)
+        assertThat(fakeMSDLPlayer.latestPropertiesPlayed)
+            .isEqualTo(
+                InteractionProperties.SoundControlProperties(
+                    playAudio = true,
+                    vibrationAttributes = hardwareVibrationAttributes,
+                )
+            )
     }
 
     @Test
@@ -886,8 +897,8 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun playSuccessHaptics_onSuccessfulLockscreenAuth_udfps() = kosmos.runTest {
+    @EnableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK, FLAG_ENABLE_MULTISENSORY_FEEDBACK)
+    fun playSuccessMultisensoryHaptics_onSuccessfulLockscreenAuth_udfps() = kosmos.runTest {
         whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
         val playSuccessHaptic by
@@ -902,12 +913,46 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         updateFingerprintAuthStatus(isSuccess = true)
 
         assertThat(playSuccessHaptic).isNotNull()
-        verify(mockVibratorHelper).vibrateAuthSuccess(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthError(anyString())
+        assertThat(fakeMSDLPlayer.latestTokenPlayed).isEqualTo(MSDLToken.UNLOCK)
+        assertThat(fakeMSDLPlayer.latestPropertiesPlayed)
+            .isEqualTo(
+                InteractionProperties.SoundControlProperties(
+                    playAudio = true,
+                    vibrationAttributes = hardwareVibrationAttributes,
+                )
+            )
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
+    @EnableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK, FLAG_ENABLE_MULTISENSORY_FEEDBACK)
+    fun playSuccessMultisensoryHaptics_onSuccessfulLockscreenAuth_sfps() = kosmos.runTest {
+        whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
+        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
+        val playSuccessHaptic by
+            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+
+        setupBiometricAuth(hasSfps = true)
+        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
+        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
+
+        underTest.start()
+        allowHapticsOnSfps()
+        // unlock with fingerprint
+        updateFingerprintAuthStatus(isSuccess = true)
+
+        assertThat(playSuccessHaptic).isNotNull()
+        assertThat(fakeMSDLPlayer.latestTokenPlayed).isEqualTo(MSDLToken.UNLOCK)
+        assertThat(fakeMSDLPlayer.latestPropertiesPlayed)
+            .isEqualTo(
+                InteractionProperties.SoundControlProperties(
+                    playAudio = true,
+                    vibrationAttributes = hardwareVibrationAttributes,
+                )
+            )
+    }
+
+    @Test
+    @DisableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK)
     fun playSuccessMsdlHaptics_onSuccessfulLockscreenAuth_udfps() = kosmos.runTest {
         whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
@@ -928,29 +973,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun playSuccessHaptics_onSuccessfulLockscreenAuth_sfps() = kosmos.runTest {
-        whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playSuccessHaptic by
-            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-
-        setupBiometricAuth(hasSfps = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        allowHapticsOnSfps()
-        // unlock with fingerprint
-        updateFingerprintAuthStatus(isSuccess = true)
-
-        assertThat(playSuccessHaptic).isNotNull()
-        verify(mockVibratorHelper).vibrateAuthSuccess(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthError(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
+    @DisableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK)
     fun playSuccessMsdlHaptics_onSuccessfulLockscreenAuth_sfps() = kosmos.runTest {
         whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
@@ -972,26 +995,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun playErrorHaptics_onFailedLockscreenAuth_udfps() = kosmos.runTest {
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-
-        setupBiometricAuth(hasUdfps = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        updateFingerprintAuthStatus(isSuccess = false)
-
-        assertThat(playErrorHaptic).isNotNull()
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        verify(mockVibratorHelper).vibrateAuthError(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthSuccess(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     fun playMsdlErrorHaptics_onFailedLockscreenAuth_udfps() = kosmos.runTest {
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
         val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
@@ -1010,26 +1013,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun playErrorHaptics_onFailedLockscreenAuth_sfps() = kosmos.runTest {
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-
-        setupBiometricAuth(hasSfps = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        updateFingerprintAuthStatus(isSuccess = false)
-
-        assertThat(playErrorHaptic).isNotNull()
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        verify(mockVibratorHelper).vibrateAuthError(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthSuccess(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     fun playMsdlErrorHaptics_onFailedLockscreenAuth_sfps() = kosmos.runTest {
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
         val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
@@ -1048,29 +1031,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun skipsSuccessHaptics_whenPowerButtonDown_sfps() = kosmos.runTest {
-        whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playSuccessHaptic by
-            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-
-        setupBiometricAuth(hasSfps = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        allowHapticsOnSfps(isPowerButtonDown = true)
-        // unlock with fingerprint
-        updateFingerprintAuthStatus(isSuccess = true)
-
-        assertThat(playSuccessHaptic).isNull()
-        verify(mockVibratorHelper, never()).vibrateAuthSuccess(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthError(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     fun skipsMsdlSuccessHaptics_whenPowerButtonDown_sfps() = kosmos.runTest {
         whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
@@ -1092,29 +1052,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun skipsSuccessHaptics_whenPowerButtonRecentlyPressed_sfps() = kosmos.runTest {
-        whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playSuccessHaptic by
-            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-
-        setupBiometricAuth(hasSfps = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        allowHapticsOnSfps(lastPowerPress = 50)
-        // unlock with fingerprint
-        updateFingerprintAuthStatus(isSuccess = true)
-
-        assertThat(playSuccessHaptic).isNull()
-        verify(mockVibratorHelper, never()).vibrateAuthSuccess(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthError(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     fun skipsMsdlSuccessHaptics_whenPowerButtonRecentlyPressed_sfps() = kosmos.runTest {
         whenever(keyguardUpdateMonitor.isDeviceInteractive).thenReturn(true)
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
@@ -1136,26 +1073,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun skipsErrorHaptics_whenPowerButtonDown_sfps() = kosmos.runTest {
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-
-        setupBiometricAuth(hasSfps = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        fakeKeyEventRepository.setPowerButtonDown(true)
-        updateFingerprintAuthStatus(isSuccess = false)
-
-        assertThat(playErrorHaptic).isNull()
-        verify(mockVibratorHelper, never()).vibrateAuthError(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthSuccess(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     fun skipsMsdlErrorHaptics_whenPowerButtonDown_sfps() = kosmos.runTest {
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
         val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
@@ -1174,25 +1091,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun skipsFaceErrorHaptics_nonSfps_coEx() = kosmos.runTest {
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-
-        setupBiometricAuth(hasUdfps = true, hasFace = true)
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
-
-        underTest.start()
-        updateFaceAuthStatus(isSuccess = false)
-
-        assertThat(playErrorHaptic).isNull()
-        verify(mockVibratorHelper, never()).vibrateAuthError(anyString())
-        verify(mockVibratorHelper, never()).vibrateAuthSuccess(anyString())
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     fun skipsMsdlFaceErrorHaptics_nonSfps_coEx() = kosmos.runTest {
         val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
         val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
