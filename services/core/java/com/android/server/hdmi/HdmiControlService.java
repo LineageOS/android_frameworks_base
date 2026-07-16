@@ -580,6 +580,7 @@ public class HdmiControlService extends SystemService {
     private boolean mAddressAllocated = false;
 
     // Whether a CEC-enabled sink is connected to the playback device
+    @ServiceThreadOnly
     private boolean mIsCecAvailable = false;
 
     // Last three caller that init change of the input source
@@ -1925,6 +1926,9 @@ public class HdmiControlService extends SystemService {
     @Constants.HandleMessageResult
     protected int dispatchMessageToLocalDevice(HdmiCecMessage message) {
         assertRunOnServiceThread();
+        if (!isTvDevice() && message.getSource() == Constants.ADDR_TV && !mIsCecAvailable) {
+            setHdmiCecAvailable(true);
+        }
         for (HdmiCecLocalDevice device : mHdmiCecNetwork.getLocalDeviceList()) {
             @Constants.HandleMessageResult int messageResult = device.dispatchMessage(message);
             if (messageResult != Constants.NOT_HANDLED
@@ -1967,6 +1971,10 @@ public class HdmiControlService extends SystemService {
                 localDevices.add(localDevice);
             }
             allocateLogicalAddress(localDevices, INITIATED_BY_HOTPLUG);
+        } else if (!connected && !isTvDevice()
+                && portInfo != null && portInfo.getType() == HdmiPortInfo.PORT_OUTPUT) {
+            mHdmiCecNetwork.clearDeviceList();
+            setHdmiCecAvailable(false);
         }
 
         for (HdmiCecLocalDevice device : mHdmiCecNetwork.getLocalDeviceList()) {
@@ -3328,6 +3336,24 @@ public class HdmiControlService extends SystemService {
         source.queryDisplayStatus(callback);
     }
 
+    @ServiceThreadOnly
+    void setHdmiCecAvailable(boolean available) {
+        assertRunOnServiceThread();
+        if (mIsCecAvailable != available) {
+            mIsCecAvailable = available;
+            synchronized (mLock) {
+                List<IHdmiControlStatusChangeListener> listeners = new ArrayList<>(
+                        mHdmiControlStatusChangeListenerRecords.size());
+                for (HdmiControlStatusChangeListenerRecord record :
+                        mHdmiControlStatusChangeListenerRecords) {
+                    listeners.add(record.mListener);
+                }
+                invokeHdmiControlStatusChangeListenerLocked(
+                        listeners, mHdmiControlEnabled, mIsCecAvailable);
+            }
+        }
+    }
+
     protected HdmiDeviceInfo getActiveSource() {
         // If a the device is a playback device that is the current active source, return the
         // local device info
@@ -3694,11 +3720,13 @@ public class HdmiControlService extends SystemService {
         if (isEnabled == HdmiControlManager.HDMI_CEC_CONTROL_ENABLED) {
             queryDisplayStatus(new IHdmiControlCallback.Stub() {
                 public void onComplete(int status) {
-                    mIsCecAvailable = status != HdmiControlManager.POWER_STATUS_UNKNOWN;
-                    if (!listeners.isEmpty()) {
-                        invokeHdmiControlStatusChangeListenerLocked(listeners,
-                                isEnabled, mIsCecAvailable);
-                    }
+                    runOnServiceThread(() -> {
+                        mIsCecAvailable = status != HdmiControlManager.POWER_STATUS_UNKNOWN;
+                        if (!listeners.isEmpty()) {
+                            invokeHdmiControlStatusChangeListenerLocked(listeners,
+                                    isEnabled, mIsCecAvailable);
+                        }
+                    });
                 }
             });
         } else {
