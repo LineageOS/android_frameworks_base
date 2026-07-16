@@ -36,6 +36,7 @@ import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAG_CHANGED_INTERACTIVE;
 import static android.window.TransitionInfo.FLAG_FIRST_CUSTOM;
+import static android.window.TransitionInfo.FLAG_INVISIBLE;
 import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
 import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
@@ -103,6 +104,13 @@ public class TransitionUtil {
     /** Returns {@code true} if the transition is closing mode. */
     public static boolean isClosingMode(@TransitionInfo.TransitionMode int mode) {
         return mode == TRANSIT_CLOSE || mode == TRANSIT_TO_BACK;
+    }
+
+    /** Returns {@code true} if the container is visible at the end of the transition. */
+    public static boolean isVisibleAtEnd(@NonNull TransitionInfo.Change change) {
+        @TransitionInfo.TransitionMode final int mode = change.getMode();
+        return isOpeningMode(mode)
+                || (mode == TRANSIT_CHANGE && !change.hasAnyFlag(FLAG_INVISIBLE));
     }
 
     /** Returns {@code true} if the transition has a display change. */

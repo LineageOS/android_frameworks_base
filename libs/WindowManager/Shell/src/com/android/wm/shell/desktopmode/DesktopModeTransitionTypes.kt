@@ -61,6 +61,7 @@ object DesktopModeTransitionTypes {
                 TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON,
                 TRANSIT_ENTER_DESKTOP_FROM_OVERVIEW_TASK_MENU,
                 TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT,
+                TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP,
                 TRANSIT_ENTER_DESKTOP_FROM_UNKNOWN,
             )
     }
@@ -79,6 +80,7 @@ object DesktopModeTransitionTypes {
                 TRANSIT_ENTER_DESKTOP_FROM_OVERVIEW_TASK_MENU
             DesktopModeTransitionSource.KEYBOARD_SHORTCUT ->
                 TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT
+            DesktopModeTransitionSource.TASK_DRAG -> TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
             else -> TRANSIT_ENTER_DESKTOP_FROM_UNKNOWN
         }
     }

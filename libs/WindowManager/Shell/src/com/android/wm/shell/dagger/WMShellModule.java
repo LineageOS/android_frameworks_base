@@ -191,6 +191,7 @@ import com.android.wm.shell.fullscreen.FullscreenHideAndRemoveTransitionHandler;
 import com.android.wm.shell.fullscreen.FullscreenReconnectHandler;
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
+import com.android.wm.shell.mixed.DragAppHandleTransition;
 import com.android.wm.shell.onehanded.OneHandedController;
 import com.android.wm.shell.packageupdate.PackageUpdateController;
 import com.android.wm.shell.packageupdate.PackageUpdateTransitionHandler;
@@ -900,6 +901,7 @@ public abstract class WMShellModule {
             DesktopModeDragAndDropTransitionHandler desktopModeDragAndDropTransitionHandler,
             ToggleResizeDesktopTaskTransitionHandler toggleResizeDesktopTaskTransitionHandler,
             DragToDesktopTransitionHandler dragToDesktopTransitionHandler,
+            DragAppHandleTransition dragAppHandleTransition,
             DesktopTransitionPlanner desktopTransitionPlanner,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             DesktopRepositoryInitializer desktopRepositoryInitializer,
@@ -977,6 +979,7 @@ public abstract class WMShellModule {
                 desktopModeDragAndDropTransitionHandler,
                 toggleResizeDesktopTaskTransitionHandler,
                 dragToDesktopTransitionHandler,
+                dragAppHandleTransition,
                 desktopTransitionPlanner,
                 desktopImmersiveController,
                 desktopFullscreenRequestHandler,
@@ -1237,6 +1240,20 @@ public abstract class WMShellModule {
                 context, transitions, rootTaskDisplayAreaOrganizer, desksOrganizer,
                 desktopUserRepositories, interactionJankMonitor, bubbleController, desktopState,
                 desktopConfig, displayController, animationConfig);
+    }
+
+    @WMSingleton
+    @Provides
+    static DragAppHandleTransition provideDragAppHandleTransition(
+            Context context,
+            Transitions transitions,
+            @DynamicOverride DesktopUserRepositories desktopUserRepositories,
+            @ShellMainThread Handler mainHandler,
+            InteractionJankMonitor interactionJankMonitor,
+            DesktopTransitionPlanner desktopTransitionPlanner) {
+        return new DragAppHandleTransition(
+                context, transitions, desktopUserRepositories, mainHandler,
+                interactionJankMonitor, desktopTransitionPlanner);
     }
 
     @WMSingleton
