@@ -485,6 +485,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             mWmService.mInputManager.setFocusedDisplay(topFocusedDisplayId);
             mWmService.mPolicy.setTopFocusedDisplay(topFocusedDisplayId);
             mWmService.mAccessibilityController.setFocusedDisplay(topFocusedDisplayId);
+            mTaskSupervisor.getBackgroundActivityLaunchController()
+                    .onFocusedDisplayChanged(topFocusedDisplayId);
             mHandler.removeMessages(MSG_TOP_FOCUSED_DISPLAY_CHANGED);
             mHandler.obtainMessage(MSG_TOP_FOCUSED_DISPLAY_CHANGED, topFocusedDisplayId, 0)
                     .sendToTarget();
@@ -2820,6 +2822,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         displayContent.remove();
         mWmService.mPossibleDisplayInfoMapper
                 .removePossibleDisplayInfos(displayContent.mDisplayId);
+        mTaskSupervisor.getBackgroundActivityLaunchController()
+                .onDisplayRemoved(displayContent.mDisplayId);
     }
 
     @Override
