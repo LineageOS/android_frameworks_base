@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,11 +53,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.internal.jank.Cuj
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
+import com.android.systemui.util.jank.launchWithJankTrace
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 
 /** Renders the agent's whisper UI, with text and optional background. */
 // TODO: b/514310130 - Limit size to camera cutout.
@@ -137,14 +144,9 @@ private fun WhisperIcons(
             iconList.forEach {
                 key(it) {
                     Image(
-                        painter =
-                            rememberWhisperIconPainter(
-                                viewModel = viewModel,
-                                icon = it,
-                            ),
+                        painter = rememberWhisperIconPainter(viewModel = viewModel, icon = it),
                         contentDescription = null,
-                        modifier =
-                            Modifier.size(AgentIconDimensions.IconInWhisperSize),
+                        modifier = Modifier.size(AgentIconDimensions.IconInWhisperSize),
                     )
                 }
             }
@@ -158,28 +160,43 @@ private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): 
     val context = LocalContext.current
     // Whispers are not square-shaped and do not have the same height and width.
     val heightPx = (AgentIconDimensions.WhisperHeight.value * LocalDensity.current.density).toInt()
-
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.background, context) {
             // Since whisper width in pixels is not specified, we do not pass in a custom value.
-            value = viewModel.loadBackgroundDrawable(context,
-                ImageLoaderDimensions(heightPx=heightPx))
+            value =
+                viewModel.loadBackgroundDrawable(
+                    context,
+                    ImageLoaderDimensions(heightPx = heightPx),
+                )
         }
     val painter = rememberDrawablePainter(drawable)
     DisposableEffect(painter) {
         val loadedDrawable = drawable
+        var job: Job? = null
         if (loadedDrawable is Animatable) {
-            if (loadedDrawable is AnimatedVectorDrawable) {
-                loadedDrawable.forceAnimationOnUI()
-            } else {
-                loadedDrawable.start()
-            }
+            job =
+                scope.launchWithJankTrace(
+                    cuj = Cuj.CUJ_AGENT_ICON_WHISPER_BG_ANIMATION,
+                    view = view,
+                    timeoutMs = (AgentIconInteractor.WHISPER_DURATION * 2).inWholeMilliseconds,
+                    endOnCancellation = true,
+                ) {
+                    try {
+                        if (loadedDrawable is AnimatedVectorDrawable) {
+                            loadedDrawable.forceAnimationOnUI()
+                        } else {
+                            loadedDrawable.start()
+                        }
+                        // Suspend until cancelled by onDispose
+                        awaitCancellation()
+                    } finally {
+                        loadedDrawable.stop()
+                    }
+                }
         }
-        onDispose {
-            if (loadedDrawable is Animatable) {
-                loadedDrawable.stop()
-            }
-        }
+        onDispose { job?.cancel() }
     }
     return painter
 }
@@ -196,8 +213,12 @@ private fun rememberWhisperIconPainter(
 
     val drawable by
         produceState<Drawable?>(initialValue = null, icon, context) {
-            value = viewModel.loadIconDrawable(context, icon,
-                ImageLoaderDimensions.createSquareDimensions(sizePx))
+            value =
+                viewModel.loadIconDrawable(
+                    context,
+                    icon,
+                    ImageLoaderDimensions.createSquareDimensions(sizePx),
+                )
         }
     return rememberDrawablePainter(drawable)
 }

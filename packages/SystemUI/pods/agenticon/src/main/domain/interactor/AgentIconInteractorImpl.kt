@@ -38,7 +38,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -206,7 +205,7 @@ constructor(
             backgroundScope.async(mainDispatcher) {
                 transitionToScene(AgentIconStl.Scenes.Whisper)
 
-                delay(5.seconds)
+                delay(AgentIconInteractor.WHISPER_DURATION)
 
                 if (state != null) {
                     // TODO: b/521089999 - If a new state came in while the whisper was showing,
@@ -227,8 +226,9 @@ constructor(
                 }
             }
 
-        return withTimeoutOrNull(10.seconds) { whisperTimeoutJob?.await() }
-            ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        return withTimeoutOrNull(AgentIconInteractor.WHISPER_DURATION * 2) {
+            whisperTimeoutJob?.await()
+        } ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
     }
 
     private fun processTaskStateOnly(state: AgentTaskStateModel?): SetAgentTaskResultModel {

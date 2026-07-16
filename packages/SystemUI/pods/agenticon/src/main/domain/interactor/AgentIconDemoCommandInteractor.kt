@@ -71,7 +71,7 @@ constructor(
     private val commandCallback =
         object : AgentIconCommand.Callback {
             override fun onExecute(cmd: AgentIconCommand) {
-                val state = cmd.icon?.toAgentTaskState()
+                val state = cmd.icon?.toAgentTaskState(cmd.loop ?: false)
                 val event = cmd.toAgentTaskEvent()
 
                 if (cmd.clear || (state == null && event == null)) {
@@ -93,17 +93,21 @@ constructor(
                             applicationContext,
                             R.drawable.ic_screen_record_background,
                         )
+                    } else if (this.addWhisperAnimatedBackground == true) {
+                        Icon.createWithResource(
+                            applicationContext,
+                            R.drawable.ic_pill_animated_background,
+                        )
                     } else {
                         null
                     }
-                val background =
-                    backgroundIcon?.let {
-                        UntrustedIconModel(
-                            icon = it,
-                            contentDescription = null,
-                            appPackageName = PACKAGE_NAME,
-                        )
-                    }
+                val background = backgroundIcon?.let {
+                    UntrustedIconModel(
+                        icon = it,
+                        contentDescription = null,
+                        appPackageName = PACKAGE_NAME,
+                    )
+                }
                 return AgentTaskEventModel(
                     text = text,
                     background = background,
@@ -113,12 +117,13 @@ constructor(
                 )
             }
 
-            private fun String.toAgentTaskState(): AgentTaskStateModel? {
+            private fun String.toAgentTaskState(loop: Boolean): AgentTaskStateModel? {
                 val iconRes =
                     when (this) {
                         "cake" -> R.drawable.ic_cake
                         "bluetooth" -> R.drawable.qs_bluetooth_icon_off
                         "airplane" -> R.drawable.qs_airplane_icon_on
+                        "loading" -> R.drawable.ic_agent_task_loading
                         else -> return null
                     }
                 val icon = Icon.createWithResource(applicationContext, iconRes)
@@ -127,6 +132,7 @@ constructor(
                         "cake" -> "Ordering cake"
                         "bluetooth" -> "Bluetooth"
                         "airplane" -> "Booking flight"
+                        "loading" -> "Loading task"
                         else -> ""
                     }
                 return AgentTaskStateModel(
@@ -137,6 +143,7 @@ constructor(
                             appPackageName = PACKAGE_NAME,
                         ),
                     clickAction = createFakeClickAction(),
+                    shouldLoopAnimation = loop,
                 )
             }
         }
@@ -170,6 +177,13 @@ class AgentIconCommand(private val callback: Callback) : ParseableCommand(NAME) 
                     "Valid options: 'cake', 'bluetooth', 'airplane'",
             valueParser = Type.String,
         )
+    val loop: Boolean? by
+        param(
+            longName = "loop",
+            shortName = "l",
+            description = "Whether the icon animation should loop",
+            valueParser = Type.Boolean,
+        )
     val whisperText: String? by
         param(
             longName = "text",
@@ -183,6 +197,15 @@ class AgentIconCommand(private val callback: Callback) : ParseableCommand(NAME) 
             longName = "whisperCustomBackground",
             shortName = "b",
             description = "Optional background to show in the agent whisper UI",
+            valueParser = Type.Boolean,
+        )
+
+    val addWhisperAnimatedBackground: Boolean? by
+        param(
+            longName = "whisperAnimatedBackground",
+            shortName = "a",
+            description =
+                "Optional animated background to show in the agent whisper UI for demo/test mode",
             valueParser = Type.Boolean,
         )
 

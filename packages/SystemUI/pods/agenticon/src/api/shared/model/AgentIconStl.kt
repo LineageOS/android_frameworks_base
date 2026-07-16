@@ -30,4 +30,11 @@ object AgentIconStl {
         val Icon = ElementKey("Icon")
         val Whisper = ElementKey("Whisper")
     }
+
+    object CujTags {
+        const val FROM_GONE = "FROM_GONE"
+        const val FROM_ICON = "FROM_ICON"
+        const val TO_GONE = "TO_GONE"
+        const val TO_ICON = "TO_ICON"
+    }
 }
