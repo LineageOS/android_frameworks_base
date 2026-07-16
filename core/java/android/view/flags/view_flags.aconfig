@@ -189,6 +189,7 @@ flag {
   namespace: "window_surfaces"
   description: "Control whether Choreographer no longer resyncs animnation time."
   bug: "470321586"
+  is_exported: true
 }
 
 flag {
