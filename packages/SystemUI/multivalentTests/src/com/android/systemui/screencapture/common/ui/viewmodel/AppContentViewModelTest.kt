@@ -151,7 +151,7 @@ class AppContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldIconUntilNewOneLoads() {
+    fun updateCaptureItem_doesNotFlicker_preservesOldIconUntilNewOneLoads() {
         kosmos.runTest {
             // Arrange
             val initialIconBitmap = createBitmap(10, 10)
@@ -172,7 +172,7 @@ class AppContentViewModelTest : SysuiTestCase() {
             iconStates.clear() // Clear the initial state from the list for cleaner assertion
 
             // Act
-            viewModel.updateModel(updatedAppContent)
+            viewModel.updateCaptureItem(updatedAppContent)
 
             // Assert
             // 1. The label updated

@@ -100,7 +100,7 @@ constructor(
 
     private val initialSource = shareScreenUiInteractor.config?.initiallySelectedSource ?: -1
 
-    var currentTargetsModel by
+    var currentCategoryViewModel by
         mutableStateOf(
             when {
                 // Prioritize initialSource if it's enabled.
@@ -142,8 +142,8 @@ constructor(
         }
     }
 
-    fun setTargetViewModel(type: ScreenCaptureTarget) {
-        currentTargetsModel =
+    fun setCaptureCategoryViewModel(type: ScreenCaptureTarget) {
+        currentCategoryViewModel =
             when (type) {
                 is ScreenCaptureTarget.App -> {
                     uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SELECTED)
@@ -167,7 +167,7 @@ constructor(
                     throw IllegalArgumentException("Unsupported ScreenCaptureTarget type: $type")
             }
         // Reset the audio state on the newly selected view model.
-        (currentTargetsModel as AudioSwitchViewModel).setCaptureAudio(false)
+        (currentCategoryViewModel as AudioSwitchViewModel).setCaptureAudio(false)
     }
 
     fun onShareClicked() {
@@ -177,14 +177,14 @@ constructor(
         var sharingLabel = ""
         var sharingType: ShareScreenPrivacyIndicatorInteractor.SharingType? = null
 
-        when (val currentModel = currentTargetsModel) {
+        when (val currentModel = currentCategoryViewModel) {
             is RecentTasksViewModel -> {
-                currentModel.selectedTarget.value?.let {
+                currentModel.selectedItemViewModel.value?.let {
                     logShareApprovalEvent(
                         ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED
                     )
                     enqueueOnActivatedScope {
-                        shareScreenUiInteractor.onAppSharingApproved(it.model.taskId)
+                        shareScreenUiInteractor.onAppSharingApproved(it.captureItem.taskId)
                     }
                     sharingLabel = it.label?.getOrNull()?.toString() ?: ""
                     sharingType = ShareScreenPrivacyIndicatorInteractor.SharingType.APP
@@ -193,7 +193,7 @@ constructor(
                 }
             }
             is AppContentsViewModel -> {
-                currentModel.selectedTarget.value?.let {
+                currentModel.selectedItemViewModel.value?.let {
                     if (currentModel.captureAudio.value) {
                         logShareApprovalEvent(
                             ShareScreenEvent
@@ -213,7 +213,7 @@ constructor(
                         return@let
                     }
                     shareScreenUiInteractor.onAppContentSharingApproved(
-                        it.model.contentId,
+                        it.captureItem.contentId,
                         callback,
                         currentModel.captureAudio.value,
                     )
@@ -224,18 +224,21 @@ constructor(
                 }
             }
             is DisplaysViewModel -> {
-                currentModel.selectedTarget.value?.let {
+                currentModel.selectedItemViewModel.value?.let {
                     logShareApprovalEvent(
                         ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED
                     )
-                    shareScreenUiInteractor.onDisplaySharingApproved(it.model.displayId)
+                    shareScreenUiInteractor.onDisplaySharingApproved(it.captureItem.displayId)
                     sharingLabel = it.label?.getOrNull()?.toString() ?: ""
                     sharingType = ShareScreenPrivacyIndicatorInteractor.SharingType.DISPLAY
                     announcement =
                         context.getString(R.string.screen_share_a11y_sharing_display, sharingLabel)
                 }
             }
-            else -> throw IllegalStateException("Unsupported TargetsViewModel type: $currentModel")
+            else ->
+                throw IllegalStateException(
+                    "Unsupported CaptureCategoryViewModel type: $currentModel"
+                )
         }
 
         sharingType?.let { type ->

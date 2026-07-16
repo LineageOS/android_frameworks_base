@@ -53,8 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
-import com.android.systemui.screencapture.common.ui.viewmodel.TargetViewModel
-import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureCategoryViewModel
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel
 
 // Max height is set to ~4.6 items (48dp each) to cut off the last item and signal scrollability.
 // Matches PREVIEW_MAX_HEIGHT in ShareContentSelector.kt
@@ -71,10 +71,10 @@ private val ITEM_ICON_SIZE = 24.dp
 @Composable
 fun ShareContentList(
     modifier: Modifier = Modifier,
-    viewModel: TargetsViewModel,
+    viewModel: CaptureCategoryViewModel,
     showLabels: Boolean = true,
 ) {
-    val targets by viewModel.targets
+    val categoryItems by viewModel.items
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
@@ -85,22 +85,22 @@ fun ShareContentList(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(if (showLabels) 4.dp else 0.dp),
         ) {
-            targets?.let { targets ->
-                items(items = targets, key = { it.traceTag }) { target ->
-                    val targetViewModel =
+            categoryItems?.let { itemList ->
+                items(items = itemList, key = { it.traceTag }) { captureItem ->
+                    val itemViewModel =
                         rememberViewModel(
-                            traceName = "ShareContentListItemViewModel#${target.traceTag}",
-                            key = target.traceTag,
+                            traceName = "ShareContentListItemViewModel#${captureItem.traceTag}",
+                            key = captureItem.traceTag,
                         ) {
-                            viewModel.createViewModelFor(target)
+                            viewModel.createViewModelFor(captureItem)
                         }
-                    targetViewModel.updateModel(target)
+                    itemViewModel.updateCaptureItem(captureItem)
 
-                    val selectedViewModel by viewModel.selectedTarget
+                    val selectedViewModel by viewModel.selectedItemViewModel
                     SelectorItem(
-                        targetViewModel = targetViewModel,
-                        isSelected = targetViewModel == selectedViewModel,
-                        onItemSelected = { viewModel.setSelectedTarget(targetViewModel) },
+                        itemViewModel = itemViewModel,
+                        isSelected = itemViewModel == selectedViewModel,
+                        onItemSelected = { viewModel.setSelectedItemViewModel(itemViewModel) },
                         showLabels = showLabels,
                         modifier = Modifier.animateItem(),
                     )
@@ -113,7 +113,7 @@ fun ShareContentList(
 /**
  * A composable that displays a single item in the share content list.
  *
- * @param targetViewModel The view model for this item.
+ * @param itemViewModel The view model for this item.
  * @param isSelected Whether this item is selected.
  * @param onItemSelected The callback to be invoked when this item is clicked.
  * @param showLabels Whether to show the text label for this item.
@@ -121,15 +121,15 @@ fun ShareContentList(
  */
 @Composable
 private fun SelectorItem(
-    targetViewModel: TargetViewModel,
+    itemViewModel: CaptureItemViewModel,
     isSelected: Boolean,
     onItemSelected: () -> Unit,
     showLabels: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // Get the icon and label from the item's ViewModel.
-    val icon = targetViewModel.icon?.getOrNull()
-    val label = targetViewModel.label?.getOrNull()?.toString() ?: "item"
+    val icon = itemViewModel.icon?.getOrNull()
+    val label = itemViewModel.label?.getOrNull()?.toString() ?: "item"
 
     val actionLabel = stringResource(R.string.screen_capture_a11y_toolbar_radio_button_action)
     val interactionSource = remember { MutableInteractionSource() }

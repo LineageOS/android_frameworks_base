@@ -70,7 +70,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Act
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = fakeTask,
+                    initialCaptureItem = fakeTask,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -78,7 +78,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeTask)
+                assertThat(captureItem).isEqualTo(fakeTask)
                 assertThat(icon).isNull()
                 assertThat(label).isNull()
                 assertThat(thumbnail).isNull()
@@ -106,7 +106,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Act
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = fakeTask,
+                    initialCaptureItem = fakeTask,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -114,7 +114,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeTask)
+                assertThat(captureItem).isEqualTo(fakeTask)
                 assertThat(icon).isNull()
                 assertThat(label).isNull()
                 assertThat(thumbnail).isNull()
@@ -140,7 +140,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
                 )
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = fakeTask,
+                    initialCaptureItem = fakeTask,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -151,7 +151,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeTask)
+                assertThat(captureItem).isEqualTo(fakeTask)
                 assertThat(icon).isEqualTo(fakeScreenCaptureIconRepository.fakeIcon)
                 assertThat(label).isEqualTo(fakeScreenCaptureLabelRepository.fakeLabel)
                 assertThat(thumbnail)
@@ -162,7 +162,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldResourcesUntilNewOnesLoad() {
+    fun updateCaptureItem_doesNotFlicker_preservesOldResourcesUntilNewOnesLoad() {
         kosmos.runTest {
             // Arrange
             val task1 =
@@ -190,7 +190,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = task1,
+                    initialCaptureItem = task1,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -212,12 +212,12 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             }
 
             // Act
-            viewModel.updateModel(task2)
+            viewModel.updateCaptureItem(task2)
 
             // Assert
-            // 1. The model updated immediately
-            assertThat(viewModel.model).isEqualTo(task2)
-            // 2. The background color updated immediately (derived from model)
+            // 1. The capture item updated immediately
+            assertThat(viewModel.captureItem).isEqualTo(task2)
+            // 2. The background color updated immediately (derived from captureItem)
             assertThat(viewModel.backgroundColorOpaque).isEqualTo(Color(0xFF654321))
 
             // 3. The icon is still the old one (or at least not null/failure)

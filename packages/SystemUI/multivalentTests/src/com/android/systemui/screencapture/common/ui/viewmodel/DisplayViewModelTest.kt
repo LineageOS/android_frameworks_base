@@ -51,7 +51,7 @@ class DisplayViewModelTest : SysuiTestCase() {
     }
     private val Kosmos.viewModel by Kosmos.Fixture {
         DisplayViewModel(
-            initialModel = fakeDisplay,
+            initialCaptureItem = fakeDisplay,
             thumbnailInteractor = screenCaptureThumbnailInteractor,
         )
     }
@@ -66,7 +66,7 @@ class DisplayViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeDisplay)
+                assertThat(captureItem).isEqualTo(fakeDisplay)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail).isNull()
@@ -83,7 +83,7 @@ class DisplayViewModelTest : SysuiTestCase() {
                 on { captureDisplay(any(), anyOrNull(), any()) } doReturn fakeThumbnail
             }
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeDisplay)
+                assertThat(captureItem).isEqualTo(fakeDisplay)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail).isNull()
@@ -94,7 +94,7 @@ class DisplayViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeDisplay)
+                assertThat(captureItem).isEqualTo(fakeDisplay)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
@@ -103,7 +103,7 @@ class DisplayViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldThumbnailUntilNewOneLoads() {
+    fun updateCaptureItem_doesNotFlicker_preservesOldThumbnailUntilNewOneLoads() {
         kosmos.runTest {
             // Arrange
             val initialThumbnail = createBitmap(10, 10)
@@ -134,7 +134,7 @@ class DisplayViewModelTest : SysuiTestCase() {
             thumbnailStates.clear()
 
             // Act
-            viewModel.updateModel(updatedDisplay)
+            viewModel.updateCaptureItem(updatedDisplay)
 
             // Assert
             // 1. The label updated immediately

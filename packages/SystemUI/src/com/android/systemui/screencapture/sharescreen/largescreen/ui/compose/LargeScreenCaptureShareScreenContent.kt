@@ -103,9 +103,9 @@ constructor(
                                 event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
                                 event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER
                         if (event.action == KeyEvent.ACTION_UP && isEnter && !event.isCanceled) {
-                            val targetsViewModel =
-                                screenCaptureShareScreenViewModel.currentTargetsModel
-                            if (targetsViewModel.selectedTarget.value != null) {
+                            val categoryViewModel =
+                                screenCaptureShareScreenViewModel.currentCategoryViewModel
+                            if (categoryViewModel.selectedItemViewModel.value != null) {
                                 screenCaptureShareScreenViewModel.onShareClicked()
                                 return true
                             }

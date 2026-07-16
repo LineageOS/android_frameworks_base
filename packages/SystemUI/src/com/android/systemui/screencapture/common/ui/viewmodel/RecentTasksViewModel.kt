@@ -20,12 +20,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureRecentTaskInteractor
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import javax.inject.Inject
 
 /**
- * Interface for view models concerned with recent tasks.
+ * Interface for view models concerned with recent task items.
  *
  * Example usage in a [HydratedActivatable]:
  * ```
@@ -52,11 +52,11 @@ import javax.inject.Inject
  * }
  * ```
  */
-interface RecentTasksViewModel : TargetsViewModel {
-    override val targets: State<List<ScreenCaptureRecentTask>?>
-    override val selectedTarget: State<RecentTaskViewModel?>
+interface RecentTasksViewModel : CaptureCategoryViewModel {
+    override val items: State<List<ScreenCaptureRecentTask>?>
+    override val selectedItemViewModel: State<RecentTaskViewModel?>
 
-    override fun createViewModelFor(target: TargetModel): RecentTaskViewModel
+    override fun createViewModelFor(item: CaptureItem): RecentTaskViewModel
 }
 
 /** The default implementation of [RecentTasksViewModel]. */
@@ -73,16 +73,16 @@ constructor(
     AudioSwitchViewModel by audioSwitchViewModel,
     HydratedActivatable() {
 
-    override val targets: State<List<ScreenCaptureRecentTask>?> =
+    override val items: State<List<ScreenCaptureRecentTask>?> =
         interactor.recentTasks.hydratedStateOf("RecentTasksViewModel#recentTasks", null)
 
-    private val _selectedTarget = mutableStateOf<RecentTaskViewModel?>(null)
-    override val selectedTarget: State<RecentTaskViewModel?> = _selectedTarget
+    private val _selectedItemViewModel = mutableStateOf<RecentTaskViewModel?>(null)
+    override val selectedItemViewModel: State<RecentTaskViewModel?> = _selectedItemViewModel
 
-    override fun setSelectedTarget(target: TargetViewModel?) {
-        _selectedTarget.value = target as RecentTaskViewModel?
+    override fun setSelectedItemViewModel(item: CaptureItemViewModel?) {
+        _selectedItemViewModel.value = item as RecentTaskViewModel?
     }
 
-    override fun createViewModelFor(target: TargetModel): RecentTaskViewModel =
-        recentTaskViewModelFactory.create(target as ScreenCaptureRecentTask)
+    override fun createViewModelFor(item: CaptureItem): RecentTaskViewModel =
+        recentTaskViewModelFactory.create(item as ScreenCaptureRecentTask)
 }

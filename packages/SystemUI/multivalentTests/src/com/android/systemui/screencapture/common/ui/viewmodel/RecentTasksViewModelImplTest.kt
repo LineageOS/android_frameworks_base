@@ -78,13 +78,13 @@ class RecentTasksViewModelImplTest : SysuiTestCase() {
     private val Kosmos.fakeThumbnail by Kosmos.Fixture { createBitmap(200, 200) }
 
     @Test
-    fun targets_returnsRecentTasksFromRepository() {
+    fun items_returnsRecentTasksFromRepository() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
 
             // Act
-            val result = viewModel.targets
+            val result = viewModel.items
             fakeScreenCaptureRecentTaskRepository.setRecentTasks(fakeSystemRecentTask)
 
             // Assert
@@ -93,15 +93,15 @@ class RecentTasksViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() {
+    fun selectedItemViewModel_returnsSelectedItem() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
-            val result by viewModel.selectedTarget
+            val result by viewModel.selectedItemViewModel
             assertThat(result).isNull()
 
             // Act
-            viewModel.setSelectedTarget(fakeRecentTaskViewModel)
+            viewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             // Assert
             assertThat(result).isSameInstanceAs(fakeRecentTaskViewModel)
@@ -124,7 +124,7 @@ class RecentTasksViewModelImplTest : SysuiTestCase() {
 
             // Assert
             with(result) {
-                assertThat(model).isSameInstanceAs(fakeRecentTask)
+                assertThat(captureItem).isSameInstanceAs(fakeRecentTask)
                 assertThat(icon?.getOrNull()?.sameAs(fakeIcon)).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()

@@ -83,13 +83,13 @@ fun PreShareUI(shareScreenViewModel: ScreenCaptureShareScreenViewModel) {
                         .fillMaxWidth()
                         .semantics { isTraversalGroup = true },
             ) {
-                val targetsViewModel = shareScreenViewModel.currentTargetsModel
+                val categoryViewModel = shareScreenViewModel.currentCategoryViewModel
 
                 PreShareToolbar(
                     shareScreenViewModel = shareScreenViewModel,
                     expanded = true,
                     onCloseClick = { shareScreenViewModel.onCloseClicked() },
-                    shareButtonEnabled = targetsViewModel.selectedTarget.value != null,
+                    shareButtonEnabled = categoryViewModel.selectedItemViewModel.value != null,
                     modifier = Modifier.semantics { traversalIndex = -1f },
                 )
                 ShareContentSelector(

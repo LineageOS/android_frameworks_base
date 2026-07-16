@@ -79,14 +79,14 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun targets_returnsAppContentsFromRepository_andSetsCallbacks() {
+    fun items_returnsAppContentsFromRepository_andSetsCallbacks() {
         kosmos.runTest {
             // Arrange
             val fakeCallback = FakeAppContentProjectionCallback(context)
             viewModel.activateIn(testScope)
 
             // Act
-            val result = viewModel.targets
+            val result = viewModel.items
             fakeScreenCaptureAppContentRepository.setAppContentSuccess(
                 packageName = "FakeBasePackage",
                 user = UserHandle.CURRENT,
@@ -96,21 +96,21 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
 
             // Assert
             assertThat(result.value).containsExactly(fakeAppContent)
-            viewModel.setSelectedTarget(fakeAppContentViewModel)
+            viewModel.setSelectedItemViewModel(fakeAppContentViewModel)
             assertThat(viewModel.projectionCallback.value?.get()).isEqualTo(fakeCallback)
         }
     }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() {
+    fun selectedItemViewModel_returnsSelectedItem() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
-            val result by viewModel.selectedTarget
+            val result by viewModel.selectedItemViewModel
             assertThat(result).isNull()
 
             // Act
-            viewModel.setSelectedTarget(fakeAppContentViewModel)
+            viewModel.setSelectedItemViewModel(fakeAppContentViewModel)
 
             // Assert
             assertThat(result).isSameInstanceAs(fakeAppContentViewModel)
@@ -129,7 +129,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
 
             // Assert
             with(result) {
-                assertThat(model).isSameInstanceAs(fakeAppContent)
+                assertThat(captureItem).isSameInstanceAs(fakeAppContent)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
@@ -139,7 +139,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun projectionCallback_returnsCallbackForSelectedTarget() {
+    fun projectionCallback_returnsCallbackForSelectedItem() {
         kosmos.runTest {
             // Arrange
             val fakeCallback = FakeAppContentProjectionCallback(context)
@@ -149,7 +149,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             // 1. Initial state
             assertThat(viewModel.projectionCallback.value?.get()).isNull()
 
-            // 2. Populate the targets
+            // 2. Populate the items
             fakeScreenCaptureAppContentRepository.setAppContentSuccess(
                 packageName = "FakeBasePackage",
                 user = UserHandle.CURRENT,
@@ -157,12 +157,12 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
                 WeakReference(fakeCallback),
             )
 
-            // 3. Select the target
-            viewModel.setSelectedTarget(fakeAppContentViewModel)
+            // 3. Select the item
+            viewModel.setSelectedItemViewModel(fakeAppContentViewModel)
             assertThat(viewModel.projectionCallback.value?.get()).isEqualTo(fakeCallback)
 
-            // 4. Deselect the target
-            viewModel.setSelectedTarget(null)
+            // 4. Deselect the item
+            viewModel.setSelectedItemViewModel(null)
             assertThat(viewModel.projectionCallback.value?.get()).isNull()
         }
     }

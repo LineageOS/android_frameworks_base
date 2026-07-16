@@ -28,8 +28,8 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureIconInteractor
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureLabelInteractor
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureThumbnailInteractor
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -40,14 +40,14 @@ import kotlinx.coroutines.flow.collectLatest
 class RecentTaskViewModel
 @AssistedInject
 constructor(
-    @Assisted initialModel: ScreenCaptureRecentTask,
+    @Assisted initialCaptureItem: ScreenCaptureRecentTask,
     private val iconInteractor: ScreenCaptureIconInteractor,
     private val labelInteractor: ScreenCaptureLabelInteractor,
     private val thumbnailInteractor: ScreenCaptureThumbnailInteractor,
-) : TargetViewModel, HydratedActivatable() {
+) : CaptureItemViewModel, HydratedActivatable() {
 
-    private val modelState = mutableStateOf(initialModel)
-    override val model: ScreenCaptureRecentTask by modelState
+    private val captureItemState = mutableStateOf(initialCaptureItem)
+    override val captureItem: ScreenCaptureRecentTask by captureItemState
 
     override var icon by mutableStateOf<Result<Bitmap>?>(null)
         private set
@@ -58,24 +58,26 @@ constructor(
     override var thumbnail by mutableStateOf<Result<Bitmap>?>(null)
         private set
 
-    override val backgroundColorOpaque: Color by derivedStateOf { model.backgroundColor.opaque() }
+    override val backgroundColorOpaque: Color by derivedStateOf {
+        captureItem.backgroundColor.opaque()
+    }
 
-    override fun updateModel(newModel: TargetModel) {
-        modelState.value = newModel as ScreenCaptureRecentTask
+    override fun updateCaptureItem(newItem: CaptureItem) {
+        captureItemState.value = newItem as ScreenCaptureRecentTask
     }
 
     override suspend fun onActivated() {
-        snapshotFlow { model }
-            .collectLatest { currentModel ->
+        snapshotFlow { captureItem }
+            .collectLatest { currentItem ->
                 coroutineScope {
                     launchTraced("RecentTaskViewModel#icon") {
-                        icon = iconInteractor.loadIcon(currentModel)
+                        icon = iconInteractor.loadIcon(currentItem)
                     }
                     launchTraced("RecentTaskViewModel#label") {
-                        label = labelInteractor.loadLabel(currentModel)
+                        label = labelInteractor.loadLabel(currentItem)
                     }
                     launchTraced("RecentTaskViewModel#thumbnail") {
-                        thumbnail = thumbnailInteractor.loadThumbnail(currentModel)
+                        thumbnail = thumbnailInteractor.loadThumbnail(currentItem)
                     }
                 }
             }
@@ -85,6 +87,6 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(model: ScreenCaptureRecentTask): RecentTaskViewModel
+        fun create(captureItem: ScreenCaptureRecentTask): RecentTaskViewModel
     }
 }

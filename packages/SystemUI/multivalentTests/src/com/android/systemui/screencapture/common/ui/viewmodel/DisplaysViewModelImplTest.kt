@@ -67,13 +67,13 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun targets_returnsDisplaysFromInteractor() {
+    fun items_returnsDisplaysFromInteractor() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
 
             // Act
-            val result by viewModel.targets
+            val result by viewModel.items
 
             // Assert
             assertThat(result).hasSize(1)
@@ -82,16 +82,16 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() {
+    fun selectedItemViewModel_returnsSelectedItem() {
         kosmos.runTest {
             // Arrange
             val fakeDisplayViewModel = displayViewModelFactory.create(fakeDisplay)
             viewModel.activateIn(testScope)
-            val result by viewModel.selectedTarget
+            val result by viewModel.selectedItemViewModel
             assertThat(result).isNull()
 
             // Act
-            viewModel.setSelectedTarget(fakeDisplayViewModel)
+            viewModel.setSelectedItemViewModel(fakeDisplayViewModel)
 
             // Assert
             assertThat(result).isSameInstanceAs(fakeDisplayViewModel)
@@ -108,7 +108,7 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             val result = viewModel.createViewModelFor(fakeDisplay)
 
             // Assert
-            assertThat(result.model).isEqualTo(fakeDisplay)
+            assertThat(result.captureItem).isEqualTo(fakeDisplay)
         }
     }
 }
