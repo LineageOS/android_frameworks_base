@@ -138,7 +138,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.proto.ProtoOutputStream;
 import android.view.ContentRecordingSession;
 import android.view.Display;
@@ -148,14 +147,13 @@ import android.view.Gravity;
 import android.view.IDisplayChangeWindowCallback;
 import android.view.IDisplayChangeWindowController;
 import android.view.ISystemGestureExclusionListener;
+import android.view.IWindowId;
 import android.view.IWindowManager;
 import android.view.InsetsState;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
 import android.view.View;
-import android.view.IWindowId;
-import android.view.WindowId;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams.WindowType;
@@ -185,6 +183,7 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 import java.util.ArrayList;
@@ -4044,6 +4043,29 @@ public class DisplayContentTests extends WindowTestsBase {
         // Setting null should notify previous receiver
         mDisplayContent.setFocusedA11yEmbeddedConnectionReceiver(null);
         verify(receiver2).send(eq(0), any(Bundle.class));
+    }
+
+    @Test
+    public void testWakeIfNeeded_forAllRootTasks_traverseBottomToTop() {
+        final DisplayContent dc = createNewDisplay();
+        final TaskDisplayArea taskDisplayArea = dc.getDefaultTaskDisplayArea();
+        final Task bottomRootTask = taskDisplayArea.createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, ON_TOP);
+        final Task topRootTask = taskDisplayArea.createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, ON_TOP);
+
+        spyOn(bottomRootTask);
+        spyOn(topRootTask);
+
+        dc.setIsSleeping(true);
+        spyOn(dc);
+        doReturn(false).when(dc).shouldSleep();
+
+        dc.wakeIfNeeded();
+
+        final InOrder inOrder = Mockito.inOrder(bottomRootTask, topRootTask);
+        inOrder.verify(bottomRootTask).ensureActivitiesVisible(null);
+        inOrder.verify(topRootTask).ensureActivitiesVisible(null);
     }
 }
 
