@@ -25,12 +25,18 @@ public class ViewContentCaptureTestActivity extends Activity {
     public ContentCaptureOptions contentCaptureOptions;
     public static ContentCaptureOptions sContentCaptureOptions;
     public static Object sCustomContentCaptureManager;
+    public static boolean sThrowOnContentCaptureManagerLookup = false;
 
     @Override
     public Object getSystemService(String name) {
-        if (Context.CONTENT_CAPTURE_MANAGER_SERVICE.equals(name)
-                && sCustomContentCaptureManager != null) {
-            return sCustomContentCaptureManager;
+        if (Context.CONTENT_CAPTURE_MANAGER_SERVICE.equals(name)) {
+            if (sThrowOnContentCaptureManagerLookup) {
+                throw new RuntimeException(
+                        "getSystemService should not be called when options are null");
+            }
+            if (sCustomContentCaptureManager != null) {
+                return sCustomContentCaptureManager;
+            }
         }
         return super.getSystemService(name);
     }

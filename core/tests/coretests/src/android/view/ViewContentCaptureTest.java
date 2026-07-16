@@ -88,6 +88,9 @@ public class ViewContentCaptureTest {
 
     @After
     public void tearDown() throws Exception {
+        ViewContentCaptureTestActivity.sThrowOnContentCaptureManagerLookup = false;
+        ViewContentCaptureTestActivity.sCustomContentCaptureManager = null;
+        ViewContentCaptureTestActivity.sContentCaptureOptions = null;
         DeviceConfig.setProperties(
                 new DeviceConfig.Properties.Builder(DeviceConfig.NAMESPACE_CONTENT_CAPTURE)
                         .build());
@@ -730,5 +733,22 @@ public class ViewContentCaptureTest {
             cursor.readText(text);
             assertThat(text.length()).isEqualTo(0);
         }
+    }
+
+    @Test
+    public void testContentCaptureV2_nullOptions_doesNotQuerySystemService() {
+        mActivity = mActivityRule.launchActivity(null);
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            ViewContentCaptureTestActivity.sThrowOnContentCaptureManagerLookup = true;
+            LinearLayout root = new LinearLayout(mActivity);
+            root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+
+            FakeContentCaptureSession fakeSession = new FakeContentCaptureSession(1);
+            fakeSession.mVersion = ContentCaptureSession.VERSION_2;
+            root.setContentCaptureSession(fakeSession);
+
+            mActivity.setContentView(root);
+        });
     }
 }
