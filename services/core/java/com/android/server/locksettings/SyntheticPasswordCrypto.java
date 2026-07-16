@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings;
 
+import android.annotation.Nullable;
 import android.security.AndroidKeyStoreMaintenance;
 import android.security.keystore.KeyProperties;
 import android.security.keystore.KeyProtection;
@@ -59,9 +60,14 @@ class SyntheticPasswordCrypto {
     // seconds just to be sure.
     private static final int USER_AUTHENTICATION_VALIDITY = 15;
 
-    private static byte[] decrypt(SecretKey key, byte[] blob)
-            throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException,
-            InvalidAlgorithmParameterException, IllegalBlockSizeException, BadPaddingException {
+    @Nullable
+    private static byte[] decrypt(SecretKey key, @Nullable byte[] blob)
+            throws NoSuchAlgorithmException,
+                    NoSuchPaddingException,
+                    InvalidKeyException,
+                    InvalidAlgorithmParameterException,
+                    IllegalBlockSizeException,
+                    BadPaddingException {
         if (blob == null) {
             return null;
         }
@@ -73,10 +79,15 @@ class SyntheticPasswordCrypto {
         return cipher.doFinal(ciphertext);
     }
 
-    private static byte[] encrypt(SecretKey key, byte[] blob)
-            throws IOException, NoSuchAlgorithmException, NoSuchPaddingException,
-            InvalidKeyException, IllegalBlockSizeException, BadPaddingException,
-            InvalidParameterSpecException {
+    @Nullable
+    private static byte[] encrypt(SecretKey key, @Nullable byte[] blob)
+            throws IOException,
+                    NoSuchAlgorithmException,
+                    NoSuchPaddingException,
+                    InvalidKeyException,
+                    IllegalBlockSizeException,
+                    BadPaddingException,
+                    InvalidParameterSpecException {
         if (blob == null) {
             return null;
         }
@@ -97,7 +108,9 @@ class SyntheticPasswordCrypto {
         return ArrayUtils.concat(iv, ciphertext);
     }
 
-    public static byte[] encrypt(byte[] keyBytes, byte[] personalization, byte[] message) {
+    @Nullable
+    public static byte[] encrypt(
+            byte[] keyBytes, byte[] personalization, @Nullable byte[] message) {
         SecretKeySpec key = deriveAesGcmKey(keyBytes, personalization);
         try {
             return encrypt(key, message);
@@ -109,7 +122,9 @@ class SyntheticPasswordCrypto {
         }
     }
 
-    public static byte[] decrypt(byte[] keyBytes, byte[] personalization, byte[] ciphertext) {
+    @Nullable
+    public static byte[] decrypt(
+            byte[] keyBytes, byte[] personalization, @Nullable byte[] ciphertext) {
         SecretKeySpec key = deriveAesGcmKey(keyBytes, personalization);
         try {
             return decrypt(key, ciphertext);
@@ -125,6 +140,7 @@ class SyntheticPasswordCrypto {
      * Decrypts a legacy SP blob which did the Keystore and software encryption layers in the wrong
      * order.
      */
+    @Nullable
     public static byte[] decryptBlobV1(
             KeyStore keyStore, String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         try {
@@ -150,6 +166,7 @@ class SyntheticPasswordCrypto {
     }
 
     /** Decrypts an SP blob that was created by {@link #createBlob}. */
+    @Nullable
     public static byte[] decryptBlob(
             KeyStore keyStore, String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         try {

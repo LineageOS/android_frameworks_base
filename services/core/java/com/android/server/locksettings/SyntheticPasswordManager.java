@@ -1620,8 +1620,13 @@ class SyntheticPasswordManager {
         return result;
     }
 
-    private SyntheticPassword unwrapSyntheticPasswordBlob(long protectorId,
-            byte expectedProtectorType, byte[] protectorSecret, long sid, int userId) {
+    @Nullable
+    private SyntheticPassword unwrapSyntheticPasswordBlob(
+            long protectorId,
+            byte expectedProtectorType,
+            byte[] protectorSecret,
+            long sid,
+            int userId) {
         byte[] data = loadState(SP_BLOB_NAME, protectorId, userId);
         if (data == null) {
             Slogf.e(
@@ -1941,6 +1946,7 @@ class SyntheticPasswordManager {
         mStorage.deleteSyntheticPasswordState(userId, protectorId, stateName);
     }
 
+    @Nullable
     private byte[] decryptSpBlob(String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         return SyntheticPasswordCrypto.decryptBlob(
                 mKeyStore, protectorKeyAlias, blob, protectorSecret);
