@@ -26,6 +26,7 @@ import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.util.ArrayUtils;
+import com.android.server.utils.Slogf;
 
 import java.io.IOException;
 import java.security.DigestException;
@@ -139,6 +140,8 @@ class SyntheticPasswordCrypto {
     /**
      * Decrypts a legacy SP blob which did the Keystore and software encryption layers in the wrong
      * order.
+     *
+     * @return the decrypted blob, or null on error
      */
     @Nullable
     public static byte[] decryptBlobV1(
@@ -146,14 +149,14 @@ class SyntheticPasswordCrypto {
         try {
             SecretKey protectorKey = (SecretKey) keyStore.getKey(protectorKeyAlias, null);
             if (protectorKey == null) {
-                throw new IllegalStateException("SP protector key is missing: "
-                        + protectorKeyAlias);
+                Slogf.e(TAG, "Keystore key '%s' is missing", protectorKeyAlias);
+                return null;
             }
             byte[] intermediate = decrypt(protectorSecret, PROTECTOR_SECRET_PERSONALIZATION, blob);
             return decrypt(protectorKey, intermediate);
         } catch (Exception e) {
-            Slog.e(TAG, "Failed to decrypt V1 blob", e);
-            throw new IllegalStateException("Failed to decrypt blob", e);
+            Slog.e(TAG, "Failed to decrypt V1 synthetic password blob", e);
+            return null;
         }
     }
 
@@ -165,15 +168,19 @@ class SyntheticPasswordCrypto {
         return KeyProperties.NAMESPACE_LOCKSETTINGS;
     }
 
-    /** Decrypts an SP blob that was created by {@link #createBlob}. */
+    /**
+     * Decrypts an SP blob that was created by {@link #createBlob}.
+     *
+     * @return the decrypted blob, or null on error
+     */
     @Nullable
     public static byte[] decryptBlob(
             KeyStore keyStore, String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         try {
             SecretKey protectorKey = (SecretKey) keyStore.getKey(protectorKeyAlias, null);
             if (protectorKey == null) {
-                throw new IllegalStateException("SP protector key is missing: "
-                        + protectorKeyAlias);
+                Slogf.e(TAG, "Keystore key '%s' is missing", protectorKeyAlias);
+                return null;
             }
             byte[] intermediate = decrypt(protectorKey, blob);
             return decrypt(protectorSecret, PROTECTOR_SECRET_PERSONALIZATION, intermediate);
@@ -185,8 +192,8 @@ class SyntheticPasswordCrypto {
                 | InvalidKeyException
                 | UnrecoverableKeyException
                 | InvalidAlgorithmParameterException e) {
-            Slog.e(TAG, "Failed to decrypt blob", e);
-            throw new IllegalStateException("Failed to decrypt blob", e);
+            Slog.e(TAG, "Failed to decrypt synthetic password blob", e);
+            return null;
         }
     }
 

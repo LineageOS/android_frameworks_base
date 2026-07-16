@@ -1621,7 +1621,7 @@ class SyntheticPasswordManager {
     }
 
     /**
-     * Decrypts the synthetic password using the specified protector.
+     * Unwraps the spblob file of the specified protector to recover the synthetic password.
      *
      * @return the decrypted synthetic password, or null on failure. Callers don't gracefully handle
      *     exceptions, so avoid throwing exceptions from within this; instead, log and return null.
@@ -1676,7 +1676,7 @@ class SyntheticPasswordManager {
                 Slogf.e(
                         TAG,
                         "Failed to decrypt synthetic password for protector %016x, user %d, version"
-                            + " %d, type %d",
+                                + " %d, type %d",
                         protectorId,
                         userId,
                         blob.mVersion,
