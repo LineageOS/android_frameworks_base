@@ -261,53 +261,46 @@ class NsslTouchDispatchTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_NSSL_TOUCH_DISPATCH_FIX)
-    fun scrollingDisabled_rejectsTouchEvents() =
-        kosmos.runTest {
-            val dispatchedEvents = controller.capturedEvents
-            underTest.setScrollingEnabled(false)
-            // Attempt a standard vertical scroll gesture that exceeds the slop.
-            onDownEvent(pointerId = 0, x = 100f, y = 100f)
-            onMoveEvent(pointerId = 0, x = 100f, y = 200f) // Would normally trigger a drag.
-            onUpEvent()
-            assertThat(dispatchedEvents).isEmpty()
-            assertThat(underTest.isBeingDragged()).isFalse()
-        }
+    fun scrollingDisabled_rejectsTouchEvents() = kosmos.runTest {
+        val dispatchedEvents = controller.capturedEvents
+        underTest.setScrollingEnabled(false)
+        // Attempt a standard vertical scroll gesture that exceeds the slop.
+        onDownEvent(pointerId = 0, x = 100f, y = 100f)
+        onMoveEvent(pointerId = 0, x = 100f, y = 200f) // Would normally trigger a drag.
+        onUpEvent()
+        assertThat(dispatchedEvents).isEmpty()
+        assertThat(underTest.isBeingDragged()).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_NSSL_TOUCH_DISPATCH_FIX)
-    fun gestureStartsOutside_rejectedByNssl() =
-        kosmos.runTest {
-            val dispatchedEvents = controller.capturedEvents
-            // Setup: Define a clipping region that excludes (0,0) but includes (0,200).
-            setupStackBounds(left = 0f, top = 150f, bottom = 300f, right = 200f)
+    fun gestureStartsOutside_rejectedByNssl() = kosmos.runTest {
+        val dispatchedEvents = controller.capturedEvents
+        // Setup: Define a clipping region that excludes (0,0) but includes (0,200).
+        setupStackBounds(left = 0f, top = 150f, bottom = 300f, right = 200f)
 
-            // Down Event outside of the region (at 0, 100)
-            // Unlike in other tests, send it directly to the NSSL, to check the return value.
-            val handled =
-                underTest.dispatchTouchEvent(
-                    motionEventBuilder.down(pointerId = 0, x = 0f, y = 100f)
-                )
-            assertThat(handled).isFalse()
-            assertThat(dispatchedEvents.isEmpty())
-        }
+        // Down Event outside of the region (at 0, 100)
+        // Unlike in other tests, send it directly to the NSSL, to check the return value.
+        val handled =
+            underTest.dispatchTouchEvent(motionEventBuilder.down(pointerId = 0, x = 0f, y = 100f))
+        assertThat(handled).isFalse()
+        assertThat(dispatchedEvents.isEmpty())
+    }
 
     @Test
     @EnableFlags(FLAG_NSSL_TOUCH_DISPATCH_FIX)
-    fun parentInvisible_rejectedByNssl() =
-        kosmos.runTest {
-            val dispatchedEvents = controller.capturedEvents
-            // Setup: Hide the parent View.
-            parent.visibility = View.INVISIBLE
+    fun parentInvisible_rejectedByNssl() = kosmos.runTest {
+        val dispatchedEvents = controller.capturedEvents
+        // Setup: Hide the parent View.
+        parent.visibility = View.INVISIBLE
 
-            // Send a regular Down Event, that would be handled normally.
-            // Unlike in other tests, send it directly to the NSSL, to check the return value.
-            val handled =
-                underTest.dispatchTouchEvent(
-                    motionEventBuilder.down(pointerId = 0, x = 100f, y = 100f)
-                )
-            assertThat(handled).isFalse()
-            assertThat(dispatchedEvents.isEmpty())
-        }
+        // Send a regular Down Event, that would be handled normally.
+        // Unlike in other tests, send it directly to the NSSL, to check the return value.
+        val handled =
+            underTest.dispatchTouchEvent(motionEventBuilder.down(pointerId = 0, x = 100f, y = 100f))
+        assertThat(handled).isFalse()
+        assertThat(dispatchedEvents.isEmpty())
+    }
 
     @Test
     @EnableFlags(FLAG_NSSL_TOUCH_DISPATCH_FIX)
@@ -333,28 +326,27 @@ class NsslTouchDispatchTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_NSSL_TOUCH_DISPATCH_FIX)
-    fun rejectedDown_thenEntersRegion_doesNotCrash() =
-        kosmos.runTest {
-            val dispatchedEvents = controller.capturedEvents
-            val receivedEvents = sibling.capturedEvents
-            // Setup: Define a clipping region that excludes (0,0) but includes (0,200).
-            setupStackBounds(left = 0f, top = 150f, bottom = 300f, right = 200f)
+    fun rejectedDown_thenEntersRegion_doesNotCrash() = kosmos.runTest {
+        val dispatchedEvents = controller.capturedEvents
+        val receivedEvents = sibling.capturedEvents
+        // Setup: Define a clipping region that excludes (0,0) but includes (0,200).
+        setupStackBounds(left = 0f, top = 150f, bottom = 300f, right = 200f)
 
-            // Down Event outside of the region (at 0, 100).
-            onDownEvent(pointerId = 0, x = 0f, y = 100f)
-            assertThat(receivedEvents.last()).isDown()
+        // Down Event outside of the region (at 0, 100).
+        onDownEvent(pointerId = 0, x = 0f, y = 100f)
+        assertThat(receivedEvents.last()).isDown()
 
-            // Move Event inside the region (at 0, 200).
-            onMoveEvent(pointerId = 0, x = 0f, y = 200f)
-            assertThat(receivedEvents.last()).isMove()
+        // Move Event inside the region (at 0, 200).
+        onMoveEvent(pointerId = 0, x = 0f, y = 200f)
+        assertThat(receivedEvents.last()).isMove()
 
-            // NSSL never started dragging.
-            assertThat(underTest.isBeingDragged()).isFalse()
-            // NSSL didn't dispatch any events.
-            assertThat(dispatchedEvents).isEmpty()
-            // But the sibling received all of the events through the parent.
-            assertThat(receivedEvents).hasSize(2)
-        }
+        // NSSL never started dragging.
+        assertThat(underTest.isBeingDragged()).isFalse()
+        // NSSL didn't dispatch any events.
+        assertThat(dispatchedEvents).isEmpty()
+        // But the sibling received all of the events through the parent.
+        assertThat(receivedEvents).hasSize(2)
+    }
 
     // region Side effect tests
 
