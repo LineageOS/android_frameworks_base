@@ -17,8 +17,11 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard.transfer;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.Context;
+import android.content.IClipboard;
+import android.os.Binder;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -37,6 +40,9 @@ import java.util.Objects;
 public class IncomingClipDataTransferManager {
     private static final String TAG = IncomingClipDataTransferManager.class.getSimpleName();
 
+    private final Context mContext;
+    private final IClipboard mClipboard;
+    private final int mUserId;
     private final ClipDataEncoder mClipDataEncoder;
     private final TaskContinuityMessenger mTaskContinuityMessenger;
 
@@ -44,8 +50,14 @@ public class IncomingClipDataTransferManager {
     private IncomingClipDataTransfer mActiveTransfer = null;
 
     public IncomingClipDataTransferManager(
+            @NonNull Context context,
+            IClipboard clipboard,
+            int userId,
             @NonNull ClipDataEncoder clipDataEncoder,
             @NonNull TaskContinuityMessenger taskContinuityMessenger) {
+        mContext = Objects.requireNonNull(context);
+        mClipboard = clipboard;
+        mUserId = userId;
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
     }
@@ -92,43 +104,72 @@ public class IncomingClipDataTransferManager {
      *
      * @param associationId The ID of the association.
      * @param message The UniversalClipboardClipItemRequestResponseMessage.
-     * @return The completed {@link ClipData} if the transfer is finished, null otherwise.
      */
-    @Nullable
-    public ClipData processClipItemResponse(
+    public void processClipItemResponse(
             int associationId, @NonNull UniversalClipboardClipItemRequestResponseMessage message) {
         synchronized (this) {
             if (mActiveTransfer == null) {
                 Slog.w(TAG, "No active transfer to process clip item response.");
-                return null;
+                return;
             }
 
             if (mActiveTransfer.getAssociationId() != associationId) {
                 Slog.w(TAG, "Active transfer association ID does not match item response association ID.");
-                return null;
+                return;
             }
 
             if (mActiveTransfer.getClipDescription().timestampMs()
                     != message.description().timestampMs()) {
                 Slog.w(TAG, "Active transfer timestamp does not match item response timestamp.");
-                return null;
+                return;
             }
 
             EncodedClipDataItem item = message.item();
             if (item == null) {
                 Slog.w(TAG, "Received null clip data in response.");
                 cancelActiveTransfer();
-                return null;
+                return;
             }
 
             mActiveTransfer.addClipItem(message.itemId(), item);
 
-            ClipData newClipToSet = null;
             if (mActiveTransfer.isFinished()) {
                 List<EncodedClipDataItem> items = mActiveTransfer.getItems();
+                ClipData newClipToSet = null;
                 if (items != null) {
                     newClipToSet =
                             mClipDataEncoder.decode(mActiveTransfer.getClipDescription(), items);
+                }
+                if (newClipToSet != null) {
+                    final long ident = Binder.clearCallingIdentity();
+                    try {
+                        ClipDescription localClipDescription =
+                                mClipboard.getPrimaryClipDescription(
+                                        mContext.getOpPackageName(),
+                                        mContext.getAttributionTag(),
+                                        mUserId,
+                                        mContext.getDeviceId());
+                        if (localClipDescription != null
+                                && localClipDescription.getTimestamp()
+                                        >= newClipToSet.getDescription().getTimestamp()) {
+                            Slog.i(
+                                    TAG,
+                                    "Received clip is copied later than local clip, ignore the new"
+                                            + " clip and keep local clip");
+                        } else {
+                            mClipboard.setPrimaryClip(
+                                    newClipToSet,
+                                    mContext.getOpPackageName(),
+                                    mContext.getAttributionTag(),
+                                    mUserId,
+                                    mContext.getDeviceId());
+                            Slog.i(TAG, "Successfully set new remote clip");
+                        }
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Error when trying to set primary clip", e);
+                    } finally {
+                        Binder.restoreCallingIdentity(ident);
+                    }
                 }
                 mActiveTransfer = null;
             } else {
@@ -139,8 +180,6 @@ public class IncomingClipDataTransferManager {
                     cancelActiveTransfer();
                 }
             }
-
-            return newClipToSet;
         }
     }
 

@@ -19,6 +19,8 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard;
 import android.annotation.NonNull;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
+import android.content.IClipboard;
+import android.os.ServiceManager;
 
 import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
@@ -41,13 +43,15 @@ public class UniversalClipboardControllerCache
 
     @Override
     protected UniversalClipboardController createResourceForUser(int userId) {
+        IClipboard clipboard = (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE);
         TaskContinuityMessenger taskContinuityMessenger =
                 new TaskContinuityMessenger(
                         userId,
                         CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
                         BackgroundThread.getExecutor());
         IncomingClipDataTransferManager incomingClipDataTransferManager =
-                new IncomingClipDataTransferManager(mClipDataEncoder, taskContinuityMessenger);
+                new IncomingClipDataTransferManager(
+                        mContext, clipboard, userId, mClipDataEncoder, taskContinuityMessenger);
         OutgoingClipDataTransferManager outgoingClipDataTransferManager =
                 new OutgoingClipDataTransferManager(
                         mContext,
@@ -56,7 +60,6 @@ public class UniversalClipboardControllerCache
                         mClipDataEncoder,
                         new ToastPresenter(mContext));
         return new UniversalClipboardController(
-                mContext,
                 userId,
                 taskContinuityMessenger,
                 incomingClipDataTransferManager,
