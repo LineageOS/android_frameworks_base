@@ -12,6 +12,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+
  */
 
 package com.android.server.display.config
@@ -203,7 +204,7 @@ enum class ThermalStatusEnum(val value: String) {
     SHUTDOWN("shutdown");
 
     /**
-     * Converts the enum to the corresponding android.os.PowerManager.THERMAL_STATUS_* constant.
+     * Converts the enum to the corresponding android.os.PowerManager.THERMAL_STATUS_* constant...
      */
     fun toPowerManagerConstant(): Int {
         return when (this) {
@@ -234,6 +235,30 @@ fun XmlSerializer.frameRateVelocityDataConfig(
     frameRateVelocityMapping: List<Pair<String, String>>? = null,
 ) {
     map("frameRateVelocityMapping", "point", "first", "second", frameRateVelocityMapping)
+}
+
+fun XmlSerializer.brightnessRampConfig(
+    fastDecrease: String? = "0.01",
+    fastIncrease: String? = "0.02",
+    slowDecrease: String? = "0.03",
+    slowIncrease: String? = "0.04",
+    slowDecreaseIdle: String? = "0.05",
+    slowIncreaseIdle: String? = "0.06",
+    decreaseMaxMillis: String? = "3000",
+    increaseMaxMillis: String? = "2000",
+    decreaseMaxIdleMillis: String? = "5000",
+    increaseMaxIdleMillis: String? = "4000"
+) {
+    element("screenBrightnessRampFastDecrease", fastDecrease)
+    element("screenBrightnessRampFastIncrease", fastIncrease)
+    element("screenBrightnessRampSlowDecrease", slowDecrease)
+    element("screenBrightnessRampSlowIncrease", slowIncrease)
+    element("screenBrightnessRampSlowDecreaseIdle", slowDecreaseIdle)
+    element("screenBrightnessRampSlowIncreaseIdle", slowIncreaseIdle)
+    element("screenBrightnessRampDecreaseMaxMillis", decreaseMaxMillis)
+    element("screenBrightnessRampIncreaseMaxMillis", increaseMaxMillis)
+    element("screenBrightnessRampDecreaseMaxIdleMillis", decreaseMaxIdleMillis)
+    element("screenBrightnessRampIncreaseMaxIdleMillis", increaseMaxIdleMillis)
 }
 
 fun createDisplayConfiguration(content: XmlSerializer.() -> Unit = { }): DisplayConfiguration {
