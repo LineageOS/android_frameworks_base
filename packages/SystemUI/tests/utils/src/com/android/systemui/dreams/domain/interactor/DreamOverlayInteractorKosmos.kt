@@ -16,14 +16,21 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.dreams.dreamOverlayStateController
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
 
 val Kosmos.dreamOverlayInteractor by Fixture {
     DreamOverlayInteractor(
-        bgDispatcher = testDispatcher,
         dreamOverlayStateController = dreamOverlayStateController,
+        communalSceneInteractor = communalSceneInteractor,
+        dreamOcclusionInteractor = dreamOcclusionInteractor,
+        keyguardInteractor = keyguardInteractor,
+        backgroundScope = applicationCoroutineScope,
+        bgDispatcher = testDispatcher,
     )
 }

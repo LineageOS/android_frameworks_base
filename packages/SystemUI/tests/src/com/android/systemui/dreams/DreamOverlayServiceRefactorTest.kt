@@ -17,11 +17,17 @@
 package com.android.systemui.dreams
 
 import android.testing.TestableLooper.RunWithLooper
+import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.dreams.domain.interactor.dreamOverlayInteractor
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.testKosmos
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -34,12 +40,19 @@ import org.junit.runner.RunWith
 @RunWithLooper
 class DreamOverlayServiceRefactorTest : SysuiTestCase() {
 
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val executor = FakeExecutor(FakeSystemClock())
     private lateinit var service: DreamOverlayServiceRefactor
 
     @Before
     fun setUp() {
-        service = DreamOverlayServiceRefactor(context, executor)
+        service =
+            DreamOverlayServiceRefactor(
+                context = context,
+                executor = executor,
+                dreamOverlayInteractor = kosmos.dreamOverlayInteractor,
+                mainScope = kosmos.applicationCoroutineScope,
+            )
     }
 
     @Test
@@ -48,10 +61,41 @@ class DreamOverlayServiceRefactorTest : SysuiTestCase() {
     }
 
     @Test
+    fun testLifecycle_onStartDream_resumedWhenDreaming() {
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            service.onCreate()
+            service.onStartDream(WindowManager.LayoutParams())
+        }
+        assertThat(service.lifecycle.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
+
+    @Test
+    fun testLifecycle_onStartDream_startedWhenNotDreaming() {
+        kosmos.fakeKeyguardRepository.setDreaming(false)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            service.onCreate()
+            service.onStartDream(WindowManager.LayoutParams())
+        }
+        assertThat(service.lifecycle.currentState).isEqualTo(Lifecycle.State.STARTED)
+    }
+
+    @Test
+    fun testLifecycle_onEndDream_transitionsToCreated() {
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            service.onCreate()
+            service.onStartDream(WindowManager.LayoutParams())
+            service.onEndDream()
+        }
+        assertThat(service.lifecycle.currentState).isEqualTo(Lifecycle.State.CREATED)
+    }
+
+    @Test
     fun testServiceCallbacks_doNotCrash() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             service.onCreate()
-            service.onStart(null, 0)
+            service.onStartDream(WindowManager.LayoutParams())
             service.onEndDream()
             service.onWakeRequested()
             service.onWakeUp()
@@ -59,5 +103,14 @@ class DreamOverlayServiceRefactorTest : SysuiTestCase() {
             service.triggerDreamSwitcherDialog()
             service.onDestroy()
         }
+    }
+
+    @Test
+    fun testLifecycle_onDestroy_transitionsToDestroyed() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            service.onCreate()
+            service.onDestroy()
+        }
+        assertThat(service.lifecycle.currentState).isEqualTo(Lifecycle.State.DESTROYED)
     }
 }
