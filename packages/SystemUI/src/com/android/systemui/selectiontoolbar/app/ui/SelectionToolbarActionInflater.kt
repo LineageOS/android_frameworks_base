@@ -17,8 +17,15 @@
 package com.android.systemui.selectiontoolbar.app.ui
 
 import android.content.Context
+import android.graphics.drawable.Drawable.ConstantState
 import android.view.View
 import android.view.selectiontoolbar.ToolbarMenuItem
+
+data class PanelStyle(
+    val elevation: Float,
+    val backgroundState: ConstantState?,
+    val clipToOutline: Boolean = true,
+)
 
 interface SelectionToolbarActionInflater {
     fun createMenuItemButton(
@@ -26,6 +33,7 @@ interface SelectionToolbarActionInflater {
         menuItem: ToolbarMenuItem?,
         iconTextSpacing: Int,
         showIcon: Boolean,
+        isPositionedBelowToolbar: Boolean = false,
     ): View?
 
     fun updateMenuItemButton(
@@ -34,4 +42,7 @@ interface SelectionToolbarActionInflater {
         iconTextSpacing: Int,
         showIcon: Boolean,
     )
+
+    fun getStackedPanelStyle(menuItem: ToolbarMenuItem?, defaultStyle: PanelStyle?): PanelStyle? =
+        defaultStyle
 }

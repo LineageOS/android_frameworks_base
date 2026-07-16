@@ -527,6 +527,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
             menuItem: ToolbarMenuItem?,
             iconTextSpacing: Int,
             showIcon: Boolean,
+            isPositionedBelowToolbar: Boolean,
         ): View {
             createMenuItemButtonCalled = true
             return View(context)
