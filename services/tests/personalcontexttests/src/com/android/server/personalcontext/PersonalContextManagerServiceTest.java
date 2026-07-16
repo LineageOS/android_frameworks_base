@@ -27,10 +27,12 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -45,6 +47,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
@@ -84,6 +87,7 @@ import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
+import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
@@ -1308,6 +1312,114 @@ public class PersonalContextManagerServiceTest {
         verify(mService, never())
                 .startHintProcessingWorkflow(anyInt(), anyInt(), any(), any(), any(), any(), any());
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterAdditional_agentIsAssistant_registers() throws Exception {
+        final ComponentName componentName = new ComponentName(
+                "test.assistant", "AssistantUnderstander");
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("test.assistant"));
+
+        mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+        final List<ComponentName> components = componentManager.getUnderstanders().stream()
+                .map(Understander::getComponentName).toList();
+        assertThat(components).contains(componentName);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterAdditional_agentNotAssistant_doesNotRegister() throws Exception {
+        final ComponentName componentName = new ComponentName(
+                "test.not.assistant", "NotAssistantUnderstander");
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("test.assistant"));
+
+        mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+        final List<ComponentName> components = componentManager.getUnderstanders().stream()
+                .map(Understander::getComponentName).toList();
+        assertThat(components).doesNotContain(componentName);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterAdditional_oem_registers() throws Exception {
+        final ComponentName componentName = new ComponentName("test.oem", "OemUnderstander");
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of("test.assistant"));
+
+        mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_OEM));
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+        final List<ComponentName> components = componentManager.getUnderstanders().stream()
+                .map(Understander::getComponentName).toList();
+        assertThat(components).contains(componentName);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterAdditional_flagDisabled_doesNotRegister() throws Exception {
+        final ComponentName componentName = new ComponentName("test.oem", "OemUnderstander");
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+
+        mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_OEM));
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+        final List<ComponentName> components = componentManager.getUnderstanders().stream()
+                .map(Understander::getComponentName).toList();
+        assertThat(components).doesNotContain(componentName);
+    }
+
     private static void assertSecureSetting(Context context, String key, int value) {
         assertWithMessage("%s should be %s", key, value)
                 .that(
@@ -1381,6 +1493,12 @@ public class PersonalContextManagerServiceTest {
             when(userContext.getPackageManager()).thenReturn(packageManager);
             when(userContext.getContentResolver()).thenReturn(mContentResolver);
             when(userContext.getUser()).thenReturn(userHandle);
+            when(userContext.getSystemService(any(Class.class)))
+                    .thenAnswer(invocation -> getSystemService(
+                            (Class<?>) invocation.getArgument(0)));
+            when(userContext.getSystemService(anyString()))
+                    .thenAnswer(invocation -> getSystemService(
+                            (String) invocation.getArgument(0)));
             mMockUserContexts.put(userHandle, userContext);
         }
 
