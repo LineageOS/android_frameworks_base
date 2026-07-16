@@ -175,7 +175,8 @@ public class ShortcutManagerTest11 extends BaseShortcutManagerTest {
         });
     }
 
-    public void disabled_testShortcutChangeCallback_pinShortcuts() {
+    @Test
+    public void testShortcutChangeCallback_pinShortcuts() {
         runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
             assertTrue(mManager.setDynamicShortcuts(makeShortcuts("s1", "s2")));
         });
