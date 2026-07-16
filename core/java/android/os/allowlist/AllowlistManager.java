@@ -66,28 +66,20 @@ public final class AllowlistManager {
     public static final int ALLOWLIST_ID_APP_FUNCTION = 2;
     /** An allowlist ID representing the Computer Control target apps allowlist */
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3;
-
-    /**
-     * An allowlist ID representing the Computer Control agent allowlist.
-     */
+    /** An allowlist ID representing the Computer Control agent allowlist. */
     @Hide
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS = 4;
-
-    /**
-     * An allowlist ID representing the Computer Control target apps denylist
-     */
-    @Hide
+    // TODO(528471982): Refactor agents list to reference interactor
+    /** An allowlist ID representing the Computer Control interactor allowlist. */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final int ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR = 4;
+    /** An allowlist ID representing the Computer Control target apps denylist */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS = 5;
-
-    /**
-     * An allowlist ID representing the Registered Stores allowlist
-     */
+    /** An allowlist ID representing the Registered Stores allowlist */
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final int ALLOWLIST_ID_REGISTERED_STORE = 6;
-
-    /**
-     * An allowlist ID representing the search engine allowlist
-     */
+    /** An allowlist ID representing the search engine allowlist */
     @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
     public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7;
 
