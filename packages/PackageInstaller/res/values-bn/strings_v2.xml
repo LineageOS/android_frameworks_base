@@ -55,6 +55,24 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> বন্ধ করা হয়েছে"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ইনস্টল করা নেই"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"কোনও সমস্যা হয়েছে"</string>
+    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
+    <skip />
+    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
+    <skip />
+    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
+    <skip />
+    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
+    <skip />
+    <!-- no translation found for store_information (4195243014491461386) -->
+    <skip />
+    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
+    <skip />
+    <!-- no translation found for learn_more (6186130161634565700) -->
+    <skip />
+    <!-- no translation found for title_store_installed (381818133713397157) -->
+    <skip />
+    <!-- no translation found for title_store_updated (5988721477410113270) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার ট্যাবলেটে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার টিভিতে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার ফোনে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>

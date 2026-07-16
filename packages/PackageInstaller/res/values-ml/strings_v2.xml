@@ -55,6 +55,24 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> പ്രവർത്തനരഹിതമാക്കി"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ഇൻസ്‌റ്റാൾ ചെയ്‌തിട്ടില്ല"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"എന്തോ പിശകുണ്ടായി"</string>
+    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
+    <skip />
+    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
+    <skip />
+    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
+    <skip />
+    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
+    <skip />
+    <!-- no translation found for store_information (4195243014491461386) -->
+    <skip />
+    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
+    <skip />
+    <!-- no translation found for learn_more (6186130161634565700) -->
+    <skip />
+    <!-- no translation found for title_store_installed (381818133713397157) -->
+    <skip />
+    <!-- no translation found for title_store_updated (5988721477410113270) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ടാബ്‌ലെറ്റിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ടിവിയിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ഫോണിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>
