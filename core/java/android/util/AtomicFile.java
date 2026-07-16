@@ -148,11 +148,18 @@ public class AtomicFile {
             return new FileOutputStream(mNewName);
         } catch (FileNotFoundException e) {
             File parent = mNewName.getParentFile();
-            if (!parent.mkdirs()) {
-                throw new IOException("Failed to create directory for " + mNewName);
+            if (parent != null) {
+                if (parent.mkdirs()) {
+                    FileUtils.setPermissions(parent.getPath(), FileUtils.S_IRWXU | FileUtils.S_IRWXG
+                            | FileUtils.S_IXOTH, -1, -1);
+                } else if (!parent.isDirectory()) {
+                    // mkdirs() can return false if the directory already exists. We only
+                    // want to throw an exception if mkdirs() failed for a reason other than
+                    // the directory already being present, which is indicated by
+                    // !parent.isDirectory().
+                    throw new IOException("Failed to create directory for " + mNewName, e);
+                }
             }
-            FileUtils.setPermissions(parent.getPath(), FileUtils.S_IRWXU | FileUtils.S_IRWXG
-                    | FileUtils.S_IXOTH, -1, -1);
             try {
                 return new FileOutputStream(mNewName);
             } catch (FileNotFoundException e2) {

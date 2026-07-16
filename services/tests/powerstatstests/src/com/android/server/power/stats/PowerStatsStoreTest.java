@@ -132,6 +132,25 @@ public class PowerStatsStoreTest {
         return size;
     }
 
+    @Test
+    public void storePowerStatsSpan_writeFailure_handlesExceptionGracefully() {
+        PowerStatsSpan span = new PowerStatsSpan(12345L);
+        span.addSection(new ThrowingSection());
+        mPowerStatsStore.storePowerStatsSpan(span);
+        assertThat(mPowerStatsStore.loadPowerStatsSpan(12345L)).isNull();
+    }
+
+    private static class ThrowingSection extends PowerStatsSpan.Section {
+        ThrowingSection() {
+            super("throwing-section");
+        }
+
+        @Override
+        public void write(TypedXmlSerializer serializer) throws IOException {
+            throw new IOException("Simulated write error");
+        }
+    }
+
     private static class TestSection extends PowerStatsSpan.Section {
         public static final String TYPE = "much-text";
 
