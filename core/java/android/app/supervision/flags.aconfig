@@ -150,6 +150,17 @@ flag {
 }
 
 flag {
+  name: "show_biometric_prompt_when_activity_gains_window_focus"
+  is_exported: false
+  namespace: "supervision"
+  description: "Only shows the biometric prompt when the activity gains window focus."
+  bug: "532800180"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
  name: "enable_confirm_supervision_approval_api"
  is_exported: true
  namespace: "supervision"
