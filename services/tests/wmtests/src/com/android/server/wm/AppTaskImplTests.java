@@ -62,7 +62,9 @@ import static org.testng.AssertJUnit.assertNotNull;
 
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
+import android.app.PictureInPictureParams;
 import android.app.TaskWindowingLayerRequestHandler;
+import android.content.LocusId;
 import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Bundle;
@@ -70,6 +72,7 @@ import android.os.IRemoteCallback;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.util.Rational;
 import android.view.SurfaceControl;
 import android.window.TransitionRequestInfo.WindowingLayerChange;
 
@@ -632,6 +635,41 @@ public class AppTaskImplTests extends WindowTestsBase {
         // Verify that the result is null, as per the updated implementation,
         // instead of throwing an exception.
         assertNull(taskInfo);
+    }
+
+    @Test
+    public void testGetTaskInfo_differentUidTopActivity_redactsSensitiveInfoWhenNoPermission() {
+        final Task task = getSampleTask();
+        final ActivityRecord root = task.getTopMostActivity();
+        final ActivityRecord top = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUid(root.getUid() + 100)
+                .build();
+        top.setLocusId(new LocusId("secret_locus"));
+        top.pictureInPictureArgs = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(1, 1))
+                .build();
+
+        final String testLabel = "test_label";
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription.Builder()
+                .setLabel(testLabel)
+                .setPrimaryColor(0xFF00FF00)
+                .build();
+        task.setTaskDescription(td);
+
+        final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
+
+        doReturn(false).when(mAtm).isGetTasksAllowed(anyString(), anyInt(), anyInt());
+
+        final ActivityManager.RecentTaskInfo taskInfo = appTask.getTaskInfo();
+
+        assertNotNull(taskInfo);
+        assertNull(taskInfo.pictureInPictureParams);
+        assertNull(taskInfo.mTopActivityLocusId);
+        assertEquals("", taskInfo.topActivityInfo.packageName);
+        assertNotNull(taskInfo.taskDescription);
+        assertNull(taskInfo.taskDescription.getLabel());
+        assertEquals(0, taskInfo.taskDescription.getPrimaryColor());
     }
 
     private AppTaskImpl getAppTask(int taskId) {
