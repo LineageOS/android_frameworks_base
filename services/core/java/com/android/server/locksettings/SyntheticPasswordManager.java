@@ -1656,7 +1656,14 @@ class SyntheticPasswordManager {
         }
         try {
             if (spSecret == null) {
-                Slog.e(TAG, "Fail to decrypt SP for user " + userId);
+                Slogf.e(
+                        TAG,
+                        "Failed to decrypt synthetic password for protector %016x, user %d, version"
+                            + " %d, type %d",
+                        protectorId,
+                        userId,
+                        blob.mVersion,
+                        blob.mProtectorType);
                 return null;
             }
             if (blob.mProtectorType == PROTECTOR_TYPE_STRONG_TOKEN_BASED
