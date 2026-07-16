@@ -17,6 +17,7 @@
 package android.view.selectiontoolbar;
 
 import android.graphics.drawable.Icon;
+import android.os.Bundle;
 
 /**
  * @hide
@@ -92,4 +93,9 @@ parcelable ToolbarMenuItem {
      * The priority of the menu item used to display the order of the menu item.
      */
     int priority;
+
+    /**
+     * Optional bundle of extras associated with the menu item.
+     */
+    @nullable Bundle extras;
 }
