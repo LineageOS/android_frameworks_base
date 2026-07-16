@@ -17,6 +17,7 @@ package com.android.server.notification;
 
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationManager.IMPORTANCE_MAX;
+import static android.os.Trace.TRACE_TAG_SYSTEM_SERVER;
 import static android.service.notification.Adjustment.KEY_GROUP_KEY;
 import static android.service.notification.Adjustment.KEY_NOTIFICATION_RULES;
 import static android.service.notification.Adjustment.KEY_TYPE;
@@ -26,6 +27,7 @@ import static com.android.server.notification.NotificationRecord.CRITICALITY_NOR
 import android.app.Notification;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Trace;
 import android.service.notification.Adjustment;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
@@ -41,7 +43,7 @@ import java.util.Objects;
  * for further autogrouping updates with a delay.
  */
 public class AutogroupExtractor implements NotificationSignalExtractor {
-    private static final String TAG = "AutogroupExtractor";
+    static final String TAG = "AutogroupExtractor";
     private static final boolean DBG = Log.isLoggable(TAG, Log.VERBOSE);;
     private GroupHelper mGroupHelper;
     private NotificationManagerPrivate mPrivate;
@@ -59,40 +61,47 @@ public class AutogroupExtractor implements NotificationSignalExtractor {
         if (!nmContextualDisplayLaunch()) {
             return null;
         }
-        if (record == null || record.getNotification() == null) {
-            if (DBG) Slog.d(TAG, "skipping empty notification");
-            return null;
-        }
-        if (record.getNotification().getSmallIcon() == null || isCritical(record)) {
-            if (DBG) {
-                Slog.d(TAG, "process: skipping crit or iconless notification " + record.getKey());
-            }
-            return null;
-        }
-
-        StatusBarNotification sbn = record.getSbn();
-        Notification n = sbn.getNotification();
-
-        StatusBarNotification oldSbn = (old != null) ? old.getSbn() : null;
-        if ((oldSbn == null || !Objects.equals(oldSbn.getGroup(), n.getGroup())
-                || !Objects.equals(oldSbn.getNotification().getGroup(), n.getGroup())
-                || oldSbn.getNotification().flags != n.flags
-                || !old.getChannel().getId().equals(record.getChannel().getId())
-                || old.hasAdjustment(KEY_GROUP_KEY))
-                && !record.getProcessedAutogroupOnPost()) {
-            record.setProcessedAutogroupOnPost(true);
-            // TODO (b/519997788): make this safer to run multiple times so we don't need
-            // setProcessedAutogroupOnPost
-            boolean willBeAutogrouped =
-                    mGroupHelper.onNotificationPosted(record, mPrivate.hasAutoGroupSummary(record));
-            if (willBeAutogrouped) {
+        Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, TAG);
+        try {
+            if (record == null || record.getNotification() == null) {
+                if (DBG) Slog.d(TAG, "skipping empty notification");
                 return null;
-            } else {
-                return getRegroupReconsideration(record);
             }
+            if (record.getNotification().getSmallIcon() == null || isCritical(record)) {
+                if (DBG) {
+                    Slog.d(TAG,
+                            "process: skipping crit or iconless notification " + record.getKey());
+                }
+                return null;
+            }
+
+            StatusBarNotification sbn = record.getSbn();
+            Notification n = sbn.getNotification();
+
+            StatusBarNotification oldSbn = (old != null) ? old.getSbn() : null;
+            if ((oldSbn == null || !Objects.equals(oldSbn.getGroup(), n.getGroup())
+                    || !Objects.equals(oldSbn.getNotification().getGroup(), n.getGroup())
+                    || oldSbn.getNotification().flags != n.flags
+                    || !old.getChannel().getId().equals(record.getChannel().getId())
+                    || old.hasAdjustment(KEY_GROUP_KEY))
+                    && !record.getProcessedAutogroupOnPost()) {
+                record.setProcessedAutogroupOnPost(true);
+                // TODO (b/519997788): make this safer to run multiple times so we don't need
+                // setProcessedAutogroupOnPost
+                boolean willBeAutogrouped =
+                        mGroupHelper.onNotificationPosted(record,
+                                mPrivate.hasAutoGroupSummary(record));
+                if (willBeAutogrouped) {
+                    return null;
+                } else {
+                    return getRegroupReconsideration(record);
+                }
+            }
+            record.setProcessedAutogroupOnPost(true);
+            return null;
+        } finally {
+            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
         }
-        record.setProcessedAutogroupOnPost(true);
-        return null;
     }
 
     public void setNotificationManagerPrivate(NotificationManagerPrivate privateService) {

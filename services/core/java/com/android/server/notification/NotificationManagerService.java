@@ -116,6 +116,7 @@ import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_NORMAL;
 import static android.os.PowerWhitelistManager.REASON_NOTIFICATION_SERVICE;
 import static android.os.PowerWhitelistManager.TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_ALLOWED;
 import static android.os.Process.INVALID_UID;
+import static android.os.Trace.TRACE_TAG_SYSTEM_SERVER;
 import static android.os.UserHandle.USER_ALL;
 import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_SYSTEM;
@@ -1431,6 +1432,7 @@ public class NotificationManagerService extends SystemService {
         synchronized (mRulesFile) {
             InputStream infile = null;
             try {
+                Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, TAG + ".readRulesXml");
                 infile = mRulesFile.openRead();
                 final TypedXmlPullParser parser = Xml.resolvePullParser(infile);
                 readRulesXml(parser, false /*forRestore*/, USER_ALL, null);
@@ -1445,6 +1447,7 @@ public class NotificationManagerService extends SystemService {
                 Log.wtf(TAG, "Unable to read notification rules", e);
             } finally {
                 IoUtils.closeQuietly(infile);
+                Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
             }
         }
     }
@@ -1455,6 +1458,7 @@ public class NotificationManagerService extends SystemService {
         synchronized (mPolicyFile) {
             InputStream infile = null;
             try {
+                Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, TAG + ".readPolicyXml");
                 infile = mPolicyFile.openRead();
                 final TypedXmlPullParser parser = Xml.resolvePullParser(infile);
                 readPolicyXml(parser, false /*forRestore*/, USER_ALL, null);
@@ -1480,6 +1484,7 @@ public class NotificationManagerService extends SystemService {
                 Log.wtf(TAG, "Unable to read notification policy", e);
             } finally {
                 IoUtils.closeQuietly(infile);
+                Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
             }
         }
     }
@@ -1504,20 +1509,24 @@ public class NotificationManagerService extends SystemService {
         static final int RULES_FILE = 2;
         private final int mFileType;
         private final AtomicFile mAtomicFile;
+        private final String TRACE_TAG;
 
         SaveFileRunnable() {
             mFileType = POLICY_FILE;
             mAtomicFile = mPolicyFile;
+            TRACE_TAG = TAG + ".writeXml." + POLICY_FILE;
         }
 
         SaveFileRunnable(int fileType, AtomicFile atomicFile) {
             mFileType = fileType;
             mAtomicFile = atomicFile;
+            TRACE_TAG = TAG + ".writeXml." + fileType;
         }
 
         @Override
         public void run() {
             synchronized (mAtomicFile) {
+                Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, TRACE_TAG);
                 final FileOutputStream stream;
                 try {
                     stream = mAtomicFile.startWrite();
@@ -1540,6 +1549,7 @@ public class NotificationManagerService extends SystemService {
                     Slog.w(TAG, "Failed to save file, restoring backup", e);
                     mAtomicFile.failWrite(stream);
                 }
+                Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
             }
             BackupManager.dataChanged(getContext().getPackageName());
         }
@@ -2238,20 +2248,6 @@ public class NotificationManagerService extends SystemService {
         }
     }
 
-    @VisibleForTesting
-    void reclassifyNotification(String key) {
-        if (!notificationRegroupOnClassification()) {
-            return;
-        }
-        synchronized (mNotificationLock) {
-            NotificationRecord r = mNotificationsByKey.get(key);
-            if (r == null) {
-                return;
-            }
-            reclassifyNotificationLocked(r, true);
-        }
-    }
-
     @GuardedBy("mNotificationLock")
     private void unclassifyNotificationLocked(@NonNull final NotificationRecord r,
             boolean isPosted) {
@@ -2303,7 +2299,6 @@ public class NotificationManagerService extends SystemService {
             Slog.wtf(TAG, "Method called with flag enabled");
             return;
         }
-
         boolean isClassified = r.getChannel().isBundleChannel();
         if (r.getBundleType() != Adjustment.TYPE_OTHER && !isClassified) {
             final Bundle classifBundle = new Bundle();
@@ -3929,11 +3924,11 @@ public class NotificationManagerService extends SystemService {
     @Override
     public void onUserUnlocked(@NonNull TargetUser user) {
         mHandler.post(() -> {
-            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "notifHistoryUnlockUser");
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "notifHistoryUnlockUser");
             try {
                 mHistoryManager.onUserUnlocked(user.getUserIdentifier());
             } finally {
-                Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+                Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
             }
             if (android.app.Flags.statusBarSettings()) {
                 migrateStatusBarIconSettingsForUser(user.getUserIdentifier());
@@ -4057,11 +4052,11 @@ public class NotificationManagerService extends SystemService {
     @Override
     public void onUserStopping(@NonNull TargetUser user) {
         mHandler.post(() -> {
-            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "notifHistoryStopUser");
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "notifHistoryStopUser");
             try {
                 mHistoryManager.onUserStopped(user.getUserIdentifier());
             } finally {
-                Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+                Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
             }
         });
     }
@@ -4427,7 +4422,7 @@ public class NotificationManagerService extends SystemService {
             mAppUsageStats.reportInterruptiveNotification(r.getSbn().getPackageName(),
                     channelId,
                     getRealUserId(r.getSbn().getUserId()));
-            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "notifHistoryAddItem");
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "notifHistoryAddItem");
             try {
                 if (r.getNotification().getSmallIcon() != null) {
                     final HistoricalNotification.Builder builder
@@ -4443,7 +4438,7 @@ public class NotificationManagerService extends SystemService {
                     mHistoryManager.addNotification(builder.build());
                 }
             } finally {
-                Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+                Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
             }
             r.setRecordedInterruption(true);
         }
@@ -5113,10 +5108,12 @@ public class NotificationManagerService extends SystemService {
                     handleSaveRulesFile();
                 } else {
                     if (notificationRegroupOnClassification()) {
+                        Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                         // Consider reclassifying for all profiles of this user. If the adjustment
                         // is disallowed for that profile, it will be removed at a later stage.
                         applyNotificationUpdateForUserProfiles(userId,
                                 NotificationManagerService.this::reclassifyNotificationLocked);
+                        Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                     }
                 }
             }
@@ -5151,8 +5148,10 @@ public class NotificationManagerService extends SystemService {
                     handleSaveRulesFile();
                 } else {
                     if (notificationRegroupOnClassification()) {
+                        Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                         applyNotificationUpdateForUserProfiles(userId,
                                 NotificationManagerService.this::unclassifyNotificationLocked);
+                        Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                     }
                 }
             }
@@ -5203,6 +5202,7 @@ public class NotificationManagerService extends SystemService {
                             false);
                     if (nmContextualDisplayLaunch()) {
                         synchronized (mNotificationLock) {
+                            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                             List<NotificationRecord> recordsToUnclassify = findNotificationsLocked(
                                     record -> {
                                         return record.getChannel().isBundleChannel();
@@ -5218,11 +5218,14 @@ public class NotificationManagerService extends SystemService {
                                 }
                                 mRankingHandler.requestSort();
                             }
+                            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                         }
                     } else {
                         if (notificationRegroupOnClassification()) {
+                            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                             applyNotificationUpdateForUserProfiles(userId,
                                     NotificationManagerService.this::unclassifyNotificationLocked);
+                            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                         }
                     }
                 } else if (!supported && KEY_SUMMARIZATION.equals(key)) {
@@ -5272,6 +5275,7 @@ public class NotificationManagerService extends SystemService {
                 handleSaveRulesFile();
             } else {
                 if (notificationRegroupOnClassification()) {
+                    Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                     if (enabled) {
                         applyNotificationUpdateForUserProfilesAndType(userId, type,
                                 NotificationManagerService.this::reclassifyNotificationLocked);
@@ -5279,6 +5283,7 @@ public class NotificationManagerService extends SystemService {
                         applyNotificationUpdateForUserProfilesAndChannelType(userId, type,
                                 NotificationManagerService.this::unclassifyNotificationLocked);
                     }
+                    Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                 }
             }
             handleSavePolicyFile();
@@ -5317,6 +5322,7 @@ public class NotificationManagerService extends SystemService {
                     handleSaveRulesFile();
                 } else {
                     if (notificationRegroupOnClassification()) {
+                        Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                         if (enabled) {
                             applyNotificationUpdateForUid(userId, pkg,
                                     NotificationManagerService.this::reclassifyNotificationLocked);
@@ -5324,6 +5330,7 @@ public class NotificationManagerService extends SystemService {
                             applyNotificationUpdateForUid(userId, pkg,
                                     NotificationManagerService.this::unclassifyNotificationLocked);
                         }
+                        Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                     }
                 }
             } else {
@@ -6412,11 +6419,11 @@ public class NotificationManagerService extends SystemService {
                         callingAttributionTag, null);
             if (mode == MODE_ALLOWED || mode == MODE_DEFAULT) {
                 IntArray currentUserIds = mUserProfiles.getCurrentProfileIds();
-                Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "notifHistoryReadHistory");
+                Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "notifHistoryReadHistory");
                 try {
                     return mHistoryManager.readNotificationHistory(currentUserIds.toArray());
                 } finally {
-                    Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+                    Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                 }
             }
             return new NotificationHistory();
@@ -8568,8 +8575,10 @@ public class NotificationManagerService extends SystemService {
                     if (nmContextualDisplayLaunch()) {
                         onNotificationRuleRemoved(userId, RESERVED_ID_STATIC_BUNDLES);
                     } else if (notificationRegroupOnClassification()) {
+                        Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
                         applyNotificationUpdateForUserProfiles(userId,
                                 NotificationManagerService.this::unclassifyNotificationLocked);
+                        Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                     }
                     applyNotificationUpdateForUserProfiles(userId,
                             NotificationManagerService.this::unsummarizeNotificationLocked);
@@ -9757,7 +9766,7 @@ public class NotificationManagerService extends SystemService {
             }
         }
         if (Flags.traceCancelEvents()) {
-            Trace.instant(Trace.TRACE_TAG_SYSTEM_SERVER, "cancelNotificationInternal: " +
+            Trace.instant(TRACE_TAG_SYSTEM_SERVER, "cancelNotificationInternal: " +
                     SmallHash.hash(Objects.hashCode(tag) ^ id));
         }
 
@@ -10306,7 +10315,7 @@ public class NotificationManagerService extends SystemService {
         notification.fixSilentGroup();
 
         if (shouldOffloadBitmap(notification)) {
-            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "offloadNotificationBitmap");
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "offloadNotificationBitmap");
             Icon icon = Notification.BigPictureStyle.getPictureIcon(notification.extras);
 
             Uri uri = mBitmapOffloader.offloadBitmap(BITMAP_SOURCE_NOTIFICATIONS, icon.getBitmap());
@@ -10315,14 +10324,14 @@ public class NotificationManagerService extends SystemService {
                 notification.extras.putParcelable(Notification.EXTRA_PICTURE, null);
                 notification.extras.putParcelable(Notification.EXTRA_PICTURE_ICON, icon);
             }
-            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
         }
 
         if (shouldOffloadRemoteViewBitmaps()) {
-            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "offloadNotificationRVBitmaps");
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "offloadNotificationRVBitmaps");
             notification.offloadRemoteViewBitmaps(
                     b -> mBitmapOffloader.offloadBitmap(BITMAP_SOURCE_NOTIFICATIONS, b));
-            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
         }
 
         // Ensure only allowed packages can hide status bar notification icon
@@ -11541,12 +11550,11 @@ public class NotificationManagerService extends SystemService {
 
                     int position = -1;
                     if (nmContextualDisplayLaunch()) {
-                        NotificationRecordExtractorData before =
-                                new NotificationRecordExtractorData(-1, r);
                         mRankingHelper.extractSignals(old, r);
                         mRankingHelper.sort(mNotificationList);
                         position = mRankingHelper.indexOf(mNotificationList, r);
                     } else {
+                        Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, AutogroupExtractor.TAG);
                         // Posts the notification if it has a small icon, and potentially autogroup
                         // the new notification.
                         if (notification.getSmallIcon() != null && !isCritical(r)) {
@@ -11588,6 +11596,7 @@ public class NotificationManagerService extends SystemService {
                                 }
                             }
                         }
+                        Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
 
                         mRankingHelper.extractSignals(null, r);
                         mRankingHelper.sort(mNotificationList);
@@ -13261,6 +13270,7 @@ public class NotificationManagerService extends SystemService {
      */
     private void onClassificationRuleUpdated() {
         synchronized (mNotificationLock) {
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
             List<NotificationRecord> recordsToClassify = findNotificationsLocked(
                     record -> {
                         return !record.getChannel().isBundleChannel()
@@ -13300,6 +13310,7 @@ public class NotificationManagerService extends SystemService {
 
                 mRankingHandler.requestSort();
             }
+            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
@@ -13325,6 +13336,9 @@ public class NotificationManagerService extends SystemService {
      * Updates all notifications potentially affected by a rule when that rule is deleted.
      */
     private void onNotificationRuleRemoved(@UserIdInt int userId, int ruleId) {
+        if (ruleId == RESERVED_ID_STATIC_BUNDLES) {
+            Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "classificationStateChanged");
+        }
         synchronized (mNotificationLock) {
             List<NotificationRecord> affectedRecords = findNotificationsLocked(
                     notificationRecord -> {
@@ -13343,6 +13357,9 @@ public class NotificationManagerService extends SystemService {
                 }
                 mRankingHandler.requestSort();
             }
+        }
+        if (ruleId == RESERVED_ID_STATIC_BUNDLES) {
+            Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
