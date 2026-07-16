@@ -17,7 +17,13 @@
 package com.android.systemui.screencapture.common.ui.viewmodel
 
 import android.graphics.Bitmap
+import android.view.Display
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Monitor
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -29,6 +35,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureThumbnailInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import com.android.systemui.screenshot.mockImageCapture
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -47,7 +54,7 @@ class DisplayViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     private val Kosmos.fakeDisplay by Kosmos.Fixture {
-        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel")
+        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel", type = Display.TYPE_INTERNAL)
     }
     private val Kosmos.viewModel by Kosmos.Fixture {
         DisplayViewModel(
@@ -67,9 +74,14 @@ class DisplayViewModelTest : SysuiTestCase() {
             // Assert
             with(viewModel) {
                 assertThat(captureItem).isEqualTo(fakeDisplay)
-                assertThat(icon?.isFailure).isTrue()
+                assertThat(icon).isInstanceOf(CaptureIcon.ImageVectorIcon::class.java)
+                val vectorIcon = icon as CaptureIcon.ImageVectorIcon
+                assertThat(vectorIcon.imageVector).isEqualTo(Icons.Default.Computer)
+                assertThat(vectorIcon.style).isEqualTo(CaptureIcon.IconStyle.Pictogram)
+                assertThat(label?.isSuccess).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail).isNull()
+                assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
             }
         }
     }
@@ -84,9 +96,7 @@ class DisplayViewModelTest : SysuiTestCase() {
             }
             with(viewModel) {
                 assertThat(captureItem).isEqualTo(fakeDisplay)
-                assertThat(icon?.isFailure).isTrue()
-                assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
-                assertThat(thumbnail).isNull()
+                assertThat(icon).isInstanceOf(CaptureIcon.ImageVectorIcon::class.java)
             }
 
             // Act
@@ -95,8 +105,9 @@ class DisplayViewModelTest : SysuiTestCase() {
             // Assert
             with(viewModel) {
                 assertThat(captureItem).isEqualTo(fakeDisplay)
-                assertThat(icon?.isFailure).isTrue()
-                assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
+                assertThat(icon).isInstanceOf(CaptureIcon.ImageVectorIcon::class.java)
+                val vectorIcon = icon as CaptureIcon.ImageVectorIcon
+                assertThat(vectorIcon.imageVector).isEqualTo(Icons.Default.Computer)
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
             }
         }
@@ -108,8 +119,8 @@ class DisplayViewModelTest : SysuiTestCase() {
             // Arrange
             val initialThumbnail = createBitmap(10, 10)
             val updatedThumbnail = createBitmap(20, 20)
-            val initialDisplay = ScreenCaptureDisplay(1, "Display 1")
-            val updatedDisplay = ScreenCaptureDisplay(2, "Display 2")
+            val initialDisplay = ScreenCaptureDisplay(1, "Display 1", Display.TYPE_INTERNAL)
+            val updatedDisplay = ScreenCaptureDisplay(2, "Display 2", Display.TYPE_EXTERNAL)
 
             mockImageCapture.stub {
                 on { captureDisplay(any(), anyOrNull(), any()) }
@@ -123,7 +134,11 @@ class DisplayViewModelTest : SysuiTestCase() {
                     }
             }
 
-            val viewModel = DisplayViewModel(initialDisplay, screenCaptureThumbnailInteractor)
+            val viewModel =
+                DisplayViewModel(
+                    initialCaptureItem = initialDisplay,
+                    thumbnailInteractor = screenCaptureThumbnailInteractor,
+                )
             viewModel.activateIn(testScope)
 
             // Record all states the thumbnail takes
@@ -147,6 +162,37 @@ class DisplayViewModelTest : SysuiTestCase() {
             assertThat(thumbnailStates.all { it != null && it.isSuccess }).isTrue()
 
             job.cancel()
+        }
+    }
+
+    @Test
+    fun updateCaptureItem_updatesIcon() {
+        kosmos.runTest {
+            // Arrange
+            val display1 = ScreenCaptureDisplay(1, "Display 1", Display.TYPE_INTERNAL)
+            val display2 = ScreenCaptureDisplay(2, "Display 2", Display.TYPE_EXTERNAL)
+            val display3 = ScreenCaptureDisplay(3, "Display 3", Display.TYPE_UNKNOWN)
+            val viewModel =
+                DisplayViewModel(
+                    initialCaptureItem = display1,
+                    thumbnailInteractor = screenCaptureThumbnailInteractor,
+                )
+
+            // Assert initial
+            assertThat((viewModel.icon as CaptureIcon.ImageVectorIcon).imageVector)
+                .isEqualTo(Icons.Default.Computer)
+
+            // Act 1
+            viewModel.updateCaptureItem(display2)
+            // Assert 1
+            assertThat((viewModel.icon as CaptureIcon.ImageVectorIcon).imageVector)
+                .isEqualTo(Icons.Default.Monitor)
+
+            // Act 2
+            viewModel.updateCaptureItem(display3)
+            // Assert 2
+            assertThat((viewModel.icon as CaptureIcon.ImageVectorIcon).imageVector)
+                .isEqualTo(Icons.Default.Devices)
         }
     }
 }

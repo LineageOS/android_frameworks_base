@@ -33,6 +33,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,12 +56,19 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.viewmodel.CaptureCategoryViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
+import kotlin.math.sqrt
 
 // Max height is set to ~4.6 items (48dp each) to cut off the last item and signal scrollability.
 // Matches PREVIEW_MAX_HEIGHT in ShareContentSelector.kt
 private val LIST_MAX_HEIGHT = 224.dp
-// Matches ICON_SIZE in LargeScreenCaptureShareScreenContent.kt
-private val ITEM_ICON_SIZE = 24.dp
+// Matches ICON_CONTAINER_SIZE in LargeScreenCaptureShareScreenContent.kt
+private val ICON_CONTAINER_SIZE = 24.dp
+/**
+ * The size of a pictogram icon (e.g. favicon) centered within the circular mask. Calculated as
+ * container size / sqrt(2) to ensure square icons fit without clipping corners.
+ */
+private val PICTOGRAM_ICON_SIZE = (ICON_CONTAINER_SIZE.value / sqrt(2f)).dp
 
 /**
  * A composable that displays a scrollable list of shareable content (e.g., recent apps).
@@ -128,7 +136,7 @@ private fun SelectorItem(
     modifier: Modifier = Modifier,
 ) {
     // Get the icon and label from the item's ViewModel.
-    val icon = itemViewModel.icon?.getOrNull()
+    val iconState = itemViewModel.icon
     val label = itemViewModel.label?.getOrNull()?.toString() ?: "item"
 
     val actionLabel = stringResource(R.string.screen_capture_a11y_toolbar_radio_button_action)
@@ -173,14 +181,44 @@ private fun SelectorItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = horizontalArrangement,
         ) {
-            if (icon != null) {
-                Box(
-                    modifier =
-                        Modifier.size(ITEM_ICON_SIZE)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Image(bitmap = icon.asImageBitmap(), contentDescription = null)
+            val style =
+                when (iconState) {
+                    is CaptureIcon.ImageVectorIcon -> iconState.style
+                    is CaptureIcon.BitmapIcon -> iconState.style
+                    else -> CaptureIcon.IconStyle.Avatar
+                }
+            val iconSize =
+                if (style == CaptureIcon.IconStyle.Pictogram) PICTOGRAM_ICON_SIZE
+                else ICON_CONTAINER_SIZE
+
+            Box(
+                modifier =
+                    Modifier.size(ICON_CONTAINER_SIZE)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                when (iconState) {
+                    is CaptureIcon.ImageVectorIcon -> {
+                        Icon(
+                            imageVector = iconState.imageVector,
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                            tint =
+                                if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    is CaptureIcon.BitmapIcon -> {
+                        Image(
+                            bitmap = iconState.bitmap.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                        )
+                    }
+                    is CaptureIcon.Loading -> {
+                        // Empty background circle while loading
+                    }
                 }
             }
             if (showLabels && label.isNotEmpty()) {

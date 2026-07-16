@@ -66,6 +66,7 @@ import com.android.compose.PlatformIconButton
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.RecentTaskViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.RecordDetailsAppSelectorViewModel
 import kotlinx.coroutines.launch
@@ -158,15 +159,15 @@ private fun AppPreview(viewModel: RecentTaskViewModel, modifier: Modifier = Modi
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,
     ) {
-        val icon = viewModel.icon?.getOrNull()
-        if (icon == null) {
-            Spacer(Modifier.size(18.dp))
-        } else {
+        val iconState = viewModel.icon
+        if (iconState is CaptureIcon.BitmapIcon) {
             Image(
-                bitmap = icon.asImageBitmap(),
+                bitmap = iconState.bitmap.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
+        } else {
+            Spacer(Modifier.size(18.dp))
         }
 
         val shape = RoundedCornerShape(20.dp)

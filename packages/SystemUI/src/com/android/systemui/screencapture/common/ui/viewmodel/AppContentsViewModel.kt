@@ -125,7 +125,7 @@ constructor(
     }
 
     override fun createViewModelFor(item: CaptureItem): AppContentViewModel =
-        appContentViewModelFactory.create(item as ScreenCaptureAppContent)
+        appContentViewModelFactory.create(item as ScreenCaptureAppContent, iconSizePx)
 
     @AssistedFactory
     interface Factory : AppContentsViewModel.Factory {

@@ -34,6 +34,7 @@ import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptu
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureThumbnailRepository
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureRecentTaskInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import com.android.systemui.testKosmosNew
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
@@ -125,7 +126,7 @@ class RecentTasksViewModelImplTest : SysuiTestCase() {
             // Assert
             with(result) {
                 assertThat(captureItem).isSameInstanceAs(fakeRecentTask)
-                assertThat(icon?.getOrNull()?.sameAs(fakeIcon)).isTrue()
+                assertThat((icon as CaptureIcon.BitmapIcon).bitmap.sameAs(fakeIcon)).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))

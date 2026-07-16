@@ -50,7 +50,8 @@ class ScreenCaptureDisplayInteractorTest : SysuiTestCase() {
             val fakeDisplay2 = makeDisplay(2)
             val result by collectValues(interactor.displays)
             assertThat(result).hasSize(1)
-            assertThat(result.last()).containsExactly(ScreenCaptureDisplay(1, "FakeLabel1"))
+            assertThat(result.last())
+                .containsExactly(ScreenCaptureDisplay(1, "FakeLabel1", Display.TYPE_INTERNAL))
 
             // Act
             displayRepository.addDisplay(fakeDisplay2)
@@ -59,8 +60,8 @@ class ScreenCaptureDisplayInteractorTest : SysuiTestCase() {
             assertThat(result).hasSize(2)
             assertThat(result.last())
                 .containsExactly(
-                    ScreenCaptureDisplay(1, "FakeLabel1"),
-                    ScreenCaptureDisplay(2, "FakeLabel2"),
+                    ScreenCaptureDisplay(1, "FakeLabel1", Display.TYPE_INTERNAL),
+                    ScreenCaptureDisplay(2, "FakeLabel2", Display.TYPE_INTERNAL),
                 )
         }
     }
@@ -69,5 +70,6 @@ class ScreenCaptureDisplayInteractorTest : SysuiTestCase() {
         mock<Display> {
             on { this.displayId } doReturn displayId
             on { name } doReturn "FakeLabel$displayId"
+            on { type } doReturn Display.TYPE_INTERNAL
         }
 }
