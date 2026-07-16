@@ -91,6 +91,7 @@ import android.util.IntArray;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.widget.Toast;
 import android.window.DisplayWindowPolicyController;
@@ -1714,6 +1715,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             } else {
                 Slog.w(TAG, "setAppOpsRestricted: Virtual device " + deviceId + " not found");
             }
+        }
+
+        @Override
+        @NonNull
+        public SparseArray<SparseIntArray> getComputerControlConsentStates() {
+            return mComputerControlSessionProcessor.getComputerControlConsentStates();
         }
     }
 

@@ -19,6 +19,7 @@ package com.android.server.companion.virtual.computercontrol;
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,9 +37,11 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 import android.util.ArrayMap;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -166,6 +169,66 @@ public class ComputerControlConsentControllerTest {
         assertEquals(2, result.size());
         assertEquals(ComputerControlConsentManager.ALLOWED, (int) result.get(targetPkg1));
         assertEquals(ComputerControlConsentManager.ALLOWED, (int) result.get(targetPkg2));
+    }
+
+    @Test
+    public void getComputerControlConsentStates_returnsCorrectMapWithMostRestrictiveState()
+            throws Exception {
+        int userId = UserHandle.getUserId(Process.myUid());
+        int agentUid1 = UserHandle.getUid(userId, 10001);
+        int agentUid2 = UserHandle.getUid(userId, 10002);
+        int otherUserUid = UserHandle.getUid(userId + 1, 10001);
+
+        String agentPkg1A = "com.agent1a";
+        String agentPkg1B = "com.agent1b";
+        String agentPkg2 = "com.agent2";
+        String targetPkg1 = "com.target1";
+        String targetPkg2 = "com.target2";
+
+        int targetUid1 = UserHandle.getUid(userId, 20001);
+        int targetUid2 = UserHandle.getUid(userId, 20002);
+
+        // We use a single mock PackageManager, so targetPkg1 will resolve to targetUid1
+        // even when queried for the other user.
+        when(mPackageManager.getPackageUid(targetPkg1, 0)).thenReturn(targetUid1);
+        when(mPackageManager.getPackageUid(targetPkg2, 0)).thenReturn(targetUid2);
+
+        // Same UID (agentUid1) with 2 package names: ALLOWED vs NOT_ALLOWED for targetPkg1
+        mConsentController.setUserConsent(agentUid1, agentPkg1A, targetPkg1,
+                ComputerControlConsentManager.ALLOWED);
+        mConsentController.setUserConsent(agentUid1, agentPkg1B, targetPkg1,
+                ComputerControlConsentManager.NOT_ALLOWED);
+
+        // Different UID (agentUid2)
+        mConsentController.setUserConsent(agentUid2, agentPkg2, targetPkg2,
+                ComputerControlConsentManager.DEFAULT);
+
+        // Other user UID
+        mConsentController.setUserConsent(otherUserUid, agentPkg1A, targetPkg1,
+                ComputerControlConsentManager.ALLOWED);
+
+        SparseArray<SparseIntArray> result =
+                mConsentController.getComputerControlConsentStates();
+
+        assertEquals(3, result.size());
+
+        // Verify agentUid1
+        SparseIntArray consents1 = result.get(agentUid1);
+        assertNotNull(consents1);
+        assertEquals(1, consents1.size());
+        assertEquals(ComputerControlConsentManager.NOT_ALLOWED, consents1.get(targetUid1));
+
+        // Verify agentUid2
+        SparseIntArray consents2 = result.get(agentUid2);
+        assertNotNull(consents2);
+        assertEquals(1, consents2.size());
+        assertEquals(ComputerControlConsentManager.DEFAULT, consents2.get(targetUid2));
+
+        // Verify otherUserUid (resolves to targetUid1 due to single PM mock)
+        SparseIntArray consents3 = result.get(otherUserUid);
+        assertNotNull(consents3);
+        assertEquals(1, consents3.size());
+        assertEquals(ComputerControlConsentManager.ALLOWED, consents3.get(targetUid1));
     }
 
     @Test
