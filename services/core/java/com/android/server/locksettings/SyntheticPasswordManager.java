@@ -1624,6 +1624,11 @@ class SyntheticPasswordManager {
             byte expectedProtectorType, byte[] protectorSecret, long sid, int userId) {
         byte[] data = loadState(SP_BLOB_NAME, protectorId, userId);
         if (data == null) {
+            Slogf.e(
+                    TAG,
+                    "spblob file is missing for protector %016x, user %d",
+                    protectorId,
+                    userId);
             return null;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
