@@ -576,6 +576,10 @@ fun ContentScope.NestedScrollingNotificationPanel(
                             // Scroll vertically when content exceeds available height.
                             .verticalScroll(
                                 contentScrollState,
+                                // Disable list scrolling during transitions so layout height
+                                // changes do not generate synthetic scroll deltas or lock out outer
+                                // swipe gestures.
+                                enabled = !layoutState.isTransitioning(),
                                 // Disable visuals; The effect applies to the scrim.
                                 overscrollEffect =
                                     scrollingContentOverscrollEffect?.withoutVisualEffect(),
