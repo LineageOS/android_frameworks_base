@@ -795,6 +795,7 @@ applications that come with the platform
         <permission name="android.permission.READ_SYSTEM_GRAMMATICAL_GENDER"/>
         <permission name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT"/>
         <permission name="android.permission.MODIFY_AUDIO_ROUTING"/>
+        <permission name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS"/>
     </privapp-permissions>
 
     <privapp-permissions package="com.android.bips">

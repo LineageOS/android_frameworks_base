@@ -251,3 +251,10 @@ flag {
     description: "Restrict legacy understander API calls"
     bug: "534578658"
 }
+
+flag {
+    name: "enable_top_level_setting"
+    namespace: "personal_context"
+    description: "Guard the top level setting for personal context"
+    bug: "528334639"
+}
