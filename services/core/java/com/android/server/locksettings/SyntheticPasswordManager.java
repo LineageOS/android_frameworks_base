@@ -1620,6 +1620,12 @@ class SyntheticPasswordManager {
         return result;
     }
 
+    /**
+     * Decrypts the synthetic password using the specified protector.
+     *
+     * @return the decrypted synthetic password, or null on failure. Callers don't gracefully handle
+     *     exceptions, so avoid throwing exceptions from within this; instead, log and return null.
+     */
     @Nullable
     private SyntheticPassword unwrapSyntheticPasswordBlob(
             long protectorId,
@@ -1641,10 +1647,16 @@ class SyntheticPasswordManager {
                 && blob.mVersion != SyntheticPassword.VERSION_3
                 && blob.mVersion != SyntheticPassword.VERSION_2
                 && blob.mVersion != SyntheticPassword.VERSION_1) {
-            throw new IllegalArgumentException("Unknown blob version: " + blob.mVersion);
+            Slogf.e(TAG, "Unknown synthetic password blob version: %d", blob.mVersion);
+            return null;
         }
         if (blob.mProtectorType != expectedProtectorType) {
-            throw new IllegalArgumentException("Invalid protector type: " + blob.mProtectorType);
+            Slogf.e(
+                    TAG,
+                    "Unexpected synthetic password protector type: %d (expected %d)",
+                    blob.mProtectorType,
+                    expectedProtectorType);
+            return null;
         }
         SyntheticPassword result = new SyntheticPassword(blob.mVersion);
         final byte[] spSecret;
