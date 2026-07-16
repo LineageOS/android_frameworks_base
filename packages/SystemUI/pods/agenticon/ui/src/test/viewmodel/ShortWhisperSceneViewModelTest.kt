@@ -24,8 +24,8 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.agenticon.domain.interactor.fakeWhisperSceneInteractor
-import com.android.systemui.agenticon.domain.interactor.whisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
@@ -40,19 +40,19 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class WhisperSceneViewModelTest : SysuiTestCase() {
+class ShortWhisperSceneViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.underTest by Kosmos.Fixture { whisperSceneViewModelImpl }
+    private val Kosmos.underTest by Kosmos.Fixture { shortWhisperSceneViewModelImpl }
 
     @Before
     fun setUp() {
-        kosmos.whisperSceneInteractor = kosmos.fakeWhisperSceneInteractor
+        kosmos.shortWhisperSceneInteractor = kosmos.fakeShortWhisperSceneInteractor
     }
 
     @Test
     fun loadBackground_nullBackground_returnsDefault() = kosmos.runTest {
-        fakeWhisperSceneInteractor.background = null
+        fakeShortWhisperSceneInteractor.background = null
 
         val result = underTest.loadBackground(context, DIMENSIONS)
 
@@ -62,7 +62,7 @@ class WhisperSceneViewModelTest : SysuiTestCase() {
     @Test
     fun loadBackground_invalidPackage_returnsDefault() = kosmos.runTest {
         val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-        fakeWhisperSceneInteractor.background =
+        fakeShortWhisperSceneInteractor.background =
             UntrustedIconModel(
                 icon = icon,
                 contentDescription = "Test Background",
@@ -78,7 +78,7 @@ class WhisperSceneViewModelTest : SysuiTestCase() {
     fun loadBackground_bitmap_whiteBackground_returnsCustomWithBlackText() = kosmos.runTest {
         val bitmap = createSolidBitmap(AndroidColor.WHITE)
         val icon = Icon.createWithBitmap(bitmap)
-        fakeWhisperSceneInteractor.background =
+        fakeShortWhisperSceneInteractor.background =
             UntrustedIconModel(
                 icon = icon,
                 contentDescription = "Light Background",
@@ -97,7 +97,7 @@ class WhisperSceneViewModelTest : SysuiTestCase() {
     fun loadBackground_bitmap_blackBackground_returnsCustomWithWhiteText() = kosmos.runTest {
         val bitmap = createSolidBitmap(AndroidColor.BLACK)
         val icon = Icon.createWithBitmap(bitmap)
-        fakeWhisperSceneInteractor.background =
+        fakeShortWhisperSceneInteractor.background =
             UntrustedIconModel(
                 icon = icon,
                 contentDescription = "Dark Background",
@@ -117,7 +117,7 @@ class WhisperSceneViewModelTest : SysuiTestCase() {
         val lightBlue = AndroidColor.rgb(200, 230, 255)
         val bitmap = createSolidBitmap(lightBlue)
         val icon = Icon.createWithBitmap(bitmap)
-        fakeWhisperSceneInteractor.background =
+        fakeShortWhisperSceneInteractor.background =
             UntrustedIconModel(
                 icon = icon,
                 contentDescription = "Light Blue Background",
@@ -137,7 +137,7 @@ class WhisperSceneViewModelTest : SysuiTestCase() {
         val darkBlue = AndroidColor.rgb(60, 70, 130)
         val bitmap = createSolidBitmap(darkBlue)
         val icon = Icon.createWithBitmap(bitmap)
-        fakeWhisperSceneInteractor.background =
+        fakeShortWhisperSceneInteractor.background =
             UntrustedIconModel(
                 icon = icon,
                 contentDescription = "Dark Blue Background",
@@ -161,7 +161,7 @@ class WhisperSceneViewModelTest : SysuiTestCase() {
                 context,
                 R.drawable.accessibility_window_magnification_drag_handle_background,
             )
-        fakeWhisperSceneInteractor.background =
+        fakeShortWhisperSceneInteractor.background =
             UntrustedIconModel(
                 icon = icon,
                 contentDescription = "Resource Background",

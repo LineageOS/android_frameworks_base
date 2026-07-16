@@ -25,7 +25,7 @@ import android.graphics.drawable.Icon
 import android.provider.Settings
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
-import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
 import com.android.systemui.agenticon.data.repository.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -45,7 +45,7 @@ val Kosmos.agentIconRepository by Kosmos.Fixture {
     AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
 }
 val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
-val Kosmos.whisperSceneRepository by Kosmos.Fixture { WhisperSceneRepository() }
+val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
 
 /** This must be called before [agentIconRepository] is created to take effect. */
 fun Kosmos.setAgentIconClickable(clickable: Boolean) {
@@ -59,11 +59,11 @@ val Kosmos.iconSceneInteractor by Kosmos.Fixture {
     IconSceneInteractorImpl(repository = iconSceneRepository)
 }
 
-var Kosmos.whisperSceneInteractor: WhisperSceneInteractor by Kosmos.Fixture {
-    WhisperSceneInteractorImpl(repository = whisperSceneRepository)
+var Kosmos.shortWhisperSceneInteractor: ShortWhisperSceneInteractor by Kosmos.Fixture {
+    ShortWhisperSceneInteractorImpl(repository = shortWhisperSceneRepository)
 }
 
-val Kosmos.fakeWhisperSceneInteractor by Kosmos.Fixture { FakeWhisperSceneInteractor() }
+val Kosmos.fakeShortWhisperSceneInteractor by Kosmos.Fixture { FakeShortWhisperSceneInteractor() }
 
 val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
     AgentIconApiInteractor(
@@ -79,7 +79,7 @@ val Kosmos.realAgentIconInteractor by Kosmos.Fixture {
     AgentIconInteractorImpl(
         agentIconRepository = agentIconRepository,
         iconSceneRepository = iconSceneRepository,
-        whisperSceneRepository = whisperSceneRepository,
+        shortWhisperSceneRepository = shortWhisperSceneRepository,
         backgroundScope = backgroundScope,
         mainDispatcher = testDispatcher,
         logBuffer = agentIconLogger,

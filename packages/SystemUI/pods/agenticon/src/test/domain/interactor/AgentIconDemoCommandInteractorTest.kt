@@ -69,7 +69,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
 
-        assertThat(whisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.text).isEqualTo("Hello")
     }
 
     @Test
@@ -116,7 +116,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
-        assertThat(whisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.text).isEqualTo("Hello")
 
         advanceTimeBy(5.seconds)
         runCurrent()
@@ -126,7 +126,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         runCurrent()
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-        assertThat(whisperSceneRepository.text).isNull()
+        assertThat(shortWhisperSceneRepository.text).isNull()
     }
 
     @Test
@@ -138,7 +138,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
 
-        assertThat(whisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.text).isEqualTo("Hello")
 
         advanceTimeBy(5.seconds)
         runCurrent()
@@ -155,7 +155,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "-b", "true"))
 
-        assertThat(whisperSceneRepository.background?.icon?.resId)
+        assertThat(shortWhisperSceneRepository.background?.icon?.resId)
             .isEqualTo(R.drawable.ic_screen_record_background)
     }
 
@@ -168,7 +168,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "-a", "true"))
 
-        assertThat(whisperSceneRepository.background?.icon?.resId)
+        assertThat(shortWhisperSceneRepository.background?.icon?.resId)
             .isEqualTo(R.drawable.ic_pill_animated_background)
     }
 
@@ -183,7 +183,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
             arrayOf(AgentIconCommand.NAME, "--text", "Hello", "-b", "true", "-a", "true")
         )
 
-        assertThat(whisperSceneRepository.background?.icon?.resId)
+        assertThat(shortWhisperSceneRepository.background?.icon?.resId)
             .isEqualTo(R.drawable.ic_screen_record_background)
     }
 

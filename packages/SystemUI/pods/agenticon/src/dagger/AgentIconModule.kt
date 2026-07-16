@@ -25,8 +25,8 @@ import com.android.systemui.agenticon.domain.interactor.AgentIconInteractorImpl
 import com.android.systemui.agenticon.domain.interactor.CurrentAssistantInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractorImpl
-import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
-import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractorImpl
+import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractorImpl
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
@@ -63,7 +63,10 @@ interface AgentIconModule {
 
     @Binds fun bindIconSceneInteractor(impl: IconSceneInteractorImpl): IconSceneInteractor
 
-    @Binds fun bindWhisperSceneInteractor(impl: WhisperSceneInteractorImpl): WhisperSceneInteractor
+    @Binds
+    fun bindShortWhisperSceneInteractor(
+        impl: ShortWhisperSceneInteractorImpl
+    ): ShortWhisperSceneInteractor
 
     @Binds
     @IntoMap

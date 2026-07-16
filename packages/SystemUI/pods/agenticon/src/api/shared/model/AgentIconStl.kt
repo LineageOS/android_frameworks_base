@@ -22,13 +22,13 @@ import com.android.compose.animation.scene.SceneKey
 object AgentIconStl {
     object Scenes {
         val Icon = SceneKey("Icon")
-        val Whisper = SceneKey("Whisper")
+        val ShortWhisper = SceneKey("ShortWhisper")
         val Gone = SceneKey("Gone")
     }
 
     object Elements {
         val Icon = ElementKey("Icon")
-        val Whisper = ElementKey("Whisper")
+        val ShortWhisper = ElementKey("ShortWhisper")
     }
 
     object CujTags {

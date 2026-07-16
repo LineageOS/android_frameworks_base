@@ -19,7 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import com.android.systemui.agenticon.domain.interactor.agentIconLogger
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.realAgentIconInteractor
-import com.android.systemui.agenticon.domain.interactor.whisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
@@ -42,9 +42,9 @@ val Kosmos.iconSceneViewModelFactory by Kosmos.Fixture {
     }
 }
 
-val Kosmos.whisperSceneViewModelImpl by Kosmos.Fixture {
-    WhisperSceneViewModelImpl(
-        interactor = whisperSceneInteractor,
+val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
+    ShortWhisperSceneViewModelImpl(
+        interactor = shortWhisperSceneInteractor,
         activityStarter = activityStarter,
         imageLoader = imageLoader,
         uiBackgroundCoroutineContext = backgroundCoroutineContext,
@@ -58,7 +58,7 @@ val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by Kosmos.Fixtu
             return AgentIconViewModelImpl(
                 interactor = realAgentIconInteractor,
                 iconSceneViewModelFactory = iconSceneViewModelFactory,
-                whisperSceneViewModel = whisperSceneViewModelImpl,
+                shortWhisperSceneViewModel = shortWhisperSceneViewModelImpl,
             )
         }
     }

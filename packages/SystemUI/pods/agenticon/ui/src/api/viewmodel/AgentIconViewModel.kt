@@ -30,8 +30,8 @@ interface AgentIconViewModel {
     /** View model for the [AgentIconStl.Scenes.Icon] scene. */
     val iconSceneViewModel: IconSceneViewModel
 
-    /** View model for the [AgentIconStl.Scenes.Whisper] scene. */
-    val whisperSceneViewModel: WhisperSceneViewModel
+    /** View model for the [AgentIconStl.Scenes.ShortWhisper] scene. */
+    val shortWhisperSceneViewModel: ShortWhisperSceneViewModel
 
     /**
      * Updates the on-screen bounds of the agent state icon UI in screen pixels for the given

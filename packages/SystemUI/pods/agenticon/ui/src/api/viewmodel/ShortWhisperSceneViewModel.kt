@@ -23,8 +23,8 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import kotlin.time.Duration
 
-/** View model for the whisper text scene. */
-interface WhisperSceneViewModel {
+/** View model for the short whisper scene. */
+interface ShortWhisperSceneViewModel {
     /** The text to display */
     val text: String?
 

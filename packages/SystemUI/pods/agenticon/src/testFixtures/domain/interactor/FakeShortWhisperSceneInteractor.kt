@@ -14,31 +14,22 @@
  * limitations under the License.
  */
 
-package com.android.systemui.agenticon.data.repository
+package com.android.systemui.agenticon.domain.interactor
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.dagger.SysUISingleton
-import javax.inject.Inject
+import kotlin.String
 import kotlin.time.Duration
 
-@SysUISingleton
-class WhisperSceneRepository @Inject constructor() {
-    // TODO(b/514310130): Should this be a single object instead?
-    var text by mutableStateOf<String?>(null)
-    var background by mutableStateOf<UntrustedIconModel?>(null)
-    var leadingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
-    var trailingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
-    var clickAction by mutableStateOf<EventClickAction?>(null)
-    var contentDescription by mutableStateOf<CharSequence?>(null)
-
-    /**
-     * Timeout of the current whisper before we clean up its state.
-     *
-     * This is usually 5 seconds more than the duration in screen of the whisper.
-     */
-    var currentTimeout by mutableStateOf<Duration?>(null)
+class FakeShortWhisperSceneInteractor : ShortWhisperSceneInteractor {
+    override var text by mutableStateOf<String?>(null)
+    override var background by mutableStateOf<UntrustedIconModel?>(null)
+    override var leadingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
+    override var trailingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
+    override val clickAction by mutableStateOf<EventClickAction?>(null)
+    override val contentDescription by mutableStateOf<String?>(null)
+    override val currentTimeout by mutableStateOf<Duration?>(null)
 }

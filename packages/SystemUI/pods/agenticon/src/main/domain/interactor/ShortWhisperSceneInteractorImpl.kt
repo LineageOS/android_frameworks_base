@@ -16,7 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
@@ -24,9 +24,9 @@ import javax.inject.Inject
 import kotlin.time.Duration
 
 @SysUISingleton
-class WhisperSceneInteractorImpl
+class ShortWhisperSceneInteractorImpl
 @Inject
-constructor(private val repository: WhisperSceneRepository) : WhisperSceneInteractor {
+constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperSceneInteractor {
     override val text: String?
         get() = repository.text
 
