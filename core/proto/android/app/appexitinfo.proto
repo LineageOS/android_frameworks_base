@@ -54,4 +54,5 @@ message ApplicationExitInfoProto {
     }
 
     optional AnrInfo anr_info = 17;
+    optional int64 start_seq_id = 18;
 }

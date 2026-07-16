@@ -32,6 +32,7 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static com.android.server.am.ActivityManagerService.Injector;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -44,8 +45,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.annotation.CurrentTimeMillisLong;
@@ -61,6 +62,7 @@ import android.os.FileUtils;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
+import android.os.Parcel;
 import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -70,6 +72,8 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.system.OsConstants;
 import android.text.TextUtils;
 import android.util.Pair;
+import android.util.proto.ProtoInputStream;
+import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.server.LocalServices;
@@ -1747,6 +1751,54 @@ public class ApplicationExitInfoTest {
             pidsRemaining.remove(new Integer(pidToRemove));
             checkPidsAre(container, pidsRemaining);
         }
+    }
+
+    @Test
+    public void testStartSeqParcelingAndCopying() throws Exception {
+        ApplicationExitInfo info = new ApplicationExitInfo();
+        info.setPid(1234);
+        info.setStartSeq(987654321L);
+        assertEquals(987654321L, info.getStartSeq());
+
+        // Verify copy constructor preserves startSeq
+        ApplicationExitInfo copy = new ApplicationExitInfo(info);
+        assertEquals(987654321L, copy.getStartSeq());
+        assertEquals(info, copy);
+        assertEquals(info.hashCode(), copy.hashCode());
+
+        // Verify equals and hashCode differentiate by startSeq
+        ApplicationExitInfo diffSeq = new ApplicationExitInfo(info);
+        diffSeq.setStartSeq(111111L);
+        assertNotEquals(info, diffSeq);
+        assertNotEquals(info.hashCode(), diffSeq.hashCode());
+
+        // Verify toString includes startSeq
+        assertTrue(info.toString().contains("startSeq=987654321"));
+
+        // Verify Binder IPC Parceling preserves startSeq
+        Parcel parcel = Parcel.obtain();
+        try {
+            info.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            ApplicationExitInfo unparceled = ApplicationExitInfo.CREATOR.createFromParcel(parcel);
+            assertEquals(1234, unparceled.getPid());
+            assertEquals(987654321L, unparceled.getStartSeq());
+            assertEquals(info, unparceled);
+        } finally {
+            parcel.recycle();
+        }
+
+        // Verify Proto serialization and deserialization preserves startSeq
+        long fieldId = ProtoOutputStream.makeFieldId(1,
+                ProtoOutputStream.FIELD_TYPE_MESSAGE | ProtoOutputStream.FIELD_COUNT_SINGLE);
+        ProtoOutputStream protoOut = new ProtoOutputStream();
+        info.writeToProto(protoOut, fieldId);
+        ProtoInputStream protoIn = new ProtoInputStream(protoOut.getBytes());
+        protoIn.nextField();
+        ApplicationExitInfo fromProto = new ApplicationExitInfo();
+        fromProto.readFromProto(protoIn, fieldId);
+        assertEquals(1234, fromProto.getPid());
+        assertEquals(987654321L, fromProto.getStartSeq());
     }
 
     private static int makeExitStatus(int exitCode) {

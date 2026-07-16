@@ -149,6 +149,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidPro
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PROCESS_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PROCESS_START_DELAY_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.START_SEQ_ID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.TRIGGER_TYPE;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.BINDER_DIED_EVENT;
@@ -4250,7 +4251,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         return null;
     }
 
-    private void traceBinderDiedEvent(String processName, int uid, int pid) {
+    private void traceBinderDiedEvent(String processName, int uid, int pid, long startSeqId) {
         com.android.internal.dev.perfetto.sdk.PerfettoTrace
                 .instant(PROC_LIFECYCLE_CATEGORY, "binder_died")
                 .usingProcessNamedTrack(
@@ -4260,9 +4261,27 @@ public class ActivityManagerService extends IActivityManager.Stub
                 .addField(AndroidBinderDiedEvent.UID, uid)
                 .addField(AndroidBinderDiedEvent.PID, pid)
                 .addField(AndroidBinderDiedEvent.PROCESS_NAME, processName)
+                .addField(AndroidBinderDiedEvent.START_SEQ_ID, startSeqId)
                 .endNested()
                 .endProto()
                 .emit();
+    }
+
+    /**
+     * Helper to read {@link ProcessRecord#getStartSeq()} while satisfying ErrorProne's static
+     * {@code @GuardedBy("mService")} lock analysis.
+     *
+     * Note: All caller methods in {@link ActivityManagerService} (such as {@code appDiedLocked})
+     * hold {@code ActivityManagerService.this} lock at runtime, which is identical to
+     * {@code app.mService}. However, ErrorProne's static checker compares lock expressions
+     * syntactically and reports a violation when calling {@code app.getStartSeq()} (guarded by
+     * {@code "mService"}) inside methods annotated {@code @GuardedBy("this")}. Explicitly
+     * synchronizing on {@code app.mService} here resolves this static analysis limitation.
+     */
+    private static long getAppStartSeq(@NonNull ProcessRecord app) {
+        synchronized (app.mService) {
+            return app.getStartSeq();
+        }
     }
 
     /**
@@ -4306,8 +4325,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean isSpurious = false;
 
             if (fromBinderDied) {
-                if (mProcessList.handleDyingAppDeathLocked(app, pid)) {
-                    traceBinderDiedEvent(app.processName, app.info.uid, pid);
+                // mProcessList.mService is identical to ActivityManagerService.this (held here).
+                @SuppressWarnings("GuardedBy")
+                final boolean handled = mProcessList.handleDyingAppDeathLocked(app, pid);
+                if (handled) {
+                    traceBinderDiedEvent(app.processName, app.info.uid, pid, getAppStartSeq(app));
                 } else {
                     isSpurious = true;
                 }
@@ -4358,7 +4380,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 app.forEachConnectionHost((host) -> enqueueOomAdjTargetLocked(host));
             }
 
-            traceBinderDiedEvent(app.processName, app.info.uid, pid);
+            traceBinderDiedEvent(app.processName, app.info.uid, pid, getAppStartSeq(app));
 
             EventLogTags.writeAmProcDied(app.userId, pid, app.processName, setAdj,
                     setProcState);
@@ -4380,7 +4402,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     "Process " + app.processName + " (pid " + pid
                             + ") has died and restarted (pid " + app.getPid() + ").", app.info.uid);
 
-            traceBinderDiedEvent(app.processName, app.info.uid, pid);
+            traceBinderDiedEvent(app.processName, app.info.uid, pid, getAppStartSeq(app));
 
             EventLogTags.writeAmProcDied(app.userId, app.getPid(), app.processName,
                     setAdj, setProcState);
@@ -5578,6 +5600,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 .addField(UID, app.info.uid)
                 .addField(PID, pid)
                 .addField(PROCESS_NAME, app.processName)
+                .addField(START_SEQ_ID, getAppStartSeq(app))
                 .endNested()
                 .endProto()
                 .emit();
@@ -5983,6 +6006,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     .addField(HOSTING_ZYGOTE_VARIANT, hostingZygoteVariantPerfetto)
                     .addField(TRIGGER_TYPE,
                             HostingRecord.getTriggerTypeForStatsd(hostingRecord.getTriggerType()))
+                    .addField(START_SEQ_ID, getAppStartSeq(app))
                     .endNested()
                     .endProto()
                     .emit();
