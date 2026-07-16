@@ -18,11 +18,13 @@
           package="android.app.memory.testhelper"
           >
 
-    <!-- debuggable="true" is required to be able to generate a heap profile. -->
     <!-- testOnly="true" is required to be able to access "@hide" APIs such as VMDebug. -->
+    <!-- Note: In-app profiling (e.g., Debug.dumpHprofData()) does not require debuggable="true". -->
     <application
-        android:debuggable="true"
+        android:debuggable="false"
         android:testOnly="true">
+        <!-- Enables external profiling tools (e.g., heapprofd, simpleperf) from shell. -->
+        <profileable android:shell="true"/>
         <activity android:name=".EmptyActivity"
                   android:label="_EmptyActivity"
                   android:enabled="true"
