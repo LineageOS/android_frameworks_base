@@ -40,7 +40,8 @@ per-file *Assist* = file:/core/java/android/service/voice/OWNERS
 per-file *Voice* = file:/core/java/android/service/voice/OWNERS
 
 # Content Provider
-per-file ContentProvider* = yamasani@google.com, rajekumar@google.com
+per-file ContentProvider* = yamasani@google.com
+per-file ContentProvider* = rajekumar@google.com
 
 # Cached App Freezer
 per-file ProcessCachedOptimizerRecord.java = file:/PERFORMANCE_OWNERS
@@ -53,6 +54,8 @@ per-file User* = file:/MULTIUSER_OWNERS
 # Broadcasts
 per-file Broadcast* = file:/BROADCASTS_OWNERS
 per-file broadcasts_flags.aconfig = file:/BROADCASTS_OWNERS
+per-file ExcessivePendingBroadcastLogger*.java = file:/BROADCASTS_OWNERS
+per-file ExcessivePendingBroadcastLogger*.java = bojiandu@google.com
 
 # Permissions & Packages
 per-file *Permission* = patb@google.com

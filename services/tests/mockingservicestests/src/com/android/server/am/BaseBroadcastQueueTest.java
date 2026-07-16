@@ -470,6 +470,11 @@ public abstract class BaseBroadcastQueueTest {
             return this;
         }
 
+        public BroadcastRecordBuilder setCallerAppProcState(int callerAppProcState) {
+            mCallerAppProcState = callerAppProcState;
+            return this;
+        }
+
         public BroadcastRecord build() {
             return new BroadcastRecord(mQueue, mIntent, mProcessRecord, mCallerPackage,
                     mCallerFeatureId, mCallingPid, mCallingUid, mCallerInstantApp, mResolvedType,

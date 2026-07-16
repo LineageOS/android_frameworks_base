@@ -18,11 +18,22 @@ package com.android.server.am;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+
+import android.app.ActivityManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.Pair;
 
 import androidx.test.filters.SmallTest;
+
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.internal.util.FrameworkStatsLog;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -43,12 +54,16 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
     private static final String TEST_ACTION1 = "com.example.action_1";
     private static final String TEST_ACTION2 = "com.example.action_2";
 
+    private static final int EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS = 3;
+
     private BroadcastHistory mBroadcastHistory;
 
     @Before
     public void setUp() throws Exception {
         super.setUp();
         final BroadcastConstants constants = new BroadcastConstants("bcast_constants");
+        constants.EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS =
+                EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS;
         mBroadcastHistory = new BroadcastHistory(constants);
     }
 
@@ -64,6 +79,12 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
 
     private BroadcastRecord createBroadcastRecord(String callerPackage,
             String callerProcess, String action, long enqueueTime) {
+        return createBroadcastRecord(callerPackage, callerProcess, action, enqueueTime,
+                ActivityManager.PROCESS_STATE_UNKNOWN);
+    }
+
+    private BroadcastRecord createBroadcastRecord(String callerPackage,
+            String callerProcess, String action, long enqueueTime, int callerAppProcState) {
         final ProcessRecord callerApp = makeProcessRecord(makeApplicationInfo(
                 callerPackage, callerProcess, UserHandle.USER_SYSTEM));
         final BroadcastRecord br = new BroadcastRecordBuilder()
@@ -71,6 +92,7 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
                 .setCallerApp(callerApp)
                 .setCallerPackage(callerPackage)
                 .setCallingUid(callerApp.uid)
+                .setCallerAppProcState(callerAppProcState)
                 .build();
         br.enqueueTime = enqueueTime;
         return br;
@@ -216,5 +238,48 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
         assertThat(mBroadcastHistory.getPendingBroadcastCountForSenderProcess(
                 getUidForPackage(PACKAGE_GREEN), PROCESS_GREEN))
                 .isEqualTo(0);
+    }
+
+    @Test
+    public void testOnBroadcastEnqueued_callsLogger() {
+        final int uid = getUidForPackage(PACKAGE_GREEN);
+        final int procState = ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+        final int expectedProtoProcState = ActivityManager.processStateAmToProto(procState);
+
+        // Enqueue broadcasts up to threshold (3)
+        // 1st
+        mBroadcastHistory.onBroadcastEnqueuedLocked(
+                createBroadcastRecord(PACKAGE_GREEN, PROCESS_GREEN, TEST_ACTION, 1000, procState));
+        // 2nd
+        mBroadcastHistory.onBroadcastEnqueuedLocked(
+                createBroadcastRecord(PACKAGE_GREEN, PROCESS_GREEN, TEST_ACTION, 2000, procState));
+
+        // Verify atom is not logged yet (count is 2, threshold is 3)
+        ExtendedMockito.verify(
+                () ->
+                        FrameworkStatsLog.write(
+                                eq(FrameworkStatsLog.PENDING_BROADCAST_UPDATED),
+                                anyInt(),
+                                anyInt(),
+                                anyLong(),
+                                anyInt(),
+                                anyString()),
+                never());
+
+        // 3rd - matches threshold, should log to atom
+        final BroadcastRecord r3 =
+                createBroadcastRecord(PACKAGE_GREEN, PROCESS_GREEN, TEST_ACTION, 3000, procState);
+        mBroadcastHistory.onBroadcastEnqueuedLocked(r3);
+
+        ExtendedMockito.verify(
+                () ->
+                        FrameworkStatsLog.write(
+                                FrameworkStatsLog.PENDING_BROADCAST_UPDATED,
+                                uid,
+                                expectedProtoProcState,
+                                3L,
+                                r3.callingPid,
+                                PROCESS_GREEN),
+                times(1));
     }
 }

@@ -33,19 +33,19 @@
       "name": "FrameworksMockingServicesTests_android_server_am_Presubmit"
     },
     {
-      "file_patterns": ["Battery[^/]*\\.java", "MeasuredEnergy[^/]*\\.java"],
+      "file_patterns": ["Battery[^/]*\\.java"],
       "name": "FrameworksCoreTests_battery_stats"
     },
     {
-      "file_patterns": ["Battery[^/]*\\.java", "MeasuredEnergy[^/]*\\.java"],
+      "file_patterns": ["Battery[^/]*\\.java"],
       "name": "FrameworksServicesTests_battery_stats"
     },
     {
-      "file_patterns": ["Battery[^/]*\\.java", "MeasuredEnergy[^/]*\\.java"],
+      "file_patterns": ["Battery[^/]*\\.java"],
       "name": "PowerStatsTests"
     },
     {
-      "file_patterns": ["Broadcast.*"],
+      "file_patterns": [".*Broadcast.*"],
       "name": "FrameworksMockingServicesTests_android_server_am_broadcast"
     },
     {

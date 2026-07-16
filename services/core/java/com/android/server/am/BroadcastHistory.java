@@ -19,6 +19,7 @@ package com.android.server.am;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UptimeMillisLong;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Trace;
@@ -51,18 +52,20 @@ public class BroadcastHistory {
     @VisibleForTesting
     static final int TOP_N_INTENTS_TO_DUMP = 5;
 
-    private final int MAX_BROADCAST_HISTORY;
-    private final int MAX_BROADCAST_SUMMARY_HISTORY;
+    private final int mMaxBroadcastHistory;
+    private final int mMaxBroadcastSummaryHistory;
+    private final BroadcastConstants mConstants;
 
     public BroadcastHistory(@NonNull BroadcastConstants constants) {
-        MAX_BROADCAST_HISTORY = constants.MAX_HISTORY_COMPLETE_SIZE;
-        MAX_BROADCAST_SUMMARY_HISTORY = constants.MAX_HISTORY_SUMMARY_SIZE;
+        mConstants = constants;
+        mMaxBroadcastHistory = constants.MAX_HISTORY_COMPLETE_SIZE;
+        mMaxBroadcastSummaryHistory = constants.MAX_HISTORY_SUMMARY_SIZE;
 
-        mBroadcastHistory = new BroadcastRecord[MAX_BROADCAST_HISTORY];
-        mBroadcastSummaryHistory = new Intent[MAX_BROADCAST_SUMMARY_HISTORY];
-        mSummaryHistoryEnqueueTime = new long[MAX_BROADCAST_SUMMARY_HISTORY];
-        mSummaryHistoryDispatchTime = new long[MAX_BROADCAST_SUMMARY_HISTORY];
-        mSummaryHistoryFinishTime = new long[MAX_BROADCAST_SUMMARY_HISTORY];
+        mBroadcastHistory = new BroadcastRecord[mMaxBroadcastHistory];
+        mBroadcastSummaryHistory = new Intent[mMaxBroadcastSummaryHistory];
+        mSummaryHistoryEnqueueTime = new long[mMaxBroadcastSummaryHistory];
+        mSummaryHistoryDispatchTime = new long[mMaxBroadcastSummaryHistory];
+        mSummaryHistoryFinishTime = new long[mMaxBroadcastSummaryHistory];
     }
 
     /**
@@ -121,8 +124,10 @@ public class BroadcastHistory {
 
     private void updatePendingBroadcastCounterAndLogToTrace(@NonNull BroadcastRecord r,
             int delta) {
+        String processName = null;
+        int pendingBroadcastCountForSenderProcess = 0;
         if (r.callerApp != null) {
-            final String processName = r.callerApp.processName;
+            processName = r.callerApp.processName;
             ArrayMap<String, Integer> processCounts =
                     mPendingBroadcastCountsPerProcess.get(r.callingUid);
             if (processCounts == null) {
@@ -130,6 +135,8 @@ public class BroadcastHistory {
                 mPendingBroadcastCountsPerProcess.put(r.callingUid, processCounts);
             }
             final int newCount = processCounts.getOrDefault(processName, 0) + delta;
+            pendingBroadcastCountForSenderProcess = newCount;
+
             if (newCount <= 0) {
                 processCounts.remove(processName);
                 if (processCounts.isEmpty()) {
@@ -162,6 +169,18 @@ public class BroadcastHistory {
                 callerPackage + "/" + r.callingUid + ":" + newCount);
         Trace.traceCounter(Trace.TRACE_TAG_ACTIVITY_MANAGER, "Broadcasts pending",
                 mPendingBroadcasts.size());
+
+        // Log the PendingBroadcastUpdated atom if the broadcast is enqueued.
+        if (r.callerApp != null) {
+            ExcessivePendingBroadcastLogger.onPendingBroadcastCountUpdated(
+                    r.callingUid,
+                    ActivityManager.processStateAmToProto(r.callerProcState),
+                    pendingBroadcastCountForSenderProcess,
+                    r.callingPid,
+                    processName,
+                    mConstants.EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS,
+                    delta);
+        }
     }
 
     public void addBroadcastToHistoryLocked(@NonNull BroadcastRecord original) {
@@ -170,13 +189,13 @@ public class BroadcastHistory {
         final BroadcastRecord historyRecord = original.maybeStripForHistory();
 
         mBroadcastHistory[mHistoryNext] = historyRecord;
-        mHistoryNext = ringAdvance(mHistoryNext, 1, MAX_BROADCAST_HISTORY);
+        mHistoryNext = ringAdvance(mHistoryNext, 1, mMaxBroadcastHistory);
 
         mBroadcastSummaryHistory[mSummaryHistoryNext] = historyRecord.intent;
         mSummaryHistoryEnqueueTime[mSummaryHistoryNext] = historyRecord.enqueueClockTime;
         mSummaryHistoryDispatchTime[mSummaryHistoryNext] = historyRecord.dispatchClockTime;
         mSummaryHistoryFinishTime[mSummaryHistoryNext] = System.currentTimeMillis();
-        mSummaryHistoryNext = ringAdvance(mSummaryHistoryNext, 1, MAX_BROADCAST_SUMMARY_HISTORY);
+        mSummaryHistoryNext = ringAdvance(mSummaryHistoryNext, 1, mMaxBroadcastSummaryHistory);
     }
 
     public int getPendingBroadcastsCount() {
@@ -184,8 +203,7 @@ public class BroadcastHistory {
     }
 
     int getPendingBroadcastCountForSenderProcess(int uid, @NonNull String processName) {
-        final ArrayMap<String, Integer> processCounts =
-                mPendingBroadcastCountsPerProcess.get(uid);
+        final ArrayMap<String, Integer> processCounts = mPendingBroadcastCountsPerProcess.get(uid);
         if (processCounts == null) {
             return 0;
         }
@@ -274,7 +292,7 @@ public class BroadcastHistory {
         do {
             // increasing index = more recent entry, and we want to print the most
             // recent first and work backwards, so we roll through the ring backwards.
-            ringIndex = ringAdvance(ringIndex, -1, MAX_BROADCAST_HISTORY);
+            ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastHistory);
             BroadcastRecord r = mBroadcastHistory[ringIndex];
             if (r != null) {
                 r.dumpDebug(proto, BroadcastQueueProto.HISTORICAL_BROADCASTS);
@@ -283,7 +301,7 @@ public class BroadcastHistory {
 
         lastIndex = ringIndex = mSummaryHistoryNext;
         do {
-            ringIndex = ringAdvance(ringIndex, -1, MAX_BROADCAST_SUMMARY_HISTORY);
+            ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
             Intent intent = mBroadcastSummaryHistory[ringIndex];
             if (intent == null) {
                 continue;
@@ -317,7 +335,7 @@ public class BroadcastHistory {
         do {
             // increasing index = more recent entry, and we want to print the most
             // recent first and work backwards, so we roll through the ring backwards.
-            ringIndex = ringAdvance(ringIndex, -1, MAX_BROADCAST_HISTORY);
+            ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastHistory);
             BroadcastRecord r = mBroadcastHistory[ringIndex];
             if (r == null) {
                 continue;
@@ -371,9 +389,8 @@ public class BroadcastHistory {
                 i = -1;
             } else {
                 // roll over the 'i' full dumps that have already been issued
-                for (int j = i;
-                        j > 0 && ringIndex != lastIndex;) {
-                    ringIndex = ringAdvance(ringIndex, -1, MAX_BROADCAST_SUMMARY_HISTORY);
+                for (int j = i; j > 0 && ringIndex != lastIndex;) {
+                    ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
                     BroadcastRecord r = mBroadcastHistory[ringIndex];
                     if (r == null) {
                         continue;
@@ -384,7 +401,7 @@ public class BroadcastHistory {
             // done skipping; dump the remainder of the ring. 'i' is still the ordinal within
             // the overall broadcast history.
             do {
-                ringIndex = ringAdvance(ringIndex, -1, MAX_BROADCAST_SUMMARY_HISTORY);
+                ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
                 Intent intent = mBroadcastSummaryHistory[ringIndex];
                 if (intent == null) {
                     continue;
