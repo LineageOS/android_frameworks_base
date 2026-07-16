@@ -439,7 +439,7 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
 
         // If last listener is unregistered, then unbind application.
         if (!shouldBindPackage(userId, packageName)) {
-            mCompanionAppBinder.unbindCompanionApp(userId, packageName);
+            unbindAndRemoveExemptionForApp(userId, packageName);
         }
     }
 
@@ -1235,10 +1235,10 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
     @Override
     public void onAssociationRemoved(@NonNull AssociationInfo association) {
         final int id = association.getId();
+        final int userId = association.getUserId();
+        final String packageName = association.getPackageName();
 
         if (Flags.notifyAssociationRemoved()) {
-            final int userId = association.getUserId();
-            final String packageName = association.getPackageName();
             if (association.isNotifyOnDeviceNearby()) {
                 final DevicePresenceEvent event = new DevicePresenceEvent(
                         id, EVENT_ASSOCIATION_REMOVED, /* uuid */ null);
@@ -1282,6 +1282,21 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
         synchronized (mBtDisconnectedDevices) {
             mBtDisconnectedDevices.remove(id);
             mBtDisconnectedDevicesBlePresence.delete(id);
+        }
+
+        // Unconditionally re-evaluate exemptions for the owner and every
+        // packagesToNotify entry now that the association (and its presence
+        // record) is gone. shouldBindPackage() reflects post-removal state
+        // here because the AssociationStore mutation precedes listener dispatch.
+        if (!shouldBindPackage(userId, packageName)) {
+            unbindAndRemoveExemptionForApp(userId, packageName);
+        }
+        if (association.getPackagesToNotify() != null) {
+            for (String p : association.getPackagesToNotify()) {
+                if (!shouldBindPackage(userId, p)) {
+                    unbindAndRemoveExemptionForApp(userId, p);
+                }
+            }
         }
 
         // Do NOT call mCallback.onDeviceDisappeared()!
@@ -1612,7 +1627,7 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
         notifyDevicePresenceEvent(userId, packageName, deviceProfile, event);
 
         if (!shouldBindPackage(userId, packageName)) {
-            mCompanionAppBinder.unbindCompanionApp(userId, packageName);
+            unbindAndRemoveExemptionForApp(userId, packageName);
         } else {
             Slog.i(TAG, "Not unbinding package " + packageName
                     + " as other associations are still present.");
