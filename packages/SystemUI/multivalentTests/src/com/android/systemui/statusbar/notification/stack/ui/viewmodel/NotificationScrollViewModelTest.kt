@@ -94,302 +94,288 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun getQsPanelScrim_clears() =
-        kosmos.runTest {
-            var actual: ShadeScrimShape? = null
-            val viewLeft = observableStateOf(10)
-            val disposable = underTest.getQsScrimShape(viewLeft).observe { shape -> actual = shape }
+    fun getQsPanelScrim_clears() = kosmos.runTest {
+        var actual: ShadeScrimShape? = null
+        val viewLeft = observableStateOf(10)
+        val disposable = underTest.getQsScrimShape(viewLeft).observe { shape -> actual = shape }
 
-            assertThat(actual).isNull()
-            notificationStackAppearanceInteractor.setQsPanelShapeInWindow(
-                ShadeScrimShape(
-                    bounds = ShadeScrimBounds(left = 10f, top = 0f, right = 710f, bottom = 600f),
-                    topRadius = 0,
-                    bottomRadius = 100,
-                )
+        assertThat(actual).isNull()
+        notificationStackAppearanceInteractor.setQsPanelShapeInWindow(
+            ShadeScrimShape(
+                bounds = ShadeScrimBounds(left = 10f, top = 0f, right = 710f, bottom = 600f),
+                topRadius = 0,
+                bottomRadius = 100,
             )
-            assertThat(actual).isNotNull()
-            notificationStackAppearanceInteractor.setQsPanelShapeInWindow(null)
-            assertThat(actual).isNull()
+        )
+        assertThat(actual).isNotNull()
+        notificationStackAppearanceInteractor.setQsPanelShapeInWindow(null)
+        assertThat(actual).isNull()
 
-            disposable.dispose()
-        }
-
-    @Test
-    fun getQsPanelScrim_includesLeftOffset() =
-        kosmos.runTest {
-            var actual: ShadeScrimShape? = null
-            val viewLeft = observableStateOf(10)
-            val disposable = underTest.getQsScrimShape(viewLeft).observe { shape -> actual = shape }
-
-            val shapeInWindow =
-                ShadeScrimShape(
-                    bounds = ShadeScrimBounds(left = 10f, top = 0f, right = 710f, bottom = 600f),
-                    topRadius = 0,
-                    bottomRadius = 100,
-                )
-
-            val expected =
-                ShadeScrimShape(
-                    bounds = ShadeScrimBounds(left = 0f, top = 0f, right = 700f, bottom = 600f),
-                    topRadius = 0,
-                    bottomRadius = 100,
-                )
-
-            notificationStackAppearanceInteractor.setQsPanelShapeInWindow(shapeInWindow)
-
-            assertThat(actual).isEqualTo(expected)
-
-            disposable.dispose()
-        }
+        disposable.dispose()
+    }
 
     @Test
-    fun getQsPanelScrim_updatesWhenLeftOffsetUpdates() =
-        kosmos.runTest {
-            var actual: ShadeScrimShape? = null
-            val viewLeft = SynchronouslyObservableState(0)
-            val disposable = underTest.getQsScrimShape(viewLeft).observe { shape -> actual = shape }
+    fun getQsPanelScrim_includesLeftOffset() = kosmos.runTest {
+        var actual: ShadeScrimShape? = null
+        val viewLeft = observableStateOf(10)
+        val disposable = underTest.getQsScrimShape(viewLeft).observe { shape -> actual = shape }
 
-            val shapeInWindow =
-                ShadeScrimShape(
-                    bounds = ShadeScrimBounds(left = 10f, top = 0f, right = 710f, bottom = 600f),
-                    topRadius = 0,
-                    bottomRadius = 100,
-                )
-
-            notificationStackAppearanceInteractor.setQsPanelShapeInWindow(shapeInWindow)
-
-            assertThat(actual).isEqualTo(shapeInWindow)
-
-            viewLeft.value = 10
-
-            val expected =
-                ShadeScrimShape(
-                    bounds = ShadeScrimBounds(left = 0f, top = 0f, right = 700f, bottom = 600f),
-                    topRadius = 0,
-                    bottomRadius = 100,
-                )
-
-            assertThat(actual).isEqualTo(expected)
-
-            disposable.dispose()
-        }
-
-    @Test
-    fun noDualShade_brightnessMirrorShowing_notInteractive() =
-        kosmos.runTest {
-            enableSingleShade()
-            val interactive by collectLastValue(underTest.interactive)
-
-            brightnessMirrorShowingInteractor.setMirrorShowing(false)
-            assertThat(interactive).isTrue()
-
-            brightnessMirrorShowingInteractor.setMirrorShowing(true)
-            assertThat(interactive).isFalse()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun interactive_whenBlurredAndHunIsPinned_isTrue() =
-        kosmos.runTest {
-            enableDualShade()
-            val interactive by collectLastValue(underTest.interactive)
-
-            // GIVEN the background is blurred and a HUN is pinned
-            prepareStateForInteractive(isBlurred = true, isHunPinned = true)
-
-            // THEN the notification stack is interactive (because of the HUN)
-            assertThat(interactive).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun interactive_whenBlurredAndNoHun_isFalse() =
-        kosmos.runTest {
-            enableDualShade()
-            val interactive by collectLastValue(underTest.interactive)
-
-            // GIVEN the background is blurred and no HUN is pinned
-            prepareStateForInteractive(isBlurred = true, isHunPinned = false)
-
-            // THEN the notification stack is NOT interactive
-            assertThat(interactive).isFalse()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun interactive_whenNotBlurredAndHunIsPinned_isTrue() =
-        kosmos.runTest {
-            enableDualShade()
-            val interactive by collectLastValue(underTest.interactive)
-
-            // GIVEN the background is not blurred but a HUN is still pinned
-            prepareStateForInteractive(isBlurred = false, isHunPinned = true)
-
-            // THEN the notification stack is interactive
-            assertThat(interactive).isTrue()
-        }
-
-    @Test
-    fun allowScrimClipping_toShadeScene_true() =
-        kosmos.runTest {
-            enableSingleShade()
-            val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
-
-            // GIVEN a transition to Shade scene
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Transition(
-                        fromScene = Scenes.Gone,
-                        toScene = Scenes.Shade,
-                        currentScene = flowOf(Scenes.Gone),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = true,
-                        isUserInputOngoing = flowOf(true),
-                    )
-                )
+        val shapeInWindow =
+            ShadeScrimShape(
+                bounds = ShadeScrimBounds(left = 10f, top = 0f, right = 710f, bottom = 600f),
+                topRadius = 0,
+                bottomRadius = 100,
             )
 
-            // THEN allowScrimClipping is true
-            assertThat(allowScrimClipping).isTrue()
-        }
+        val expected =
+            ShadeScrimShape(
+                bounds = ShadeScrimBounds(left = 0f, top = 0f, right = 700f, bottom = 600f),
+                topRadius = 0,
+                bottomRadius = 100,
+            )
+
+        notificationStackAppearanceInteractor.setQsPanelShapeInWindow(shapeInWindow)
+
+        assertThat(actual).isEqualTo(expected)
+
+        disposable.dispose()
+    }
+
+    @Test
+    fun getQsPanelScrim_updatesWhenLeftOffsetUpdates() = kosmos.runTest {
+        var actual: ShadeScrimShape? = null
+        val viewLeft = SynchronouslyObservableState(0)
+        val disposable = underTest.getQsScrimShape(viewLeft).observe { shape -> actual = shape }
+
+        val shapeInWindow =
+            ShadeScrimShape(
+                bounds = ShadeScrimBounds(left = 10f, top = 0f, right = 710f, bottom = 600f),
+                topRadius = 0,
+                bottomRadius = 100,
+            )
+
+        notificationStackAppearanceInteractor.setQsPanelShapeInWindow(shapeInWindow)
+
+        assertThat(actual).isEqualTo(shapeInWindow)
+
+        viewLeft.value = 10
+
+        val expected =
+            ShadeScrimShape(
+                bounds = ShadeScrimBounds(left = 0f, top = 0f, right = 700f, bottom = 600f),
+                topRadius = 0,
+                bottomRadius = 100,
+            )
+
+        assertThat(actual).isEqualTo(expected)
+
+        disposable.dispose()
+    }
+
+    @Test
+    fun noDualShade_brightnessMirrorShowing_notInteractive() = kosmos.runTest {
+        enableSingleShade()
+        val interactive by collectLastValue(underTest.interactive)
+
+        brightnessMirrorShowingInteractor.setMirrorShowing(false)
+        assertThat(interactive).isTrue()
+
+        brightnessMirrorShowingInteractor.setMirrorShowing(true)
+        assertThat(interactive).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun interactive_whenBlurredAndHunIsPinned_isTrue() = kosmos.runTest {
+        enableDualShade()
+        val interactive by collectLastValue(underTest.interactive)
+
+        // GIVEN the background is blurred and a HUN is pinned
+        prepareStateForInteractive(isBlurred = true, isHunPinned = true)
+
+        // THEN the notification stack is interactive (because of the HUN)
+        assertThat(interactive).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun interactive_whenBlurredAndNoHun_isFalse() = kosmos.runTest {
+        enableDualShade()
+        val interactive by collectLastValue(underTest.interactive)
+
+        // GIVEN the background is blurred and no HUN is pinned
+        prepareStateForInteractive(isBlurred = true, isHunPinned = false)
+
+        // THEN the notification stack is NOT interactive
+        assertThat(interactive).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun interactive_whenNotBlurredAndHunIsPinned_isTrue() = kosmos.runTest {
+        enableDualShade()
+        val interactive by collectLastValue(underTest.interactive)
+
+        // GIVEN the background is not blurred but a HUN is still pinned
+        prepareStateForInteractive(isBlurred = false, isHunPinned = true)
+
+        // THEN the notification stack is interactive
+        assertThat(interactive).isTrue()
+    }
+
+    @Test
+    fun allowScrimClipping_toShadeScene_true() = kosmos.runTest {
+        enableSingleShade()
+        val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
+
+        // GIVEN a transition to Shade scene
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Transition(
+                    fromScene = Scenes.Gone,
+                    toScene = Scenes.Shade,
+                    currentScene = flowOf(Scenes.Gone),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(true),
+                )
+            )
+        )
+
+        // THEN allowScrimClipping is true
+        assertThat(allowScrimClipping).isTrue()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_FIX_NSSL_BLOCKING_QS, FLAG_DUAL_SHADE)
-    fun interactive_whenOnLockscreenAndQsOverlayIsShowing_isFalse() =
-        kosmos.runTest {
-            val interactive by collectLastValue(underTest.interactive)
+    fun interactive_whenOnLockscreenAndQsOverlayIsShowing_isFalse() = kosmos.runTest {
+        val interactive by collectLastValue(underTest.interactive)
 
-            // GIVEN the stack is otherwise interactive
-            prepareStateForInteractive()
+        // GIVEN the stack is otherwise interactive
+        prepareStateForInteractive()
 
-            // GIVEN we are on Lockscreen
-            sceneInteractor.changeScene(Scenes.Lockscreen, "setup")
-            sceneInteractor.setTransitionState(flowOf(Idle(Scenes.Lockscreen)))
+        // GIVEN we are on Lockscreen
+        sceneInteractor.changeScene(Scenes.Lockscreen, "setup")
+        sceneInteractor.setTransitionState(flowOf(Idle(Scenes.Lockscreen)))
 
-            // AND QS Overlay is showing
-            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "show")
-            // On desktop dual shade, showing QS overlay implies full expansion
-            setBlur(true)
+        // AND QS Overlay is showing
+        sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "show")
+        // On desktop dual shade, showing QS overlay implies full expansion
+        setBlur(true)
 
-            // THEN the notification stack is NOT interactive
-            assertThat(interactive).isFalse()
-        }
+        // THEN the notification stack is NOT interactive
+        assertThat(interactive).isFalse()
+    }
 
     @Test
-    fun interactive_whenBouncerOverlayIsShowing_isFalse() =
-        kosmos.runTest {
-            val interactive by collectLastValue(underTest.interactive)
+    fun interactive_whenBouncerOverlayIsShowing_isFalse() = kosmos.runTest {
+        val interactive by collectLastValue(underTest.interactive)
 
-            // GIVEN the stack is interactive
-            prepareStateForInteractive(isBouncerShowing = false)
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
-            assertThat(interactive).isTrue()
+        // GIVEN the stack is interactive
+        prepareStateForInteractive(isBouncerShowing = false)
+        assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
+        assertThat(interactive).isTrue()
 
-            // WHEN the bouncer overlay is shown
-            prepareStateForInteractive(isBouncerShowing = true)
+        // WHEN the bouncer overlay is shown
+        prepareStateForInteractive(isBouncerShowing = true)
 
-            // THEN the notification stack is NOT interactive
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
-            assertThat(interactive).isFalse()
-        }
+        // THEN the notification stack is NOT interactive
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+        assertThat(interactive).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
-    fun interactive_whenIdleOnQsScene_isFalse() =
-        kosmos.runTest {
-            val interactive by collectLastValue(underTest.interactive)
+    fun interactive_whenIdleOnQsScene_isFalse() = kosmos.runTest {
+        val interactive by collectLastValue(underTest.interactive)
 
-            // GIVEN the stack is otherwise interactive
-            prepareStateForInteractive()
+        // GIVEN the stack is otherwise interactive
+        prepareStateForInteractive()
 
-            // GIVEN we are idle on QuickSettings scene
-            sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
-            sceneInteractor.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
-            )
+        // GIVEN we are idle on QuickSettings scene
+        sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
+        sceneInteractor.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
+        )
 
-            // THEN the notification stack is NOT interactive
-            assertThat(interactive).isFalse()
-        }
+        // THEN the notification stack is NOT interactive
+        assertThat(interactive).isFalse()
+    }
 
     @Test
     @DisableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
-    fun interactive_whenIdleOnQsScene_flagDisabled_isTrue() =
-        kosmos.runTest {
-            val interactive by collectLastValue(underTest.interactive)
+    fun interactive_whenIdleOnQsScene_flagDisabled_isTrue() = kosmos.runTest {
+        val interactive by collectLastValue(underTest.interactive)
 
-            // GIVEN the stack is otherwise interactive
-            prepareStateForInteractive()
+        // GIVEN the stack is otherwise interactive
+        prepareStateForInteractive()
 
-            // GIVEN we are idle on QuickSettings scene
-            sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
-            sceneInteractor.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
-            )
+        // GIVEN we are idle on QuickSettings scene
+        sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
+        sceneInteractor.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
+        )
 
-            // THEN the notification stack is interactive
-            assertThat(interactive).isTrue()
-        }
+        // THEN the notification stack is interactive
+        assertThat(interactive).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
     @DisableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
-    fun allowScrimClipping_toNotifOverlay_false_whenFlagDisabled() =
-        kosmos.runTest {
-            val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
+    fun allowScrimClipping_toNotifOverlay_false_whenFlagDisabled() = kosmos.runTest {
+        val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
 
-            // GIVEN a transition to NotificationsShade overlay
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Transition.ShowOrHideOverlay(
-                        overlay = Overlays.NotificationsShade,
-                        fromContent = Scenes.Gone,
-                        toContent = Overlays.NotificationsShade,
-                        currentScene = Scenes.Gone,
-                        currentOverlays = flowOf(emptySet()),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = true,
-                        isUserInputOngoing = flowOf(true),
-                        previewProgress = flowOf(0f),
-                        isInPreviewStage = flowOf(false),
-                    )
+        // GIVEN a transition to NotificationsShade overlay
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Transition.ShowOrHideOverlay(
+                    overlay = Overlays.NotificationsShade,
+                    fromContent = Scenes.Gone,
+                    toContent = Overlays.NotificationsShade,
+                    currentScene = Scenes.Gone,
+                    currentOverlays = flowOf(emptySet()),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(true),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
                 )
             )
+        )
 
-            // THEN allowScrimClipping is false
-            assertThat(allowScrimClipping).isFalse()
-        }
+        // THEN allowScrimClipping is false
+        assertThat(allowScrimClipping).isFalse()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     @EnableFlags(FLAG_DUAL_SHADE, FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
-    fun allowScrimClipping_toNotifOverlay_true_whenFlagEnabled() =
-        kosmos.runTest {
-            val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
+    fun allowScrimClipping_toNotifOverlay_true_whenFlagEnabled() = kosmos.runTest {
+        val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
 
-            // GIVEN a transition to NotificationsShade overlay
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Transition.ShowOrHideOverlay(
-                        overlay = Overlays.NotificationsShade,
-                        fromContent = Scenes.Gone,
-                        toContent = Overlays.NotificationsShade,
-                        currentScene = Scenes.Gone,
-                        currentOverlays = flowOf(emptySet()),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = true,
-                        isUserInputOngoing = flowOf(true),
-                        previewProgress = flowOf(0f),
-                        isInPreviewStage = flowOf(false),
-                    )
+        // GIVEN a transition to NotificationsShade overlay
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Transition.ShowOrHideOverlay(
+                    overlay = Overlays.NotificationsShade,
+                    fromContent = Scenes.Gone,
+                    toContent = Overlays.NotificationsShade,
+                    currentScene = Scenes.Gone,
+                    currentOverlays = flowOf(emptySet()),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(true),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
                 )
             )
-            testScope.runCurrent()
+        )
+        testScope.runCurrent()
 
-            // THEN allowScrimClipping is true
-            assertThat(allowScrimClipping).isTrue()
-        }
+        // THEN allowScrimClipping is true
+        assertThat(allowScrimClipping).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
@@ -429,77 +415,74 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun unclippedChildTypes_dualShade_transitionToQsOverlay_isEmpty() =
-        kosmos.runTest {
-            enableDualShade()
-            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+    fun unclippedChildTypes_dualShade_transitionToQsOverlay_isEmpty() = kosmos.runTest {
+        enableDualShade()
+        val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
 
-            // GIVEN a transition to QuickSettingsShade overlay
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Transition.ShowOrHideOverlay(
-                        overlay = Overlays.QuickSettingsShade,
-                        fromContent = Scenes.Gone,
-                        toContent = Overlays.QuickSettingsShade,
-                        currentScene = Scenes.Gone,
-                        currentOverlays = flowOf(emptySet()),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = true,
-                        isUserInputOngoing = flowOf(true),
-                        previewProgress = flowOf(0f),
-                        isInPreviewStage = flowOf(false),
-                    )
+        // GIVEN a transition to QuickSettingsShade overlay
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Transition.ShowOrHideOverlay(
+                    overlay = Overlays.QuickSettingsShade,
+                    fromContent = Scenes.Gone,
+                    toContent = Overlays.QuickSettingsShade,
+                    currentScene = Scenes.Gone,
+                    currentOverlays = flowOf(emptySet()),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(true),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
                 )
             )
+        )
 
-            // THEN no logical unclipped types are active
-            assertThat(unclippedChildTypes).isEmpty()
-        }
+        // THEN no logical unclipped types are active
+        assertThat(unclippedChildTypes).isEmpty()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun unclippedChildTypes_dualShade_idleNotifOverlay_isEmpty() =
-        kosmos.runTest {
-            enableDualShade()
-            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+    fun unclippedChildTypes_dualShade_idleNotifOverlay_isEmpty() = kosmos.runTest {
+        enableDualShade()
+        val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
 
-            // GIVEN idle state on NotificationsShade overlay
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Idle(
-                        currentScene = Scenes.Lockscreen,
-                        currentOverlays = setOf(Overlays.NotificationsShade),
-                    )
+        // GIVEN idle state on NotificationsShade overlay
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.NotificationsShade),
                 )
             )
+        )
 
-            // THEN no logical unclipped types are active
-            assertThat(unclippedChildTypes).isEmpty()
-        }
+        // THEN no logical unclipped types are active
+        assertThat(unclippedChildTypes).isEmpty()
+    }
 
     @Test
-    fun unclippedChildTypes_singleShade_isEmpty() =
-        kosmos.runTest {
-            enableSingleShade()
-            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+    fun unclippedChildTypes_singleShade_isEmpty() = kosmos.runTest {
+        enableSingleShade()
+        val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
 
-            // GIVEN a transition to Shade scene
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Transition(
-                        fromScene = Scenes.Gone,
-                        toScene = Scenes.Shade,
-                        currentScene = flowOf(Scenes.Gone),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = true,
-                        isUserInputOngoing = flowOf(true),
-                    )
+        // GIVEN a transition to Shade scene
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Transition(
+                    fromScene = Scenes.Gone,
+                    toScene = Scenes.Shade,
+                    currentScene = flowOf(Scenes.Gone),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = true,
+                    isUserInputOngoing = flowOf(true),
                 )
             )
+        )
 
-            // THEN no logical unclipped types are active
-            assertThat(unclippedChildTypes).isEmpty()
-        }
+        // THEN no logical unclipped types are active
+        assertThat(unclippedChildTypes).isEmpty()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
@@ -928,407 +911,380 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun isScrollable_whenSingleShadeActive() =
-        kosmos.runTest {
-            enableSingleShade()
-            unlockDevice()
-            val isScrollable by collectLastValue(underTest.isScrollable)
+    fun isScrollable_whenSingleShadeActive() = kosmos.runTest {
+        enableSingleShade()
+        unlockDevice()
+        val isScrollable by collectLastValue(underTest.isScrollable)
 
-            // Gone -> false
-            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
-            assertThat(isScrollable).isFalse()
+        // Gone -> false
+        sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+        assertThat(isScrollable).isFalse()
 
-            // Shade -> true
-            sceneInteractor.snapToScene(Scenes.Shade, "Shade scene")
-            assertThat(isScrollable).isTrue()
+        // Shade -> true
+        sceneInteractor.snapToScene(Scenes.Shade, "Shade scene")
+        assertThat(isScrollable).isTrue()
 
-            // Lockscreen -> false
-            sceneInteractor.snapToScene(Scenes.Lockscreen, "Lockscreen scene")
-            assertThat(isScrollable).isFalse()
-        }
+        // Lockscreen -> false
+        sceneInteractor.snapToScene(Scenes.Lockscreen, "Lockscreen scene")
+        assertThat(isScrollable).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun isScrollable_whenDualShadeActive() =
-        kosmos.runTest {
-            enableDualShade()
-            unlockDevice()
-            val isScrollable by collectLastValue(underTest.isScrollable)
+    fun isScrollable_whenDualShadeActive() = kosmos.runTest {
+        enableDualShade()
+        unlockDevice()
+        val isScrollable by collectLastValue(underTest.isScrollable)
 
-            // Idle on Gone (no overlays) -> false
-            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
-            assertThat(isScrollable).isFalse()
+        // Idle on Gone (no overlays) -> false
+        sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+        assertThat(isScrollable).isFalse()
 
-            // NotificationsShade overlay on Gone -> true
-            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
-            sceneInteractor.showOverlay(Overlays.NotificationsShade, "NotificationsShade active")
-            assertThat(isScrollable).isTrue()
+        // NotificationsShade overlay on Gone -> true
+        sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+        sceneInteractor.showOverlay(Overlays.NotificationsShade, "NotificationsShade active")
+        assertThat(isScrollable).isTrue()
 
-            // QuickSettingsShade overlay on Gone -> false
-            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
-            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "QuickSettingsShade active")
-            assertThat(isScrollable).isFalse()
-        }
-
-    @Test
-    fun expandFraction_delegatesToInteractor() =
-        kosmos.runTest {
-            enableSingleShade()
-            unlockDevice()
-            val expandFraction by collectLastValue(underTest.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Gone,
-                targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0.0f) },
-                verifyTransitionStep = { _ -> },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1.0f) },
-            )
-        }
+        // QuickSettingsShade overlay on Gone -> false
+        sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+        sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "QuickSettingsShade active")
+        assertThat(isScrollable).isFalse()
+    }
 
     @Test
-    fun scrimClippingRadius_singleShade() =
-        kosmos.runTest {
-            val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
-            overrideResource(R.dimen.overlay_panel_shape_radius, 50)
-            overrideResource(R.dimen.notification_scrim_corner_radius, 30)
-            fakeConfigurationController.notifyDensityOrFontScaleChanged()
+    fun expandFraction_delegatesToInteractor() = kosmos.runTest {
+        enableSingleShade()
+        unlockDevice()
+        val expandFraction by collectLastValue(underTest.expandFraction)
 
-            enableSingleShade()
-            assertThat(clippingRadius).isEqualTo(30)
-        }
+        driveSceneTransition(
+            currentScene = Scenes.Gone,
+            targetScene = Scenes.Shade,
+            verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0.0f) },
+            verifyTransitionStep = { _ -> },
+            verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1.0f) },
+        )
+    }
+
+    @Test
+    fun scrimClippingRadius_singleShade() = kosmos.runTest {
+        val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
+        overrideResource(R.dimen.overlay_panel_shape_radius, 50)
+        overrideResource(R.dimen.notification_scrim_corner_radius, 30)
+        fakeConfigurationController.notifyDensityOrFontScaleChanged()
+
+        enableSingleShade()
+        assertThat(clippingRadius).isEqualTo(30)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun scrimClippingRadius_splitShade() =
-        kosmos.runTest {
-            val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
-            overrideResource(R.dimen.overlay_panel_shape_radius, 50)
-            overrideResource(R.dimen.notification_scrim_corner_radius, 30)
-            fakeConfigurationController.notifyDensityOrFontScaleChanged()
+    fun scrimClippingRadius_splitShade() = kosmos.runTest {
+        val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
+        overrideResource(R.dimen.overlay_panel_shape_radius, 50)
+        overrideResource(R.dimen.notification_scrim_corner_radius, 30)
+        fakeConfigurationController.notifyDensityOrFontScaleChanged()
 
-            enableSplitShade()
-            assertThat(clippingRadius).isEqualTo(30)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun scrimClippingRadius_dualShade() =
-        kosmos.runTest {
-            val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
-            overrideResource(R.dimen.overlay_panel_shape_radius, 50)
-            overrideResource(R.dimen.notification_scrim_corner_radius, 30)
-            fakeConfigurationController.notifyDensityOrFontScaleChanged()
-
-            enableDualShade()
-            assertThat(clippingRadius).isEqualTo(50)
-        }
-
-    @Test
-    fun shelfWidthFraction_idleGone() =
-        kosmos.runTest {
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            unlockDevice()
-
-            sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Gone)))
-
-            assertThat(shelfWidthFraction).isZero()
-        }
-
-    @Test
-    fun shelfWidthFraction_idleLockscreen() =
-        kosmos.runTest {
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            sceneContainerRepository.setTransitionState(
-                flowOf(Idle(currentScene = Scenes.Lockscreen))
-            )
-
-            assertThat(shelfWidthFraction).isZero()
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_idleShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Shade)))
-
-            assertThat(shelfWidthFraction).isEqualTo(1f)
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_idleQuickSettings() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            sceneContainerRepository.setTransitionState(
-                flowOf(Idle(currentScene = Scenes.QuickSettings))
-            )
-
-            assertThat(shelfWidthFraction).isZero()
-        }
+        enableSplitShade()
+        assertThat(clippingRadius).isEqualTo(30)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_idleNotificationsShadeOverGone() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun scrimClippingRadius_dualShade() = kosmos.runTest {
+        val clippingRadius by collectLastValue(notificationScrollViewModel.scrimClippingRadius)
+        overrideResource(R.dimen.overlay_panel_shape_radius, 50)
+        overrideResource(R.dimen.notification_scrim_corner_radius, 30)
+        fakeConfigurationController.notifyDensityOrFontScaleChanged()
 
-            unlockDevice()
+        enableDualShade()
+        assertThat(clippingRadius).isEqualTo(50)
+    }
 
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Idle(
-                        currentScene = Scenes.Gone,
-                        currentOverlays = setOf(Overlays.NotificationsShade),
-                    )
+    @Test
+    fun shelfWidthFraction_idleGone() = kosmos.runTest {
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        unlockDevice()
+
+        sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Gone)))
+
+        assertThat(shelfWidthFraction).isZero()
+    }
+
+    @Test
+    fun shelfWidthFraction_idleLockscreen() = kosmos.runTest {
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Lockscreen)))
+
+        assertThat(shelfWidthFraction).isZero()
+    }
+
+    @Test
+    fun shelfWidthFraction_singleShade_idleShade() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Shade)))
+
+        assertThat(shelfWidthFraction).isEqualTo(1f)
+    }
+
+    @Test
+    fun shelfWidthFraction_singleShade_idleQuickSettings() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        sceneContainerRepository.setTransitionState(
+            flowOf(Idle(currentScene = Scenes.QuickSettings))
+        )
+
+        assertThat(shelfWidthFraction).isZero()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_idleNotificationsShadeOverGone() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        unlockDevice()
+
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Idle(
+                    currentScene = Scenes.Gone,
+                    currentOverlays = setOf(Overlays.NotificationsShade),
                 )
             )
+        )
 
-            assertThat(shelfWidthFraction).isEqualTo(1f)
-        }
+        assertThat(shelfWidthFraction).isEqualTo(1f)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_idleQuickSettingsShadeOverGone() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_dualShade_idleQuickSettingsShadeOverGone() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            unlockDevice()
+        unlockDevice()
 
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Idle(
-                        currentScene = Scenes.Gone,
-                        currentOverlays = setOf(Overlays.QuickSettingsShade),
-                    )
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Idle(
+                    currentScene = Scenes.Gone,
+                    currentOverlays = setOf(Overlays.QuickSettingsShade),
                 )
             )
+        )
 
-            assertThat(shelfWidthFraction).isZero()
-        }
+        assertThat(shelfWidthFraction).isZero()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_idleNotificationsShadeOverLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_dualShade_idleNotificationsShadeOverLockscreen() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Idle(
-                        currentScene = Scenes.Lockscreen,
-                        currentOverlays = setOf(Overlays.NotificationsShade),
-                    )
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.NotificationsShade),
                 )
             )
+        )
 
-            assertThat(shelfWidthFraction).isEqualTo(1f)
-        }
+        assertThat(shelfWidthFraction).isEqualTo(1f)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_idleQuickSettingsShadeOverLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_dualShade_idleQuickSettingsShadeOverLockscreen() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            sceneContainerRepository.setTransitionState(
-                flowOf(
-                    Idle(
-                        currentScene = Scenes.Lockscreen,
-                        currentOverlays = setOf(Overlays.QuickSettingsShade),
-                    )
+        sceneContainerRepository.setTransitionState(
+            flowOf(
+                Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.QuickSettingsShade),
                 )
             )
+        )
 
-            assertThat(shelfWidthFraction).isZero()
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_transitionLockscreenToShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
-                verifyTransitionStep = { progress ->
-                    assertThat(shelfWidthFraction).isEqualTo(progress)
-                },
-                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-            )
-        }
+        assertThat(shelfWidthFraction).isZero()
+    }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_transitionLockscreenToNotificationsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_singleShade_transitionLockscreenToShade() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            driveShowOverlayTransition(
-                currentScene = Scenes.Lockscreen,
-                overlay = Overlays.NotificationsShade,
-                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
-                verifyTransitionStep = { progress ->
-                    assertThat(shelfWidthFraction).isEqualTo(progress)
-                },
-                verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_transitionLockscreenToQuickSettings() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.QuickSettings,
-                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
-                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
+        driveSceneTransition(
+            currentScene = Scenes.Lockscreen,
+            targetScene = Scenes.Shade,
+            verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
+            verifyTransitionStep = { progress ->
+                assertThat(shelfWidthFraction).isEqualTo(progress)
+            },
+            verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+        )
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_transitionLockscreenToQuickSettingsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_dualShade_transitionLockscreenToNotificationsShade() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            driveShowOverlayTransition(
-                currentScene = Scenes.Lockscreen,
-                overlay = Overlays.QuickSettingsShade,
-                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
-                verifyOverlayShown = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_transitionShadeToLockscreen() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1) },
-                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
+        driveShowOverlayTransition(
+            currentScene = Scenes.Lockscreen,
+            overlay = Overlays.NotificationsShade,
+            verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+            verifyTransitionStep = { progress ->
+                assertThat(shelfWidthFraction).isEqualTo(progress)
+            },
+            verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+        )
+    }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_transitionNotificationsShadeToLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_singleShade_transitionLockscreenToQuickSettings() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            driveHideOverlayTransition(
-                overlay = Overlays.NotificationsShade,
-                currentScene = Scenes.Lockscreen,
-                verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1) },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1) },
-                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_transitionQuickSettingsToLockscreen() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.QuickSettings,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
-                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
+        driveSceneTransition(
+            currentScene = Scenes.Lockscreen,
+            targetScene = Scenes.QuickSettings,
+            verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+            verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_transitionQuickSettingsShadeToLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_dualShade_transitionLockscreenToQuickSettingsShade() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            driveHideOverlayTransition(
-                overlay = Overlays.QuickSettingsShade,
-                currentScene = Scenes.Lockscreen,
-                verifyOverlayShown = { assertThat(shelfWidthFraction).isZero() },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
-                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
-
-    @Test
-    fun shelfWidthFraction_singleShade_transitionShadeToQuickSettings() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.QuickSettings,
-                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyTransitionStep = { _ -> assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
+        driveShowOverlayTransition(
+            currentScene = Scenes.Lockscreen,
+            overlay = Overlays.QuickSettingsShade,
+            verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+            verifyOverlayShown = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
 
     @Test
-    fun shelfWidthFraction_singleShade_transitionShadeToGone() =
-        kosmos.runTest {
-            enableSingleShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_singleShade_transitionShadeToLockscreen() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Gone,
-                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyTransitionStep = { _ -> assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
+        driveSceneTransition(
+            currentScene = Scenes.Shade,
+            targetScene = Scenes.Lockscreen,
+            verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1) },
+            verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shelfWidthFraction_dualShade_transitionNotificationsShadeToGone() =
-        kosmos.runTest {
-            enableDualShade()
-            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+    fun shelfWidthFraction_dualShade_transitionNotificationsShadeToLockscreen() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
 
-            unlockDevice()
+        driveHideOverlayTransition(
+            overlay = Overlays.NotificationsShade,
+            currentScene = Scenes.Lockscreen,
+            verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1) },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1) },
+            verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
 
-            driveHideOverlayTransition(
-                overlay = Overlays.NotificationsShade,
-                currentScene = Scenes.Gone,
-                verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1f) },
-                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
-            )
-        }
+    @Test
+    fun shelfWidthFraction_singleShade_transitionQuickSettingsToLockscreen() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        driveSceneTransition(
+            currentScene = Scenes.QuickSettings,
+            targetScene = Scenes.Lockscreen,
+            verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+            verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionQuickSettingsShadeToLockscreen() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        driveHideOverlayTransition(
+            overlay = Overlays.QuickSettingsShade,
+            currentScene = Scenes.Lockscreen,
+            verifyOverlayShown = { assertThat(shelfWidthFraction).isZero() },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+            verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionShadeToQuickSettings() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        driveSceneTransition(
+            currentScene = Scenes.Shade,
+            targetScene = Scenes.QuickSettings,
+            verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyTransitionStep = { _ -> assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionShadeToGone() = kosmos.runTest {
+        enableSingleShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        unlockDevice()
+
+        driveSceneTransition(
+            currentScene = Scenes.Shade,
+            targetScene = Scenes.Gone,
+            verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyTransitionStep = { _ -> assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionNotificationsShadeToGone() = kosmos.runTest {
+        enableDualShade()
+        val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+        unlockDevice()
+
+        driveHideOverlayTransition(
+            overlay = Overlays.NotificationsShade,
+            currentScene = Scenes.Gone,
+            verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+        )
+    }
 
     private fun Kosmos.unlockDevice() {
         deviceEntryRepository.deviceUnlockStatus.value =
@@ -1378,41 +1334,38 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun useAccordionExpansion_trueForSingleShade() =
-        kosmos.runTest {
-            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+    fun useAccordionExpansion_trueForSingleShade() = kosmos.runTest {
+        val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
 
-            kosmos.enableSingleShade()
-            testScope.runCurrent()
+        kosmos.enableSingleShade()
+        testScope.runCurrent()
 
-            assertThat(useAccordionExpansion).isTrue()
-        }
+        assertThat(useAccordionExpansion).isTrue()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun useAccordionExpansion_trueForSplitShade() =
-        kosmos.runTest {
-            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+    fun useAccordionExpansion_trueForSplitShade() = kosmos.runTest {
+        val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
 
-            kosmos.enableSplitShade()
-            testScope.runCurrent()
+        kosmos.enableSplitShade()
+        testScope.runCurrent()
 
-            assertThat(useAccordionExpansion).isTrue()
-        }
+        assertThat(useAccordionExpansion).isTrue()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun useAccordionExpansion_falseForDualShade() =
-        kosmos.runTest {
-            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+    fun useAccordionExpansion_falseForDualShade() = kosmos.runTest {
+        val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
 
-            kosmos.enableDualShade()
-            testScope.runCurrent()
+        kosmos.enableDualShade()
+        testScope.runCurrent()
 
-            assertThat(useAccordionExpansion).isFalse()
-        }
+        assertThat(useAccordionExpansion).isFalse()
+    }
 
     private fun Kosmos.driveShowOverlayTransition(
         currentScene: SceneKey,
@@ -1499,35 +1452,31 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun shouldAnimateLockscreenDisplayConfigChange_IdleScenes() =
-        kosmos.runTest {
-            val shouldAnimate by
-                collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
+    fun shouldAnimateLockscreenDisplayConfigChange_IdleScenes() = kosmos.runTest {
+        val shouldAnimate by collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
 
-            kosmos.setSceneTransition(Idle(Scenes.Gone))
-            assertThat(shouldAnimate).isFalse()
+        kosmos.setSceneTransition(Idle(Scenes.Gone))
+        assertThat(shouldAnimate).isFalse()
 
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
-            assertThat(shouldAnimate).isTrue()
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
+        assertThat(shouldAnimate).isTrue()
 
-            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
-            assertThat(shouldAnimate).isTrue()
-        }
+        kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+        assertThat(shouldAnimate).isTrue()
+    }
 
     @Test
-    fun shouldAnimateLockscreenDisplayConfigChange_LockscreenToGone() =
-        kosmos.runTest {
-            val shouldAnimate by
-                collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
+    fun shouldAnimateLockscreenDisplayConfigChange_LockscreenToGone() = kosmos.runTest {
+        val shouldAnimate by collectLastValue(underTest.shouldAnimateLockscreenDisplayConfigChange)
 
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.Gone,
-                verifyIdleOnCurrentScene = { assertThat(shouldAnimate).isTrue() },
-                verifyTransitionStep = { _ -> assertThat(shouldAnimate).isTrue() },
-                verifyIdleOnTargetScene = { assertThat(shouldAnimate).isFalse() },
-            )
-        }
+        driveSceneTransition(
+            currentScene = Scenes.Lockscreen,
+            targetScene = Scenes.Gone,
+            verifyIdleOnCurrentScene = { assertThat(shouldAnimate).isTrue() },
+            verifyTransitionStep = { _ -> assertThat(shouldAnimate).isTrue() },
+            verifyIdleOnTargetScene = { assertThat(shouldAnimate).isFalse() },
+        )
+    }
 
     private fun Kosmos.setBlur(isBlurred: Boolean) {
         val expansion = if (isBlurred) 1f else 0f
