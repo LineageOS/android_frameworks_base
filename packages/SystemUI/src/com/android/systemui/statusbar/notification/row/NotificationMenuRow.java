@@ -271,15 +271,31 @@ public class NotificationMenuRow implements NotificationMenuRowPlugin, View.OnCl
         int personNotifType = mParent.getEntryAdapter().getPeopleNotificationType();
         StatusBarNotification sbn = mParent.getEntryAdapter().getSbn();
         boolean isBundled = mParent.getEntryAdapter().isBundled();
-        boolean hasMatchingSystemRule =
-                mParent.getEntryAdapter().hasMatchingRule() && NotificationRule.isSystemRule(
-                        mParent.getEntryAdapter().getRanking().getHighestPriorityMatchingRule());
+        // TODO: b/529794035 - change to use HighlightsSectionUi.isEnabled()
+        boolean isHighlighted = nmContextualDisplayLaunch()
+                && mParent.getEntryAdapter().hasMatchingRule()
+                && mParent.getEntryAdapter().getRanking().getHighestPriorityMatchingRule()
+                == NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS;
+
+        boolean shouldCreateConversationItem =
+                personNotifType >= PeopleNotificationIdentifier.TYPE_FULL_PERSON;
+        if (nmContextualDisplayLaunch()) {
+            // Priority conversations should always show the conversation-based menu.
+            // Otherwise, if a conversation is not priority, only show conversation settings if the
+            // conversation isn't highlighted (otherwise highlight settings take precedence).
+            shouldCreateConversationItem = switch (personNotifType) {
+                case PeopleNotificationIdentifier.TYPE_IMPORTANT_PERSON -> true;
+                case PeopleNotificationIdentifier.TYPE_FULL_PERSON -> !isHighlighted;
+                default -> false;
+            };
+        }
+
         if (android.app.Flags.bridgedNotifications()
                 && sbn != null && sbn.getNotification().getBridgedNotificationMetadata() != null) {
             mInfoItem = createBridgedNotificationItem(mContext);
         } else if (personNotifType == PeopleNotificationIdentifier.TYPE_PERSON) {
             mInfoItem = createPartialConversationItem(mContext);
-        } else if (personNotifType >= PeopleNotificationIdentifier.TYPE_FULL_PERSON) {
+        } else if (shouldCreateConversationItem) {
             mInfoItem = createConversationItem(mContext);
         } else if (sbn != null && sbn.getNotification().isPromotedOngoing()) {
             mInfoItem = createPromotedItem(mContext);
@@ -287,7 +303,7 @@ public class NotificationMenuRow implements NotificationMenuRowPlugin, View.OnCl
             mInfoItem = createBundledInfoItem(mContext);
         } else if (mParent.isBundle()) {
             mInfoItem = createBundleHeaderInfoItem();
-        } else if (nmContextualDisplayLaunch() && hasMatchingSystemRule) {
+        } else if (isHighlighted) {
             // TODO: b/491797576 - handle bundled notifications as matching a system rule as well
             mInfoItem = createNotifMatchingSystemRuleItem(mContext);
         } else {
