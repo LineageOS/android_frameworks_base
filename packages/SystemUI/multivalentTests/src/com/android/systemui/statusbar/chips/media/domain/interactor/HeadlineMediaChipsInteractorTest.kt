@@ -20,6 +20,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineUmo
@@ -28,6 +29,7 @@ import com.android.systemui.kairos.runKairosTest
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
@@ -123,6 +125,30 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             // Verify that it has completed
             assertThat(headsUpNotificationRepository.removedAlerts)
                 .contains(fakeActiveMediaData.instanceId.toString())
+        }
+    }
+
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    fun orderedChipIds_matchesSessionOrder() {
+        kosmos.runKairosTest {
+            val session1 =
+                fakeActiveMediaData.copy(
+                    instanceId = InstanceId.fakeInstanceId(1),
+                    notificationKey = "key1",
+                )
+            val session2 =
+                fakeActiveMediaData.copy(
+                    instanceId = InstanceId.fakeInstanceId(2),
+                    notificationKey = "key2",
+                )
+
+            setFakeCurrentMediaData(listOf(session1, session2))
+
+            val expectedOrder = kosmos.mediaInteractor.sessions.map { it.key }
+            assertThat(expectedOrder).hasSize(2)
+
+            assertThat(underTest.orderedChipIds.sample()).isEqualTo(expectedOrder)
         }
     }
 }

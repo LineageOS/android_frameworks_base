@@ -46,6 +46,7 @@ import com.android.systemui.kairos.emptyEvents
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.mapCheap
 import com.android.systemui.kairos.mergeWith
+import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.switchEvents
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
@@ -60,11 +61,11 @@ import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuild
 import dagger.Binds
 import dagger.multibindings.IntoSet
 import javax.inject.Inject
+import kotlin.collections.emptyList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -84,20 +85,26 @@ constructor(
             dumpManager.registerNormalDumpable(this::class.simpleName!!, it.asDumpable())
         }
 
-    private val mediaSessions: Flow<Set<MediaSessionData>> =
+    private val mediaSessions: State<List<MediaSessionData>> =
         if (HeadlineUmo.isEnabled) {
-            snapshotFlowBuilder
-                .snapshotFlow {
-                    mediaInteractor.sessions
-                        .asSequence()
-                        .filter { it.isActive }
-                        .map { extractData(it) }
-                        .toSet()
-                }
-                .distinctUntilChanged()
+            builder.buildState {
+                snapshotFlowBuilder
+                    .snapshotFlow {
+                        mediaInteractor.sessions.mapNotNull {
+                            if (it.isActive) extractData(it) else null
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .toState(emptyList())
+            }
         } else {
-            flowOf(emptySet())
+            stateOf(emptyList())
         }
+
+    /** The order of the media chips in the Headline. Ids correspond to entries in [chipsById]. */
+    val orderedChipIds: State<List<InstanceId>> = mediaSessions.map {
+        it.map { session -> session.id }
+    }
 
     /**
      * The current active media chips in the Headline.
@@ -106,38 +113,36 @@ constructor(
      * to a chip that has already appeared are accessed via the [MediaChipInteractor] associated
      * with the session's [InstanceId] inside of this map.
      */
-    val chipsById: Incremental<InstanceId, State<MediaChipInteractor>> =
-        builder.buildIncremental {
-            mediaSessions
-                .toState(emptySet())
-                .also { registerPrintableState(it, printableRegistry, "mediaSessions") }
-                // [mediaSessions] emits an entirely new list whenever anything changes.
-                // associateIncrementally will automatically coalesce updates to the same key.
-                .associateIncrementally(
-                    extractKey = { it.id },
-                    initializeValue = { key, session ->
-                        // Stand up a BuildScope for the lifetime of each session, alive for as long
-                        // as the session is in [mediaSession] (via "applyLatestSpecForKey" below)
-                        buildSpec { activeMediaSession(key, session) }
-                    },
-                )
-                .applyStateful()
-                .applyLatestSpecForKey()
-                // Register to be dumped
-                .also { chipsById ->
-                    registerNestedPrintableState(
-                        chipsById.flattenStateIncrementally().map { interactorsByKey ->
-                            Printable {
-                                for ((key, interactor) in interactorsByKey) {
-                                    printNested("$key", interactor)
-                                }
+    val chipsById: Incremental<InstanceId, State<MediaChipInteractor>> = builder.buildIncremental {
+        mediaSessions
+            .also { registerPrintableState(it, printableRegistry, "mediaSessions") }
+            // [mediaSessions] emits an entirely new list whenever anything changes.
+            // associateIncrementally will automatically coalesce updates to the same key.
+            .associateIncrementally(
+                extractKey = { it.id },
+                initializeValue = { key, session ->
+                    // Stand up a BuildScope for the lifetime of each session, alive for as long
+                    // as the session is in [mediaSession] (via "applyLatestSpecForKey" below)
+                    buildSpec { activeMediaSession(key, session) }
+                },
+            )
+            .applyStateful()
+            .applyLatestSpecForKey()
+            // Register to be dumped
+            .also { chipsById ->
+                registerNestedPrintableState(
+                    chipsById.flattenStateIncrementally().map { interactorsByKey ->
+                        Printable {
+                            for ((key, interactor) in interactorsByKey) {
+                                printNested("$key", interactor)
                             }
-                        },
-                        printableRegistry,
-                        "chipsById",
-                    )
-                }
-        }
+                        }
+                    },
+                    printableRegistry,
+                    "chipsById",
+                )
+            }
+    }
 
     private fun extractData(model: MediaSessionModel) =
         MediaSessionData(
