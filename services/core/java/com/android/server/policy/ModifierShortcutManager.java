@@ -86,25 +86,24 @@ public class ModifierShortcutManager {
 
     @Nullable
     private static Intent getRoleLaunchIntent(Context context, String role) {
-        Intent intent = null;
         RoleManager rm = context.getSystemService(RoleManager.class);
-        PackageManager pm = context.getPackageManager();
-        if (rm.isRoleAvailable(role)) {
-            String rolePackage = rm.getDefaultApplication(role);
-            if (rolePackage != null) {
-                intent = pm.getLaunchIntentForPackage(rolePackage);
-                if (intent == null) {
-                    Log.w(
-                            TAG,
-                            "No launch intent for package " + rolePackage + " (role " + role + ")");
-                }
-            } else {
-                Log.w(TAG, "No default application for role "
-                        + role + " user=" + context.getUser());
-            }
-        } else {
+        if (!rm.isRoleAvailable(role)) {
             Log.w(TAG, "Role " + role + " is not available.");
+            return null;
         }
+
+        String rolePackage = rm.getDefaultApplication(role);
+        if (rolePackage == null) {
+            Log.w(TAG, "No default application for role " + role + " user=" + context.getUser());
+            return null;
+        }
+
+        PackageManager pm = context.getPackageManager();
+        Intent intent = pm.getLaunchIntentForPackage(rolePackage);
+        if (intent == null) {
+            Log.w(TAG, "No launch intent for package " + rolePackage + " (role " + role + ")");
+        }
+
         return intent;
     }
 
