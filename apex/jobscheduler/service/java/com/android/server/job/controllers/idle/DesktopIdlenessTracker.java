@@ -25,6 +25,7 @@ import static com.android.server.job.JobSchedulerService.sElapsedRealtimeClock;
 import android.annotation.NonNull;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -72,6 +73,14 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
     private boolean mIsAudibleMediaPlaying;
     private boolean mHasExternalDisplay;
     private boolean mBatteryNotLow;
+    // True when automotive or system projection is active (e.g., Android Auto / wireless
+    // projection). While projection is active, the user is interacting with the device via an
+    // external display/head unit, so we prevent entering idle mode.
+    private boolean mProjectionActive;
+    // True when the device is docked in ambient/screen-saver mode (Intent.ACTION_DOCK_IDLE).
+    // Even if the display stays on (`mScreenOn` is true) to show a desk clock or photo frame,
+    // the user is not actively interacting, allowing JobScheduler to run idle maintenance.
+    private boolean mDockIdle;
     private final Set<Integer> mActiveExternalDisplays = new HashSet<>();
 
     private Context mContext;
@@ -107,6 +116,9 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
     private final AlarmManager.OnAlarmListener mIdleAlarmListener = () -> {
         AppSchedulingModuleThread.getHandler().post(this::updateIdleState);
     };
+
+    private final UiModeManager.OnProjectionStateChangedListener mOnProjectionStateChangedListener =
+            this::onProjectionStateChanged;
 
 
     private final AudioManager.AudioPlaybackCallback mAudioPlaybackCallback =
@@ -254,6 +266,8 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         filter.addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
         filter.addAction(ActivityManagerService.ACTION_TRIGGER_IDLE);
         filter.addAction(ACTION_IDLE_WAKEUP);
+        filter.addAction(Intent.ACTION_DOCK_IDLE);
+        filter.addAction(Intent.ACTION_DOCK_ACTIVE);
         context.registerReceiver(
                 this,
                 filter,
@@ -261,6 +275,18 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                 AppSchedulingModuleThread.getHandler(),
                 Context.RECEIVER_NOT_EXPORTED);
         Intent batteryIntent = context.registerReceiver(null, BATTERY_CHANGED_FILTER);
+
+        mDockIdle = false;
+        Intent dockIntent = context.registerReceiver(
+                null, new IntentFilter(Intent.ACTION_DOCK_EVENT));
+        if (dockIntent != null) {
+            int dockState = dockIntent.getIntExtra(
+                    Intent.EXTRA_DOCK_STATE, Intent.EXTRA_DOCK_STATE_UNDOCKED);
+            if (dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED) {
+                // If already docked at startup, infer the idle state based on power interactivity
+                mDockIdle = mPowerManager != null && !mPowerManager.isInteractive();
+            }
+        }
 
         final AudioManager audioManager = context.getSystemService(AudioManager.class);
         if (audioManager != null) {
@@ -280,6 +306,17 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                 }
             }
             mHasExternalDisplay = !mActiveExternalDisplays.isEmpty();
+        }
+
+        final UiModeManager uiModeManager = context.getSystemService(UiModeManager.class);
+        if (uiModeManager != null) {
+            uiModeManager.addOnProjectionStateChangedListener(
+                    UiModeManager.PROJECTION_TYPE_ALL, AppSchedulingModuleThread.getExecutor(),
+                    mOnProjectionStateChangedListener);
+            mProjectionActive = uiModeManager.getActiveProjectionTypes() !=
+                    UiModeManager.PROJECTION_TYPE_NONE;
+        } else {
+            mProjectionActive = false;
         }
 
         mBatteryNotLow = service.isBatteryNotLow();
@@ -366,13 +403,46 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         }
     }
 
+    private void onProjectionStateChanged(
+            int activeProjectionTypes, Set<String> activeProjections) {
+        boolean projectionActive = activeProjectionTypes != UiModeManager.PROJECTION_TYPE_NONE;
+        AppSchedulingModuleThread.getHandler()
+                .post(
+                        () -> {
+                            if (mProjectionActive == projectionActive) {
+                                return;
+                            }
+                            if (DEBUG) {
+                                Slog.v(TAG, "Projection state changed: " + projectionActive);
+                            }
+                            mProjectionActive = projectionActive;
+                            updateIdleState();
+                        });
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         final String action = intent.getAction();
         if (Intent.ACTION_SCREEN_ON.equals(action)) {
             mScreenOn = true;
+            mDockIdle = false;
         } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
             mScreenOn = false;
+            mDockIdle = false;
+        } else if (Intent.ACTION_DOCK_IDLE.equals(action)) {
+            if (!mScreenOn) {
+                // Ignore this intent during screen off
+                return;
+            }
+            mDockIdle = true;
+        } else if (Intent.ACTION_DOCK_ACTIVE.equals(action)) {
+            if (!mScreenOn) {
+                // Ignore this intent during screen off
+                return;
+            }
+            // Trust the DOCK_ACTIVE broadcast to clear dock idleness,
+            // avoiding a stuck state if this fires during AOD/non-interactive states.
+            mDockIdle = false;
         } else if (Intent.ACTION_DREAMING_STARTED.equals(action)) {
             mDreaming = true;
         } else if (Intent.ACTION_DREAMING_STOPPED.equals(action)) {
@@ -439,21 +509,23 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
     }
 
     private void updateIdleState() {
-        // The device is considered active if:
-        // 1. The screen is on and not dreaming.
-        // 2. Audible media is playing (user is listening).
-        // 3. Any external display is connected and active (turned on), regardless of the laptop lid
-        //    state.
-        // 4. Battery is low (we block idleness to save power).
+        // The device is considered active if any of the following conditions are true:
+        // 1. The screen is on and the device is neither dreaming nor in ambient dock idle mode.
+        // 2. Audible media is actively playing (user is listening).
+        // 3. Any external display is connected and turned on, regardless of laptop lid state.
+        // 4. Battery is low (we block idleness to conserve battery power).
+        // 5. System or automotive projection is active (`mProjectionActive` is true).
         boolean active =
-                (mScreenOn && !mDreaming)
+                (mScreenOn && !mDreaming && !mDockIdle)
                         || mIsAudibleMediaPlaying
                         || mHasExternalDisplay
-                        || !mBatteryNotLow;
+                        || !mBatteryNotLow
+                        || mProjectionActive;
 
         if (active) {
             mInactiveSince = 0;
             mAlarmManager.cancel(mIdleAlarmIntent);
+            mAlarmManager.cancel(mIdleAlarmListener);
             setIdle(false);
             return;
         }
@@ -462,6 +534,7 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         if (!mIsCharging && mInMaintenance) {
             setIdle(true);
             mAlarmManager.cancel(mIdleAlarmIntent);
+            mAlarmManager.cancel(mIdleAlarmListener);
             return;
         }
 
@@ -495,6 +568,7 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                     // We wait for the device to enter maintenance window to report idleness.
                     setIdle(false);
                     mAlarmManager.cancel(mIdleAlarmIntent);
+                    mAlarmManager.cancel(mIdleAlarmListener);
                     return;
                 }
                 // When screen off and no dreaming, cpu is in suspend, so we hold w/ WakeLock
@@ -556,6 +630,10 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         pw.println(mHasExternalDisplay);
         pw.print("    mBatteryNotLow: ");
         pw.println(mBatteryNotLow);
+        pw.print("    mProjectionActive: ");
+        pw.println(mProjectionActive);
+        pw.print("    mDockIdle: ");
+        pw.println(mDockIdle);
     }
 
     @Override

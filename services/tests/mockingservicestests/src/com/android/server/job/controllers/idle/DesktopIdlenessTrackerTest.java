@@ -36,6 +36,7 @@ import static org.mockito.Mockito.verify;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -75,6 +76,7 @@ import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
 public class DesktopIdlenessTrackerTest {
@@ -103,6 +105,7 @@ public class DesktopIdlenessTrackerTest {
     private BroadcastReceiver mBroadcastReceiver;
     private AudioManager.AudioPlaybackCallback mAudioCallback;
     private DisplayManager.DisplayListener mDisplayListener;
+    private UiModeManager.OnProjectionStateChangedListener mProjectionListener;
 
     private MockitoSession mMockingSession;
     @Mock private Context mContext;
@@ -112,6 +115,7 @@ public class DesktopIdlenessTrackerTest {
     @Mock private IdlenessListener mIdleListener;
     @Mock private AudioManager mAudioManager;
     @Mock private DisplayManager mDisplayManager;
+    @Mock private UiModeManager mUiModeManager;
     @Mock private AlarmManager mAlarmManager;
     @Mock private PendingIntent mMockPendingIntent;
     @Mock private Display mMockDefaultDisplay;
@@ -148,6 +152,8 @@ public class DesktopIdlenessTrackerTest {
         when(mContext.getSystemService(eq(AudioManager.class))).thenReturn(mAudioManager);
         when(mContext.getSystemService(Context.POWER_SERVICE)).thenReturn(mPowerManager);
         when(mContext.getSystemService(eq(PowerManager.class))).thenReturn(mPowerManager);
+        when(mContext.getSystemService(Context.UI_MODE_SERVICE)).thenReturn(mUiModeManager);
+        when(mContext.getSystemService(eq(UiModeManager.class))).thenReturn(mUiModeManager);
         when(mContext.getResources()).thenReturn(mResources);
         when(mContext.getUser()).thenReturn(UserHandle.SYSTEM);
         doReturn(mPowerManager).when(() -> LocalServices.getService(PowerManager.class));
@@ -216,6 +222,12 @@ public class DesktopIdlenessTrackerTest {
         verify(mDisplayManager).registerDisplayListener(displayListenerCaptor.capture(), any());
         mDisplayListener = displayListenerCaptor.getValue();
 
+        ArgumentCaptor<UiModeManager.OnProjectionStateChangedListener> projectionListenerCaptor =
+                ArgumentCaptor.forClass(UiModeManager.OnProjectionStateChangedListener.class);
+        verify(mUiModeManager).addOnProjectionStateChangedListener(
+                anyInt(), any(), projectionListenerCaptor.capture());
+        mProjectionListener = projectionListenerCaptor.getValue();
+
         // Initial state
         setScreenState(true);
     }
@@ -238,6 +250,11 @@ public class DesktopIdlenessTrackerTest {
 
     private void setScreenState(boolean on) {
         Intent intent = new Intent(on ? Intent.ACTION_SCREEN_ON : Intent.ACTION_SCREEN_OFF);
+        mBroadcastReceiver.onReceive(mContext, intent);
+    }
+
+    private void setDockState(boolean idle) {
+        Intent intent = new Intent(idle ? Intent.ACTION_DOCK_IDLE : Intent.ACTION_DOCK_ACTIVE);
         mBroadcastReceiver.onReceive(mContext, intent);
     }
 
@@ -384,6 +401,7 @@ public class DesktopIdlenessTrackerTest {
         // Screen turns on -> should exit idle and cancel alarm
         setScreenState(true);
         verify(mAlarmManager).cancel(eq(mMockPendingIntent));
+        verify(mAlarmManager).cancel(any(AlarmManager.OnAlarmListener.class));
         assertFalse(mDesktopIdlenessTracker.isIdle());
     }
 
@@ -742,6 +760,7 @@ public class DesktopIdlenessTrackerTest {
 
         // Should cancel alarm and not schedule new one
         verify(mAlarmManager).cancel(any(PendingIntent.class));
+        verify(mAlarmManager).cancel(any(AlarmManager.OnAlarmListener.class));
         verify(mAlarmManager, never())
                 .setAndAllowWhileIdle(anyInt(), anyLong(), any());
     }
@@ -976,5 +995,85 @@ public class DesktopIdlenessTrackerTest {
         verify(mAlarmManager)
                 .setAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
                         eq(sElapsedRealtimeClock.millis() + MAX_THRESHOLD_4H), any());
+    }
+
+    @Test
+    public void testAutomotiveProjectionPreventsIdle() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false);
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        // When automotive projection becomes active, device should exit idle.
+        mProjectionListener.onProjectionStateChanged(
+                UiModeManager.PROJECTION_TYPE_AUTOMOTIVE, Set.of("com.android.projection"));
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, atLeastOnce()).reportNewIdleState(false);
+
+        // When projection ends, and conditions for idle still met,
+        // it should transition back to idle upon alarm.
+        mProjectionListener.onProjectionStateChanged(
+                UiModeManager.PROJECTION_TYPE_NONE, Set.of());
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+    }
+
+    @Test
+    public void testDockIdle() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false);
+        setScreenState(true);
+        // When a device is placed into a dock (e.g., bedside charging dock or desk stand),
+        // it may enter an ambient "Dock Idle" state (Intent.ACTION_DOCK_IDLE).
+        // Even though the screen stays on (`mScreenOn` is true) to display a clock or
+        // photo frame, the user is not actively interacting with the device.
+        // Therefore, `mDockIdle` allows JobScheduler to transition into idle mode upon alarm.
+        setDockState(true);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        // When the user touches the screen or picks up the device (ACTION_DOCK_ACTIVE),
+        // the device exits dock idle mode and immediately stops background idle jobs.
+        setDockState(false);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, atLeastOnce()).reportNewIdleState(false);
+    }
+
+    @Test
+    public void testDockActiveDuringNonInteractiveScreenOn() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false);
+        setScreenState(true);
+
+        // Simulate AOD: Screen is ON, but device is non-interactive
+        when(mPowerManager.isInteractive()).thenReturn(false);
+
+        // Put device into dock idle state
+        setDockState(true);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        // ACTION_DOCK_ACTIVE should clear the idle state
+        // even if the device is non-interactive (AOD).
+        setDockState(false);
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+        verify(mIdleListener, atLeastOnce()).reportNewIdleState(false);
+    }
+
+    @Test
+    public void testDockStateDuringScreenOff() {
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false);
+        setScreenState(false);
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+
+        // ACTION_DOCK_ACTIVE should be ignored while screen is off.
+        setDockState(false);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
     }
 }
