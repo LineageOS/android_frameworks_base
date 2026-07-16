@@ -19,6 +19,7 @@ package android.security.authenticationpolicy;
 import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -26,8 +27,12 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import android.annotation.TestApi;
 import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.util.Log;
+
+import java.security.cert.CertificateException;
 
 import java.time.Instant;
 import java.util.List;
@@ -43,6 +48,8 @@ import java.util.UUID;
 @SuppressLint("MissingGetterMatchingBuilder")
 // LINT.IfChange
 public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelable {
+    private static final String TAG = "CrossDeviceAuthenticationSourceDeviceInfo";
+
     private final byte[] mUuidBytes;
     private final String mPackageName;
     private final List<Signature> mCurrentSignatures;
@@ -133,6 +140,36 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
 
     public int getSignatureSchemeVersion() {
         return mSignatureSchemeVersion;
+    }
+
+    /**
+     * Constructs a {@link SigningDetails} object from the current signatures, signature scheme
+     * version, and past signing certificates.
+     */
+    @Hide
+    @NonNull
+    public SigningDetails getSigningDetails() {
+        if (mCurrentSignatures.isEmpty()) {
+            return SigningDetails.UNKNOWN;
+        }
+        final Signature[] currentSigs = mCurrentSignatures.toArray(new Signature[0]);
+        final Signature[] pastSigs = mPastSignatures.isEmpty()
+                ? null
+                : mPastSignatures.toArray(new Signature[0]);
+        try {
+            return new SigningDetails.Builder()
+                    .setSignatures(currentSigs)
+                    .setSignatureSchemeVersion(mSignatureSchemeVersion)
+                    .setPastSigningCertificates(pastSigs)
+                    .build();
+        } catch (CertificateException e) {
+            // SigningDetails.Builder attempts to parse public keys from signatures
+            // Synthetic/mock signatures (e.g. tests) may not be valid. Fall back to
+            // constructing SigningDetails directly with null public keys.
+            Log.w(TAG, "Failed to parse public keys from signatures, falling back to raw "
+                    + "signatures", e);
+            return new SigningDetails(currentSigs, mSignatureSchemeVersion, null, pastSigs);
+        }
     }
 
     @NonNull

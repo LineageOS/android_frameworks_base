@@ -373,7 +373,7 @@ public class AgentAuthServiceTest {
                 new TestParseCrossDeviceAuthenticationCallback();
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(deviceId)
                     .setCallingPackage(callingPackage)
@@ -550,7 +550,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        "different.package", List.of(TEST_SIGNATURE));
+                        "different.package", createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -620,7 +620,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -694,7 +694,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -771,7 +771,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -819,7 +819,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1016,7 +1016,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        renamedPackage, List.of(TEST_SIGNATURE));
+                        renamedPackage, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1069,7 +1069,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE_2));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE_2)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1120,7 +1120,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1170,7 +1170,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1262,7 +1262,8 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE, TEST_SIGNATURE_2));
+                        TEST_PACKAGE,
+                        createSigningDetails(List.of(TEST_SIGNATURE, TEST_SIGNATURE_2)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1359,7 +1360,7 @@ public class AgentAuthServiceTest {
 
         final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        TEST_PACKAGE, List.of(TEST_SIGNATURE_2));
+                        TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE_2)));
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
@@ -1508,7 +1509,7 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(
                         new CrossDeviceAuthenticatedMessage.CallingPackage(
-                            TEST_PACKAGE, List.of(TEST_SIGNATURE)))
+                            TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE))))
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(false)
@@ -1742,6 +1743,14 @@ public class AgentAuthServiceTest {
     }
 
 
+
+    private static SigningDetails createSigningDetails(List<Signature> signatures) {
+        if (signatures == null || signatures.isEmpty()) {
+            return SigningDetails.UNKNOWN;
+        }
+        return new SigningDetails(signatures.toArray(new Signature[0]),
+                SigningDetails.SignatureSchemeVersion.UNKNOWN, null, null);
+    }
 
     private PackageManager.Property createProperty(String name, String value) {
         return new PackageManager.Property(name, value, TEST_PACKAGE, null);

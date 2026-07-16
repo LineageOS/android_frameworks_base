@@ -69,7 +69,7 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.hardware.display.VirtualDisplay;
@@ -114,7 +114,6 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.security.PublicKey;
 import java.util.List;
 import java.util.Map;
 
@@ -1344,16 +1343,11 @@ public class ComputerControlSessionProcessorTest {
     private static String mockRemoteCallingPackage(
             @NonNull CrossDeviceAuthenticatedMessage message) throws Exception {
         final String remotePackageName = "com.remote.caller";
-        final List<Signature> remotePackageSignatures = mock(List.class);
-        final Signature remotePackageSignature = mock(Signature.class);
-        final PublicKey remotePackagePublicKey = mock(PublicKey.class);
-        when(remotePackageSignatures.toArray(any(Signature[].class))).thenReturn(
-                new Signature[]{remotePackageSignature});
-        when(remotePackageSignature.getPublicKey()).thenReturn(remotePackagePublicKey);
+        final SigningDetails signingDetails = mock(SigningDetails.class);
         CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
                 mock(CrossDeviceAuthenticatedMessage.CallingPackage.class);
         when(callingPackage.getPackageName()).thenReturn(remotePackageName);
-        when(callingPackage.getSignatures()).thenReturn(remotePackageSignatures);
+        when(callingPackage.getSigningDetails()).thenReturn(signingDetails);
         when(message.getCallingPackage()).thenReturn(callingPackage);
         return remotePackageName;
     }
