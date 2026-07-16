@@ -1190,11 +1190,12 @@ public abstract class WMShellModule {
             Optional<BubbleController> bubbleController,
             DesktopState desktopState,
             DesktopConfig desktopConfig,
-            DisplayController displayController) {
+            DisplayController displayController,
+            DesktopModeAnimationConfig animationConfig) {
         return new SpringDragToDesktopTransitionHandler(
                 context, transitions, rootTaskDisplayAreaOrganizer, desksOrganizer,
                 desktopUserRepositories, interactionJankMonitor, bubbleController, desktopState,
-                desktopConfig, displayController);
+                desktopConfig, displayController, animationConfig);
     }
 
     @WMSingleton
