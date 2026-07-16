@@ -780,12 +780,12 @@ public class BiometricManager {
      * Returns a map of biometric modalities to their sensor security strengths.
      *
      * <p>Note that this API is intended exclusively for use by applications that hold a
-     * qualifying Android role (currently only {@link android.app.role.RoleManager#ROLE_WALLET} or
-     * {@link android.app.role.RoleManager#ROLE_DEVICE_POLICY_MANAGEMENT}) and are currently
+     * qualifying Android role (currently only {@code android.app.role.RoleManager#ROLE_WALLET} or
+     * {@code android.app.role.RoleManager#ROLE_DEVICE_POLICY_MANAGEMENT}) and are currently
      * running in the foreground.
      *
      * <p>The returned map links each biometric modality available on the device (e.g.,
-     * {@link #TYPE_FINGERPRINT} for fingerprint or {@link #TYPE_FACE} for face) to its
+     * {@code TYPE_FINGERPRINT} for fingerprint or {@code TYPE_FACE} for face) to its
      * corresponding sensor strength (e.g., {@link Authenticators#BIOMETRIC_STRONG} for Class-3
      * or {@link Authenticators#LESS_THAN_STRONG} for unknown/unexposed cases).
      */
