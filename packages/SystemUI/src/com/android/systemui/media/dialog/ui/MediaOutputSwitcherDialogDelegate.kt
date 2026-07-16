@@ -82,7 +82,10 @@ constructor(
                     )
                 PlatformTheme {
                     MediaOutputTheme(seedColors = uiState.seedColors) {
-                        MediaOutputDialogContent(uiState = uiState)
+                        MediaOutputDialogContent(
+                            uiState = uiState,
+                            onQuickAccessButtonClick = viewModel::onQuickAccessButtonClick,
+                        )
                     }
                 }
             }

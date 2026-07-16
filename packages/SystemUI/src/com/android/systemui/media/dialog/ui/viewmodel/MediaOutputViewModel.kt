@@ -26,7 +26,9 @@ import android.os.UserHandle
 import android.util.Log
 import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
+import com.android.settingslib.R as SettingslibR
 import com.android.settingslib.media.LocalMediaManager
+import com.android.settingslib.volume.data.repository.AudioSharingRepository
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -37,16 +39,21 @@ import com.android.systemui.media.dialog.data.model.MediaMetadata
 import com.android.systemui.media.dialog.data.model.MediaRouterState
 import com.android.systemui.media.dialog.data.model.NotificationIcons
 import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
+import com.android.systemui.media.dialog.data.repository.MediaBluetoothRepository
+import com.android.systemui.media.dialog.data.repository.MediaNavigationRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
+import com.android.systemui.media.dialog.ui.model.QuickAccessAction
+import com.android.systemui.media.dialog.ui.model.QuickAccessShelfButton
 import com.android.systemui.media.dialog.ui.model.SelectionAndGroupMemberState
 import com.android.systemui.media.dialog.ui.model.StopActionState
 import com.android.systemui.media.dialog.ui.model.UiMediaMetadata
 import com.android.systemui.monet.ColorScheme
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.util.time.SystemClock
 import dagger.assisted.Assisted
@@ -82,6 +89,10 @@ constructor(
     mediaRouterRepositoryFactory: MediaRouterRepositoryFactory,
     inputDeviceRepositoryFactory: InputDeviceRepository.Factory,
     userRestrictionsRepository: UserRestrictionsRepository,
+    private val audioSharingRepository: AudioSharingRepository,
+    private val activityStarter: ActivityStarter,
+    private val mediaNavigationRepository: MediaNavigationRepository,
+    private val mediaBluetoothRepository: MediaBluetoothRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
@@ -192,19 +203,38 @@ constructor(
                 .flowOn(backgroundDispatcher)
         }
 
+    private val quickAccessShelfButtonListFlow: Flow<List<QuickAccessShelfButton>> =
+        if (mediaSwitchingType == MediaSwitchingType.INPUT) {
+            flowOf(emptyList())
+        } else {
+            combine(
+                routerStateFlow,
+                audioSharingRepository.inAudioSharing,
+                mediaBluetoothRepository.isBroadcastAssistantDeviceConnected,
+            ) { routerState, inAudioSharing, isBroadcastAssistantDeviceConnected ->
+                buildList {
+                    createAudioSharingButton(inAudioSharing, isBroadcastAssistantDeviceConnected)
+                        ?.let { add(it) }
+                    createConnectDeviceButton(routerState)?.let { add(it) }
+                }
+            }
+        }
+
     // TODO: b/517695629 - The isStopped business logic will be redesigned and migrated to this
     // class in a future update.
     /** The unified UI state for the Media Output dialog. */
     val uiStateFlow: Flow<MediaOutputUiState> =
-        combine(uiMetadataFlow, mediaItemListFlow, seedColorsFlow) {
-                metadata,
-                mediaItemList,
-                seedColors ->
+        combine(
+                uiMetadataFlow,
+                mediaItemListFlow,
+                seedColorsFlow,
+                quickAccessShelfButtonListFlow,
+            ) { metadata, mediaItemList, seedColors, quickAccessShelfButtonList ->
                 MediaOutputUiState(
                     metadata = metadata,
                     seedColors = seedColors,
                     mediaItemList = mediaItemList,
-                    quickAccessShelfButtonList = emptyList(),
+                    quickAccessShelfButtonList = quickAccessShelfButtonList,
                     stopActionState = StopActionState.HiddenStopAction,
                 )
             }
@@ -560,6 +590,66 @@ constructor(
     /** Selects a device for input routing by its unique ID. */
     fun selectDeviceById(deviceId: String) {
         inputDeviceRepository?.selectDeviceById(deviceId)
+    }
+
+    private fun launchBluetoothPairing() {
+        metricLogger.logInteractionConnectNewDevice()
+        enqueueOnActivatedScope {
+            val intent = mediaNavigationRepository.getBluetoothSettingsIntent()
+            activityStarter.startActivity(intent, /* dismissShade= */ true)
+        }
+    }
+
+    private fun launchAudioSharing() {
+        metricLogger.logInteractionShareAudio()
+        val intent = mediaNavigationRepository.getAudioSharingIntent()
+        activityStarter.startActivity(intent, /* dismissShade= */ true)
+    }
+
+    private fun createAudioSharingButton(
+        inAudioSharing: Boolean,
+        isBroadcastAssistantDeviceConnected: Boolean,
+    ): QuickAccessShelfButton? {
+        return if (inAudioSharing) {
+            QuickAccessShelfButton(
+                action = QuickAccessAction.AUDIO_SHARING,
+                titleRes = R.string.media_output_dialog_button_sharing_audio,
+                iconRes = SettingslibR.drawable.ic_bt_le_audio_sharing,
+                isActivated = true,
+            )
+        } else if (isBroadcastAssistantDeviceConnected) {
+            QuickAccessShelfButton(
+                action = QuickAccessAction.AUDIO_SHARING,
+                titleRes = R.string.media_output_dialog_button_share_audio,
+                iconRes = SettingslibR.drawable.ic_bt_le_audio_sharing,
+                isActivated = false,
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun createConnectDeviceButton(routerState: MediaRouterState): QuickAccessShelfButton? {
+        val isRemote = routerState.currentConnectedDevice?.isRemote == true
+        val hasGroupPlayback = routerState.deviceList.filter { it.isSelected }.size > 1
+        return if (!isRemote && !hasGroupPlayback) {
+            QuickAccessShelfButton(
+                action = QuickAccessAction.CONNECT_DEVICE,
+                titleRes = R.string.media_output_dialog_button_connect_device,
+                iconRes = R.drawable.ic_add,
+                isActivated = false,
+            )
+        } else {
+            null
+        }
+    }
+
+    /** Handles click events for the quick access shelf buttons. */
+    fun onQuickAccessButtonClick(action: QuickAccessAction) {
+        when (action) {
+            QuickAccessAction.CONNECT_DEVICE -> launchBluetoothPairing()
+            QuickAccessAction.AUDIO_SHARING -> launchAudioSharing()
+        }
     }
 
     companion object {

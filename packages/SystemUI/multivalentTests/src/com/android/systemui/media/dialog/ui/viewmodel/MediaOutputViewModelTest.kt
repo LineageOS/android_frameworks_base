@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.dialog.ui.viewmodel
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
@@ -23,6 +24,7 @@ import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
@@ -40,21 +42,27 @@ import com.android.systemui.media.dialog.data.model.MediaRouterState
 import com.android.systemui.media.dialog.data.model.MediaSessionState
 import com.android.systemui.media.dialog.data.model.NotificationIcons
 import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
+import com.android.systemui.media.dialog.data.repository.MediaBluetoothRepository
+import com.android.systemui.media.dialog.data.repository.MediaNavigationRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepository
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
 import com.android.systemui.media.dialog.ui.model.MediaItem
+import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.media.dialog.ui.model.SelectionAndGroupMemberState
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
+import com.android.systemui.volume.data.repository.audioSharingRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -65,12 +73,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -100,6 +110,10 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         }
     private val userRestrictionsRepository = mock<UserRestrictionsRepository>()
     private val systemClock = kosmos.fakeSystemClock
+
+    private val mediaNavigationRepository = mock<MediaNavigationRepository>()
+    private val mediaBluetoothRepository = mock<MediaBluetoothRepository>()
+    private val isBroadcastAssistantDeviceConnectedFlow = MutableStateFlow(false)
 
     private val repositoryFlow =
         MutableStateFlow(MediaSessionState(metadata = null, isStopped = false))
@@ -139,6 +153,18 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         userRestrictionsRepository.stub {
             on { isVolumeAdjustmentRestricted() } doReturn isVolumeAdjustmentRestrictedFlow
         }
+        mediaBluetoothRepository.stub {
+            on { isBroadcastAssistantDeviceConnected } doReturn
+                isBroadcastAssistantDeviceConnectedFlow
+        }
+        runBlocking {
+            whenever(mediaNavigationRepository.getBluetoothSettingsIntent())
+                .thenReturn(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+        mediaNavigationRepository.stub {
+            on { getAudioSharingIntent() } doReturn
+                Intent("com.android.settings.BLUETOOTH_AUDIO_SHARING_SETTINGS")
+        }
     }
 
     @After
@@ -163,6 +189,10 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 mediaRouterRepositoryFactory = mediaRouterRepositoryFactory,
                 inputDeviceRepositoryFactory = inputDeviceRepositoryFactory,
                 userRestrictionsRepository = userRestrictionsRepository,
+                audioSharingRepository = kosmos.audioSharingRepository,
+                activityStarter = kosmos.activityStarter,
+                mediaNavigationRepository = mediaNavigationRepository,
+                mediaBluetoothRepository = mediaBluetoothRepository,
                 clock = systemClock,
                 backgroundDispatcher = testDispatcher,
                 analyticsInstanceId = analyticsInstanceId,
@@ -173,82 +203,80 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun uiStateFlow_initialState_isCorrect() =
-        testScope.runTest {
-            createViewModel()
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            runCurrent()
+    fun uiStateFlow_initialState_isCorrect() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        runCurrent()
 
-            assertThat(uiState?.metadata).isNull()
-            assertThat(uiState?.mediaItemList).isEmpty()
-            assertThat(uiState?.quickAccessShelfButtonList).isEmpty()
-        }
-
-    @Test
-    fun uiStateFlow_activeSessionEmitted_mapsMetadataCorrectly() =
-        testScope.runTest {
-            createViewModel()
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            runCurrent()
-            val metadata =
-                MediaMetadata(title = "Test Title", subtitle = "Test Artist", albumArt = null)
-
-            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
-            runCurrent()
-
-            assertThat(uiState?.metadata?.title).isEqualTo("Test Title")
-            assertThat(uiState?.metadata?.subtitle).isEqualTo("Test Artist")
-            assertThat(uiState?.metadata?.isStopped).isFalse()
-        }
+        assertThat(uiState?.metadata).isNull()
+        assertThat(uiState?.mediaItemList).isEmpty()
+        val buttons = uiState?.quickAccessShelfButtonList
+        assertThat(buttons).hasSize(1)
+        assertThat(buttons?.get(0)?.action).isEqualTo(QuickAccessAction.CONNECT_DEVICE)
+        assertThat(buttons?.get(0)?.titleRes)
+            .isEqualTo(R.string.media_output_dialog_button_connect_device)
+        assertThat(buttons?.get(0)?.isActivated).isFalse()
+    }
 
     @Test
-    fun createUiMetadata_notificationIconsEmitted_mapsIconsCorrectly() =
-        testScope.runTest {
-            createViewModel()
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = null)
-            val mockSmallIcon = mock<Icon>()
-            val mockLargeIcon = mock<Icon>()
-            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
-            runCurrent()
+    fun uiStateFlow_activeSessionEmitted_mapsMetadataCorrectly() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        runCurrent()
+        val metadata =
+            MediaMetadata(title = "Test Title", subtitle = "Test Artist", albumArt = null)
 
-            iconsFlow.tryEmit(NotificationIcons(mockSmallIcon, mockLargeIcon))
-            runCurrent()
+        repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+        runCurrent()
 
-            assertThat(uiState?.metadata?.appIcon).isEqualTo(mockSmallIcon)
-            assertThat(uiState?.metadata?.albumArt).isEqualTo(mockLargeIcon)
-            assertThat(uiState?.seedColors).isEmpty()
-        }
+        assertThat(uiState?.metadata?.title).isEqualTo("Test Title")
+        assertThat(uiState?.metadata?.subtitle).isEqualTo("Test Artist")
+        assertThat(uiState?.metadata?.isStopped).isFalse()
+    }
 
     @Test
-    fun uiStateFlow_withBitmapIcon_returnsDynamicColorScheme() =
-        testScope.runTest {
-            createViewModel()
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            val bitmap =
-                Bitmap.createBitmap(/* width= */ 10, /* height= */ 10, Bitmap.Config.ARGB_8888)
-            val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = bitmap)
+    fun createUiMetadata_notificationIconsEmitted_mapsIconsCorrectly() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = null)
+        val mockSmallIcon = mock<Icon>()
+        val mockLargeIcon = mock<Icon>()
+        repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+        runCurrent()
 
-            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
-            runCurrent()
+        iconsFlow.tryEmit(NotificationIcons(mockSmallIcon, mockLargeIcon))
+        runCurrent()
 
-            assertThat(uiState?.seedColors).isNotEmpty()
-        }
+        assertThat(uiState?.metadata?.appIcon).isEqualTo(mockSmallIcon)
+        assertThat(uiState?.metadata?.albumArt).isEqualTo(mockLargeIcon)
+        assertThat(uiState?.seedColors).isEmpty()
+    }
 
     @Test
-    fun uiStateFlow_useSystemColorsTrue_usesSystemColors() =
-        testScope.runTest {
-            createViewModel(useSystemColors = true)
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            val bitmap =
-                Bitmap.createBitmap(/* width= */ 10, /* height= */ 10, Bitmap.Config.ARGB_8888)
-            val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = bitmap)
+    fun uiStateFlow_withBitmapIcon_returnsDynamicColorScheme() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        val bitmap = Bitmap.createBitmap(/* width= */ 10, /* height= */ 10, Bitmap.Config.ARGB_8888)
+        val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = bitmap)
 
-            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
-            runCurrent()
+        repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+        runCurrent()
 
-            assertThat(uiState?.seedColors).isEmpty()
-        }
+        assertThat(uiState?.seedColors).isNotEmpty()
+    }
+
+    @Test
+    fun uiStateFlow_useSystemColorsTrue_usesSystemColors() = testScope.runTest {
+        createViewModel(useSystemColors = true)
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        val bitmap = Bitmap.createBitmap(/* width= */ 10, /* height= */ 10, Bitmap.Config.ARGB_8888)
+        val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = bitmap)
+
+        repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+        runCurrent()
+
+        assertThat(uiState?.seedColors).isEmpty()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
@@ -819,4 +847,167 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             assertThat(mappedItem?.selectionAndGroupMemberState)
                 .isEqualTo(SelectionAndGroupMemberState.SELECTED_REMOVABLE)
         }
+
+    @Test
+    fun quickAccessShelfButtonList_switchingTypeInput_isEmpty() = testScope.runTest {
+        createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        runCurrent()
+
+        assertThat(uiState?.quickAccessShelfButtonList).isEmpty()
+    }
+
+    @Test
+    fun quickAccessShelfButtonList_localSingleDevice_hasConnectDeviceButtonOnly() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+            // Single local device selected
+            val device =
+                MediaDeviceModel(id = "1", name = "Phone", isSelected = true, isRemote = false)
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(
+                    deviceList = listOf(device),
+                    currentConnectedDevice = device,
+                )
+            )
+            runCurrent()
+
+            val buttons = uiState?.quickAccessShelfButtonList
+            assertThat(buttons).hasSize(1)
+            assertThat(buttons?.get(0)?.action).isEqualTo(QuickAccessAction.CONNECT_DEVICE)
+            assertThat(buttons?.get(0)?.titleRes)
+                .isEqualTo(R.string.media_output_dialog_button_connect_device)
+            assertThat(buttons?.get(0)?.isActivated).isFalse()
+        }
+
+    @Test
+    fun quickAccessShelfButtonList_remoteDevice_noConnectDeviceButton() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+        // Remote device selected
+        val device = MediaDeviceModel(id = "1", name = "Cast", isSelected = true, isRemote = true)
+        testRouterStateFlow.tryEmit(
+            testRouterStateFlow.value.copy(
+                deviceList = listOf(device),
+                currentConnectedDevice = device,
+            )
+        )
+        runCurrent()
+
+        assertThat(uiState?.quickAccessShelfButtonList).isEmpty()
+    }
+
+    @Test
+    fun quickAccessShelfButtonList_groupSelected_noConnectDeviceButton() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+        // Group selected (multiple devices)
+        val device1 = MediaDeviceModel(id = "1", name = "D1", isSelected = true)
+        val device2 = MediaDeviceModel(id = "2", name = "D2", isSelected = true)
+        testRouterStateFlow.tryEmit(
+            testRouterStateFlow.value.copy(deviceList = listOf(device1, device2))
+        )
+        runCurrent()
+
+        assertThat(uiState?.quickAccessShelfButtonList).isEmpty()
+    }
+
+    @Test
+    fun quickAccessShelfButtonList_inAudioSharing_hasActiveSharingButton() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+        // In audio sharing
+        kosmos.audioSharingRepository.setInAudioSharing(true)
+
+        val device =
+            MediaDeviceModel(id = "1", name = "Headphones", isSelected = true, isRemote = false)
+        testRouterStateFlow.tryEmit(
+            testRouterStateFlow.value.copy(
+                deviceList = listOf(device),
+                currentConnectedDevice = device,
+            )
+        )
+        runCurrent()
+
+        val buttons = uiState?.quickAccessShelfButtonList
+        assertThat(buttons).hasSize(2)
+
+        val sharingButton = buttons?.find {
+            it.titleRes == R.string.media_output_dialog_button_sharing_audio
+        }
+        assertThat(sharingButton).isNotNull()
+        assertThat(sharingButton?.action).isEqualTo(QuickAccessAction.AUDIO_SHARING)
+        assertThat(sharingButton?.isActivated).isTrue()
+
+        val connectButton = buttons?.find {
+            it.titleRes == R.string.media_output_dialog_button_connect_device
+        }
+        assertThat(connectButton).isNotNull()
+        assertThat(connectButton?.action).isEqualTo(QuickAccessAction.CONNECT_DEVICE)
+    }
+
+    @Test
+    fun quickAccessShelfButtonList_notInSharingButBroadcastAssistantDeviceConnected_hasInactiveSharingButton() =
+        testScope.runTest {
+            // Setup mock bluetooth state
+            isBroadcastAssistantDeviceConnectedFlow.value = true
+
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            runCurrent()
+
+            // We don't have a connected device in router state, so connect device button might not
+            // be there unless we add it.
+            // Let's add a local device to router state to have both buttons.
+            val device =
+                MediaDeviceModel(id = "1", name = "Phone", isSelected = true, isRemote = false)
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(
+                    deviceList = listOf(device),
+                    currentConnectedDevice = device,
+                )
+            )
+            runCurrent()
+
+            val buttons = uiState?.quickAccessShelfButtonList
+            assertThat(buttons).hasSize(2)
+
+            val sharingButton = buttons?.find {
+                it.titleRes == R.string.media_output_dialog_button_share_audio
+            }
+            assertThat(sharingButton).isNotNull()
+            assertThat(sharingButton?.action).isEqualTo(QuickAccessAction.AUDIO_SHARING)
+            assertThat(sharingButton?.isActivated).isFalse()
+        }
+
+    @Test
+    fun onQuickAccessButtonClick_connectDevice_launchesBluetoothSettings() = testScope.runTest {
+        createViewModel()
+        mediaOutputViewModel.onQuickAccessButtonClick(QuickAccessAction.CONNECT_DEVICE)
+        runCurrent()
+
+        val intentCaptor = argumentCaptor<Intent>()
+        verify(kosmos.activityStarter).startActivity(intentCaptor.capture(), eq(true))
+
+        val intent = intentCaptor.firstValue
+        assertThat(intent.action).isEqualTo(Settings.ACTION_BLUETOOTH_SETTINGS)
+    }
+
+    @Test
+    fun onQuickAccessButtonClick_audioSharing_launchesAudioSharing() = testScope.runTest {
+        createViewModel()
+        mediaOutputViewModel.onQuickAccessButtonClick(QuickAccessAction.AUDIO_SHARING)
+        runCurrent()
+
+        val intentCaptor = argumentCaptor<Intent>()
+        verify(kosmos.activityStarter).startActivity(intentCaptor.capture(), eq(true))
+
+        val intent = intentCaptor.firstValue
+        assertThat(intent.action).isEqualTo("com.android.settings.BLUETOOTH_AUDIO_SHARING_SETTINGS")
+    }
 }

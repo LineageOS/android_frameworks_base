@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
+import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.res.R
 
 /**
@@ -40,7 +41,11 @@ import com.android.systemui.res.R
  * @param modifier Optional modifier to be applied to the root layout.
  */
 @Composable
-fun MediaOutputDialogContent(uiState: MediaOutputUiState, modifier: Modifier = Modifier) {
+fun MediaOutputDialogContent(
+    uiState: MediaOutputUiState,
+    onQuickAccessButtonClick: (QuickAccessAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MediaOutputTheme.colorScheme.surfaceContainer,
@@ -53,7 +58,10 @@ fun MediaOutputDialogContent(uiState: MediaOutputUiState, modifier: Modifier = M
         ) {
             // TODO: b/524172011 - Header will be implemented here in subsequent tasks.
 
-            MediaOutputQuickAccessShelf(uiState.quickAccessShelfButtonList)
+            MediaOutputQuickAccessShelf(
+                buttons = uiState.quickAccessShelfButtonList,
+                onButtonClick = onQuickAccessButtonClick,
+            )
 
             // TODO: b/524172011 - Device list and footer will be implemented here in subsequent
             // tasks.
