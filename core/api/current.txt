@@ -10729,14 +10729,36 @@ package android.app.privatecompute {
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class PccEgressException extends Exception implements android.os.Parcelable {
     ctor public PccEgressException(int);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
     ctor public PccEgressException(int, @Nullable String);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable String, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
     method public int describeContents();
+    method @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") @Nullable public android.app.privatecompute.PccEgressException.SensitiveCategoryInfo getSensitiveCategoryInfo();
     method public int getStatusCode();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException> CREATOR;
+    field public static final int ERROR_CONTENT_SENSITIVE = 3; // 0x3
     field public static final int ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE = 2; // 0x2
     field public static final int ERROR_UNABLE_TO_DELIVER_REQUEST = 1; // 0x1
     field public static final int ERROR_UNKNOWN = -1; // 0xffffffff
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public static final class PccEgressException.SensitiveCategoryInfo implements android.os.Parcelable {
+    ctor public PccEgressException.SensitiveCategoryInfo(long);
+    method public int describeContents();
+    method public long getApplicableCategories();
+    method public boolean isCategoryDetected(long);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException.SensitiveCategoryInfo> CREATOR;
+    field public static final long FLAG_CATEGORY_BIOMETRICS = 64L; // 0x40L
+    field public static final long FLAG_CATEGORY_FINANCE = 8L; // 0x8L
+    field public static final long FLAG_CATEGORY_HEALTH = 1L; // 0x1L
+    field public static final long FLAG_CATEGORY_POLITICS = 2L; // 0x2L
+    field public static final long FLAG_CATEGORY_RACE = 16L; // 0x10L
+    field public static final long FLAG_CATEGORY_RELIGION = 4L; // 0x4L
+    field public static final long FLAG_CATEGORY_SEXUAL_ORIENTATION = 32L; // 0x20L
+    field public static final long FLAG_CATEGORY_TRADE_UNIONS = 128L; // 0x80L
+    field public static final long FLAG_CATEGORY_UNKNOWN = 256L; // 0x100L
   }
 
   public final class PccSandboxManager {
