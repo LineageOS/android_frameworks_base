@@ -530,6 +530,42 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
 
         verify(expandedViewAnimator).prepareConvertedView(openingBubble)
     }
+
+    @Test
+    fun testPlan_successfulLaunchNewTask_setsLeashPosition() {
+        val plannableInfo = TransitionInfo(0, 0)
+        val openingChange =
+            TransitionInfo.Change(openingTaskInfo.token, mock()).apply {
+                taskInfo = openingTaskInfo
+                mode = WindowManager.TRANSIT_OPEN
+                leash = mock()
+                setStartAbsBounds(android.graphics.Rect(100, 200, 300, 400))
+            }
+        plannableInfo.addChange(openingChange)
+
+        bubbleHelper.closingBubbleTask = null
+        bubbleHelper.enterBubbleTask = openingChange
+
+        bubbleData.notificationEntryUpdated(closingBubble, true, false)
+        bubbleData.selectedBubble = closingBubble
+        bubbleData.isExpanded = true
+
+        openingBubble.enable(Notification.BubbleMetadata.FLAG_AUTO_EXPAND_BUBBLE)
+
+        val fullInfo = mock<TransitionInfo>()
+        val root = mock<TransitionInfo.Root>()
+        fullInfo.stub {
+            on { rootCount } doReturn 1
+            on { getRoot(0) } doReturn root
+        }
+        root.stub { on { offset } doReturn android.graphics.Point(10, 20) }
+
+        val planner = BubbleTaskSwitchPlanner(bubbleTransitions, request, transitionToken)
+
+        planner.plan(plan, fullInfo, transitionToken, plannableInfo, startT)
+
+        verify(startT).setPosition(openingChange.leash, 90f, 180f)
+    }
 }
 
 class TestBubbleHelper : FakeBubbleHelper() {

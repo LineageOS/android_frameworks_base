@@ -108,10 +108,6 @@ constructor(
                 enterBubbleTask.mode == WindowManager.TRANSIT_OPEN
 
         BubbleLog.d("BubbleTaskSwitchPlanner.plan() isJumpcut=%b", isJumpcut)
-        if (!isJumpcut) {
-            return
-        }
-
         val frontChange =
             plannableInfo.changes.find {
                 it.taskInfo?.taskId == openingTaskInfo.taskId && it.mode in TRANSIT_OPEN_MODES
@@ -127,10 +123,28 @@ constructor(
         frontChange?.let { plan.setAnimation(it.container!!, anim) }
         backChange?.let { plan.setAnimation(it.container!!, anim) }
 
-        bubbleData.jumpcutBubbleSwitch(openingBubble, exitingBubble)
+        if (isJumpcut) {
+            bubbleData.jumpcutBubbleSwitch(openingBubble, exitingBubble)
+        } else {
+            bubbleData.notificationEntryUpdated(openingBubble, true, false)
+        }
 
         openingBubble.currentTransition = this
         exitingBubble.currentTransition = this
+
+        frontChange
+            ?.takeIf { !isJumpcut }
+            ?.let { change ->
+                val rootOffset = fullInfo.getRoot(0).offset
+                val left = change.startAbsBounds.left - rootOffset.x
+                val top = change.startAbsBounds.top - rootOffset.y
+                startTransaction.setPosition(change.leash, left.toFloat(), top.toFloat())
+                BubbleLog.d(
+                    "BubbleTaskSwitchPlanner.plan() new task setPosition to (%d, %d)",
+                    left,
+                    top,
+                )
+            }
 
         openingBubble.setInflateSynchronously(inflateSync)
         openingBubble.inflate(
@@ -146,7 +160,7 @@ constructor(
         )
 
         // Keep closing bubble visible in startTransaction
-        closingBubbleTask.let { task ->
+        closingBubbleTask?.let { task ->
             exitingBubble.taskView?.surfaceControl?.let { surface ->
                 startTransaction
                     .setAlpha(task.leash, 1f)
