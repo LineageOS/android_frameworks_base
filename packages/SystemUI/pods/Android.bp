@@ -59,6 +59,7 @@ java_library {
         "com.android.systemui.statusbar.chips.ui_testlib",
         "com.android.systemui.statusbar.commandline_testlib",
         "com.android.systemui.statusbar.pipeline.airplane_testlib",
+        "com.android.systemui.statusbar.ui.common_testlib",
         "com.android.systemui.user.domain_testlib",
     ],
 
