@@ -73,7 +73,6 @@ public class MenuViewAppearance {
     private float mImeTop;
     private float[] mRadii;
     private Drawable mBackgroundDrawable;
-    private String mContentDescription;
 
     @IntDef({
             SMALL,
@@ -126,8 +125,6 @@ public class MenuViewAppearance {
         final Drawable drawable =
                 mRes.getDrawable(R.drawable.accessibility_floating_menu_background);
         mBackgroundDrawable = new InstantInsetLayerDrawable(new Drawable[]{drawable});
-        mContentDescription = mRes.getString(
-                com.android.internal.R.string.accessibility_select_shortcut_menu_title);
     }
 
     void setSizeType(int sizeType) {
@@ -195,10 +192,6 @@ public class MenuViewAppearance {
         }
 
         return new PointF(x, y);
-    }
-
-    String getContentDescription() {
-        return mContentDescription;
     }
 
     Drawable getMenuBackground() {
