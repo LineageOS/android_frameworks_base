@@ -411,9 +411,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     private final SparseArray<InteractionBridge> mInteractionBridges = new SparseArray<>();
 
     private final UiAutomationManager mUiAutomationManager =
-            enableConcurrentUiAutomation()
-                    ? null
-                    : new UiAutomationManager(mLock, UserHandle.USER_ALL);
+            new UiAutomationManager(mLock, UserHandle.USER_ALL);
     private final ProxyManager mProxyManager;
     private final AccessibilityTraceManager mTraceManager;
     private final CaptioningManagerImpl mCaptioningManagerImpl;
