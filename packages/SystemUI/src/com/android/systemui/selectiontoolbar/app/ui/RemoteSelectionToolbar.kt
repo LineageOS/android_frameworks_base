@@ -1240,6 +1240,7 @@ class RemoteSelectionToolbar(
         overflowPanelAdapter.clear()
         overflowPanel.adapter = overflowPanelAdapter
         contentContainer.removeAllViews()
+        mainPanel.minimumWidth = 0
     }
 
     private fun positionContentYCoordinatesIfOpeningOverflowUpwards() {
