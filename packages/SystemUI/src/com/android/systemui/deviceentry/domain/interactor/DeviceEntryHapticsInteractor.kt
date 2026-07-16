@@ -15,6 +15,7 @@
  */
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.provider.Settings.System.LOCKSCREEN_SOUNDS_ENABLED
 import com.android.keyguard.logging.BiometricUnlockLogger
 import com.android.systemui.Flags
 import com.android.systemui.biometrics.data.repository.FingerprintPropertyRepository
@@ -26,8 +27,10 @@ import com.android.systemui.keyguard.data.repository.BiometricSettingsRepository
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.util.kotlin.sample
+import com.android.systemui.util.settings.SystemSettings
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +62,8 @@ constructor(
     keyguardInteractor: KeyguardInteractor,
     private val systemClock: SystemClock,
     dumpManager: DumpManager,
+    private val systemSettings: SystemSettings,
+    private val selectedUserInteractor: SelectedUserInteractor,
 ) : FlowDumperImpl(dumpManager) {
     private val powerButtonSideFpsEnrolled =
         combineTransform(
@@ -156,4 +161,11 @@ constructor(
             .dumpWhileCollecting("playErrorHaptic")
 
     private val recentPowerButtonPressThresholdMs = 400L
+
+    suspend fun isEntrySoundEnabled(): Boolean =
+        systemSettings.getIntForUser(
+            LOCKSCREEN_SOUNDS_ENABLED,
+            1,
+            selectedUserInteractor.getSelectedUserId(),
+        ) == 1
 }
