@@ -22157,6 +22157,33 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testDemotedPriorityConversationsAreNotHighlighted() throws Exception {
+        // If a conversation channel was previously priority, but the user demotes it to "not a
+        // conversation" for some reason, it should not be highlighted.
+        mPriorityConvoChannel.setDemoted(true);
+        mBinderService.updateNotificationChannelForPackage(mPkg, mUid, mPriorityConvoChannel);
+        final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
+                .setChannelId(mPriorityConvoChannel.getId())
+                .setShortcutId(mPriorityConvoChannel.getConversationId())
+                .build();
+        final long timePostedMs = System.currentTimeMillis();
+
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, "pkg", 9,
+                "testDemotedPriorityConversationsAreNotHighlighted", mUid, 0, ntf,
+                UserHandle.getUserHandleForUid(mUid), null, timePostedMs);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, sbn.getTag(),
+                sbn.getId(), sbn.getNotification(),
+                sbn.getUserId());
+
+        waitForPost();
+
+        assertThat(mService.getNotificationRecord(sbn.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_DEFAULT);
+    }
+
+    @Test
     @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testPriorityConversationsAreNotHighlighted_whenFlagOff() throws Exception {
         final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
