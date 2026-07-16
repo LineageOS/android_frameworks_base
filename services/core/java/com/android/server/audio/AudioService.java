@@ -14315,7 +14315,7 @@ public class AudioService extends IAudioService.Stub
     @Override
     @android.annotation.EnforcePermission(MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean setBluetoothAudioDeviceCategory(@NonNull String address,
-            @AudioDeviceCategory int btAudioDeviceCategory) {
+            @AudioDeviceCategory int btAudioDeviceCategory, boolean isFixed) {
         super.setBluetoothAudioDeviceCategory_enforcePermission();
 
         final String addr = Objects.requireNonNull(address);
@@ -14325,7 +14325,8 @@ public class AudioService extends IAudioService.Stub
             return false;
         }
 
-        mDeviceBroker.addAudioDeviceWithCategoryInInventoryIfNeeded(address, btAudioDeviceCategory);
+        mDeviceBroker.addAudioDeviceWithCategoryInInventoryIfNeeded(address, btAudioDeviceCategory,
+                isFixed);
 
         return true;
     }
@@ -14336,7 +14337,11 @@ public class AudioService extends IAudioService.Stub
     public int getBluetoothAudioDeviceCategory(@NonNull String address) {
         super.getBluetoothAudioDeviceCategory_enforcePermission();
 
-        return mDeviceBroker.getAndUpdateBtAdiDeviceStateCategoryForAddress(address);
+        int category = mDeviceBroker.getAndUpdateBtAdiDeviceStateCategoryForAddress(address);
+        if (category == AudioManager.AUDIO_DEVICE_CATEGORY_GLASSES) {
+            return AudioManager.AUDIO_DEVICE_CATEGORY_OTHER;
+        }
+        return category;
     }
 
     @Override

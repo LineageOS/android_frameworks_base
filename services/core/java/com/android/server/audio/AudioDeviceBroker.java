@@ -2904,9 +2904,9 @@ public class AudioDeviceBroker {
     }
 
     void addAudioDeviceWithCategoryInInventoryIfNeeded(@NonNull String address,
-            @AudioDeviceCategory int btAudioDeviceCategory) {
+            @AudioDeviceCategory int btAudioDeviceCategory, boolean isFixed) {
         mDeviceInventory.addAudioDeviceWithCategoryInInventoryIfNeeded(address,
-                btAudioDeviceCategory);
+                btAudioDeviceCategory, isFixed);
     }
 
     @AudioDeviceCategory

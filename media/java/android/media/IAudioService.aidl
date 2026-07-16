@@ -390,7 +390,7 @@ interface IAudioService {
     oneway void setCsdAsAFeatureEnabled(boolean csdToggleValue);
 
     @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
-    boolean setBluetoothAudioDeviceCategory(in String address, int deviceCategory);
+    boolean setBluetoothAudioDeviceCategory(in String address, int deviceCategory, boolean isFixed);
 
     @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
     int getBluetoothAudioDeviceCategory(in String address);
