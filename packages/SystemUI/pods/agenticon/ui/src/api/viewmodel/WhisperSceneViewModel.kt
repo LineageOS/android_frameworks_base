@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
 /** View model for the whisper text scene. */
@@ -44,11 +45,18 @@ interface WhisperSceneViewModel {
      * Loads the background drawable on the background thread. May return null if no background is
      * set or if the background could not be loaded.
      */
-    suspend fun loadBackgroundDrawable(context: Context): Drawable?
+    suspend fun loadBackgroundDrawable(
+        context: Context,
+        dimensions: ImageLoaderDimensions,
+    ): Drawable?
 
     /**
      * Loads the given [icon] on the background thread. May return null if the icon could not be
      * loaded.
      */
-    suspend fun loadIconDrawable(context: Context, icon: UntrustedIconModel): Drawable?
+    suspend fun loadIconDrawable(
+        context: Context,
+        icon: UntrustedIconModel,
+        dimensions: ImageLoaderDimensions,
+    ): Drawable?
 }

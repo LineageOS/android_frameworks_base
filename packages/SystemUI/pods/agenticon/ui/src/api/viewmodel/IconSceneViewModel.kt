@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
 /** View model for the icon scene. */
@@ -40,7 +41,7 @@ interface IconSceneViewModel {
      * Loads the icon drawable on the background thread. May return null if no icon is set or if the
      * icon could not be loaded.
      */
-    suspend fun loadIconDrawable(context: Context): Drawable?
+    suspend fun loadIconDrawable(context: Context, dimensions: ImageLoaderDimensions): Drawable?
 
     interface Factory {
         fun create(): IconSceneViewModel

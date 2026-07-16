@@ -19,8 +19,10 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.content.Context
 import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.UiBackground
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.plugins.ActivityStarter
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -31,6 +33,7 @@ class IconSceneViewModelImpl
 constructor(
     private val interactor: IconSceneInteractor,
     private val activityStarter: ActivityStarter,
+    private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
 ) : IconSceneViewModel {
     override val icon: UntrustedIconModel?
@@ -43,8 +46,11 @@ constructor(
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
     }
 
-    override suspend fun loadIconDrawable(context: Context): Drawable? {
-        return icon?.loadDrawable(context, uiBackgroundCoroutineContext)
+    override suspend fun loadIconDrawable(
+        context: Context,
+        dimensions: ImageLoaderDimensions,
+    ): Drawable? {
+        return icon?.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
     }
 
     @AssistedFactory
