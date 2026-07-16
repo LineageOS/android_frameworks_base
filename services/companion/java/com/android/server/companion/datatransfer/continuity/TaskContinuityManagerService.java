@@ -18,11 +18,11 @@ package com.android.server.companion.datatransfer.continuity;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.companion.Flags;
 import android.content.ClipData;
 import android.content.Context;
 import android.os.Binder;
 
-import com.android.internal.hidden_from_bootclasspath.android.companion.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.clipboard.ClipboardManagerInternal;
