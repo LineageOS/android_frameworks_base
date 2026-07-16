@@ -409,9 +409,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     final SparseArray<AccessibilityUserState> mUserStates = new SparseArray<>();
 
     private final UiAutomationManager mUiAutomationManager =
-            enableConcurrentUiAutomation()
-                    ? null
-                    : new UiAutomationManager(mLock, UserHandle.USER_ALL);
+            new UiAutomationManager(mLock, UserHandle.USER_ALL);
     private final ProxyManager mProxyManager;
     private final AccessibilityTraceManager mTraceManager;
     private final CaptioningManagerImpl mCaptioningManagerImpl;
