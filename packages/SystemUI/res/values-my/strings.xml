@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"ဖျက်ရန်"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"အက်ပ်လိုဂို"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"အတည်ပြုရန်"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"ငွေပေးချေရန် အတည်ပြုပါ"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"လက်မှတ်ထိုးဝင်ရန် အတည်ပြုပါ"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"ထပ်စမ်းကြည့်ရန်"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"အထောက်အထားစိစစ်ခြင်းကို ပယ်ဖျက်ရန် တို့ပါ"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"ထပ်စမ်းကြည့်ပါ"</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"လက်ဗွေသုံး လော့ခ်ဖွင့်ခြင်း’ ကို စနစ်ပြန်ထည့်ရန် သင့်လက်ရှိ လက်ဗွေပုံနှင့် မော်ဒယ်တို့ကို ဖျက်လိုက်ပါမည်။\n\n၎င်းတို့ကို ဖျက်ပြီးသည့်အခါ သင့်လက်ဗွေဖြင့် ဖုန်းလော့ခ်ဖွင့်ရန် (သို့) သင်ဖြစ်ကြောင်း အတည်ပြုရန်အတွက် ‘လက်ဗွေသုံး လော့ခ်ဖွင့်ခြင်း’ ကို စနစ်ပြန်ထည့်ရမည်။"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"လက်ဗွေသုံး လော့ခ်ဖွင့်ခြင်းကို ထည့်သွင်း၍မရပါ။ ဆက်တင်များသို့ သွားပြီး ထပ်စမ်းကြည့်ပါ။"</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"လက်ဗွေအာရုံခံကိရိယာကို ထိပါ"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"ငွေပေးချေရန် လက်ဗွေ အာရုံခံကိရိယာကို ထိပါ"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"လက်မှတ်ထိုးဝင်ရန် လက်ဗွေ အာရုံခံကိရိယာကို ထိပါ"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"ရှေ့ဆက်ရန် လော့ခ်ဖွင့်သင်္ကေတကို နှိပ်ပါ"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"မျက်နှာကို မသိရှိပါ။ လက်ဗွေကို အစားထိုးသုံးပါ။"</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"အော်တိုလှည့်"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ပြင်ပဖန်သားပြင်များ"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"သင်၏စခရင်ချဲ့ရန် ဖန်သားပြင်ရွေးပါ"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"အကြံပြုချက်"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ဖန်သားပြင်"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"ချဲ့နေသည်"</string>
@@ -1373,7 +1373,7 @@
     <string name="running_foreground_services_title" msgid="5137313173431186685">"နောက်ခံတွင် ပွင့်နေသော အက်ပ်များ"</string>
     <string name="running_foreground_services_msg" msgid="3009459259222695385">"ဘက်ထရီနှင့် ဒေတာအသုံးပြုမှု အသေးစိတ်ကို ကြည့်ရန် တို့ပါ"</string>
     <string name="mobile_data_disable_title" msgid="5366476131671617790">"မိုဘိုင်းဒေတာ ပိတ်မလား"</string>
-    <string name="mobile_data_enable_title" msgid="8259903353761259200">"မိုဘိုင်းဒေတာ ဖွင့်မလား။"</string>
+    <string name="mobile_data_enable_title" msgid="8259903353761259200">"မိုဘိုင်းဒေတာ ဖွင့်မလား"</string>
     <string name="mobile_data_enable_message" msgid="2013861580086078913">"မိုဘိုင်းဒေတာ အသုံးပြုခြင်းက သင့်မိုဘိုင်းဝန်ဆောင်မှု အစီအစဉ်ပေါ် အခြေခံ၍ ကျသင့်ငွေ ပေးရနိုင်သည်။"</string>
     <string name="mobile_data_enable_turn_on" msgid="5577732543207882533">"ဖွင့်ရန်"</string>
     <string name="mobile_data_disable_message" msgid="8604966027899770415">"<xliff:g id="CARRIER">%s</xliff:g> မှတစ်ဆင့် ဒေတာ သို့မဟုတ် အင်တာနက်ကို မသုံးနိုင်ပါ။ Wi-Fi ဖြင့်သာ အင်တာနက် သုံးနိုင်သည်။"</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"ပုံရိပ် ပိုမိုပြတ်သားစေရန် ဖုန်းကို တစ်ဖက်သို့ လှန်လိုက်ပါ"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"ခေါက်နိုင်သောစက်ကို ဖြန့်လိုက်သည်"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"ခေါက်နိုင်သောစက်ကို တစ်ဘက်သို့ လှန်လိုက်သည်"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"ရှေ့စခရင် ဖွင့်ထားသည်"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"အတွင်းဘက်ဖန်သားပြင် သုံးရန် ဘေးတိုက်ပွတ်ဆွဲပါ"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"ရှေ့စခရင်သုံးရန် ဖုန်းကို လှည့်ပါ"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"ထွက်ပြီး အတွင်းစခရင်သုံးရန် ပွတ်ဆွဲပါ"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"ခေါက်ထားသည်"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"ဖြန့်ထားသည်"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ဆက်တင်များ ခလုတ်"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"လက်မထောင် တုံ့ပြန်ချက်ခလုတ်"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"လက်မအောက်စိုက် တုံ့ပြန်ချက်ခလုတ်"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

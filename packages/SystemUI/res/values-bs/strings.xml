@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"Izbriši"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Logotip aplikacije"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Potvrdi"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Potvrdite da platite"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Potvrdite da se prijavite"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Pokušaj ponovo"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Dodirnite da otkažete autentifikaciju"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Pokušajte ponovo"</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"Da ponovo postavite otključavanje otiskom prsta, trenutne slike i model otiska prsta će se izbrisati.\n\nNakon što se izbrišu, morat ćete ponovo postaviti otključavanje otiskom prsta da koristite otisak prsta za otključavanje telefona ili potvrdu identiteta."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Postavljanje otključavanja otiskom prsta nije uspjelo. Idite u Postavke da pokušate ponovo."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Dodirnite senzor za otisak prsta"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"Dodirnite senzor za otisak prsta da platite"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"Dodirnite senzor za otisak prsta da se prijavite"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"Nastavak pritiskanjem ikone za otključavanje"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Lice nije prepoznato. Upotrijebite otisak prsta."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Automatsko rotiranje"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Eksterni ekrani"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Odaberite monitor da proširite ekran"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Predloženo"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Prikazi"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Produživanje"</string>
@@ -1701,7 +1701,7 @@
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"%1$d. prečica aplikacije"</string>
     <string name="app_launch_quick_affordance_setup_name" msgid="3697832514665334768">"Pokretanje aplikacije"</string>
     <string name="app_launch_quick_affordance_setup_enablement_title" msgid="6337894488196335100">"Kreirajte prečicu za pokretanje aplikacije"</string>
-    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Možete kreirati najviše %1$d prečicu/e/a za pokretanje aplikacija. Možete kreirati još %2$d prečicu/e/a.\nPritisnite i zadržite postojeću prečicu za pokretanje aplikacije da je konfigurirate ili uklonite."</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Možete kreirati najviše %1$d prečice/a za pokretanje aplikacija. %2$d je preostali broj prečica koje možete kreirati.\nPritisnite i zadržite postojeću prečicu za pokretanje aplikacije da je konfigurirate ili uklonite."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Dosegnuli ste maksimalno ograničenje prečica (%1$d) za pokretanje aplikacije. Prvo izbrišite postojeću prečicu za pokretanje aplikacije.\nPritisnite i zadržite postojeću prečicu za pokretanje aplikacije da je konfigurirate ili uklonite."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Odaberi aplikaciju"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Instalirane aplikacije za bilješke mogu dozvoliti pristup postojećim bilješkama na zaključanom ekranu"</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Za višu rezoluciju obrnite telefon"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Sklopivi uređaj se rasklapa"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Sklopivi uređaj se obrće"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Prednji ekran je uključen"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"Kliznite da koristite unutrašnji ekran"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Okrenite telefon da koristite prednji ekran"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Prevucite da izađete i koristite unutrašnji ekran"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"sklopljeno"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"otklopljeno"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Dugme za postavke"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Dugme za pozitivne povratne informacije"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Dugme za negativne povratne informacije"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

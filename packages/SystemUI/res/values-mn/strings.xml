@@ -493,6 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Автоматаар эргэх"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Гаднын дэлгэц"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Дэлгэцээ өргөтгөх монитор сонгоно уу"</string>
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"Болсон"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"Тохиргоо"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Санал болгосон"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Дэлгэц"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Өргөтгөж байна"</string>
@@ -1620,7 +1622,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"Үргэлжилж байгаа"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"мэдэгдлийг дэлгэх"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"мэдэгдлийг хураах"</string>
-    <string name="mobile_data_settings_title" msgid="3955246641380064901">"Мобайл дата"</string>
+    <string name="mobile_data_settings_title" msgid="3955246641380064901">"Хөдөлгөөнт төхөөрөмжийн дата"</string>
     <string name="mobile_data_connection_active" msgid="944490013299018227">"Холбогдсон"</string>
     <string name="mobile_data_temp_connection_active" msgid="4590222725908806824">"Түр зуур холбогдсон"</string>
     <string name="mobile_data_poor_connection" msgid="819617772268371434">"Холболт сул байна"</string>
@@ -1712,8 +1714,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Илүү өндөр нягтрал авах бол утсыг хөнтөрнө үү"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Эвхэгддэг төхөөрөмжийг дэлгэж байна"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Эвхэгддэг төхөөрөмжийг хөнтөрч байна"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Нүүрэн талын дэлгэцийг асаасан"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"Дотоод дэлгэцийг ашиглахын тулд гулсуулна уу"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Урд талын дэлгэцийг ашиглахын тулд утсыг эргүүлнэ үү"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Гарахын тулд шударч, дотоод дэлгэцийг ашиглана уу"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"эвхсэн"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"дэлгэсэн"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1992,4 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Тохиргооны товч"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Сайн гэж тэмдэглэх санал хүсэлтийн товч"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Муу гэж тэмдэглэх санал хүсэлтийн товч"</string>
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"Хувийн туслахын хандалтын хүсэлт"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;-д хувийн хам сэдэвт хандахыг зөвшөөрөх үү?"</string>
 </resources>
