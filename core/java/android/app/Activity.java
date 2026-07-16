@@ -26,6 +26,8 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.inMultiWindowMode;
 import static android.os.Process.myUid;
 
+import static com.android.hardware.input.Flags.enableCtrlWFallback;
+
 import static java.lang.Character.MIN_VALUE;
 
 import android.Manifest;
@@ -4221,6 +4223,15 @@ public class Activity extends ContextThemeWrapper
             return true;
         }
 
+        if (enableCtrlWFallback()
+                && (keyCode == KeyEvent.KEYCODE_CLOSE
+                        || (keyCode == KeyEvent.KEYCODE_W && event.isCtrlPressed()))
+                && mWindow.shouldCloseOnTouchOutside()) {
+            event.startTracking();
+            finish();
+            return true;
+        }
+
         if (mDefaultKeyMode == DEFAULT_KEYS_DISABLE) {
             return false;
         } else if (mDefaultKeyMode == DEFAULT_KEYS_SHORTCUT) {
@@ -4318,6 +4329,12 @@ public class Activity extends ContextThemeWrapper
         }
 
         if (keyCode == KeyEvent.KEYCODE_ESCAPE
+                && event.isTracking()) {
+            return true;
+        }
+
+        if (enableCtrlWFallback()
+                && (keyCode == KeyEvent.KEYCODE_CLOSE || keyCode == KeyEvent.KEYCODE_W)
                 && event.isTracking()) {
             return true;
         }

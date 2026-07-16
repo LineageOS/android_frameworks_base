@@ -450,6 +450,26 @@ object KeyGestureTestData {
             ),
         )
 
+    val FALLBACK_KEY_GESTURES =
+        arrayOf(
+            KeyGestureData(
+                "CTRL + W -> Quit focused desktop task",
+                intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_W),
+                KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+                intArrayOf(KeyEvent.KEYCODE_W),
+                KeyEvent.META_CTRL_ON,
+                intArrayOf(KeyGestureEvent.ACTION_GESTURE_COMPLETE),
+            ),
+            KeyGestureData(
+                "KEYCODE_CLOSE -> Quit focused desktop task",
+                intArrayOf(KeyEvent.KEYCODE_CLOSE),
+                KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+                intArrayOf(KeyEvent.KEYCODE_CLOSE),
+                0,
+                intArrayOf(KeyGestureEvent.ACTION_GESTURE_COMPLETE),
+            ),
+        )
+
     // All Key gestures that can be captured by the focused window (and can also be handled in
     // INTERCEPT_UNHANDLED_SHORTCUT stage), should go in this list.
     // (i.e. Shortcuts and keys handled in INTERCEPT_SHORTCUTS_AFTER_KEY_CAPTURE stage or

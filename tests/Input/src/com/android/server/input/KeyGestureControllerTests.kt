@@ -120,6 +120,7 @@ import org.mockito.kotlin.times
     com.android.server.clipboard.Flags.FLAG_TRUSTED_PASTE_KEY_EVENTS_ENABLED,
     com.android.hardware.input.Flags.FLAG_ENABLE_NOTES_ROLE_BOOKMARKS_KB_SHORTCUT,
     com.android.window.flags.Flags.FLAG_ENABLE_KEYBOARD_SHORTCUT_MOVE_FOCUSED_WINDOW_TO_DESK,
+    com.android.hardware.input.Flags.FLAG_ENABLE_CTRL_W_FALLBACK,
 )
 @DisabledOnRavenwood(reason = "Static mocking in bivalent tests is tricky", bug = 310268946)
 class KeyGestureControllerTests {
@@ -471,7 +472,8 @@ class KeyGestureControllerTests {
     @Keep
     private fun capturableKeyGestures(): Array<KeyGestureData> {
         return KeyGestureTestData.CAPTURABLE_STATEFUL_SYSTEM_GESTURES +
-            KeyGestureTestData.CAPTURABLE_SYSTEM_GESTURES
+            KeyGestureTestData.CAPTURABLE_SYSTEM_GESTURES +
+            KeyGestureTestData.FALLBACK_KEY_GESTURES
     }
 
     @Test
@@ -484,7 +486,8 @@ class KeyGestureControllerTests {
 
     @Keep
     private fun capturableKeyGestures_handledAsFallback(): Array<KeyGestureData> {
-        return KeyGestureTestData.CAPTURABLE_SYSTEM_GESTURES
+        return KeyGestureTestData.CAPTURABLE_SYSTEM_GESTURES +
+            KeyGestureTestData.FALLBACK_KEY_GESTURES
     }
 
     @Test
