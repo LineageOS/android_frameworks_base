@@ -114,11 +114,14 @@ import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
 import com.android.wm.shell.common.DisplayLayout;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.animation.Interpolators;
 import com.android.wm.shell.sysui.ShellInit;
+
+import dagger.Lazy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -140,6 +143,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
     private final TransitionAnimation mTransitionAnimation;
     private final DevicePolicyManager mDevicePolicyManager;
     private final TransitionAnimationHelper.RoundedContentTracker mRoundedContentBounds;
+    private final Lazy<Optional<DesktopTasksController>> mDesktopTasksController;
 
     /** Keeps track of the currently-running transitions and their window animations */
     private final ArrayMap<IBinder, ArrayList<WindowAnimation>>
@@ -176,7 +180,8 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             @NonNull ShellExecutor mainExecutor, @NonNull Handler mainHandler,
             @NonNull ShellExecutor animExecutor,
             @NonNull RootTaskDisplayAreaOrganizer rootTDAOrganizer,
-            @NonNull InteractionJankMonitor interactionJankMonitor) {
+            @NonNull InteractionJankMonitor interactionJankMonitor,
+            @NonNull Lazy<Optional<DesktopTasksController>> desktopTasksController) {
         mDisplayController = displayController;
         mTransactionPool = transactionPool;
         mContext = context;
@@ -191,6 +196,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
         mRoundedContentBounds = new TransitionAnimationHelper.RoundedContentTracker(
                 displayController, displayInsetsController);
         mInteractionJankMonitor = interactionJankMonitor;
+        mDesktopTasksController = desktopTasksController;
     }
 
     private void onInit() {
@@ -990,7 +996,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             @NonNull ShellExecutor mainExecutor) {
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, "displayMoveAnimation");
         final DisplayMoveAnimation displayMoveAnimation = new DisplayMoveAnimation(mTransactionPool,
-                mDisplayController);
+                mDisplayController, mDesktopTasksController.get());
         return displayMoveAnimation.startAnimation(startT, change, info, finishCallback,
             mainExecutor);
     }
