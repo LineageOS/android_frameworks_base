@@ -145,7 +145,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     packageManager,
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
                     keyguardManager,
-                    mContext.getSystemService(CompanionDeviceManager.class),
+                    packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
+                            ? mContext.getSystemService(CompanionDeviceManager.class)
+                            : null,
                     new CrossDeviceAuthenticatedMessageParser(
                             packageManager, keyguardManager, mClock),
                     LocalServices.getService(
