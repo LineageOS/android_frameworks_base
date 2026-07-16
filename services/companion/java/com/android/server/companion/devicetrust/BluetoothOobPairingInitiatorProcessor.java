@@ -109,6 +109,7 @@ public class BluetoothOobPairingInitiatorProcessor {
                                                     + ", cleaning up OOB pairing state on initiator.");
                                             mOobPairingStates.removeAt(i);
                                             if (bondState == BluetoothDevice.BOND_BONDED
+                                                    && !association.isSelfManaged()
                                                     && device.getAddress() != null) {
                                                 try {
                                                     MacAddress bondedMac = MacAddress.fromString(
