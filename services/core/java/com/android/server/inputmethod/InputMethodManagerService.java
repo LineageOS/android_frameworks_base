@@ -1995,7 +1995,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             // another show request. As the IME is still visible from IMMS's perspective, we
             // need to enforce it, otherwise it would early return.
             final boolean imeBound = userData.mBindingController.getCurIme() != null;
-            showCurrentInputInternal(focusedWindow, statsToken, imeBound /* forceShow */);
+            if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                mHandler.post(() -> {
+                    showCurrentInputInternal(focusedWindow, statsToken, imeBound /* forceShow */);
+                });
+            } else {
+                showCurrentInputInternal(focusedWindow, statsToken, imeBound /* forceShow */);
+            }
         } else if (imeTargetStale) {
             // TODO(b/429304155): come back to this and properly address the underlying issue.
             // When attaching to a new input target that doesn't want the IME, we explicitly
@@ -2005,8 +2011,17 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             // TODO(b/429304155): Use another ShowHideReason for this statsToken.
             final var statsToken = createStatsTokenForFocusedClient(false /* show */,
                     SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
-            hideCurrentInputLocked(focusedWindow, false /* updateTargetWindow */, statsToken,
-                    SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
+            if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                mHandler.post(() -> {
+                    synchronized (ImfLock.class) {
+                        hideCurrentInputLocked(focusedWindow, false /* updateTargetWindow */,
+                                statsToken, SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
+                    }
+                });
+            } else {
+                hideCurrentInputLocked(focusedWindow, false /* updateTargetWindow */, statsToken,
+                        SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
+            }
         }
 
         final var curImeId = bindingController.getCurImeId();
@@ -2105,9 +2120,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         if (visibilityStateComputer.getImePolicy().isImeHiddenByDisplayPolicy()) {
             final var statsToken = createStatsTokenForFocusedClient(false /* show */,
                     SoftInputShowHideReason.HIDE_DISPLAY_IME_POLICY_HIDE, userId);
-            hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
-                    true /* updateTargetWindow */, statsToken,
-                    SoftInputShowHideReason.HIDE_DISPLAY_IME_POLICY_HIDE, userId);
+            if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                mHandler.post(() -> {
+                    synchronized (ImfLock.class) {
+                        hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                                true /* updateTargetWindow */, statsToken,
+                                SoftInputShowHideReason.HIDE_DISPLAY_IME_POLICY_HIDE, userId);
+                    }
+                });
+            } else {
+                hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                        true /* updateTargetWindow */, statsToken,
+                        SoftInputShowHideReason.HIDE_DISPLAY_IME_POLICY_HIDE, userId);
+            }
             return InputBindResult.NO_IME;
         }
 
