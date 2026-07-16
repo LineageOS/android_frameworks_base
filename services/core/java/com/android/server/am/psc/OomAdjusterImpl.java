@@ -971,7 +971,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
-            mCapabilityController.partialUpdate(mEdgesToUpdate, mReachableNodes, oomAdjReason);
+            mCapabilityController.partialUpdate(mReachableNodes, oomAdjReason);
         }
         mEdgesToUpdate.clear();
         mReachableNodes.clear();

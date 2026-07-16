@@ -75,7 +75,6 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.server.am.Flags;
-import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
@@ -956,15 +955,12 @@ public class CapabilityControllerTest {
         // The node has a capability before the update.
         target.addCapability(PROCESS_CAPABILITY_CPU_TIME);
         // The incoming edge grants a different capability to the target.
-        final TestEdge edge = createTestEdge(new TestSystemNode(), target,
-                PROCESS_CAPABILITY_FOREGROUND_LOCATION);
+        createTestEdge(new TestSystemNode(), target, PROCESS_CAPABILITY_FOREGROUND_LOCATION);
 
-        final ArrayList<GraphEdge> edges = new ArrayList<>();
         final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
-        edges.add(edge);
         reachableNodes.add(target);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
+        mCapabilityController.partialUpdate(reachableNodes, OOM_ADJ_REASON_NONE);
 
         // Target capabilities should be cleared, then updated from its incoming edge.
         assertThat(target.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_LOCATION);
@@ -984,28 +980,23 @@ public class CapabilityControllerTest {
         final TestProcessNode nodeB = new TestProcessNode.Builder().build();
         final TestProcessNode nodeC = new TestProcessNode.Builder().build();
 
-        final TestEdge edgeSA = createTestEdge(system, nodeA,
+        createTestEdge(system, nodeA,
                 PROCESS_CAPABILITY_CPU_TIME | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME,
                 CPU_TIME_REASON_OTHER, IMPLICIT_CPU_TIME_REASON_OTHER);
 
-        final TestEdge edgeAB = createTestEdge(nodeA, nodeB,
+        createTestEdge(nodeA, nodeB,
                 PROCESS_CAPABILITY_CPU_TIME | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME,
                 CPU_TIME_REASON_TRANSMITTED, IMPLICIT_CPU_TIME_REASON_TRANSMITTED);
 
-        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_CPU_TIME,
+        createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_CPU_TIME,
                 CPU_TIME_REASON_TRANSMITTED, IMPLICIT_CPU_TIME_REASON_NONE);
-
-        final ArrayList<GraphEdge> edges = new ArrayList<>();
-        edges.add(edgeSA);
-        edges.add(edgeAB);
-        edges.add(edgeBC);
 
         final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
         reachableNodes.add(nodeA);
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
+        mCapabilityController.partialUpdate(reachableNodes, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_CPU_TIME
                 | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
@@ -1039,24 +1030,17 @@ public class CapabilityControllerTest {
         final TestProcessNode nodeB = new TestProcessNode.Builder().build();
         final TestProcessNode nodeC = new TestProcessNode.Builder().build();
 
-        final TestEdge edgeSA = createTestEdge(system, nodeA, PROCESS_CAPABILITY_FOREGROUND_CAMERA);
-        final TestEdge edgeSB = createTestEdge(system, nodeB,
-                PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
-        final TestEdge edgeAC = createTestEdge(nodeA, nodeC, PROCESS_CAPABILITY_ALL);
-        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_ALL);
-
-        final ArrayList<GraphEdge> edges = new ArrayList<>();
-        edges.add(edgeSA);
-        edges.add(edgeSB);
-        edges.add(edgeAC);
-        edges.add(edgeBC);
+        createTestEdge(system, nodeA, PROCESS_CAPABILITY_FOREGROUND_CAMERA);
+        createTestEdge(system, nodeB, PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
+        createTestEdge(nodeA, nodeC, PROCESS_CAPABILITY_ALL);
+        createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_ALL);
 
         final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
         reachableNodes.add(nodeA);
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
+        mCapabilityController.partialUpdate(reachableNodes, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
@@ -1095,24 +1079,14 @@ public class CapabilityControllerTest {
         final TestProcessNode nodeC = new TestProcessNode.Builder().build();
         final TestProcessNode nodeD = new TestProcessNode.Builder().build();
 
-        final TestEdge edgeSA = createTestEdge(system, nodeA, capL | capC | capA);
-        final TestEdge edgeSB = createTestEdge(system, nodeB, capA);
-        final TestEdge edgeSC = createTestEdge(system, nodeC, capM);
-        final TestEdge edgeSD = createTestEdge(system, nodeD, capA);
-        final TestEdge edgeAB = createTestEdge(nodeA, nodeB, capL | capC | capM);
-        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, capL | capC);
-        final TestEdge edgeCA = createTestEdge(nodeC, nodeA, capL | capC | capM);
-        final TestEdge edgeBD = createTestEdge(nodeB, nodeD, capM);
-
-        final ArrayList<GraphEdge> edges = new ArrayList<>();
-        edges.add(edgeSA);
-        edges.add(edgeSB);
-        edges.add(edgeSC);
-        edges.add(edgeSD);
-        edges.add(edgeAB);
-        edges.add(edgeBC);
-        edges.add(edgeCA);
-        edges.add(edgeBD);
+        createTestEdge(system, nodeA, capL | capC | capA);
+        createTestEdge(system, nodeB, capA);
+        createTestEdge(system, nodeC, capM);
+        createTestEdge(system, nodeD, capA);
+        createTestEdge(nodeA, nodeB, capL | capC | capM);
+        createTestEdge(nodeB, nodeC, capL | capC);
+        createTestEdge(nodeC, nodeA, capL | capC | capM);
+        createTestEdge(nodeB, nodeD, capM);
 
         final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
         reachableNodes.add(nodeA);
@@ -1130,7 +1104,7 @@ public class CapabilityControllerTest {
         final @ProcessCapability int expectedCapC = capL | capC | capM;
         final @ProcessCapability int expectedCapD = capM | capA;
 
-        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
+        mCapabilityController.partialUpdate(reachableNodes, OOM_ADJ_REASON_NONE);
 
         // Verify partial update result.
         assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
@@ -1171,21 +1145,15 @@ public class CapabilityControllerTest {
         final TestProcessNode nodeC = new TestProcessNode.Builder().build();
 
         nodeA.addCapability(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
-        final TestEdge edgeSB = createTestEdge(system, nodeB,
-                PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
-        final TestEdge edgeAC = createTestEdge(nodeA, nodeC, PROCESS_CAPABILITY_ALL);
-        final TestEdge edgeBC = createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_ALL);
-
-        final ArrayList<GraphEdge> edges = new ArrayList<>();
-        edges.add(edgeSB);
-        edges.add(edgeAC);
-        edges.add(edgeBC);
+        createTestEdge(system, nodeB, PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
+        createTestEdge(nodeA, nodeC, PROCESS_CAPABILITY_ALL);
+        createTestEdge(nodeB, nodeC, PROCESS_CAPABILITY_ALL);
 
         final ArrayList<ProcessNode> reachableNodes = new ArrayList<>();
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
+        mCapabilityController.partialUpdate(reachableNodes, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
