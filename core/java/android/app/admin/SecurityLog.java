@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import static android.app.admin.flags.Flags.FLAG_USER_LOGOUT_SECURITY_LOGGING_ENABLED;
 import static android.nfc.Flags.FLAG_NFC_STATE_CHANGE_SECURITY_LOG_EVENT_ENABLED;
 
 import android.Manifest;
@@ -106,6 +107,7 @@ public class SecurityLog {
             TAG_BACKUP_SERVICE_TOGGLED,
             TAG_NFC_ENABLED,
             TAG_NFC_DISABLED,
+            TAG_USER_LOGOUT,
     })
     public @interface SecurityLogTag {}
 
@@ -648,6 +650,14 @@ public class SecurityLog {
      */
     @FlaggedApi(FLAG_NFC_STATE_CHANGE_SECURITY_LOG_EVENT_ENABLED)
     public static final int TAG_NFC_DISABLED = SecurityLogTags.SECURITY_NFC_DISABLED;
+
+    /**
+     * Indicates that a user has logged out. The log entry contains the {@link UserHandle} of the
+     * user that logged out, accessible via {@link SecurityEvent#getData()}.
+     */
+    @FlaggedApi(FLAG_USER_LOGOUT_SECURITY_LOGGING_ENABLED)
+    public static final int TAG_USER_LOGOUT = SecurityLogTags.SECURITY_USER_LOGOUT;
+
     /**
      * Event severity level indicating that the event corresponds to normal workflow.
      */
@@ -729,7 +739,13 @@ public class SecurityLog {
          * Returns the payload contained in this log entry or {@code null} if there is no payload.
          */
         public Object getData() {
-            return mEvent.getData();
+            final Object data = mEvent.getData();
+            if (getTag() == TAG_USER_LOGOUT) {
+                if (data instanceof Integer) {
+                    return UserHandle.of((Integer) data);
+                }
+            }
+            return data;
         }
 
         @Hide
@@ -880,6 +896,17 @@ public class SecurityLog {
                 case SecurityLog.TAG_BACKUP_SERVICE_TOGGLED:
                     try {
                         userId = getIntegerData(1);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                    break;
+                case SecurityLog.TAG_USER_LOGOUT:
+                    // TODO(b/527813986): Leave the event redact for user logout event for now,
+                    // will modify the redact logic once the MUM support in SecurityLogMonitor
+                    // is implemented. The user logout event will only be retrieved by DC and no
+                    // redact happens on that.
+                    try {
+                        userId = ((UserHandle) getData()).getIdentifier();
                     } catch (Exception e) {
                         return null;
                     }
