@@ -2710,49 +2710,7 @@ package android.app.motioncues {
 package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Constants {
-    field public static final int BLOCKS_IS_PHONE_BLOCKED = 42; // 0x2a
-    field public static final int CALL_ANSWERED_TIME_MILLIS = 31; // 0x1f
-    field public static final int CALL_DIALED_TIME_MILLIS = 32; // 0x20
-    field public static final int CONTACT_ACCOUNT_NAMES = 22; // 0x16
-    field public static final int CONTACT_ACCOUNT_TYPES = 23; // 0x17
-    field public static final int CONTACT_ANNIVERSARIES = 18; // 0x12
-    field public static final int CONTACT_AVATAR = 7; // 0x7
-    field public static final int CONTACT_BIRTHDAY = 17; // 0x11
-    field public static final int CONTACT_CUSTOM_RINGTONE = 20; // 0x14
-    field public static final int CONTACT_DISPLAY_NAME = 3; // 0x3
-    field public static final int CONTACT_EMAIL_ADDRESSES = 9; // 0x9
-    field public static final int CONTACT_EMAIL_LABELS = 10; // 0xa
-    field public static final int CONTACT_FIRST_NAME = 4; // 0x4
-    field public static final int CONTACT_IS_STARRED = 1; // 0x1
-    field public static final int CONTACT_IS_VIP = 2; // 0x2
-    field public static final int CONTACT_LAST_NAME = 5; // 0x5
-    field public static final int CONTACT_METHOD_IS_PRIMARY = 24; // 0x18
-    field public static final int CONTACT_METHOD_LABEL = 25; // 0x19
-    field public static final int CONTACT_NICKNAME = 6; // 0x6
-    field public static final int CONTACT_OTHER_DATES = 19; // 0x13
-    field public static final int CONTACT_PHONE_LABELS = 12; // 0xc
-    field public static final int CONTACT_PHONE_NUMBERS = 11; // 0xb
-    field public static final int CONTACT_PINNED_POSITION = 8; // 0x8
-    field public static final int CONTACT_POSTAL_ADDRESSES = 13; // 0xd
-    field public static final int CONTACT_POSTAL_LABELS = 14; // 0xe
-    field public static final int CONTACT_RELATIONS = 15; // 0xf
-    field public static final int CONTACT_RELATION_LABELS = 16; // 0x10
-    field public static final int CONTACT_SENT_TO_VOICEMAIL = 21; // 0x15
-    field public static final int FOREGROUND_APPS = 40; // 0x28
-    field public static final int FOREGROUND_APP_LAST_TIME_MILLIS = 41; // 0x29
-    field public static final int INAPP_MESSAGE_SENT_TIME_MILLIS = 35; // 0x23
     field public static final int KEY_E = -1; // 0xffffffff
-    field public static final int NOTIFICATION_CLICK_TIME_MILLIS = 34; // 0x22
-    field public static final int SHARESHEET_EVENT_MIMETYPES = 38; // 0x26
-    field public static final int SHARESHEET_EVENT_ORIGIN_APPS = 39; // 0x27
-    field public static final int SHARESHEET_EVENT_TIME_MILLIS = 36; // 0x24
-    field public static final int SHARESHEET_EVENT_TYPES = 37; // 0x25
-    field public static final int SHORTCUT_IS_PINNED = 28; // 0x1c
-    field public static final int SHORTCUT_IS_SHARE_TARGET = 30; // 0x1e
-    field public static final int SHORTCUT_LABEL = 26; // 0x1a
-    field public static final int SHORTCUT_LAST_CHANGE_TIME_MILLIS = 29; // 0x1d
-    field public static final int SHORTCUT_RANK = 27; // 0x1b
-    field public static final int SMS_SENT_TIME_MILLIS = 33; // 0x21
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Entity implements android.os.Parcelable {
@@ -2768,6 +2726,8 @@ package android.app.people {
     ctor public Entity.Builder(@NonNull android.app.people.EntityId);
     method @NonNull public android.app.people.Entity build();
     method @NonNull public android.app.people.EntityId getId();
+    method @NonNull public android.app.people.Entity.Builder setLabels(@NonNull java.util.List<String>);
+    method @NonNull public android.app.people.Entity.Builder setScore(@FloatRange(from=java.lang.Double.MIN_VALUE, to=java.lang.Double.MAX_VALUE) double);
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class EntityId implements android.os.Parcelable {
@@ -2844,6 +2804,51 @@ package android.app.people {
     field @NonNull public static final android.app.people.Feature ZERO;
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class FeatureId {
+    field public static final int FEATURE_BLOCKS_IS_PHONE_BLOCKED = 42; // 0x2a
+    field public static final int FEATURE_CALL_ANSWERED_TIME_MILLIS = 31; // 0x1f
+    field public static final int FEATURE_CALL_DIALED_TIME_MILLIS = 32; // 0x20
+    field public static final int FEATURE_CONTACT_ACCOUNT_NAMES = 22; // 0x16
+    field public static final int FEATURE_CONTACT_ACCOUNT_TYPES = 23; // 0x17
+    field public static final int FEATURE_CONTACT_ANNIVERSARIES = 18; // 0x12
+    field public static final int FEATURE_CONTACT_AVATAR = 7; // 0x7
+    field public static final int FEATURE_CONTACT_BIRTHDAY = 17; // 0x11
+    field public static final int FEATURE_CONTACT_CUSTOM_RINGTONE = 20; // 0x14
+    field public static final int FEATURE_CONTACT_DISPLAY_NAME = 3; // 0x3
+    field public static final int FEATURE_CONTACT_EMAIL_ADDRESSES = 9; // 0x9
+    field public static final int FEATURE_CONTACT_EMAIL_LABELS = 10; // 0xa
+    field public static final int FEATURE_CONTACT_FIRST_NAME = 4; // 0x4
+    field public static final int FEATURE_CONTACT_IS_STARRED = 1; // 0x1
+    field public static final int FEATURE_CONTACT_IS_VIP = 2; // 0x2
+    field public static final int FEATURE_CONTACT_LAST_NAME = 5; // 0x5
+    field public static final int FEATURE_CONTACT_METHOD_IS_PRIMARY = 24; // 0x18
+    field public static final int FEATURE_CONTACT_METHOD_LABEL = 25; // 0x19
+    field public static final int FEATURE_CONTACT_NICKNAME = 6; // 0x6
+    field public static final int FEATURE_CONTACT_OTHER_DATES = 19; // 0x13
+    field public static final int FEATURE_CONTACT_PHONE_LABELS = 12; // 0xc
+    field public static final int FEATURE_CONTACT_PHONE_NUMBERS = 11; // 0xb
+    field public static final int FEATURE_CONTACT_PINNED_POSITION = 8; // 0x8
+    field public static final int FEATURE_CONTACT_POSTAL_ADDRESSES = 13; // 0xd
+    field public static final int FEATURE_CONTACT_POSTAL_LABELS = 14; // 0xe
+    field public static final int FEATURE_CONTACT_RELATIONS = 15; // 0xf
+    field public static final int FEATURE_CONTACT_RELATION_LABELS = 16; // 0x10
+    field public static final int FEATURE_CONTACT_SENT_TO_VOICEMAIL = 21; // 0x15
+    field public static final int FEATURE_FOREGROUND_APPS = 40; // 0x28
+    field public static final int FEATURE_FOREGROUND_APP_LAST_TIME_MILLIS = 41; // 0x29
+    field public static final int FEATURE_INAPP_MESSAGE_SENT_TIME_MILLIS = 35; // 0x23
+    field public static final int FEATURE_NOTIFICATION_CLICK_TIME_MILLIS = 34; // 0x22
+    field public static final int FEATURE_SHARESHEET_EVENT_MIMETYPES = 38; // 0x26
+    field public static final int FEATURE_SHARESHEET_EVENT_ORIGIN_APPS = 39; // 0x27
+    field public static final int FEATURE_SHARESHEET_EVENT_TIME_MILLIS = 36; // 0x24
+    field public static final int FEATURE_SHARESHEET_EVENT_TYPES = 37; // 0x25
+    field public static final int FEATURE_SHORTCUT_IS_PINNED = 28; // 0x1c
+    field public static final int FEATURE_SHORTCUT_IS_SHARE_TARGET = 30; // 0x1e
+    field public static final int FEATURE_SHORTCUT_LABEL = 26; // 0x1a
+    field public static final int FEATURE_SHORTCUT_LAST_CHANGE_TIME_MILLIS = 29; // 0x1d
+    field public static final int FEATURE_SHORTCUT_RANK = 27; // 0x1b
+    field public static final int FEATURE_SMS_SENT_TIME_MILLIS = 33; // 0x21
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class FeatureSpec implements android.os.Parcelable {
     method public int describeContents();
     method @Nullable public android.app.people.Feature getDefaultFeature();
@@ -2880,6 +2885,13 @@ package android.app.people {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.GetPeopleByIdResponse> CREATOR;
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class GetPeopleByIdResponse.Builder {
+    ctor public GetPeopleByIdResponse.Builder();
+    method @NonNull public android.app.people.GetPeopleByIdResponse build();
+    method @NonNull public android.app.people.GetPeopleByIdResponse.Builder setRequestTimeMillis(long);
+    method @NonNull public android.app.people.GetPeopleByIdResponse.Builder setResults(@NonNull java.util.Map<android.app.people.EntityId, java.util.List<android.app.people.Entity>>);
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class HeuristicInferrer implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.app.people.Expression> getFilters();
@@ -2897,16 +2909,17 @@ package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class ListTopPeopleRequest implements android.os.Parcelable {
     method public int describeContents();
-    method public int getLimit();
+    method @IntRange(from=1, to=android.app.people.ListTopPeopleRequest.MAX_LIMIT) public int getLimit();
     method @NonNull public android.app.people.RequestParams getParams();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.ListTopPeopleRequest> CREATOR;
+    field public static final int MAX_LIMIT = 10000; // 0x2710
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class ListTopPeopleRequest.Builder {
     ctor public ListTopPeopleRequest.Builder(@NonNull android.app.people.RequestParams);
     method @NonNull public android.app.people.ListTopPeopleRequest build();
-    method @NonNull public android.app.people.ListTopPeopleRequest.Builder setLimit(int);
+    method @NonNull public android.app.people.ListTopPeopleRequest.Builder setLimit(@IntRange(from=1, to=android.app.people.ListTopPeopleRequest.MAX_LIMIT) int);
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class ListTopPeopleResponse implements android.os.Parcelable {
@@ -2915,6 +2928,13 @@ package android.app.people {
     method @NonNull public java.util.List<android.app.people.Entity> getResults();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.ListTopPeopleResponse> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class ListTopPeopleResponse.Builder {
+    ctor public ListTopPeopleResponse.Builder();
+    method @NonNull public android.app.people.ListTopPeopleResponse build();
+    method @NonNull public android.app.people.ListTopPeopleResponse.Builder setRequestTimeMillis(long);
+    method @NonNull public android.app.people.ListTopPeopleResponse.Builder setResults(@NonNull java.util.List<android.app.people.Entity>);
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Operand implements android.os.Parcelable {
@@ -3002,7 +3022,6 @@ package android.app.people {
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RankingSpec implements android.os.Parcelable {
-    ctor public RankingSpec(@NonNull String);
     method public int describeContents();
     method @NonNull public java.util.Map<Integer, android.app.people.FeatureSpec> getFeatures();
     method @NonNull public java.util.List<android.app.people.HeuristicInferrer> getHeuristicInferrers();
@@ -3016,6 +3035,7 @@ package android.app.people {
     method @NonNull public android.app.people.RankingSpec.Builder addHeuristicInferrers(@NonNull android.app.people.HeuristicInferrer...);
     method @NonNull public android.app.people.RankingSpec build();
     method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<Integer, android.app.people.FeatureSpec>);
+    method @NonNull public android.app.people.RankingSpec.Builder setPredefinedSpecName(@Nullable String);
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RequestParams implements android.os.Parcelable {

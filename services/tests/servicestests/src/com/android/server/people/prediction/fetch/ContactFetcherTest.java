@@ -27,8 +27,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
-import android.app.people.Constants;
 import android.app.people.EntityId;
+import android.app.people.FeatureId;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.res.Resources;
@@ -289,27 +289,27 @@ public final class ContactFetcherTest {
                         mContext,
                         Instant.now(),
                         Set.of(
-                                Constants.CONTACT_PHONE_NUMBERS,
-                                Constants.CONTACT_PHONE_LABELS,
-                                Constants.CONTACT_EMAIL_ADDRESSES,
-                                Constants.CONTACT_EMAIL_LABELS,
-                                Constants.CONTACT_BIRTHDAY,
-                                Constants.CONTACT_ANNIVERSARIES,
-                                Constants.CONTACT_NICKNAME,
-                                Constants.CONTACT_POSTAL_ADDRESSES,
-                                Constants.CONTACT_POSTAL_LABELS,
-                                Constants.CONTACT_RELATIONS,
-                                Constants.CONTACT_RELATION_LABELS,
-                                Constants.CONTACT_IS_STARRED,
-                                Constants.CONTACT_AVATAR,
-                                Constants.CONTACT_CUSTOM_RINGTONE,
-                                Constants.CONTACT_SENT_TO_VOICEMAIL,
-                                Constants.CONTACT_PINNED_POSITION,
-                                Constants.CONTACT_IS_VIP,
-                                Constants.CONTACT_METHOD_IS_PRIMARY,
-                                Constants.CONTACT_METHOD_LABEL,
-                                Constants.CONTACT_ACCOUNT_NAMES,
-                                Constants.CONTACT_ACCOUNT_TYPES));
+                                FeatureId.FEATURE_CONTACT_PHONE_NUMBERS,
+                                FeatureId.FEATURE_CONTACT_PHONE_LABELS,
+                                FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES,
+                                FeatureId.FEATURE_CONTACT_EMAIL_LABELS,
+                                FeatureId.FEATURE_CONTACT_BIRTHDAY,
+                                FeatureId.FEATURE_CONTACT_ANNIVERSARIES,
+                                FeatureId.FEATURE_CONTACT_NICKNAME,
+                                FeatureId.FEATURE_CONTACT_POSTAL_ADDRESSES,
+                                FeatureId.FEATURE_CONTACT_POSTAL_LABELS,
+                                FeatureId.FEATURE_CONTACT_RELATIONS,
+                                FeatureId.FEATURE_CONTACT_RELATION_LABELS,
+                                FeatureId.FEATURE_CONTACT_IS_STARRED,
+                                FeatureId.FEATURE_CONTACT_AVATAR,
+                                FeatureId.FEATURE_CONTACT_CUSTOM_RINGTONE,
+                                FeatureId.FEATURE_CONTACT_SENT_TO_VOICEMAIL,
+                                FeatureId.FEATURE_CONTACT_PINNED_POSITION,
+                                FeatureId.FEATURE_CONTACT_IS_VIP,
+                                FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY,
+                                FeatureId.FEATURE_CONTACT_METHOD_LABEL,
+                                FeatureId.FEATURE_CONTACT_ACCOUNT_NAMES,
+                                FeatureId.FEATURE_CONTACT_ACCOUNT_TYPES));
 
         EntityStore.Builder storeBuilder = mContactFetcher.fetchAll(requestContext);
         assertNotNull(storeBuilder);
@@ -317,70 +317,115 @@ public final class ContactFetcherTest {
         // Verify Contact 1
         EntityInternal contactEntity1 = storeBuilder.getEntity(EntityId.contactId(1L)).build();
         assertNotNull(contactEntity1);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_ADDRESSES).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES)
+                                .getStringValues())
                 .containsExactly("john.doe@example.com");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_NUMBERS).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_PHONE_NUMBERS)
+                                .getStringValues())
                 .containsExactly("+16502530000");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_BIRTHDAY).getStringValues())
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_BIRTHDAY).getStringValues())
                 .containsExactly("2000-01-01");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_ANNIVERSARIES).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_ANNIVERSARIES)
+                                .getStringValues())
                 .containsExactly("2020-01-01");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_NICKNAME).getStringValues())
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_NICKNAME).getStringValues())
                 .containsExactly("Johnny");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_POSTAL_ADDRESSES).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_POSTAL_ADDRESSES)
+                                .getStringValues())
                 .containsExactly("1600 Amphitheatre Pkwy");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_RELATIONS).getStringValues())
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_RELATIONS).getStringValues())
                 .containsExactly("Jane Doe");
 
         // Verify labels
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_LABELS).getLongValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_PHONE_LABELS)
+                                .getLongValues())
                 .containsExactly((long) Phone.TYPE_MOBILE);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_LABELS).getLongValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_EMAIL_LABELS)
+                                .getLongValues())
                 .containsExactly((long) Email.TYPE_HOME);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_RELATION_LABELS).getLongValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_RELATION_LABELS)
+                                .getLongValues())
                 .containsExactly((long) Relation.TYPE_MOTHER);
 
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_IS_STARRED).getBooleanValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_IS_STARRED)
+                                .getBooleanValues())
                 .containsExactly(true);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_AVATAR).getStringValues())
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_AVATAR).getStringValues())
                 .containsExactly("photo_uri");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_CUSTOM_RINGTONE).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_CUSTOM_RINGTONE)
+                                .getStringValues())
                 .containsExactly("ringtone_uri");
         assertThat(
                         contactEntity1
-                                .getFeature(Constants.CONTACT_SENT_TO_VOICEMAIL)
+                                .getFeature(FeatureId.FEATURE_CONTACT_SENT_TO_VOICEMAIL)
                                 .getBooleanValues())
                 .containsExactly(true);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PINNED_POSITION).getDoubleValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_PINNED_POSITION)
+                                .getDoubleValues())
                 .containsExactly(2.0);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_IS_VIP).getBooleanValues())
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_IS_VIP).getBooleanValues())
                 .containsExactly(true);
 
         // Verify account info
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_ACCOUNT_NAMES).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_ACCOUNT_NAMES)
+                                .getStringValues())
                 .containsExactly("account@gmail.com");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_ACCOUNT_TYPES).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_ACCOUNT_TYPES)
+                                .getStringValues())
                 .containsExactly("com.google");
 
         // Verify Contact 2
         EntityInternal contactEntity2 = storeBuilder.getEntity(EntityId.contactId(2L)).build();
         assertNotNull(contactEntity2);
-        assertThat(contactEntity2.getFeature(Constants.CONTACT_PHONE_NUMBERS).getStringValues())
+        assertThat(
+                        contactEntity2
+                                .getFeature(FeatureId.FEATURE_CONTACT_PHONE_NUMBERS)
+                                .getStringValues())
                 .containsExactly("+16502530001");
 
         // Verify Contact 3
         EntityInternal contactEntity3 = storeBuilder.getEntity(EntityId.contactId(3L)).build();
         assertNotNull(contactEntity3);
-        assertThat(contactEntity3.getFeature(Constants.CONTACT_EMAIL_ADDRESSES).getStringValues())
+        assertThat(
+                        contactEntity3
+                                .getFeature(FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES)
+                                .getStringValues())
                 .containsExactly("bob.johnson@example.com");
 
         // Verify separate Phone entities are created
         EntityInternal phoneEntity1 =
                 storeBuilder.getEntity(EntityId.phoneNumber("+16502530000")).build();
         assertNotNull(phoneEntity1);
-        assertThat(phoneEntity1.getFeature(Constants.CONTACT_METHOD_IS_PRIMARY).getBooleanValues())
+        assertThat(
+                        phoneEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY)
+                                .getBooleanValues())
                 .containsExactly(true);
-        assertThat(phoneEntity1.getFeature(Constants.CONTACT_METHOD_LABEL).getLongValues())
+        assertThat(phoneEntity1.getFeature(FeatureId.FEATURE_CONTACT_METHOD_LABEL).getLongValues())
                 .containsExactly((long) Phone.TYPE_MOBILE);
 
         assertNotNull(storeBuilder.getEntity(EntityId.phoneNumber("+16502530001")));
@@ -389,9 +434,12 @@ public final class ContactFetcherTest {
         EntityInternal emailEntity1 =
                 storeBuilder.getEntity(EntityId.emailAddress("john.doe@example.com")).build();
         assertNotNull(emailEntity1);
-        assertThat(emailEntity1.getFeature(Constants.CONTACT_METHOD_IS_PRIMARY).getBooleanValues())
+        assertThat(
+                        emailEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY)
+                                .getBooleanValues())
                 .containsExactly(true);
-        assertThat(emailEntity1.getFeature(Constants.CONTACT_METHOD_LABEL).getLongValues())
+        assertThat(emailEntity1.getFeature(FeatureId.FEATURE_CONTACT_METHOD_LABEL).getLongValues())
                 .containsExactly((long) Email.TYPE_HOME);
 
         assertNotNull(storeBuilder.getEntity(EntityId.emailAddress("bob.johnson@example.com")));
@@ -463,7 +511,9 @@ public final class ContactFetcherTest {
                         mContext,
                         mContext,
                         Instant.now(),
-                        Set.of(Constants.CONTACT_PHONE_NUMBERS, Constants.CONTACT_PHONE_LABELS));
+                        Set.of(
+                                FeatureId.FEATURE_CONTACT_PHONE_NUMBERS,
+                                FeatureId.FEATURE_CONTACT_PHONE_LABELS));
 
         MatrixCursor dataCursor = setupContactCursor();
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
@@ -485,11 +535,17 @@ public final class ContactFetcherTest {
         // Verify Contact 1 has ONLY phone features
         EntityInternal contactEntity1 = storeBuilder.getEntity(EntityId.contactId(1L)).build();
         assertNotNull(contactEntity1);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_NUMBERS).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_PHONE_NUMBERS)
+                                .getStringValues())
                 .containsExactly("+16502530000");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_LABELS).getLongValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_PHONE_LABELS)
+                                .getLongValues())
                 .containsExactly((long) Phone.TYPE_MOBILE);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_ADDRESSES)).isNull();
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES)).isNull();
 
         // Verify separate Phone entities are NOT created (since no field-level features requested)
         assertThat(storeBuilder.getEntity(EntityId.phoneNumber("+16502530000"))).isNull();
@@ -508,7 +564,9 @@ public final class ContactFetcherTest {
                         mContext,
                         mContext,
                         Instant.now(),
-                        Set.of(Constants.CONTACT_EMAIL_ADDRESSES, Constants.CONTACT_EMAIL_LABELS));
+                        Set.of(
+                                FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES,
+                                FeatureId.FEATURE_CONTACT_EMAIL_LABELS));
 
         MatrixCursor dataCursor = setupContactCursor();
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
@@ -530,11 +588,17 @@ public final class ContactFetcherTest {
         // Verify Contact 1 has ONLY email features
         EntityInternal contactEntity1 = storeBuilder.getEntity(EntityId.contactId(1L)).build();
         assertNotNull(contactEntity1);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_ADDRESSES).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES)
+                                .getStringValues())
                 .containsExactly("john.doe@example.com");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_LABELS).getLongValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_EMAIL_LABELS)
+                                .getLongValues())
                 .containsExactly((long) Email.TYPE_HOME);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_NUMBERS)).isNull();
+        assertThat(contactEntity1.getFeature(FeatureId.FEATURE_CONTACT_PHONE_NUMBERS)).isNull();
 
         // Verify separate Email entities are NOT created (since no field-level features requested)
         assertThat(storeBuilder.getEntity(EntityId.emailAddress("john.doe@example.com"))).isNull();
@@ -619,7 +683,10 @@ public final class ContactFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
-                        mContext, mContext, Instant.now(), Set.of(Constants.CONTACT_FIRST_NAME));
+                        mContext,
+                        mContext,
+                        Instant.now(),
+                        Set.of(FeatureId.FEATURE_CONTACT_FIRST_NAME));
         EntityStore.Builder builder = mContactFetcher.fetchAll(requestContext);
         EntityStore store = builder.build();
 
@@ -630,7 +697,10 @@ public final class ContactFetcherTest {
         EntityInternal.Builder contactBuilder1 = builder.getEntity(EntityId.contactId(1L));
         assertNotNull(contactBuilder1);
         EntityInternal contactEntity1 = contactBuilder1.build();
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_FIRST_NAME).getStringValues())
+        assertThat(
+                        contactEntity1
+                                .getFeature(FeatureId.FEATURE_CONTACT_FIRST_NAME)
+                                .getStringValues())
                 .containsExactly("Contact 1");
 
         Set<Long> foundIds =

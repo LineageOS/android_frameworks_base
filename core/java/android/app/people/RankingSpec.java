@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,9 +16,7 @@
 
 package android.app.people;
 
-import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.internal.util.Preconditions.checkNotNull;
-import static com.android.internal.util.Preconditions.checkStringNotEmpty;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -27,10 +25,10 @@ import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.text.TextUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,35 +46,34 @@ public final class RankingSpec implements Parcelable {
     @NonNull private final Map<Integer, FeatureSpec> mFeatures;
     @NonNull private final List<HeuristicInferrer> mHeuristicInferrers;
 
-    /**
-     * Constructs a {@link RankingSpec} that points to a predefined spec by the given name. If a
-     * custom spec is needed, use the {@link Builder} instead.
-     *
-     * @param predefinedSpecName The name of the predefined {@link RankingSpec}.
-     */
-    public RankingSpec(@NonNull String predefinedSpecName) {
-        mPredefinedSpecName =
-                checkStringNotEmpty(
-                        predefinedSpecName, "predefinedSpecName cannot be null or empty");
-        mFeatures = Collections.emptyMap();
-        mHeuristicInferrers = Collections.emptyList();
-    }
-
     private RankingSpec(@NonNull Builder builder) {
-        mPredefinedSpecName = null;
+        mPredefinedSpecName =
+                TextUtils.isEmpty(builder.mPredefinedSpecName) ? null : builder.mPredefinedSpecName;
         mFeatures =
-                Collections.unmodifiableMap(
-                        checkNotNull(builder.mFeatures, "features cannot be null"));
+                mPredefinedSpecName != null
+                        ? Collections.emptyMap()
+                        : Collections.unmodifiableMap(
+                                checkNotNull(builder.mFeatures, "features cannot be null"));
         mHeuristicInferrers =
-                Collections.unmodifiableList(
-                        checkNotNull(
-                                builder.mHeuristicInferrers, "heuristicInferrers cannot be null"));
+                mPredefinedSpecName != null
+                        ? Collections.emptyList()
+                        : Collections.unmodifiableList(
+                                checkNotNull(
+                                        builder.mHeuristicInferrers,
+                                        "heuristicInferrers cannot be null"));
     }
 
     private RankingSpec(@NonNull Parcel in) {
-        mPredefinedSpecName = in.readString8();
-        mFeatures = ParcelUtils.readIntMap(in, /* depth= */ 0, FeatureSpec::new);
-        mHeuristicInferrers = ParcelUtils.readTypedList(in, /* depth= */ 0, HeuristicInferrer::new);
+        String predefinedSpecName = in.readString8();
+        mPredefinedSpecName = TextUtils.isEmpty(predefinedSpecName) ? null : predefinedSpecName;
+        mFeatures =
+                mPredefinedSpecName != null
+                        ? Collections.emptyMap()
+                        : ParcelUtils.readIntMap(in, /* depth= */ 0, FeatureSpec::new);
+        mHeuristicInferrers =
+                mPredefinedSpecName != null
+                        ? Collections.emptyList()
+                        : ParcelUtils.readTypedList(in, /* depth= */ 0, HeuristicInferrer::new);
     }
 
     /** Returns the name of the predefined {@link RankingSpec}, or null if not specified. */
@@ -126,8 +123,10 @@ public final class RankingSpec implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mPredefinedSpecName);
-        ParcelUtils.writeIntMap(mFeatures, dest, flags);
-        dest.writeTypedList(mHeuristicInferrers, flags);
+        if (TextUtils.isEmpty(mPredefinedSpecName)) {
+            ParcelUtils.writeIntMap(mFeatures, dest, flags);
+            dest.writeTypedList(mHeuristicInferrers, flags);
+        }
     }
 
     @NonNull
@@ -148,8 +147,22 @@ public final class RankingSpec implements Parcelable {
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
+        @Nullable private String mPredefinedSpecName = null;
         @NonNull private Map<Integer, FeatureSpec> mFeatures = Collections.emptyMap();
         @NonNull private final ArrayList<HeuristicInferrer> mHeuristicInferrers = new ArrayList<>();
+
+        /**
+         * Sets the name of a predefined {@link RankingSpec}. If set, the other fields will be
+         * ignored.
+         *
+         * @param predefinedSpecName The name of a predefined {@link RankingSpec}.
+         * @return The {@link Builder} for chaining.
+         */
+        @NonNull
+        public Builder setPredefinedSpecName(@Nullable String predefinedSpecName) {
+            mPredefinedSpecName = predefinedSpecName;
+            return this;
+        }
 
         /**
          * Sets the specifications of the features to be used in the {@link HeuristicInferrer}s.
