@@ -39,7 +39,4 @@ constructor(private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceS
 
     val isMarkupAvailable: Boolean
         get() = Flags.newScreenRecordToolbarMarkup() && isScreenReactionsEduEnabled
-
-    val isSelfieAvailable: Boolean
-        get() = Flags.newScreenRecordToolbarSelfie()
 }
