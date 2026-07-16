@@ -65,17 +65,17 @@ constructor(
             return
         }
         backgroundScope.launch {
-            snapshotFlow { isAgentIconSettingEnabled }.collect { isEnabled ->
-                onAgentIconSettingChanged(isEnabled)
-            }
+            snapshotFlow { isAgentIconSettingEnabled }
+                .collect { isEnabled -> onAgentIconSettingChanged(isEnabled) }
         }
     }
 
     private fun onAgentIconSettingChanged(isEnabled: Boolean) {
         if (isEnabled) {
             if (defaultState == null) {
-                logger.i({"Agent Icon setting enabled but defaultState is null; " +
-                        "returning early."}) {}
+                logger.i({
+                    "Agent Icon setting enabled but defaultState is null; returning early."
+                }) {}
                 return
             }
             logger.i({ "Agent Icon setting enabled; restoring default state." }) {}
