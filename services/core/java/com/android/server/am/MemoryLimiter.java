@@ -656,6 +656,11 @@ class MemoryLimiter implements AutoCloseable {
             return CONFIG_PATH;
         }
 
+        @NonNull
+        List<PmgdConfigReader.WatchedProcess> readPmgdProcesses() {
+            return PmgdConfigReader.readPmgdProcesses();
+        }
+
         // True if memory limits apply at the UID level.  This may be overridden for testing.
         boolean limitUids() {
             return Flags.memoryLimiterUid();
@@ -842,7 +847,7 @@ class MemoryLimiter implements AutoCloseable {
         // A list of exempt package names. The list is expected to be very small (0 or 1).  It is
         // written only during system start or during tests.
         @VisibleForTesting
-        protected final CopyOnWriteArrayList<String> mExemptList = new CopyOnWriteArrayList<>();
+        final CopyOnWriteArrayList<String> mExemptList = new CopyOnWriteArrayList<>();
 
         // A mutex to ensure that the native layer is not closed underneath a call to dump().
         // dump() is the only operation against the native service that is not single-threaded.
@@ -1055,15 +1060,20 @@ class MemoryLimiter implements AutoCloseable {
             Context context = mInjector.mContext;
             if (context == null) return;
 
+            // Find the well-known exempt processes.
             String serviceStr = context.getString(com.android.internal.R.string
                     .config_defaultOnDeviceSandboxedInferenceService);
             if (serviceStr != null && !serviceStr.isEmpty()) {
                 ComponentName componentName = ComponentName.unflattenFromString(serviceStr);
                 if (componentName != null && componentName.getPackageName() != null) {
                     String pkg = componentName.getPackageName();
-                    Slog.i(TAG, "adding " + pkg + " to the exempt list");
                     mExemptList.add(pkg);
                 }
+            }
+
+            // Any process that is managed by pmgd is exempt from MemoryLimier control.
+            for (PmgdConfigReader.WatchedProcess process : mInjector.readPmgdProcesses()) {
+                mExemptList.add(process.name());
             }
         }
 
