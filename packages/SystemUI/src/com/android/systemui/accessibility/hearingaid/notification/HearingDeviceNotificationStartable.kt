@@ -35,6 +35,7 @@ import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
@@ -109,6 +110,15 @@ constructor(
         FEEDBACK,
     }
 
+    private data class NotificationState(
+        val title: String,
+        val text: String,
+        val actions: List<String>,
+        val percentage: Int?,
+    )
+
+    private var lastNotificationState: NotificationState? = null
+
     private enum class TargetDevice {
         UNIFIED,
         LEFT,
@@ -153,6 +163,7 @@ constructor(
                 addAction(ACTION_AMBIENT_TOGGLE)
                 addAction(ACTION_AMBIENT_DOWN)
                 addAction(ACTION_AMBIENT_UP)
+                addAction(Intent.ACTION_SCREEN_ON)
             }
         return broadcastDispatcher
             .broadcastFlow(intentFilter, UserHandle.ALL, Context.RECEIVER_NOT_EXPORTED) { intent, _
@@ -182,6 +193,10 @@ constructor(
                     }
                     ACTION_AMBIENT_UP -> {
                         handleAmbientAdjust(1)
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        Log.i(TAG, "Screen turned on, refreshing notification")
+                        refreshNotificationImmediately()
                     }
                 }
             }
@@ -263,6 +278,7 @@ constructor(
         ambientAdjustJob?.cancel()
         presetAdjustJob?.cancel()
         dismissController.reset()
+        lastNotificationState = null
     }
 
     private fun updateNotification(device: CachedBluetoothDevice) {
@@ -304,6 +320,12 @@ constructor(
     }
 
     private fun postNotification(device: CachedBluetoothDevice) {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!powerManager.isInteractive) {
+            Log.d(TAG, "postNotification: Screen is not interactive, deferring notify")
+            return
+        }
+
         val cachedDevices = trackedDevices
 
         // Checks preset feature status
@@ -376,6 +398,50 @@ constructor(
                     }
                 }
             }
+
+        var percentage: Int? = null
+        if (supportsAmbient) {
+            ambientVolumeController?.let { controller ->
+                val targetDevice =
+                    ambientCachedDevices
+                        .find {
+                            when (ambientTargetDevice) {
+                                TargetDevice.LEFT -> it.getDeviceSide() == SIDE_LEFT
+                                TargetDevice.RIGHT -> it.getDeviceSide() == SIDE_RIGHT
+                                else -> false
+                            }
+                        }
+                        ?.device ?: ambientCachedDevices.first().device
+                val min = controller.getAmbientMin(targetDevice)
+                val max = controller.getAmbientMax(targetDevice)
+                val isMuted =
+                    localAmbientMuted[targetDevice.address]
+                        ?: (controller.getMute(targetDevice) == AudioInputControl.MUTE_MUTED)
+                percentage =
+                    if (isMuted) {
+                        0
+                    } else {
+                        val current =
+                            localAmbientVolume[targetDevice.address]
+                                ?: controller.getAmbient(targetDevice)
+                        if (max > min) Math.round(((current - min) * 100f) / (max - min)) else 0
+                    }
+            }
+        }
+
+        val currentState =
+            NotificationState(
+                title = device.name,
+                text = textMessage,
+                actions = actionList.toList(),
+                percentage = percentage,
+            )
+        if (currentState == lastNotificationState) {
+            Log.d(TAG, "postNotification: Content identical, skipping notify")
+            return
+        }
+        lastNotificationState = currentState
+
         val builder =
             Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_hearing_aid)
@@ -412,33 +478,8 @@ constructor(
             builder.setShortCriticalText("$lowestBattery%")
         }
 
-        // Set up the progress bar if ambient volume control available
         if (supportsAmbient) {
-            ambientVolumeController?.let { controller ->
-                val targetDevice =
-                    ambientCachedDevices
-                        .find {
-                            when (ambientTargetDevice) {
-                                TargetDevice.LEFT -> it.getDeviceSide() == SIDE_LEFT
-                                TargetDevice.RIGHT -> it.getDeviceSide() == SIDE_RIGHT
-                                else -> false
-                            }
-                        }
-                        ?.device ?: ambientCachedDevices.first().device
-                val min = controller.getAmbientMin(targetDevice)
-                val max = controller.getAmbientMax(targetDevice)
-                val isMuted =
-                    localAmbientMuted[targetDevice.address]
-                        ?: (controller.getMute(targetDevice) == AudioInputControl.MUTE_MUTED)
-                val percentage =
-                    if (isMuted) {
-                        0
-                    } else {
-                        val current =
-                            localAmbientVolume[targetDevice.address]
-                                ?: controller.getAmbient(targetDevice)
-                        if (max > min) ((current - min) * 100) / (max - min) else 0
-                    }
+            percentage?.let {
                 val accentColor = Utils.getColorAccentDefaultColor(context)
                 val startIcon =
                     Icon.createWithResource(context, R.drawable.ic_speaker_mute)
@@ -447,7 +488,7 @@ constructor(
                     Icon.createWithResource(context, R.drawable.ic_speaker_on).setTint(accentColor)
                 builder.setStyle(
                     Notification.ProgressStyle()
-                        .setProgress(percentage)
+                        .setProgress(it)
                         .setProgressStartIcon(startIcon)
                         .setProgressEndIcon(endIcon)
                 )
@@ -466,6 +507,7 @@ constructor(
 
     private fun cancelNotification() {
         notificationManager.cancel(TAG, NOTIFICATION_ID)
+        lastNotificationState = null
     }
 
     private fun createNotificationChannel() {
