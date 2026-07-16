@@ -38,16 +38,19 @@ import android.util.LruCache;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Executor;
 
 /**
  * Central service for handling policy changes, evaluation, reporting for Data Leak Prevention
@@ -77,6 +80,8 @@ public final class DataLeakPreventionService {
     @GuardedBy("getLockObject()")
     private final Set<Integer> mScreenCaptureDisallowedUsers = new HashSet<>();
 
+    private final DataLeakPreventionEventReporter mEventReporter;
+
     @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1;
 
@@ -92,7 +97,13 @@ public final class DataLeakPreventionService {
             new DataLeakPreventionManagerInternalImpl();
 
     public DataLeakPreventionService(@NonNull Context context) {
+        this(context, BackgroundThread.getExecutor());
+    }
+
+    @VisibleForTesting
+    DataLeakPreventionService(@NonNull Context context, @NonNull Executor backgroundExecutor) {
         mContext = context;
+        mEventReporter = new DataLeakPreventionEventReporter(backgroundExecutor);
     }
 
     private final class DataLeakPreventionManagerInternalImpl
@@ -123,6 +134,7 @@ public final class DataLeakPreventionService {
             }
 
             // 2. Skips DLP check if the source user is unmanaged.
+            Instant eventTime = Instant.now();
             int sourceUserId = UserHandle.getUserId(sourceUid);
             synchronized (getLockObject()) {
                 if (sourceUserId != mCurrentUserId) {
@@ -171,9 +183,8 @@ public final class DataLeakPreventionService {
                 return true;
             }
 
-            if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
-                scheduleReportingClipboardEvent(rule, sourcePackage, targetPackage, clipData);
-            }
+            handleClipboardEvent(
+                    sourceUserId, eventTime, rule, sourcePackage, targetPackage, clipData);
 
             return rule.getEnforcementAction().getAccessControl()
                     != EnforcementAction.ACCESS_CONTROL_BLOCKED;
@@ -314,6 +325,7 @@ public final class DataLeakPreventionService {
         // Looks up the cached pre-evaluation results.
         int sourceUserId = -1;
         List<FastRule> rules = null;
+        Instant eventTime = Instant.now();
         synchronized (getLockObject()) {
             if (mPreEvaluatedClipboardWriteEvent != null
                     && mPreEvaluatedClipboardWriteEvent.mSourcePackage.equals(sourcePackage)) {
@@ -339,10 +351,14 @@ public final class DataLeakPreventionService {
             return true;
         }
 
-        if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED
-                && !isPreCheck) {
-            scheduleReportingClipboardEvent(
-                    rule, sourcePackage, targetPackage, /* clipData= */ null);
+        if (!isPreCheck) {
+            handleClipboardEvent(
+                    sourceUserId,
+                    eventTime,
+                    rule,
+                    sourcePackage,
+                    targetPackage,
+                    /* clipData= */ null);
         }
 
         return rule.getEnforcementAction().getAccessControl()
@@ -476,12 +492,23 @@ public final class DataLeakPreventionService {
         return matches;
     }
 
-    private void scheduleReportingClipboardEvent(
-            DataLeakPreventionRule rule,
-            String sourcePackage,
-            String targetPackage,
-            ClipData data) {
-        // TODO: Implement reporting.
+    private void handleClipboardEvent(
+            @UserIdInt int userId,
+            Instant eventTime,
+            @NonNull DataLeakPreventionRule rule,
+            @NonNull String sourcePackage,
+            @NonNull String targetPackage,
+            ClipData clipData) {
+        if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
+            mEventReporter.buildAndReportEvent(
+                    DataLeakPreventionEventReporter.createClipboardEventBuilder(
+                            userId, eventTime, rule, sourcePackage, targetPackage, clipData));
+        }
+
+        if (rule.getEnforcementAction().getAccessControl()
+                == EnforcementAction.ACCESS_CONTROL_BLOCKED) {
+            // TODO: implement intent to show UX dialog.
+        }
     }
 
     /** Lifecycle class for the {@link DataLeakPreventionService}. */
