@@ -69,7 +69,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
 
-        assertThat(shortWhisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Hello")
     }
 
     @Test
@@ -116,7 +116,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
-        assertThat(shortWhisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Hello")
 
         advanceTimeBy(5.seconds)
         runCurrent()
@@ -126,7 +126,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         runCurrent()
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-        assertThat(shortWhisperSceneRepository.text).isNull()
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
     }
 
     @Test
@@ -138,7 +138,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
 
-        assertThat(shortWhisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Hello")
 
         advanceTimeBy(5.seconds)
         runCurrent()

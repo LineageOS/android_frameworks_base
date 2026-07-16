@@ -28,6 +28,7 @@ import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -109,11 +110,15 @@ constructor(
                         appPackageName = PACKAGE_NAME,
                     )
                 }
+
                 return AgentTaskEventModel(
-                    text = text,
+                    mainContent =
+                        EventMainContentModel(
+                            text = text,
+                            leadingIcons = emptyList(),
+                            trailingIcons = emptyList(),
+                        ),
                     background = background,
-                    leadingIcons = emptyList(),
-                    trailingIcons = emptyList(),
                     clickAction = EventClickAction.PendingIntent(createFakeClickAction()),
                 )
             }

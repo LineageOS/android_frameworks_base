@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
@@ -25,14 +26,9 @@ import kotlin.time.Duration
 
 /** View model for the short whisper scene. */
 interface ShortWhisperSceneViewModel {
-    /** The text to display */
-    val text: String?
+    val mainContent: EventMainContentModel?
 
     val background: UntrustedIconModel?
-
-    val leadingIcons: List<UntrustedIconModel>?
-
-    val trailingIcons: List<UntrustedIconModel>?
 
     val contentDescription: CharSequence?
 

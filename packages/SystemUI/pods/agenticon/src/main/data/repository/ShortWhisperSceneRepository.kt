@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
+import com.android.systemui.agenticon.shared.model.EventModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
@@ -27,13 +29,17 @@ import kotlin.time.Duration
 
 @SysUISingleton
 class ShortWhisperSceneRepository @Inject constructor() {
-    // TODO(b/514310130): Should this be a single object instead?
-    var text by mutableStateOf<String?>(null)
+    var mainContent by mutableStateOf<EventMainContentModel?>(null)
+        private set
+
     var background by mutableStateOf<UntrustedIconModel?>(null)
-    var leadingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
-    var trailingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
+        private set
+
     var clickAction by mutableStateOf<EventClickAction?>(null)
+        private set
+
     var contentDescription by mutableStateOf<CharSequence?>(null)
+        private set
 
     /**
      * Timeout of the current whisper before we clean up its state.
@@ -41,4 +47,21 @@ class ShortWhisperSceneRepository @Inject constructor() {
      * This is usually 5 seconds more than the duration in screen of the whisper.
      */
     var currentTimeout by mutableStateOf<Duration?>(null)
+        private set
+
+    fun setToTaskEvent(event: EventModel<*>, timeout: Duration) {
+        mainContent = event.mainContent
+        background = event.background
+        clickAction = event.clickAction
+        contentDescription = event.contentDescription
+        currentTimeout = timeout
+    }
+
+    fun clearWhisper() {
+        mainContent = null
+        background = null
+        clickAction = null
+        contentDescription = null
+        currentTimeout = null
+    }
 }

@@ -31,6 +31,7 @@ import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.CommandQueuePodCallback
@@ -148,26 +149,21 @@ constructor(
     }
 
     private fun AgentTaskEvent.toInternalModel(packageName: String): AgentTaskEventModel {
+        val leadingIconModels = leadingIcons.map {
+            UntrustedIconModel(icon = it, contentDescription = null, appPackageName = packageName)
+        }
+        val trailingIconModels = trailingIcons.map {
+            UntrustedIconModel(icon = it, contentDescription = null, appPackageName = packageName)
+        }
         return AgentTaskEventModel(
-            text = text?.toString(),
+            mainContent =
+                EventMainContentModel(
+                    text = text?.toString(),
+                    leadingIcons = leadingIconModels,
+                    trailingIcons = trailingIconModels,
+                ),
             background =
                 background?.let {
-                    UntrustedIconModel(
-                        icon = it,
-                        contentDescription = null,
-                        appPackageName = packageName,
-                    )
-                },
-            leadingIcons =
-                leadingIcons.map {
-                    UntrustedIconModel(
-                        icon = it,
-                        contentDescription = null,
-                        appPackageName = packageName,
-                    )
-                },
-            trailingIcons =
-                trailingIcons.map {
                     UntrustedIconModel(
                         icon = it,
                         contentDescription = null,

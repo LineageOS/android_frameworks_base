@@ -16,6 +16,7 @@
 package com.android.systemui.agenticon.shared.model
 
 import android.app.PendingIntent
+import android.text.TextUtils
 
 /**
  * Represents an agent task update. See [android.agenticon.AgentTaskUpdate].
@@ -37,10 +38,8 @@ data class AgentTaskStateModel(
 
 /** Common interface for task events and contextual events. */
 sealed interface EventModel<T : EventModel<T>> {
-    val text: String?
+    val mainContent: EventMainContentModel?
     val background: UntrustedIconModel?
-    val leadingIcons: List<UntrustedIconModel>
-    val trailingIcons: List<UntrustedIconModel>
     val clickAction: EventClickAction?
     val contentDescription: CharSequence?
 
@@ -53,10 +52,8 @@ sealed interface EventModel<T : EventModel<T>> {
  * @param background a custom background for the event. Null if a default background should be used.
  */
 data class AgentTaskEventModel(
-    override val text: String?,
+    override val mainContent: EventMainContentModel? = null,
     override val background: UntrustedIconModel? = null,
-    override val leadingIcons: List<UntrustedIconModel>,
-    override val trailingIcons: List<UntrustedIconModel>,
     override val clickAction: EventClickAction?,
     override val contentDescription: CharSequence? = null,
 ) : EventModel<AgentTaskEventModel> {
@@ -71,14 +68,27 @@ data class AgentTaskEventModel(
  * @see android.agenticon.AgentTaskEvent for details on the fields
  */
 data class AgentContextualEventModel(
-    override val text: String?,
+    override val mainContent: EventMainContentModel? = null,
     override val background: UntrustedIconModel? = null,
-    override val leadingIcons: List<UntrustedIconModel>,
-    override val trailingIcons: List<UntrustedIconModel>,
     override val clickAction: EventClickAction?,
     override val contentDescription: CharSequence? = null,
 ) : EventModel<AgentContextualEventModel> {
     override fun copyWithNewAction(clickAction: EventClickAction?): AgentContextualEventModel {
         return copy(clickAction = clickAction)
+    }
+}
+
+/** Represents main content for an agent event. */
+data class EventMainContentModel(
+    val text: String?,
+    val leadingIcons: List<UntrustedIconModel> = emptyList(),
+    val trailingIcons: List<UntrustedIconModel> = emptyList(),
+) {
+    /**
+     * Returns true if this model has some amount of content (icons or text). False if all the data
+     * is empty.
+     */
+    fun hasData(): Boolean {
+        return !TextUtils.isEmpty(text) || leadingIcons.isNotEmpty() || trailingIcons.isNotEmpty()
     }
 }

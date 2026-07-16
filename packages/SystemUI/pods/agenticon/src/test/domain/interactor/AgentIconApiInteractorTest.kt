@@ -110,7 +110,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         )
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-        assertThat(shortWhisperSceneRepository.text).isNull()
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
 
         assertThat(callback.outcome).isNotNull()
         assertThat(callback.outcome!!.isStateChanged).isFalse()
@@ -150,7 +150,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         )
 
         assertThat(iconSceneRepository.icon).isEqualTo(UntrustedIconModel(icon, "desc", "pkg"))
-        assertThat(shortWhisperSceneRepository.text).isNull()
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
 
         assertThat(callback.outcome).isNotNull()
         assertThat(callback.outcome!!.isStateChanged).isFalse()
@@ -189,7 +189,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(receivedIcon.contentDescription).isEqualTo("desc")
         assertThat(iconSceneRepository.clickIntent).isEqualTo(pendingIntent)
 
-        assertThat(shortWhisperSceneRepository.text).isNull()
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
 
         assertThat(callback.outcome).isNotNull()
         assertThat(callback.outcome!!.isStateChanged).isTrue()
@@ -238,7 +238,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             userId = 0,
         )
 
-        assertThat(shortWhisperSceneRepository.text).isEqualTo("text")
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("text")
         assertThat(shortWhisperSceneRepository.clickAction)
             .isEqualTo(EventClickAction.PendingIntent(pendingIntent))
         assertThat(shortWhisperSceneRepository.background).isNull()
@@ -310,8 +310,8 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             userId = 0,
         )
 
-        assertThat(shortWhisperSceneRepository.leadingIcons).isNotEmpty()
-        val receivedStartIcon = shortWhisperSceneRepository.leadingIcons!!.first()
+        assertThat(shortWhisperSceneRepository.mainContent?.leadingIcons).isNotEmpty()
+        val receivedStartIcon = shortWhisperSceneRepository.mainContent!!.leadingIcons.first()
         assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
         assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
         assertThat(receivedStartIcon.contentDescription).isNull()
@@ -335,8 +335,8 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             userId = 0,
         )
 
-        assertThat(shortWhisperSceneRepository.trailingIcons).isNotEmpty()
-        val receivedEndIcon = shortWhisperSceneRepository.trailingIcons!!.first()
+        assertThat(shortWhisperSceneRepository.mainContent?.trailingIcons).isNotEmpty()
+        val receivedEndIcon = shortWhisperSceneRepository.mainContent!!.trailingIcons.first()
         assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
         assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
         assertThat(receivedEndIcon.contentDescription).isNull()
@@ -368,19 +368,19 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
                 userId = 0,
             )
 
-            assertThat(shortWhisperSceneRepository.leadingIcons).isNotEmpty()
-            val receivedStartIcon = shortWhisperSceneRepository.leadingIcons!!.first()
+            assertThat(shortWhisperSceneRepository.mainContent?.leadingIcons).isNotEmpty()
+            val receivedStartIcon = shortWhisperSceneRepository.mainContent!!.leadingIcons.first()
             assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
             assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
             assertThat(receivedStartIcon.contentDescription).isNull()
 
-            assertThat(shortWhisperSceneRepository.trailingIcons).isNotEmpty()
-            val receivedEndIcon = shortWhisperSceneRepository.trailingIcons!!.first()
+            assertThat(shortWhisperSceneRepository.mainContent?.trailingIcons).isNotEmpty()
+            val receivedEndIcon = shortWhisperSceneRepository.mainContent!!.trailingIcons.first()
             assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
             assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
             assertThat(receivedEndIcon.contentDescription).isNull()
 
-            assertThat(shortWhisperSceneRepository.text).isNull()
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isNull()
         }
 
     @Test
@@ -403,7 +403,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             )
 
             assertThat(iconSceneRepository.icon).isNotNull()
-            assertThat(shortWhisperSceneRepository.text).isNotNull()
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isNotNull()
 
             // Immediately, we get no callback because we're waiting for the whisper to expire
             assertThat(callback.outcome).isNull()
@@ -435,7 +435,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             userId = 0,
         )
 
-        assertThat(shortWhisperSceneRepository.text).isEqualTo("First event")
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("First event")
         assertThat(firstCallback.outcome).isNull()
         assertThat(firstCallback.error).isNull()
 
@@ -453,7 +453,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         )
 
         runCurrent()
-        assertThat(shortWhisperSceneRepository.text).isEqualTo("Second event")
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Second event")
         assertThat(firstCallback.outcome!!.isEventShown).isTrue()
         assertThat(firstCallback.error).isNull()
 

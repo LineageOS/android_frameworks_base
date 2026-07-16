@@ -17,14 +17,13 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import kotlin.time.Duration
 
 interface ShortWhisperSceneInteractor {
-    val text: String?
+    val mainContent: EventMainContentModel?
     val background: UntrustedIconModel?
-    val leadingIcons: List<UntrustedIconModel>?
-    val trailingIcons: List<UntrustedIconModel>?
     val clickAction: EventClickAction?
     val contentDescription: CharSequence?
     val currentTimeout: Duration?

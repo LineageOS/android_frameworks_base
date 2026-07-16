@@ -232,13 +232,7 @@ constructor(
             }
         val timeout = duration + 5.seconds
 
-        shortWhisperSceneRepository.text = event.text
-        shortWhisperSceneRepository.background = event.background
-        shortWhisperSceneRepository.leadingIcons = event.leadingIcons
-        shortWhisperSceneRepository.trailingIcons = event.trailingIcons
-        shortWhisperSceneRepository.clickAction = event.clickAction
-        shortWhisperSceneRepository.contentDescription = event.contentDescription
-        shortWhisperSceneRepository.currentTimeout = timeout
+        shortWhisperSceneRepository.setToTaskEvent(event, timeout)
 
         // If there was a previous whisper showing, cancel it. But since the whisper showed for at
         // least some period of time, cancel it with wasEventShown=true.
@@ -324,7 +318,7 @@ constructor(
         when (newScene) {
             AgentIconStl.Scenes.ShortWhisper -> {
                 logger.i({ "Transitioned to short whisper: $str1" }) {
-                    str1 = shortWhisperSceneRepository.text
+                    str1 = shortWhisperSceneRepository.mainContent?.text
                 }
             }
             AgentIconStl.Scenes.Icon -> {
@@ -352,14 +346,7 @@ constructor(
     }
 
     private fun clearTaskWhisper() {
-        shortWhisperSceneRepository.text = null
-        shortWhisperSceneRepository.background = null
-        shortWhisperSceneRepository.leadingIcons = null
-        shortWhisperSceneRepository.trailingIcons = null
-        shortWhisperSceneRepository.contentDescription = null
-        shortWhisperSceneRepository.clickAction = null
-        shortWhisperSceneRepository.currentTimeout = null
-
+        shortWhisperSceneRepository.clearWhisper()
         whisperTimeoutJob?.cancel(
             WhisperCancellationException(
                 SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)

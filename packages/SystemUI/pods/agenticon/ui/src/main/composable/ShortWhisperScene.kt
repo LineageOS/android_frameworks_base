@@ -54,7 +54,7 @@ fun ContentScope.ShortWhisperScene(
     modifier: Modifier = Modifier,
 ) {
     val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
-    val text = viewModel.text
+    val text = viewModel.mainContent?.text
     val isEmptyText = TextUtils.isEmpty(text)
     Box(
         modifier =
@@ -82,18 +82,14 @@ fun ContentScope.ShortWhisperScene(
                 alignment = Alignment.CenterStart,
             )
 
-            val whisperHasContent =
-                !isEmptyText ||
-                    (viewModel.leadingIcons?.isNotEmpty() == true) ||
-                    (viewModel.trailingIcons?.isNotEmpty() == true)
             // TODO(b/514310130): Don't transition to scene when whisper doesn't have content
-            if (whisperHasContent) {
+            if (viewModel.mainContent?.hasData() == true) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    WhisperIcons(viewModel.leadingIcons, viewModel)
+                    WhisperIcons(viewModel.mainContent?.leadingIcons, viewModel)
 
                     if (text != null && !isEmptyText) {
                         Text(
@@ -106,7 +102,7 @@ fun ContentScope.ShortWhisperScene(
                         )
                     }
 
-                    WhisperIcons(viewModel.trailingIcons, viewModel)
+                    WhisperIcons(viewModel.mainContent?.trailingIcons, viewModel)
                 }
             }
         }
