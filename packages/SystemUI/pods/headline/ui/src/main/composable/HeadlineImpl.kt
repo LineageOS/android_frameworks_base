@@ -884,7 +884,7 @@ private fun StatusBarIcon(
             if (icon != null) {
                 icon.apply {
                     id = StatusBarIconViewId
-                    layoutParams = ViewGroup.LayoutParams(iconSizePx, iconSizePx)
+                    layoutParams = FrameLayout.LayoutParams(iconSizePx, iconSizePx)
                 }
 
                 // If needed, remove the icon from its old parent (views can only be attached
@@ -902,7 +902,7 @@ private fun StatusBarIcon(
             frameLayout.findViewById<ImageView>(StatusBarIconViewId)?.apply {
                 this.imageTintList = colorTintList
                 if (layoutParams?.width != iconSizePx || layoutParams?.height != iconSizePx) {
-                    layoutParams = ViewGroup.LayoutParams(iconSizePx, iconSizePx)
+                    layoutParams = FrameLayout.LayoutParams(iconSizePx, iconSizePx)
                 }
             }
         },
