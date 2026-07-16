@@ -50,6 +50,7 @@ import org.mockito.MockitoAnnotations;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 /** Tests for {@link DataLeakPreventionService}. */
 @RunWith(AndroidJUnit4.class)
@@ -66,10 +67,20 @@ public class DataLeakPreventionServiceTest {
 
     private DataLeakPreventionService mService;
     private DataLeakPreventionManagerInternal mInternalService;
+    private TrackingDirectExecutor mExecutor;
 
     @Mock private Context mContext;
-
     @Mock private PackageManager mPackageManager;
+
+    private static class TrackingDirectExecutor implements Executor {
+        int executeCount = 0;
+
+        @Override
+        public void execute(Runnable command) {
+            executeCount++;
+            command.run();
+        }
+    }
 
     @Before
     public void setUp() throws Exception {
@@ -81,7 +92,8 @@ public class DataLeakPreventionServiceTest {
         when(mPackageManager.getPackagesForUid(TARGET_UID))
                 .thenReturn(new String[] {TARGET_PACKAGE});
 
-        mService = new DataLeakPreventionService(mContext);
+        mExecutor = new TrackingDirectExecutor();
+        mService = new DataLeakPreventionService(mContext, mExecutor);
         mInternalService = mService.mLocalService;
     }
 
@@ -400,63 +412,69 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void isDragAndDropAllowed_userNotManaged_returnsTrue() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
 
         boolean allowed =
                 mInternalService.isDragAndDropAllowed(
                         SOURCE_UID_UNTRUSTED, TARGET_UID, createClipData(201));
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
     public void isDragAndDropAllowed_clipDataNull_returnsTrue() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
 
         boolean allowed = mInternalService.isDragAndDropAllowed(SOURCE_UID, TARGET_UID, null);
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
     public void isDragAndDropAllowed_smallText_returnsTrue() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
 
         boolean allowed =
                 mInternalService.isDragAndDropAllowed(SOURCE_UID, TARGET_UID, createClipData(100));
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
     public void isDragAndDropAllowed_largeTextAllowedRule_returnsTrue() {
-        setupDataTransferPolicy(false);
+        setupDataTransferPolicy(false, true);
 
         boolean allowed =
                 mInternalService.isDragAndDropAllowed(SOURCE_UID, TARGET_UID, createClipData(201));
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
     public void isDragAndDropAllowed_largeTextBlockedRule_returnsFalse() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
 
         boolean allowed =
                 mInternalService.isDragAndDropAllowed(SOURCE_UID, TARGET_UID, createClipData(201));
 
         assertThat(allowed).isFalse();
+        assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
     public void isDragAndDropAllowed_uriAlwaysChecksRule() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
 
         ClipData clipData =
                 ClipData.newRawUri("label", Uri.parse("content://media/external/images/media/1"));
         boolean allowed = mInternalService.isDragAndDropAllowed(SOURCE_UID, TARGET_UID, clipData);
 
         assertThat(allowed).isFalse();
+        assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
@@ -773,7 +791,7 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testCheckClipboardRead_samePackage_returnsTrue() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
@@ -781,11 +799,12 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
     public void testCheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
@@ -793,11 +812,12 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isFalse();
+        assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
     public void testCheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
-        setupDataTransferPolicy(false);
+        setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
@@ -805,11 +825,12 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
     public void testCheckClipboardRead_noMatchingPrecachedRules_fallsBack_allowed() {
-        setupDataTransferPolicy(false);
+        setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, "some.other.package", createClipData(201));
 
@@ -817,11 +838,12 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
     public void testPrecheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
-        setupDataTransferPolicy(true);
+        setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
@@ -829,11 +851,12 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isFalse();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
     public void testPrecheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
-        setupDataTransferPolicy(false);
+        setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
@@ -841,6 +864,7 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
+        assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     private static ClipData createClipData(int length) {
@@ -852,12 +876,18 @@ public class DataLeakPreventionServiceTest {
     }
 
     private void setupDataTransferPolicy(boolean shouldBlock) {
+        setupDataTransferPolicy(shouldBlock, false);
+    }
+
+    private void setupDataTransferPolicy(boolean shouldBlock, boolean shouldReport) {
         EnforcementAction enforcementAction =
                 new EnforcementAction(
                         shouldBlock
                                 ? EnforcementAction.ACCESS_CONTROL_BLOCKED
                                 : EnforcementAction.ACCESS_CONTROL_ALLOWED,
-                        EnforcementAction.REPORTING_DISABLED);
+                        shouldReport
+                                ? EnforcementAction.REPORTING_ENABLED
+                                : EnforcementAction.REPORTING_DISABLED);
         DataLeakPrevention policy =
                 createPolicyWithOneRule(
                         RULE_ID,
