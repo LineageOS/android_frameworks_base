@@ -3051,7 +3051,6 @@
 
     <!--
     @SystemApi
-    @FlaggedApi(com.android.server.power.feature.flags.Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     Allows an application to create and acquire partial sleep wakelocks with
     {@link android.os.PowerManager#newSleeplock}.
     <p> Protection level: signature
@@ -3059,7 +3058,6 @@
     -->
     <permission android:name="android.permission.ACQUIRE_SLEEP_LOCK"
         android:protectionLevel="signature"
-        android:featureFlag="com.android.server.power.feature.flags.partial_sleep_wakelocks"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- Allows using the device's IR transmitter, if available.

@@ -122,7 +122,6 @@ import android.os.test.TestLooper;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -948,7 +947,6 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_keepsDeviceAsleep() {
         createService();
@@ -986,7 +984,6 @@ public class PowerManagerServiceTest {
         mService.getBinderServiceInstance().releaseWakeLock(token, /* flags= */ 0);
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_isRememberedFromAwakeToAsleep() {
         createService();
@@ -1027,7 +1024,6 @@ public class PowerManagerServiceTest {
 
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_ignoresOtherWakingWakelocks() {
         createService();
@@ -1067,7 +1063,6 @@ public class PowerManagerServiceTest {
                 .isEqualTo(WAKEFULNESS_ASLEEP);
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_requestNewWakefulnessKeepsDeviceAsleep() {
         createService();
@@ -1124,7 +1119,6 @@ public class PowerManagerServiceTest {
         mService.getBinderServiceInstance().releaseWakeLock(token, /* flags= */ 0);
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_multiplePowerGroups() {
         manageSleeplockPermission(true);
@@ -1261,7 +1255,6 @@ public class PowerManagerServiceTest {
                 .isEqualTo(WAKEFULNESS_ASLEEP);
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_multiplePowerGroups_sleepNonDefault() {
         manageSleeplockPermission(true);
