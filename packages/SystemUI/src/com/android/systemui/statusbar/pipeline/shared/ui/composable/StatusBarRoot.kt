@@ -31,7 +31,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -570,15 +570,11 @@ private fun addStartSideComposable(
     val composeView =
         ComposeView(context).apply {
             layoutParams =
-                LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                    )
-                    .apply {
-                        if (ClockModernization.isEnabled) {
-                            gravity = android.view.Gravity.CENTER_VERTICAL
-                        }
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (ClockModernization.isEnabled) {
+                        gravity = android.view.Gravity.CENTER_VERTICAL
                     }
+                }
 
             setContent {
                 val statusBarBoundsViewModel =
@@ -629,7 +625,7 @@ private fun addStartSideComposable(
 
                 if (showClock || showNotificationIcons) {
                     Row(
-                        modifier = Modifier.fillMaxHeight(),
+                        modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showClock) {
@@ -895,10 +891,9 @@ private fun rememberViewWidthAsState(view: View): MutableIntState {
     val viewWidth = remember(view) { mutableIntStateOf(view.boundsOnScreen.width()) }
 
     DisposableEffect(view) {
-        val layoutListener =
-            View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                viewWidth.intValue = view.boundsOnScreen.width()
-            }
+        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            viewWidth.intValue = view.boundsOnScreen.width()
+        }
         view.addOnLayoutChangeListener(layoutListener)
 
         onDispose { view.removeOnLayoutChangeListener(layoutListener) }

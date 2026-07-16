@@ -16,14 +16,20 @@
 
 package com.android.systemui.statusbar.notification.icon.ui.compose
 
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -41,6 +47,8 @@ import com.android.systemui.statusbar.notification.icon.ui.viewmodel.Notificatio
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconsViewData
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ModelDrivenVisibility
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A composable container that displays notification icons in the status bar.
@@ -120,10 +128,16 @@ fun NotificationIconContainer(
 @Composable
 private fun NotificationIcon(iconInfo: NotificationIconInfo, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val drawable = remember(iconInfo.sourceIcon) { iconInfo.sourceIcon.loadDrawable(context) }
+    var drawable by remember { mutableStateOf<Drawable?>(null) }
 
-    if (drawable != null) {
-        val painter = rememberDrawablePainter(drawable)
+    LaunchedEffect(iconInfo.notifKey, iconInfo.sourceIcon) {
+        val newDrawable = withContext(Dispatchers.IO) { iconInfo.sourceIcon.loadDrawable(context) }
+        drawable = newDrawable
+    }
+
+    val loadedDrawable = drawable
+    if (loadedDrawable != null) {
+        val painter = rememberDrawablePainter(loadedDrawable)
         val tint = LocalContentColor.current
         val colorFilter = if (tint == Color.Unspecified) null else ColorFilter.tint(tint)
         Image(
@@ -132,5 +146,7 @@ private fun NotificationIcon(iconInfo: NotificationIconInfo, modifier: Modifier 
             colorFilter = colorFilter,
             modifier = modifier.height(dimensionResource(R.dimen.status_bar_composable_icon_height)),
         )
+    } else {
+        Box(modifier = modifier.size(dimensionResource(R.dimen.status_bar_composable_icon_height)))
     }
 }
