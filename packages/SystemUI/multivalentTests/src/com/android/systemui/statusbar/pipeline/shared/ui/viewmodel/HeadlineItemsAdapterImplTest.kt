@@ -23,6 +23,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.activity.data.repository.activityManagerRepository
+import com.android.systemui.activity.data.repository.fake
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineUmo
@@ -480,5 +482,33 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
         assertThat(latest).hasSize(2)
         assertThat(latest!![0].key.key).isEqualTo(expectedOrder[0])
         assertThat(latest!![1].key.key).isEqualTo(expectedOrder[1])
+    }
+
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    fun chips_mediaAppInForeground_chipHidden() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chips)
+
+        // Add active session
+        val session =
+            fakeActiveMediaData.copy(instanceId = InstanceId.fakeInstanceId(1), appUid = 100)
+        setFakeCurrentMediaData(listOf(session))
+
+        // Initially app is not in foreground
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0].key.key).isEqualTo(session.instanceId)
+
+        // Move app to foreground
+        activityManagerRepository.fake.setIsAppVisible(100, true)
+
+        // Verify chip is hidden
+        assertThat(latest).isEmpty()
+
+        // Move app to background
+        activityManagerRepository.fake.setIsAppVisible(100, false)
+
+        // Verify chip is restored
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0].key.key).isEqualTo(session.instanceId)
     }
 }

@@ -59,6 +59,9 @@ interface ActivityManagerRepository {
         logger: Logger,
         identifyingLogTag: String,
     ): Flow<Boolean>
+
+    /** Returns true if the process with the given UID is visible to the user. */
+    fun isAppVisible(uid: Int): Boolean
 }
 
 @SysUISingleton
@@ -69,6 +72,9 @@ constructor(
     private val systemClock: SystemClock,
     private val activityManager: ActivityManager,
 ) : ActivityManagerRepository {
+
+    override fun isAppVisible(uid: Int): Boolean =
+        isAppVisibleToUser(activityManager.getUidImportance(uid))
 
     override fun createAppVisibilityFlow(
         creationUid: Int,

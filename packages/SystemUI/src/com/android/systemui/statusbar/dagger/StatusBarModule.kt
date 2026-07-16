@@ -25,6 +25,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.data.repository.DisplayWindowPropertiesRepositoryImpl
+import com.android.systemui.headline.shared.HeadlineLog
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
 import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.ShareToAppChipViewModel
@@ -155,5 +156,11 @@ interface StatusBarModule {
         ): Context {
             return repo.get(Display.DEFAULT_DISPLAY, TYPE_STATUS_BAR)?.context ?: appContext
         }
+
+        @Provides
+        @SysUISingleton
+        @HeadlineLog
+        fun provideHeadlineLogBuffer(factory: LogBufferFactory): LogBuffer =
+            factory.create("Headline", 75)
     }
 }

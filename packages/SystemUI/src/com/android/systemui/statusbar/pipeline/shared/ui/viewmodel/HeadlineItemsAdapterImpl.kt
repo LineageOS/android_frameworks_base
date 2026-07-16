@@ -17,10 +17,12 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import com.android.internal.logging.InstanceId
+import com.android.systemui.activity.data.repository.ActivityManagerRepository
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.headline.shared.HeadlineLog
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
@@ -28,14 +30,19 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedC
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
+import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
+import com.android.systemui.kairos.anyOf
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.mapValues
+import com.android.systemui.kairos.not
 import com.android.systemui.kairos.toColdConflatedFlow
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.plugins.ActivityStarter
@@ -63,15 +70,19 @@ import kotlinx.coroutines.flow.map
 class HeadlineItemsAdapterImpl
 @Inject
 constructor(
+    private val activityManagerRepo: ActivityManagerRepository,
     @DisplayAware homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
-    @param:DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
-    private val mediaChipsInteractor: HeadlineMediaChipsInteractor,
+    @DisplayAware ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
+    mediaChipsInteractor: HeadlineMediaChipsInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     kairosNetwork: KairosNetwork,
-    private val notifCollection: CommonNotifCollection,
-    private val activityStarter: ActivityStarter,
+    notifCollection: CommonNotifCollection,
+    activityStarter: ActivityStarter,
     dumpManager: DumpManager,
+    @HeadlineLog logBuffer: LogBuffer,
 ) : HeadlineItemsAdapter, FlowDumperImpl(dumpManager) {
+
+    private val logger = Logger(logBuffer, TAG)
 
     private val ongoingChips: Flow<Sequence<HeadlineChipItemViewModel>> =
         combine(
@@ -88,9 +99,25 @@ constructor(
         buildSpec {
                 val chipsById: Incremental<InstanceId, HeadlineChipItemViewModel> =
                     mediaChipsInteractor.chipsById
-                        // Show only if not heads-up alerting.
-                        .filterIncrementally { (_, chip) -> chip.map { !it.headsUpShowing } }
-                        .mapValues { (_, chip) -> mediaChip(chip) }
+                        .mapLatestBuildForKey { _, chip ->
+                            object {
+                                val chipInteractor: State<MediaChipInteractor> = chip
+                                val isAppVisibleInForeground: State<Boolean> =
+                                    chip.flatMapLatestBuild {
+                                        isAppVisibleInForeground(it)
+                                    }
+                            }
+                        }
+                        // Show only if not heads-up alerting, and app is not in foreground.
+                        .filterIncrementally { (_, chipData) ->
+                            not(
+                                anyOf(
+                                    chipData.chipInteractor.map { it.headsUpShowing },
+                                    chipData.isAppVisibleInForeground,
+                                )
+                            )
+                        }
+                        .mapValues { (_, chipData) -> mediaChip(chipData.chipInteractor) }
                         .flattenStateIncrementally()
                 // use ordering provided by the interactor
                 combine(mediaChipsInteractor.orderedChipIds, chipsById) { ids, chips ->
@@ -110,7 +137,14 @@ constructor(
                 if (canShowHeadline) activeChips else flowOf(emptyList())
             }
             .dumpWhileCollecting("chips")
+
+    private fun BuildScope.isAppVisibleInForeground(chip: MediaChipInteractor): State<Boolean> =
+        activityManagerRepo
+            .createIsAppVisibleFlow(chip.uid, logger, TAG)
+            .toState(activityManagerRepo.isAppVisible(chip.uid))
 }
+
+private const val TAG = "HeadlineItemsAdapterImpl"
 
 private fun ongoingActivityChip(
     chip: ActiveChipModel,

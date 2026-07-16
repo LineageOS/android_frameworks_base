@@ -26,19 +26,23 @@ import com.android.systemui.util.time.fakeSystemClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-val Kosmos.activityManagerRepository by
-    Kosmos.Fixture { FakeActivityManagerRepository(fakeSystemClock) }
+val Kosmos.activityManagerRepository by Kosmos.Fixture {
+    FakeActivityManagerRepository(fakeSystemClock)
+}
 
-val Kosmos.realActivityManagerRepository by
-    Kosmos.Fixture {
-        ActivityManagerRepositoryImpl(testDispatcher, fakeSystemClock, activityManager)
-    }
+val Kosmos.realActivityManagerRepository by Kosmos.Fixture {
+    ActivityManagerRepositoryImpl(testDispatcher, fakeSystemClock, activityManager)
+}
 
 class FakeActivityManagerRepository(private val systemClock: SystemClock) :
     ActivityManagerRepository {
     private val isVisibleFlows = mutableMapOf<Int, MutableList<MutableStateFlow<Boolean>>>()
     private val appVisibilityFlows =
         mutableMapOf<Int, MutableList<MutableStateFlow<AppVisibilityModel>>>()
+
+    private val isVisible = mutableMapOf<Int, Boolean>()
+
+    override fun isAppVisible(uid: Int): Boolean = isVisible[uid] ?: startingIsAppVisibleValue
 
     var startingIsAppVisibleValue = false
 
@@ -73,6 +77,7 @@ class FakeActivityManagerRepository(private val systemClock: SystemClock) :
     }
 
     fun setIsAppVisible(uid: Int, isAppVisible: Boolean) {
+        isVisible[uid] = isAppVisible
         isVisibleFlows[uid]?.forEach { stateFlow -> stateFlow.value = isAppVisible }
         appVisibilityFlows[uid]?.forEach { stateFlow ->
             stateFlow.value =
