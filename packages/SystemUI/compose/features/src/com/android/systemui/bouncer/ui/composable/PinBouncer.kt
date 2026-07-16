@@ -342,12 +342,11 @@ fun ActionButton(
     appearance: ActionButtonAppearance,
     scaling: () -> Float,
     backgroundColor: Color,
+    foregroundColor: Color = colorResource(PinBouncerConstants.Color.action),
     modifier: Modifier,
 ) {
     val isHidden = appearance == ActionButtonAppearance.Hidden
     val hiddenAlpha by animateFloatAsState(if (isHidden) 0f else 1f, label = "Action button alpha")
-
-    val foregroundColor = colorResource(PinBouncerConstants.Color.action)
 
     val backgroundColorOrTransparentWhenHidden =
         when (appearance) {
