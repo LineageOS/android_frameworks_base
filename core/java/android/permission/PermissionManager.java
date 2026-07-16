@@ -1816,6 +1816,19 @@ public final class PermissionManager {
             new PropertyInvalidatedCache<PermissionQuery, Integer>(
                     2048, CACHE_KEY_PACKAGE_INFO_CACHE, "checkPermission") {
                 @Override
+                public boolean bypass(PermissionQuery query) {
+                    // This is a special permission whose grant state depends on the calling PID.
+                    // Since PermissionQuery's equality and hashcode do not consider the PID (as
+                    // PIDs are ephemeral and unique per process instance), we must bypass the
+                    // cache for this permission to ensure the check is always performed without
+                    // relying on a potentially stale or incorrect cached result for a different
+                    // PID.
+                    return android.multiuser.Flags.singletonProcessPermissionFeature() &&
+                        Objects.equals(
+                            query.permission, Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+                }
+
+                @Override
                 public Integer recompute(PermissionQuery query) {
                     return checkPermissionUncached(query.permission, query.pid, query.uid,
                             query.deviceId);
