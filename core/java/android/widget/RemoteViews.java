@@ -44,7 +44,6 @@ import android.annotation.Px;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
 import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
@@ -1360,14 +1359,13 @@ public class RemoteViews implements Parcelable, Filter {
 
         @Override
         public void setHierarchyRootData(HierarchyRootData rootData) {
-            if (mItems != null) {
-                mItems.setHierarchyRootData(rootData);
-                return;
-            }
-
             if (mIntentId != -1) {
                 // Set the root data for items in the cache instead
                 mCollectionCache.setHierarchyDataForId(mIntentId, rootData);
+            }
+
+            if (mItems != null) {
+                mItems.setHierarchyRootData(rootData);
             }
         }
 
@@ -1483,62 +1481,55 @@ public class RemoteViews implements Parcelable, Filter {
             return (SET_REMOTE_ADAPTER_TAG + "_" + mViewId);
         }
 
+        @Nullable
+        private RemoteCollectionItems getRemoteCollectionItems() {
+            return mIntentId == -1
+                    ? mItems
+                    : mCollectionCache.getItemsForId(mIntentId);
+        }
+
         @Override
         public void visitUris(@NonNull Consumer<Uri> visitor) {
-            if (mItems == null) {
-                // Null item indicates adapter conversion took place, so the URIs in cached items
-                // need to be validated.
-                RemoteCollectionItems cachedItems = mCollectionCache.getItemsForId(mIntentId);
-                if (cachedItems != null) {
-                    cachedItems.visitUris(visitor);
-                }
-                return;
+            RemoteCollectionItems items = getRemoteCollectionItems();
+            if (items != null) {
+                items.visitUris(visitor);
             }
-
-            mItems.visitUris(visitor);
         }
 
         @Override
         public void visitIcons(Consumer<Icon> visitor) {
-            if (mItems == null) {
-                RemoteCollectionItems cachedItems = mCollectionCache.getItemsForId(mIntentId);
-                if (cachedItems != null) {
-                    cachedItems.visitIcons(visitor);
-                }
-                return;
+            RemoteCollectionItems items = getRemoteCollectionItems();
+            if (items != null) {
+                items.visitIcons(visitor);
             }
-
-            mItems.visitIcons(visitor);
         }
 
         @Override
         public void visitRemoteViews(@NonNull Consumer<RemoteViews> visitor) {
-            if (mItems == null) {
-                RemoteCollectionItems cachedItems = mCollectionCache.getItemsForId(mIntentId);
-                if (cachedItems != null) {
-                    cachedItems.visitRemoteViews(visitor);
-                }
-                return;
+            RemoteCollectionItems items = getRemoteCollectionItems();
+            if (items != null) {
+                items.visitRemoteViews(visitor);
             }
-            mItems.visitRemoteViews(visitor);
         }
 
         @Override
         public boolean canWriteToProto() {
-            // Skip actions that do not contain items (intent only actions)
-            return mItems != null;
+            return getRemoteCollectionItems() != null;
         }
 
         @Override
         public void writeToProto(ProtoOutputStream out, Context context, Resources appResources) {
-            if (mItems == null) return;
+            RemoteCollectionItems items = getRemoteCollectionItems();
+            if (items == null) {
+                return;
+            }
             final long token = out.start(
                     RemoteViewsProto.Action.SET_REMOTE_COLLECTION_ITEM_LIST_ADAPTER_ACTION);
             out.write(RemoteViewsProto.SetRemoteCollectionItemListAdapterAction.VIEW_ID,
                     appResources.getResourceName(mViewId));
             final long itemsToken = out.start(
                     RemoteViewsProto.SetRemoteCollectionItemListAdapterAction.ITEMS);
-            mItems.writeToProto(context, out, /* attached= */ true);
+            items.writeToProto(context, out, /* attached= */ true);
             out.end(itemsToken);
             out.end(token);
         }
@@ -1869,7 +1860,7 @@ public class RemoteViews implements Parcelable, Filter {
                         switch (in.getFieldNumber()) {
                             case (int) RemoteViewsProto.RemoteCollectionCache.Entry.ID:
                                 entry.put(RemoteViewsProto.RemoteCollectionCache.Entry.ID,
-                                        in.readInt(
+                                        (int) in.readLong(
                                                 RemoteViewsProto.RemoteCollectionCache.Entry.ID));
                                 break;
                             case (int) RemoteViewsProto.RemoteCollectionCache.Entry.URI:
@@ -11245,11 +11236,8 @@ public class RemoteViews implements Parcelable, Filter {
                         in.end(imageCacheToken);
                         break;
                     case (int) RemoteViewsProto.REMOTE_COLLECTION_CACHE:
-                        final long collectionToken = in.start(
-                                RemoteViewsProto.REMOTE_COLLECTION_CACHE);
                         ref.mPopulateRemoteCollectionCache =
                                 ref.mRv.populateRemoteCollectionCacheFromProto(in);
-                        in.end(collectionToken);
                         break;
                     case (int) RemoteViewsProto.IS_ROOT:
                         ref.mIsRoot = in.readBoolean(RemoteViewsProto.IS_ROOT);
