@@ -64,6 +64,7 @@ import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
+import com.android.wm.shell.windowdecor.caption.customizable.HeaderState
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderStyle
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderThemeResolver
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderType
@@ -156,20 +157,22 @@ class AppHeaderViewHolder(
     private lateinit var currentTaskInfo: RunningTaskInfo
     private var isTaskInFullImmersiveState: Boolean = false
 
+    // Cache for binding data to optimize layout passes
+    private var lastHeaderState: HeaderState? = null
+
     private var layoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
     init {
         captionView.setGestureInterceptor(gestureInterceptor)
-        val onTouch =
-            View.OnTouchListener { _, event ->
-                // Only move to front on down to prevent 2+ tasks from fighting
-                // (and thus flickering) for front status when drag-moving them simultaneously
-                // with two pointers.
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    windowDecorationActions.onCaptionViewReceivedInteraction(currentTaskInfo)
-                }
-                return@OnTouchListener false
+        val onTouch = View.OnTouchListener { _, event ->
+            // Only move to front on down to prevent 2+ tasks from fighting
+            // (and thus flickering) for front status when drag-moving them simultaneously
+            // with two pointers.
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                windowDecorationActions.onCaptionViewReceivedInteraction(currentTaskInfo)
             }
+            return@OnTouchListener false
+        }
         closeWindowButton.setOnTouchListener(onTouch)
         maximizeWindowButton.setOnTouchListener(onTouch)
         minimizeWindowButton.setOnTouchListener(onTouch)
@@ -574,6 +577,8 @@ class AppHeaderViewHolder(
 
         updateA11yFocus(hasGlobalFocus)
 
+        val isRestartMenuEnabled = taskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
+
         // Caption Background
         when (val background = headerStyle.background) {
             is HeaderStyle.Background.Opaque -> {
@@ -588,24 +593,16 @@ class AppHeaderViewHolder(
         val foregroundColor = headerStyle.foreground.color
         val foregroundAlpha = headerStyle.foreground.opacity
         val colorStateList = ColorStateList.valueOf(foregroundColor).withAlpha(foregroundAlpha)
-        // App chip.
+
+        // App chip
         openMenuButton.apply {
-            val isRestartMenuEnabledForDisplayMove =
-                currentTaskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
-            background =
-                createFocusableBackgroundDrawable(
-                    color = foregroundColor,
-                    cornerRadius = dimensions.windowControlButtonCornerRadius,
-                    drawableInsets = dimensions.appChipBackgroundInsets,
-                    strokeWidth = strokeWidth,
-                )
             expandMenuButton.imageTintList = colorStateList
             expandMenuErrorImageView.visibility =
-                if (isRestartMenuEnabledForDisplayMove) View.VISIBLE else View.GONE
+                if (isRestartMenuEnabled) View.VISIBLE else View.GONE
             appNameTextView.apply {
                 setTextColor(colorStateList)
                 maxWidth =
-                    if (isRestartMenuEnabledForDisplayMove) {
+                    if (isRestartMenuEnabled) {
                         dimensions.appNameMaxWidth -
                             dimensions.expandMenuErrorImageWidth -
                             dimensions.expandMenuErrorImageMargin
@@ -618,20 +615,28 @@ class AppHeaderViewHolder(
             defaultFocusHighlightEnabled = true
             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         }
-        // Minimize button.
-        minimizeWindowButton.apply {
-            imageTintList = colorStateList
-            background =
+        // Minimize button
+        minimizeWindowButton.imageTintList = colorStateList
+        // Close button
+        closeWindowButton.imageTintList = colorStateList
+
+        // Heavy operations that should only be run when there is a relevant change in header state
+        if (lastHeaderState != headerState) {
+            openMenuButton.background =
+                createFocusableBackgroundDrawable(
+                    color = foregroundColor,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.appChipBackgroundInsets,
+                    strokeWidth = strokeWidth,
+                )
+            minimizeWindowButton.background =
                 createFocusableBackgroundDrawable(
                     color = foregroundColor,
                     cornerRadius = dimensions.windowControlButtonCornerRadius,
                     drawableInsets = dimensions.windowControlButtonBackgroundInsets,
                     strokeWidth = strokeWidth,
                 )
-        }
-        // Maximize button.
-        maximizeButtonView.apply {
-            setAnimationTints(
+            maximizeButtonView.setAnimationTints(
                 darkMode = headerState.appTheme == Theme.DARK,
                 iconForegroundColor = colorStateList,
                 baseForegroundColor = foregroundColor,
@@ -643,6 +648,19 @@ class AppHeaderViewHolder(
                         strokeWidth = strokeWidth,
                     ),
             )
+            closeWindowButton.background =
+                createFocusableBackgroundDrawable(
+                    color = foregroundColor,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
+                )
+
+            lastHeaderState = headerState
+        }
+
+        // Maximize button (Icon and a11y)
+        maximizeButtonView.apply {
             val icon = getMaximizeButtonIcon(isTaskMaximized, inFullImmersiveState)
             setIcon(icon)
 
@@ -672,17 +690,8 @@ class AppHeaderViewHolder(
             }
             updateMaximizeButtonContentDescription()
         }
-        // Close button.
-        closeWindowButton.apply {
-            imageTintList = colorStateList
-            background =
-                createFocusableBackgroundDrawable(
-                    color = foregroundColor,
-                    cornerRadius = dimensions.windowControlButtonCornerRadius,
-                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
-                    strokeWidth = strokeWidth,
-                )
-        }
+
+        // Long click
         if (!enableMaximizeLongClick) {
             maximizeButtonView.cancelHoverAnimation()
         }
@@ -705,13 +714,12 @@ class AppHeaderViewHolder(
             // Before the first layout pass, we can't reliably determine the visibility of the app
             // name. For now let's assume it is visible until the first layout pass.
             if (layoutListener == null) {
-                layoutListener =
-                    ViewTreeObserver.OnGlobalLayoutListener {
-                        captionView.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
-                        layoutListener = null
+                layoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+                    captionView.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+                    layoutListener = null
 
-                        appNameTextView.isVisible = shouldAddAppName(headerType)
-                    }
+                    appNameTextView.isVisible = shouldAddAppName(headerType)
+                }
                 captionView.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
             }
             return true
