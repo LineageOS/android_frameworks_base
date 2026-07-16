@@ -254,6 +254,17 @@ final class AppLockController {
     }
 
     /**
+     * Registers the given task with the {@link AppLockOverlayController}. Refer to
+     * {@link AppLockOverlayController#registerTask(Task)} for documentation.
+     */
+    @GuardedBy("mWmService.mGlobalLock")
+    void registerTask(@NonNull Task task) {
+        Objects.requireNonNull(task);
+
+        mAppLockOverlayController.registerTask(task);
+    }
+
+    /**
      * Returns {@code true} if the given activity is currently in a locked state by App Lock.
      * Refer to {@link AppLockOverlayController#isActivityLockedByAppLock(ActivityRecord)}
      * for documentation.

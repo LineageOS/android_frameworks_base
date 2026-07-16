@@ -61,6 +61,7 @@ import java.util.Set;
  * Build/Install/Run:
  * atest WmTests:AppLockControllerTests
  */
+@SuppressWarnings("GuardedBy")
 @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
 @MediumTest
 @Presubmit
@@ -355,6 +356,23 @@ public class AppLockControllerTests extends WindowTestsBase {
         // the package locked
         verify(appLockOverlayController, never()).clearAppLockOverlaySnapshots(TEST_PACKAGE_1,
                 TEST_USER_ID_1);
+    }
+
+    @Test
+    public void testRegisterTask() {
+        final Task mockTask = mock(Task.class);
+        final AppLockOverlayController appLockOverlayController =
+                mAppLockController.mAppLockOverlayController;
+        spyOn(appLockOverlayController);
+
+        mAppLockController.registerTask(mockTask);
+
+        verify(appLockOverlayController).registerTask(mockTask);
+    }
+
+    @Test(expected = NullPointerException.class)
+    public void testRegisterTask_nullTask_throwsException() {
+        mAppLockController.registerTask(null);
     }
 
     private AppLockInternal.PackageLockedStateListener captureAppLockListenerInSystemReady() {
