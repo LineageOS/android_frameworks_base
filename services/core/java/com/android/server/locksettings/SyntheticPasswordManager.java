@@ -335,7 +335,11 @@ class SyntheticPasswordManager {
             return result;
         }
 
+        @Nullable
         public static SyntheticPasswordBlob fromBytes(byte[] data) {
+            if (data == null || data.length < 2) {
+                return null;
+            }
             SyntheticPasswordBlob result = new SyntheticPasswordBlob();
             result.mVersion = data[0];
             result.mProtectorType = data[1];
@@ -1547,6 +1551,16 @@ class SyntheticPasswordManager {
             return result;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
+        if (blob == null) {
+            AuthenticationResult result = new AuthenticationResult();
+            result.response = VerifyCredentialResponse.OTHER_ERROR;
+            Slogf.e(
+                    TAG,
+                    "Invalid synthetic password blob for protector %016x, user %d",
+                    protectorId,
+                    userId);
+            return result;
+        }
         return unlockTokenBasedProtectorInternal(gatekeeper, protectorId, blob.mProtectorType,
                 token, userId);
     }
@@ -1643,6 +1657,14 @@ class SyntheticPasswordManager {
             return null;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
+        if (blob == null) {
+            Slogf.e(
+                    TAG,
+                    "Invalid synthetic password blob for protector %016x, user %d",
+                    protectorId,
+                    userId);
+            return null;
+        }
         if (blob.mVersion != SyntheticPassword.VERSION_4
                 && blob.mVersion != SyntheticPassword.VERSION_3
                 && blob.mVersion != SyntheticPassword.VERSION_2
@@ -1777,8 +1799,17 @@ class SyntheticPasswordManager {
         Slogf.i(TAG, "Destroying token-based protector %016x for user %d", protectorId, userId);
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(loadState(SP_BLOB_NAME,
                     protectorId, userId));
+
+        // Always try to clean up associated resources even if the blob itself is corrupt/missing
         destroyProtectorCommon(protectorId, userId);
-        if (blob.mProtectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
+
+        if (blob == null) {
+            Slogf.e(
+                    TAG,
+                    "Invalid or missing spblob file for protector %016x, user %d",
+                    protectorId,
+                    userId);
+        } else if (blob.mProtectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
             notifyWeakEscrowTokenRemovedListeners(protectorId, userId);
         }
     }
@@ -1790,6 +1821,14 @@ class SyntheticPasswordManager {
         for (long protectorId : protectorIds) {
             SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(loadState(SP_BLOB_NAME,
                     protectorId, userId));
+            if (blob == null) {
+                Slogf.e(
+                        TAG,
+                        "Invalid or missing spblob file for protector %016x, user %d",
+                        protectorId,
+                        userId);
+                continue;
+            }
             if (blob.mProtectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
                 destroyTokenBasedProtector(protectorId, userId);
             }

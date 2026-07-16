@@ -72,6 +72,10 @@ class SyntheticPasswordCrypto {
         if (blob == null) {
             return null;
         }
+        if (blob.length < AES_GCM_IV_SIZE + AES_GCM_TAG_SIZE) {
+            Slogf.e(TAG, "Encrypted data too short (only %d bytes)", blob.length);
+            return null;
+        }
         byte[] iv = Arrays.copyOfRange(blob, 0, AES_GCM_IV_SIZE);
         byte[] ciphertext = Arrays.copyOfRange(blob, AES_GCM_IV_SIZE, blob.length);
         Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/"
