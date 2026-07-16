@@ -220,6 +220,14 @@ public class DataSyncProcessor {
             throw new RuntimeException("Failed to parse received metadata", e);
         }
 
+        // ArtFastDataOutput.writeUTF limits modified UTF-8 length to 65535 bytes.
+        // A character in Java can take up to 3 bytes in modified UTF-8.
+        // To prevent exceptions during persistence, limit character lengths to 65535 / 3.
+        if (metadata != null && !metadata.isBundleContentsWithinLengthLimit(65535 / 3)) {
+            Slog.e(TAG, "Received metadata exceeds the length limit.");
+            return;
+        }
+
         setRemoteMetadata(associationId, metadata);
     }
 
