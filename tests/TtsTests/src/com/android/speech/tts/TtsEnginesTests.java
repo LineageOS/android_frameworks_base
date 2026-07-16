@@ -36,8 +36,12 @@ public class TtsEnginesTests extends InstrumentationTestCase {
                 TtsEngines.toOldLocaleStringFormat(new Locale("de")));
         assertArraysEqual(new String[]{"eng", "", ""},
                 TtsEngines.toOldLocaleStringFormat(new Locale("en")));
-        assertArraysEqual(new String[]{"eng", "USA", ""},
+        // "foo" is already 3-letter, so it is returned directly in modern ICU without throwing
+        assertArraysEqual(new String[]{"foo", "", ""},
                 TtsEngines.toOldLocaleStringFormat(new Locale("foo")));
+        // "xx" is an invalid 2-letter code, which fails lookup and triggers the fallback
+        assertArraysEqual(new String[]{"eng", "USA", ""},
+                TtsEngines.toOldLocaleStringFormat(new Locale("xx")));
     }
 
     public void testNormalizeLocale() {
