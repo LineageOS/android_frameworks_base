@@ -27,7 +27,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,11 +41,11 @@ import android.content.IClipboard;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
-import android.net.Uri;
-import android.os.Handler;
 import android.os.IUserManager;
-import android.os.UserHandle;
 import android.platform.test.flag.junit.SetFlagsRule;
+
+import androidx.test.filters.SmallTest;
+import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.LocalServices;
@@ -65,9 +64,6 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 
-import androidx.test.filters.SmallTest;
-import androidx.test.runner.AndroidJUnit4;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ClipboardServiceTest {
@@ -79,8 +75,7 @@ public class ClipboardServiceTest {
     private static final int USER_ID = 0;
     private static final int SECONDARY_USER_ID = 10;
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
@@ -114,15 +109,21 @@ public class ClipboardServiceTest {
         when(mContext.getMainExecutor()).thenReturn(Runnable::run);
 
         when(mUm.isUserRunning(anyInt())).thenReturn(true);
-        when(mUm.getProfiles(anyInt(), anyBoolean())).thenReturn(Arrays.asList(
-                new UserInfo(USER_ID, "user0", 0)));
-        when(mAmInternal.handleIncomingUser(anyInt(), anyInt(), anyInt(), anyBoolean(), anyInt(),
-                anyString(), anyString())).thenReturn(USER_ID);
+        when(mUm.getProfiles(anyInt(), anyBoolean()))
+                .thenReturn(Arrays.asList(new UserInfo(USER_ID, "user0", 0)));
+        when(mAmInternal.handleIncomingUser(
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        anyBoolean(),
+                        anyInt(),
+                        anyString(),
+                        anyString()))
+                .thenReturn(USER_ID);
         when(mAppOps.noteOp(anyInt(), anyInt(), anyString(), any(), any()))
                 .thenReturn(AppOpsManager.MODE_ALLOWED);
         when(mDlpmInternal.isDataTransferDataLeakPreventionEnabled(USER_ID)).thenReturn(true);
-        when(mPmInternal.isSameApp(anyString(), anyLong(), anyInt(), anyInt()))
-                .thenReturn(true);
+        when(mPmInternal.isSameApp(anyString(), anyLong(), anyInt(), anyInt())).thenReturn(true);
 
         // Instantiate service.
         mService = new ClipboardService(mContext);
@@ -135,10 +136,10 @@ public class ClipboardServiceTest {
         setInternalField(mService, "mMaxClassificationLength", 0);
 
         // Instantiate the private ClipboardImpl via reflection to test the binder interface.
-        Class<?> clipboardImplClass = Class.forName(
-                "com.android.server.clipboard.ClipboardService$ClipboardImpl");
-        Constructor<?> constructor = clipboardImplClass.getDeclaredConstructor(
-                ClipboardService.class);
+        Class<?> clipboardImplClass =
+                Class.forName("com.android.server.clipboard.ClipboardService$ClipboardImpl");
+        Constructor<?> constructor =
+                clipboardImplClass.getDeclaredConstructor(ClipboardService.class);
         constructor.setAccessible(true);
         mBinder = (IClipboard) constructor.newInstance(mService);
 
@@ -165,7 +166,8 @@ public class ClipboardServiceTest {
     @Test
     public void testSetPrimaryClip_dlpManaged_checkRequired() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
+                .thenReturn(true);
 
         // Clip data > 256 bytes
         StringBuilder sb = new StringBuilder();
@@ -176,41 +178,14 @@ public class ClipboardServiceTest {
 
         assertTrue(mService.isCheckOnReadRequired(USER_ID));
         verify(mDlpmInternal).isDataTransferDataLeakPreventionEnabled(USER_ID);
-        verify(mDlpmInternal).isCheckOnClipboardReadRequired(anyInt(), anyString());
-    }
-
-    @Test
-    public void testSetPrimaryClip_smallData_checkNotRequired() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
-
-        ClipData clip = ClipData.newPlainText("label", "small data");
-
-        mBinder.setPrimaryClip(clip, TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
-
-        assertFalse(mService.isCheckOnReadRequired(USER_ID));
-        verify(mDlpmInternal).isDataTransferDataLeakPreventionEnabled(USER_ID);
-        verify(mDlpmInternal, never()).isCheckOnClipboardReadRequired(anyInt(), anyString());
-    }
-
-    @Test
-    public void testSetPrimaryClip_uriData_checkRequired() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
-
-        ClipData clip = ClipData.newRawUri("label", Uri.parse("content://media/external/images/1"));
-
-        mBinder.setPrimaryClip(clip, TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
-
-        assertTrue(mService.isCheckOnReadRequired(USER_ID));
-        verify(mDlpmInternal).isDataTransferDataLeakPreventionEnabled(USER_ID);
-        verify(mDlpmInternal).isCheckOnClipboardReadRequired(anyInt(), anyString());
+        verify(mDlpmInternal).isCheckOnClipboardReadRequired(anyInt(), anyString(), any());
     }
 
     @Test
     public void testGetPrimaryClip_dlpCheckRequired_disallowed_returnsNull() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
+                .thenReturn(true);
         when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
@@ -227,7 +202,7 @@ public class ClipboardServiceTest {
         assertNull(result);
         assertTrue(mService.isCheckOnReadRequired(USER_ID));
         verify(mDlpmInternal).isDataTransferDataLeakPreventionEnabled(USER_ID);
-        verify(mDlpmInternal).isCheckOnClipboardReadRequired(anyInt(), anyString());
+        verify(mDlpmInternal).isCheckOnClipboardReadRequired(anyInt(), anyString(), any());
         verify(mDlpmInternal).checkClipboardRead(anyString(), anyInt(), anyString());
     }
 
@@ -235,7 +210,8 @@ public class ClipboardServiceTest {
     public void testGetPrimaryClipDescription_dlpCheckRequired_disallowed_returnsNull()
             throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
+                .thenReturn(true);
         when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
@@ -247,8 +223,8 @@ public class ClipboardServiceTest {
         assertTrue(mService.isCheckOnReadRequired(USER_ID));
 
         when(mWm.isUidFocused(anyInt())).thenReturn(true);
-        Object result = mBinder.getPrimaryClipDescription(TEST_PACKAGE, null, USER_ID,
-                DEVICE_ID_DEFAULT);
+        Object result =
+                mBinder.getPrimaryClipDescription(TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
 
         assertNull(result);
         verify(mDlpmInternal).precheckClipboardRead(anyString(), anyInt(), anyString());
@@ -257,7 +233,8 @@ public class ClipboardServiceTest {
     @Test
     public void testHasPrimaryClip_dlpCheckRequired_disallowed_returnsFalse() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
+                .thenReturn(true);
         when(mDlpmInternal.precheckClipboardRead(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
@@ -278,7 +255,8 @@ public class ClipboardServiceTest {
     @Test
     public void testHasClipboardText_dlpCheckRequired_disallowed_returnsFalse() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
+                .thenReturn(true);
         when(mDlpmInternal.precheckClipboardRead(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
@@ -299,9 +277,9 @@ public class ClipboardServiceTest {
     @Test
     public void testGetPrimaryClip_dlpCheckRequired_allowed_returnsClipData() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
-        when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString()))
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
                 .thenReturn(true);
+        when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString())).thenReturn(true);
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 300; i++) sb.append("a");
@@ -313,15 +291,19 @@ public class ClipboardServiceTest {
         when(mWm.isUidFocused(anyInt())).thenReturn(true);
         ClipData result = mBinder.getPrimaryClip(TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
 
-        assertTrue(clip.getItemAt(0).getText().toString().equals(
-                result.getItemAt(0).getText().toString()));
+        assertTrue(
+                clip.getItemAt(0)
+                        .getText()
+                        .toString()
+                        .equals(result.getItemAt(0).getText().toString()));
         verify(mDlpmInternal).checkClipboardRead(anyString(), anyInt(), anyString());
     }
 
     @Test
     public void testSetPrimaryClip_crossProfile_checkOnReadPropagated() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
-        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
+                .thenReturn(true);
 
         UserInfo user0 = new UserInfo(USER_ID, "user0", 0);
         UserInfo user10 = new UserInfo(SECONDARY_USER_ID, "user10", 0);

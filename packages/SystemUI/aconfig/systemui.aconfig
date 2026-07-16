@@ -1039,13 +1039,6 @@ flag {
 }
 
 flag {
-    name: "issue_recording_use_screen_recording_service"
-    namespace: "systemui"
-    description: "Enables IssueRecordingService to use the new ScreenRecordingService binding."
-    bug: "476328961"
-}
-
-flag {
     name: "keyboard_docking_indicator"
     namespace: "systemui"
     description: "Glow bar indicator reveals upon keyboard docking."
@@ -1084,13 +1077,6 @@ flag {
     namespace: "systemui"
     description: "Enables an inline power menu for the QS Panel on large screens."
     bug: "454094385"
-}
-
-flag {
-    name: "large_screen_recording"
-    namespace: "systemui"
-    description: "Enables screen recording UI for large screen devices."
-    bug: "423707369"
 }
 
 flag {
@@ -1312,13 +1298,6 @@ flag {
     name: "new_screen_record_toolbar_markup"
     namespace: "systemui"
     description: "Enables the markup functionality in the new screen record"
-    bug: "427481098"
-}
-
-flag {
-    name: "new_screen_record_toolbar_selfie"
-    namespace: "systemui"
-    description: "Enables the selfie functionality in the new screen record"
     bug: "427481098"
 }
 

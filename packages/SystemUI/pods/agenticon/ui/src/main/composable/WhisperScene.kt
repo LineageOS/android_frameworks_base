@@ -25,7 +25,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
@@ -143,7 +144,7 @@ private fun WhisperIcons(
                             ),
                         contentDescription = null,
                         modifier =
-                            Modifier.size(AgentIconDimensions.IconInWhisperHeight),
+                            Modifier.size(AgentIconDimensions.IconInWhisperSize),
                     )
                 }
             }
@@ -155,9 +156,14 @@ private fun WhisperIcons(
 @Composable
 private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): Painter {
     val context = LocalContext.current
+    // Whispers are not square-shaped and do not have the same height and width.
+    val heightPx = (AgentIconDimensions.WhisperHeight.value * LocalDensity.current.density).toInt()
+
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.background, context) {
-            value = viewModel.loadBackgroundDrawable(context)
+            // Since whisper width in pixels is not specified, we do not pass in a custom value.
+            value = viewModel.loadBackgroundDrawable(context,
+                ImageLoaderDimensions(heightPx=heightPx))
         }
     val painter = rememberDrawablePainter(drawable)
     DisposableEffect(painter) {
@@ -185,9 +191,13 @@ private fun rememberWhisperIconPainter(
     icon: UntrustedIconModel,
 ): Painter {
     val context = LocalContext.current
+    val sizePx =
+        (AgentIconDimensions.IconInWhisperSize.value * LocalDensity.current.density).toInt()
+
     val drawable by
         produceState<Drawable?>(initialValue = null, icon, context) {
-            value = viewModel.loadIconDrawable(context, icon)
+            value = viewModel.loadIconDrawable(context, icon,
+                ImageLoaderDimensions.createSquareDimensions(sizePx))
         }
     return rememberDrawablePainter(drawable)
 }

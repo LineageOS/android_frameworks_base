@@ -44,6 +44,7 @@ import androidx.test.filters.SmallTest;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.shared.TransactionPool;
 
 import org.junit.Before;
@@ -60,8 +61,12 @@ import java.util.Optional;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class DisplayMoveAnimationTest extends ShellTestCase {
+    private static final int TEST_FREEFORM_CORNER_RADIUS = 16;
+
     private final TransactionPool mTransactionPool = mock(TransactionPool.class);
     private final DisplayController mDisplayController = mock(DisplayController.class);
+    private final DesktopTasksController mDesktopTasksController =
+            mock(DesktopTasksController.class);
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
 
     private DisplayMoveAnimation mDisplayMoveAnimation;
@@ -76,8 +81,13 @@ public class DisplayMoveAnimationTest extends ShellTestCase {
                 com.android.internal.R.bool.config_supportsRoundedCornersOnWindows, true);
         mContext.getOrCreateTestableResources().addOverride(
                 com.android.internal.R.dimen.rounded_corner_radius, 20);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.wm.shell.shared.R.dimen
+                        .desktop_windowing_freeform_rounded_corner_radius,
+                TEST_FREEFORM_CORNER_RADIUS);
         when(mTransactionPool.acquire()).thenReturn(mock(SurfaceControl.Transaction.class));
-        mDisplayMoveAnimation = new DisplayMoveAnimation(mTransactionPool, mDisplayController);
+        mDisplayMoveAnimation = new DisplayMoveAnimation(mTransactionPool, mDisplayController,
+                Optional.of(mDesktopTasksController));
         when(mDisplayController.getRelativeTranslationDp(anyInt(), anyInt(), any(), any(),
                 anyFloat())).thenReturn(new PointF(1, 0));
         when(mDisplayController.convertDpVectorToPxVector(anyInt(), any()))
@@ -114,7 +124,8 @@ public class DisplayMoveAnimationTest extends ShellTestCase {
         final TransitionInfo info = createTestInfo(change);
         final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
 
-        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {}, mMainExecutor);
+        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {},
+                mMainExecutor);
 
         // Verify corners are set for fullscreen
         verify(startT).setCornerRadius(eq(change.getLeash()), anyFloat());
@@ -125,11 +136,38 @@ public class DisplayMoveAnimationTest extends ShellTestCase {
         final TransitionInfo.Change change = createTestChange(WINDOWING_MODE_FREEFORM);
         final TransitionInfo info = createTestInfo(change);
         final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        when(mDesktopTasksController.getCornerRadius(eq(change.getTaskInfo()), any()))
+                .thenReturn((float) TEST_FREEFORM_CORNER_RADIUS);
+        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {},
+                mMainExecutor);
+        verify(startT).setCornerRadius(eq(change.getLeash()),
+                eq((float) TEST_FREEFORM_CORNER_RADIUS));
+    }
 
-        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {}, mMainExecutor);
+    @Test
+    public void testCornerRadius_freeform_noDesktopController() {
+        final TransitionInfo.Change change = createTestChange(WINDOWING_MODE_FREEFORM);
+        final TransitionInfo info = createTestInfo(change);
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        final DisplayMoveAnimation noControllerAnimation = new DisplayMoveAnimation(
+                mTransactionPool, mDisplayController, Optional.empty());
+        noControllerAnimation.startAnimation(startT, change, info, (winAnim) -> {},
+                mMainExecutor);
+        verify(startT, never()).setCornerRadius(eq(change.getLeash()),
+                anyFloat());
+    }
 
-        // Verify corners are NOT set for freeform
-        verify(startT, never()).setCornerRadius(eq(change.getLeash()), anyFloat());
+    @Test
+    public void testCornerRadius_freeform_desktopControllerReturnsZero() {
+        final TransitionInfo.Change change = createTestChange(WINDOWING_MODE_FREEFORM);
+        final TransitionInfo info = createTestInfo(change);
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        when(mDesktopTasksController.getCornerRadius(eq(change.getTaskInfo()), any()))
+                .thenReturn(0f);
+        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {},
+                mMainExecutor);
+        verify(startT, never()).setCornerRadius(eq(change.getLeash()),
+                anyFloat());
     }
 
     @Test
@@ -144,7 +182,8 @@ public class DisplayMoveAnimationTest extends ShellTestCase {
         when(mDisplayController.convertDpVectorToPxVector(anyInt(), any()))
                 .thenReturn(vector);
 
-        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {}, mMainExecutor);
+        mDisplayMoveAnimation.startAnimation(startT, change, info, (winAnim) -> {},
+                mMainExecutor);
 
         // endPos is (0,0) based on createTestChange bounds and root offset
         // Verify initial position is (0 - 100, 0 - 200)
@@ -154,7 +193,8 @@ public class DisplayMoveAnimationTest extends ShellTestCase {
     private TransitionInfo.Change createTestChange(int windowingMode) {
         ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
         taskInfo.configuration.windowConfiguration.setWindowingMode(windowingMode);
-        TransitionInfo.Change change = new TransitionInfo.Change(null, mock(SurfaceControl.class));
+        TransitionInfo.Change change = new TransitionInfo.Change(null,
+                mock(SurfaceControl.class));
         change.setTaskInfo(taskInfo);
         change.setDisplayId(0, 1);
         change.setEndAbsBounds(new Rect(0, 0, 1000, 1000));

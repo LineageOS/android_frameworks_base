@@ -1100,6 +1100,84 @@ public class TaskLaunchParamsModifierTests extends
         assertEquals(WINDOWING_MODE_MULTI_WINDOW, mResult.mWindowingMode);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_LPM_EXPLICIT_LAUNCH_ROOT_BUGFIX)
+    public void testInheritsWindowingModeIfLaunchRootIsSet() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchRootTask(rootTask.mRemoteToken.toWindowContainerToken());
+
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(null)
+                .setOptions(options).calculate());
+        assertEquals(WINDOWING_MODE_MULTI_WINDOW, mResult.mWindowingMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_LPM_EXPLICIT_LAUNCH_ROOT_BUGFIX)
+    public void testExplicitLaunchRootWindowingModeNotOverriddenByCurrentParams() {
+        final TestDisplayContent freeformDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FREEFORM);
+        final Task rootTask = new TaskBuilder(mSupervisor).setDisplay(freeformDisplay)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchRootTask(rootTask.mRemoteToken.toWindowContainerToken());
+
+        mCurrent.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
+
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(null)
+                .setOptions(options).calculate());
+        assertEquals(WINDOWING_MODE_MULTI_WINDOW, mResult.mWindowingMode);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_TASK_LPM_EXPLICIT_LAUNCH_ROOT_BUGFIX)
+    public void testDoesNotInheritLaunchRootWindowingMode_flagDisabled() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchRootTask(rootTask.mRemoteToken.toWindowContainerToken());
+
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(null)
+                .setOptions(options).calculate());
+        assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_LPM_EXPLICIT_LAUNCH_ROOT_BUGFIX)
+    public void testInheritsWindowingModeIfSourceHasLaunchRootTask() {
+        final TestDisplayContent defaultDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FULLSCREEN);
+        final Task rootTask = new TaskBuilder(mSupervisor).setDisplay(defaultDisplay)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        final ActivityRecord source = createSourceActivity(defaultDisplay);
+        source.mLaunchRootTask = rootTask.mRemoteToken.toWindowContainerToken();
+
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(null)
+                .setSource(source).calculate());
+        assertEquals(WINDOWING_MODE_MULTI_WINDOW, mResult.mWindowingMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_LPM_EXPLICIT_LAUNCH_ROOT_BUGFIX)
+    public void testDoesNotInheritSourceLaunchRootTaskOnDifferentDisplay() {
+        final TestDisplayContent primaryDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FULLSCREEN);
+        final TestDisplayContent secondaryDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FULLSCREEN);
+        final Task rootTask = new TaskBuilder(mSupervisor).setDisplay(primaryDisplay)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW).build();
+        final ActivityRecord source = createSourceActivity(primaryDisplay);
+        source.mLaunchRootTask = rootTask.mRemoteToken.toWindowContainerToken();
+
+        final ActivityOptions options = ActivityOptions.makeBasic()
+                .setLaunchDisplayId(secondaryDisplay.getDisplayId());
+
+        assertEquals(RESULT_CONTINUE, new CalculateRequestBuilder().setTask(null)
+                .setSource(source).setOptions(options).calculate());
+        assertEquals(WINDOWING_MODE_UNDEFINED, mResult.mWindowingMode);
+    }
+
     // ================================
     // Launching Bounds Related Tests
     // ===============================

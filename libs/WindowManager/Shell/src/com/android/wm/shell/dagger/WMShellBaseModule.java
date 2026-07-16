@@ -875,11 +875,12 @@ public abstract class WMShellBaseModule {
             TransitionLeashManager transitionLeashManager,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             HomeTransitionObserver homeTransitionObserver,
-            FocusTransitionObserver focusTransitionObserver) {
+            FocusTransitionObserver focusTransitionObserver,
+            Lazy<Optional<DesktopTasksController>> desktopTasksController) {
         return new Transitions(context, shellInit, shellCommandHandler, shellController, organizer,
                 pool, displayController, displayInsetsController, mainExecutor, mainHandler,
                 animExecutor, transitionLeashManager, rootTaskDisplayAreaOrganizer,
-                homeTransitionObserver, focusTransitionObserver);
+                homeTransitionObserver, focusTransitionObserver, desktopTasksController);
     }
 
     @WMSingleton

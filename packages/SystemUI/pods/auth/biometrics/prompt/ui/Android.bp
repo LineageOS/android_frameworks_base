@@ -47,7 +47,7 @@ android_library {
         "com.android.systemui.util.concurrency_api",
         "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
-        "msdl",
+        "msdl-platform",
         // go/keep-sorted end
     ],
 }

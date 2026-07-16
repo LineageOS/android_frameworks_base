@@ -16,6 +16,7 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.animation.AnimationUtils;
 
 /**
@@ -25,6 +26,7 @@ import android.view.animation.AnimationUtils;
  * on every animation frame to its TimeListener (if set), with information about this animator,
  * the total elapsed time, and the elapsed time since the previous animation frame.
  */
+@RavenwoodKeepWholeClass
 public class TimeAnimator extends ValueAnimator {
 
     private TimeListener mListener;

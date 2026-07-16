@@ -50,7 +50,7 @@ constructor(
                     iconRes = R.drawable.ic_sync_saved_locally,
                     message = context.getString(R.string.screen_record_video_saved),
                 ),
-            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled,
+            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreen,
         )
     }
 
@@ -68,9 +68,9 @@ constructor(
                     message = context.getString(R.string.screen_record_video_deleted),
                     actionLabel = context.getString(R.string.screen_record_undo),
                 ),
-            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled,
+            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreen,
             onActionPerformed = {
-                if (!screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled) {
+                if (!screenCaptureRecordFeaturesInteractor.isLargeScreen) {
                     activityStarter.startActivity(
                         SmallScreenPostRecordingActivity.showRecording(
                             context = context,
@@ -98,7 +98,7 @@ constructor(
                     message = context.getString(R.string.screenshot_deleted),
                     actionLabel = context.getString(R.string.screen_record_undo),
                 ),
-            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled,
+            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreen,
             onActionPerformed = {
                 // Do nothing, ActionHandler will prevent onDismissed from being called.
             },

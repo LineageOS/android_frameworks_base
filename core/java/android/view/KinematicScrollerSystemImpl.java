@@ -48,6 +48,33 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     private float mCurrentMaxAccumulatedVelocity = 0f;
     private float mTargetAccumulationVelocity = 0f;
 
+    private float mDragMultiplier = 1.0f;
+
+    @Override
+    public void setDragMultiplier(float multiplier) {
+        if (multiplier <= 0f) {
+            throw new IllegalArgumentException("Drag multiplier must be positive");
+        }
+        mDragMultiplier = multiplier;
+    }
+
+    @Override
+    public float getDragMultiplier() {
+        return mDragMultiplier;
+    }
+
+    private float getEffectiveLaminarDecelerationFactor() {
+        return mLaminarDecelerationFactor * mDragMultiplier;
+    }
+
+    private float getEffectiveFinalApproachDeceleration() {
+        return mFinalApproachDeceleration * mDragMultiplier;
+    }
+
+    private float getEffectiveFinalApproachFriction() {
+        return mFinalApproachFriction * mDragMultiplier;
+    }
+
     KinematicScrollerSystemImpl(
             float laminarDecelerationFactor,
             float finalApproachDeceleration,
@@ -144,31 +171,27 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
         float direction = Math.signum(mCurrentVelocity);
         float currentVelocityAbs = Math.abs(mCurrentVelocity);
 
+        float laminarFactor = getEffectiveLaminarDecelerationFactor();
+        float finalApproachDecel = getEffectiveFinalApproachDeceleration();
+        float finalApproachFriction = getEffectiveFinalApproachFriction();
+
         float nextVelocityAbs;
         float positionStep;
         if (currentVelocityAbs <= mVelocityDecelerationThreshold) {
-            float expTerm = (float) Math.exp(mFinalApproachFriction * deltaTimeSec);
+            float expTerm = (float) Math.exp(finalApproachFriction * deltaTimeSec);
             float expDecayVelocity =
-                    expTerm
-                            * (currentVelocityAbs
-                                    - mFinalApproachDeceleration / mFinalApproachFriction);
+                    expTerm * (currentVelocityAbs - finalApproachDecel / finalApproachFriction);
 
             nextVelocityAbs =
-                    Math.max(
-                            0f,
-                            expDecayVelocity + mFinalApproachDeceleration / mFinalApproachFriction);
+                    Math.max(0f, expDecayVelocity + finalApproachDecel / finalApproachFriction);
             positionStep =
-                    (nextVelocityAbs
-                                    - currentVelocityAbs
-                                    + mFinalApproachDeceleration * deltaTimeSec)
-                            / mFinalApproachFriction;
+                    (nextVelocityAbs - currentVelocityAbs + finalApproachDecel * deltaTimeSec)
+                            / finalApproachFriction;
 
         } else {
             nextVelocityAbs =
-                    (float)
-                            (currentVelocityAbs
-                                    * Math.exp(-mLaminarDecelerationFactor * deltaTimeSec));
-            positionStep = (currentVelocityAbs - nextVelocityAbs) / mLaminarDecelerationFactor;
+                    (float) (currentVelocityAbs * Math.exp(-laminarFactor * deltaTimeSec));
+            positionStep = (currentVelocityAbs - nextVelocityAbs) / laminarFactor;
         }
         mCurrentPosition += direction * positionStep;
         mCurrentVelocity = direction * nextVelocityAbs;
@@ -318,14 +341,15 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     private float getStablePositionBelowThreshold(float startPosition, float startVelocity) {
         float startVelocityAbs = Math.abs(startVelocity);
         float direction = Math.signum(startVelocity);
+        float finalApproachDecel = getEffectiveFinalApproachDeceleration();
+        float finalApproachFriction = getEffectiveFinalApproachFriction();
         double logTerm =
                 Math.log(
-                        mFinalApproachDeceleration
-                                / (mFinalApproachDeceleration
-                                        - startVelocityAbs * mFinalApproachFriction));
+                        finalApproachDecel
+                                / (finalApproachDecel - startVelocityAbs * finalApproachFriction));
         double positionDelta =
-                ((mFinalApproachDeceleration / mFinalApproachFriction) * logTerm - startVelocityAbs)
-                        / mFinalApproachFriction;
+                ((finalApproachDecel / finalApproachFriction) * logTerm - startVelocityAbs)
+                        / finalApproachFriction;
 
         return startPosition + (float) (direction * positionDelta);
     }
@@ -333,12 +357,13 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     private float getStablePositionAboveThreshold(float startPosition, float startVelocity) {
         float direction = Math.signum(startVelocity);
         float startVelocityAbs = Math.abs(startVelocity);
+        float laminarFactor = getEffectiveLaminarDecelerationFactor();
 
         float positionAtThreshold =
                 startPosition
                         + direction
                                 * (startVelocityAbs - mVelocityDecelerationThreshold)
-                                / mLaminarDecelerationFactor;
+                                / laminarFactor;
         return getStablePositionBelowThreshold(
                 positionAtThreshold, direction * mVelocityDecelerationThreshold);
     }
@@ -381,20 +406,22 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
     private long getStableTimeMillisBelowThreshold(long startTimeMillis, float startVelocity) {
         float startVelocityAbs = Math.abs(startVelocity);
+        float finalApproachDecel = getEffectiveFinalApproachDeceleration();
+        float finalApproachFriction = getEffectiveFinalApproachFriction();
         double timeDeltaSec =
                 Math.log(
-                                mFinalApproachDeceleration
-                                        / (mFinalApproachDeceleration
-                                                - startVelocityAbs * mFinalApproachFriction))
-                        / mFinalApproachFriction;
+                                finalApproachDecel
+                                        / (finalApproachDecel
+                                                - startVelocityAbs * finalApproachFriction))
+                        / finalApproachFriction;
         return startTimeMillis + (long) (timeDeltaSec * 1000);
     }
 
     private long getStableTimeMillisAboveThreshold(long startTimeMillis, float startVelocity) {
         float startVelocityAbs = Math.abs(startVelocity);
+        float laminarFactor = getEffectiveLaminarDecelerationFactor();
         double timeDeltaSec =
-                Math.log(startVelocityAbs / mVelocityDecelerationThreshold)
-                        / mLaminarDecelerationFactor;
+                Math.log(startVelocityAbs / mVelocityDecelerationThreshold) / laminarFactor;
         long timeToThreshold = startTimeMillis + (long) (timeDeltaSec * 1000);
         return getStableTimeMillisBelowThreshold(timeToThreshold, mVelocityDecelerationThreshold);
     }
@@ -412,6 +439,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
                 ((KinematicScrollerSystemImpl) other).getCurrentMaxAccumulatedVelocity();
         float originalFinalApproachFriction =
                 ((KinematicScrollerSystemImpl) other).getFinalApproachFriction();
+        mDragMultiplier = ((KinematicScrollerSystemImpl) other).getDragMultiplier();
         setInitialState(
                 other.getCurrentPosition(),
                 other.getCurrentVelocity(),

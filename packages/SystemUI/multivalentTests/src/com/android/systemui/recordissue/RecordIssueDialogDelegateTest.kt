@@ -95,6 +95,7 @@ class RecordIssueDialogDelegateTest : SysuiTestCase() {
                     mediaProjectionMetricsLogger,
                     screenCaptureDisabledDialogDelegate,
                     state,
+                    context,
                 ) {
                     latch.countDown()
                 }

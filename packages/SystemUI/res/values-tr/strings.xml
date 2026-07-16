@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"Sil"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Uygulama logosu"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Onayla"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Ödeme yapmak için onaylayın"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Oturum açmak için onaylayın"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Tekrar dene"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Kimlik doğrulama işlemini iptal etmek için dokunun"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Lütfen tekrar deneyin"</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntüleriniz ve modelleriniz silinir.\n\nBunlar silindikten sonra, parmak izinizi kullanarak telefonunuzun kilidini açmak veya kimliğinizi doğrulamak için Parmak İzi Kilidi\'ni tekrar kurmanız gerekir."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Parmak izi kilidi kurulamadı. Tekrar denemek için Ayarlar\'a gidin."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Parmak izi sensörüne dokunun"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"Ödeme yapmak için parmak izi sensörüne dokunun"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"Oturum açmak için parmak izi sensörüne dokunun"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"Devam etmek için kilit açma simgesine basın"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Yüz tanınmadı. Bunun yerine parmak izi kullanın."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Otomatik döndür"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Harici Ekranlar"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Görüntüyü genişletmek için bir ekran seçin"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Önerilen"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Ekranlar"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Uzatılıyor"</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Daha yüksek çözünürlük için telefonu çevirin"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Katlanabilir cihaz açılıyor"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Katlanabilir cihaz döndürülüyor"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Ön ekran açıldı"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"İç taraftaki ekranı kullanmak için kaydırın"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Ön ekranı kullanmak için telefonu çevirin"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Çıkmak ve iç ekranı kullanmak için kaydırın"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"katlanmış"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"katlanmamış"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s/%2$s"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Ayarlar düğmesi"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Beğenme geri bildirim düğmesi"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Beğenmeme geri bildirim düğmesi"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"삭제"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"앱 로고"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"확인"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"결제하려면 확인하세요"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"로그인하려면 확인하세요"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"다시 시도"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"탭하여 인증 취소"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"다시 시도해 주세요."</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"지문 잠금 해제를 다시 설정하기 위해 현재 지문 이미지와 모델이 삭제됩니다.\n\n삭제된 후 지문을 사용하여 휴대전화 잠금을 해제하거나 본인을 확인하려면 지문 잠금 해제를 다시 설정해야 합니다."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"지문 잠금 해제를 설정할 수 없습니다. 설정으로 이동하여 다시 시도해 보세요."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"지문 센서를 터치하세요."</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"결제하려면 지문 센서를 터치하세요"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"로그인하려면 지문 센서를 터치하세요"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"계속하려면 잠금 해제 아이콘을 누르세요."</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"얼굴을 인식할 수 없습니다. 대신 지문을 사용하세요."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"자동 회전"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"외부 디스플레이"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"화면을 확장할 디스플레이 선택"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"추천"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"디스플레이"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"확장 중"</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"해상도를 높이려면 후면 카메라를 사용하세요."</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"폴더블 기기를 펼치는 모습"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"폴더블 기기를 뒤집는 모습"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"전면 화면 켜짐"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"슬라이드하여 내부 화면 사용"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"휴대전화를 뒤집어 전면 화면을 사용하세요"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"스와이프하여 종료하고 내부 화면을 사용하세요"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"접은 상태"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"펼친 상태"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"설정 버튼"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"좋아요 의견 버튼"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"싫어요 의견 버튼"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

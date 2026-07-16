@@ -493,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Автоматты түрде бұру"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Сыртқы дисплейлер"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Экранды кеңейту үшін дисплейді таңдаңыз."</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Ұсынылған"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Дисплейлер"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Ұзартылып жатыр"</string>
@@ -1712,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Жоғары ажыратымдылық үшін телефонды айналдырыңыз."</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Бүктемелі құрылғы ашылып жатыр."</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Бүктемелі құрылғы аударылып жатыр."</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Алдыңғы экран қосылды."</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"Ішкі экранды пайдалану үшін жылжытыңыз."</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Алдыңғы экранды пайдалану үшін телефонды аударыңыз"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Шығу және ішкі экранды пайдалану үшін сырғытыңыз"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"жабық"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"ашық"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s/%2$s"</string>
@@ -1992,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"\"Параметрлер\" түймесі"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"\"Пікір ұнайды\" түймесі"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"\"Пікір ұнамайды\" түймесі"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

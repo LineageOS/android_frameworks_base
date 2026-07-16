@@ -115,6 +115,7 @@ public class ProxyManager {
         /**
          * Removes the device id from tracking.
          */
+        @GuardedBy("mLock")
         void removeDeviceIdLocked(int deviceId);
 
         /**

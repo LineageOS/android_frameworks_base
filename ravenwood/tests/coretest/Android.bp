@@ -56,9 +56,6 @@ android_ravenwood_test {
             },
         ],
     },
-    ravenizer: {
-        strip_mockito: true,
-    },
     auto_gen_config: true,
     jarjar_rules: "empty.txt",
 }

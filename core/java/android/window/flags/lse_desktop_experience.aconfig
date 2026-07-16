@@ -727,16 +727,6 @@ flag {
 }
 
 flag {
-    name: "enable_external_display_navbar_mode_selection"
-    namespace: "lse_desktop_experience"
-    description: "Enable navigation bar mode selection setting for external displays."
-    bug: "515629234"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_fluid_resizing_for_listed_apps"
     namespace: "lse_desktop_experience"
     description: "Enable fluid resizing for apps controlled by app compatibility framework."
@@ -1210,6 +1200,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables a bugfix to relaunch a task in a desk when another desk is active."
     bug: "499880615"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_task_lpm_explicit_launch_root_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Respects explicit launch root in TaskLaunchParamsModifier to fix split screen abort on trampoline launches."
+    bug: "527131871"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

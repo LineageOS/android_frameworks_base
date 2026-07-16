@@ -206,8 +206,8 @@ public abstract class PipMenuView extends FrameLayout {
     /**
      * Sets the actions.
      */
-    public abstract void setActions(Rect bounds, List<RemoteAction> actions,
-            RemoteAction closeAction, RemoteAction primaryAction);
+    public abstract void setActions(@Nullable Rect bounds, @Nullable List<RemoteAction> actions,
+            @Nullable RemoteAction closeAction, @Nullable RemoteAction primaryAction);
 
     /**
      * Called when the media metadata changed.
@@ -293,5 +293,34 @@ public abstract class PipMenuView extends FrameLayout {
     protected void notifyMenuStateChangeFinish(int menuState) {
         mMenuState = menuState;
         mController.onMenuStateChangeFinish(menuState);
+    }
+
+    protected boolean hasOverlayActions() {
+        if (!android.app.Flags.enablePipOverlayActions()) {
+            return false;
+        }
+        PipOverlayMenuView overlayView = findViewById(R.id.pip_overlay_menu);
+        return overlayView != null && overlayView.hasOverlayActions();
+    }
+
+    /**
+     * Called when the presence or state of overlay actions changes.
+     * @param hasOverlayActions whether active overlay actions are currently present.
+     */
+    public void onOverlayActionsChanged(boolean hasOverlayActions) {
+        if (!android.app.Flags.enablePipOverlayActions()) {
+            return;
+        }
+        if (hasOverlayActions) {
+            setVisibility(View.VISIBLE);
+            if (mMenuState == MENU_STATE_NONE) {
+                fadeOutMenu();
+            }
+            setActions(null, null, null, null);
+        } else {
+            if (mMenuState == MENU_STATE_NONE) {
+                setVisibility(View.GONE);
+            }
+        }
     }
 }

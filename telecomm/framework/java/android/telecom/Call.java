@@ -20,6 +20,7 @@ import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -843,6 +844,7 @@ public final class Call {
         private final @Annotation.VerificationStatus int mCallerNumberVerificationStatus;
         private final Uri mContactPhotoUri;
         private final UserHandle mAssociatedUser;
+        private final int mTelemetryId;
 
         /**
          * Whether the supplied capabilities supports the specified capability.
@@ -1264,6 +1266,19 @@ public final class Call {
             return mAssociatedUser;
         }
 
+        /**
+         * Returns the telemetry ID associated with the call.
+         * <p>
+         * This is not a globally unique identifier and is only guaranteed to be unique
+         * between the Telecom and Telephony stacks.
+         *
+         * @return The telemetry ID or -1 if the telephony ID is not available.
+         */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
+        public @IntRange(from = -1, to = 2047) int getTelemetryId() {
+            return mTelemetryId;
+        }
+
         @Override
         public boolean equals(Object o) {
             if (o instanceof Details) {
@@ -1291,7 +1306,8 @@ public final class Call {
                         Objects.equals(mCallerNumberVerificationStatus,
                                 d.mCallerNumberVerificationStatus) &&
                         Objects.equals(mContactPhotoUri, d.mContactPhotoUri) &&
-                        Objects.equals(mAssociatedUser, d.mAssociatedUser);
+                        Objects.equals(mAssociatedUser, d.mAssociatedUser) &&
+                        mTelemetryId == d.mTelemetryId;
             }
             return false;
         }
@@ -1318,7 +1334,8 @@ public final class Call {
                             mCallDirection,
                             mCallerNumberVerificationStatus,
                             mContactPhotoUri,
-                    mAssociatedUser);
+                            mAssociatedUser,
+                            mTelemetryId);
         }
 
         @Hide
@@ -1344,7 +1361,8 @@ public final class Call {
                 int callDirection,
                 int callerNumberVerificationStatus,
                 Uri contactPhotoUri,
-                UserHandle originatingUser) {
+                UserHandle originatingUser,
+                int telemetryId) {
             mState = state;
             mTelecomCallId = telecomCallId;
             mHandle = handle;
@@ -1367,6 +1385,7 @@ public final class Call {
             mCallerNumberVerificationStatus = callerNumberVerificationStatus;
             mContactPhotoUri = contactPhotoUri;
             mAssociatedUser = originatingUser;
+            mTelemetryId = telemetryId;
         }
 
         @Hide
@@ -1393,7 +1412,8 @@ public final class Call {
                     parcelableCall.getCallDirection(),
                     parcelableCall.getCallerNumberVerificationStatus(),
                     parcelableCall.getContactPhotoUri(),
-                    parcelableCall.getAssociatedUser()
+                    parcelableCall.getAssociatedUser(),
+                    parcelableCall.getTelemetryId()
             );
         }
 
@@ -2875,7 +2895,8 @@ public final class Call {
                         mDetails.getCallDirection(),
                         mDetails.getCallerNumberVerificationStatus(),
                         mDetails.getContactPhotoUri(),
-                        mDetails.getAssociatedUser()
+                        mDetails.getAssociatedUser(),
+                        mDetails.getTelemetryId()
                         );
                 fireDetailsChanged(mDetails);
             }

@@ -2253,14 +2253,25 @@ package android.media {
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public boolean isVolumeControlUsingVolumeGroups();
     method public void permissionUpdateBarrier();
     method @RequiresPermission("android.permission.QUERY_AUDIO_STATE") public int requestAudioFocusForTest(@NonNull android.media.AudioFocusRequest, @NonNull String, int, int);
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public boolean setBluetoothAudioDeviceCategory(@NonNull String, int, boolean);
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public void setCsd(float);
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public void setNotifAliasRingForTest(boolean);
     method public void setRampingRingerEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public void setRs2Value(float);
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING) public void setTestDeviceConnectionState(@NonNull android.media.AudioDeviceAttributes, boolean);
     method @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public void setVolumeControllerLongPressTimeoutEnabled(boolean);
-    method @FlaggedApi("android.media.audio.focus_exclusive_with_recording") @RequiresPermission(android.Manifest.permission.QUERY_AUDIO_STATE) public boolean shouldNotificationSoundPlay(@NonNull android.media.AudioAttributes);
+    method @Deprecated @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(android.Manifest.permission.QUERY_AUDIO_STATE) public boolean shouldNotificationSoundPlay(@NonNull android.media.AudioAttributes);
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(anyOf={android.Manifest.permission.MODIFY_PHONE_STATE, android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED, android.Manifest.permission.QUERY_AUDIO_STATE}) public boolean shouldSonificationPlay(@NonNull android.media.AudioAttributes);
     method public void waitForAudioHandlerBarrier();
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_CARKIT = 4; // 0x4
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_GLASSES = 8; // 0x8
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_HEADPHONES = 3; // 0x3
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_HEARING_AID = 6; // 0x6
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_OTHER = 1; // 0x1
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_RECEIVER = 7; // 0x7
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_SPEAKER = 2; // 0x2
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_UNKNOWN = 0; // 0x0
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_WATCH = 5; // 0x5
     field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int MODE_SESSION_SUPPORT_CONCURRENT = 2; // 0x2
     field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int MODE_SESSION_SUPPORT_MULTI_DEVICE = 1; // 0x1
   }
@@ -4223,7 +4234,7 @@ package android.view {
     method public final int getDisplayId();
     method public final void setDisplayId(int);
     field public static final int FLAG_IS_ACCESSIBILITY_EVENT = 2048; // 0x800
-    field public static final int LAST_KEYCODE = 341; // 0x155
+    field public static final int LAST_KEYCODE = 342; // 0x156
   }
 
   public final class KeyboardShortcutGroup implements android.os.Parcelable {
@@ -4412,6 +4423,10 @@ package android.view.autofill {
 }
 
 package android.view.contentcapture {
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public abstract class ContentCaptureFrame {
+    method public final int getByteCount();
+  }
 
   public final class ContentCaptureManager {
     method @RequiresPermission(android.Manifest.permission.MANAGE_CONTENT_CAPTURE) public static void resetTemporaryService(int);

@@ -23,6 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.server.wm.BackgroundActivityStartController.BalExemptionCheck
 import com.android.server.wm.BackgroundActivityStartController.BalState
 import com.android.server.wm.BackgroundActivityStartController.BalVerdict
+import com.android.server.wm.DifferentDisplayLaunchCheck.LOST_FOCUS_GRACE_PERIOD_MS
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -45,8 +46,29 @@ class DifferentDisplayLaunchCheckTests {
 
     companion object {
         const val CALLING_UID = 1001
+        const val DIFFERENT_CALLING_UID = 1002
+
         const val CURRENT_APP_DISPLAY = 2
-        const val DIFFERENT_DISPLAY = 3
+        const val TASK_DISPLAY = 3
+        const val DIFFERENT_TASK_DISPLAY = 4
+
+        private fun setTaskUid(task: Task, uid: Int) {
+            val field = Task::class.java.getDeclaredField("effectiveUid")
+            field.isAccessible = true
+            field.set(task, uid)
+        }
+
+        private fun setViaReflection(obj: Any, property: String, value: Any?) {
+            try {
+                val field = obj.javaClass.getDeclaredField(property)
+                field.isAccessible = true
+                field.set(obj, value)
+            } catch (e: NoSuchFieldException) {
+                throw IllegalArgumentException("Cannot set $property of ${obj.javaClass}", e)
+            } catch (e: IllegalAccessException) {
+                throw IllegalArgumentException("Cannot set $property of ${obj.javaClass}", e)
+            }
+        }
     }
 
     private val clock = FakeSystemClock()
@@ -58,17 +80,33 @@ class DifferentDisplayLaunchCheckTests {
         on { evaluate(any()) } doReturn BalVerdict.BLOCK
     }
     private val displayArea = mock<TaskDisplayArea> {
-        on { displayId } doReturn DIFFERENT_DISPLAY
+        on { displayId } doReturn TASK_DISPLAY
     }
     private val callerApp = mock<WindowProcessController> {
         on { topActivityDisplayArea } doReturn displayArea
     }
-    private val focusedTask = mock<Task>()
+
+    private val task = mock<Task> {
+        on { displayId } doReturn TASK_DISPLAY
+        on { toString() } doReturn "Task"
+    }
+    private val differentTask = mock<Task> {
+        on { displayId } doReturn TASK_DISPLAY
+        on { toString() } doReturn "DifferentTask"
+    }
+    private val taskOnDifferentDisplay = mock<Task> {
+        on { displayId } doReturn DIFFERENT_TASK_DISPLAY
+        on { toString() } doReturn "TaskOnDifferentDisplay"
+    }
+    private val differentTaskOnDifferentDisplay = mock<Task> {
+        on { displayId } doReturn DIFFERENT_TASK_DISPLAY
+        on { toString() } doReturn "DifferentTaskOnDifferentDisplay"
+    }
 
     private val options = mock<ActivityOptions> {
         on { launchDisplayId } doReturn CURRENT_APP_DISPLAY
     }
-    private val check = DifferentDisplayLaunchCheck(service, clock)
+    private val check = DifferentDisplayLaunchCheck(clock)
 
     private lateinit var state: BalState
 
@@ -97,6 +135,13 @@ class DifferentDisplayLaunchCheckTests {
             /* intent= */ Intent(),
             /* checkedOptions= */ options
         )
+
+        setTaskUid(task, CALLING_UID)
+        setTaskUid(differentTask, DIFFERENT_CALLING_UID)
+        setTaskUid(taskOnDifferentDisplay, CALLING_UID)
+        setTaskUid(differentTaskOnDifferentDisplay, DIFFERENT_CALLING_UID)
+
+        check.onFocusedDisplayChanged(TASK_DISPLAY)
     }
 
     @Test
@@ -142,8 +187,7 @@ class DifferentDisplayLaunchCheckTests {
 
     @Test
     fun testFocusedTask_shouldNotBeBlocked() {
-        setFocusedTaskUid(CALLING_UID)
-        rootWindowContainer.stub { on { topDisplayFocusedLeafTask } doReturn focusedTask }
+        check.onTaskFocusChanged(task, /* focused= */ true)
         val blocked = check.shouldBeBlocked(
             state, state.mCallingUid, state.mCallerApp, checkAllowlisted
         )
@@ -151,9 +195,8 @@ class DifferentDisplayLaunchCheckTests {
     }
 
     @Test
-    fun testNotFocusedTask_shouldBeBlocked() {
-        setFocusedTaskUid(CALLING_UID + 1)
-        rootWindowContainer.stub { on { topDisplayFocusedLeafTask } doReturn focusedTask }
+    fun testNeverFocusedTask_shouldBeBlocked() {
+        check.onTaskFocusChanged(differentTask, /* focused= */ true)
         val blocked = check.shouldBeBlocked(
             state, state.mCallingUid, state.mCallerApp, checkAllowlisted
         )
@@ -162,9 +205,12 @@ class DifferentDisplayLaunchCheckTests {
 
     @Test
     fun testWithinGracePeriod_shouldNotBeBlocked() {
-        setFocusedTaskUid(CALLING_UID)
-        check.onTaskFocusChanged(focusedTask, /* focused= */ false)
-        clock.advanceTime(100)
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        check.onTaskFocusChanged(differentTask, /* focused= */ true)
+        check.onTaskFocusChanged(task, /* focused= */ false)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() - 1)
 
         val blocked = check.shouldBeBlocked(
             state, state.mCallingUid, state.mCallerApp, checkAllowlisted
@@ -173,12 +219,13 @@ class DifferentDisplayLaunchCheckTests {
     }
 
     @Test
-    fun testGracePeriod_expired_shouldBeBlocked() {
-        setFocusedTaskUid(CALLING_UID)
-        check.onTaskFocusChanged(focusedTask, /* focused= */ false)
+    fun testOutOfGracePeriod_shouldBeBlocked() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
 
-        // Advance time beyond grace period (3000ms)
-        clock.advanceTime(3001)
+        check.onTaskFocusChanged(differentTask, /* focused= */ true)
+        check.onTaskFocusChanged(task, /* focused= */ false)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() + 1)
 
         val blocked = check.shouldBeBlocked(
             state, state.mCallingUid, state.mCallerApp, checkAllowlisted
@@ -186,21 +233,163 @@ class DifferentDisplayLaunchCheckTests {
         assertThat(blocked).isTrue()
     }
 
-    private fun setFocusedTaskUid(uid: Int) {
-        val field = Task::class.java.getDeclaredField("effectiveUid")
-        field.isAccessible = true
-        field.set(focusedTask, uid)
+    @Test
+    fun testOutOfGracePeriod_noNewFocusedTask_shouldBeBlocked() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        check.onTaskFocusChanged(task, /* focused= */ false)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() + 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isTrue()
     }
 
-    private fun setViaReflection(obj: Any, property: String, value: Any?) {
-        try {
-            val field = obj.javaClass.getDeclaredField(property)
-            field.isAccessible = true
-            field.set(obj, value)
-        } catch (e: NoSuchFieldException) {
-            throw IllegalArgumentException("Cannot set $property of ${obj.javaClass}", e)
-        } catch (e: IllegalAccessException) {
-            throw IllegalArgumentException("Cannot set $property of ${obj.javaClass}", e)
-        }
+    @Test
+    fun testFocusedTask_shouldNotBeBlocked_displayFocusChanged() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        check.onTaskFocusChanged(taskOnDifferentDisplay, /* focused= */ true)
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+        displayArea.stub { on { displayId } doReturn DIFFERENT_TASK_DISPLAY }
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isFalse()
+    }
+
+    @Test
+    fun testWithinGracePeriod_shouldNotBeBlocked_displayFocusChanged() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        val elapsedTime = 10L
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+        clock.advanceTime(elapsedTime)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() - elapsedTime - 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isFalse()
+    }
+
+    @Test
+    fun testWithinGracePeriod_shouldNotBeBlocked_displayFocusChangedAfterTaskFocusChanged() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        val elapsedTime = 10L
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+        clock.advanceTime(elapsedTime)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() - elapsedTime - 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isFalse()
+    }
+
+    @Test
+    fun testOutOfGracePeriod_shouldBeBlocked_displayFocusChanged() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        val elapsedTime = 10L
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+        clock.advanceTime(elapsedTime)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() - elapsedTime + 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isTrue()
+    }
+
+    @Test
+    fun testOutOfGracePeriod_shouldBeBlocked_displayFocusChangedAfterTaskFocusChanged() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong())
+
+        val elapsedTime = 10L
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+        clock.advanceTime(elapsedTime)
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() + 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isTrue()
+    }
+
+    @Test
+    fun testTaskLostFocusOnUnfocusedDisplay_noGracePeriod_shouldBeBlocked() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() + 1)
+
+        check.onTaskFocusChanged(task, /* focused= */ false)
+        check.onTaskFocusChanged(differentTask, /* focused= */ true)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isTrue()
+    }
+
+    @Test
+    fun testDisplayRemoved_uidOfLastFocusedDisplayInGracePeriod_shouldNotBeBlocked() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+
+        check.onDisplayRemoved(TASK_DISPLAY)
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() - 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isFalse()
+    }
+
+    @Test
+    fun testDisplayRemoved_uidOfLastFocusedDisplayOutOfGracePeriod_shouldBeBlocked() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+
+        check.onDisplayRemoved(TASK_DISPLAY)
+        check.onFocusedDisplayChanged(DIFFERENT_TASK_DISPLAY)
+
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() + 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isTrue()
+    }
+
+    @Test
+    fun testFocusedDisplayRemoved_uidOfLastFocusedDisplayOutOfGracePeriod_shouldBeBlocked() {
+        check.onTaskFocusChanged(task, /* focused= */ true)
+        check.onTaskFocusChanged(differentTaskOnDifferentDisplay, /* focused= */ true)
+
+        check.onDisplayRemoved(TASK_DISPLAY)
+
+        clock.advanceTime(LOST_FOCUS_GRACE_PERIOD_MS.toLong() + 1)
+
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isTrue()
     }
 }

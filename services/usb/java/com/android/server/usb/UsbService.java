@@ -45,8 +45,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.hardware.usb.AoaConnectionOutputHandle;
 import android.hardware.usb.AoaConnectionInputHandle;
+import android.hardware.usb.AoaConnectionOutputHandle;
 import android.hardware.usb.IBc12TypeListener;
 import android.hardware.usb.IDisplayPortAltModeInfoListener;
 import android.hardware.usb.IPowerProfileInfoListener;
@@ -243,7 +243,9 @@ public class UsbService extends IUsbManager.Stub {
             mAuthManager = new UsbAuthManager(context, mUserManager, mHostManager);
             mHostManager.setAuthManager(mAuthManager);
         }
-        if (new File("/sys/class/android_usb").exists()) {
+        if (new File("/sys/class/android_usb").exists()
+                || (android.hardware.usb.flags.Flags.enableFeatureUsbDevice()
+                        && pm.hasSystemFeature(PackageManager.FEATURE_USB_DEVICE))) {
             mDeviceManager = new UsbDeviceManager(context, mAlsaManager, mSettingsManager,
                     mPermissionManager);
         }

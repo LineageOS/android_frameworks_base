@@ -271,7 +271,7 @@ constructor(
                                 )
                             } else {
                                 Element(
-                                    key = Media.Elements.MediaCarousel,
+                                    key = LockscreenElementKeys.MediaCarousel,
                                     modifier = mediaModifier,
                                 ) {
                                     contentScope.Media(
@@ -291,7 +291,6 @@ constructor(
                             AnimatedEmptyNotificationShade(
                                 viewModel = placeholderViewModel,
                                 modifier = Modifier.fillMaxWidth().animateContentSizeNoClip(),
-                                isMediaShownInShade = viewModel.showMedia,
                             )
                         }
 

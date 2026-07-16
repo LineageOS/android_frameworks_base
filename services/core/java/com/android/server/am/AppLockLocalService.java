@@ -82,6 +82,7 @@ import java.util.Set;
  * service if needed.
  */
 // TODO(b/465408530): Move class its own directory
+// TODO(b/532193753): Unify for-loops to be more performant
 public final class AppLockLocalService implements AppLockInternal,
         KeyguardManager.DeviceLockedStateListener {
     private static final String TAG = "AppLockLocalService";
@@ -224,6 +225,16 @@ public final class AppLockLocalService implements AppLockInternal,
         return appLockEnabledPackages;
     }
 
+    @Override
+    public @NonNull Set<String> getAppLockEnabledPackagesForUser(int userId) {
+        synchronized (mLock) {
+            if (!mAppLockLockedStatesForUser.contains(userId)) {
+                return new ArraySet<>();
+            }
+            return new ArraySet<>(mAppLockLockedStatesForUser.get(userId).keySet());
+        }
+    }
+
     /**
      * Registers a remote listener to be notified of changes to the locked state of packages.
      *
@@ -290,8 +301,8 @@ public final class AppLockLocalService implements AppLockInternal,
         return isPackageLocked(packageName, userId, /* respectGracePeriod= */ true);
     }
 
-    private boolean isPackageLocked(@NonNull String packageName, int userId,
-            boolean respectGracePeriod) {
+    @VisibleForTesting
+    boolean isPackageLocked(@NonNull String packageName, int userId, boolean respectGracePeriod) {
         Trace.beginSection(TAG + ".isPackageLocked");
         if (DEBUG) {
             Slog.d(TAG, "isPackageLocked for " + packageName + " and user: " + userId
@@ -526,14 +537,103 @@ public final class AppLockLocalService implements AppLockInternal,
     }
 
     /**
+     * Handles changes in the visibility of a task associated with App Lock enabled packages.
+     *
+     * <p>This method is called when the visibility of a task changes. It updates the locked state
+     * of the affected packages based on whether their tasks are becoming visible or invisible.
+     *
+     * <ul>
+     *   <li><b>Task becomes invisible:</b> If a package's tasks are becoming invisible
+     *       ({@code isVisibleRequested} is false) and the package is determined to be in a locked
+     *       state, a delayed job is scheduled to lock the package after a grace period. This
+     *       provides a grace period for the user to switch back to the app before it actually
+     *       locks.</li>
+     *   <li><b>Task becomes visible:</b> If a package's tasks are becoming visible
+     *       ({@code isVisibleRequested} is true) and the package is not currently locked, any
+     *       pending lock jobs are canceled, and listeners are immediately notified that the package
+     *       is unlocked. This handles the case where a user returns to an app within the grace
+     *       period. If the package is already locked, becoming visible does not automatically
+     *       unlock it; an overlay will be shown for authentication.</li>
+     * </ul>
+     *
+     * @param packages The list of package names whose task visibility has changed.
+     * @param userId The user ID associated with the packages.
+     * @param isVisibleRequested {@code true} if the task for these packages are becoming visible,
+     *     {@code false} if they are becoming invisible.
+     */
+    @Override
+    public void handleTaskVisibilityChanged(List<String> packages, int userId,
+            boolean isVisibleRequested) {
+        Trace.beginSection(TAG + ".handleTaskVisibilityChanged");
+        try {
+            for (int i = 0; i < packages.size(); i++) {
+                final String packageName = packages.get(i);
+
+                if (!isPackageAppLockEnabled(packageName, userId)) {
+                    continue;
+                }
+                // Check if the package should be locked, ignoring any grace periods to get the
+                // true current state.
+                final boolean isCurrentlyLocked = isPackageLocked(packageName,
+                        userId, /* respectGracePeriod= */ false);
+                ArrayList<PackageLockedStateListener> listenersToNotify = null;
+                if (DEBUG) {
+                    Slog.d(TAG, "handleTaskVisibilityChanged: package: " + packageName
+                            + ", isVisibleRequested: " + isVisibleRequested
+                            + ", isCurrentlyLocked: " + isCurrentlyLocked);
+                }
+                synchronized (mLock) {
+                    if (!isVisibleRequested && isCurrentlyLocked) {
+                        // The task is becoming invisible, and the package should be locked.
+                        // Schedule a delayed lock job to respect the grace period.
+                        final Boolean lastSentLockedState = getOrCreateAppLockLockedStateLocked(
+                                packageName, userId).mLastSentLockedState;
+                        if (!Boolean.TRUE.equals(lastSentLockedState)) {
+                            if (DEBUG) {
+                                Slog.d(TAG,
+                                        "handleTaskVisibilityChanged: scheduleLockedStateLocked "
+                                                + "for package: " + packageName);
+                            }
+                            scheduleLockedStateLocked(packageName, userId);
+                        }
+                    } else if (isVisibleRequested && !isCurrentlyLocked) {
+                        // The task is becoming visible, and the package is not locked. This handles
+                        // the case where a user returns to an app within the grace period.
+                        // updatePackageLockedStateLocked will cancel any pending lock jobs.
+                        if (updatePackageLockedStateLocked(packageName, userId, /* locked= */
+                                false)) {
+                            listenersToNotify = copyPackageLockedStateListenersLocked();
+                        }
+                    }
+                    // If the task is becoming visible AND the package is already locked, we do
+                    // nothing. The AppLockOverlayController will handle showing the App Lock
+                    // overlay.
+                }
+                if (listenersToNotify != null) {
+                    if (DEBUG) {
+                        Slog.d(TAG,
+                                "handleTaskVisibilityChanged: dispatchPackageLockedStateChanged "
+                                        + "for package: " + packageName);
+                    }
+                    dispatchPackageLockedStateChanged(listenersToNotify, packageName, userId,
+                            /* locked= */ false);
+                }
+            }
+        } finally {
+            Trace.endSection();
+        }
+    }
+
+    /**
      * Updates the internal locked state for the given package and returns whether listeners should
      * be notified of a change. In the unlocked state, pending locked jobs are always canceled.
      *
      * @return {@code true} if the package's locked state has changed and listeners should be
      * notified, {@code false} otherwise.
      */
+    @VisibleForTesting
     @GuardedBy("mLock")
-    private boolean updatePackageLockedStateLocked(@NonNull String packageName, int userId,
+    boolean updatePackageLockedStateLocked(@NonNull String packageName, int userId,
             boolean locked) {
         Objects.requireNonNull(packageName);
 

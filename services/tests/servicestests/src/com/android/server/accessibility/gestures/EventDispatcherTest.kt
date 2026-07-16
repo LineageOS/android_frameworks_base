@@ -73,7 +73,7 @@ class EventDispatcherTest {
         val displayId = 2
         val type = AccessibilityEvent.TYPE_TOUCH_INTERACTION_END
 
-        ams.stub { on { activeWindowId } doReturn windowId }
+        ams.stub { on { getActiveWindowId(anyInt()) } doReturn windowId }
         dispatcher.mDisplayId = displayId
         val event = dispatcher.populateAccessibilityEvent(type)
 

@@ -18,10 +18,18 @@ package android.service.wallpaper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+
+import android.graphics.Rect;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.view.InsetsSource;
+import android.view.InsetsState;
+import android.view.WindowInsets;
 
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -29,6 +37,9 @@ import org.junit.runners.JUnit4;
 @SmallTest
 @RunWith(JUnit4.class)
 public class WallpaperServiceTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void testDeliversAmbientModeChanged() {
@@ -97,5 +108,116 @@ public class WallpaperServiceTest {
         engine.detach();
 
         engine.notifyColorsChanged();
+    }
+
+    @Test
+    public void testSetObservedInsetsTypes_flagDisabled_doesNotApplyInsets() {
+        mSetFlagsRule.disableFlags(android.view.flags.Flags.FLAG_WALLPAPER_OBSERVED_INSETS);
+        int[] applyWindowInsetsCount = {0};
+        WallpaperService service = new WallpaperService() {
+            @Override
+            public Engine onCreateEngine() {
+                return new WallpaperService.Engine() {
+                    @Override
+                    public void onApplyWindowInsets(WindowInsets insets) {
+                        super.onApplyWindowInsets(insets);
+                        applyWindowInsetsCount[0]++;
+                    }
+                };
+            }
+        };
+        WallpaperService.Engine engine = service.onCreateEngine();
+        engine.setObservedInsetsTypes(WindowInsets.Type.tappableElement());
+        engine.setWindowFrame(new Rect(0, 0, 500, 500));
+
+        InsetsState state = new InsetsState();
+        InsetsSource source = new InsetsSource(0, WindowInsets.Type.tappableElement());
+        source.setFrame(0, 400, 500, 500);
+        source.setVisible(true);
+        state.addSource(source);
+
+        engine.handleInsetsChangedDirectly(state);
+
+        assertEquals("onApplyWindowInsets should NOT be called when observed insets flag is off",
+                0, applyWindowInsetsCount[0]);
+    }
+
+    @Test
+    public void testSetObservedInsetsTypes_flagEnabled_appliesObservedInsets() {
+        mSetFlagsRule.enableFlags(android.view.flags.Flags.FLAG_WALLPAPER_OBSERVED_INSETS);
+        int[] applyWindowInsetsCount = {0};
+        WindowInsets[] receivedInsets = {null};
+        WallpaperService service = new WallpaperService() {
+            @Override
+            public Engine onCreateEngine() {
+                return new WallpaperService.Engine() {
+                    @Override
+                    public void onApplyWindowInsets(WindowInsets insets) {
+                        super.onApplyWindowInsets(insets);
+                        applyWindowInsetsCount[0]++;
+                        receivedInsets[0] = insets;
+                    }
+                };
+            }
+        };
+        WallpaperService.Engine engine = service.onCreateEngine();
+        engine.setObservedInsetsTypes(WindowInsets.Type.tappableElement());
+        engine.setWindowFrame(new Rect(0, 0, 500, 500));
+
+        InsetsState state = new InsetsState();
+        InsetsSource source = new InsetsSource(0, WindowInsets.Type.tappableElement());
+        source.setFrame(0, 400, 500, 500);
+        source.setVisible(true);
+        state.addSource(source);
+
+        engine.handleInsetsChangedDirectly(state);
+
+        assertEquals("onApplyWindowInsets should be called when observed insets change",
+                1, applyWindowInsetsCount[0]);
+        assertNotNull(receivedInsets[0]);
+        assertEquals(100, receivedInsets[0].getInsets(WindowInsets.Type.tappableElement()).bottom);
+    }
+
+    @Test
+    public void testSetObservedInsetsTypes_onlyIrrelevantInsetsChange_doesNotApplyInsets() {
+        mSetFlagsRule.enableFlags(android.view.flags.Flags.FLAG_WALLPAPER_OBSERVED_INSETS);
+        int[] applyWindowInsetsCount = {0};
+        WallpaperService service = new WallpaperService() {
+            @Override
+            public Engine onCreateEngine() {
+                return new WallpaperService.Engine() {
+                    @Override
+                    public void onApplyWindowInsets(WindowInsets insets) {
+                        super.onApplyWindowInsets(insets);
+                        applyWindowInsetsCount[0]++;
+                    }
+                };
+            }
+        };
+        WallpaperService.Engine engine = service.onCreateEngine();
+        engine.setObservedInsetsTypes(WindowInsets.Type.tappableElement());
+        engine.setWindowFrame(new Rect(0, 0, 500, 500));
+
+        // 1. Dispatch observed inset (tappableElement)
+        InsetsState state1 = new InsetsState();
+        InsetsSource source1 = new InsetsSource(0, WindowInsets.Type.tappableElement());
+        source1.setFrame(0, 400, 500, 500);
+        source1.setVisible(true);
+        state1.addSource(source1);
+
+        engine.handleInsetsChangedDirectly(state1);
+        assertEquals(1, applyWindowInsetsCount[0]);
+
+        // 2. Dispatch same observed inset + new irrelevant inset (statusBars)
+        InsetsState state2 = new InsetsState(state1, true /* copySources */);
+        InsetsSource source2 = new InsetsSource(1, WindowInsets.Type.statusBars());
+        source2.setFrame(0, 0, 500, 50);
+        source2.setVisible(true);
+        state2.addSource(source2);
+
+        engine.handleInsetsChangedDirectly(state2);
+
+        assertEquals("onApplyWindowInsets should NOT be called when only irrelevant insets change",
+                1, applyWindowInsetsCount[0]);
     }
 }

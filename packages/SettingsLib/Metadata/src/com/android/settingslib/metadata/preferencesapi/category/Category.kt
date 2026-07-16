@@ -43,5 +43,6 @@ enum class Category(val value: String) {
     SYSTEM("top_level_system"),
     ABOUT_DEVICE("top_level_about_device"),
     SUPPORT("top_level_support"),
-    SUPERVISION("top_level_supervision")
+    SUPERVISION("top_level_supervision"),
+    PERSONAL_CONTEXT("top_level_personal_context")
 }

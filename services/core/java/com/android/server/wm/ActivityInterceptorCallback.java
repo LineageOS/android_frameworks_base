@@ -60,7 +60,7 @@ public interface ActivityInterceptorCallback {
      *
      * <p>The intent included in the ActivityInterceptorInfo may have changed from the one sent in
      * {@link #onInterceptActivityLaunch(ActivityInterceptorInfo)}, due to the changes might applied
-     * during internception.
+     * during interception.
      *
      * <p>There is no callback in case that the {@link android.app.Activity} is failed to launch,
      * and this is not necessary to be added for the known use-cases.
@@ -86,6 +86,7 @@ public interface ActivityInterceptorCallback {
             VIRTUAL_DEVICE_SERVICE_ORDERED_ID,
             DREAM_MANAGER_ORDERED_ID,
             PRODUCT_ORDERED_ID,
+            DATA_LEAK_PREVENTION_ORDERED_ID,
             SYSTEM_LAST_ORDERED_ID, // Update this when adding new ids
             // Order Ids for mainline module services
             MAINLINE_FIRST_ORDERED_ID,
@@ -128,11 +129,18 @@ public interface ActivityInterceptorCallback {
     int PRODUCT_ORDERED_ID = 5;
 
     /**
+     * The identifier for {@link com.android.server.dataleakprevention.DataLeakPreventionService}
+     * interceptor.
+     */
+    @Hide
+    int DATA_LEAK_PREVENTION_ORDERED_ID = 6;
+
+    /**
      * The final id, used by the framework to determine the valid range of ids. Update this when
      * adding new ids.
      */
     @Hide
-    int SYSTEM_LAST_ORDERED_ID = PRODUCT_ORDERED_ID;
+    int SYSTEM_LAST_ORDERED_ID = DATA_LEAK_PREVENTION_ORDERED_ID;
 
     /**
      * The first mainline module id, used by the framework to determine the valid range of ids

@@ -16,6 +16,7 @@
 
 package com.android.systemui.recordissue
 
+import android.content.Context
 import android.os.Bundle
 import android.view.Gravity
 import android.view.WindowManager
@@ -25,6 +26,7 @@ import com.android.systemui.statusbar.phone.SystemUIDialog
 class ScreenCapturePermissionDialogDelegate(
     private val dialogFactory: SystemUIDialog.Factory,
     private val state: IssueRecordingState,
+    private val context: Context,
 ) : SystemUIDialog.Delegate {
 
     override fun beforeCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
@@ -42,5 +44,5 @@ class ScreenCapturePermissionDialogDelegate(
         }
     }
 
-    override fun createDialog(): SystemUIDialog = dialogFactory.create(this)
+    override fun createDialog(): SystemUIDialog = dialogFactory.create(this, context)
 }

@@ -158,6 +158,14 @@ public:
                           SpriteController& spriteController)
           : PointerController(policy, looper, spriteController, /*initialDisplayInfos=*/{}) {}
     ~TestPointerController() override {}
+
+    void fade(PointerController::Transition transition) override {
+        if (transition == PointerController::Transition::GRADUAL) {
+            fadeGradualCalled = true;
+        }
+        PointerController::fade(transition);
+    }
+    bool fadeGradualCalled = false;
 };
 
 class PointerControllerTest : public Test {
@@ -253,6 +261,56 @@ TEST_F(PointerControllerTest, getPosition) {
     vec2 logicalPosition = mPointerController->getPositionInLogicalDisplay();
     EXPECT_EQ(100, logicalPosition.x);
     EXPECT_EQ(200, logicalPosition.y);
+}
+
+TEST_F(PointerControllerTest, inactivityTimeout_OFF_byDefaultDoesNotFade) {
+    ensureDisplayViewportIsSet();
+    mPointerController->unfade(PointerController::Transition::IMMEDIATE);
+
+    // Initial state: pointer is visible and alpha is 1.0.
+    EXPECT_CALL(*mPointerSprite, setVisible(true)).Times(testing::AnyNumber());
+    EXPECT_CALL(*mPointerSprite, setAlpha(1.0f)).Times(testing::AnyNumber());
+
+    // Movement should not trigger an automatic fade when timeout is OFF.
+    EXPECT_CALL(*mPointerSprite, setVisible(false)).Times(0);
+    EXPECT_CALL(*mPointerSprite, setAlpha(testing::Lt(1.0f))).Times(0);
+
+    mPointerController->move(10, 10);
+
+    // Verify that the fading mechanism itself is still functional.
+    // Manual triggers (e.g., from system events) should still hide the pointer,
+    // proving that OFF only disables the timer, not the capability to fade.
+    EXPECT_CALL(*mPointerSprite, setVisible(false)).Times(1);
+    mPointerController->fade(PointerController::Transition::IMMEDIATE);
+}
+
+// Verify that the inactivity timeout mechanism still works if explicitly
+// enabled.
+
+TEST_F(PointerControllerTest, inactivityTimeout_canBeEnabledExplicitly) {
+    ensureDisplayViewportIsSet();
+    mPointerController->setInactivityTimeout(InactivityTimeout::SHORT);
+    mPointerController->unfade(PointerController::Transition::IMMEDIATE);
+
+    // Initial state: pointer is visible and alpha is 1.0.
+    EXPECT_CALL(*mPointerSprite, setVisible(true)).Times(testing::AnyNumber());
+    EXPECT_CALL(*mPointerSprite, setAlpha(1.0f)).Times(testing::AnyNumber());
+
+    // We still expect setVisible(false) when we later complete the fade.
+    EXPECT_CALL(*mPointerSprite, setVisible(false)).Times(1);
+
+    mPointerController->move(10, 10);
+
+    // Simulate the inactivity timeout.
+    mPointerController->doInactivityTimeout();
+
+    // Verify that a gradual fade was initiated by the timeout.
+    auto testController = static_cast<TestPointerController*>(mPointerController.get());
+    EXPECT_TRUE(testController->fadeGradualCalled);
+
+    // In this test environment, we use an immediate transition to verify
+    // the end state because gradual animations require vsync events.
+    mPointerController->fade(PointerController::Transition::IMMEDIATE);
 }
 
 TEST_F(PointerControllerTest, getPosition_withDisplayRotation) {

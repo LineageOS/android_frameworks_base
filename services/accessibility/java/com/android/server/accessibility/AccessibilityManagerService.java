@@ -376,8 +376,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     // Lazily initialized - access through getSystemActionPerformer()
     private SystemActionPerformer mSystemActionPerformer;
 
-    private InteractionBridge mInteractionBridge;
-
     private AlertDialog mEnableTouchExplorationDialog;
 
     private final InputManager mInputManager;
@@ -407,6 +405,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
     @VisibleForTesting
     final SparseArray<AccessibilityUserState> mUserStates = new SparseArray<>();
+
+    // Maps each user ID to its dedicated InteractionBridge instance to ensure isolated focus
+    // resolution and interaction handling in concurrent multi-user UiAutomation scenarios.
+    private final SparseArray<InteractionBridge> mInteractionBridges = new SparseArray<>();
 
     private final UiAutomationManager mUiAutomationManager =
             enableConcurrentUiAutomation()
@@ -794,6 +796,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         return mCurrentUserId;
     }
 
+    /**
+     * Gets the current user ID in a thread-safe manner.
+     */
+    public int getCurrentUserId() {
+        synchronized (mLock) {
+            return getCurrentUserIdLocked();
+        }
+    }
+
     @GuardedBy("mLock")
     @Override
     public SparseBooleanArray getVisibleUserIdsLocked() {
@@ -804,8 +815,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @Override
     public int getUserAssignedToDisplayLocked(int displayId) {
         if (!enableConcurrentUiAutomation()) {
-            // getUserAssignedToDisplayLocked() should not be called when the flag is disabled,
-            // but let's be cautious.
             return mUmi.getUserAssignedToDisplay(displayId);
         }
         final int index = mDisplayToAssignedUser.indexOfKey(displayId);
@@ -819,6 +828,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         Slog.w(LOG_TAG, "No assigned user cached for display " + displayId
                 + "; returning USER_NULL");
         return UserHandle.USER_NULL;
+    }
+
+    /**
+     * Gets the user assigned to the given display.
+     */
+    public int getUserAssignedToDisplay(int displayId) {
+        synchronized (mLock) {
+            return getUserAssignedToDisplayLocked(displayId);
+        }
     }
 
     @Override
@@ -2707,8 +2725,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * @return Whether accessibility a click point was found and set.
      */
     // TODO: (multi-display) Make sure this works for multiple displays.
-    public boolean getAccessibilityFocusClickPointInScreen(Point outPoint) {
-        return getInteractionBridge().getAccessibilityFocusClickPointInScreenNotLocked(outPoint);
+    public boolean getAccessibilityFocusClickPointInScreen(Point outPoint, @UserIdInt int userId) {
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return false;
+        }
+        return getInteractionBridge(targetUserId)
+                .getAccessibilityFocusClickPointInScreenNotLocked(outPoint);
     }
 
     /**
@@ -2717,20 +2740,31 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * focus does not expose the specified action, or if the action fails.
      *
      * @param action The action to perform.
-     *
+     * @param userId The user id.
      * @return {@code true} if the action was performed. {@code false} if it was not.
      */
     public boolean performActionOnAccessibilityFocusedItem(
-            AccessibilityNodeInfo.AccessibilityAction action) {
-        return getInteractionBridge().performActionOnAccessibilityFocusedItemNotLocked(action);
+            AccessibilityNodeInfo.AccessibilityAction action, @UserIdInt int userId) {
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return false;
+        }
+        return getInteractionBridge(targetUserId)
+                .performActionOnAccessibilityFocusedItemNotLocked(action);
     }
 
     /**
-     * Returns true if accessibility focus is confined to the active window.
+     * Returns true if accessibility focus is confined to the active window for a specific user.
+     * @param userId The user id.
+     * @return {@code true} if focus is confined to active window.
      */
-    public boolean accessibilityFocusOnlyInActiveWindow() {
+    public boolean accessibilityFocusOnlyInActiveWindow(@UserIdInt int userId) {
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return false;
+        }
         synchronized (mLock) {
-            return mA11yWindowManager.accessibilityFocusOnlyInActiveWindowLocked();
+            return mA11yWindowManager.accessibilityFocusOnlyInActiveWindowLocked(targetUserId);
         }
     }
 
@@ -2755,16 +2789,31 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         return false;
     }
 
-    public int getActiveWindowId() {
-        return mA11yWindowManager.getActiveWindowId(mCurrentUserId);
+    /**
+     * Gets the active window ID for the given user.
+     */
+    public int getActiveWindowId(@UserIdInt int userId) {
+        final int targetUserId = enableConcurrentUiAutomation() ? userId : getCurrentUserId();
+        if (targetUserId == UserHandle.USER_NULL) {
+            return AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        }
+        return mA11yWindowManager.getActiveWindowId(targetUserId);
     }
 
-    public void onTouchInteractionStart() {
-        mA11yWindowManager.onTouchInteractionStart();
+    /**
+     * Triggers when touch interaction starts on a specific display.
+     * @param displayId The display id.
+     */
+    public void onTouchInteractionStart(int displayId) {
+        mA11yWindowManager.onTouchInteractionStart(displayId);
     }
 
-    public void onTouchInteractionEnd() {
-        mA11yWindowManager.onTouchInteractionEnd();
+    /**
+     * Triggers when touch interaction ends on a specific display.
+     * @param displayId The display id.
+     */
+    public void onTouchInteractionEnd(int displayId) {
+        mA11yWindowManager.onTouchInteractionEnd(displayId);
     }
 
     @VisibleForTesting
@@ -2865,8 +2914,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     private void removeUser(int userId) {
+        final InteractionBridge bridge;
         synchronized (mLock) {
             mUserStates.remove(userId);
+            bridge = mInteractionBridges.removeReturnOld(userId);
+        }
+        if (bridge != null) {
+            bridge.clear();
         }
         getMagnificationController().onUserRemoved(userId);
     }
@@ -2995,12 +3049,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mTraceManager.getTraceStateForAccessibilityManagerClientState());
     }
 
-    private InteractionBridge getInteractionBridge() {
+    private InteractionBridge getInteractionBridge(@UserIdInt int userId) {
         synchronized (mLock) {
-            if (mInteractionBridge == null) {
-                mInteractionBridge = new InteractionBridge();
+            InteractionBridge bridge = mInteractionBridges.get(userId);
+            if (bridge == null) {
+                bridge = new InteractionBridge(userId);
+                mInteractionBridges.put(userId, bridge);
             }
-            return mInteractionBridge;
+            return bridge;
         }
     }
 
@@ -6146,17 +6202,23 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     @Override
-    public void onClientChangeLocked(boolean serviceInfoChanged) {
-        onClientChangeLocked(serviceInfoChanged, false);
+    @GuardedBy("mLock")
+    public void onClientChangeLocked(boolean serviceInfoChanged, @UserIdInt int userId) {
+        int targetUserId = Flags.enableConcurrentUiAutomation()
+                ? userId : mCurrentUserId;
+        onClientChangeLocked(serviceInfoChanged, false, targetUserId);
     }
 
     /**
      * Called when the state of a service or proxy has changed
      * @param serviceInfoChanged if the service info has changed
      * @param forceUpdate whether to force an update of state for app clients
+     * @param userId the user id associated with the client change
      */
-    public void onClientChangeLocked(boolean serviceInfoChanged, boolean forceUpdate) {
-        AccessibilityUserState userState = getUserStateLocked(mCurrentUserId);
+    @GuardedBy("mLock")
+    private void onClientChangeLocked(boolean serviceInfoChanged, boolean forceUpdate,
+            @UserIdInt int userId) {
+        AccessibilityUserState userState = getUserStateLocked(userId);
         onUserStateChangedLocked(userState, forceUpdate);
         if (serviceInfoChanged) {
             scheduleNotifyClientsOfServicesStateChangeLocked(userState);
@@ -6174,12 +6236,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * associated with the default user id.
      */
     @Override
+    @GuardedBy("mLock")
     public void removeDeviceIdLocked(int deviceId) {
         resetClientsLocked(deviceId, getCurrentUserStateLocked().mUserClients);
         resetClientsLocked(deviceId, mGlobalClients);
         // Force an update of A11yManagers if the state was previously a proxy state and needs to be
         // returned to the default device state.
-        onClientChangeLocked(true, true);
+        // We hardcode mCurrentUserId here because proxy devices are currently only tracked and
+        // reset for the primary foreground user (getCurrentUserStateLocked()) and global clients.
+        onClientChangeLocked(true, true, mCurrentUserId);
     }
 
     private void resetClientsLocked(int deviceId,
@@ -6257,16 +6322,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         private final int mConnectionId;
         private final AccessibilityInteractionClient mClient;
 
-        public InteractionBridge() {
+        InteractionBridge(@UserIdInt int userId) {
             final AccessibilityServiceInfo info = new AccessibilityServiceInfo();
             info.setCapabilities(AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT);
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
             info.flags |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             info.setAccessibilityTool(true);
-            final AccessibilityUserState userState;
-            synchronized (mLock) {
-                userState = getCurrentUserStateLocked();
-            }
+            // This constructor is only called from getInteractionBridge(userId),
+            // which already holds mLock.
+            final AccessibilityUserState userState = getUserStateLocked(userId);
             AccessibilityServiceConnection service = new AccessibilityServiceConnection(
                     userState, mContext,
                     COMPONENT_NAME, info, sIdCounter++, mMainHandler, mLock, mSecurityPolicy,
@@ -6291,20 +6355,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mDefaultDisplay = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
         }
 
-        /**
-         * Gets a point within the accessibility focused node where we can send down and up events
-         * to perform a click.
-         *
-         * @param outPoint The click point to populate.
-         * @return Whether accessibility a click point was found and set.
-         */
-        // TODO: (multi-display) Make sure this works for multiple displays.
-        boolean getAccessibilityFocusClickPointInScreen(Point outPoint) {
-            return getInteractionBridge()
-                    .getAccessibilityFocusClickPointInScreenNotLocked(outPoint);
+        void clear() {
+            mClient.removeConnection(mConnectionId);
         }
 
-    /**
+        /**
          * Perform an accessibility action on the view that currently has accessibility focus.
          * Has no effect if no item has accessibility focus, if the item with accessibility
          * focus does not expose the specified action, or if the action fails.

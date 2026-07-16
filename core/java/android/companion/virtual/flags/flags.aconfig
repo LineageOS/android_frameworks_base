@@ -366,3 +366,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "vdm_app_ops"
+    namespace: "virtual_devices"
+    description: "Support for checking AppOps per virtual device"
+    bug: "522122156"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

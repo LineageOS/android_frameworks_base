@@ -339,39 +339,42 @@ public class NotificationRuleManager {
     // cleaned up
     protected void writeLegacyBundleStorageTags(TypedXmlSerializer out) throws IOException {
         if (nmContextualDisplayLaunch()) {
-            for (int user : mNotificationRules.keySet()) {
-                out.startTag(null, TAG_ENABLED_TYPES);
-                out.attributeInt(null, ATT_USER_ID, user);
-                out.attribute(null, ATT_TYPES,
-                        TextUtils.join(",", getAllowedClassificationTypes(user)));
-                out.endTag(null, TAG_ENABLED_TYPES);
-            }
-
-            List<Integer> classificationPrefSetByUsers = new ArrayList<>();
-            for (int user : mNotificationRules.keySet()) {
-                NotificationRule staticBundleRule = getStaticBundleRule(user);
-                List<UserHandle> users = staticBundleRule.getFilters().getFirst().getUsers();
-                if (users.isEmpty() || !users.contains(UserHandle.of(user))) {
-                    classificationPrefSetByUsers.add(user);
-                }
-                Optional<UserHandle> profileUser = users.stream().filter(userHandle ->
-                        !UserHandle.of(user).equals(userHandle)).findFirst();
-                if (profileUser.isPresent()) {
-                    classificationPrefSetByUsers.add(profileUser.get().getIdentifier());
-                }
-            }
-            out.startTag(null, TAG_SET_BY_USERS);
-            out.attribute(null, ATT_USER_LIST, TextUtils.join(",", classificationPrefSetByUsers));
-            out.endTag(null, TAG_SET_BY_USERS);
-
-            for (int user : mNotificationRules.keySet()) {
-                Set<String> pkgs = getClassificationDeniedPackages(user);
-                if (!pkgs.isEmpty()) {
-                    out.startTag(null, TAG_DENIED_KEY);
+            synchronized (mLock) {
+                for (int user : mNotificationRules.keySet()) {
+                    out.startTag(null, TAG_ENABLED_TYPES);
                     out.attributeInt(null, ATT_USER_ID, user);
-                    out.attribute(null, ATT_DENIED_KEY, KEY_TYPE);
-                    out.attribute(null, ATT_DENIED_KEY_APPS, TextUtils.join(",", pkgs));
-                    out.endTag(null, TAG_DENIED_KEY);
+                    out.attribute(null, ATT_TYPES,
+                            TextUtils.join(",", getAllowedClassificationTypes(user)));
+                    out.endTag(null, TAG_ENABLED_TYPES);
+                }
+
+                List<Integer> classificationPrefSetByUsers = new ArrayList<>();
+                for (int user : mNotificationRules.keySet()) {
+                    NotificationRule staticBundleRule = getStaticBundleRule(user);
+                    List<UserHandle> users = staticBundleRule.getFilters().getFirst().getUsers();
+                    if (users.isEmpty() || !users.contains(UserHandle.of(user))) {
+                        classificationPrefSetByUsers.add(user);
+                    }
+                    Optional<UserHandle> profileUser = users.stream().filter(userHandle ->
+                            !UserHandle.of(user).equals(userHandle)).findFirst();
+                    if (profileUser.isPresent()) {
+                        classificationPrefSetByUsers.add(profileUser.get().getIdentifier());
+                    }
+                }
+                out.startTag(null, TAG_SET_BY_USERS);
+                out.attribute(null, ATT_USER_LIST,
+                        TextUtils.join(",", classificationPrefSetByUsers));
+                out.endTag(null, TAG_SET_BY_USERS);
+
+                for (int user : mNotificationRules.keySet()) {
+                    Set<String> pkgs = getClassificationDeniedPackages(user);
+                    if (!pkgs.isEmpty()) {
+                        out.startTag(null, TAG_DENIED_KEY);
+                        out.attributeInt(null, ATT_USER_ID, user);
+                        out.attribute(null, ATT_DENIED_KEY, KEY_TYPE);
+                        out.attribute(null, ATT_DENIED_KEY_APPS, TextUtils.join(",", pkgs));
+                        out.endTag(null, TAG_DENIED_KEY);
+                    }
                 }
             }
         } else {
@@ -918,8 +921,10 @@ public class NotificationRuleManager {
 
     /**
      * Adds system/NAS rules for the given user.
+     *
+     * @return whether system rules were added.
      */
-    void onUserAdded(@UserIdInt int user) {
+    boolean onUserAdded(@UserIdInt int user) {
         int potentialParent = mUmInternal.getProfileParentId(user);
         if (potentialParent == user) {
             synchronized (mLock) {
@@ -928,7 +933,44 @@ public class NotificationRuleManager {
                 rulesForUser.addAll(getDefaultSystemRules(user));
                 mNotificationRules.put(user, rulesForUser);
             }
+            return true;
         }
+        return false;
+    }
+
+    /**
+     * Potentially updates rules when a profile user is added. If the profile's parent has any
+     * restored rules that referred to a then-not-yet-existent profile, restore it to the actual
+     * user list.
+     * @return a list of changed rules, in the form of (user ID, rule) pairs.
+     */
+    List<Pair<Integer, NotificationRule>> onProfileUserAdded(@UserIdInt int profileUser) {
+        List<Pair<Integer, NotificationRule>> updatedRules = new ArrayList<>();
+        int parent = mUmInternal.getProfileParentId(profileUser);
+        if (parent == profileUser) {
+            // not actually a profile; shouldn't have called this method, but check to be safe.
+            return updatedRules;
+        }
+
+        // Added profile: determine if any of the parent's rules refer to the profile and
+        // update if so.
+        UserInfo info = mUmInternal.getUserInfo(profileUser);
+        if (info != null && info.isManagedProfile()) {
+            synchronized (mLock) {
+                for (NotificationRule rule : mNotificationRules.getOrDefault(parent,
+                        new ArrayList<>())) {
+                    if (rule.getFilters().isEmpty()) {
+                        continue;
+                    }
+                    boolean updated = rule.getFilters().getFirst().maybeRestoreUserInfo(profileUser,
+                            parent, mContext);
+                    if (updated) {
+                        updatedRules.add(Pair.create(parent, rule));
+                    }
+                }
+            }
+        }
+        return updatedRules;
     }
 
     /**

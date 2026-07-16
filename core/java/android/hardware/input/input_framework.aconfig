@@ -241,6 +241,7 @@ flag {
     namespace: "input"
     description: "Guards the fast follow API for peripheral input customization"
     bug: "516469244"
+    is_exported: true
 }
 
 flag {
@@ -269,4 +270,12 @@ flag {
     namespace: "input"
     description: "Enables the create virtual touchpad API"
     bug: "485664606"
+}
+
+flag {
+    name: "enable_new_26q4_keycodes"
+    namespace: "input"
+    description: "Enables new 26Q4 keycodes"
+    bug: "530306065"
+    is_exported: true
 }

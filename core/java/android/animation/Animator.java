@@ -26,6 +26,7 @@ import android.content.pm.ActivityInfo.Config;
 import android.content.res.ConstantState;
 import android.os.Build;
 import android.os.Trace;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.LongArray;
 
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * This is the superclass for classes which provide basic support for animations which can be
  * started, ended, and have <code>AnimatorListeners</code> added to them.
  */
+@RavenwoodKeepWholeClass
 public abstract class Animator implements Cloneable {
 
     /**

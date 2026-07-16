@@ -40,7 +40,7 @@ android_library {
     ],
     static_libs: [
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
-        "//frameworks/libs/systemui:msdl",
+        "//frameworks/libs/systemui:msdl-platform",
         "//frameworks/libs/systemui:tracinglib-platform",
         "//frameworks/libs/systemui:view_capture",
         "BiometricsSharedLib",

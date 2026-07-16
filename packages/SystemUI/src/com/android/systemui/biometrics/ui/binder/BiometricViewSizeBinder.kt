@@ -94,7 +94,7 @@ object BiometricViewSizeBinder {
         var previousLayoutState: BiometricPromptLayoutState? = null
         var previousTopBarrierTop: Int? = null
         panelView.clipToOutline = true
-        panelView.outlineProvider =
+        val panelOutlineProvider =
             object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
                     if (!isLargeScreen && currentView == BiometricPromptView.CREDENTIAL) {
@@ -135,17 +135,33 @@ object BiometricViewSizeBinder {
 
                         PromptPosition.Bottom,
                         PromptPosition.Top -> {
-                            outline.setRoundRect(
-                                0,
-                                0,
-                                view.width,
-                                view.height + cornerRadiusPx,
-                                cornerRadiusPx.toFloat(),
-                            )
+                            if (
+                                embeddedBpApi() &&
+                                    viewModel.isEmbeddedPrompt.value &&
+                                    currentView == BiometricPromptView.BIOMETRIC
+                            ) {
+                                outline.setRect(0, 0, view.width, view.height)
+                            } else {
+                                outline.setRoundRect(
+                                    0,
+                                    0,
+                                    view.width,
+                                    view.height + cornerRadiusPx,
+                                    cornerRadiusPx.toFloat(),
+                                )
+                            }
                         }
                     }
                 }
             }
+        panelView.clipToOutline = true
+        panelView.outlineProvider = panelOutlineProvider
+
+        val composeCredentialView = view.findViewById<View>(R.id.compose_credential_view)
+        if (composeCredentialView != null) {
+            composeCredentialView.clipToOutline = true
+            composeCredentialView.outlineProvider = panelOutlineProvider
+        }
 
         // ConstraintSets for animating between prompt sizes
         val baseConstraintSet = ConstraintSet()
@@ -314,15 +330,13 @@ object BiometricViewSizeBinder {
 
                                         if (currentState.position == PromptPosition.Left) {
                                             // Place mid guideline on the rightmost edge of the
-                                            // indicator
-                                            // text
+                                            // indicator text
                                             mid =
                                                 (sensorCenter + halfIndicatorWidth + safetyMargin)
                                                     .toInt()
                                         } else if (currentState.position == PromptPosition.Right) {
                                             // Place mid guideline on the leftmost edge of the
-                                            // indicator
-                                            // text
+                                            // indicator text
                                             mid =
                                                 (sensorCenter - halfIndicatorWidth - safetyMargin)
                                                     .toInt()
@@ -966,6 +980,7 @@ object BiometricViewSizeBinder {
 
                             panelView.visibility = View.VISIBLE
                             panelView.invalidateOutline()
+                            composeCredentialView?.invalidateOutline()
                         }
                 } finally {
                     if (activeGlobalLayoutListener != null) {

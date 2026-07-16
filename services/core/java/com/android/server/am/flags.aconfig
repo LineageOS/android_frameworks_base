@@ -350,3 +350,13 @@ flag {
     description: "Root isolated processes under their owner's app UID cgroup for memory accounting."
     bug: "519026337"
 }
+
+flag {
+    name: "fix_bound_service_state_on_client_death"
+    namespace: "backstage_power"
+    description: "Fix service state and OomAdj when frozen client dies with BIND_IMPORTANT"
+    bug: "484232962"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -38,17 +38,20 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.AppLockInternal;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.security.Flags;
+import android.util.ArraySet;
 import android.view.Display;
 import android.window.TaskSnapshot;
 
 import androidx.test.filters.MediumTest;
 
 import com.android.internal.app.LockedAppActivity;
+import com.android.server.LocalServices;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -81,6 +84,11 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         mAppLockOverlayController = mWm.mAppLockController.mAppLockOverlayController;
         spyOn(mAppLockOverlayController);
         spyOn(mRootWindowContainer);
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        ArraySet<String> defaultAppLockEnabledPackages = new ArraySet<>();
+        defaultAppLockEnabledPackages.add(TEST_PACKAGE_1);
+        when(appLockInternal.getAppLockEnabledPackagesForUser(anyInt())).thenReturn(
+                defaultAppLockEnabledPackages);
     }
 
     @Test
@@ -110,21 +118,6 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 TEST_USER_ID_1);
 
         // THEN no overlay is added because the task has no realActivity to check
-        verify(mAppLockOverlayController, never()).addLockedByAppLockTaskOverlay(any(), any(),
-                anyInt());
-        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
-    }
-
-    @Test
-    public void lockActivitiesTasksForAppLock_withVisibleTask_doesNothing() {
-        // GIVEN a task that is visible and belongs to a locked package
-        createLockedTask(/* isVisible= */ true);
-
-        // WHEN we try to lock tasks for that package
-        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1,
-                TEST_USER_ID_1);
-
-        // THEN no overlay is added because the task is already visible
         verify(mAppLockOverlayController, never()).addLockedByAppLockTaskOverlay(any(), any(),
                 anyInt());
         verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
@@ -311,106 +304,6 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         verify(mAppLockOverlayController).registerActivity(eq(mixedStateTask.mLockedActivity));
         verify(mAppLockOverlayController, never()).registerActivity(
                 eq(mixedStateTask.mUnlockedActivity));
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withVisibleNonLockedTask_returnsTrue() {
-        // GIVEN a visible task for the target package and user
-        createLockedTask(/* isVisible= */ true);
-
-        // WHEN checking for a visible task
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is true
-        assertThat(hasVisibleTask).isTrue();
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withInvisibleNonLockedTask_returnsFalse() {
-        // GIVEN an invisible task for the target package and user
-        createLockedTask(/* isVisible= */ false);
-
-        // WHEN checking for a visible task
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is false
-        assertThat(hasVisibleTask).isFalse();
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withVisibleLockedTask_returnsFalse() {
-        // GIVEN a visible task that is already locked (has overlay on top)
-        final Task task = createLockedTask(/* isVisible= */ true);
-        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // Ensure the overlay is the top non-finishing activity
-        task.positionChildAt(POSITION_TOP, overlay, /* includingParents= */ false);
-
-        // WHEN checking for a visible non-locked task
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is false because the top activity is the lock overlay,
-        // so the task is considered "locked"
-        assertThat(hasVisibleTask).isFalse();
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withDifferentUser_returnsFalse() {
-        // GIVEN a visible task for a different user
-        final Task task = createLockedTask(/* isVisible= */ true);
-        task.mUserId = TEST_USER_ID_2;
-
-        // WHEN checking for a visible task for the original user
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is false
-        assertThat(hasVisibleTask).isFalse();
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withDifferentPackage_returnsFalse() {
-        // GIVEN a visible task for a different package
-        final Task task = createLockedTask(/* isVisible= */ true);
-        task.realActivity = TEST_COMPONENT_2; // Belongs to TEST_PACKAGE_2
-
-        // WHEN checking for a visible task for the original package
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is false
-        assertThat(hasVisibleTask).isFalse();
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withNullRealActivity_returnsFalse() {
-        // GIVEN a visible task with a null realActivity
-        final Task task = createLockedTask(/* isVisible= */ true);
-        task.realActivity = null;
-
-        // WHEN checking for a visible task
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is false
-        assertThat(hasVisibleTask).isFalse();
-    }
-
-    @Test
-    public void hasVisibleNonLockedTaskForPackage_withOnlyFinishingActivities_returnsFalse() {
-        // GIVEN a visible task where all activities are finishing
-        final Task task = createLockedTask(/* isVisible= */ true);
-        task.forAllActivities((Predicate<ActivityRecord>) activity -> activity.finishing = true);
-
-        // WHEN checking for a visible task
-        final boolean hasVisibleTask = mAppLockOverlayController.hasVisibleNonLockedTaskForPackage(
-                TEST_PACKAGE_1, TEST_USER_ID_1);
-
-        // THEN the result is false
-        assertThat(hasVisibleTask).isFalse();
     }
 
     @Test
@@ -902,6 +795,204 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         verify(snapshotController, never()).removeAndDeleteSnapshot(task.mTaskId,
                 TEST_USER_ID_1);
         verify(task, never()).onSnapshotReleased();
+    }
+
+    @Test
+    public void registerTask_registersListenerOnTask() {
+        // GIVEN a mock task
+        // Note: We use a mock Task here instead of getTestTask() because getTestTask() creates a
+        // real Task, which (when the flag is enabled) automatically registers itself with the
+        // controller in its constructor. This causes the controller's registerTask method to return
+        // early (already registered), preventing the listener registration we want to verify.
+        final Task task = mock(Task.class);
+
+        // WHEN the task is registered with the controller
+        mAppLockOverlayController.registerTask(task);
+
+        // THEN a window container listener is registered on the task
+        verify(task).registerWindowContainerListener(any(WindowContainerListener.class));
+    }
+
+    @Test
+    public void registerTask_duplicateRegistration_ignored() {
+        // GIVEN a mock task
+        final Task task = mock(Task.class);
+
+        // WHEN the task is registered twice
+        mAppLockOverlayController.registerTask(task);
+        mAppLockOverlayController.registerTask(task);
+
+        // THEN the listener is only registered once
+        verify(task).registerWindowContainerListener(any(WindowContainerListener.class));
+    }
+
+    @Test
+    public void registerTask_listenerSelfUnregistersOnTaskRemoved() {
+        // GIVEN a task that was previously registered
+        final Task task = getTestTask();
+        spyOn(task);
+
+        // WHEN the task is removed
+        task.removeIfPossible();
+
+        // THEN the window container listener is unregistered from the task
+        verify(task).unregisterWindowContainerListener(any(WindowContainerListener.class));
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_notifiesAppLockInternal() {
+        // GIVEN a registered task with multiple activities
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        final Task task = getTestTask();
+        new ActivityBuilder(mAtm).setComponent(TEST_COMPONENT_2).setTask(task).build();
+        new ActivityBuilder(mAtm).setComponent(TEST_COMPONENT_3).setTask(task).build();
+        spyOn(task);
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task becomes invisible
+        clearInvocations(mAppLockOverlayController);
+        assertThat(task.getNonFinishingActivityCount()).isEqualTo(3);
+        task.setVisibleRequested(false);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is notified with the aggregated package names
+        ArgumentCaptor<ArrayList<String>> packagesCaptor = ArgumentCaptor.forClass(ArrayList.class);
+        verify(appLockInternal).handleTaskVisibilityChanged(
+                packagesCaptor.capture(), eq(task.mUserId), eq(false));
+        assertThat(packagesCaptor.getValue()).containsExactlyElementsIn(
+                List.of(
+                        DEFAULT_COMPONENT_PACKAGE_NAME,
+                        TEST_COMPONENT_2.getPackageName(),
+                        TEST_COMPONENT_3.getPackageName()));
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_noAppLockEnabledPackages_ignored() {
+        // GIVEN a registered task with multiple activities
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        when(appLockInternal.getAppLockEnabledPackagesForUser(anyInt())).thenReturn(
+                new ArraySet<>());
+        final Task task = getTestTask();
+        new ActivityBuilder(mAtm).setComponent(TEST_COMPONENT_2).setTask(task).build();
+        new ActivityBuilder(mAtm).setComponent(TEST_COMPONENT_3).setTask(task).build();
+        spyOn(task);
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task becomes visible
+        task.setVisibleRequested(true);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is not notified
+        verify(appLockInternal, never()).handleTaskVisibilityChanged(any(), anyInt(),
+                anyBoolean());
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_noRealActivity_ignored() {
+        // GIVEN a registered task with no real activity
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        final Task task = getTestTask();
+        task.realActivity = null;
+        spyOn(task);
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task becomes visible
+        task.setVisibleRequested(true);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is not notified
+        verify(appLockInternal, never()).handleTaskVisibilityChanged(any(), anyInt(),
+                anyBoolean());
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_topActivityIsAppLockOverlay_ignored() {
+        // GIVEN a registered task where the top activity is an App Lock overlay
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        final Task task = getTestTask();
+        // Add a normal activity
+        new ActivityBuilder(mAtm).setComponent(TEST_COMPONENT_2).setTask(task).build();
+        // Add an App Lock overlay activity on top
+        createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        spyOn(task);
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task visibility changes
+        task.setVisibleRequested(true);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is not notified
+        verify(appLockInternal, never()).handleTaskVisibilityChanged(any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_allActivitiesFinishing_ignored() {
+        // GIVEN a registered task with only finishing activities
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        final Task task = getTestTask();
+        task.forAllActivities((Predicate<ActivityRecord>) r -> r.finishing = true);
+
+        spyOn(task);
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task visibility changes
+        task.setVisibleRequested(true);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is not notified
+        verify(appLockInternal, never()).handleTaskVisibilityChanged(any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_nullAppLockInternal_doesNotCrash() {
+        // GIVEN a registered task
+        final Task task = getTestTask();
+        spyOn(task);
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+
+        // WHEN AppLockInternal is not available and the task becomes visible
+        final AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        try {
+            LocalServices.removeServiceForTest(AppLockInternal.class);
+            task.setVisibleRequested(true);
+            waitHandlerIdle(mAtm.mH);
+
+            // THEN no crash occurs (the null check in onTaskVisibleRequestedChanged prevents a
+            // NullPointerException)
+        } finally {
+            LocalServices.addService(AppLockInternal.class, appLockInternal);
+        }
+    }
+
+    @Test
+    public void onTaskVisibilityChanged_noTopNonFinishingActivity_ignored() {
+        // GIVEN a registered task with no top non-finishing activity
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        final Task task = getTestTask();
+        spyOn(task);
+        doReturn(null).when(task).getTopNonFinishingActivity();
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task becomes visible
+        task.setVisibleRequested(true);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is not notified
+        verify(appLockInternal, never()).handleTaskVisibilityChanged(any(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -1401,25 +1492,6 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void onTargetActivityBecomesVisible_withOtherVisibleTask_doesNotAddOverlay() {
-        // GIVEN a registered locked activity that is not visible
-        final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
-        final ActivityRecord targetActivity = mixedStateTask.mLockedActivity;
-        targetActivity.setVisibleRequested(false);
-        mAppLockOverlayController.registerActivity(targetActivity);
-
-        // AND another visible task for the same package exists
-        createLockedTask(/* isVisible= */ true);
-        clearInvocations(mAppLockOverlayController);
-
-        // WHEN the target activity becomes visible
-        targetActivity.setVisibleRequested(true);
-
-        // THEN an overlay is NOT added because there's another visible task for that package
-        verify(mAppLockOverlayController, never()).addLockedByAppLockActivityOverlay(any());
-    }
-
-    @Test
     public void onActivityRemoved_finishesPartnerAndCleansUp() {
         // GIVEN a registered target activity and its overlay
         final OverlayTargetPair pair = createValidOverlayTargetPair();
@@ -1435,18 +1507,6 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         verify(targetActivity).unregisterWindowContainerListener(
                 any(WindowContainerListener.class));
         verify(overlay).unregisterWindowContainerListener(any(WindowContainerListener.class));
-    }
-
-    @Test
-    public void isActivityLockedByAppLock_packageLocked_hasVisibleTask_returnsFalse() {
-        final ActivityRecord targetActivity = new ActivityBuilder(mAtm)
-                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
-                .setVisible(true)
-                .setTask(createLockedTask(/* isVisible= */ true))
-                .build();
-        targetActivity.setVisibleRequested(true);
-
-        assertThat(mAppLockOverlayController.isActivityLockedByAppLock(targetActivity)).isFalse();
     }
 
     @Test
@@ -1488,7 +1548,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void isActivityLockedByAppLock_packageLocked_noVisibleTask_returnsTrue() {
+    public void isActivityLockedByAppLock_packageLocked_returnsTrue() {
         final ActivityRecord targetActivity = new ActivityBuilder(mAtm)
                 .setComponent(TEST_COMPONENT_1) // This activity's package is locked
                 .setVisible(false)

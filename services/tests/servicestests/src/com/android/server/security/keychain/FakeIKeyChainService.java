@@ -16,9 +16,11 @@
 
 package com.android.server.security.keychain;
 
+import android.content.pm.ParceledListSlice;
 import android.content.pm.StringParceledListSlice;
 import android.net.Uri;
 import android.security.AppUriAuthenticationPolicy;
+import android.security.GrantedKeyInfo;
 import android.security.IKeyChainService;
 import android.security.KeyChain;
 import android.security.KeyStore2;
@@ -26,9 +28,12 @@ import android.security.keystore.ParcelableKeyGenParameterSpec;
 import android.system.keystore2.Domain;
 import android.system.keystore2.KeyDescriptor;
 
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 
 public class FakeIKeyChainService extends IKeyChainService.Stub {
 
@@ -86,6 +91,21 @@ public class FakeIKeyChainService extends IKeyChainService.Stub {
     public boolean hasGrant(int uid, String alias) {
         return mGrantsDb.getOrDefault(uid + ":" + alias, false);
     }
+
+    @Override
+    public ParceledListSlice<GrantedKeyInfo> getGrantedKeyPairs(int uid) {
+        List<GrantedKeyInfo> result = new ArrayList<>();
+        for (Map.Entry<String, Boolean> entry : mGrantsDb.entrySet()) {
+            if (Boolean.TRUE.equals(entry.getValue()) && entry.getKey().startsWith(uid + ":")) {
+                String alias = entry.getKey().substring((uid + ":").length());
+                byte[] certBytes = getCertificate(alias);
+                X509Certificate cert = certBytes != null ? KeyChain.toCertificate(certBytes) : null;
+                result.add(new GrantedKeyInfo(alias, cert));
+            }
+        }
+        return new ParceledListSlice<>(result);
+    }
+
 
     @Override
     public String requestPrivateKey(String alias) {

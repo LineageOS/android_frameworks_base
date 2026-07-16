@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.AppLockInternal;
 import android.app.IApplicationThread;
 import android.app.ProfilerInfo;
 import android.content.ComponentName;
@@ -40,8 +41,10 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.LockedAppActivity;
 import com.android.internal.protolog.ProtoLog;
+import com.android.server.LocalServices;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -107,6 +110,14 @@ import java.util.function.Consumer;
 final class AppLockOverlayController {
 
     private static final String SYSTEM_PACKAGE_NAME = "android";
+
+    /**
+     * Maps a monitored task to its lifecycle listener. This is used to track when task visibility
+     * changes to that App Lock locked state can be recalculated.
+     */
+    @VisibleForTesting
+    @GuardedBy("mWmService.mGlobalLock")
+    final ArrayMap<Task, WindowContainerListener> mTaskListeners = new ArrayMap<>();
 
     /**
      * Maps a monitored activity (overlay or target) to its lifecycle listener.
@@ -203,18 +214,7 @@ final class AppLockOverlayController {
 
         ProtoLog.d(WM_DEBUG_APP_LOCK, "lockActivitiesTasksForAppLock: packageName=%s, userId=%d",
                 packageName, userId);
-        // TODO(b/462423789): Remove hasVisibleTask check once AppLockLocalService listens to task
-        //  visibility changes.
-        // If the package owns at least one visible task, it is considered unlocked.
-        final boolean hasVisibleTask = hasVisibleNonLockedTaskForPackage(packageName, userId);
-        if (hasVisibleTask) {
-            ProtoLog.d(WM_DEBUG_APP_LOCK, "lockActivitiesTasksForAppLock: Skipping lock for %s,"
-                    + " package owns a visible task", packageName);
-            return;
-        }
 
-        // The package doesn't own any visible tasks, so activity and/or task overlays need to be
-        // added.
         getRootWindowContainer().forAllLeafTasks(task -> {
             if (task.mUserId != userId) {
                 return;
@@ -247,20 +247,118 @@ final class AppLockOverlayController {
     }
 
     /**
-     * Returns {@code true} if the given {@code packageName} in user {@code userId} has a visible
-     * task whose top activity is not an App Lock overlay.
+     * Registers a task to be monitored for App Lock visibility changes.
+     *
+     * <p>This method is called by the {@link Task} constructor to automatically register itself
+     * with the controller. It attaches a {@link WindowContainerListener} to the given {@code task},
+     * allowing the system to reevaluate the locked state of the packages within the task when
+     * its visibility changes.
+     *
+     * <p>To prevent memory leaks, the attached listener is responsible for its own cleanup. It
+     * automatically unregisters itself from the task and removes its reference from the
+     * controller's internal map when the task is removed (via the
+     * {@link WindowContainerListener#onRemoved()} callback).
+     *
+     * @param task The task to be monitored.
      */
     @GuardedBy("mWmService.mGlobalLock")
-    boolean hasVisibleNonLockedTaskForPackage(@NonNull String packageName, int userId) {
-        Objects.requireNonNull(packageName);
+    void registerTask(@NonNull Task task) {
+        Objects.requireNonNull(task);
 
-        return getRootWindowContainer().getTask(task ->
-                task.mUserId == userId
-                        && task.isVisibleRequested()
-                        && task.realActivity != null
-                        && packageName.equals(task.realActivity.getPackageName())
-                        && task.getTopNonFinishingActivity() != null
-                        && !isActivityAppLockOverlay(task.getTopNonFinishingActivity())) != null;
+        if (mTaskListeners.containsKey(task)) {
+            ProtoLog.d(WM_DEBUG_APP_LOCK, "registerTask: Already registered: %s", task);
+            return;
+        }
+        final WindowContainerListener listener = new WindowContainerListener() {
+            @Override
+            public void onVisibleRequestedChanged(boolean isVisibleRequested) {
+                onTaskVisibleRequestedChanged(task, isVisibleRequested);
+            }
+
+            @Override
+            public void onRemoved() {
+                task.unregisterWindowContainerListener(this);
+                mTaskListeners.remove(task);
+            }
+        };
+        task.registerWindowContainerListener(listener);
+        mTaskListeners.put(task, listener);
+    }
+
+    /**
+     * Called when a task's visibility changes.
+     *
+     * <p>When a task's visibility changes, all the packages within the task regardless of the
+     * locked state need to be reevaluated for lock state changes.
+     *
+     * <p>If the top activity is an App Lock overlay, we can skip reevaluation because the task is
+     * already secured by the overlay, and its visibility state is not relevant for determining
+     * if the underlying app content is exposed. We can also skip reevaluation for tasks without a
+     * {@code realActivity}, since that means the task has no owner, and will result in other odd
+     * behavior.
+     *
+     * @param task               the task whose visibility has changed.
+     * @param isVisibleRequested {@code true} if the task is now visible, {@code false} otherwise.
+     */
+    @GuardedBy("mWmService.mGlobalLock")
+    private void onTaskVisibleRequestedChanged(@NonNull Task task, boolean isVisibleRequested) {
+        Objects.requireNonNull(task);
+
+        // A single userId is fine because all task activities should belong to the same user.
+        final int userId = task.mUserId;
+
+        final AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        if (appLockInternal == null || appLockInternal.getAppLockEnabledPackagesForUser(
+                userId).isEmpty()) {
+            // If there are no packages with App Lock enabled, return early
+            return;
+        }
+
+        ProtoLog.d(WM_DEBUG_APP_LOCK, "onTaskVisibleRequestedChanged: %s isVisibleRequested=%b",
+                task, isVisibleRequested);
+        final ActivityRecord topActivity = task.getTopNonFinishingActivity();
+        // Skip reevaluation if:
+        // - The top activity is an App Lock overlay, as the task is already locked, and we don't
+        //   need to notify AppLockInternal about visibility changes of the underlying activities.
+        // - There is no realActivity, which means the task has no owner. This shouldn't happen
+        //   and will result in odd task behavior.
+        if (topActivity == null || isActivityAppLockOverlay(topActivity)
+                || task.realActivity == null) {
+            ProtoLog.d(WM_DEBUG_APP_LOCK, "onTaskVisibleRequestedChanged: %s, Task is either"
+                    + " missing the realActivity or the top activity is null or an App Lock"
+                    + " overlay.", task);
+            return;
+        }
+        // According to WindowManager coding conventions, if a list will usually hold less than 10
+        // items, then an ArrayList with a contains check is preferred over using an ArraySet.
+        final ArrayList<String> packages = new ArrayList<>();
+        task.forAllActivities(activity -> {
+            if (!activity.finishing && activity.packageName != null && !packages.contains(
+                    activity.packageName)) {
+                packages.add(activity.packageName);
+            }
+        });
+        if (packages.isEmpty()) {
+            ProtoLog.d(WM_DEBUG_APP_LOCK, "onTaskVisibleRequestedChanged: %s, No non-finishing"
+                    + " packages.", task);
+            return;
+        }
+
+        final String loggableTask = task.toString();
+        mAtmService.mH.post(() -> {
+            // Post to separate thread so we're not holding the WM lock. Re-retrieve the internal
+            // service as a precaution.
+            final AppLockInternal asyncAppLockInternal = LocalServices.getService(
+                    AppLockInternal.class);
+            if (asyncAppLockInternal == null) {
+                ProtoLog.wtf(WM_DEBUG_APP_LOCK, "onTaskVisibleRequestedChanged: %s,"
+                        + " AppLockInternal is null.", loggableTask);
+                return;
+            }
+            ProtoLog.d(WM_DEBUG_APP_LOCK, "onTaskVisibleRequestedChanged: %s, "
+                    + "AppLockInternal#handleTaskVisibilityChanged", loggableTask);
+            asyncAppLockInternal.handleTaskVisibilityChanged(packages, userId, isVisibleRequested);
+        });
     }
 
     /**
@@ -779,13 +877,11 @@ final class AppLockOverlayController {
                     activity.finishing, activity.canShowWhenLocked(), activity);
             return false;
         }
-        // TODO(b/462423789): Remove hasVisibleTask check once AppLockLocalService listens to task
-        //  visibility changes.
+
         final String packageName = activity.packageName;
         final int userId = activity.mUserId;
         return packageName != null
-                && mWmService.isPackageLockedByAppLockLocked(packageName, userId)
-                && !hasVisibleNonLockedTaskForPackage(packageName, userId);
+                && mWmService.isPackageLockedByAppLockLocked(packageName, userId);
     }
 
     /**

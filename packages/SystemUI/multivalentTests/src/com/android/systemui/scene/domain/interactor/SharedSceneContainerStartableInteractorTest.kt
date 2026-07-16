@@ -29,8 +29,10 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryBypassRepository
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeTrustRepository
@@ -44,8 +46,8 @@ import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.collectLastValue
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.power.data.model.PowerButtonLaunchEvent
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
@@ -92,7 +94,7 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         mSetFlagsRule.setFlagsParameterization(flags)
     }
 
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
     private lateinit var underTest: SharedSceneContainerStartableInteractor
 
@@ -114,7 +116,7 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         userId: Int = 0,
     ) {
         if (isDeviceUnlocked) {
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
                 userId = userId,
@@ -146,42 +148,38 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         fakePowerRepository.setInteractive(isInteractive)
 
         fakeDeviceProvisioningRepository.setDeviceProvisioned(isDeviceProvisioned)
-
-        runCurrent()
     }
 
     @Test
     fun maybeShowLockscreenOnStart_showLockscreen() = kosmos.runTest {
         // GIVEN
-        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
-        kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-        runCurrent()
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
 
         // WHEN
         underTest.maybeShowLockscreenOnStart()
 
         // THEN
-        verify(kosmos.windowManagerLockscreenVisibilityManager)
+        verify(windowManagerLockscreenVisibilityManager)
             .setLockscreenShowing(eq(true), any(), any())
     }
 
     @Test
     fun maybeShowLockscreenOnStart_hideLockscreen() = kosmos.runTest {
         // GIVEN
-        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
-        runCurrent()
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
         // WHEN
         underTest.maybeShowLockscreenOnStart()
 
         // THEN
-        verify(kosmos.windowManagerLockscreenVisibilityManager)
+        verify(windowManagerLockscreenVisibilityManager)
             .setLockscreenShowing(eq(false), any(), any())
     }
 
     @Test
     fun handleBouncerHiding_authMethodChangedToNone_hidesBouncer() = kosmos.runTest {
-        val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
         prepareState(
             authenticationMethod = AuthenticationMethodModel.Pin,
             initialSceneKey = Scenes.Lockscreen,
@@ -190,18 +188,16 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         assertThat(currentOverlays).contains(Overlays.Bouncer)
 
         underTest.handleBouncerHiding(backgroundScope)
-        runCurrent()
 
-        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-        runCurrent()
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
 
         assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)
     }
 
     @Test
     fun handleRestrictedMode_becomesActive_showsBouncerHidesShade() = kosmos.runTest {
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
-        val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
         prepareState(
             isDeviceUnlocked = false,
@@ -213,10 +209,8 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)
 
         underTest.handleRestrictedMode(backgroundScope)
-        runCurrent()
 
-        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
-        runCurrent()
+        fakeMobileConnectionsRepository.isAnySimSecure.value = true
 
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         assertThat(currentOverlays).contains(Overlays.Bouncer)
@@ -226,11 +220,11 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     @Test
     fun handleRestrictedMode_becomesInactive_deviceUnlockedNoSwipeRequired_transitionsToGone() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
             // Start with restricted mode active (SIM locked)
-            kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
+            fakeMobileConnectionsRepository.isAnySimSecure.value = true
             prepareState(
                 isDeviceUnlocked =
                     true, // device is unlocked via Fingerprint (dismisses lockscreen)
@@ -238,28 +232,25 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
                 initialOverlays = setOf(Overlays.Bouncer),
                 authenticationMethod = AuthenticationMethodModel.Pin, // secure, so swipe not allowed
             )
-            runCurrent()
 
             underTest.handleRestrictedMode(backgroundScope)
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).contains(Overlays.Bouncer)
 
             // Disable restricted mode
-            kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = false
-            runCurrent()
+            fakeMobileConnectionsRepository.isAnySimSecure.value = false
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
         }
 
     @Test
     fun handleRestrictedMode_becomesInactive_deviceLocked_remainsOnLockscreen() = kosmos.runTest {
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
-        val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
         // Start with restricted mode active (SIM locked), device locked
-        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
+        fakeMobileConnectionsRepository.isAnySimSecure.value = true
         prepareState(
             isDeviceUnlocked = false,
             initialSceneKey = Scenes.Lockscreen,
@@ -267,14 +258,12 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         )
 
         underTest.handleRestrictedMode(backgroundScope)
-        runCurrent()
 
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         assertThat(currentOverlays).contains(Overlays.Bouncer)
 
         // Disable restricted mode
-        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = false
-        runCurrent()
+        fakeMobileConnectionsRepository.isAnySimSecure.value = false
 
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)
@@ -282,37 +271,31 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
 
     @Test
     fun handleDeviceEntry_unlocksDevice_transitionsToGone() = kosmos.runTest {
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
         underTest.handleDeviceEntry()
-        runCurrent()
 
         // Unlock device via fingerprint
-        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+        biometricUnlockInteractor.setBiometricUnlockState(
             unlockStateInt = BiometricUnlockController.MODE_DISMISS,
             biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
             userId = 0,
         )
-        runCurrent()
 
         assertThat(currentScene).isEqualTo(Scenes.Gone)
     }
 
     @Test
     fun handlePowerState_doubleTapPower_fromEntered_remainsGone() = kosmos.runTest {
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
         assertThat(currentScene).isEqualTo(Scenes.Gone)
 
         underTest.handlePowerState(backgroundScope)
-        runCurrent()
 
-        kosmos.fakePowerRepository.onPowerButtonLaunchEvent(
-            PowerButtonLaunchEvent.LAUNCH_FROM_ENTERED
-        )
-        runCurrent()
+        fakePowerRepository.onPowerButtonLaunchEvent(PowerButtonLaunchEvent.LAUNCH_FROM_ENTERED)
 
         assertThat(currentScene).isEqualTo(Scenes.Gone)
     }
@@ -320,7 +303,7 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     @Test
     fun handlePowerState_doubleTapPower_fromNotEntered_wakeToGoneAllowed_transitionsToGone() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(
                 isDeviceUnlocked = true,
                 initialSceneKey = Scenes.Lockscreen,
@@ -329,12 +312,10 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
             underTest.handlePowerState(backgroundScope)
-            runCurrent()
 
-            kosmos.fakePowerRepository.onPowerButtonLaunchEvent(
+            fakePowerRepository.onPowerButtonLaunchEvent(
                 PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED
             )
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
         }
@@ -342,17 +323,15 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     @Test
     fun handlePowerState_doubleTapPower_notEntered_wakeToGoneNotAllowed_transitionsToOccluded() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
             underTest.handlePowerState(backgroundScope)
-            runCurrent()
 
-            kosmos.fakePowerRepository.onPowerButtonLaunchEvent(
+            fakePowerRepository.onPowerButtonLaunchEvent(
                 PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED
             )
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Occluded)
         }
@@ -360,19 +339,17 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     @Test
     fun handlePowerState_deviceGoesToSleep_transitionsToLockscreenAndNotifiesDismissCancelled() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone, startsAwake = true)
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
             val mockCallback = mock<IKeyguardDismissCallback>()
-            kosmos.dismissCallbackRegistry.addCallback(mockCallback)
+            dismissCallbackRegistry.addCallback(mockCallback)
 
             underTest.handlePowerState(backgroundScope)
-            runCurrent()
 
-            kosmos.powerInteractor.setAsleepForTest()
-            runCurrent()
-            kosmos.fakeExecutor.runAllReady()
+            powerInteractor.setAsleepForTest()
+            fakeExecutor.runAllReady()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             verify(mockCallback).onDismissCancelled()
@@ -380,7 +357,7 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
 
     @Test
     fun handlePowerState_deviceWakesUp_canWakeDirectlyToGone_transitionsToGone() = kosmos.runTest {
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         prepareState(
             isDeviceUnlocked = true,
             initialSceneKey = Scenes.Lockscreen,
@@ -390,10 +367,8 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
         underTest.handlePowerState(backgroundScope)
-        runCurrent()
 
-        kosmos.powerInteractor.setAwakeForTest()
-        runCurrent()
+        powerInteractor.setAwakeForTest()
 
         assertThat(currentScene).isEqualTo(Scenes.Gone)
     }
@@ -402,21 +377,19 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     fun handleOcclusionAndDreaming_dreamActivityStartsOnTop_transitionsToDream() = kosmos.runTest {
         assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
 
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
         underTest.handleOcclusionAndDreaming(backgroundScope)
-        runCurrent()
 
         // Set task info to Dream
         val dreamTaskInfo =
             RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
-        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
             onTop = true,
             taskInfo = dreamTaskInfo,
         )
-        runCurrent()
 
         assertThat(currentScene).isEqualTo(Scenes.Dream)
     }
@@ -426,19 +399,17 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         kosmos.runTest {
             assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
 
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
             underTest.handleOcclusionAndDreaming(backgroundScope)
-            runCurrent()
 
             // Set occlusion state to app (isOnTop = true, taskInfo = null or non-dream)
-            kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
                 onTop = true,
                 taskInfo = RunningTaskInfo(), // default is not dream
             )
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Occluded)
         }
@@ -447,20 +418,15 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     fun handleOcclusionAndDreaming_unocclude_deviceEntered_transitionsToGone() = kosmos.runTest {
         assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
 
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         // Start on Occluded, device unlocked
         prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Occluded)
         assertThat(currentScene).isEqualTo(Scenes.Occluded)
 
         underTest.handleOcclusionAndDreaming(backgroundScope)
-        runCurrent()
 
         // Set occlusion state to none
-        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
-            onTop = false,
-            taskInfo = null,
-        )
-        runCurrent()
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(onTop = false, taskInfo = null)
 
         assertThat(currentScene).isEqualTo(Scenes.Gone)
     }
@@ -469,19 +435,14 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     fun handleOcclusion_keyguardOccluded_transitionsToOccluded() = kosmos.runTest {
         assumeFalse(DriveDreamStateFromOcclusion.isEnabled)
 
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
         underTest.handleOcclusion(backgroundScope)
-        runCurrent()
 
         // Set occluded to true
-        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
-            onTop = true,
-            taskInfo = null,
-        )
-        runCurrent()
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(onTop = true, taskInfo = null)
 
         assertThat(currentScene).isEqualTo(Scenes.Occluded)
     }
@@ -490,21 +451,23 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     fun handleOcclusion_keyguardUnoccluded_deviceLocked_transitionsToLockscreen() = kosmos.runTest {
         assumeFalse(DriveDreamStateFromOcclusion.isEnabled)
 
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
-        // Start on Occluded, device locked
-        prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Occluded)
-        assertThat(currentScene).isEqualTo(Scenes.Occluded)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+
+        // Start on lockscreen, device locked
+        prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
         underTest.handleOcclusion(backgroundScope)
-        runCurrent()
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+            onTop = true,
+            taskInfo = RunningTaskInfo(),
+        )
+        assertThat(currentScene).isEqualTo(Scenes.Occluded)
 
         // Set occluded to false
-        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
-            onTop = false,
-            taskInfo = null,
-        )
-        runCurrent()
-
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(onTop = false, taskInfo = null)
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
     }
 
@@ -512,20 +475,19 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     fun handleOcclusion_keyguardUnoccluded_deviceEntered_transitionsToGone() = kosmos.runTest {
         assumeFalse(DriveDreamStateFromOcclusion.isEnabled)
 
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         // Start on Occluded, device unlocked
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+            onTop = true,
+            taskInfo = RunningTaskInfo(),
+        )
         prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Occluded)
         assertThat(currentScene).isEqualTo(Scenes.Occluded)
 
         underTest.handleOcclusion(backgroundScope)
-        runCurrent()
 
         // Set occluded to false
-        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
-            onTop = false,
-            taskInfo = null,
-        )
-        runCurrent()
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(onTop = false, taskInfo = null)
 
         assertThat(currentScene).isEqualTo(Scenes.Gone)
     }
@@ -533,15 +495,13 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
     @Test
     fun handleKeyguardEnabledness_keyguardDisabled_notInLockdown_transitionsToGone() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
             underTest.handleKeyguardEnabledness(backgroundScope)
-            runCurrent()
 
-            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
-            runCurrent()
+            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
             assertThat(currentScene).isEqualTo(Scenes.Gone)
         }
@@ -555,15 +515,13 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
                 initialOverlays = setOf(Overlays.Bouncer),
             )
             val mockCallback = mock<IKeyguardDismissCallback>()
-            kosmos.dismissCallbackRegistry.addCallback(mockCallback)
+            dismissCallbackRegistry.addCallback(mockCallback)
 
             underTest.notifyKeyguardDismissCancelledCallbacks(backgroundScope)
-            runCurrent()
 
             // Remove Bouncer overlay
-            kosmos.setSceneTransition(ObservableTransitionState.Idle(Scenes.Lockscreen, emptySet()))
-            runCurrent()
-            kosmos.fakeExecutor.runAllReady()
+            setSceneTransition(ObservableTransitionState.Idle(Scenes.Lockscreen, emptySet()))
+            fakeExecutor.runAllReady()
 
             verify(mockCallback).onDismissCancelled()
         }
@@ -576,51 +534,46 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
             initialSceneKey = Scenes.Lockscreen,
             authenticationMethod = AuthenticationMethodModel.Pin,
         )
-        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-        runCurrent()
+        fakeTrustRepository.setCurrentUserTrusted(true)
 
         // Verify it is unlocked and not entered
-        assertThat(kosmos.deviceEntryInteractor.isUnlocked.value).isTrue()
-        val isDeviceEntered by collectLastValue(kosmos.deviceEntryInteractor.isDeviceEntered)
+        assertThat(deviceEntryInteractor.isUnlocked.value).isTrue()
+        val isDeviceEntered by collectLastValue(deviceEntryInteractor.isDeviceEntered)
         assertThat(isDeviceEntered).isFalse()
 
         underTest.lockWhenDeviceBecomesUntrusted(backgroundScope)
-        runCurrent()
 
         // Lose trust
-        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
-        runCurrent()
+        fakeTrustRepository.setCurrentUserTrusted(false)
 
         // Verify device is locked
-        assertThat(kosmos.deviceEntryInteractor.isUnlocked.value).isFalse()
+        assertThat(deviceEntryInteractor.isUnlocked.value).isFalse()
     }
 
     @Test
     fun lockWhenKeyguardShowWhenAwake_timeoutWhileScreenOn_locksDeviceAndTransitionsToLockscreen() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
             underTest.lockWhenKeyguardShowWhenAwake(backgroundScope)
-            runCurrent()
 
             // Trigger timeout while screen on
-            kosmos.keyguardServiceShowLockscreenInteractor.onKeyguardServiceDoKeyguardTimeout()
-            runCurrent()
+            keyguardServiceShowLockscreenInteractor.onKeyguardServiceDoKeyguardTimeout()
 
-            assertThat(kosmos.deviceEntryInteractor.isUnlocked.value).isFalse()
+            assertThat(deviceEntryInteractor.isUnlocked.value).isFalse()
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         }
 
     @Test
     fun handleRestrictedMode_becomesInactive_deviceUnlockedSwipeRequired_remainsOnLockscreen() =
         kosmos.runTest {
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
             // Start with restricted mode active (SIM locked)
-            kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
+            fakeMobileConnectionsRepository.isAnySimSecure.value = true
             prepareState(
                 isDeviceUnlocked = true,
                 authenticationMethod = AuthenticationMethodModel.None,
@@ -628,17 +581,14 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
                 initialSceneKey = Scenes.Lockscreen,
                 initialOverlays = setOf(Overlays.Bouncer),
             )
-            runCurrent()
 
             underTest.handleRestrictedMode(backgroundScope)
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).contains(Overlays.Bouncer)
 
             // Disable restricted mode
-            kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = false
-            runCurrent()
+            fakeMobileConnectionsRepository.isAnySimSecure.value = false
 
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)
@@ -646,27 +596,24 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
 
     @Test
     fun handlePowerState_deviceWakesUp_inRestrictedMode_showsBouncer() = kosmos.runTest {
-        val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
         prepareState(
             isDeviceUnlocked = false,
             initialSceneKey = Scenes.Lockscreen,
             startsAwake = false,
         )
-        kosmos.fakeMobileConnectionsRepository.isAnySimSecure.value = true
-        runCurrent()
+        fakeMobileConnectionsRepository.isAnySimSecure.value = true
 
         underTest.handlePowerState(backgroundScope)
-        runCurrent()
 
-        kosmos.powerInteractor.setAwakeForTest()
-        runCurrent()
+        powerInteractor.setAwakeForTest()
 
         assertThat(currentOverlays).contains(Overlays.Bouncer)
     }
 
     @Test
     fun handlePowerState_deviceWakesUp_whileOccluded_transitionsToOccluded() = kosmos.runTest {
-        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
         prepareState(
             isDeviceUnlocked = false,
             initialSceneKey = Scenes.Lockscreen,
@@ -675,11 +622,10 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
         // Set keyguard occluded
-        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
             onTop = true,
             taskInfo = RunningTaskInfo(),
         )
-        runCurrent()
 
         underTest.handlePowerState(backgroundScope)
         if (DriveDreamStateFromOcclusion.isEnabled) {
@@ -687,10 +633,8 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         } else {
             underTest.handleOcclusion(backgroundScope)
         }
-        runCurrent()
 
-        kosmos.powerInteractor.setAwakeForTest()
-        runCurrent()
+        powerInteractor.setAwakeForTest()
 
         assertThat(currentScene).isEqualTo(Scenes.Occluded)
     }
@@ -700,8 +644,8 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         kosmos.runTest {
             assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
 
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(kosmos.sceneInteractor.currentOverlays)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             prepareState(
                 isDeviceUnlocked = false,
                 initialSceneKey = Scenes.Lockscreen,
@@ -711,18 +655,16 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
             assertThat(currentOverlays).contains(Overlays.Bouncer)
 
             underTest.handleOcclusionAndDreaming(backgroundScope)
-            runCurrent()
 
             // Set task info to Dream
             val dreamTaskInfo =
                 RunningTaskInfo().apply {
                     topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM
                 }
-            kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
                 onTop = true,
                 taskInfo = dreamTaskInfo,
             )
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Dream)
             assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)
@@ -733,24 +675,68 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         kosmos.runTest {
             assumeFalse(DriveDreamStateFromOcclusion.isEnabled)
 
-            val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Occluded)
+            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+                onTop = true,
+                taskInfo = RunningTaskInfo(),
+            )
             assertThat(currentScene).isEqualTo(Scenes.Occluded)
 
             // Set back stack to contain Communal
-            kosmos.sceneBackInteractor.updateBackStack("test") { sceneStackOf(Scenes.Communal) }
-            runCurrent()
+            sceneBackInteractor.updateBackStack("test") { sceneStackOf(Scenes.Communal) }
 
             underTest.handleOcclusion(backgroundScope)
-            runCurrent()
 
             // Set occluded to false
-            kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
+            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
                 onTop = false,
                 taskInfo = null,
             )
-            runCurrent()
 
             assertThat(currentScene).isEqualTo(Scenes.Communal)
         }
+
+    @Test
+    fun handleOcclusionAndDreaming_lockToDream_goneToDream() = kosmos.runTest {
+        assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
+
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val dreamTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
+
+        prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
+        underTest.handleOcclusionAndDreaming(backgroundScope)
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+        deviceEntryRepository.deviceUnlockStatus.value =
+            DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+    }
+
+    @Test
+    fun handleOcclusionAndDreaming_earlyUnocclude_dreamToLockscreen() = kosmos.runTest {
+        assumeTrue(DriveDreamStateFromOcclusion.isEnabled)
+
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val dreamTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
+
+        prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Dream)
+        underTest.handleOcclusionAndDreaming(backgroundScope)
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, dreamTaskInfo)
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, null)
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+    }
 }

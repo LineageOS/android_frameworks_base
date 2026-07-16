@@ -16,10 +16,12 @@
 package android.animation;
 
 import android.graphics.Rect;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * This evaluator can be used to perform type interpolation between <code>Rect</code> values.
  */
+@RavenwoodKeepWholeClass
 public class RectEvaluator implements TypeEvaluator<Rect> {
 
     /**

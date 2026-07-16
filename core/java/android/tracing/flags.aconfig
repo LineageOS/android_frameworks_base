@@ -16,6 +16,13 @@ flag {
 }
 
 flag {
+    name: "issue_recording_use_screen_recording_service"
+    namespace: "windowing_tools"
+    description: "Enables IssueRecordingService to use the new ScreenRecordingService binding."
+    bug: "476328961"
+}
+
+flag {
     name: "java_native_protolog"
     namespace: "windowing_tools"
     description: "Enables java native protologging through JNI calls"

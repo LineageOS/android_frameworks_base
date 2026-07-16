@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.util.Log
+import com.android.systemui.graphics.ImageLoader
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
 
@@ -34,7 +35,12 @@ data class UntrustedIconModel(
      * Load the [icon] on the [coroutineContext]. Will use the [appPackageName] to load the icon,
      * and will return null if no [appPackageName] is set or if the icon could not be loaded.
      */
-    suspend fun loadDrawable(context: Context, coroutineContext: CoroutineContext): Drawable? {
+    suspend fun loadDrawable(
+        context: Context,
+        imageLoader: ImageLoader,
+        coroutineContext: CoroutineContext,
+        dimensions: ImageLoaderDimensions,
+    ): Drawable? {
         return withContext(coroutineContext) {
             try {
                 if (appPackageName.isEmpty()) {
@@ -42,7 +48,12 @@ data class UntrustedIconModel(
                 } else {
                     // TODO: b/514310130 - Use `createPackageContextAsUser` to ensure the icon can
                     // be loaded for other users.
-                    icon.loadDrawable(context.createPackageContext(appPackageName, /* flags= */ 0))
+                    imageLoader.loadDrawable(
+                        icon,
+                        context.createPackageContext(appPackageName, /* flags= */ 0),
+                        maxWidth = dimensions.widthPx,
+                        maxHeight = dimensions.heightPx,
+                    )
                 }
             } catch (e: Exception) {
                 // TODO(b/514311839): Should this log to a logbuffer or stay in logcat?

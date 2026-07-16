@@ -9051,6 +9051,7 @@ package android.media {
     method @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MODIFY_AUDIO_ROUTING, "android.permission.QUERY_AUDIO_STATE", android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED}) public java.util.List<android.media.AudioDeviceAttributes> getDevicesForAttributes(@NonNull android.media.AudioAttributes);
     method @FlaggedApi("android.media.audiopolicy.multi_zone_audio") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MODIFY_AUDIO_ROUTING, "android.permission.QUERY_AUDIO_STATE", android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED}) public java.util.List<android.media.AudioDeviceInfo> getDevicesForAttributesAndUid(@NonNull android.media.AudioAttributes, int);
     method @NonNull @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public java.util.List<Integer> getIndependentStreamTypes();
+    method @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public int getInternalRingerMode();
     method @RequiresPermission("android.permission.QUERY_AUDIO_STATE") public int getLastAudibleStreamVolume(int);
     method @IntRange(from=0) @RequiresPermission("android.permission.QUERY_AUDIO_STATE") public int getLastAudibleVolumeForVolumeGroup(int);
     method @IntRange(from=0) public long getMaxAdditionalOutputDeviceDelay(@NonNull android.media.AudioDeviceInfo);
@@ -13566,6 +13567,8 @@ package android.os.allowlist {
     field public static final int ALLOWLIST_ID_APP_FUNCTION = 2; // 0x2
     field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final int ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION = 8; // 0x8
     field public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3; // 0x3
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS = 5; // 0x5
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR = 4; // 0x4
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_REGISTERED_STORE = 6; // 0x6
     field @FlaggedApi("android.permission.flags.search_engine_role_enabled") public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7; // 0x7
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED = "android.allowlist.metadata.key.APP_FUNCTION_TYPE_DOWNLOADED";
@@ -13580,6 +13583,7 @@ package android.os.allowlist {
     field public static final String REQUEST_KEY_FILTER_PACKAGES = "android.allowlist.request.key.FILTER_PACKAGES";
     field public static final String REQUEST_KEY_FILTER_TARGETS = "android.allowlist.request.key.FILTER_TARGETS";
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String REQUEST_KEY_USER = "android.allowlist.request.key.USER";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGES = "android.allowlist.response.key.ALLOWED_PACKAGES";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA = "android.allowlist.response.key.ALLOWED_PACKAGES_WITH_METADATA";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
@@ -14530,6 +14534,7 @@ package android.security.authenticationpolicy {
     method @FlaggedApi("android.security.secure_lockdown") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public int enableSecureLockDevice(@NonNull android.security.authenticationpolicy.EnableSecureLockDeviceParams);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public int getSecureLockDeviceAvailability();
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public boolean isSecureLockDeviceEnabled();
+    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES) public void parseCrossDeviceAuthenticationRequest(@NonNull byte[], @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage, android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public void registerSecureLockDeviceStatusListener(@NonNull java.util.concurrent.Executor, @NonNull android.security.authenticationpolicy.AuthenticationPolicyManager.SecureLockDeviceStatusListener);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE) public void unregisterSecureLockDeviceStatusListener(@NonNull android.security.authenticationpolicy.AuthenticationPolicyManager.SecureLockDeviceStatusListener);
     field @FlaggedApi("android.security.secure_lockdown") public static final int ERROR_ALREADY_ENABLED = 6; // 0x6
@@ -14545,6 +14550,37 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.security.secure_lock_device") public static interface AuthenticationPolicyManager.SecureLockDeviceStatusListener {
     method public void onSecureLockDeviceAvailableStatusChanged(int);
     method public void onSecureLockDeviceEnabledStatusChanged(boolean);
+  }
+
+  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticatedMessage implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
+    method @NonNull public android.companion.DeviceId getDeviceId();
+    method @NonNull public java.time.Instant getTimestamp();
+    method public boolean getWasCallingPackageInForeground();
+    method public boolean isDeviceLocked();
+    method public boolean isDeviceSecure();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage> CREATOR;
+  }
+
+  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.Builder {
+    ctor public CrossDeviceAuthenticatedMessage.Builder(@NonNull android.companion.DeviceId);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage build();
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackage(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceLocked(boolean);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceSecure(boolean);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setTimestamp(@NonNull java.time.Instant);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setWasCallingPackageInForeground(boolean);
+  }
+
+  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.CallingPackage implements android.os.Parcelable {
+    ctor public CrossDeviceAuthenticatedMessage.CallingPackage(@NonNull String, @NonNull java.util.List<android.content.pm.Signature>);
+    method public int describeContents();
+    method @NonNull public String getPackageName();
+    method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage> CREATOR;
   }
 
   @FlaggedApi("android.security.secure_lockdown") public final class DisableSecureLockDeviceParams implements android.os.Parcelable {
@@ -15154,6 +15190,7 @@ package android.service.contentcapture {
     method public final android.os.IBinder onBind(android.content.Intent);
     method public void onConnected();
     method public void onContentCaptureEvent(@NonNull android.view.contentcapture.ContentCaptureSessionId, @NonNull android.view.contentcapture.ContentCaptureEvent);
+    method @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public void onContentCaptureFrameAvailable(@NonNull android.view.contentcapture.ContentCaptureSessionId, @NonNull android.view.contentcapture.SharedContentCaptureFrame);
     method public void onCreateContentCaptureSession(@NonNull android.view.contentcapture.ContentCaptureContext, @NonNull android.view.contentcapture.ContentCaptureSessionId);
     method public void onDataRemovalRequest(@NonNull android.view.contentcapture.DataRemovalRequest);
     method public void onDataShareRequest(@NonNull android.view.contentcapture.DataShareRequest, @NonNull android.service.contentcapture.DataShareCallback);
@@ -15675,6 +15712,7 @@ package android.service.personalcontext {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PersonalContextManager {
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public static android.content.Intent createRequestEnableUnderstanderIntent(@NonNull android.content.ComponentName, int);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public java.util.List<android.content.ComponentName> getEnabledUnderstanders();
     method @FlaggedApi("android.service.personalcontext.public_apis") public boolean isEnabled();
     method @RequiresPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) public boolean isPersonalContextModeEnabled(@NonNull String);
     method @NonNull public android.service.personalcontext.Token mintToken();
@@ -15682,12 +15720,14 @@ package android.service.personalcontext {
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS) public void publishTriggeringHint(@NonNull android.service.personalcontext.insight.interaction.ReturnHintReport, @NonNull java.util.List<android.service.personalcontext.hint.ContextHint>);
     method public void publishTriggeringHint(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.service.personalcontext.RenderToken>);
     method public void publishTriggeringHint(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.service.personalcontext.RenderToken>, @Nullable java.util.List<android.service.personalcontext.hint.ContextHint>);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void registerUnderstanderCallback(@NonNull java.util.concurrent.Executor, @NonNull android.service.personalcontext.PersonalContextManager.UnderstanderCallback);
     method public void reportInsightEvent(@NonNull android.service.personalcontext.insight.PublishedContextInsight, int, @NonNull android.service.personalcontext.RenderToken);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void requestUnderstanderEnabled(@NonNull android.content.ComponentName, int);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE) public void setPersonalContextModeEnabled(@NonNull String, boolean);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setUnderstanderEnabled(@NonNull android.content.ComponentName, int, boolean);
     method public void showAttribution(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void unregisterUnderstanderCallback(@NonNull android.service.personalcontext.PersonalContextManager.UnderstanderCallback);
     field public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER = "android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT";
@@ -15696,6 +15736,10 @@ package android.service.personalcontext {
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_AGENT = 1; // 0x1
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_OEM = 2; // 0x2
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_UNKNOWN = 0; // 0x0
+  }
+
+  @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static interface PersonalContextManager.UnderstanderCallback {
+    method public void onEnabledUnderstandersChanged();
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class RenderToken implements Comparable<android.service.personalcontext.RenderToken> android.os.Parcelable {
@@ -15716,7 +15760,7 @@ package android.service.personalcontext {
 
   @FlaggedApi("android.service.personalcontext.allow_understander_registration") public class UnderstanderSettings {
     ctor public UnderstanderSettings(@NonNull android.content.Context);
-    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @Nullable public static android.content.ComponentName getUnderstanderFromApplicationInfo(@NonNull android.content.pm.PackageManager, @NonNull android.content.pm.ApplicationInfo);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @Nullable public android.content.ComponentName getUnderstanderFromPackage(@NonNull String);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName);
   }
 
@@ -18618,6 +18662,7 @@ package android.telephony {
     method @Deprecated @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public int[] supplyPukReportResult(String, String);
     method @Deprecated @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean switchSlots(int[]);
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public void toggleRadioOnOff();
+    method @FlaggedApi("android.security.sim_pin_auto_management_additions") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void unenrollSimFromAutoPinManagement(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.telephony.TelephonyManager.SimAutoPinManagementException>);
     method @FlaggedApi("android.security.auto_sim_pin_management") @RequiresPermission("android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT") public void unenrollSimFromAutoPinManagement(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.telephony.TelephonyManager.SimAutoPinManagementException>);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public void unregisterCarrierPrivilegesCallback(@NonNull android.telephony.TelephonyManager.CarrierPrivilegesCallback);
     method @RequiresPermission(android.Manifest.permission.READ_ACTIVE_EMERGENCY_SESSION) public void updateOtaEmergencyNumberDbFilePath(@NonNull android.os.ParcelFileDescriptor);
@@ -21641,11 +21686,64 @@ package android.view.contentcapture {
     field public static final int TYPE_WINDOW_BOUNDS_CHANGED = 10; // 0xa
   }
 
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public abstract class ContentCaptureFrame {
+    method @NonNull public android.view.contentcapture.ContentCaptureFrame.Cursor createCursor(int);
+    method public int getChangedNodeListItemOffset(int);
+    method public int getChangedNodeListSize();
+    method public int getRootNodeListItemOffset(int);
+    method public int getRootNodeListSize();
+    method public int getTextNodeListItemOffset(int);
+    method public int getTextNodeListSize();
+    method public final int getVersion();
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public static final class ContentCaptureFrame.Cursor {
+    method @Nullable public android.view.autofill.AutofillId getAutofillId();
+    method public void getBounds(@NonNull android.graphics.Rect);
+    method public int getFlags();
+    method public int getOffset();
+    method public boolean isValid();
+    method public boolean moveToFirstChild();
+    method public boolean moveToLastChild();
+    method public boolean moveToNextSibling();
+    method public void moveToOffset(int);
+    method public boolean moveToParent();
+    method public boolean moveToPrevSibling();
+    method public void readContentDescription(@NonNull android.view.contentcapture.ContentCaptureFrameCharSequence);
+    method public void readText(@NonNull android.view.contentcapture.ContentCaptureFrameCharSequence);
+    field public static final int CHANGE_BOUNDS = 4; // 0x4
+    field public static final int CHANGE_CONTENT_DESCRIPTION = 16; // 0x10
+    field public static final int CHANGE_INSERTED = 1; // 0x1
+    field public static final int CHANGE_REMOVED = 2; // 0x2
+    field public static final int CHANGE_TEXT = 8; // 0x8
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final class ContentCaptureFrameCharSequence implements CharSequence {
+    ctor public ContentCaptureFrameCharSequence();
+    method public char charAt(int);
+    method public int length();
+    method @NonNull public CharSequence subSequence(int, int);
+    method @NonNull public String toString();
+  }
+
   public final class ContentCaptureManager {
     method public boolean isContentCaptureFeatureEnabled();
     method @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public void notifyContentCaptureProcessingConfigurationChanged();
     method @FlaggedApi("android.view.contentprotection.flags.set_content_protection_allowlist_enabled") @RequiresPermission(android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST) public void setContentProtectionAllowlist(@NonNull java.util.Set<String>);
     field public static final int NO_SESSION_ID = 0; // 0x0
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final class LocalContentCaptureFrame extends android.view.contentcapture.ContentCaptureFrame implements android.os.Parcelable {
+    method public int describeContents();
+    method public boolean isActive();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.view.contentcapture.LocalContentCaptureFrame> CREATOR;
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.ccapi_next_enabled") public final class SharedContentCaptureFrame extends android.view.contentcapture.ContentCaptureFrame implements AutoCloseable {
+    method public void close();
+    method @NonNull public android.view.contentcapture.LocalContentCaptureFrame copy();
+    method public boolean isActive();
   }
 
   public final class ViewNode extends android.app.assist.AssistStructure.ViewNode {

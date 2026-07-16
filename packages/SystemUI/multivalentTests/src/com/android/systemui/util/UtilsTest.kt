@@ -14,6 +14,11 @@
 
 package com.android.systemui.util
 
+import android.Manifest
+import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityTaskManager
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.hardware.devicestate.DeviceState
 import android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY
 import android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY
@@ -28,14 +33,17 @@ import android.testing.TestableResources
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.biometrics.Utils.isSystemAppOrInBackground
 import com.android.systemui.deviceStateManager
 import com.android.systemui.testKosmos
+import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -123,5 +131,54 @@ class UtilsTest : SysuiTestCase() {
                     )
                     .build()
             )
+    }
+
+    @Test
+    fun testIsSystemAppOrInBackground_CDCA_returnsFalse() {
+        val activityTaskManager = mock<ActivityTaskManager>()
+        val clientPackage = "com.android.settings"
+        val clientClass = "ConfirmDeviceCredentialActivity"
+
+        context
+            .getTestablePermissions()
+            .setPermission(
+                Manifest.permission.USE_BIOMETRIC_INTERNAL,
+                PackageManager.PERMISSION_GRANTED,
+            )
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                topActivity = ComponentName(clientPackage, clientClass)
+                isVisible = true
+            }
+        whenever(activityTaskManager.getTasks(Int.MAX_VALUE)).thenReturn(listOf(taskInfo))
+
+        val result =
+            activityTaskManager.isSystemAppOrInBackground(context, clientPackage, clientClass)
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun testIsSystemAppOrInBackground_notCDCA_returnsTrue() {
+        val activityTaskManager = mock<ActivityTaskManager>()
+        val clientPackage = "com.test.app"
+        val clientClass = "ConfirmDeviceCredentialActivity"
+
+        context
+            .getTestablePermissions()
+            .setPermission(Manifest.permission.USE_BIOMETRIC, PackageManager.PERMISSION_GRANTED)
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                topActivity = ComponentName("com.android.settings", clientClass)
+                isVisible = true
+            }
+        whenever(activityTaskManager.getTasks(Int.MAX_VALUE)).thenReturn(listOf(taskInfo))
+
+        val result =
+            activityTaskManager.isSystemAppOrInBackground(context, clientPackage, clientClass)
+
+        assertThat(result).isTrue()
     }
 }

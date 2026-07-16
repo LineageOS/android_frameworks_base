@@ -19,6 +19,7 @@ package android.animation;
 import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -100,6 +101,7 @@ import java.util.Map;
  * and CHANGE_DISAPPEARING animations to null, and setting the startDelay of the
  * other animations appropriately.</p>
  */
+@RavenwoodKeepWholeClass
 public class LayoutTransition {
 
     /**

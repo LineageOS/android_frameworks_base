@@ -181,6 +181,10 @@ android_test {
 
 java_defaults {
     name: "FrameworksServicesTestsRavenwood-defaults",
+    import: {
+        name: "FrameworksServicesTests",
+        include_classes: false,
+    },
     libs: [
         "android.test.mock.stubs.system",
     ],
@@ -191,7 +195,6 @@ java_defaults {
         "servicestests-assert-utils",
         "truth",
     ],
-    auto_gen_config: true,
 }
 
 // Unit tests for UriGrantManager, running on ravenwood.

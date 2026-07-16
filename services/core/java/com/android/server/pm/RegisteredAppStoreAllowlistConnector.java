@@ -97,7 +97,7 @@ public class RegisteredAppStoreAllowlistConnector {
 
         @Nullable
         static UserState create(RegisteredAppStoreAllowlistConnector connector, int userId) {
-            AllowlistManager allowlistManager = connector.getAllowlistManagerForUser(userId);
+            AllowlistManager allowlistManager = connector.getAllowlistManager();
             if (allowlistManager == null) {
                 Slog.i(TAG, "AllowlistManager is not available for user " + userId
                         + "; operating in mock/test mode");
@@ -123,12 +123,11 @@ public class RegisteredAppStoreAllowlistConnector {
         }
     }
 
-    private AllowlistManager getAllowlistManagerForUser(int userId) {
+    private AllowlistManager getAllowlistManager() {
         try {
-            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
-            return userContext.getSystemService(AllowlistManager.class);
+            return mContext.getSystemService(AllowlistManager.class);
         } catch (Exception e) {
-            Slog.e(TAG, "Failed to create context for user " + userId, e);
+            Slog.e(TAG, "Failed to get AllowlistManager", e);
             return null;
         }
     }
@@ -199,10 +198,7 @@ public class RegisteredAppStoreAllowlistConnector {
         }
 
         // Add listener for changes.
-        Bundle requestData = new Bundle();
-        // We need the whole list, not just installed apps
-        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, false);
-        AllowlistRequest request = new AllowlistRequest(ALLOWLIST_ID_REGISTERED_STORE, requestData);
+        AllowlistRequest request = createAllowlistRequest(userId);
         try {
             userState.mAllowlistManager.addOnAllowlistChangedListener(
                     request, mHandler::post, userState.mAllowlistListener);
@@ -226,9 +222,7 @@ public class RegisteredAppStoreAllowlistConnector {
 
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private void queryAllowlistAsync(@NonNull UserState userState) {
-        Bundle requestData = new Bundle();
-        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
-        AllowlistRequest request = new AllowlistRequest(ALLOWLIST_ID_REGISTERED_STORE, requestData);
+        AllowlistRequest request = createAllowlistRequest(userState.mUserId);
         try {
             userState.mAllowlistManager.queryAllowlist(request, mHandler::post,
                     userState.mResponseConsumer);
@@ -236,6 +230,15 @@ public class RegisteredAppStoreAllowlistConnector {
             Slog.w(TAG, "Failed to query allowlist asynchronously for user "
                     + userState.mUserId, e);
         }
+    }
+
+    @NonNull
+    private static AllowlistRequest createAllowlistRequest(int userId) {
+        Bundle requestData = new Bundle();
+        // We need the whole list, not just installed apps
+        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, false);
+        requestData.putParcelable(AllowlistManager.REQUEST_KEY_USER, UserHandle.of(userId));
+        return new AllowlistRequest(ALLOWLIST_ID_REGISTERED_STORE, requestData);
     }
 
     private void updateAllowlistedPackages(int userId, Bundle responseData) {

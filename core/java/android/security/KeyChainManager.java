@@ -27,6 +27,7 @@ import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
 import android.annotation.WorkerThread;
 import android.content.Context;
+import android.content.pm.ParceledListSlice;
 import android.os.RemoteException;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.util.Log;
@@ -84,6 +85,10 @@ public final class KeyChainManager {
 
     /**
      * Returns the device-wide private key grant for the given alias.
+     *
+     * @param alias The alias of the key pair.
+     * @return The grant string, or null if not granted or not a device key.
+     * @hide
      */
     @Hide
     @Nullable
@@ -236,4 +241,27 @@ public final class KeyChainManager {
         }
         return false;
     }
+
+    /**
+     * Returns a list of granted keys that the calling app has access to for the specified scope.
+     *
+     * @param scope The scope of the key pair: {@link #KEYPAIR_SCOPE_USER} or
+     *              {@link #KEYPAIR_SCOPE_DEVICE}.
+     * @return A non-null list of {@link GrantedKeyInfo} objects.
+     * @throws IllegalArgumentException if {@code scope} is invalid.
+     */
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    @NonNull
+    public List<GrantedKeyInfo> getGrantedKeyPairs(@KeyPairScope int scope) {
+        try {
+            ParceledListSlice<GrantedKeyInfo> slice = mService.getGrantedKeyPairs(scope);
+            if (slice == null || slice.getList() == null) {
+                return Collections.emptyList();
+            }
+            return slice.getList();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }
+

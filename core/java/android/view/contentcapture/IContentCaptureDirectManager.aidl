@@ -32,5 +32,5 @@ oneway interface IContentCaptureDirectManager {
 
     void sendSharedMemory(in ParcelFileDescriptor fd, int size, int sessionId);
 
-    void onContentCaptureFrameCommit(in String contextName, int sessionId);
+    void onContentCaptureFrameCommit(int sessionId);
 }

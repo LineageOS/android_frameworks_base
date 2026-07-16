@@ -30,6 +30,7 @@ import android.os.userManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository.Companion.ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER
 import com.android.systemui.keyguard.data.repository.fakeAppLaunchQuickAffordanceRepository
 import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.keyguard.domain.interactor.appLaunchQuickAffordanceInteractor
@@ -251,9 +252,14 @@ class AppLaunchQuickAffordanceConfigTest : SysuiTestCase() {
 
         // Then
         assertThat(result)
-            .isEqualTo(
-                KeyguardQuickAffordanceConfig.PickerScreenState.Default(configureIntent = null)
-            )
+            .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Default::class.java)
+        val defaultState = result as KeyguardQuickAffordanceConfig.PickerScreenState.Default
+        assertThat(defaultState.configureIntent).isNotNull()
+        assertThat(defaultState.configureIntent?.action)
+            .isEqualTo(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER)
+        assertThat(defaultState.configureIntent?.`package`).isEqualTo("com.android.systemui")
+        assertThat(defaultState.configureIntent?.getStringExtra("extra_key"))
+            .isEqualTo("app_launch_0")
     }
 
     @Test

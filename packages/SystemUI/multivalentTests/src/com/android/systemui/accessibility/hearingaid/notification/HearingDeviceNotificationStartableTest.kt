@@ -407,11 +407,33 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             underTest.start()
             runAllReady()
 
+            // Change battery level to ensure content changes
+            leftCachedDevice.stub { on { batteryLevel } doReturn 70 }
+
             underTest.onDeviceAttributesChanged()
             runAllReady()
 
             // notify called twice: once in start(), once in onDeviceAttributesChanged()
             verifyAndCaptureNotification(2)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_contentIdentical_skipNotify() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            underTest.start()
+            runAllReady()
+
+            verifyAndCaptureNotification(1)
+
+            // Trigger again with identical state
+            underTest.onDeviceAttributesChanged()
+            runAllReady()
+
+            // Still only called once (i.e. not called again)
+            verifyAndCaptureNotification(1)
         }
 
     @Test
@@ -428,6 +450,8 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             assertThat(notification.extras.getString(Notification.EXTRA_SUBSTITUTE_APP_NAME))
                 .isEqualTo(context.getString(com.android.internal.R.string.android_system_label))
             assertThat(notification.contentIntent).isEqualTo(mockPendingIntent)
+            assertThat(notification.extras.getInt(Notification.EXTRA_TEXT_LIVE_REGION))
+                .isEqualTo(1) // View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
 
     @Test
@@ -735,15 +759,13 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             underTest.onPresetInfoChangedFromRemote(leftDevice, listOf(presetInfoRenamed))
             advanceToRefresh()
 
-            notification = verifyAndCaptureNotification(2)
-
             // Simulate user clicking next preset button. Should display the new renamed preset.
             // The new name won't show if we only get the info changed from remote because the
             // active preset is not changed.
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
             advanceToRefresh()
 
-            notification = verifyAndCaptureNotification(3)
+            notification = verifyAndCaptureNotification(2)
             val expectedFeedback =
                 context.getString(
                     R.string.accessibility_hearing_device_preset_change_feedback,

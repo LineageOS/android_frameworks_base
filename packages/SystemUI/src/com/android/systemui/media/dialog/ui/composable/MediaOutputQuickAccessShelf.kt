@@ -37,8 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.media.dialog.ui.model.QuickAccessShelfButton
 import com.android.systemui.res.R
 
@@ -52,6 +54,7 @@ import com.android.systemui.res.R
 @Composable
 fun MediaOutputQuickAccessShelf(
     buttons: List<QuickAccessShelfButton>,
+    onButtonClick: (QuickAccessAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (buttons.isEmpty()) return
@@ -66,7 +69,9 @@ fun MediaOutputQuickAccessShelf(
                 ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        buttons.forEach { button -> QuickAccessButton(button) }
+        buttons.forEach { button ->
+            QuickAccessButton(button = button, onClick = { onButtonClick(button.action) })
+        }
     }
 }
 
@@ -77,7 +82,11 @@ fun MediaOutputQuickAccessShelf(
  * @param modifier The modifier to be applied to the button.
  */
 @Composable
-private fun QuickAccessButton(button: QuickAccessShelfButton, modifier: Modifier = Modifier) {
+private fun QuickAccessButton(
+    button: QuickAccessShelfButton,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colorScheme = MediaOutputTheme.colorScheme
     val isActivated = button.isActivated
 
@@ -87,7 +96,7 @@ private fun QuickAccessButton(button: QuickAccessShelfButton, modifier: Modifier
     val strokeColor = if (isActivated) Color.Transparent else colorScheme.outlineVariant
 
     OutlinedButton(
-        onClick = button.onClick,
+        onClick = onClick,
         modifier = modifier.minimumInteractiveComponentSize().height(32.dp),
         colors =
             ButtonDefaults.outlinedButtonColors(
@@ -98,15 +107,13 @@ private fun QuickAccessButton(button: QuickAccessShelfButton, modifier: Modifier
         shape = MaterialTheme.shapes.small,
         contentPadding = PaddingValues(start = 8.dp, end = 12.dp),
     ) {
-        if (button.icon != null) {
-            Icon(
-                painter = rememberDrawablePainter(button.icon),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = iconColor,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Text(text = button.title, style = MaterialTheme.typography.labelLarge)
+        Icon(
+            painter = painterResource(button.iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = iconColor,
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = stringResource(button.titleRes), style = MaterialTheme.typography.labelLarge)
     }
 }

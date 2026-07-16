@@ -218,8 +218,9 @@ internal class BuildScopeImpl(
                 reenterBuildScope(this@BuildScopeImpl, childCoroutineScope).run {
                     upstreamMap.mapValues { (k: K, ma: Maybe<BuildSpec<A>>) ->
                         ma.map { spec ->
-                            val newName =
-                                nameData.mapName { "$it[key=$k, epoch=$epoch, init = false]" }
+                            val newName = nameData.mapName {
+                                "$it[key=$k, epoch=$epoch, init = false]"
+                            }
                             val newEnd: Events<Maybe<BuildSpec<A>>> =
                                 eventsByKey[k].skipNextUnsafe(newName + "newEnd")
                             val newScope = childBuildScope(newEnd, newName)
@@ -248,7 +249,9 @@ internal class BuildScopeImpl(
             subRef.getAndSet(Maybe.absent)?.let { output ->
                 output.whenPresent {
                     @Suppress("DeferredResultUnused")
-                    network.transaction("observeEffect cancelled") { scheduleDeactivation(it) }
+                    network.transaction({ "observeEffect($nameData) cancelled" }) {
+                        scheduleDeactivation(it)
+                    }
                 }
             }
         }
@@ -359,7 +362,7 @@ internal class BuildScopeImpl(
                     val scope = childScope.childScope().also { activeScope = it }
                     scope.launchImmediate {
                         network
-                            .transaction("buildEvents") {
+                            .transaction({ "buildEvents($nameData)" }) {
                                 reenterBuildScope(this@BuildScopeImpl, scope).launchEffect(
                                     nameData + "activatedBuilderEffect"
                                 ) {

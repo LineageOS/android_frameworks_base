@@ -24,6 +24,7 @@ import android.window.WindowAnimationState
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.animation.UpdateMap
+import com.android.window.flags.Flags
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 
 /**
@@ -36,7 +37,8 @@ class SpringBoundsChangeAnimation(
     private val onTaskResizeAnimationListener: OnTaskResizeAnimationListener?,
     private val positionSpringConfig: PhysicsAnimator.SpringConfig,
     private val sizeSpringConfig: PhysicsAnimator.SpringConfig,
-    private val onProgressUpdate: (progress: Float, tx: SurfaceControl.Transaction) -> Unit,
+    private val onProgressUpdate:
+        (progress: Float, bounds: Rect, tx: SurfaceControl.Transaction) -> Unit,
     private val onEnd: () -> Unit,
 ) {
     val animState = TransitionUtil.copyOfState(startState)
@@ -98,6 +100,11 @@ class SpringBoundsChangeAnimation(
                     // Update dragged task
                     setScale(change.leash, animScale, animScale)
                     setPosition(change.leash, animBounds.left.toFloat(), animBounds.top.toFloat())
+                    // We need to set crop for the dragged task because the system transition player
+                    // crops the leash to the end bounds by default.
+                    if (Flags.enableVeilLessWindowMaximizationForListedApps()) {
+                        setWindowCrop(change.leash, animBounds.width(), animBounds.height())
+                    }
                     setAlpha(change.leash, animAlpha)
                 }
                 valueAnimator?.let {
@@ -111,7 +118,7 @@ class SpringBoundsChangeAnimation(
                         value,
                     )
                 }
-                onProgressUpdate.invoke(animFraction, updateTransaction)
+                onProgressUpdate.invoke(animFraction, animBounds, updateTransaction)
                 onTaskResizeAnimationListener?.onBoundsChange(taskId, updateTransaction, animBounds)
                 updateTransaction.apply()
             }

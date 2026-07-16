@@ -287,4 +287,24 @@ public abstract class VirtualDeviceManagerInternal {
 
     /** Notifies that the top focused display ID has changed. */
     public abstract void onTopFocusedDisplayChanged(int displayId);
+
+    /**
+     * Checks if an app op is restricted for a UID running in the context of a virtual device.
+     * The specific target resource owner {@code deviceId} may not always be a virtual device.
+     *
+     * @param uid The UID of the app.
+     * @param deviceId The ID of the target device for the resource.
+     * @param opCode The code of the app op to check.
+     * @return {@code true} if the app op should be restricted in the given context,
+     *      {@code false} otherwise.
+     */
+    public abstract boolean isAppOpRestricted(int uid, int deviceId, int opCode);
+
+    /**
+     * Sets whether the given app ops are restricted for the specified device.
+     * @param deviceId The ID of the target device for the resource.
+     * @param opCodes The codes of the app ops to restrict.
+     * @param restricted {@code true} to restrict the ops, {@code false} to allow.
+     */
+    public abstract void setAppOpsRestricted(int deviceId, int[] opCodes, boolean restricted);
 }

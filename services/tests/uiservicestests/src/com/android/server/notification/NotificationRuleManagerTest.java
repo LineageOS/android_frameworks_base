@@ -165,6 +165,11 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         when(mUmInternal.getProfileParentId(mUserSecondaryProfile.id)).thenReturn(
                 mUserSecondary.id);
 
+        when(mUmInternal.getUserInfo(mUser.id)).thenReturn(mUser);
+        when(mUmInternal.getUserInfo(mUserProfile.id)).thenReturn(mUserProfile);
+        when(mUmInternal.getUserInfo(mUserSecondary.id)).thenReturn(mUserSecondary);
+        when(mUmInternal.getUserInfo(mUserSecondaryProfile.id)).thenReturn(mUserSecondaryProfile);
+
         when(mUm.getUserInfo(mUser.id)).thenReturn(mUser);
         when(mUm.getUserInfo(mUserProfile.id)).thenReturn(mUserProfile);
         when(mUm.getUserInfo(mUserSecondary.id)).thenReturn(mUserSecondary);
@@ -1023,6 +1028,73 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         // Now, we expect that the final modified notification rules are the same as the original
         // (meaning that included & excluded package UIDs have now been re-populated), except for
         // having added a creation time.
+        List<NotificationRule.Filter> expectedFilterList = new ArrayList<>();
+        expectedFilterList.add(new NotificationRule.Filter.Builder(filterList.get(0))
+                .setCreationTime(mClock.millis())
+                .build());
+
+        NotificationRule expectedRule = new NotificationRule.Builder(rule).setFilters(
+                expectedFilterList).build();
+        assertThat(underTest.getNotificationRules(mUser.id)).containsExactly(expectedRule);
+    }
+
+    @Test
+    public void testRestore_onProfileUserAdded_restoresUsers() throws Exception {
+        // Start with filter containing user & profile.
+        List<NotificationRule.Filter> filterList = new ArrayList<>();
+        filterList.add(new NotificationRule.Filter.Builder()
+                .setUsers(List.of(UserHandle.of(mUser.id), UserHandle.of(mUserProfile.id)))
+                .build());
+
+        // Add rule with this filter list
+        NotificationRule rule = new NotificationRule.Builder(
+                createFullRule(101, "rule", true))
+                .setFilters(filterList)
+                .build();
+        underTest.setNotificationRules(mUser.id, List.of(rule));
+
+        // Back up; do not restore yet
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        serializer.setOutput(new BufferedOutputStream(baos), "utf-8");
+        serializer.startDocument(null, true);
+
+        underTest.writeXml(serializer, /* forBackupRestore= */  true, mUser.id,
+                Flags.backupRestoreLogging() ? mLogger : null);
+        serializer.endDocument();
+        serializer.flush();
+
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        byte[] byteArray = baos.toByteArray();
+        parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
+        parser.nextTag();
+
+        // Reset underTest so previously set up data is gone. Also reset UserManager's association
+        // of mUser.id with its profile to simulate the profile not existing for the user yet.
+        underTest = new NotificationRuleManager(mContext, mNmPrivate, mClock);
+        when(mUmInternal.getProfileParentId(mUserProfile.id)).thenReturn(mUserProfile.id);
+        when(mUm.getProfileParent(mUserProfile.id)).thenReturn(null);
+        when(mUm.getProfiles(mUser.id)).thenReturn(List.of(mUser));
+
+        // Restore.
+        underTest.readXml(parser, /* forBackupRestore= */ true, mUser.id,
+                Flags.backupRestoreLogging() ? mLogger : null);
+
+        // Intermediate state: confirm that mUserProfile.id is not contained in the restored rule's
+        // filter.
+        NotificationRule intermediate = underTest.getNotificationRule(mUser.id, 101);
+        assertThat(intermediate.getFilters().getFirst().getUsers()).doesNotContain(
+                UserHandle.of(mUserProfile.id));
+
+        // Before calling onUserAdded, re-associate mUser and its profile
+        when(mUmInternal.getProfileParentId(mUserProfile.id)).thenReturn(mUser.id);
+        when(mUm.getProfileParent(mUserProfile.id)).thenReturn(mUser);
+        when(mUm.getProfiles(mUser.id)).thenReturn(List.of(mUser, mUserProfile));
+
+        // On the call to onUserAdded, the profile should now be added to the filter's users list.
+        assertThat(underTest.onProfileUserAdded(mUserProfile.id)).isNotEmpty();
+
+        // Expected filter list should now be the same as the original filter, plus creation time.
         List<NotificationRule.Filter> expectedFilterList = new ArrayList<>();
         expectedFilterList.add(new NotificationRule.Filter.Builder(filterList.get(0))
                 .setCreationTime(mClock.millis())

@@ -15,7 +15,9 @@
  */
 package android.security;
 
+import android.content.pm.ParceledListSlice;
 import android.content.pm.StringParceledListSlice;
+import android.security.GrantedKeyInfo;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.ParcelableKeyGenParameterSpec;
 import android.security.AppUriAuthenticationPolicy;
@@ -69,6 +71,7 @@ interface IKeyChainService {
     // setGrant may fail with value=false when ungrant operation fails in KeyStore.
     boolean setGrant(int uid, String alias, boolean value);
     boolean hasGrant(int uid, String alias);
+    ParceledListSlice<GrantedKeyInfo> getGrantedKeyPairs(int uid);
 
     // API used by Wifi
     String getWifiKeyGrantAsUser(String alias);

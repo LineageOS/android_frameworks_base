@@ -1321,10 +1321,8 @@ public class ClipboardService extends SystemService {
                 && sourcePackage != null
                 && android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                 && mDlpmInternal.isDataTransferDataLeakPreventionEnabled(clipboard.userId)
-                && (getClipDataSize(clip)
-                        > DataLeakPreventionManagerInternal.DATA_TRANSFER_THRESHOLD_BYTES
-                    || hasUri(clip))
-                && mDlpmInternal.isCheckOnClipboardReadRequired(clipboard.userId, sourcePackage);
+                && mDlpmInternal.isCheckOnClipboardReadRequired(
+                        clipboard.userId, sourcePackage, clip);
         setPrimaryClipInternalNoClassifyLocked(clipboard, clip, uid, sourcePackage,
                 checkOnReadRequired);
     }
@@ -2069,30 +2067,5 @@ public class ClipboardService extends SystemService {
             }
         }
         return uid;
-    }
-
-    private static int getClipDataSize(ClipData clip) {
-        int size = 0;
-        for (int i = 0; i < clip.getItemCount(); i++) {
-            CharSequence text = clip.getItemAt(i).getText();
-            if (text != null) {
-                size += text.length();
-            }
-        }
-        return size;
-    }
-
-    private static boolean hasUri(ClipData clip) {
-        for (int i = 0; i < clip.getItemCount(); i++) {
-            ClipData.Item item = clip.getItemAt(i);
-            if (item.getUri() != null) {
-                return true;
-            }
-            Intent intent = item.getIntent();
-            if (intent != null && intent.getData() != null) {
-                return true;
-            }
-        }
-        return false;
     }
 }

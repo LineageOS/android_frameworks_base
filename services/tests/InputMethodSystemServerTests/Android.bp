@@ -68,6 +68,10 @@ android_test {
 
 android_ravenwood_test {
     name: "FrameworksInputMethodSystemServerTestsRavenwood",
+    import: {
+        name: "FrameworksInputMethodSystemServerTests",
+        include_classes: false,
+    },
     static_libs: [
         "androidx.annotation_annotation",
         "androidx.test.rules",
@@ -81,5 +85,4 @@ android_ravenwood_test {
     srcs: [
         "src/com/android/server/inputmethod/**/ClientControllerTest.java",
     ],
-    auto_gen_config: true,
 }

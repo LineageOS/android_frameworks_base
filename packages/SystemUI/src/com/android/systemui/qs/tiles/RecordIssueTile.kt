@@ -24,12 +24,12 @@ import android.os.Handler
 import android.os.Looper
 import android.service.quicksettings.Tile
 import android.text.TextUtils
+import android.tracing.Flags
 import android.util.Log
 import android.widget.Switch
 import androidx.annotation.VisibleForTesting
 import com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN
 import com.android.internal.logging.MetricsLogger
-import com.android.systemui.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -217,11 +217,14 @@ constructor(
         }
         val dialog: AlertDialog =
             delegateFactory
-                .create {
-                    startIssueRecordingService()
-                    dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
-                    panelInteractor.collapsePanels()
-                }
+                .create(
+                    mContext,
+                    Runnable {
+                        startIssueRecordingService()
+                        dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
+                        panelInteractor.collapsePanels()
+                    },
+                )
                 .createDialog()
         val dismissAction =
             ActivityStarter.OnDismissAction {

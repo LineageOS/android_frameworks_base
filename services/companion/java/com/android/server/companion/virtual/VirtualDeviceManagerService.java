@@ -38,6 +38,7 @@ import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
+import android.app.AppOpsManagerInternal;
 import android.app.IApplicationThread;
 import android.app.compat.CompatChanges;
 import android.app.role.RoleManager;
@@ -86,6 +87,7 @@ import android.permission.IPermissionManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.ExceptionUtils;
+import android.util.IntArray;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -173,6 +175,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     private ActivityTaskManagerInternal mActivityTaskManagerInternal;
     @SuppressWarnings("NullAway") // Initialized on start, not in constructor
     private ActivityManagerInternal mActivityManagerInternal;
+    @Nullable
+    private AppOpsManagerInternal mAppOpsManagerInternal;
     private final VirtualDeviceManagerImpl mImpl;
     private final VirtualDeviceManagerNativeImpl mNativeImpl;
     private final VirtualDeviceManagerInternal mLocalService;
@@ -229,6 +233,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
      */
     @GuardedBy("mVirtualDeviceManagerLock")
     private final SparseArray<VirtualDeviceImpl> mVirtualDevices = new SparseArray<>();
+
+    /**
+     * Mapping from UID to the set of AppOp codes currently restricted for it.
+     */
+    @GuardedBy("mVirtualDeviceManagerLock")
+    private final SparseArray<IntArray> mRestrictedAppOpsByUid = new SparseArray<>();
 
     public VirtualDeviceManagerService(Context context) {
         super(context);
@@ -457,6 +467,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             mVirtualDevices.remove(deviceId);
         }
 
+        if (Flags.vdmAppOps()) {
+            updateRestrictedAppOpsForUids(device.getRunningUids());
+        }
+
         notifyListeners(virtualDeviceListener -> {
             try {
                 virtualDeviceListener.onVirtualDeviceClosed(deviceId);
@@ -467,6 +481,114 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }, device);
 
         return true;
+    }
+
+    /**
+     * Lazily retrieves the AppOpsManagerInternal service.
+     * This lazy initialization is necessary for tests where the AppOpsManagerInternal might not
+     * be readily available or mocked at the time of the service's onStart() method.
+     */
+    private AppOpsManagerInternal getAppOpsManagerInternal() {
+        if (mAppOpsManagerInternal == null) {
+            mAppOpsManagerInternal = getLocalService(AppOpsManagerInternal.class);
+        }
+        return mAppOpsManagerInternal;
+    }
+
+    /**
+     * Updates the local record of restricted app ops for the specified UIDs and notifies
+     * the AppOpsManager if any changes in the restricted ops state are detected.
+     *
+     * @param uids The set of UIDs whose restricted app ops should be re-evaluated.
+     */
+    void updateRestrictedAppOpsForUids(ArraySet<Integer> uids) {
+        if (!Flags.vdmAppOps()) {
+            return;
+        }
+        AppOpsManagerInternal appOpsManagerInternal = getAppOpsManagerInternal();
+        if (appOpsManagerInternal == null) {
+            return;
+        }
+        ArrayList<VirtualDeviceImpl> virtualDevicesSnapshot = getVirtualDevicesSnapshot();
+        for (int i = 0; i < uids.size(); i++) {
+            int uid = uids.valueAt(i);
+            IntArray restrictedOps = getRestrictedAppOpsForUid(uid,
+                    virtualDevicesSnapshot);
+            final IntArray oldRestrictedOps;
+            synchronized (mVirtualDeviceManagerLock) {
+                oldRestrictedOps = mRestrictedAppOpsByUid.get(uid);
+                if (restrictedOps.size() == 0) {
+                    mRestrictedAppOpsByUid.remove(uid);
+                } else {
+                    mRestrictedAppOpsByUid.put(uid, restrictedOps);
+                }
+            }
+            int[] changedOps = computeSymmetricDifference(oldRestrictedOps, restrictedOps);
+            if (changedOps.length > 0) {
+                final long token = Binder.clearCallingIdentity();
+                try {
+                    appOpsManagerInternal.notifyAppOpsChangedForUid(changedOps, uid);
+                } finally {
+                    Binder.restoreCallingIdentity(token);
+                }
+            }
+        }
+    }
+
+    /**
+     * Iterates through active virtual devices to aggregate the complete set of restricted
+     * app operations that apply to a specific application UID.
+     *
+     * @param uid The UID of the application to check.
+     * @param virtualDevicesSnapshot A snapshot list of active virtual devices.
+     * @return An IntArray of app op codes that are restricted for the given UID.
+     */
+    private IntArray getRestrictedAppOpsForUid(
+            int uid, List<VirtualDeviceImpl> virtualDevicesSnapshot) {
+        IntArray restrictedOps = new IntArray();
+        for (int i = 0; i < virtualDevicesSnapshot.size(); i++) {
+            VirtualDeviceImpl vd = virtualDevicesSnapshot.get(i);
+            if (vd.isAppRunningOnVirtualDevice(uid)) {
+                IntArray vdOps = vd.getRestrictedAppOps();
+                for (int j = 0; j < vdOps.size(); j++) {
+                    int op = vdOps.get(j);
+                    if (!restrictedOps.contains(op)) {
+                        restrictedOps.add(op);
+                    }
+                }
+            }
+        }
+        return restrictedOps;
+    }
+
+    /**
+     * Computes the symmetric difference between two arrays without modifying the originals.
+     *
+     * Calculates the set of items that exist in one of the arrays, but not both.
+     *
+     * @param arrayA The first array of elements (can be null).
+     * @param arrayB The second array of elements (can be empty, but assumes non-null).
+     * @return A new int[] representing the symmetric difference of the two arrays.
+     */
+    private int[] computeSymmetricDifference(IntArray arrayA, IntArray arrayB) {
+        IntArray changed = new IntArray();
+        if (arrayB != null) {
+            for (int i = 0; i < arrayB.size(); i++) {
+                changed.add(arrayB.get(i));
+            }
+        }
+        if (arrayA != null) {
+            for (int i = 0; i < arrayA.size(); i++) {
+                int a = arrayA.get(i);
+                int index = changed.indexOf(a);
+                if (index >= 0) {
+                    changed.remove(index);
+                } else {
+                    changed.add(a);
+                }
+            }
+        }
+        return changed.toArray();
     }
 
     void onCdmAssociationsChanged(List<AssociationInfo> associations) {
@@ -1562,6 +1684,30 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @Override
         public void onTopFocusedDisplayChanged(int displayId) {
             mComputerControlSessionProcessor.onTopFocusedDisplayChanged(displayId);
+        }
+
+        @Override
+        public boolean isAppOpRestricted(int uid, int deviceId, int opCode) {
+            if (Flags.vdmAppOps()) {
+                synchronized (mVirtualDeviceManagerLock) {
+                    IntArray restrictedOps = mRestrictedAppOpsByUid.get(uid);
+                    return restrictedOps != null && restrictedOps.contains(opCode);
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public void setAppOpsRestricted(int deviceId, int[] opCodes, boolean restricted) {
+            VirtualDeviceImpl virtualDevice;
+            synchronized (mVirtualDeviceManagerLock) {
+                virtualDevice = mVirtualDevices.get(deviceId);
+            }
+            if (virtualDevice != null) {
+                virtualDevice.setAppOpsRestricted(opCodes, restricted);
+            } else {
+                Slog.w(TAG, "setAppOpsRestricted: Virtual device " + deviceId + " not found");
+            }
         }
     }
 

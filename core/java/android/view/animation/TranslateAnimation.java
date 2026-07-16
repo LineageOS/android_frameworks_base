@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 
 /**
@@ -28,6 +29,7 @@ import android.util.AttributeSet;
  * sample code.
  *
  */
+@RavenwoodKeepWholeClass
 public class TranslateAnimation extends Animation {
     private int mFromXType = ABSOLUTE;
     private int mToXType = ABSOLUTE;

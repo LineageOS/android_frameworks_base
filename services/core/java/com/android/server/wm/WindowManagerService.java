@@ -9130,6 +9130,17 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         @Override
+        public int getDisplayIdForInputToken(IBinder inputToken) {
+            synchronized (mGlobalLock) {
+                final InputTarget target = getInputTargetFromToken(inputToken);
+                if (target != null && target.getDisplayContent() != null) {
+                    return target.getDisplayContent().getDisplayId();
+                }
+                return Display.INVALID_DISPLAY;
+            }
+        }
+
+        @Override
         public int getTopFocusedDisplayId() {
             synchronized (mGlobalLock) {
                 return mRoot.getTopFocusedDisplayContent().getDisplayId();
@@ -10817,6 +10828,17 @@ public class WindowManagerService extends IWindowManager.Stub
             IBinder inputToken = embeddedWindow.getInputChannelToken();
             if (inputToken == null) {
                 Slog.e(TAG, "Focus token found but input channel token not found");
+                return;
+            }
+            // If the embedded window has a host window, request focus through the host
+            // window's focus transfer mechanism. This ensures focus can be transferred from host
+            // to embedded and back. If focus is temporarily moved to another window, and focus
+            // is later restored to the host window by WMS, focus can then be transferred to the
+            // embedded.
+            if (Flags.delegateEmbeddedWindowFocusToHost()
+                    && embeddedWindow.mHostWindowState != null) {
+                grantEmbeddedWindowFocus(embeddedWindow.mHostWindowState.mSession,
+                        embeddedWindow.mHostWindowState.mClient, inputTransferToken, grantFocus);
                 return;
             }
             SurfaceControl.Transaction t = mTransactionFactory.get();

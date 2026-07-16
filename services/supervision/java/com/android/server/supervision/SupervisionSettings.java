@@ -324,8 +324,7 @@ public class SupervisionSettings {
         int outerDepth = parser.getDepth();
         String accountType = parser.getAttributeValue(null, KEY_ACCOUNT_TYPE);
         String accountName = parser.getAttributeValue(null, KEY_ACCOUNT_NAME);
-        int state =
-                parser.getAttributeInt(null, KEY_STATE, SupervisionRecoveryInfo.STATE_PENDING);
+        int state = parser.getAttributeInt(null, KEY_STATE, SupervisionRecoveryInfo.STATE_PENDING);
         PersistableBundle accountData = null;
         while (XmlUtils.nextElementWithin(parser, outerDepth)) {
             if (parser.getName().equals(KEY_ACCOUNT_DATA)) {
@@ -347,8 +346,7 @@ public class SupervisionSettings {
                 null,
                 KEY_APP_PACKAGE,
                 data.supervisionAppPackage == null ? "" : data.supervisionAppPackage);
-        xml.attributeBoolean(
-                null, KEY_LOCK_SCREEN_ENABLED, data.supervisionLockScreenEnabled);
+        xml.attributeBoolean(null, KEY_LOCK_SCREEN_ENABLED, data.supervisionLockScreenEnabled);
         xml.attributeBoolean(null, KEY_ESCROW_TOKEN_REQUIRED, data.escrowTokenRequired);
         if (data.supervisionRoleHolders != null && !data.supervisionRoleHolders.isEmpty()) {
             writeRoleHolders(xml, data);
@@ -495,9 +493,10 @@ public class SupervisionSettings {
         // Add policy specific data to the XML.
         switch (policy) {
             case PackageUsagePolicy pp -> writePackageUsagePolicy(xml, pp);
-            default -> Slog.e(
-                    SupervisionLog.TAG,
-                    "Unsupported policy type: " + policy.getClass().getSimpleName());
+            default ->
+                    Slog.e(
+                            SupervisionLog.TAG,
+                            "Unsupported policy type: " + policy.getClass().getSimpleName());
         }
 
         xml.endTag(null, KEY_POLICY_HOLDER);
@@ -526,8 +525,7 @@ public class SupervisionSettings {
         xml.attribute(null, KEY_PACKAGE_NAME, pp.getPackageName());
         xml.attributeInt(null, KEY_PACKAGE_TYPE, pp.getType());
         if (Flags.enableSupervisionPackageUsageApis() && pp.getTimeLimit() != null) {
-            xml.attributeLong(
-                    null, KEY_PACKAGE_TIME_LIMIT_MILLIS, pp.getTimeLimit().toMillis());
+            xml.attributeLong(null, KEY_PACKAGE_TIME_LIMIT_MILLIS, pp.getTimeLimit().toMillis());
         }
     }
 

@@ -20,9 +20,7 @@ import android.annotation.Hide;
 import android.app.assist.ActivityId;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
@@ -34,6 +32,7 @@ import android.service.personalcontext.builtin.IHaloBridge;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.destination.HaloWhisperDestinationSpec;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 import android.view.autofill.AutofillId;
@@ -48,7 +47,6 @@ import com.android.server.personalcontext.RemoteAutofillSurface;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 
@@ -64,10 +62,9 @@ public final class HaloRenderer
      */
     @Nullable
     public static ServiceInfo findHaloBridgeService(Context context, UserHandle user) {
-        final Intent intent = new Intent();
         final String componentNameString = context.getString(
                 com.android.internal.R.string.config_haloBridgeComponent);
-        if (componentNameString.isEmpty()) {
+        if (TextUtils.isEmpty(componentNameString)) {
             Slog.e(TAG, "No configuration found for HaloBridgeService");
             return null;
         }
@@ -76,16 +73,13 @@ public final class HaloRenderer
             Slog.e(TAG, "Invalid configuration for HaloBridgeService: " + componentNameString);
             return null;
         }
-        intent.setComponent(componentName);
-        List<ResolveInfo> resolveInfos =
-                context.getPackageManager()
-                        .queryIntentServicesAsUser(
-                                intent, PackageManager.GET_META_DATA, user.getIdentifier());
-        if (resolveInfos.isEmpty()) {
-            Slog.e(TAG, "No service found for HaloBridgeService");
+        try {
+            return context.getPackageManager().getServiceInfo(
+                    componentName, PackageManager.GET_META_DATA);
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.e(TAG, "No service found for HaloBridgeService: " + componentNameString, e);
             return null;
         }
-        return resolveInfos.get(0).serviceInfo;
     }
 
     public HaloRenderer(

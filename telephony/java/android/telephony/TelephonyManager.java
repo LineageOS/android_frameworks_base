@@ -20099,7 +20099,29 @@ public class TelephonyManager {
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
-    public void unenrollSimFromAutoPinManagement(@NonNull @CallbackExecutor Executor executor,
+    public void unenrollSimFromAutoPinManagement(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, SimAutoPinManagementException> callback) {
+        unenrollSimFromAutoPinManagement(/* newPin= */ "", executor, callback);
+    }
+
+    /**
+     * Un-enroll the SIM from automatic PIN management. The randomly-generated PIN which was
+     * previously set will be changed to PIN that was provided during enrollment, unless a
+     * non-empty new PIN was specified in {@code newPin} (in which case that PIN will be set).
+     *
+     * The requirement to enter the PIN for the SIM will be turned off.
+     *
+     * @param newPin The new PIN to set on the SIM after unenrollment (takes precedence over
+     *               the PIN provided during set-up).
+     * @param executor the executor on which callback will be invoked.
+     * @param callback a callback to receive unenrollment results.
+     */
+    @FlaggedApi(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
+    public void unenrollSimFromAutoPinManagement(@NonNull String newPin,
+            @NonNull @CallbackExecutor Executor executor,
             @NonNull OutcomeReceiver<Void, SimAutoPinManagementException> callback) {
 
         ResultReceiver receiver = new ResultReceiver(/* handler= */ null) {
@@ -20134,6 +20156,10 @@ public class TelephonyManager {
                     "Must be called on a bound TelephonyManager instance.");
         }
 
+        if (newPin == null) {
+            throw new IllegalArgumentException("New PIN must not be null.");
+        }
+
         ITelephony service = getITelephony();
         if (service == null) {
             Rlog.e(TAG, "unenrollSimFromAutoPinManagement(): ITelephony instance is NULL");
@@ -20141,7 +20167,7 @@ public class TelephonyManager {
         }
 
         try {
-            service.unenrollSimFromAutoPinManagement(mSubId, receiver);
+            service.unenrollSimFromAutoPinManagement(mSubId, newPin, receiver);
         } catch (RemoteException ex) {
             Rlog.e(TAG, "unenrollSimFromAutoPinManagement() RemoteException : " + ex);
             ex.rethrowFromSystemServer();

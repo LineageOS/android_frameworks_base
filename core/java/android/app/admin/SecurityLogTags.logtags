@@ -51,3 +51,4 @@ option java_package android.app.admin
 210044 security_backup_service_toggled          (package|3),(admin_user|1),(enabled|1)
 210045 security_nfc_enabled
 210046 security_nfc_disabled
+210047 security_user_logout                     (user_id|1)

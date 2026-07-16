@@ -226,7 +226,7 @@ constructor(
     }
 
     private fun setupLargeScreenPostRecordings() {
-        if (!screenCaptureRecordFeaturesInteractor.isLargeScreenRecordingEnabled) return
+        if (!screenCaptureRecordFeaturesInteractor.isLargeScreen) return
 
         screenRecordingServiceInteractor.screenRecordings
             .filterIsInstance<ScreenRecording.Saved>()

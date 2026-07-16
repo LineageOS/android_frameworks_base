@@ -244,3 +244,17 @@ flag {
     description: "Add ActivityId to RecentViewHint"
     bug: "523153126"
 }
+
+flag {
+    namespace: "personal_context"
+    name: "restrict_legacy_understander_api"
+    description: "Restrict legacy understander API calls"
+    bug: "534578658"
+}
+
+flag {
+    name: "enable_top_level_setting"
+    namespace: "personal_context"
+    description: "Guard the top level setting for personal context"
+    bug: "528334639"
+}

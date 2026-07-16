@@ -205,7 +205,11 @@ public class PipUmoMenuView extends PipMenuView {
             if (animationType == ANIM_TYPE_NONE) {
                 fadeOutMenu();
                 mBackgroundDrawable.setAlpha(0);
-                setVisibility(GONE);
+                if (hasOverlayActions()) {
+                    setVisibility(VISIBLE);
+                } else {
+                    setVisibility(GONE);
+                }
                 if (notifyMenuVisibility) {
                     notifyMenuStateChangeFinish(MENU_STATE_NONE);
                 }
@@ -235,7 +239,16 @@ public class PipUmoMenuView extends PipMenuView {
             mMenuAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
-                    setVisibility(GONE);
+                    if (hasOverlayActions()) {
+                        setVisibility(VISIBLE);
+                        mMenuContainer.setAlpha(0f);
+                        mDismissButton.setAlpha(0f);
+                        mSettingsButton.setAlpha(0f);
+                        mBottomActionsContainer.setAlpha(0f);
+                        mExpandButton.setAlpha(0f);
+                    } else {
+                        setVisibility(GONE);
+                    }
                     if (notifyMenuVisibility) {
                         notifyMenuStateChangeFinish(MENU_STATE_NONE);
                     }
@@ -303,6 +316,11 @@ public class PipUmoMenuView extends PipMenuView {
     }
 
     private void updateBottomRowLayout() {
+        if (hasOverlayActions()) {
+            mBottomActionsContainer.setVisibility(View.GONE);
+            return;
+        }
+        mBottomActionsContainer.setVisibility(View.VISIBLE);
         mExtraActionsGroup.removeAllViews();
 
         boolean isScrubberVisible = calculateIsScrubberVisible();
@@ -336,6 +354,9 @@ public class PipUmoMenuView extends PipMenuView {
     }
 
     private boolean calculateIsScrubberVisible() {
+        if (hasOverlayActions()) {
+            return false;
+        }
         return android.app.Flags.enablePipUmoExperience()
                 && mController.getMediaController().hasActiveMediaSession()
                 && mBounds != null

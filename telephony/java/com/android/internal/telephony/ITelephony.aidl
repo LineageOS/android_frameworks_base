@@ -3661,16 +3661,18 @@ interface ITelephony {
     /**
      * Unenrolls the SIM card identified by the subscription ID from automatic PIN management.
      * The PIN provided for {@link #mCurrentlyModifyingSimAutoPinManagementState} will be set as
-     * PIN1 for the SIM card and the requirement to supply a PIN for the SIM card will be turned
-     * off.
+     * PIN1 for the SIM card, unless {@code newPin} is specified (non-null and not empty).
+     *
+     * The requirement to supply a PIN for the SIM card will be turned off.
      *
      * @param subscriptionId  Subscription identifier of the SIM card.
+     * @param newPin The new PIN to set on the SIM card after unenrollment.
      * @param resultReceiver Receiver for the
      * {@link android.telephony.TelephonyManager.SimPinUnenrollmentResult}.
      */
      @JavaPassthrough(annotation="@android.annotation.RequiresPermission("
                        + "android.Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)")
-    void unenrollSimFromAutoPinManagement(in int subId, in ResultReceiver result);
+    void unenrollSimFromAutoPinManagement(in int subId, in String newPin, in ResultReceiver result);
 
     /**
      * Returns the platform-generated PIN for a SIM card identified by the subscription ID, if

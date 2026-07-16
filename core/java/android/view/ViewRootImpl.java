@@ -100,7 +100,6 @@ import static android.view.WindowManagerGlobal.RELAYOUT_RES_CANCEL_AND_REDRAW;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_FIRST_TIME;
 import static android.view.WindowManagerGlobal.RELAYOUT_RES_SURFACE_CHANGED;
 import static android.view.accessibility.Flags.reduceWindowContentChangedEventThrottle;
-
 import static android.view.flags.Flags.cleanupInitialTouchBoostOnDetach;
 import static android.view.flags.Flags.enableWindowlessWindowFocusNavigation;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
@@ -223,6 +222,7 @@ import android.sysprop.DisplayProperties;
 import android.sysprop.ViewProperties;
 import android.text.TextUtils;
 import android.util.AndroidRuntimeException;
+import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.EventLog;
 import android.util.IndentingPrintWriter;
@@ -260,10 +260,11 @@ import android.view.accessibility.IAccessibilityEmbeddedConnection;
 import android.view.accessibility.IAccessibilityInteractionConnection;
 import android.view.accessibility.IAccessibilityInteractionConnectionCallback;
 import android.view.accessibility.IWindowSurfaceInfoCallback;
+import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillManager;
 import android.view.contentcapture.ContentCaptureManager;
+import android.view.contentcapture.ContentCaptureNodeProperties;
 import android.view.contentcapture.ContentCaptureSession;
-import android.view.flags.Flags;
 import android.view.input.InputEventCompatHandler;
 import android.view.inputmethod.ImeTracker;
 import android.view.inputmethod.InputMethodManager;
@@ -818,6 +819,8 @@ public final class ViewRootImpl implements ViewParent,
 
     int mContentCaptureEnabled = CONTENT_CAPTURE_ENABLED_NOT_CHECKED;
     boolean mPerformContentCapture;
+    boolean mRegisterContentCaptureCallback;
+    final Runnable mContentCapture2CommitListener = this::dispatchContentCapture2Flush;
 
     boolean mReportNextDraw;
     /** Set only while mReportNextDraw=true, indicating the last reason that was triggered */
@@ -1488,7 +1491,8 @@ public final class ViewRootImpl implements ViewParent,
         mTransparentRegion = new Region();
         mPreviousTransparentRegion = new Region();
         mFirst = true; // true for the first time the view is added
-        mPerformContentCapture = true; // also true for the first time the view is added
+        mPerformContentCapture = true;
+        mRegisterContentCaptureCallback = true;
         mAdded = false;
         mAttachInfo = new View.AttachInfo(mWindowSession, mWindow, display, this, mHandler, this,
                 context);
@@ -2120,6 +2124,15 @@ public final class ViewRootImpl implements ViewParent,
 
         if (mExtraDisplayListenerLogging) {
             logAndTrace("Unregistered listeners");
+        }
+
+        if (!mRegisterContentCaptureCallback) {
+            if (mAttachInfo.getContentCaptureManager(mContext) != null) {
+                ContentCaptureSession session =
+                        mAttachInfo.mContentCaptureManager.getMainContentCaptureSession();
+                session.internalRemoveOnNodesCommitListener(mContentCapture2CommitListener);
+                mRegisterContentCaptureCallback = true;
+            }
         }
     }
 
@@ -5168,9 +5181,18 @@ public final class ViewRootImpl implements ViewParent,
         mWasLastDrawCanceled = cancelAndRedraw;
         mLastTraversalWasVisible = isViewVisible;
 
-        if (mAttachInfo.mContentCaptureEvents != null ||
-            mAttachInfo.mContentCaptureInteractionEvents != null) {
+        if (mAttachInfo.mContentCaptureEvents != null
+                || mAttachInfo.mContentCaptureInteractionEvents != null) {
             notifyContentCaptureEvents();
+        }
+
+        if (mRegisterContentCaptureCallback && mAttachInfo.mContentCaptureManager != null) {
+            ContentCaptureSession session =
+                    mAttachInfo.mContentCaptureManager.getMainContentCaptureSession();
+            if (session.getContentCaptureVersion() == ContentCaptureSession.VERSION_2) {
+                session.internalAddOnNodesCommitListener(mContentCapture2CommitListener);
+            }
+            mRegisterContentCaptureCallback = false;
         }
 
         mIsInTraversal = false;
@@ -5410,8 +5432,8 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         final ContentCaptureManager manager = mAttachInfo.mContentCaptureManager;
-        if (manager != null && (mAttachInfo.mContentCaptureEvents != null ||
-                mAttachInfo.mContentCaptureInteractionEvents != null)) {
+        if (manager != null && (mAttachInfo.mContentCaptureEvents != null
+                || mAttachInfo.mContentCaptureInteractionEvents != null)) {
             final ContentCaptureSession session = manager.getMainContentCaptureSession();
             // Notify the interaction events first as the flush event will be sent only after the
             // content capture events.
@@ -5425,6 +5447,34 @@ public final class ViewRootImpl implements ViewParent,
         }
         mAttachInfo.mContentCaptureEvents = null;
         mAttachInfo.mContentCaptureInteractionEvents = null;
+    }
+
+    private void dispatchContentCapture2Flush() {
+        // the trigger for this function is a callback from CCAPI2. Therefore, we don't need any
+        // additional guards here to check whether CCAPI2 is enabled.
+        if (mView == null || mAttachInfo == null || mAttachInfo.mContentCaptureManager == null) {
+            return;
+        }
+
+        ArraySet<AutofillId> removeSet = mAttachInfo.mAutofillIdsToRemoveContentCapture2;
+        if (removeSet != null && !removeSet.isEmpty()) {
+            final ContentCaptureSession session =
+                    mAttachInfo.mContentCaptureManager.getMainContentCaptureSession();
+            for (AutofillId autofillId : removeSet) {
+                session.notifyNodeDisappeared(autofillId);
+            }
+            removeSet.clear();
+        }
+
+        ArraySet<View> updateSet = mAttachInfo.mViewsToUpdateContentCapture2;
+        if (updateSet != null && !updateSet.isEmpty()) {
+            ContentCaptureNodeProperties properties = mAttachInfo.getContentCaptureNodeProperties();
+            for (View view : updateSet) {
+                properties.clear();
+                view.provideContentCaptureNodeProperties(properties);
+            }
+            updateSet.clear();
+        }
     }
 
     private void notifyHolderSurfaceDestroyed() {

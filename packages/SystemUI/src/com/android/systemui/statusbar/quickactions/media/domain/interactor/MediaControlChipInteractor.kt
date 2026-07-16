@@ -16,7 +16,11 @@
 
 package com.android.systemui.statusbar.quickactions.media.domain.interactor
 
+import android.os.UserHandle
 import androidx.compose.runtime.snapshotFlow
+import com.android.systemui.Flags
+import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.controls.shared.model.MediaData
@@ -24,6 +28,7 @@ import com.android.systemui.media.controls.shared.model.getActionById
 import com.android.systemui.media.remedia.data.model.MediaDataModel
 import com.android.systemui.media.remedia.data.repository.MediaRepositoryImpl
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
+import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.media.shared.model.MediaControlChipModel
 import javax.inject.Inject
@@ -50,6 +55,7 @@ class MediaControlChipInteractor
 constructor(
     @Background private val backgroundScope: CoroutineScope,
     private val mediaRepository: MediaRepositoryImpl,
+    private val appIconProvider: AppIconProvider,
 ) {
     private val isEnabled = MutableStateFlow(false)
 
@@ -95,24 +101,46 @@ constructor(
     fun initialize() {
         isEnabled.value = true
     }
-}
 
-private fun MediaDataModel.toMediaControlChipModel(): MediaControlChipModel {
-    return MediaControlChipModel.Compose(
-        instanceId = this.instanceId,
-        appIcon = this.appIconModel.appIcon,
-        appName = this.appName,
-        songName = this.title,
-        playOrPause = this.playbackStateActions?.getActionById(R.id.actionPlayPause),
-    )
-}
+    private fun MediaDataModel.toMediaControlChipModel(): MediaControlChipModel {
+        val launcherIcon =
+            appIconProvider.loadLauncherIcon(this.packageName, this.appUid, this.appName)
+        return MediaControlChipModel.Compose(
+            instanceId = this.instanceId,
+            appIcon = launcherIcon ?: this.appIconModel.appIcon,
+            appName = this.appName,
+            songName = this.title,
+            playOrPause = this.playbackStateActions?.getActionById(R.id.actionPlayPause),
+        )
+    }
 
-private fun MediaData.toMediaControlChipModel(): MediaControlChipModel {
-    return MediaControlChipModel.Legacy(
-        instanceId = this.instanceId,
-        appIcon = this.appIcon,
-        appName = this.app,
-        songName = this.song,
-        playOrPause = this.semanticActions?.getActionById(R.id.actionPlayPause),
-    )
+    private fun MediaData.toMediaControlChipModel(): MediaControlChipModel {
+        return MediaControlChipModel.Legacy(
+            instanceId = this.instanceId,
+            appIcon = this.appIcon,
+            appName = this.app,
+            songName = this.song,
+            playOrPause = this.semanticActions?.getActionById(R.id.actionPlayPause),
+        )
+    }
+
+    private fun AppIconProvider.loadLauncherIcon(
+        packageName: String,
+        appUid: Int,
+        appName: String?,
+    ): Icon? {
+        val useUpdatedMediaChip = Flags.updatedMediaChip()
+        if (!useUpdatedMediaChip) {
+            return null
+        }
+        val userId = UserHandle.getUserId(appUid)
+        return try {
+            val drawable =
+                getOrFetchAppIcon(packageName, UserHandle.of(userId), "STATUS_BAR_MEDIA_CHIP")
+            val contentDescription = appName?.let { ContentDescription.Loaded(it) }
+            Icon.Loaded(drawable = drawable, contentDescription = contentDescription)
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

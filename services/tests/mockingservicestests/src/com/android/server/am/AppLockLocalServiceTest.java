@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -289,6 +290,28 @@ public class AppLockLocalServiceTest {
         Set<String> user2Packages = enabledPackages.get(TEST_USER_ID_2);
         assertThat(user2Packages).isNotNull();
         assertThat(user2Packages).containsExactly(testPackage3);
+    }
+
+    @Test
+    public void getAppLockEnabledPackagesForUser_returnsCorrectPackages() throws Exception {
+        final String testPackage1 = "test.package.one";
+        final String testPackage2 = "test.package.two";
+        final String testPackage3 = "test.package.three";
+        enableAppLockAndAuthenticate(testPackage1, TEST_USER_ID_1);
+        enableAppLockAndAuthenticate(testPackage2, TEST_USER_ID_1);
+        enableAppLockAndAuthenticate(testPackage3, TEST_USER_ID_2);
+
+        Set<String> enabledPackagesForUser1 =
+                mAppLockLocalService.getAppLockEnabledPackagesForUser(TEST_USER_ID_1);
+        Set<String> enabledPackagesForUser2 =
+                mAppLockLocalService.getAppLockEnabledPackagesForUser(TEST_USER_ID_2);
+
+        assertThat(enabledPackagesForUser1).isNotNull();
+        assertThat(enabledPackagesForUser1).containsExactly(testPackage1,
+                testPackage2);
+
+        assertThat(enabledPackagesForUser2).isNotNull();
+        assertThat(enabledPackagesForUser2).containsExactly(testPackage3);
     }
 
     @Test
@@ -1126,6 +1149,159 @@ public class AppLockLocalServiceTest {
         // 3. Assert that the pending lock job was canceled.
         assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
                 TEST_PACKAGE_1)).isFalse();
+    }
+
+    @Test
+    public void handleTaskVisibilityChanged_lockedPackage_visible_unlockPackage() throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN the package is currently in a locked state
+        when(mActivityTaskManagerInternal.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                TEST_USER_ID_1)).thenReturn(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+        setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+        assertThat(mListener.mLocked).isTrue();
+        mListener.reset();
+        doReturn(false).when(mAppLockLocalService).isPackageLocked(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1), eq(false));
+
+        // WHEN the task becomes visible
+        final ArrayList<String> packages = new ArrayList<>();
+        packages.add(TEST_PACKAGE_1);
+        mAppLockLocalService.handleTaskVisibilityChanged(packages, TEST_USER_ID_1,
+                /* isVisible= */ true);
+        mTestHandler.executeRunnables();
+
+        // THEN the package is unlocked
+        assertThat(mListener.mLocked).isFalse();
+        assertThat(mListener.mPackageName).isEqualTo(TEST_PACKAGE_1);
+        assertThat(mListener.mUserId).isEqualTo(TEST_USER_ID_1);
+    }
+
+    @Test
+    public void handleTaskVisibilityChanged_unlockedPackage_hidden_scheduleLock() throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN an App Lock enabled package that is currently unlocked
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.setAppLockEnabledPackageSuccessfullyAuthenticated(
+                TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+        mListener.reset();
+        doReturn(true).when(mAppLockLocalService).isPackageLocked(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1), eq(false));
+
+        // WHEN the last visible task for the package becomes hidden
+        final ArrayList<String> packages = new ArrayList<>();
+        packages.add(TEST_PACKAGE_1);
+        mAppLockLocalService.handleTaskVisibilityChanged(packages, TEST_USER_ID_1,
+                /* isVisible= */ false);
+
+        // THEN a delayed lock job is scheduled
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isTrue();
+    }
+
+    @Test
+    public void handleTaskVisibilityChanged_alreadyUnlocked_alreadyVisible_noOp() throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN an unlocked package and a visible task
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.setAppLockEnabledPackageSuccessfullyAuthenticated(
+                TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+        mListener.reset();
+        doReturn(false).when(mAppLockLocalService).isPackageLocked(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1), eq(false));
+
+        // WHEN the task becomes visible (no state change)
+        final ArrayList<String> packages = new ArrayList<>();
+        packages.add(TEST_PACKAGE_1);
+        mAppLockLocalService.handleTaskVisibilityChanged(packages, TEST_USER_ID_1,
+                /* isVisible= */ true);
+        mTestHandler.executeRunnables();
+
+        // THEN no state change is dispatched and no new job is queued
+        assertThat(mListener.hasDefaultValues()).isTrue();
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isFalse();
+    }
+
+    @Test
+    public void handleTaskVisibilityChanged_alreadyLocked_hidden_noOp() throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN a locked package with a scheduled lock
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+        doReturn(true).when(mAppLockLocalService).isPackageLocked(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1), eq(false));
+
+        // WHEN the task becomes invisible (no state change)
+        final ArrayList<String> packages = new ArrayList<>();
+        packages.add(TEST_PACKAGE_1);
+        mAppLockLocalService.handleTaskVisibilityChanged(packages, TEST_USER_ID_1,
+                /* isVisible= */ false);
+        mTestHandler.executeRunnables();
+
+        // THEN no state change is dispatched and no new job is queued
+        assertThat(mListener.mLocked).isTrue();
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isFalse();
+    }
+
+    @Test
+    public void handleTaskVisibilityChanged_mixedPackageSet_handlesCorrectly() throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN two packages (TEST_PACKAGE_1, TEST_PACKAGE_3) with App Lock enabled and
+        // one package (TEST_PACKAGE_2) without.
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.setAppLockEnabledPackageSuccessfullyAuthenticated(
+                TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_3, TEST_USER_ID_1);
+        mAppLockLocalService.setAppLockEnabledPackageSuccessfullyAuthenticated(
+                TEST_PACKAGE_3, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+        mListener.reset();
+
+        // AND the enabled packages should be locked when hidden
+        doReturn(true).when(mAppLockLocalService).isPackageLocked(eq(TEST_PACKAGE_1),
+                eq(TEST_USER_ID_1), eq(false));
+        doReturn(true).when(mAppLockLocalService).isPackageLocked(eq(TEST_PACKAGE_3),
+                eq(TEST_USER_ID_1), eq(false));
+
+        // WHEN a task with all packages becomes invisible
+        final ArrayList<String> packages = new ArrayList<>();
+        packages.add(TEST_PACKAGE_1);
+        packages.add(TEST_PACKAGE_2);
+        packages.add(TEST_PACKAGE_3);
+        mAppLockLocalService.handleTaskVisibilityChanged(packages, TEST_USER_ID_1,
+                /* isVisible= */ false);
+
+        // THEN a lock job is scheduled for the enabled packages
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_1)).isTrue();
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_3)).isTrue();
+        // AND no lock job is scheduled for the disabled package
+        assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
+                TEST_PACKAGE_2)).isFalse();
+        // AND no state change has been dispatched yet
+        assertThat(mListener.hasDefaultValues()).isTrue();
+    }
+
+    @Test
+    public void handleTaskVisibilityChanged_appLockDisabled_noOp() throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        // GIVEN a package that does not have App Lock enabled
+
+        // WHEN handleTaskVisibilityChanged is called for this package
+        final ArrayList<String> packages = new ArrayList<>();
+        packages.add(TEST_PACKAGE_2);
+        mAppLockLocalService.handleTaskVisibilityChanged(packages, TEST_USER_ID_1,
+                /* isVisible= */ true);
+        mTestHandler.executeRunnables();
+
+        assertThat(mListener.mLocked).isNull();
     }
 
     @Test

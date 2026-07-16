@@ -304,7 +304,7 @@ public class AbstractAccessibilityServiceConnectionTest {
                 1000);
 
         mServiceConnection.setServiceInfo(serviceInfo);
-        verify(mMockSystemSupport).onClientChangeLocked(true);
+        verify(mMockSystemSupport).onClientChangeLocked(true, USER_ID);
     }
 
     @Test
@@ -409,7 +409,7 @@ public class AbstractAccessibilityServiceConnectionTest {
                 .thenReturn(false);
 
         mServiceConnection.getWindows();
-        verify(mMockSystemSupport).onClientChangeLocked(false);
+        verify(mMockSystemSupport).onClientChangeLocked(false, USER_ID);
     }
 
     @Test
@@ -436,7 +436,7 @@ public class AbstractAccessibilityServiceConnectionTest {
                 .thenReturn(false);
 
         mServiceConnection.getWindow(WINDOWID);
-        verify(mMockSystemSupport).onClientChangeLocked(false);
+        verify(mMockSystemSupport).onClientChangeLocked(false, USER_ID);
     }
 
     @Test

@@ -76,6 +76,8 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.ParameterizedRobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowApplication;
 
 import java.util.Collections;
 import java.util.List;
@@ -700,6 +702,7 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     @Test
     public void constructor_hasBaseUserRestriction_isOnlyEnforcedBySystem_doesNotSetRestriction() {
         final String restriction = "restriction";
@@ -761,7 +764,10 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
     }
 
-    @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @DisableFlags({
+            Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED,
+            FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES
+    })
     @Test
     public void constructor_flagDisabled_hasBaseUserRestriction_doesNotSetRestriction() {
         final String restriction = "restriction";
@@ -908,6 +914,43 @@ public class RestrictedPreferenceHelperTest {
         mHelper.checkRestrictionAndSetDisabled(restriction, targetUserId);
 
         assertThat(mHelper.checkAdminRestrictionEnforced()).isEqualTo(admin);
+    }
+
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @Test
+    public void constructor_supervisionSettingsSessionUpdatesEnabled_setsRestriction() {
+        final String restriction = "restriction";
+        final TypedArray typedArray = mock(TypedArray.class);
+        final TypedValue typedValue = new TypedValue();
+        typedValue.type = TypedValue.TYPE_STRING;
+        typedValue.string = restriction;
+        when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
+                .thenReturn(typedValue);
+        doReturn(typedArray).when(mContext).obtainStyledAttributes(any(), any());
+
+        mHelper = new RestrictedPreferenceHelper(mContext, mPreference, mock(AttributeSet.class));
+
+        assertThat(mHelper.mRestriction).isNotNull();
+        assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void testRegistryLifecycle() {
+        Intent intent = new Intent(UserManager.ACTION_USER_RESTRICTIONS_CHANGED);
+        ShadowApplication shadowApplication = Shadows.shadowOf(RuntimeEnvironment.application);
+
+        // 1. Verify initially no receiver is registered
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isEmpty();
+
+        // 2. Attach helper -> Verify receiver gets registered
+        mHelper.onAttached();
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isNotEmpty();
+
+        // 3. Detach helper -> Verify receiver gets unregistered
+        mHelper.onDetached();
+        assertThat(shadowApplication.getReceiversForIntent(intent)).isEmpty();
     }
 }
 

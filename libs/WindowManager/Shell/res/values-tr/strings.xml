@@ -131,7 +131,7 @@
     <string name="screenshot_text" msgid="1477704010087786671">"Ekran görüntüsü"</string>
     <string name="open_in_browser_text" msgid="9181692926376072904">"Tarayıcıda aç"</string>
     <string name="open_in_app_text" msgid="2874590745116268525">"Uygulamada Aç"</string>
-    <string name="new_window_text" msgid="6318648868380652280">"Yeni Pencere"</string>
+    <string name="new_window_text" msgid="6318648868380652280">"Yeni pencere"</string>
     <string name="manage_windows_text" msgid="5567366688493093920">"Pencereleri yönet"</string>
     <string name="change_aspect_ratio_text" msgid="9104456064548212806">"En boy oranını değiştir"</string>
     <string name="handle_menu_game_controls_text" msgid="8049059289860078063">"Oyun Kontrolleri"</string>

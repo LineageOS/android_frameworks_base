@@ -101,6 +101,75 @@ class ContainerHierarchyTest : ShellTestCase() {
     }
 
     @Test
+    fun testGetTaskDisplayArea_multipleDisplays_returnsCorrectDisplayArea() {
+        val display1 = createDisplayContainer(1)
+        val tda1 = createDisplayAreaContainer(display1, 0)
+        tda1.parent = display1
+
+        val display2 = createDisplayContainer(2)
+        val tda2 = createDisplayAreaContainer(display2, 0)
+        tda2.parent = display2
+
+        assertThat(hierarchy.getTaskDisplayArea(1)).isEqualTo(tda1)
+        assertThat(hierarchy.getTaskDisplayArea(2)).isEqualTo(tda2)
+        assertThat(hierarchy.getTaskDisplayArea(3)).isNull()
+    }
+
+    @Test
+    fun testGetTaskDisplayArea_multipleDisplayAreasOnSameDisplay_returnsFirst() {
+        val display = createDisplayContainer(1)
+        val tda1 = createDisplayAreaContainer(display, 0)
+        tda1.parent = display
+        val tda2 = createDisplayAreaContainer(display, 1)
+        tda2.parent = display
+
+        assertThat(hierarchy.getTaskDisplayArea(1)).isEqualTo(tda1)
+    }
+
+    @Test
+    fun testGetTaskDisplayArea_displayWithoutDisplayArea_returnsNull() {
+        createDisplayContainer(1)
+
+        assertThat(hierarchy.getTaskDisplayArea(1)).isNull()
+    }
+
+    @Test
+    fun testGetTask_multipleTasks_returnsCorrectTask() {
+        val display1 = createDisplayContainer(1)
+        val tda1 = createDisplayAreaContainer(display1, 0)
+        val task1 = createTaskContainer(tda1, 10)
+        tda1.parent = display1
+        task1.parent = tda1
+
+        val display2 = createDisplayContainer(2)
+        val tda2 = createDisplayAreaContainer(display2, 0)
+        val task2 = createTaskContainer(tda2, 20)
+        tda2.parent = display2
+        task2.parent = tda2
+
+        assertThat(hierarchy.getTask(10)).isEqualTo(task1)
+        assertThat(hierarchy.getTask(20)).isEqualTo(task2)
+        assertThat(hierarchy.getTask(30)).isNull()
+    }
+
+    @Test
+    fun testGetTask_nestedTasks_returnsCorrectTask() {
+        val display = createDisplayContainer(1)
+        val tda = createDisplayAreaContainer(display, 0)
+        val parentTask = createTaskContainer(tda, 100)
+        val childTask1 = createTaskContainer(parentTask, 101)
+        val childTask2 = createTaskContainer(parentTask, 102)
+        tda.parent = display
+        parentTask.parent = tda
+        childTask1.parent = parentTask
+        childTask2.parent = parentTask
+
+        assertThat(hierarchy.getTask(100)).isEqualTo(parentTask)
+        assertThat(hierarchy.getTask(101)).isEqualTo(childTask1)
+        assertThat(hierarchy.getTask(102)).isEqualTo(childTask2)
+    }
+
+    @Test
     fun testGetAncestorDisplay() {
         val display = createDisplayContainer(1)
         val tda = createDisplayAreaContainer(display, 0)

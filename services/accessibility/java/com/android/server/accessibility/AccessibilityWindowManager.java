@@ -176,8 +176,7 @@ public class AccessibilityWindowManager {
         boolean shouldComputeWindows = false;
         final int callingUid = getCallingUid();
         synchronized (mLock) {
-            final int resolvedUserId =
-                    mSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(userId);
+            final int resolvedUserId = resolveUserIdLocked(userId, displayId);
             final RemoteAccessibilityConnection connection =
                     getConnectionLocked(resolvedUserId, windowId);
             if (connection == null) {
@@ -197,6 +196,13 @@ public class AccessibilityWindowManager {
         }
         if (shouldComputeWindows) {
             mWindowManagerInternal.computeWindowsForAccessibility(displayId);
+        }
+    }
+
+    @VisibleForTesting
+    AccessibilityWindowAttributes getWindowAttributes(int windowId) {
+        synchronized (mLock) {
+            return mWindowAttributes.get(windowId);
         }
     }
 
@@ -1454,8 +1460,7 @@ public class AccessibilityWindowManager {
             // We treat calls from a profile as if made by its parent as profiles
             // share the accessibility state of the parent. The call below
             // performs the current profile parent resolution.
-            final int resolvedUserId = mSecurityPolicy
-                    .resolveCallingUserIdEnforcingPermissionsLocked(userId);
+            final int resolvedUserId = resolveUserIdLocked(userId, displayId);
             final int resolvedUid = UserHandle.getUid(resolvedUserId, UserHandle.getCallingAppId());
 
             // Makes sure the reported package is one the caller has access to.
@@ -1883,10 +1888,15 @@ public class AccessibilityWindowManager {
      * Callbacks from AccessibilityManagerService when touch explorer turn on and
      * motion down detected.
      */
-    public void onTouchInteractionStart() {
+    public void onTouchInteractionStart(int displayId) {
         synchronized (mLock) {
-            getUserWindowsStateLocked(mAccessibilityUserManager.getCurrentUserIdLocked())
-                    .mTouchInteractionInProgress = true;
+            final int userId = enableConcurrentUiAutomation()
+                    ? getUserAssignedToDisplayLocked(displayId)
+                    : mAccessibilityUserManager.getCurrentUserIdLocked();
+            if (userId == UserHandle.USER_NULL) {
+                return;
+            }
+            getUserWindowsStateLocked(userId).mTouchInteractionInProgress = true;
         }
     }
 
@@ -1894,9 +1904,14 @@ public class AccessibilityWindowManager {
      * Callbacks from AccessibilityManagerService when touch explorer turn on and
      * gesture or motion up detected.
      */
-    public void onTouchInteractionEnd() {
+    public void onTouchInteractionEnd(int displayId) {
         synchronized (mLock) {
-            final int userId = mAccessibilityUserManager.getCurrentUserIdLocked();
+            final int userId = enableConcurrentUiAutomation()
+                    ? getUserAssignedToDisplayLocked(displayId)
+                    : mAccessibilityUserManager.getCurrentUserIdLocked();
+            if (userId == UserHandle.USER_NULL) {
+                return;
+            }
             final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
             userWindowsState.mTouchInteractionInProgress = false;
             // We want to set the active window to be current immediately
@@ -1911,7 +1926,7 @@ public class AccessibilityWindowManager {
             setActiveWindowLocked(userId, userWindowsState.mTopFocusedWindowId);
             if (oldActiveWindow != userWindowsState.mActiveWindowId
                     && userWindowsState.mAccessibilityFocusedWindowId == oldActiveWindow
-                    && accessibilityFocusOnlyInActiveWindowLocked()) {
+                    && accessibilityFocusOnlyInActiveWindowLocked(userId)) {
                 clearAccessibilityFocusLocked(userId, oldActiveWindow);
             }
         }
@@ -2238,8 +2253,19 @@ public class AccessibilityWindowManager {
     // This inspection happens when the user interaction is ended.
     // Note that to allow a service to work across windows,
     // we have to allow accessibility focus stay in any of them.
-    boolean accessibilityFocusOnlyInActiveWindowLocked() {
-        return !isTrackingWindowsLocked();
+    boolean accessibilityFocusOnlyInActiveWindowLocked(@UserIdInt int userId) {
+        if (!enableConcurrentUiAutomation()) {
+            return !isTrackingWindowsLocked();
+        }
+        final int count = mDisplayWindowsObservers.size();
+        for (int i = 0; i < count; i++) {
+            final DisplayWindowsObserver observer = mDisplayWindowsObservers.valueAt(i);
+            if (observer != null && observer.isTrackingWindowsLocked()
+                    && getUserAssignedToDisplayLocked(observer.mDisplayId) == userId) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -2566,6 +2592,19 @@ public class AccessibilityWindowManager {
         }
     }
 
+    @GuardedBy("mLock")
+    private int resolveUserIdLocked(@UserIdInt int userId, int displayId) {
+        if (enableConcurrentUiAutomation() && displayId != Display.INVALID_DISPLAY) {
+            if (userId == UserHandle.USER_CURRENT || userId == UserHandle.USER_CURRENT_OR_SELF) {
+                final int displayUserId = getUserAssignedToDisplayLocked(displayId);
+                if (displayUserId != UserHandle.USER_NULL) {
+                    return mSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(
+                            displayUserId);
+                }
+            }
+        }
+        return mSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(userId);
+    }
     @VisibleForTesting
     protected int getCallingUid() {
         return Binder.getCallingUid();

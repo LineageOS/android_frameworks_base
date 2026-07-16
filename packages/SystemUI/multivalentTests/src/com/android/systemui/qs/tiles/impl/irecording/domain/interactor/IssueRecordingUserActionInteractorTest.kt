@@ -16,13 +16,14 @@
 
 package com.android.systemui.qs.tiles.impl.irecording.domain.interactor
 
+import android.content.Context
 import android.os.Handler
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.tracing.Flags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.dialogTransitionAnimator
 import com.android.systemui.kosmos.backgroundScope
@@ -85,7 +86,10 @@ class IssueRecordingUserActionInteractorTest : SysuiTestCase() {
         with(kosmos) {
             val factory =
                 object : RecordIssueDialogDelegate.Factory {
-                    override fun create(onStarted: Runnable): RecordIssueDialogDelegate {
+                    override fun create(
+                        context: Context,
+                        onStarted: Runnable,
+                    ): RecordIssueDialogDelegate {
                         hasCreatedDialogDelegate = true
 
                         // Inside some tests in presubmit, createDialog throws an error because

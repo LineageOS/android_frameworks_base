@@ -17,6 +17,7 @@
 package com.android.wm.shell.pip2;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.gui.BorderSettings;
@@ -50,11 +51,13 @@ public class PipSurfaceTransactionHelper implements PipDisplayLayoutState.Displa
     private BorderSettings mBorderSettings;
     private Context mContext;
     private PipDisplayLayoutState mPipDisplayLayoutState;
+    private boolean mIsTv;
 
     public PipSurfaceTransactionHelper(Context context, @NonNull ShellInit shellInit,
             PipDisplayLayoutState pipDisplayLayoutState) {
         mContext = context;
         mPipDisplayLayoutState = pipDisplayLayoutState;
+        mIsTv = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -255,7 +258,7 @@ public class PipSurfaceTransactionHelper implements PipDisplayLayoutState.Displa
             // TODO(b/367464660): Remove this once freeform box shadows are enabled
             tx.setShadowRadius(leash, 0);
 
-            if (applyShadowRadius) {
+            if (applyShadowRadius && !mIsTv) {
                 tx.setBoxShadowSettings(leash, mBoxShadowSettings);
                 tx.setBorderSettings(leash, mBorderSettings);
             } else {
@@ -263,7 +266,7 @@ public class PipSurfaceTransactionHelper implements PipDisplayLayoutState.Displa
                 tx.setBorderSettings(leash, new BorderSettings());
             }
         } else {
-            tx.setShadowRadius(leash, applyShadowRadius ? mShadowRadius : 0);
+            tx.setShadowRadius(leash, (applyShadowRadius && !mIsTv) ? mShadowRadius : 0);
         }
         return this;
     }

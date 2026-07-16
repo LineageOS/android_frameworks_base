@@ -144,6 +144,10 @@ public final class AdiDeviceState {
         mAudioDeviceCategory = audioDeviceCategory;
     }
 
+    public synchronized void setAudioDeviceCategoryFixed(boolean isFixed) {
+        mAutoBtCategorySet = isFixed;
+    }
+
     public synchronized boolean isBtDeviceCategoryFixed() {
         updateAudioDeviceCategory();
         return mAutoBtCategorySet;
@@ -167,7 +171,6 @@ public final class AdiDeviceState {
         mAudioDeviceCategory = newAudioDeviceCategory;
         mAutoBtCategorySet = true;
         return true;
-
     }
 
     @Override

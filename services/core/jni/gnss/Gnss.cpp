@@ -19,11 +19,14 @@
 
 #include "Gnss.h"
 
+#include <android_location_flags.h>
 #include <binder/IServiceManager.h>
 
 #include "Utils.h"
 
 namespace android::gnss {
+
+namespace location_flags = android::location::flags;
 
 using hardware::Return;
 
@@ -485,7 +488,8 @@ std::unique_ptr<AGnssRilInterface> GnssHal::getAGnssRilInterface() {
     if (gnssHalAidl != nullptr && gnssHalAidl->getInterfaceVersion() >= 2) {
         sp<IAGnssRilAidl> agnssRilAidl;
         auto status = gnssHalAidl->getExtensionAGnssRil(&agnssRilAidl);
-        if (checkAidlStatus(status, "Unable to get a handle to AGnssRil interface.")) {
+        if (checkAidlStatus(status, "Unable to get a handle to AGnssRil interface.") &&
+            (!location_flags::fix_agnss_ril_null_interface() || agnssRilAidl != nullptr)) {
             return std::make_unique<gnss::AGnssRil>(agnssRilAidl);
         }
     } else if (gnssHal_V2_0 != nullptr) {

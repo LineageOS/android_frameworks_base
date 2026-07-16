@@ -421,7 +421,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
     @Override
     public void onTaskMovedToFrontThroughTransition(RunningTaskInfo runningTaskInfo) {
-        notifyTaskMovedToFront(runningTaskInfo);
+        notifyTaskMovedToFrontFromTransition(runningTaskInfo);
     }
 
     @Override
@@ -524,12 +524,20 @@ public class RecentTasksController implements TaskStackListenerCallback,
     /**
      * Notify the recents task listener that a task moved to front via a transition.
      */
-    private void notifyTaskMovedToFront(ActivityManager.RunningTaskInfo taskInfo) {
+    private void notifyTaskMovedToFrontFromTransition(ActivityManager.RunningTaskInfo taskInfo) {
         if (mListener == null
                 || !DesktopModeFlags.ENABLE_TASK_STACK_OBSERVER_IN_SHELL.isTrue()
                 || taskInfo.realActivity == null
                 || enableShellTopTaskTracking()
                 || excludeTaskFromGeneratedList(taskInfo)) {
+            return;
+        }
+        if (com.android.wm.shell.Flags.skipNotifyTaskToFrontFromTransitionForSplitTasks() &&
+                mSplitTasks.get(taskInfo.taskId, INVALID_TASK_ID) != INVALID_TASK_ID) {
+            // NOTE(b/522167349): There are currently races between this path and the
+            // system-reported TaskStackListener.onTaskMovedToFront() calls. Since it's primarily
+            // used for freeform, for now we disallow reporting this for split tasks.
+            Slog.v(TAG, "Skipping move-to-front for transition for task=" + taskInfo.taskId);
             return;
         }
         SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(mFocusTransitionObserver,

@@ -387,6 +387,11 @@ public class UserInfo implements Parcelable {
         return UserManager.isUserTypeRestricted(userType);
     }
 
+    @Hide
+    public boolean isKiosk() {
+        return UserManager.isUserTypeKiosk(userType);
+    }
+
     public boolean isProfile() {
         return (flags & FLAG_PROFILE) != 0;
     }

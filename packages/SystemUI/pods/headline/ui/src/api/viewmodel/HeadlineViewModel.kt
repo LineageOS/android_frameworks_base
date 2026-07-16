@@ -27,6 +27,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -40,6 +41,9 @@ public interface HeadlineViewModel {
 
     /** The different full-width briefs in the Headline */
     public val briefs: List<HeadlineBriefItemViewModel>
+
+    /** Format to use when displaying Headline. */
+    public val format: HeadlineFormat
 
     /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
     public fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable)

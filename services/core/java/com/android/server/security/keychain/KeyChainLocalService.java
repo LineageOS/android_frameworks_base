@@ -20,8 +20,12 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ServiceSpecificException;
+import android.security.GrantedKeyInfo;
+import android.security.KeyChainManager;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
+
+import java.util.List;
 
 /**
  * Implements {@link KeyChainManagerInternal} to provide APIs for other system_server components
@@ -107,4 +111,11 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     public boolean hasWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
         return mService.hasWifiKeyGrant(keyPairAlias);
     }
+
+    @Override
+    public List<GrantedKeyInfo> getGrantedKeyPairs(
+            int uid, @KeyChainManager.KeyPairScope int scope) {
+        return mService.getGrantedKeyPairs(uid, scope);
+    }
 }
+

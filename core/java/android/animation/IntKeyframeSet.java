@@ -17,6 +17,7 @@
 package android.animation;
 
 import android.animation.Keyframe.IntKeyframe;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.List;
 
@@ -30,6 +31,7 @@ import java.util.List;
  * TypeEvaluator set for the animation, so that values can be calculated without autoboxing to the
  * Object equivalents of these primitive types.</p>
  */
+@RavenwoodKeepWholeClass
 class IntKeyframeSet extends KeyframeSet implements Keyframes.IntKeyframes {
     public IntKeyframeSet(IntKeyframe... keyframes) {
         super(keyframes);

@@ -16,12 +16,15 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * This evaluator can be used to perform type interpolation between <code>float[]</code> values.
  * Each index into the array is treated as a separate value to interpolate. For example,
  * evaluating <code>{100, 200}</code> and <code>{300, 400}</code> will interpolate the value at
  * the first index between 100 and 300 and the value at the second index value between 200 and 400.
  */
+@RavenwoodKeepWholeClass
 public class FloatArrayEvaluator implements TypeEvaluator<float[]> {
 
     private float[] mArray;

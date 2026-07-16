@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -94,6 +95,9 @@ fun EditModeButton(
 
         LaunchedEffect(showTooltip) {
             if (showTooltip) {
+                // Postpone showing the tooltip popup window by 3 frames to allow the shade
+                // expansion transition to run smoothly and avoid main thread layout/draw jank.
+                repeat(3) { withFrameNanos {} }
                 launch { tooltipState.show() }
                 if (viewModel.autoDismissTooltip) {
                     delay(EditModeButtonViewModel.TOOLTIP_DISMISS_DELAY_MS)

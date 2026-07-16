@@ -863,6 +863,11 @@ public abstract class WindowManagerInternal {
     public abstract int getDisplayIdForWindow(IBinder windowToken);
 
     /**
+     * Return the display Id for the given input token.
+     */
+    public abstract int getDisplayIdForInputToken(IBinder inputToken);
+
+    /**
      * @return The top focused display ID.
      */
     public abstract int getTopFocusedDisplayId();

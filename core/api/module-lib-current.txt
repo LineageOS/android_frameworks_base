@@ -187,12 +187,23 @@ package android.media {
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void handleBluetoothActiveDeviceChanged(@Nullable android.bluetooth.BluetoothDevice, @Nullable android.bluetooth.BluetoothDevice, @NonNull android.media.BluetoothProfileConnectionInfo);
     method @FlaggedApi("android.media.audio.bt_audio_disconnect_api") @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void handleBluetoothHfpAudioDisconnected(@NonNull android.bluetooth.BluetoothDevice, int);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setA2dpSuspended(boolean);
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED) public boolean setBluetoothAudioDeviceCategory(@NonNull String, int, boolean);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setBluetoothHeadsetProperties(@NonNull String, boolean, boolean);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setHfpEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setHfpSamplingRate(int);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setHfpVolume(int);
     method @RequiresPermission(android.Manifest.permission.BLUETOOTH_STACK) public void setLeAudioSuspended(boolean);
     method public void setStreamVolumeForUid(int, int, int, @NonNull String, int, int, int);
+    method @FlaggedApi("android.media.audio.multi_device_support_api") @RequiresPermission(anyOf={android.Manifest.permission.MODIFY_PHONE_STATE, android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED, "android.permission.QUERY_AUDIO_STATE"}) public boolean shouldSonificationPlay(@NonNull android.media.AudioAttributes);
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_CARKIT = 4; // 0x4
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_GLASSES = 8; // 0x8
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_HEADPHONES = 3; // 0x3
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_HEARING_AID = 6; // 0x6
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_OTHER = 1; // 0x1
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_RECEIVER = 7; // 0x7
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_SPEAKER = 2; // 0x2
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_UNKNOWN = 0; // 0x0
+    field @FlaggedApi("android.media.audio.multi_device_support_api") public static final int AUDIO_DEVICE_CATEGORY_WATCH = 5; // 0x5
     field public static final int FLAG_FROM_KEY = 4096; // 0x1000
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_CODEC_NEGOTIATION_FAILED = 2; // 0x2
     field @FlaggedApi("android.media.audio.bt_audio_disconnect_api") public static final int HFP_AUDIO_DISCONNECT_INTERNAL_ERROR = 4; // 0x4

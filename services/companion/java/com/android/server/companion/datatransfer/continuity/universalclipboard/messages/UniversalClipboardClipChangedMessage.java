@@ -21,12 +21,15 @@ import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAG
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
+
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+
 import java.io.IOException;
 import java.util.Objects;
 
-public record UniversalClipboardClipChangedMessage(@NonNull EncodedClipDescription description)
+public record UniversalClipboardClipChangedMessage(
+        @NonNull EncodedClipDescription description, int itemCount)
         implements TaskContinuityMessage.Data {
 
     public UniversalClipboardClipChangedMessage {
@@ -45,10 +48,16 @@ public record UniversalClipboardClipChangedMessage(@NonNull EncodedClipDescripti
 
     public static class Builder extends Proto.Builder<UniversalClipboardClipChangedMessage> {
         private EncodedClipDescription description = new EncodedClipDescription.Builder().build();
+        private int itemCount;
 
         public UniversalClipboardClipChangedMessage.Builder setDescription(
                 @NonNull EncodedClipDescription description) {
             this.description = Objects.requireNonNull(description);
+            return this;
+        }
+
+        public UniversalClipboardClipChangedMessage.Builder setItemCount(int itemCount) {
+            this.itemCount = itemCount;
             return this;
         }
 
@@ -65,12 +74,18 @@ public record UniversalClipboardClipChangedMessage(@NonNull EncodedClipDescripti
                                                     .DESCRIPTION)
                                     .build());
                 }
+                case (int) android.companion.UniversalClipboardClipChangedMessage.ITEM_COUNT -> {
+                    setItemCount(
+                            pis.readInt(
+                                    android.companion.UniversalClipboardClipChangedMessage
+                                            .ITEM_COUNT));
+                }
             }
         }
 
         @Override
         public UniversalClipboardClipChangedMessage build() {
-            return new UniversalClipboardClipChangedMessage(description);
+            return new UniversalClipboardClipChangedMessage(description, itemCount);
         }
     }
 
@@ -82,5 +97,6 @@ public record UniversalClipboardClipChangedMessage(@NonNull EncodedClipDescripti
                 pos,
                 android.companion.UniversalClipboardClipChangedMessage.DESCRIPTION,
                 description);
+        pos.write(android.companion.UniversalClipboardClipChangedMessage.ITEM_COUNT, itemCount);
     }
 }

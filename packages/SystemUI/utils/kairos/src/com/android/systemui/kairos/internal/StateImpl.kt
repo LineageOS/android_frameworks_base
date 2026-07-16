@@ -1099,40 +1099,40 @@ internal class MutableStateImpl<T>(internal val nameData: NameData, initialValue
 
     fun update(block: (T) -> T) {
         // update local storage, regardless of network connection
-        val data =
-            dataRef.getAndUpdate { data ->
-                val newEmit = lazyOf(block(data.lastEmit.value))
-                // if connected to the network, track emit scheduled
-                val connData = data.connectedData?.copy(emitScheduled = true)
-                // reset readEpoch for the new value
-                data.copy(lastEmit = newEmit, readEpoch = null, connectedData = connData)
-            }
+        val data = dataRef.getAndUpdate { data ->
+            val newEmit = lazyOf(block(data.lastEmit.value))
+            // if connected to the network, track emit scheduled
+            val connData = data.connectedData?.copy(emitScheduled = true)
+            // reset readEpoch for the new value
+            data.copy(lastEmit = newEmit, readEpoch = null, connectedData = connData)
+        }
         // if connected to network, go through input event emitter
         @Suppress("DeferredResultUnused")
         data.connectedData
             // no need to schedule more than once
             ?.takeUnless { it.emitScheduled }
-            ?.let { it.network.transaction("MutableState.update") { pushUpdate(this) } }
+            ?.let {
+                it.network.transaction({ "MutableState($nameData).update" }) { pushUpdate(this) }
+            }
     }
 
     private fun pushUpdate(evalScope: EvalScope) {
         var changed = false
-        val data =
-            dataRef.getAndUpdate { data ->
-                val new = data.lastEmit
-                val newConnData =
-                    data.connectedData?.let { connData ->
-                        val current = connData.currentValue
-                        changed = new.value != current.value
-                        connData.copy(
-                            emitScheduled = false,
-                            currentValue = if (changed) new else current,
-                            writeEpoch =
-                                if (changed) evalScope.epoch + 1 else data.connectedData.writeEpoch,
-                        )
-                    }
-                data.copy(readEpoch = evalScope.epoch, connectedData = newConnData)
-            }
+        val data = dataRef.getAndUpdate { data ->
+            val new = data.lastEmit
+            val newConnData =
+                data.connectedData?.let { connData ->
+                    val current = connData.currentValue
+                    changed = new.value != current.value
+                    connData.copy(
+                        emitScheduled = false,
+                        currentValue = if (changed) new else current,
+                        writeEpoch =
+                            if (changed) evalScope.epoch + 1 else data.connectedData.writeEpoch,
+                    )
+                }
+            data.copy(readEpoch = evalScope.epoch, connectedData = newConnData)
+        }
         data.connectedData?.let { connData ->
             // cache the old value, for sampling within this transaction
             transactionCache.put(
@@ -1151,10 +1151,9 @@ internal class MutableStateImpl<T>(internal val nameData: NameData, initialValue
 
     override fun getCurrentWithEpoch(evalScope: EvalScope): ValueWithEpoch<T> =
         transactionCache.getOrPut(evalScope) {
-            val data =
-                dataRef.updateAndGet { data ->
-                    if (data.readEpoch == null) data.copy(readEpoch = evalScope.epoch) else data
-                }
+            val data = dataRef.updateAndGet { data ->
+                if (data.readEpoch == null) data.copy(readEpoch = evalScope.epoch) else data
+            }
             data.connectedData?.let { ValueWithEpoch(it.currentValue.value, it.writeEpoch) }
                 ?: ValueWithEpoch(data.lastEmit.value, data.readEpoch!!)
         }

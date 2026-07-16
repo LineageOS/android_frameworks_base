@@ -18,15 +18,36 @@ package android.view;
 
 import android.app.Activity;
 import android.content.ContentCaptureOptions;
+import android.content.Context;
 import android.os.Bundle;
 
 public class ViewContentCaptureTestActivity extends Activity {
     public ContentCaptureOptions contentCaptureOptions;
+    public static ContentCaptureOptions sContentCaptureOptions;
+    public static Object sCustomContentCaptureManager;
+    public static boolean sThrowOnContentCaptureManagerLookup = false;
+
+    @Override
+    public Object getSystemService(String name) {
+        if (Context.CONTENT_CAPTURE_MANAGER_SERVICE.equals(name)) {
+            if (sThrowOnContentCaptureManagerLookup) {
+                throw new RuntimeException(
+                        "getSystemService should not be called when options are null");
+            }
+            if (sCustomContentCaptureManager != null) {
+                return sCustomContentCaptureManager;
+            }
+        }
+        return super.getSystemService(name);
+    }
 
     @Override
     public ContentCaptureOptions getContentCaptureOptions() {
         if (contentCaptureOptions != null) {
             return contentCaptureOptions;
+        }
+        if (sContentCaptureOptions != null) {
+            return sContentCaptureOptions;
         }
         return super.getContentCaptureOptions();
     }

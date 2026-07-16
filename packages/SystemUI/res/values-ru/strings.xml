@@ -493,6 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Автоповорот"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Внешние экраны"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Выбрать экран для расширения рабочего стола"</string>
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"Готово"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"Настройки"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Рекомендовано"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Дисплеи"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Продление"</string>
@@ -1712,8 +1714,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Переверните телефон и используйте основную камеру, чтобы делать снимки с более высоким разрешением."</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"Складное устройство в разложенном виде"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"Перевернутое складное устройство"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"Передний экран включен"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"Проведите пальцем, чтобы переключиться на внутренний экран."</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"Переверните телефон, чтобы использовать передний экран"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"Проведите пальцем, чтобы выйти и использовать внутренний экран"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"устройство сложено"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"устройство разложено"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s/%2$s"</string>
@@ -1992,4 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Кнопка \"Настройки\""</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Кнопка \"Нравится\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Кнопка \"Не нравится\""</string>
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"Запрос на доступ от личного помощника"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"Разрешить приложению &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; доступ к персональному контексту?"</string>
 </resources>

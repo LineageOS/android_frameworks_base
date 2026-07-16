@@ -355,9 +355,9 @@ public class RavenwoodDriver {
 
     private static final String MOCKITO_ERROR = "FATAL: Unsupported Mockito detected!"
             + " Your test or its dependencies use one of the \"mockito-target-*\""
-            + " modules as static library, which is unusable on host side."
-            + " Please switch over to use \"mockito-ravenwood-prebuilt\" as shared library, or"
-            + " as a last resort, set `ravenizer: { strip_mockito: true }` in your test module.";
+            + " modules as static library, and has ravenizer explicitly disabled."
+            + " Please switch over to use \"mockito-ravenwood-prebuilt\" as shared library,"
+            + " or do not disable ravenizer in your test module.";
 
     /**
      * Assert the Mockito version at runtime to ensure no incorrect Mockito classes are loaded.

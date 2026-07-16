@@ -309,6 +309,7 @@ public class ContextComponentManagerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testRegisterUnderstanders_additionalFromSetting_ignoresPackageFilter()
             throws Exception {
@@ -345,6 +346,7 @@ public class ContextComponentManagerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testRegisterUnderstanders_duplicateInSetting_ignored() throws Exception {
         final String packageName = "com.whatever";

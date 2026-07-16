@@ -76,6 +76,9 @@ public class ApplicationSharedMemory implements AutoCloseable {
     public static final int MAX_FLAGS = 32;
     // LINT.ThenChange(core/jni/com_android_internal_os_ApplicationSharedMemory.cpp:max_flags)
 
+    // Configuration flags indices in configFlagsBank1
+    public static final int FLAG_PM_IS_DEVICE_IDLE_MODE = 0;
+
     private static final boolean DEBUG = false;
     private static final String LOG_TAG = "ApplicationSharedMemory";
 

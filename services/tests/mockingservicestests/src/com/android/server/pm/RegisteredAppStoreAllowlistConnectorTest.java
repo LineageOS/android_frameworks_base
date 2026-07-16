@@ -132,25 +132,37 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         mAllowlistManagersForUsers.clear();
         mQueryCallbacksForUsers.clear();
 
-        doAnswer(invocation -> {
-            android.os.UserHandle user = invocation.getArgument(0);
-            if (user == null) {
-                return null;
+        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(mAllowlistManager);
+
+        doAnswer(queryInvocation -> {
+            AllowlistRequest request = queryInvocation.getArgument(0);
+            Consumer<AllowlistResponse> callback = queryInvocation.getArgument(2);
+            int userId = 0;
+            if (request != null && request.getData() != null) {
+                android.os.UserHandle user = request.getData().getParcelable(
+                        AllowlistManager.REQUEST_KEY_USER, android.os.UserHandle.class);
+                if (user != null) {
+                    userId = user.getIdentifier();
+                }
             }
-            int userId = user.getIdentifier();
-            Context userContext = mock(Context.class);
-            AllowlistManager allowlistManager = mock(AllowlistManager.class);
-            mAllowlistManagersForUsers.put(userId, allowlistManager);
+            mQueryCallbacksForUsers.put(userId, callback);
+            mAllowlistManagersForUsers.put(userId, mAllowlistManager);
+            return null;
+        }).when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
-            doAnswer(queryInvocation -> {
-                Consumer<AllowlistResponse> callback = queryInvocation.getArgument(2);
-                mQueryCallbacksForUsers.put(userId, callback);
-                return null;
-            }).when(allowlistManager).queryAllowlist(any(), any(), any());
-
-            when(userContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);
-            return userContext;
-        }).when(mContext).createContextAsUser(any(), anyInt());
+        doAnswer(listenerInvocation -> {
+            AllowlistRequest request = listenerInvocation.getArgument(0);
+            int userId = 0;
+            if (request != null && request.getData() != null) {
+                android.os.UserHandle user = request.getData().getParcelable(
+                        AllowlistManager.REQUEST_KEY_USER, android.os.UserHandle.class);
+                if (user != null) {
+                    userId = user.getIdentifier();
+                }
+            }
+            mAllowlistManagersForUsers.put(userId, mAllowlistManager);
+            return null;
+        }).when(mAllowlistManager).addOnAllowlistChangedListener(any(), any(), any());
 
         mConnector = new RegisteredAppStoreAllowlistConnector(mContext, mHandler);
     }
@@ -164,9 +176,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     @Test
     public void testInitialize_allowlistManagerBecomesAvailable() {
-        Context userContext = mock(Context.class);
-        doReturn(userContext).when(mContext).createContextAsUser(any(), anyInt());
-        when(userContext.getSystemService(AllowlistManager.class))
+        when(mContext.getSystemService(AllowlistManager.class))
                 .thenReturn(null)
                 .thenReturn(mAllowlistManager);
 
@@ -239,9 +249,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     @Test
     public void testConstructor_nullAllowlistManager() {
-        Context userContext = mock(Context.class);
-        doReturn(userContext).when(mContext).createContextAsUser(any(), anyInt());
-        when(userContext.getSystemService(AllowlistManager.class)).thenReturn(null);
+        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(null);
         RegisteredAppStoreAllowlistConnector connector =
                 new RegisteredAppStoreAllowlistConnector(mContext, mHandler);
         connector.initialize(new int[]{0});

@@ -18,6 +18,7 @@ package android.view.animation;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 
 /**
@@ -27,6 +28,7 @@ import android.util.AttributeSet;
  * the default rotation point.
  * 
  */
+@RavenwoodKeepWholeClass
 public class RotateAnimation extends Animation {
     private float mFromDegrees;
     private float mToDegrees;

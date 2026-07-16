@@ -1975,6 +1975,24 @@ public class MockingOomAdjusterTests {
 
     @SuppressWarnings("GuardedBy")
     @Test
+    @EnableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    public void testUpdateOomAdj_Service_Bound_DeadClient() {
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, false);
+        ProcessRecord client = makeDefaultProcessRecord(MOCKAPP2_PID, MOCKAPP2_UID,
+                MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, false);
+        bindService(app, client, null, null,
+                Context.BIND_ABOVE_CLIENT | Context.BIND_IMPORTANT, mock(IBinder.class));
+        client.onCleanupApplicationRecordLSP(); // Sets clientAdj = INVALID_ADJ (-10000)
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+        updateOomAdj(app);
+
+        assertEquals(PROCESS_STATE_CACHED_EMPTY, app.getSetProcState());
+        assertTrue(app.getSetAdj() >= CACHED_APP_MIN_ADJ);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
     public void testUpdateOomAdj_DoOne_Service_BoundByTop() {
         ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
                 MOCKAPP_PACKAGENAME, false);

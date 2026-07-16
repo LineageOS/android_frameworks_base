@@ -334,7 +334,7 @@ public class BackgroundActivityStartController {
             final ActivityTaskManagerService service, final ActivityTaskSupervisor supervisor) {
         mService = service;
         mSupervisor = supervisor;
-        mDifferentDisplayLaunchCheck = new DifferentDisplayLaunchCheck(service);
+        mDifferentDisplayLaunchCheck = new DifferentDisplayLaunchCheck();
     }
 
     @VisibleForTesting
@@ -353,9 +353,21 @@ public class BackgroundActivityStartController {
                 && mService.mContext.getPackageManager().hasSystemFeature(feature);
     }
 
+    void onFocusedDisplayChanged(int displayId) {
+        if (differentDisplayLaunchFocusRestriction()) {
+            mDifferentDisplayLaunchCheck.onFocusedDisplayChanged(displayId);
+        }
+    }
+
     void onTaskFocusChanged(@NonNull Task task, boolean focused) {
         if (differentDisplayLaunchFocusRestriction()) {
             mDifferentDisplayLaunchCheck.onTaskFocusChanged(task, focused);
+        }
+    }
+
+    void onDisplayRemoved(int displayId) {
+        if (differentDisplayLaunchFocusRestriction()) {
+            mDifferentDisplayLaunchCheck.onDisplayRemoved(displayId);
         }
     }
 
@@ -2348,8 +2360,6 @@ public class BackgroundActivityStartController {
             strictModeLaunchAborted(state.mRealCallingUid, abortDebugMessage);
         }
         logIfOnlyAllowedBy(finalVerdict, state, BAL_ALLOW_NON_APP_VISIBLE_WINDOW);
-        logIfOnlyAllowedBy(finalVerdict, state, BAL_ALLOW_NOTIFICATION_TOKEN);
-        logIfOnlyAllowedBy(finalVerdict, state, BAL_ALLOW_WALLPAPER);
 
         if (shouldLogStats(finalVerdict, state)) {
             String activityName;

@@ -15,13 +15,15 @@
  */
 
 package android.view.animation;
-import android.annotation.Hide;
 
+import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Decelerating interpolator with a very slight acceleration phase at the beginning.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class BackGestureInterpolator extends PathInterpolator {
     public BackGestureInterpolator() {
         super(0.1f, 0.1f, 0f, 1f);

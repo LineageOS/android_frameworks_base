@@ -345,12 +345,17 @@ public class AudioDeviceBrokerTest {
         assertNotNull("invalid null BT device", mFakeBtDevice);
 
         mAudioDeviceBroker.addAudioDeviceWithCategoryInInventoryIfNeeded(
-                mFakeBtDevice.getAddress(), AudioManager.AUDIO_DEVICE_CATEGORY_OTHER);
+                mFakeBtDevice.getAddress(), AudioManager.AUDIO_DEVICE_CATEGORY_OTHER, false);
 
         verify(mMockAudioService,
                 timeout(MAX_MESSAGE_HANDLING_DELAY_MS).atLeast(1)).onUpdatedAdiDeviceState(
                 ArgumentMatchers.argThat(devState -> devState.getAudioDeviceCategory()
                         == AudioManager.AUDIO_DEVICE_CATEGORY_OTHER), anyBoolean());
+
+        mAudioDeviceBroker.addAudioDeviceWithCategoryInInventoryIfNeeded(
+                mFakeBtDevice.getAddress(), AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES, true);
+        assertTrue(mAudioDeviceBroker.isBluetoothAudioDeviceCategoryFixed(
+                mFakeBtDevice.getAddress()));
     }
 
     private void doTestConnectionDisconnectionReconnection(int delayAfterDisconnection,

@@ -45,7 +45,6 @@ import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
-import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
 import com.android.wm.shell.transition.ITransitionAnimation
@@ -169,7 +168,7 @@ class PipMode(
         Log.d(TAG, "Exiting PIP mode for $child")
 
         val displayId = root.props<TaskContainerProperties>().taskInfo.displayId
-        val tda = HierarchyUtils.getTaskDisplayArea(hierarchy.root, displayId)
+        val tda = hierarchy.getTaskDisplayArea(displayId)
 
         val wct = WindowContainerTransaction()
         wct.reparent(child.token, tda?.token, true)

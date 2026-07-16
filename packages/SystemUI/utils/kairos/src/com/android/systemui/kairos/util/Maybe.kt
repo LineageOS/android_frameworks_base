@@ -30,9 +30,10 @@ import kotlin.coroutines.suspendCoroutine
 
 /** Represents a value that may or may not be present. */
 @JvmInline
-value class Maybe<out A> private constructor(@property:UnsafeKairosApi val _value: Any?) {
+value class Maybe<out A>
+private constructor(@property:UnsafeKairosApi @PublishedApi internal val _value: Any?) {
 
-    @UnsafeKairosApi object MissingValue
+    @UnsafeKairosApi @PublishedApi internal object MissingValue
 
     companion object {
         /** Returns a [Maybe] containing [value]. */

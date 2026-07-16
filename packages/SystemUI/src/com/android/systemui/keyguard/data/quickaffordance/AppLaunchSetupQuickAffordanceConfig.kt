@@ -17,10 +17,12 @@
 package com.android.systemui.keyguard.data.quickaffordance
 
 import android.content.Context
+import android.content.Intent
 import com.android.systemui.animation.Expandable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository
+import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository.Companion.ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER
 import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.res.R
 import javax.inject.Inject
@@ -60,9 +62,11 @@ constructor(
                         remaining,
                     ),
                 enablementActionText =
-                    null, // TODO(522905495) use app_launch_quick_affordance_setup_enablement_action
+                    context.getString(R.string.app_launch_quick_affordance_setup_enablement_action),
                 enablementActionIntent =
-                    null, // TODO(522905495) connect app launch quick affordance picker
+                    Intent(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER).apply {
+                        `package` = "com.android.systemui"
+                    },
             )
         } else {
             KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(

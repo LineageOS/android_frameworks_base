@@ -18,6 +18,7 @@ package com.android.wm.shell.pip2.phone
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.InputDevice.SOURCE_MOUSE
@@ -448,6 +449,19 @@ class PipTouchHandlerTest : ShellTestCase() {
 
         // Assert: Verify that the system's accessibility connection is cleared.
         verify(mockAccessibilityManager).setPictureInPictureActionReplacingConnection(null)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun handleTouchEvent_withOverlayActions_queriesMenuController() {
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+
+        val realEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+
+        pipTouchHandler.handleTouchEvent(realEvent)
+
+        verify(mockMenuPhoneController).hasOverlayActions()
+        realEvent.recycle()
     }
 
     private companion object {

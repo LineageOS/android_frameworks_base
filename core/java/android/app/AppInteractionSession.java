@@ -26,6 +26,7 @@ import android.app.IAppInteractionSession;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.os.Bundle;
 import android.os.RemoteException;
 import java.util.Collections;
 import java.util.List;
@@ -53,6 +54,13 @@ public final class AppInteractionSession implements AutoCloseable {
         mSession = Objects.requireNonNull(session);
     }
 
+    /** Returns the {@link IAppInteractionSession} for the {@link AppInteractionSession}. */
+    @Hide
+    @NonNull
+    public IAppInteractionSession getInterface() {
+        return Objects.requireNonNull(mSession);
+    }
+
     /** Closes the session. */
     @Override
     public void close() {
@@ -71,15 +79,18 @@ public final class AppInteractionSession implements AutoCloseable {
         private final Executor mOnStartIntentSenderCallbackExecutor;
         private final Consumer<IntentSender> mOnStartIntentSenderCallback;
         private final List<String> mTargetPackages;
+        private final Bundle mExtras;
 
         private CreateParams(
                 @NonNull Executor onStartIntentSenderCallbackExecutor,
                 @NonNull Consumer<IntentSender> onStartIntentSenderCallback,
-                @NonNull List<String> targetPackages) {
+                @NonNull List<String> targetPackages,
+                @NonNull Bundle extras) {
             mOnStartIntentSenderCallbackExecutor =
                     Objects.requireNonNull(onStartIntentSenderCallbackExecutor);
             mOnStartIntentSenderCallback = Objects.requireNonNull(onStartIntentSenderCallback);
             mTargetPackages = Objects.requireNonNull(targetPackages);
+            mExtras = Objects.requireNonNull(extras);
         }
 
         /** Returns the executor to run the callback on. */
@@ -103,11 +114,18 @@ public final class AppInteractionSession implements AutoCloseable {
             return mTargetPackages;
         }
 
+        /** Returns the additional metadata for this session. */
+        @NonNull
+        public Bundle getExtras() {
+            return mExtras;
+        }
+
         /** Builder for {@link CreateParams}. */
         public static final class Builder {
             private Executor mOnStartIntentSenderCallbackExecutor;
             private Consumer<IntentSender> mOnStartIntentSenderCallback;
             private List<String> mTargetPackages = Collections.emptyList();
+            private Bundle mExtras = Bundle.EMPTY;
 
             /** Constructor for {@link Builder}. */
             public Builder() {}
@@ -146,6 +164,18 @@ public final class AppInteractionSession implements AutoCloseable {
                 return this;
             }
 
+            /**
+             * Sets the additional metadata for this session.
+             *
+             * @param extras The additional metadata for this session.
+             */
+            @NonNull
+            public Builder setExtras(@NonNull Bundle extras) {
+                Objects.requireNonNull(extras);
+                mExtras = extras;
+                return this;
+            }
+
             /** Builds the {@link CreateParams}. */
             @NonNull
             public CreateParams build() {
@@ -161,7 +191,8 @@ public final class AppInteractionSession implements AutoCloseable {
                 return new CreateParams(
                         mOnStartIntentSenderCallbackExecutor,
                         mOnStartIntentSenderCallback,
-                        mTargetPackages);
+                        mTargetPackages,
+                        mExtras);
             }
         }
     }

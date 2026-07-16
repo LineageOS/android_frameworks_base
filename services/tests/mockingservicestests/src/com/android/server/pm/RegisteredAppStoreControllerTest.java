@@ -143,6 +143,7 @@ public class RegisteredAppStoreControllerTest {
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
 
         AllowlistManager allowlistManager = mock(AllowlistManager.class);
+        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);
         Context userContext = mock(Context.class);
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(userContext);
         when(userContext.getSystemService(AllowlistManager.class)).thenReturn(allowlistManager);

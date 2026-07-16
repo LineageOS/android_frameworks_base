@@ -59,6 +59,10 @@ android_test {
 
 android_ravenwood_test {
     name: "PowerStatsTestsRavenwood",
+    import: {
+        name: "PowerStatsTests",
+        include_classes: false,
+    },
     static_libs: [
         "services.core",
         "platformprotosnano",
@@ -83,7 +87,6 @@ android_ravenwood_test {
     java_resources: [
         "res/xml/power_profile*.xml",
     ],
-    auto_gen_config: true,
 }
 
 test_module_config {

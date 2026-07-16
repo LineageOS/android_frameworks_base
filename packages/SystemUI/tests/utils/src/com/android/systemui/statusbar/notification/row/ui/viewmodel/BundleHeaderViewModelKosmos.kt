@@ -19,12 +19,12 @@ package com.android.systemui.statusbar.notification.row.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.notification.row.domain.bundleInteractor
 
-private val Kosmos.bundleHeaderViewModel: BundleHeaderViewModel by
-    Kosmos.Fixture { BundleHeaderViewModel(bundleInteractor) }
+private val Kosmos.bundleHeaderViewModel: BundleHeaderViewModelImpl by
+    Kosmos.Fixture { BundleHeaderViewModelImpl(bundleInteractor) }
 
-val Kosmos.bundleHeaderViewModelFactory: BundleHeaderViewModel.Factory by
+val Kosmos.bundleHeaderViewModelFactory: BundleHeaderViewModelImpl.Factory by
     Kosmos.Fixture {
-        object : BundleHeaderViewModel.Factory {
-            override fun create(): BundleHeaderViewModel = bundleHeaderViewModel
+        object : BundleHeaderViewModelImpl.Factory {
+            override fun create(): BundleHeaderViewModelImpl = bundleHeaderViewModel
         }
     }

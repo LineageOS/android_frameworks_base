@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.TimeUtils;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
  * may be independent of UI frame update. This could be useful in testing.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class AnimationHandler {
 
     private static final String TAG = "AnimationHandler";

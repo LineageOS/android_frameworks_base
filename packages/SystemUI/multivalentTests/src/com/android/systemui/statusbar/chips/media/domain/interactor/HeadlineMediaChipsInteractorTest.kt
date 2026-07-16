@@ -47,11 +47,13 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     private val underTest: HeadlineMediaChipsInteractor
-        get() = kosmos.mediaChipInteractor
+        get() {
+            return kosmos.mediaChipInteractor
+        }
 
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME)
-    fun chipsById_hasActiveSession_containsInteractor() =
+    fun chipsById_hasActiveSession_containsInteractor() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
 
@@ -62,10 +64,11 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             val session = mediaChipInteractor.sample().sessionId
             assertThat(session).isEqualTo(fakeActiveMediaData.instanceId)
         }
+    }
 
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME)
-    fun chipsById_sessionBecomesInactive_removed() =
+    fun chipsById_sessionBecomesInactive_removed() {
         kosmos.runKairosTest {
             // Add active session
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
@@ -78,18 +81,20 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             chips = underTest.chipsById.sample()
             assertThat(chips).doesNotContainKey(fakeActiveMediaData.instanceId)
         }
+    }
 
     @Test
     @DisableFlags(HeadlineUmo.FLAG_NAME)
-    fun chipsById_flagDisabled_empty() =
+    fun chipsById_flagDisabled_empty() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
             assertThat(underTest.chipsById.sample()).isEmpty()
         }
+    }
 
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME)
-    fun mediaChipInteractor_showMediaHun_lifecycle() =
+    fun mediaChipInteractor_showMediaHun_lifecycle() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
 
@@ -119,4 +124,5 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
             assertThat(headsUpNotificationRepository.removedAlerts)
                 .contains(fakeActiveMediaData.instanceId.toString())
         }
+    }
 }

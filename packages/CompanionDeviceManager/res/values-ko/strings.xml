@@ -113,4 +113,8 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"화면이 잠겨 있어도 작업을 완료하도록 돕기 위해 사용자가 허용한 앱의 화면 콘텐츠를 보고 상호작용합니다."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"능동적 지원"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"추천을 표시할 수 있도록 앱의 화면 콘텐츠를 사용합니다."</string>
+    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
+    <skip />
+    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
+    <skip />
 </resources>

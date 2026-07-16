@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.security.applock.IPackageLockedStateListener;
 import android.util.SparseArray;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -37,6 +38,15 @@ public interface AppLockInternal {
      */
     @NonNull
     SparseArray<Set<String>> getAppLockEnabledPackages();
+
+    /**
+     * Returns a {@link Set} of package names for which App Lock is enabled. The data returned by
+     * this method is only reliable after
+     * {@link com.android.server.SystemService#PHASE_SYSTEM_SERVICES_READY}, as the initial list of
+     * App Lock enabled packages is populated during that phase.
+     */
+    @NonNull
+    Set<String> getAppLockEnabledPackagesForUser(int userId);
 
     /**
      * Queries whether App Lock is enabled for the given package.
@@ -64,6 +74,21 @@ public interface AppLockInternal {
      * @return {@code true} if the package is currently locked by App Lock, {@code false} otherwise.
      */
     boolean isPackageLocked(@NonNull String packageName, int userId);
+
+    /**
+     * Handle changes to the visibility of tasks.
+     *
+     * <p>When a task's visibility changes, the packages of the activities within the task
+     * must be reevaluated to determine if their App Lock locked state has changed.
+     *
+     * <p><b>Important</b>: This method is often called from WindowManager, so callers must ensure
+     * they are not holding any WindowManager locks to prevent deadlocks.
+     *
+     * @param packages the list of packages that are in the task
+     * @param userId   the userId of the task owner
+     * @param isVisibleRequested {@code true} if the task is visible, {@code false} otherwise
+     */
+    void handleTaskVisibilityChanged(List<String> packages, int userId, boolean isVisibleRequested);
 
     /**
      * Reports a successful user authentication for an App Lock enabled package, which transitions

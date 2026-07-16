@@ -351,7 +351,11 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     final ActivityTaskManagerService mAtmService;
 
-    /** Whether system decorations have been started for this display. */
+    /**
+     * Whether system decorations have been started for this display.
+     * For the default display, decorations and home are started directly via
+     * systemReady() during boot.
+     */
     boolean mSystemDecorationsStarted = false;
 
     /**
@@ -1333,6 +1337,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         mSystemGestureExclusionLimit = mWmService.mConstants.mSystemGestureExclusionLimitDp
                 * mDisplayMetrics.densityDpi / DENSITY_DEFAULT;
         isDefaultDisplay = mDisplayId == DEFAULT_DISPLAY;
+        mSystemDecorationsStarted = isDefaultDisplay;
         mInsetsStateController = new InsetsStateController(this);
         initializeDisplayBaseInfo();
         mDisplayFrames = new DisplayFrames(mInsetsStateController.getRawInsetsState(),

@@ -20,9 +20,9 @@ import android.app.AlertDialog
 import android.app.BroadcastOptions
 import android.app.PendingIntent
 import android.content.Intent
+import android.tracing.Flags
 import android.util.Log
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.systemui.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -99,7 +99,7 @@ constructor(
 
         val dialog: AlertDialog =
             delegateFactory
-                .create {
+                .create(userContextProvider.userContext) {
                     startIssueRecordingService()
                     dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
                     panelInteractor.collapsePanels()

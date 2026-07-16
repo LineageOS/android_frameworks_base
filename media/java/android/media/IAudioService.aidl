@@ -237,6 +237,9 @@ interface IAudioService {
 
     int getRingerModeInternal();
 
+    @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
+    int getInternalRingerMode();
+
     boolean isValidRingerMode(int ringerMode);
 
     void setVibrateSetting(int vibrateType, int vibrateSetting);
@@ -387,7 +390,7 @@ interface IAudioService {
     oneway void setCsdAsAFeatureEnabled(boolean csdToggleValue);
 
     @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
-    boolean setBluetoothAudioDeviceCategory(in String address, int deviceCategory);
+    boolean setBluetoothAudioDeviceCategory(in String address, int deviceCategory, boolean isFixed);
 
     @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
     int getBluetoothAudioDeviceCategory(in String address);
@@ -863,9 +866,9 @@ interface IAudioService {
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)")
     FadeManagerConfiguration getFadeManagerConfigurationForFocusLoss();
 
-    @EnforcePermission("QUERY_AUDIO_STATE")
-    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.QUERY_AUDIO_STATE)")
-    boolean shouldNotificationSoundPlay(in AudioAttributes aa);
+    @EnforcePermission(anyOf={"MODIFY_PHONE_STATE", "MODIFY_AUDIO_SETTINGS_PRIVILEGED", "QUERY_AUDIO_STATE"})
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(anyOf={android.Manifest.permission.MODIFY_PHONE_STATE, android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED, android.Manifest.permission.QUERY_AUDIO_STATE})")
+    boolean shouldSonificationPlay(in AudioAttributes aa);
 
     @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)")

@@ -25,7 +25,6 @@ import static android.media.audio.Flags.FLAG_ASSISTANT_VOLUME_CONTROL;
 import static android.media.audio.Flags.FLAG_AUDIO_FOCUS_DESKTOP;
 import static android.media.audio.Flags.FLAG_DEPRECATE_STREAM_BT_SCO;
 import static android.media.audio.Flags.FLAG_BT_AUDIO_DISCONNECT_API;
-import static android.media.audio.Flags.FLAG_FOCUS_EXCLUSIVE_WITH_RECORDING;
 import static android.media.audio.Flags.FLAG_FOCUS_FREEZE_TEST_API;
 import static android.media.audio.Flags.FLAG_AMSCO_AVAILABLE_API;
 import static android.media.audio.Flags.FLAG_BT_DEVICE_CATEGORY_API;
@@ -888,6 +887,15 @@ public class AudioManager {
      */
     @Hide
     public static final int RINGER_MODE_MAX = RINGER_MODE_NORMAL;
+
+    @Hide
+    @IntDef(flag = false, prefix = "RINGER_MODE", value = {
+            RINGER_MODE_SILENT,
+            RINGER_MODE_VIBRATE,
+            RINGER_MODE_NORMAL
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface RingerMode {}
 
     /**
      * Vibrate type that corresponds to the ringer.
@@ -7958,50 +7966,74 @@ public class AudioManager {
      * Describes an audio device that has not been categorized with a specific
      * audio type.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_UNKNOWN = 0;
 
     /**
      * Describes an audio device which is categorized as something different.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_OTHER = 1;
 
     /**
      * Describes an audio device which was categorized as speakers.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_SPEAKER = 2;
 
     /**
      * Describes an audio device which was categorized as headphones.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_HEADPHONES = 3;
 
     /**
      * Describes an audio device which was categorized as car-kit.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_CARKIT = 4;
 
     /**
      * Describes an audio device which was categorized as watch.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_WATCH = 5;
 
     /**
      * Describes an audio device which was categorized as hearing aid.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_HEARING_AID = 6;
 
     /**
      * Describes an audio device which was categorized as receiver.
      */
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     public static final int AUDIO_DEVICE_CATEGORY_RECEIVER = 7;
+
+    /**
+     * Describes an audio device which was categorized as glasses.
+     */
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    public static final int AUDIO_DEVICE_CATEGORY_GLASSES = 8;
 
     @Hide
     @IntDef(flag = false, prefix = "AUDIO_DEVICE_CATEGORY", value = {
@@ -8012,7 +8044,8 @@ public class AudioManager {
             AUDIO_DEVICE_CATEGORY_CARKIT,
             AUDIO_DEVICE_CATEGORY_WATCH,
             AUDIO_DEVICE_CATEGORY_HEARING_AID,
-            AUDIO_DEVICE_CATEGORY_RECEIVER }
+            AUDIO_DEVICE_CATEGORY_RECEIVER,
+            AUDIO_DEVICE_CATEGORY_GLASSES }
     )
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioDeviceCategory {}
@@ -8029,6 +8062,7 @@ public class AudioManager {
             case AUDIO_DEVICE_CATEGORY_WATCH: return "AUDIO_DEVICE_CATEGORY_WATCH";
             case AUDIO_DEVICE_CATEGORY_HEARING_AID: return "AUDIO_DEVICE_CATEGORY_HEARING_AID";
             case AUDIO_DEVICE_CATEGORY_RECEIVER: return "AUDIO_DEVICE_CATEGORY_RECEIVER";
+            case AUDIO_DEVICE_CATEGORY_GLASSES: return "AUDIO_DEVICE_CATEGORY_GLASSES";
             default:
                 return new StringBuilder("unknown AudioDeviceCategory ").append(
                         audioDeviceCategory).toString();
@@ -8046,8 +8080,27 @@ public class AudioManager {
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean setBluetoothAudioDeviceCategory(@NonNull String address,
             @AudioDeviceCategory int btAudioDeviceCategory) {
+        return setBluetoothAudioDeviceCategory(address, btAudioDeviceCategory, false);
+    }
+
+    /**
+     * Sets the audio device category of a Bluetooth device given its MAC address.
+     *
+     * @param address the MAC address of the Bluetooth device
+     * @param btAudioDeviceCategory the category to set for the device
+     * @param isFixed whether the audio device category is fixed, determined by a high-confidence
+     *               source, and must not be modified by the user
+     * @return {@code true} if the device type was set successfully, {@code false} otherwise
+     */
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    public boolean setBluetoothAudioDeviceCategory(@NonNull String address,
+            @AudioDeviceCategory int btAudioDeviceCategory, boolean isFixed) {
         try {
-            return getService().setBluetoothAudioDeviceCategory(address, btAudioDeviceCategory);
+            return getService().setBluetoothAudioDeviceCategory(address, btAudioDeviceCategory,
+                    isFixed);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -8131,12 +8184,28 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
+     * TODO(b/535295752): Deprecate this method in favor of getInternalRingerMode
      */
     @Hide
     @UnsupportedAppUsage
     public int getRingerModeInternal() {
         try {
             return getService().getRingerModeInternal();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the current internal ringer mode.
+     * Only useful for volume controllers.
+     */
+    @SystemApi
+    @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL)
+    @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
+    public @RingerMode int getInternalRingerMode() {
+        try {
+            return getService().getInternalRingerMode();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -11263,6 +11332,34 @@ public class AudioManager {
     }
 
     /**
+     * Checks whether a sonification sound should be played or not, as reported by the state
+     * of the audio framework. System components can check if system components should skip
+     * a sonification of particular attributes due to it being muted.
+     * Querying whether playback should proceed is favored over playing and letting the sound
+     * be muted or not.
+     * @param aa the {@link AudioAttributes} of the sonification about to maybe play
+     * @return true if the audio framework state is such that the sonification should be played
+     *    because at time of checking, the sonification will be heard,
+     *    false otherwise
+     */
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @TestApi
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.MODIFY_PHONE_STATE,
+            android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED,
+            android.Manifest.permission.QUERY_AUDIO_STATE
+    })
+    public boolean shouldSonificationPlay(@NonNull final AudioAttributes aa) {
+        final IAudioService service = getService();
+        try {
+            return service.shouldSonificationPlay(Objects.requireNonNull(aa));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Checks whether a notification sound should be played or not, as reported by the state
      * of the audio framework. Querying whether playback should proceed is favored over
      * playing and letting the sound be muted or not.
@@ -11270,17 +11367,13 @@ public class AudioManager {
      * @return true if the audio framework state is such that the notification should be played
      *    because at time of checking, and the notification will be heard,
      *    false otherwise
+     * @deprecated Use {@link #shouldSonificationPlay(AudioAttributes)} instead.
      */
     @TestApi
-    @FlaggedApi(FLAG_FOCUS_EXCLUSIVE_WITH_RECORDING)
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
     @RequiresPermission(android.Manifest.permission.QUERY_AUDIO_STATE)
     public boolean shouldNotificationSoundPlay(@NonNull final AudioAttributes aa) {
-        final IAudioService service = getService();
-        try {
-            return service.shouldNotificationSoundPlay(Objects.requireNonNull(aa));
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        return shouldSonificationPlay(aa);
     }
 
     /**

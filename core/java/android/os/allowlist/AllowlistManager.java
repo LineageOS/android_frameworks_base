@@ -66,28 +66,20 @@ public final class AllowlistManager {
     public static final int ALLOWLIST_ID_APP_FUNCTION = 2;
     /** An allowlist ID representing the Computer Control target apps allowlist */
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3;
-
-    /**
-     * An allowlist ID representing the Computer Control agent allowlist.
-     */
+    /** An allowlist ID representing the Computer Control agent allowlist. */
     @Hide
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS = 4;
-
-    /**
-     * An allowlist ID representing the Computer Control target apps denylist
-     */
-    @Hide
+    // TODO(528471982): Refactor agents list to reference interactor
+    /** An allowlist ID representing the Computer Control interactor allowlist. */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final int ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR = 4;
+    /** An allowlist ID representing the Computer Control target apps denylist */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS = 5;
-
-    /**
-     * An allowlist ID representing the Registered Stores allowlist
-     */
+    /** An allowlist ID representing the Registered Stores allowlist */
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final int ALLOWLIST_ID_REGISTERED_STORE = 6;
-
-    /**
-     * An allowlist ID representing the search engine allowlist
-     */
+    /** An allowlist ID representing the search engine allowlist */
     @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
     public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7;
 
@@ -215,6 +207,15 @@ public final class AllowlistManager {
      */
     public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY =
             "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
+
+    /**
+     * {@link AllowlistRequest} data bundle key. The value associated with this key is a {@link
+     * android.os.UserHandle} specifying the Android device user the request originated from.
+     *
+     * <p>If absent, the request is assumed to be user independent.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String REQUEST_KEY_USER = "android.allowlist.request.key.USER";
 
     /**
      * Key for the data in the request for the test provider to specify the response status

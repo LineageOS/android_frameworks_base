@@ -15,6 +15,7 @@
  */
 package com.android.server.wm
 
+import android.os.IBinder
 import android.os.Message
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -38,8 +39,8 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.Mockito.never
-import org.mockito.Mockito.verify
 import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.invocation.InvocationOnMock
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
@@ -204,6 +205,41 @@ class DisplayUpdateTests : WindowTestsBase() {
         // Verify that decorations are now started for the display.
         assertThat(display.mSystemDecorationsStarted).isTrue()
         verify(listener).onDisplayAddSystemDecorations(newDisplayId)
+    }
+
+    @Test
+    fun testDefaultDisplayChanged_doesNotReStartSystemDecorations() {
+        val listener = mock<IDisplayWindowListener>()
+        val binder = mock<android.os.IBinder>()
+        whenever(listener.asBinder()).thenReturn(binder)
+        mWm.registerDisplayWindowListener(listener)
+
+        spyOn(mWm.mAtmService)
+        doReturn(true).whenever(mWm.mAtmService).isBooted()
+        spyOn(mRootWindowContainer)
+
+        // Get the default display (displayId = 0)
+        val defaultDisplay = mRootWindowContainer.getDisplayContent(Display.DEFAULT_DISPLAY)!!
+        assertThat(defaultDisplay.isDefaultDisplay).isTrue()
+        assertThat(defaultDisplay.mSystemDecorationsStarted).isTrue()
+
+        // Ensure the display supports system decorations
+        doAnswer { true }.whenever(mWm.mDisplayWindowSettings)
+            .shouldShowSystemDecorsLocked(defaultDisplay)
+
+        // Trigger a display change on the default display
+        displayManager.updateDisplays {
+            change(Display.DEFAULT_DISPLAY) {
+                info.logicalWidth = info.logicalWidth + 1
+            }
+        }
+        testPlayer.flush()
+        advanceWmHandler() // Let DisplayUpdater process the change
+
+        // Verify startSystemDecorations with reason="displayAdded" was NEVER invoked for default display
+        verify(mRootWindowContainer, never()).startSystemDecorations(
+            eq(defaultDisplay), eq("displayAdded")
+        )
     }
 
     @Test
@@ -632,7 +668,7 @@ class DisplayUpdateTests : WindowTestsBase() {
         // Trigger the first display switch
         notifyDefaultDisplaySwitching(switching = true)
         mWm.mInternal.waitForAllWindowsDrawn(
-            screenUnblocker, /* timeout= */
+            screenUnblocker,  /* timeout= */
             Int.MAX_VALUE.toLong(), Display.INVALID_DISPLAY
         )
         performDefaultPhysicalDisplaySwitch(newUniqueId = "new1", newWidth = 100, newHeight = 200)
@@ -644,7 +680,7 @@ class DisplayUpdateTests : WindowTestsBase() {
         // Trigger the second display switch
         notifyDefaultDisplaySwitching(switching = true)
         mWm.mInternal.waitForAllWindowsDrawn(
-            screenUnblocker, /* timeout= */
+            screenUnblocker,  /* timeout= */
             Int.MAX_VALUE.toLong(), Display.INVALID_DISPLAY
         )
         performDefaultPhysicalDisplaySwitch(newUniqueId = "new2", newWidth = 300, newHeight = 400)

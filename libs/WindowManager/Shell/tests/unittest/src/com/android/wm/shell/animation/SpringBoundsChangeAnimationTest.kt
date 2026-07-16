@@ -126,7 +126,7 @@ class SpringBoundsChangeAnimationTest : ShellTestCase() {
                 onTaskResizeAnimationListener,
                 positionSpringConfig,
                 sizeSpringConfig,
-                { _, _ -> },
+                { _, _, _ -> },
             ) {
                 endCalled[0] = true
             }
@@ -161,7 +161,7 @@ class SpringBoundsChangeAnimationTest : ShellTestCase() {
                 onTaskResizeAnimationListener,
                 positionSpringConfig,
                 sizeSpringConfig,
-                { _, _ -> },
+                { _, _, _ -> },
             ) {
                 endCalled[0] = true
             }

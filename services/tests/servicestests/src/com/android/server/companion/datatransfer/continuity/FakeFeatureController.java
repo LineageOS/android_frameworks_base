@@ -21,6 +21,7 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
@@ -40,6 +41,8 @@ class FakeFeatureController extends FeatureController {
             mUniversalClipboardClipTransferChunkMessage = new ArrayList<>();
     public List<UniversalClipboardClipChangedMessage> mUniversalClipboardClipChangedMessages =
             new ArrayList<>();
+    public List<UniversalClipboardClipItemRequestResponseMessage>
+            mUniversalClipboardClipItemRequestResponseMessages = new ArrayList<>();
 
     public FakeFeatureController(int userId, TaskContinuityMessenger messenger) {
         super(userId, messenger);
@@ -94,5 +97,11 @@ class FakeFeatureController extends FeatureController {
     public void onUniversalClipboardClipChangedMessageReceived(
             int associationId, UniversalClipboardClipChangedMessage clipChanged) {
         mUniversalClipboardClipChangedMessages.add(clipChanged);
+    }
+
+    @Override
+    public void onUniversalClipboardClipItemRequestResponseMessageReceived(
+            int associationId, UniversalClipboardClipItemRequestResponseMessage message) {
+        mUniversalClipboardClipItemRequestResponseMessages.add(message);
     }
 }

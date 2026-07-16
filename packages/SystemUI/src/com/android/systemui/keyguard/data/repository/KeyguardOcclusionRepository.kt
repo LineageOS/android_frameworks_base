@@ -72,10 +72,10 @@ class KeyguardOcclusionRepositoryImpl @Inject constructor(val logger: KeyguardLo
             update = { state ->
                 if (isOccluded) {
                     // Become occluded, retain the taskInfo we already buffered
-                    state.copy(isOnTop = true)
+                    state.copy(isOnTop = true, hasBeenOnTop = true)
                 } else {
                     // Unocclude, clear everything
-                    state.copy(isOnTop = false, taskInfo = null)
+                    state.copy(isOnTop = false, taskInfo = null, hasBeenOnTop = false)
                 }
             },
             log = { logger.logOccludedFromWm(isOccluded) },
@@ -84,7 +84,10 @@ class KeyguardOcclusionRepositoryImpl @Inject constructor(val logger: KeyguardLo
 
     override fun setOccludedFromRemoteAnimation(onTop: Boolean, taskInfo: RunningTaskInfo?) {
         updateAndLog(
-            update = { ShowWhenLockedActivityInfoModel(isOnTop = onTop, taskInfo = taskInfo) },
+            update = { state ->
+                val hasBeenOnTop = onTop || (state.hasBeenOnTop && taskInfo != null)
+                state.copy(isOnTop = onTop, taskInfo = taskInfo, hasBeenOnTop = hasBeenOnTop)
+            },
             log = { logger.logOccludedFromRemoteAnimation(onTop, taskInfo) },
         )
     }

@@ -275,6 +275,23 @@ public final class MediaProjectionManager {
      * application, provide a {@link PendingIntent} via
      * {@link ScreenRecordingConfig.Builder#setCompletionIntent(PendingIntent)}.
      *
+     * <p><b>Lifecycle & Error Handling</b>: If a screen recording session is already active,
+     * subsequent calls to this method are rejected immediately. The final outcome of the
+     * recording session is delivered asynchronously via the completion {@link PendingIntent}:
+     * <ul>
+     *   <li><b>Success</b>: The completion intent is sent with result code
+     *       {@link android.app.Activity#RESULT_OK}. The {@link Uri} of the saved video can be
+     *       retrieved from the intent's data via {@link Intent#getData()}.
+     *   <li><b>Cancellation or Error</b>: The completion intent is sent with result code
+     *       {@link android.app.Activity#RESULT_CANCELED}.
+     * </ul>
+     * Note that to receive the saved URI in {@link Intent#getData()}, the {@link PendingIntent}
+     * must be created with {@link PendingIntent#FLAG_MUTABLE}. Intermediate session states
+     * (e.g., recording started) do not trigger notifications to the caller.
+     *
+     * <p><b>Calling Requirements</b>: The calling application must be running in the foreground
+     * when invoking this method.
+     *
      * <p><b>Device Support & Customization</b>: Device implementations must support a system
      * screen recorder component. The specific recorder service is configurable per-device by the
      * manufacturer (OEM).

@@ -26,6 +26,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
@@ -38,6 +39,7 @@ import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKT
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.CancelState
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.Companion.DRAG_TO_DESKTOP_FINISH_ANIM_DURATION_MS
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
@@ -101,6 +103,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     @Mock private lateinit var dragCancelCallback: Runnable
     @Mock private lateinit var desktopConfig: DesktopConfig
     @Mock private lateinit var displayController: DisplayController
+    @Mock private lateinit var animationConfig: DesktopModeAnimationConfig
     @Mock private lateinit var onResizeAnimationListener: OnTaskResizeAnimationListener
     @Mock
     private lateinit var dragToDesktopStateListener:
@@ -134,6 +137,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
                     desktopState,
                     desktopConfig,
                     displayController,
+                    animationConfig,
                 )
                 .apply {
                     setSplitScreenController(splitScreenController)
@@ -795,7 +799,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     fun animateEndDragToDesktop_callsOnAnimationCreate() {
         val task = createTask()
         val startTransition = startDrag(springHandler, task)
@@ -821,7 +825,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     fun animateEndDragToDesktop_animatesSurfaceControlPropertyValuesHolder() {
         val task = createTask()
         val startTransition = startDrag(springHandler, task)
@@ -855,6 +859,113 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
         PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(FloatProperties.RECT_X)
 
         verify(mockUpdater, atLeastOnce()).invoke(any(), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    fun animateEndDragToDesktop_veilLessEnabled_veiledResizeDisabled_usesVeilLessHelper() {
+        whenever(desktopConfig.isVeiledResizeEnabled).thenReturn(false)
+
+        val task = createTask()
+        val snapshot = mock<SurfaceControl>()
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+
+        // Start drag with finishTransaction and finishCallback
+        val startTransition =
+            startDrag(
+                springHandler,
+                task,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = finishCallback,
+            )
+
+        // Request end-drag transition.
+        val endTransition =
+            springHandler.finishDragToDesktopTransition(WindowContainerTransaction())
+
+        val endStartTransaction = mock<SurfaceControl.Transaction>()
+        // We need to return a transition info that has a snapshot
+        val transitionInfo =
+            createTransitionInfo(
+                    type = TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP,
+                    draggedTask = task,
+                )
+                .apply {
+                    // Find the change for the dragged task and set snapshot
+                    changes.find { it.taskInfo?.taskId == task.taskId }?.setSnapshot(snapshot, 0f)
+                }
+
+        springHandler.mergeAnimation(
+            transition = requireNotNull(endTransition),
+            info = transitionInfo,
+            startT = endStartTransaction,
+            finishT = mock<SurfaceControl.Transaction>(),
+            mergeTarget = startTransition,
+            finishCallback = mock<TransitionFinishCallback>(),
+        )
+
+        PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(FloatProperties.RECT_WIDTH)
+
+        // Verify that startTransaction reparents the snapshot to the container
+        // Since container is created internally, we verify reparent with any parent
+        verify(endStartTransaction).reparent(eq(snapshot), any())
+
+        // Verify cleanup uses finishTransaction (VeilLessResizeAnimationHelper.cleanUp calls
+        // remove)
+        // It should remove both container and background
+        verify(finishTransaction, times(2)).remove(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    fun animateEndDragToDesktop_veilLessDisabled_doesNotUseVeilLessHelper() {
+        whenever(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
+
+        val task = createTask()
+        val snapshot = mock<SurfaceControl>()
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+
+        val startTransition =
+            startDrag(
+                springHandler,
+                task,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+            )
+
+        val endTransition =
+            springHandler.finishDragToDesktopTransition(WindowContainerTransaction())
+
+        val endStartTransaction = mock<SurfaceControl.Transaction>()
+        val transitionInfo =
+            createTransitionInfo(
+                    type = TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP,
+                    draggedTask = task,
+                )
+                .apply {
+                    changes.find { it.taskInfo?.taskId == task.taskId }?.setSnapshot(snapshot, 0f)
+                }
+
+        springHandler.mergeAnimation(
+            transition = requireNotNull(endTransition),
+            info = transitionInfo,
+            startT = endStartTransaction,
+            finishT = mock<SurfaceControl.Transaction>(),
+            mergeTarget = startTransition,
+            finishCallback = mock<TransitionFinishCallback>(),
+        )
+
+        PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(FloatProperties.RECT_WIDTH)
+
+        // Verify that startTransaction does NOT reparent the snapshot
+        verify(endStartTransaction, never()).reparent(eq(snapshot), any())
+
+        // Verify cleanup does NOT call remove on finishTransaction (for the helper layers)
+        verify(finishTransaction, never()).remove(any())
     }
 
     @Test
@@ -939,7 +1050,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DRAG_TO_DESKTOP_TO_BACK_MERGE)
+    @EnableFlags(Flags.FLAG_ENABLE_DRAG_TO_DESKTOP_TO_BACK_MERGE)
     fun mergeAnimation_toBackTransition_flagEnabled_handled() {
         val startDragFinishCallback = mock<Transitions.TransitionFinishCallback>()
         val task = createTask()
@@ -977,7 +1088,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_DRAG_TO_DESKTOP_TO_BACK_MERGE)
+    @DisableFlags(Flags.FLAG_ENABLE_DRAG_TO_DESKTOP_TO_BACK_MERGE)
     fun mergeAnimation_toBackTransition_flagDisabled_interrupts() {
         val startDragFinishCallback = mock<Transitions.TransitionFinishCallback>()
         val task = createTask()

@@ -17,8 +17,10 @@
 package android.view.animation;
 
 import static android.view.flags.Flags.noMoreResync;
+import static android.view.flags.Flags.FLAG_NO_MORE_RESYNC;
 
 import android.annotation.AnimRes;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.InterpolatorRes;
 import android.annotation.TestApi;
@@ -152,11 +154,19 @@ public class AnimationUtils {
      * {@link Animation#setStartTime(long)}. Refer to {@link android.os.SystemClock} for more
      * information about the different available clocks. The clock used by this method is
      * <em>not</em> the "wall" clock (it is not {@link System#currentTimeMillis}).
+     * <p>
+     * Do not use this method for animation progress or with {@link android.animation.Animator}.
+     * Using this timestamp for animations will introduce undersirable animation skips after missed
+     * frames. Use {@link #getAnimationTimeNanos()} instead.
+     * </p>
      *
      * @return the current animation time in milliseconds
      *
      * @see android.os.SystemClock
+     * @deprecated use {@link #getAnimationTimeNanos()} instead.
      */
+    @FlaggedApi(FLAG_NO_MORE_RESYNC)
+    @Deprecated
     public static long currentAnimationTimeMillis() {
         if (noMoreResync()) {
             return sAnimationTime.get().getCurrent();
@@ -170,6 +180,30 @@ public class AnimationUtils {
         }
         state.lastReportedTimeMillis = SystemClock.uptimeMillis();
         return state.lastReportedTimeMillis;
+    }
+
+    /**
+     * This method provides a timestamp in nanoseconds that can be used for synchronizing animations
+     * and drawing. It should be used instead of SystemClock.uptimeMillis(), System.nanoTime(), or
+     * {@link #currentAnimationTimeMillis()} for animation start time and calculating animation
+     * progress, as well as drawing in the UI.
+     * <p>
+     * This method should only be called during frame callbacks, since it will return the animation
+     * time of the previous frame, when called outside of frame callbacks. Regardless of how long
+     * ago that frame may have occurred. You are strongly encouraged to either let the framework
+     * take care of animation timing, or use
+     * {@link android.view.Choreographer.FrameData#getAnimationTimeNanos()} directly instead.
+     * </p><p>
+     * A common anti-pattern for using this method is for getting the start time of an animation in
+     * response to an event that may occur outside of frame callbacks. Instead, schedule a frame
+     * callback when handling the event and grab the start time from said callback.
+     * </p>
+     *
+     * @see android.view.Choreographer.FrameData#getAnimationTimeNanos()
+     */
+    @FlaggedApi(FLAG_NO_MORE_RESYNC)
+    public static long getAnimationTimeNanos() {
+        return sAnimationTime.get().getCurrentNanos();
     }
 
     /**

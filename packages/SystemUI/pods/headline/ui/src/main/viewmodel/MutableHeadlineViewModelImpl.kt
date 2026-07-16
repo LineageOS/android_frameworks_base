@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.android.systemui.animation.Expandable
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
@@ -66,6 +67,9 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
             }
         }
     }
+
+    // Default value, actual format set in the display aware viewmodel
+    override val format: HeadlineFormat = HeadlineFormat.CAROUSEL
 
     override fun iconView(key: String): ImageView? {
         // Unsupported for this implementation

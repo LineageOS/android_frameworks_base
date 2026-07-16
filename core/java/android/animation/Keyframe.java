@@ -16,6 +16,8 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * This class holds a time/value pair for an animation. The Keyframe class is used
  * by {@link ValueAnimator} to define the values that the animation target will have over the course
@@ -33,6 +35,7 @@ package android.animation;
  * of {@link TypeEvaluator}), you should stick to using float and int as animations using those
  * types have lower runtime overhead than other types.</p>
  */
+@RavenwoodKeepWholeClass
 public abstract class Keyframe implements Cloneable {
     /**
      * Flag to indicate whether this keyframe has a valid value. This flag is used when an

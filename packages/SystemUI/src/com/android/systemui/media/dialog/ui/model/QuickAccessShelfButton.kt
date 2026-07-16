@@ -16,16 +16,22 @@
 
 package com.android.systemui.media.dialog.ui.model
 
-import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+
+enum class QuickAccessAction {
+    CONNECT_DEVICE,
+    AUDIO_SHARING,
+}
 
 /** Data defining UI of one button in a quick shelf part of Output Switcher. */
 data class QuickAccessShelfButton(
-    /** Label shown on the button for this action. */
-    val title: String,
-    /** Icon shown next to the title. */
-    val icon: Drawable?,
+    /** The action associated with this button. */
+    val action: QuickAccessAction,
+    /** Label resource ID shown on the button for this action. */
+    @StringRes val titleRes: Int,
+    /** Icon resource ID shown next to the title. */
+    @DrawableRes val iconRes: Int,
     /** Whether or not the button is in an activated state. */
     val isActivated: Boolean,
-    /** Listener to be executed on the click of the button. */
-    val onClick: () -> Unit,
 )

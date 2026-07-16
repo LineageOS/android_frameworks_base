@@ -16,14 +16,18 @@
 
 package android.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * Interface for use with the {@link ValueAnimator#setEvaluator(TypeEvaluator)} function. Evaluators
  * allow developers to create animations on arbitrary property types, by allowing them to supply
  * custom evaluators for types that are not automatically understood and used by the animation
  * system.
  *
+ * @param <T> the type of value being evaluated
  * @see ValueAnimator#setEvaluator(TypeEvaluator)
  */
+@RavenwoodKeepWholeClass
 public interface TypeEvaluator<T> {
 
     /**

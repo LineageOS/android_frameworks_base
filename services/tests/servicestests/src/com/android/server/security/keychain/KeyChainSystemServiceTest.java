@@ -33,6 +33,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.admin.DevicePolicyManagerInternal;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -51,7 +52,9 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.Flags;
+import android.security.GrantedKeyInfo;
 import android.security.KeyChain;
+import android.security.KeyChainManager;
 import android.security.KeyStore2;
 import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
@@ -83,6 +86,7 @@ import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -114,6 +118,8 @@ public class KeyChainSystemServiceTest {
     private UserManager mUserManager;
     @Mock
     private UserManagerInternal mUserManagerInternal;
+    @Mock
+    private DevicePolicyManagerInternal mDevicePolicyManagerInternal;
 
     @Mock
     private KeyPairGenerator mKeyPairGenerator;
@@ -132,6 +138,7 @@ public class KeyChainSystemServiceTest {
         Map<UserHandle, FakeIKeyChainService> userServices = new HashMap<>();
 
         Provider provider = new Provider("Dummy", 1.0, "Dummy") {};
+        when(mKeyStoreSpi.engineContainsAlias(any())).thenReturn(true);
         mKeyStore = new TestKeyStore(mKeyStoreSpi, provider, "AndroidKeyStore");
 
         // Capture the UserLifecycleListener registered by the service
@@ -141,6 +148,8 @@ public class KeyChainSystemServiceTest {
         }).when(mUserManagerInternal).addUserLifecycleListener(any());
 
         LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
+        when(mDevicePolicyManagerInternal.isUserAffiliatedWithDevice(anyInt())).thenReturn(true);
+        LocalServices.addService(DevicePolicyManagerInternal.class, mDevicePolicyManagerInternal);
 
         // Use real KeyChainStorage with in-memory database, spied for failure testing
         mKeyChainStorage = spy(new KeyChainStorage(
@@ -212,6 +221,7 @@ public class KeyChainSystemServiceTest {
     public void tearDown() {
         LocalServices.removeServiceForTest(KeyChainManagerInternal.class);
         LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.removeServiceForTest(DevicePolicyManagerInternal.class);
     }
 
     @Test
@@ -541,7 +551,48 @@ public class KeyChainSystemServiceTest {
         assertThat(mKeyChainStorage.getInstallerPackage(otherAlias)).isNotNull();
     }
 
+    @Test
+    public void testSetKeyPairUserSelectable_persistsToStorage() throws Exception {
+        KeyPairAlias keyPairAlias = KeyPairAlias.user("test_alias", 10);
+        mKeyChainStorage.saveKeyPair(keyPairAlias, "pkg", 10);
+
+        boolean result = mService.setKeyPairUserSelectable(keyPairAlias, true);
+        assertThat(result).isTrue();
+        assertThat(mKeyChainStorage.isUserSelectable(keyPairAlias)).isTrue();
+    }
+
+    @Test
+    public void testGetGrantedKeyPairs_userScope() throws Exception {
+        KeyPairAlias keyPairAlias = KeyPairAlias.user("test_alias", 10);
+        int uid = UserHandle.getUid(10, 10001);
+
+        mService.setGrant(uid, keyPairAlias, true);
+
+        List<GrantedKeyInfo> granted = mService.getGrantedKeyPairs(
+                uid, KeyChainManager.KEYPAIR_SCOPE_USER);
+        List<String> aliases = granted.stream()
+                .map(e -> e.getAlias())
+                .toList();
+        assertThat(aliases).containsExactly("test_alias");
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public void testGetGrantedKeyPairs_deviceScope() throws Exception {
+        KeyPairAlias keyPairAlias = KeyPairAlias.device("device_alias");
+        int uid = 10002;
+
+        mService.setGrant(uid, keyPairAlias, true);
+
+        List<GrantedKeyInfo> granted = mService.getGrantedKeyPairs(
+                uid, KeyChainManager.KEYPAIR_SCOPE_DEVICE);
+        List<String> aliases = granted.stream()
+                .map(e -> e.getAlias())
+                .toList();
+        assertThat(aliases).containsExactly("device_alias");
+    }
     private static class TestKeyStore extends KeyStore {
+
         protected TestKeyStore(KeyStoreSpi keyStoreSpi, Provider provider, String type) {
             super(keyStoreSpi, provider, type);
         }

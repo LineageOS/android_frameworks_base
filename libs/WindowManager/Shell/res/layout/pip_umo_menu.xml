@@ -121,4 +121,6 @@
             android:alpha="0" />
 
     </FrameLayout>
+
+    <include layout="@layout/pip_overlay_menu" />
 </FrameLayout>

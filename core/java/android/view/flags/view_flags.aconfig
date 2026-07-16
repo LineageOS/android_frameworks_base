@@ -2,6 +2,13 @@ package: "android.view.flags"
 container: "system"
 
 flag {
+    name: "render_ahead"
+    namespace: "window_surfaces"
+    description: "Enable Render Ahead feature to proactively render future frames during input idleness."
+    bug: "457836108"
+}
+
+flag {
     name: "enable_use_measure_cache_during_force_layout"
     namespace: "toolkit"
     description: "Enables using the measure cache during a view force layout from the second "
@@ -182,6 +189,7 @@ flag {
   namespace: "window_surfaces"
   description: "Control whether Choreographer no longer resyncs animnation time."
   bug: "470321586"
+  is_exported: true
 }
 
 flag {

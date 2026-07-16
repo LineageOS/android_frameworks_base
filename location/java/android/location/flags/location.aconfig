@@ -265,3 +265,13 @@ flag {
     description: "Prevent sandbox escape from private compute core via location controller extra package"
     bug: "514770630"
 }
+
+flag {
+    name: "fix_agnss_ril_null_interface"
+    namespace: "location"
+    description: "Guard against null AGnssRil AIDL interface in getAGnssRilInterface()"
+    bug: "534710484"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

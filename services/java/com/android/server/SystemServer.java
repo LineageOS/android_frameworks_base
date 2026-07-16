@@ -2548,6 +2548,9 @@ public final class SystemServer implements Dumpable {
             if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
                     || mPackageManager.hasSystemFeature(
                     PackageManager.FEATURE_USB_ACCESSORY)
+                    || (android.hardware.usb.flags.Flags.enableFeatureUsbDevice()
+                            && mPackageManager.hasSystemFeature(
+                            PackageManager.FEATURE_USB_DEVICE))
                     || Build.IS_EMULATOR) {
                 // Manage USB host and device support
                 t.traceBegin("StartUsbService");

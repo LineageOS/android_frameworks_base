@@ -64,6 +64,7 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
             int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
         mHelper = new RestrictedPreferenceHelper(context, this, attrs);
+        mHelper.setOnStateChangedListener(this::notifyChanged);
         if (attrs != null) {
             final TypedArray attributes = context.obtainStyledAttributes(attrs,
                     R.styleable.RestrictedSwitchPreference);
@@ -265,6 +266,18 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
     protected void onAttachedToHierarchy(PreferenceManager preferenceManager) {
         mHelper.onAttachedToHierarchy();
         super.onAttachedToHierarchy(preferenceManager);
+    }
+
+    @Override
+    public void onAttached() {
+        super.onAttached();
+        mHelper.onAttached();
+    }
+
+    @Override
+    public void onDetached() {
+        super.onDetached();
+        mHelper.onDetached();
     }
 
     public void setUserRestriction(@Nullable String userRestriction) {

@@ -4866,7 +4866,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
     }
 
     int runMemoryLimiter(PrintWriter pw) {
-        return mInternal.getMemoryLimiter().shellCommand(this);
+        return mInternal.getMemoryLimiter().shellCommand(mInternal, this);
     }
 
     @NeverCompile

@@ -1132,8 +1132,23 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_the_feature_pack"
+  namespace: "enterprise"
+  description: "Policy streamlining infrastructure work after the MVP."
+  bug: "521793346"
+}
+
+flag {
   name: "xdr_reporting_enabled"
   namespace: "enterprise"
   description: "Enables XDR reporting feature in DevicePolicyManagerService."
+  bug: "489599556"
+}
+
+flag {
+  name: "user_logout_security_logging_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Gates system audit logging for user logout events."
   bug: "489599556"
 }

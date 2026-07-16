@@ -343,7 +343,7 @@ private constructor(
             storage.getAndUpdate { (_, batch) -> true to lazyOf(coalesce(batch, value)) }
         if (!scheduled) {
             @Suppress("DeferredResultUnused")
-            network.transaction("CoalescingMutableEvents.emit") {
+            network.transaction({ "CoalescingMutableEvents($nameData).emit" }) {
                 val (_, batch) = storage.getAndSet(false to lazy { getInitialValue() })
                 impl.visit(this, batch.value)
             }
@@ -405,7 +405,11 @@ private constructor(
                 launch(start = CoroutineStart.LAZY) {
                     jobOrNull?.join()
                     jobOrNull = null
-                    network.transaction("MutableEvents.emit") { impl.visit(this, value) }.await()
+                    network
+                        .transaction({ "MutableEvents($nameData).emit" }) {
+                            impl.visit(this, value)
+                        }
+                        .await()
                 }
             jobOrNull = storage.getAndSet(newEmit)
             newEmit.join()

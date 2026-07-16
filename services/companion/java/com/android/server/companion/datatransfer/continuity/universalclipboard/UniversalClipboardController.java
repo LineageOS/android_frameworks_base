@@ -89,6 +89,7 @@ public class UniversalClipboardController extends FeatureController {
         UniversalClipboardClipChangedMessage clipChangedMessage =
                 new UniversalClipboardClipChangedMessage.Builder()
                         .setDescription(description)
+                        .setItemCount(clipData.getItemCount())
                         .build();
 
         TaskContinuityMessenger.SendMessageResult sendChangedMessageResult =

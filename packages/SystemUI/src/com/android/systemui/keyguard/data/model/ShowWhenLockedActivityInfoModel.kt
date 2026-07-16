@@ -33,12 +33,23 @@ data class ShowWhenLockedActivityInfoModel(
      * animations.
      */
     val taskInfo: RunningTaskInfo? = null,
+
+    /**
+     * Whether the task containing this activity has been on top. This becomes true as soon as
+     * [isOnTop] is set and resets when we are notified that we are no longer occluded by
+     * [com.android.systemui.keyguard.KeyguardService]. Crucially, this remains true during the
+     * unocclusion remote animation (where [isOnTop] is false).
+     *
+     * This can be used to respond differently to occlusion / unocclusion.
+     */
+    val hasBeenOnTop: Boolean = false,
 ) {
     fun isDream(): Boolean {
         return taskInfo?.topActivityType == WindowConfiguration.ACTIVITY_TYPE_DREAM
     }
 
     override fun toString(): String {
-        return "ShowWhenLockedActivityInfoModel(isOnTop=$isOnTop, taskInfo=${taskInfo.format()})"
+        return "ShowWhenLockedActivityInfoModel(isOnTop=$isOnTop, taskInfo=${taskInfo.format()}, " +
+            "hasBeenOnTop=$hasBeenOnTop)"
     }
 }

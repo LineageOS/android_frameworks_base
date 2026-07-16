@@ -56,6 +56,7 @@ final class ComputerControlAudioInjector implements AutoCloseable {
     @Nullable
     private Thread mAudioInjectionThread = null;
 
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     @SuppressLint("MissingPermission")
     ComputerControlAudioInjector(VirtualAudioDevice virtualAudioDevice) {
         mAudioInjection = virtualAudioDevice.startAudioInjection(AUDIO_INJECT_FORMAT);

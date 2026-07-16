@@ -1,0 +1,4 @@
+# Bug component: 25698
+
+include platform/frameworks/base:/ravenwood/OWNERS
+include platform/frameworks/base:/core/java/android/animation/OWNERS

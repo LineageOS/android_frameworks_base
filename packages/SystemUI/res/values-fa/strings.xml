@@ -316,10 +316,8 @@
     <string name="delete" msgid="935459247708791140">"حذف"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"نشان‌واره برنامه"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"تأیید کردن"</string>
-    <!-- no translation found for biometric_dialog_confirm_payment (2140838990824416421) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_confirm_login (2589295406230415990) -->
-    <skip />
+    <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"برای پرداخت، تأیید کنید"</string>
+    <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"برای ورود به سیستم، تأیید کنید"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"امتحان مجدد"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"برای لغو راستی‌آزمایی تک‌ضرب بزنید"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"لطفاً دوباره امتحان کنید"</string>
@@ -375,10 +373,8 @@
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"برای راه‌اندازی مجدد «قفل‌گشایی با اثر انگشت»، تصاویر و مدل‌های فعلی اثر انگشتتان حذف خواهد شد.\n\nبعداز حذف آن‌ها، اگر بخواهید برای قفل‌گشایی تلفن یا تأیید هویت از اثر انگشتتان استفاده کنید، باید «قفل‌گشایی با اثر انگشت» را دوباره راه‌اندازی کنید."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"«قفل‌گشایی با اثر انگشت» راه‌اندازی نشد. برای امتحان مجدد، به «تنظیمات» بروید."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"حسگر اثر انگشت را لمس کنید"</string>
-    <!-- no translation found for fingerprint_dialog_touch_sensor_payment (6283116638544233322) -->
-    <skip />
-    <!-- no translation found for fingerprint_dialog_touch_sensor_login (7200264694221217370) -->
-    <skip />
+    <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"برای پرداخت، حسگر اثر انگشت را لمس کنید"</string>
+    <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"برای ورود به سیستم، حسگر اثر انگشت را لمس کنید"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"برای ادامه، نماد قفل‌گشایی را فشار دهید"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"چهره شناسایی نشد، از اثر انگشت استفاده کنید."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
@@ -497,6 +493,10 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"چرخش خودکار"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"نمایشگرهای خارجی"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"نمایشگری برای گسترش صفحه‌نمایش انتخاب کنید"</string>
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
+    <skip />
+    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
+    <skip />
     <string name="wireless_display_suggested" msgid="1234011226912740958">"پیشنهادی"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"نمایشگرها"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"درحال گسترش دادن"</string>
@@ -920,7 +920,7 @@
     <string name="stream_accessibility" msgid="3873610336741987152">"دسترس‌پذیری"</string>
     <string name="stream_assistant" msgid="2163992770504149386">"دستیار"</string>
     <string name="volume_ringer_status_normal" msgid="1339039682222461143">"زنگ زدن"</string>
-    <string name="volume_ringer_status_vibrate" msgid="6970078708957857825">"لرزش"</string>
+    <string name="volume_ringer_status_vibrate" msgid="6970078708957857825">"لرزیدن"</string>
     <string name="volume_ringer_status_silent" msgid="3691324657849880883">"صامت"</string>
     <string name="media_device_cast" msgid="4786241789687569892">"ارسال محتوا"</string>
     <string name="stream_notification_unavailable" msgid="4313854556205836435">"دردسترس نیست، چون زنگ بی‌صدا شده است"</string>
@@ -944,7 +944,7 @@
     <string name="volume_ringer_drawer_closed_content_description" msgid="4737792429808781745">"<xliff:g id="VOLUME_RINGER_STATUS">%1$s</xliff:g>، برای تغییر حالت زنگ تک‌ضرب بزنید"</string>
     <string name="volume_ringer_hint_mute" msgid="4263821214125126614">"صامت کردن"</string>
     <string name="volume_ringer_hint_unmute" msgid="6119086890306456976">"صدادار کردن"</string>
-    <string name="volume_ringer_hint_vibrate" msgid="6211609047099337509">"لرزش"</string>
+    <string name="volume_ringer_hint_vibrate" msgid="6211609047099337509">"لرزیدن"</string>
     <string name="volume_dialog_title" msgid="6502703403483577940">"‏%s کنترل‌های میزان صدا"</string>
     <string name="volume_dialog_ringer_guidance_ring" msgid="9143194270463146858">"تماس‌ها و اعلان‌ها زنگ می‌خورند (<xliff:g id="VOLUME_LEVEL">%1$s</xliff:g>)"</string>
     <string name="volume_dialog_guest_device_volume_description" msgid="9147246287155716705">"میزان صدای دستگاه مهمان"</string>
@@ -954,7 +954,7 @@
     <string name="volume_panel_hint_mute" msgid="2153922288568199077">"‏صامت کردن %s"</string>
     <string name="volume_panel_hint_unmute" msgid="4831850937582282340">"‏صدادار کردن %s"</string>
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"بی‌صدا شد"</string>
-    <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"لرزش"</string>
+    <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"لرزیدن"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"درحال پخش <xliff:g id="LABEL">%s</xliff:g> در"</string>
     <string name="media_output_title_without_playing" msgid="4106955540804904707">"رسانه اینجا پخش می‌شود"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"تماس برقرار است"</string>
@@ -1716,8 +1716,8 @@
     <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"برای وضوح بیشتر، تلفن را بچرخانید"</string>
     <string name="rear_display_accessibility_folded_animation" msgid="1538121649587978179">"دستگاه تاشو درحال باز شدن"</string>
     <string name="rear_display_accessibility_unfolded_animation" msgid="1946153682258289040">"دستگاه تاشو درحال چرخش به اطراف"</string>
-    <string name="rear_display_unfolded_front_screen_on" msgid="5946436677205643170">"صفحه‌نمایش جلو روشن شد"</string>
-    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"برای استفاده از صفحه‌نمایش داخلی، بلغزانید"</string>
+    <string name="rear_display_unfolded_front_screen_on" msgid="7700299606027672130">"برای استفاده از صفحه‌نمایش جلو، تلفن را بچرخانید"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1334625380144688412">"برای خروج و استفاده از صفحه‌نمایش داخلی، تند بکشید"</string>
     <string name="quick_settings_rotation_posture_folded" msgid="2430280856312528289">"تاشده"</string>
     <string name="quick_settings_rotation_posture_unfolded" msgid="6372316273574167114">"تانشده"</string>
     <string name="rotation_tile_with_posture_secondary_label_template" msgid="7648496484163318886">"%1$s / %2$s"</string>
@@ -1749,7 +1749,7 @@
     <string name="mirror_display" msgid="2515262008898122928">"قرینه‌سازی نمایشگر"</string>
     <string name="dismiss_dialog" msgid="2195508495854675882">"بستن"</string>
     <string name="connected_display_dialog_title" msgid="307028192512988669">"اتصال به نمایشگر خارجی"</string>
-    <string name="remember_choice" msgid="2063510191006325221">"دیگر از من پرسیده نشود"</string>
+    <string name="remember_choice" msgid="2063510191006325221">"دیگر نپرسیدن از من"</string>
     <string name="start_desktop_mode" msgid="5459815912537830841">"رایانه"</string>
     <string name="start_mirroring" msgid="3611044878130481882">"قرینه‌سازی"</string>
     <string name="connected_display_icon_desc" msgid="6373560639989971997">"نمایشگر متصل شد"</string>
@@ -1908,8 +1908,8 @@
     <string name="volume_slider_disabled_message_template" msgid="1305088816797803460">"<xliff:g id="STREAM_NAME">%1$s</xliff:g>، <xliff:g id="DISABLED_MESSAGE">%2$s</xliff:g>"</string>
     <string name="underlay_close_button_content_description" msgid="6518481455548869894">"بستن"</string>
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"نماد پیشنهادهای محیطی"</string>
-    <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"برای باز کردن «اعلان‌ها»، از بالا سمت چپ تند بکشید"</string>
-    <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"برای باز کردن «تنظیمات فوری»، از بالا سمت راست تند بکشید"</string>
+    <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"برای باز کردن «اعلان‌ها»، از بالا سمت راست تند بکشید"</string>
+    <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"برای باز کردن «تنظیمات فوری»، از بالا سمت چپ تند بکشید"</string>
     <string name="bouncer_username_fallback" msgid="7823159498553611743">"(نام کاربری)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"برگشتن"</string>
     <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"ورود به سیستم"</string>
@@ -1996,4 +1996,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"دکمه تنظیمات"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"دکمه بازخورد رأی موافق"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"دکمه بازخورد رأی مخالف"</string>
+    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
+    <skip />
 </resources>

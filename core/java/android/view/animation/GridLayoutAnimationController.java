@@ -18,6 +18,7 @@ package android.view.animation;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,6 +50,7 @@ import java.util.Random;
  * @attr ref android.R.styleable#GridLayoutAnimation_direction
  * @attr ref android.R.styleable#GridLayoutAnimation_directionPriority
  */
+@RavenwoodKeepWholeClass
 public class GridLayoutAnimationController extends LayoutAnimationController {
     /**
      * Animates the children starting from the left of the grid to the right.

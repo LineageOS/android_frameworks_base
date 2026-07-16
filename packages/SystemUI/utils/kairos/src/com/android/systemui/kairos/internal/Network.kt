@@ -20,6 +20,7 @@ import androidx.collection.MutableScatterMap
 import com.android.systemui.kairos.CoalescingPolicy
 import com.android.systemui.kairos.internal.util.LogIndent
 import com.android.systemui.kairos.internal.util.fastForEach
+import com.android.systemui.kairos.internal.util.logDuration
 import com.android.systemui.kairos.internal.util.logDurationCoroutine
 import com.android.systemui.kairos.util.Maybe
 import com.android.systemui.kairos.util.maybeOf
@@ -151,7 +152,7 @@ internal class Network(
     }
 
     /** Evaluates [block] inside of a new transaction when the network is ready. */
-    fun <R> transaction(reason: String, block: EvalScope.() -> R): Deferred<R> =
+    fun <R> transaction(reason: () -> String, block: EvalScope.() -> R): Deferred<R> =
         CompletableDeferred<R>(parent = coroutineScope.coroutineContext.job).also { onResult ->
             if (coroutineScope.isActive) {
                 inputScheduleChan.trySend(
@@ -278,14 +279,14 @@ internal class Network(
 }
 
 private class ScheduledAction<T>(
-    val reason: String,
+    val reason: () -> String,
     private val onResult: CompletableDeferred<T>? = null,
     private val onStartTransaction: EvalScope.() -> T,
 ) {
     private var result: Maybe<T> = maybeOf()
 
     fun started(evalScope: EvalScope) {
-        result = maybeOf(onStartTransaction(evalScope))
+        logDuration(0, reason, trace = true) { result = maybeOf(onStartTransaction(evalScope)) }
     }
 
     fun fail(ex: Exception) {
@@ -295,7 +296,7 @@ private class ScheduledAction<T>(
 
     fun completed() {
         if (onResult != null) {
-            result.whenPresent { onResult.complete(it) }
+            logDuration(0, reason, trace = true) { result.whenPresent { onResult.complete(it) } }
         }
         result = maybeOf()
     }
