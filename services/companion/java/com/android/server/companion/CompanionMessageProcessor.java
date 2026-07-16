@@ -30,6 +30,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Trace;
 import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
@@ -109,26 +110,31 @@ public class CompanionMessageProcessor {
     }
 
     private void onMessageReceivedInternal(int associationId, int messageType, byte[] data) {
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Slog.d(
-                    TAG,
-                    "onMessageReceivedInternal() associationId="
-                            + associationId
-                            + " messageType="
-                            + messageType);
-        }
-
-        Set<ComponentName> services = mCatalog.getServicesForMessageType(messageType);
-
-        if (services.isEmpty()) {
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "CDM_onMessageReceivedInternal");
+        try {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, "No services registered to receive messageType=" + messageType);
+                Slog.d(
+                        TAG,
+                        "onMessageReceivedInternal() associationId="
+                                + associationId
+                                + " messageType="
+                                + messageType);
             }
-            return;
-        }
 
-        for (ComponentName service : services) {
-            deliverMessage(service, associationId, messageType, data);
+            Set<ComponentName> services = mCatalog.getServicesForMessageType(messageType);
+
+            if (services.isEmpty()) {
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, "No services registered to receive messageType=" + messageType);
+                }
+                return;
+            }
+
+            for (ComponentName service : services) {
+                deliverMessage(service, associationId, messageType, data);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
@@ -181,7 +187,15 @@ public class CompanionMessageProcessor {
         }
 
         public void postOnMessageReceived(int associationId, int messageType, byte[] message) {
-            post(service -> service.onMessageReceived(associationId, messageType, message));
+            post(
+                    service -> {
+                        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "CDM_deliverMessage");
+                        try {
+                            service.onMessageReceived(associationId, messageType, message);
+                        } finally {
+                            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+                        }
+                    });
         }
 
         @Override
