@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.EXTRA_BUILDER_APPLICATION_INFO;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
@@ -82,6 +81,7 @@ import com.android.systemui.notifications.content.icon.NotificationIconStyleProv
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
+import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 
 import java.lang.annotation.Retention;
 import java.util.ArrayList;
@@ -415,7 +415,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
 
             intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_KEY, key);
             boolean isHighlighted =
-                    nmContextualDisplayLaunch() && (ranking.getHighestPriorityMatchingRule()
+                    HighlightsSectionUi.isEnabled() && (ranking.getHighestPriorityMatchingRule()
                             == RESERVED_ID_IMPORTANT_NOTIFICATIONS);
             if (isHighlighted) {
                 intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_ADJUSTMENT,

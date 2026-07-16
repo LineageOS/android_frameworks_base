@@ -15,6 +15,7 @@
  */
 package com.android.server.notification;
 
+import static android.app.Flags.highlightsSectionUi;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationChannel.USER_LOCKED_IMPORTANCE;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
@@ -1211,7 +1212,7 @@ public final class NotificationRecord {
                             getKey(), KEY_SOUND, Boolean.toString(sound != null));
                     signals.remove(KEY_SOUND);
                 }
-                if (nmContextualDisplayLaunch()
+                if (nmContextualDisplayLaunch() && highlightsSectionUi()
                         && signals.containsKey(KEY_HIGHLIGHT)
                         && !keysToSkip.contains(KEY_HIGHLIGHT)) {
                     boolean highlight = signals.getBoolean(KEY_HIGHLIGHT);

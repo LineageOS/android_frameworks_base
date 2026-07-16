@@ -15,6 +15,7 @@
  */
 package com.android.server.notification;
 
+import static android.app.Flags.highlightsSectionUi;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.COLOR_DEFAULT;
 import static android.app.Notification.FLAG_AUTOGROUP_SUMMARY;
@@ -174,7 +175,7 @@ public class GroupHelper {
                 true);
         mNotificationShadeSections.add(recs);
 
-        if (nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch() && highlightsSectionUi()) {
             NotificationSectioner highlight = new NotificationSectioner("HighlightsSection", 0,
                     mAutoGroupBundlesAtCount, (record) -> record.getImportance() == IMPORTANCE_MAX,
                     true);

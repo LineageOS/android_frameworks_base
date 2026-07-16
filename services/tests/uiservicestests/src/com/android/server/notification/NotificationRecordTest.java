@@ -1415,6 +1415,7 @@ public class NotificationRecordTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
     public void testCalculateImportance_everythingSet_highlightRule() {
         NotificationChannel channel = new NotificationChannel("a", "a", IMPORTANCE_DEFAULT);
 
