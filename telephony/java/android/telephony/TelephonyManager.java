@@ -460,6 +460,8 @@ public class TelephonyManager {
     @GuardedBy("sCacheLock")
     private static ITelephony sITelephony;
     @GuardedBy("sCacheLock")
+    private static boolean sITelephonySetForTest = false;
+    @GuardedBy("sCacheLock")
     private static IPhoneSubInfo sIPhoneSubInfo;
     @GuardedBy("sCacheLock")
     private static ISub sISub;
@@ -6497,6 +6499,12 @@ public class TelephonyManager {
         }
     }
 
+    private static boolean isITelephonySetForTest() {
+        synchronized (sCacheLock) {
+            return sITelephonySetForTest;
+        }
+    }
+
     private static ITelephony getITelephony() {
         // Keeps cache disabled until test fixes are checked into AOSP.
         if (!sServiceHandleCacheEnabled) {
@@ -6507,7 +6515,7 @@ public class TelephonyManager {
                             .get());
         }
 
-        if (sITelephony == null) {
+        if (sITelephony == null && !isITelephonySetForTest()) {
             ITelephony temp = ITelephony.Stub.asInterface(
                     TelephonyFrameworkInitializer
                             .getTelephonyServiceManager()
@@ -17371,7 +17379,22 @@ public class TelephonyManager {
     @Hide
     @VisibleForTesting
     public static void setupITelephonyForTest(ITelephony telephony) {
-        sITelephony = telephony;
+        synchronized (sCacheLock) {
+            sITelephony = telephony;
+            sITelephonySetForTest = true;
+        }
+    }
+
+    /**
+     * Clear sITelephony setup for testing.
+     */
+    @Hide
+    @VisibleForTesting
+    public static void clearITelephonyForTest() {
+        synchronized (sCacheLock) {
+            sITelephony = null;
+            sITelephonySetForTest = false;
+        }
     }
 
     /**
@@ -19852,7 +19875,10 @@ public class TelephonyManager {
         ITelephony service = getITelephony();
         if (service == null) {
             Rlog.e(TAG, "getSimAutoPinManagementEnrollmentStatus(): ITelephony instance is NULL");
-            throw new IllegalStateException("Telephony service not available.");
+            // If the telephony service is unavailable, it is not possible to find out the
+            // SIM card's PIN management status. Fall back to manual as that is the safer one:
+            // would allow the user to enter/modify a SIM PIN.
+            return SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED;
         }
 
         try {
