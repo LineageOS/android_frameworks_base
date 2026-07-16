@@ -9988,6 +9988,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             mAppOpsService.systemReady();
             mProcessList.onSystemReady();
             mAppRestrictionController.onSystemReady();
+            ManifestMemoryBudgets.initialize(mContext);
             mMemoryLimiter.onSystemReady();
             mSystemReady = true;
             t.traceEnd();
