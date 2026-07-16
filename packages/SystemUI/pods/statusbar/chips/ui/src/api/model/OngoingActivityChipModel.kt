@@ -247,13 +247,13 @@ sealed class OngoingActivityChipModel {
         }
 
         /** Clicking the chip will show the heads up notification associated with the chip. */
-        data class ShowHeadsUpNotification(val onClick: (Expandable) -> Unit) : ClickBehavior {
+        data class ShowHeadsUpNotification(val onClick: (Expandable?) -> Unit) : ClickBehavior {
             override val customOnClickLabel =
                 R.string.status_bar_chip_custom_a11y_action_expand_notification
         }
 
         /** Clicking the chip will hide the heads up notification associated with the chip. */
-        data class HideHeadsUpNotification(val onClick: (Expandable) -> Unit) : ClickBehavior {
+        data class HideHeadsUpNotification(val onClick: (Expandable?) -> Unit) : ClickBehavior {
             override val customOnClickLabel =
                 R.string.status_bar_chip_custom_a11y_action_collapse_notification
         }

@@ -46,7 +46,7 @@ public interface HeadlineViewModel {
     public val format: HeadlineFormat
 
     /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
-    public fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable)
+    fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?)
 
     /** Called when an active item is long clicked. */
     public fun onItemLongClicked(item: HeadlineItemViewModel)

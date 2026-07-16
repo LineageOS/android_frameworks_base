@@ -42,8 +42,7 @@ class FakeHeadlineViewModel(
     private val onItemLongClicked: (HeadlineItemViewModel) -> Unit = {},
     private val iconViewStore: (key: String) -> ImageView? = { null },
 ) : HeadlineViewModel {
-
-    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable) {
+    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?) {
         onItemClicked.invoke(item)
     }
 

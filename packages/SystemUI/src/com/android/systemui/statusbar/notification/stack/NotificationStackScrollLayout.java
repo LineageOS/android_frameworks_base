@@ -5934,7 +5934,11 @@ public class NotificationStackScrollLayout
             boolean isHeadsUp,
             @Nullable RectF statusBarChipBounds) {
         // TODO(b/393369891): Use the chip bounds to animate the heads up animation from the chip.
-        boolean hasStatusBarChip = statusBarChipBounds != null;
+        // Chips are not used for animations on large screens, because chips and HUNs occupy
+        // opposite sides of the screen.
+        boolean hasStatusBarChip =
+                statusBarChipBounds != null
+                        && (!HeadlineHunAnimation.isEnabled() || !mController.isLargeScreen());
         boolean addAnimation =
                 mAnimationsEnabled && (isHeadsUp || mHeadsUpGoingAwayAnimationsAllowed);
         boolean hasBackingData = row.getEntryAdapter() != null;

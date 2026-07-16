@@ -692,6 +692,7 @@ private class TestController(nssl: NotificationStackScrollLayout, private val si
         /* magneticNotificationRowManager = */ mock(),
         /* sectionsManager = */ mock(),
         /* headsUpNotificationInteractor = */ mock(),
+        /* displayStateInteractor = */ mock(),
         /* sharedContainerTransitionAnimator = */ mock(),
         /* javaAdapter = */ mock(),
     ) {
