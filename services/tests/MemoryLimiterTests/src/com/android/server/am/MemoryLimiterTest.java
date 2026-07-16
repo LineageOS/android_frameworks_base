@@ -225,6 +225,12 @@ public class MemoryLimiterTest {
             mLatch = new CountDownLatch(expected);
         }
 
+        // The instance is created with zero expected events and a non-existent config file.
+        TestController() {
+            super(new TestInjector("config-does-not-exist.xml"));
+            mLatch = new CountDownLatch(0);
+        }
+
         void reset(int expected) {
             synchronized (mLock) {
                 mLatch = new CountDownLatch(expected);
@@ -596,35 +602,84 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
+                final long baseline = MEM_FG;
+                final long swapBaseline = SWAP_FG;
+
                 TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
                 helper.attach(controller);
 
-                // Trigger a state update and wait for MemoryLimiter to acknowedge the change.
+                // Trigger a state update and wait for MemoryLimiter to acknowledge the change.
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectLimits(MEM_FG, SWAP_FG);
-                group.expectLimits(MEM_FG, MEM_MAX);
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(baseline, MEM_MAX);
 
                 // Set the process budget to 1/2 MEM_FG
                 long budget = MEM_FG / 2;
                 service.setProcessBudget(helper.getPid(), helper.getUid(), budget);
                 helper.expectLimits(budget, MEM_MAX);
-                group.expectLimits(MEM_FG, MEM_MAX);
+                group.expectLimits(baseline, MEM_MAX);
 
                 // Clear the budget.  The limits return to the ceiling values.
                 service.clearProcessBudget(helper.getPid(), helper.getUid());
-                helper.expectLimits(MEM_FG, SWAP_FG);
-                group.expectLimits(MEM_FG, MEM_MAX);
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(baseline, MEM_MAX);
 
                 // Set the package budget.  The process limits are unchanged.
                 service.setPackageBudget(helper.getUid(), budget);
-                helper.expectLimits(MEM_FG, SWAP_FG);
+                helper.expectLimits(baseline, swapBaseline);
                 group.expectLimits(budget, MEM_MAX);
 
                 // Clear the package budget.
                 service.clearPackageBudget(helper.getUid());
-                helper.expectLimits(MEM_FG, SWAP_FG);
-                group.expectLimits(MEM_FG, MEM_MAX);
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(baseline, MEM_MAX);
+            }
+        }
+    }
+
+    /**
+     * Test the APIs to set and clear a budget, when the memory limiter has no system limits.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
+    @Test
+    public void testBudgetsNoConfig() throws Exception {
+        try (TestController controller = new TestController()) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long baseline = MEM_MAX;
+                final long swapBaseline = MEM_MAX;
+
+                TestApp helper = TestApp.createApp();
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
+
+                // Trigger a state update and wait for MemoryLimiter to acknowledge the change.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(baseline, MEM_MAX);
+
+                // Set the process budget to 1/2 MEM_FG
+                long budget = MEM_FG / 2;
+                service.setProcessBudget(helper.getPid(), helper.getUid(), budget);
+                helper.expectLimits(budget, MEM_MAX);
+                group.expectLimits(baseline, MEM_MAX);
+
+                // Clear the budget.  The limits return to the ceiling values.
+                service.clearProcessBudget(helper.getPid(), helper.getUid());
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(baseline, MEM_MAX);
+
+                // Set the package budget.  The process limits are unchanged.
+                service.setPackageBudget(helper.getUid(), budget);
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(budget, MEM_MAX);
+
+                // Clear the package budget.
+                service.clearPackageBudget(helper.getUid());
+                helper.expectLimits(baseline, swapBaseline);
+                group.expectLimits(baseline, MEM_MAX);
             }
         }
     }
