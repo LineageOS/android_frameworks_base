@@ -61,6 +61,10 @@ android_test {
 
 android_ravenwood_test {
     name: "AudioServiceTestsRavenwood",
+    import: {
+        name: "AudioServiceTests",
+        include_classes: false,
+    },
 
     srcs: [
         "src/com/android/server/audio/ActivityDebouncerTest.java",
@@ -76,5 +80,4 @@ android_ravenwood_test {
         "servicestests-utils-ravenwood",
     ],
 
-    auto_gen_config: true,
 }
