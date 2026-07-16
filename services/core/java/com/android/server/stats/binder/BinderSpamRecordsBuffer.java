@@ -27,12 +27,11 @@ import com.android.server.stats.binder.BinderStatsConsumerService.BinderStatsKey
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Arrays;
 
 /**
  * 5-minute sliding window buffer tracking the Top 8 Binder Spam calls.
- * Uses a fixed-size array ({@code SpamRecord[8]}) with primitive circular buffers
- * ({@code int[5]} for calls, {@code byte[5]} for seconds125/250) for zero heap allocation.
+ * Uses a fixed-size array ({@code SpamRecord[8]}) with packed 64-bit primitive {@code long}
+ * circular buffers (8 bits per minute slot) for zero heap allocations and 320B static space.
  *
  * <pre>
  *   Row  | AIDL Method Key      | Circular Minute Slots [0..4] |  5-Minute Totals
@@ -145,37 +144,33 @@ class BinderSpamRecordsBuffer {
     @VisibleForTesting
     static final class SpamRecord {
         BinderStatsKey mKey;
-        final byte[] mSec125 = new byte[SPAM_WINDOW_MINUTES];
-        final byte[] mSec250 = new byte[SPAM_WINDOW_MINUTES];
+        long mPackedSec125;
+        long mPackedSec250;
         int mTotalSec125, mTotalSec250;
 
-        private static byte saturateToByte(int value) {
-            if (value < 0) {
-                return 0;
-            }
-            if (value > Byte.MAX_VALUE) {
-                return Byte.MAX_VALUE;
-            }
-            return (byte) value;
+        private static int getByte(long packed, int slot) {
+            return (int) ((packed >> (slot * 8)) & 0xFFL);
+        }
+
+        private static long setByte(long packed, int slot, int value) {
+            long mask = ~(0xFFL << (slot * 8));
+            return (packed & mask) | (((long) (value & 0xFF)) << (slot * 8));
         }
 
         void add(int slot, @NonNull AidlTargetStats s) {
-            int newSec125 = mSec125[slot] + s.mSecondsWithAtLeast125Calls;
-            byte clampedSec125 = saturateToByte(newSec125);
-            mTotalSec125 += (clampedSec125 - mSec125[slot]);
-            mSec125[slot] = clampedSec125;
-
-            int newSec250 = mSec250[slot] + s.mSecondsWithAtLeast250Calls;
-            byte clampedSec250 = saturateToByte(newSec250);
-            mTotalSec250 += (clampedSec250 - mSec250[slot]);
-            mSec250[slot] = clampedSec250;
+            int s125 = getByte(mPackedSec125, slot) + s.mSecondsWithAtLeast125Calls;
+            mPackedSec125 = setByte(mPackedSec125, slot, s125);
+            mTotalSec125 += s.mSecondsWithAtLeast125Calls;
+            int s250 = getByte(mPackedSec250, slot) + s.mSecondsWithAtLeast250Calls;
+            mPackedSec250 = setByte(mPackedSec250, slot, s250);
+            mTotalSec250 += s.mSecondsWithAtLeast250Calls;
         }
 
         void clearSlot(int slot) {
-            mTotalSec125 -= mSec125[slot];
-            mSec125[slot] = 0;
-            mTotalSec250 -= mSec250[slot];
-            mSec250[slot] = 0;
+            mTotalSec125 -= getByte(mPackedSec125, slot);
+            mPackedSec125 = setByte(mPackedSec125, slot, 0);
+            mTotalSec250 -= getByte(mPackedSec250, slot);
+            mPackedSec250 = setByte(mPackedSec250, slot, 0);
             if (mTotalSec125 <= 0 && mTotalSec250 <= 0) {
                 mKey = null;
             }
@@ -183,14 +178,10 @@ class BinderSpamRecordsBuffer {
 
         void reset(@NonNull BinderStatsKey k, int slot, @NonNull AidlTargetStats s) {
             mKey = k;
-            Arrays.fill(mSec125, (byte) 0);
-            Arrays.fill(mSec250, (byte) 0);
-            byte clampedSec125 = saturateToByte(s.mSecondsWithAtLeast125Calls);
-            mSec125[slot] = clampedSec125;
-            mTotalSec125 = clampedSec125;
-            byte clampedSec250 = saturateToByte(s.mSecondsWithAtLeast250Calls);
-            mSec250[slot] = clampedSec250;
-            mTotalSec250 = clampedSec250;
+            mPackedSec125 = setByte(0L, slot, s.mSecondsWithAtLeast125Calls);
+            mTotalSec125 = s.mSecondsWithAtLeast125Calls;
+            mPackedSec250 = setByte(0L, slot, s.mSecondsWithAtLeast250Calls);
+            mTotalSec250 = s.mSecondsWithAtLeast250Calls;
         }
 
         boolean isLowerThan(int s125, int s250) {
