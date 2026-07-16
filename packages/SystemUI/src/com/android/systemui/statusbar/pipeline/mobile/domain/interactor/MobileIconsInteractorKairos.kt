@@ -32,6 +32,7 @@ import com.android.systemui.kairos.asyncEvent
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.filter
+import com.android.systemui.kairos.filterIncrementally
 import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.flatten
 import com.android.systemui.kairos.map
@@ -213,27 +214,26 @@ constructor(
      * [CarrierConfigManager.KEY_ALWAYS_SHOW_PRIMARY_SIGNAL_BAR_IN_OPPORTUNISTIC_NETWORK_BOOLEAN],
      * and by checking which subscription is opportunistic, or which one is active.
      */
-    override val filteredSubscriptions: State<List<SubscriptionModel>> =
-        builder.buildState {
-            combine(
-                    subscriptionsBasedFilteredSubs,
-                    mobileConnectionsRepo.activeMobileDataSubscriptionId,
-                    connectivityInteractor.vcnSubId.toState(
-                        nameTag("MobileIconsInteractorKairosImpl.vcnSubId")
-                    ),
-                ) { preFilteredSubs, activeId, vcnSubId ->
-                    filterSubsBasedOnOpportunistic(preFilteredSubs, activeId, vcnSubId)
-                }
-                .also {
-                    logDiffsForTable(
-                        nameTag("MobileIconsInteractorKairosImpl.filteredSubscriptions"),
-                        it,
-                        tableLogger,
-                        LOGGING_PREFIX,
-                        columnName = "filteredSubscriptions",
-                    )
-                }
-        }
+    override val filteredSubscriptions: State<List<SubscriptionModel>> = builder.buildState {
+        combine(
+                subscriptionsBasedFilteredSubs,
+                mobileConnectionsRepo.activeMobileDataSubscriptionId,
+                connectivityInteractor.vcnSubId.toState(
+                    nameTag("MobileIconsInteractorKairosImpl.vcnSubId")
+                ),
+            ) { preFilteredSubs, activeId, vcnSubId ->
+                filterSubsBasedOnOpportunistic(preFilteredSubs, activeId, vcnSubId)
+            }
+            .also {
+                logDiffsForTable(
+                    nameTag("MobileIconsInteractorKairosImpl.filteredSubscriptions"),
+                    it,
+                    tableLogger,
+                    LOGGING_PREFIX,
+                    columnName = "filteredSubscriptions",
+                )
+            }
+    }
 
     private fun filterSubsBasedOnOpportunistic(
         subList: List<SubscriptionModel>,
@@ -287,21 +287,19 @@ constructor(
         }
     }
 
-    override val icons: Incremental<Int, MobileIconInteractorKairos> =
-        builder.buildIncremental {
-            val filteredSubIds =
-                filteredSubscriptions.map {
-                    it.asSequence().map { sub -> sub.subscriptionId }.toSet()
-                }
-            mobileConnectionsRepo.mobileConnectionsBySubId
-                .filterIncrementally { (subId, _) ->
-                    // Filter out repo if subId is not present in the filtered set
-                    filteredSubIds.map { subId in it }
-                }
-                // Just map the repos to interactors
-                .mapValues { (subId, repo) -> buildSpec { mobileConnection(repo) } }
-                .applyLatestSpecForKey(name = nameTag("MobileIconsInteractorKairosImpl.icons"))
+    override val icons: Incremental<Int, MobileIconInteractorKairos> = builder.buildIncremental {
+        val filteredSubIds = filteredSubscriptions.map {
+            it.asSequence().map { sub -> sub.subscriptionId }.toSet()
         }
+        mobileConnectionsRepo.mobileConnectionsBySubId
+            .filterIncrementally { (subId, _) ->
+                // Filter out repo if subId is not present in the filtered set
+                filteredSubIds.map { subId in it }
+            }
+            // Just map the repos to interactors
+            .mapValues { (subId, repo) -> buildSpec { mobileConnection(repo) } }
+            .applyLatestSpecForKey(name = nameTag("MobileIconsInteractorKairosImpl.icons"))
+    }
 
     override val isStackable: State<Boolean> =
         if (NewStatusBarIcons.isEnabled) {
@@ -359,44 +357,36 @@ constructor(
      *
      * The goal of this is to minimize the flickering in the UI of the cellular indicator
      */
-    private val forcingCellularValidation: State<Boolean> =
-        builder.buildState {
-            mobileConnectionsRepo.activeSubChangedInGroupEvent
-                .filter(mobileConnectionsRepo.defaultConnectionIsValidated)
-                .mapLatestBuild(
-                    name =
-                        nameTag(
-                            "MobileIconsInteractorKairos.forcingCellularValidationNewInnerState"
-                        )
-                ) {
-                    asyncEvent(
-                            nameTag("MobileIconsInteractorKairos.delayForcingCellularValidation")
-                        ) {
-                            delay(2.seconds)
-                            false
-                        }
-                        .holdState(
-                            true,
-                            nameTag(
-                                "MobileIconsInteractorKairos.forcingCellularValidationInnerState"
-                            ),
-                        )
-                }
-                .holdState(
-                    stateOf(false),
-                    nameTag("MobileIconsInteractorKairos.forcingCellularValidation"),
-                )
-                .flatten()
-                .also {
-                    logDiffsForTable(
-                        nameTag("MobileIconsInteractorKairos.forcingCellularValidation::logDiffs"),
-                        it,
-                        tableLogger,
-                        LOGGING_PREFIX,
-                        columnName = "forcingValidation",
+    private val forcingCellularValidation: State<Boolean> = builder.buildState {
+        mobileConnectionsRepo.activeSubChangedInGroupEvent
+            .filter(mobileConnectionsRepo.defaultConnectionIsValidated)
+            .mapLatestBuild(
+                name = nameTag("MobileIconsInteractorKairos.forcingCellularValidationNewInnerState")
+            ) {
+                asyncEvent(nameTag("MobileIconsInteractorKairos.delayForcingCellularValidation")) {
+                        delay(2.seconds)
+                        false
+                    }
+                    .holdState(
+                        true,
+                        nameTag("MobileIconsInteractorKairos.forcingCellularValidationInnerState"),
                     )
-                }
-        }
+            }
+            .holdState(
+                stateOf(false),
+                nameTag("MobileIconsInteractorKairos.forcingCellularValidation"),
+            )
+            .flatten()
+            .also {
+                logDiffsForTable(
+                    nameTag("MobileIconsInteractorKairos.forcingCellularValidation::logDiffs"),
+                    it,
+                    tableLogger,
+                    LOGGING_PREFIX,
+                    columnName = "forcingValidation",
+                )
+            }
+    }
 
     /**
      * Mapping from network type to [MobileIconGroup] using the config generated for the default
@@ -458,19 +448,15 @@ constructor(
                 }
             }
 
-    override val isUserSetUp: State<Boolean> =
-        builder.buildState {
-            userSetupRepo.isUserSetUp.toState(
-                nameTag("MobileIconsInteractorKairosImpl.isUserSetUp")
-            )
-        }
+    override val isUserSetUp: State<Boolean> = builder.buildState {
+        userSetupRepo.isUserSetUp.toState(nameTag("MobileIconsInteractorKairosImpl.isUserSetUp"))
+    }
 
-    override val isForceHidden: State<Boolean> =
-        builder.buildState {
-            connectivityInteractor.forceHiddenSlots
-                .toState(nameTag("MobileIconsInteractorKairosImpl.isForceHidden"))
-                .map { it.contains(ConnectivitySlot.MOBILE) }
-        }
+    override val isForceHidden: State<Boolean> = builder.buildState {
+        connectivityInteractor.forceHiddenSlots
+            .toState(nameTag("MobileIconsInteractorKairosImpl.isForceHidden"))
+            .map { it.contains(ConnectivitySlot.MOBILE) }
+    }
 
     override val isDeviceInEmergencyCallsOnlyMode: State<Boolean>
         get() = mobileConnectionsRepo.isDeviceEmergencyCallCapable
