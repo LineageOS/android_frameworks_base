@@ -20,5 +20,6 @@ import com.android.app.displaylib.wireless.domain.WirelessDisplaysInteractor
 import com.android.systemui.display.wireless.data.fakeWirelessDisplaysRepository
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.wirelessDisplaysInteractor by
-Kosmos.Fixture { WirelessDisplaysInteractor(fakeWirelessDisplaysRepository) }
+val Kosmos.wirelessDisplaysInteractor by Kosmos.Fixture {
+    WirelessDisplaysInteractor(fakeWirelessDisplaysRepository)
+}
