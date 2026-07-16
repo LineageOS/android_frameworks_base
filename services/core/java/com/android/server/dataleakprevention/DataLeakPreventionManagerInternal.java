@@ -29,12 +29,6 @@ import java.util.List;
 public abstract class DataLeakPreventionManagerInternal {
 
     /**
-     * The minimum size in bytes for a plain text data transfer to be subject to Data Leak
-     * Prevention policies.
-     */
-    public static final int DATA_TRANSFER_THRESHOLD_BYTES = 200;
-
-    /**
      * Called when the Data Leak Prevention policy changes for a user.
      *
      * @param userId the ID of the user whose policy changed
@@ -70,15 +64,14 @@ public abstract class DataLeakPreventionManagerInternal {
             @NonNull List<Integer> userIds);
 
     /**
-     * Returns whether screen capture is allowed between the source (captured)
-     * and target (capturing) apps.
+     * Returns whether screen capture is allowed between the source (captured) and target
+     * (capturing) apps.
      *
      * <p>This is a new API backed only by the DLP policy.
      *
-     * @param sourceUids the list of UIDs of the source (captured) apps whose
-     *     windows are being captured
-     * @param targetUid the UID of the target (capturing) app attempting to
-     *     capture the screen
+     * @param sourceUids the list of UIDs of the source (captured) apps whose windows are being
+     *     captured
+     * @param targetUid the UID of the target (capturing) app attempting to capture the screen
      * @return the {@link DataLeakPreventionVerdict} indicating if it is allowed
      */
     public abstract DataLeakPreventionVerdict isScreenCaptureAllowed(
@@ -108,14 +101,14 @@ public abstract class DataLeakPreventionManagerInternal {
     public abstract void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed);
 
     /**
-     * Returns the {@link DataLeakPreventionVerdict} indicating whether the screen recording
-     * session is allowed by the Data Leak Prevention policy.
+     * Returns the {@link DataLeakPreventionVerdict} indicating whether the screen recording session
+     * is allowed by the Data Leak Prevention policy.
      *
-     * <p> This is the same as {@link #isScreenCaptureAllowed(List, int)} with additional
-     * information of the recording session state.
+     * <p>This is the same as {@link #isScreenCaptureAllowed(List, int)} with additional information
+     * of the recording session state.
      *
      * @param sourceUids the list of UIDs of the applications whose windows are currently visible in
-     *                   the recording
+     *     the recording
      * @param targetUid the UID of the application performing the recording
      * @param sessionState the current state of the recording session (START, UPDATE, STOP)
      * @return the {@link DataLeakPreventionVerdict}
@@ -142,11 +135,12 @@ public abstract class DataLeakPreventionManagerInternal {
      *
      * @param userId the ID of the user
      * @param sourcePackage the package name of the application the data is being copied from
+     * @param clipData the ClipData being copied
      * @return true if read of the clipboard should be checked against Data Leak Prevention
-     *         policies, false otherwise
+     *     policies, false otherwise
      */
     public abstract boolean isCheckOnClipboardReadRequired(
-            @UserIdInt int userId, @NonNull String sourcePackage);
+            @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData);
 
     /**
      * Pre-checks Data Leak Prevention policy for a clipboard read operation.
@@ -160,7 +154,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
      * @return true if the clipboard read operation should be allowed or warned due to Data Leak
-     *         Prevention policies, false otherwise
+     *     Prevention policies, false otherwise
      */
     public abstract boolean precheckClipboardRead(
             @NonNull String sourcePackage,
@@ -179,7 +173,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
      * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
-     *         policies, false otherwise
+     *     policies, false otherwise
      */
     public abstract boolean checkClipboardRead(
             @NonNull String sourcePackage,
