@@ -370,6 +370,27 @@ class MediaDataProcessor(
         }
     }
 
+    /**
+     * Called whenever the player has been paused or stopped for a while, or swiped from QQS/Gone.
+     * This will hide the player from QQS and Keyguard.
+     *
+     * @see MediaData.active
+     */
+    fun setInactive(
+        instanceId: InstanceId,
+        timedOut: Boolean,
+        forceUpdate: Boolean = false,
+    ): Boolean {
+        val mediaEntries = mediaDataRepository.mediaEntries.value
+        val filteredEntries = mediaEntries.filter { (_, data) -> data.instanceId == instanceId }
+        return if (filteredEntries.isNotEmpty()) {
+            setInactive(filteredEntries.keys.first(), timedOut, forceUpdate)
+            true
+        } else {
+            false
+        }
+    }
+
     /** Called when the player's [PlaybackState] has been updated with new actions and/or state */
     internal fun updateState(key: String, state: PlaybackState) {
         mediaDataRepository.mediaEntries.value[key]?.let {

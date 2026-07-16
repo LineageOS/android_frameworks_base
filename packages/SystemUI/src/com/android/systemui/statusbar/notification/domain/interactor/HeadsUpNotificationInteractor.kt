@@ -113,11 +113,13 @@ constructor(
             if (rows.isNotEmpty()) {
                 // For each row, emits a (key, pinnedStatus) pair each time any row's
                 // `pinnedStatus` changes
-                val toCombine: List<Flow<Pair<String, PinnedStatus>>> =
-                    rows.map { row -> row.pinnedStatus.map { status -> row.key to status } }
+                val toCombine: List<Flow<Pair<String, PinnedStatus>>> = rows.map { row ->
+                    row.pinnedStatus.map { status -> row.key to status }
+                }
                 combine(toCombine) { pairs ->
-                    val topPinnedRow: Pair<String, PinnedStatus>? =
-                        pairs.firstOrNull { it.second.isPinned }
+                    val topPinnedRow: Pair<String, PinnedStatus>? = pairs.firstOrNull {
+                        it.second.isPinned
+                    }
                     if (topPinnedRow != null) {
                         TopPinnedState.Pinned(
                             key = topPinnedRow.first,
@@ -133,13 +135,12 @@ constructor(
         }
 
     /** Are there any pinned heads up rows to display? */
-    val hasPinnedRows: Flow<Boolean> =
-        topPinnedState.map {
-            when (it) {
-                is TopPinnedState.Pinned -> it.status.isPinned
-                is TopPinnedState.NothingPinned -> false
-            }
+    val hasPinnedRows: Flow<Boolean> = topPinnedState.map {
+        when (it) {
+            is TopPinnedState.Pinned -> it.status.isPinned
+            is TopPinnedState.NothingPinned -> false
         }
+    }
 
     val isHeadsUpOrAnimatingAway: Flow<Boolean> by lazy {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
@@ -184,13 +185,12 @@ constructor(
             .distinctUntilChanged()
 
     /** Emits the pinned notification status as it relates to the status bar. */
-    val statusBarHeadsUpStatus: Flow<PinnedStatus> =
-        statusBarHeadsUpState.map {
-            when (it) {
-                is TopPinnedState.Pinned -> it.status
-                is TopPinnedState.NothingPinned -> PinnedStatus.NotPinned
-            }
+    val statusBarHeadsUpStatus: Flow<PinnedStatus> = statusBarHeadsUpState.map {
+        when (it) {
+            is TopPinnedState.Pinned -> it.status
+            is TopPinnedState.NothingPinned -> PinnedStatus.NotPinned
         }
+    }
 
     fun headsUpRow(key: HeadsUpRowKey): HeadsUpRowInteractor =
         HeadsUpRowInteractor(headsUpRepository, key as HeadsUpRowRepository)
@@ -322,6 +322,6 @@ class HeadsUpMediaAlertInteractor(
             releaseImmediately = true,
             reason = "media hun swipe dismiss",
         )
-        mediaInteractor.hide(sessionKey = mediaAlert.sessionId, delayMs = 0, userInitiated = true)
+        mediaInteractor.setInactive(mediaAlert.sessionId)
     }
 }
