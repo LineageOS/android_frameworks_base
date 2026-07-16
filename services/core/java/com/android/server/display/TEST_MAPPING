@@ -2,6 +2,9 @@
     "presubmit": [
         {
             "name": "DisplayServiceTests_server_display"
+        },
+        {
+            "name": "libinputservice_test"
         }
     ],
     "postsubmit": [
