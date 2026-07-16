@@ -17,7 +17,6 @@
 package com.android.server.display.config
 
 import android.content.res.Resources
-import android.os.PowerManager
 import android.testing.TestableContext
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,11 +30,6 @@ import org.junit.runners.JUnit4
 
 private const val FAST_RAMP_RATE_INT = 180
 private const val SLOW_RAMP_RATE_INT = 60
-
-private val EXPECTED_CONFIG = BrightnessAnimationConfigData(
-    BrightnessAnimationConfigData.RampRates(0.01f, 0.02f, 0.03f, 0.04f, 0.05f, 0.06f),
-    BrightnessAnimationConfigData.RampDurations(3000L, 2000L, 5000L, 4000L)
-)
 
 @SmallTest
 @RunWith(JUnit4::class)
@@ -64,7 +58,15 @@ class BrightnessAnimationConfigDataTest {
 
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config, mResources)
 
-        assertThat(data).isEqualTo(EXPECTED_CONFIG)
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = 0.01f, fastIncrease = 0.02f,
+            slowDecrease = 0.03f, slowIncrease = 0.04f,
+            slowDecreaseIdle = 0.05f, slowIncreaseIdle = 0.06f,
+            decreaseMaxMillis = 3000L, increaseMaxMillis = 2000L,
+            decreaseMaxIdleMillis = 5000L, increaseMaxIdleMillis = 4000L
+        )
+
+        assertThat(data).isEqualTo(expected)
     }
 
     @Test
@@ -80,9 +82,12 @@ class BrightnessAnimationConfigDataTest {
 
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config, mResources)
 
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(0.01f, 0.02f, 0.03f, 0.04f, 0.03f, 0.04f),
-            BrightnessAnimationConfigData.RampDurations(3000L, 2000L, 3000L, 2000L)
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = 0.01f, fastIncrease = 0.02f,
+            slowDecrease = 0.03f, slowIncrease = 0.04f,
+            slowDecreaseIdle = 0.03f, slowIncreaseIdle = 0.04f,
+            decreaseMaxMillis = 3000L, increaseMaxMillis = 2000L,
+            decreaseMaxIdleMillis = 3000L, increaseMaxIdleMillis = 2000L
         )
 
         assertThat(data).isEqualTo(expected)
@@ -93,6 +98,7 @@ class BrightnessAnimationConfigDataTest {
         val config = createDisplayConfiguration {
             brightnessRampConfig(slowDecrease = null)
         }
+
         setUpResources()
 
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config, mResources)
@@ -100,11 +106,14 @@ class BrightnessAnimationConfigDataTest {
         val expectedFast = BrightnessSynchronizer.brightnessIntToFloat(FAST_RAMP_RATE_INT)
         val expectedSlow = BrightnessSynchronizer.brightnessIntToFloat(SLOW_RAMP_RATE_INT)
 
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(expectedFast, expectedFast, expectedSlow,
-                    expectedSlow, 0.05f, 0.06f),
-            BrightnessAnimationConfigData.RampDurations(3000L, 2000L, 5000L, 4000L)
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = expectedFast, fastIncrease = expectedFast,
+            slowDecrease = expectedSlow, slowIncrease = expectedSlow,
+            slowDecreaseIdle = 0.05f, slowIncreaseIdle = 0.06f,
+            decreaseMaxMillis = 3000L, increaseMaxMillis = 2000L,
+            decreaseMaxIdleMillis = 5000L, increaseMaxIdleMillis = 4000L
         )
+
         assertThat(data).isEqualTo(expected)
     }
 
@@ -118,10 +127,15 @@ class BrightnessAnimationConfigDataTest {
         }
 
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config, mResources)
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(0.01f, 0.02f, 0.03f, 0.04f, 0.05f, 0.06f),
-            BrightnessAnimationConfigData.RampDurations(0L, 0L, 5000L, 4000L)
+
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = 0.01f, fastIncrease = 0.02f,
+            slowDecrease = 0.03f, slowIncrease = 0.04f,
+            slowDecreaseIdle = 0.05f, slowIncreaseIdle = 0.06f,
+            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
+            decreaseMaxIdleMillis = 5000L, increaseMaxIdleMillis = 4000L
         )
+
         assertThat(data).isEqualTo(expected)
     }
 
@@ -137,10 +151,15 @@ class BrightnessAnimationConfigDataTest {
         }
 
         val data = BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config, mResources)
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(0.01f, 0.02f, 0.03f, 0.04f, 0.05f, 0.06f),
-            BrightnessAnimationConfigData.RampDurations(3000L, 2000L, 3000L, 2000L)
+
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = 0.01f, fastIncrease = 0.02f,
+            slowDecrease = 0.03f, slowIncrease = 0.04f,
+            slowDecreaseIdle = 0.05f, slowIncreaseIdle = 0.06f,
+            decreaseMaxMillis = 3000L, increaseMaxMillis = 2000L,
+            decreaseMaxIdleMillis = 3000L, increaseMaxIdleMillis = 2000L
         )
+
         assertThat(data).isEqualTo(expected)
     }
 
@@ -155,11 +174,14 @@ class BrightnessAnimationConfigDataTest {
         val expectedFast = BrightnessSynchronizer.brightnessIntToFloat(FAST_RAMP_RATE_INT)
         val expectedSlow = BrightnessSynchronizer.brightnessIntToFloat(SLOW_RAMP_RATE_INT)
 
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(expectedFast, expectedFast, expectedSlow, expectedSlow,
-                    expectedSlow, expectedSlow),
-            BrightnessAnimationConfigData.RampDurations(0L, 0L, 0L, 0L)
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = expectedFast, fastIncrease = expectedFast,
+            slowDecrease = expectedSlow, slowIncrease = expectedSlow,
+            slowDecreaseIdle = expectedSlow, slowIncreaseIdle = expectedSlow,
+            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
+            decreaseMaxIdleMillis = 0L, increaseMaxIdleMillis = 0L
         )
+
         assertThat(data).isEqualTo(expected)
     }
 
@@ -172,11 +194,14 @@ class BrightnessAnimationConfigDataTest {
         val expectedFast = BrightnessSynchronizer.brightnessIntToFloat(FAST_RAMP_RATE_INT)
         val expectedSlow = BrightnessSynchronizer.brightnessIntToFloat(SLOW_RAMP_RATE_INT)
 
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(expectedFast, expectedFast, expectedSlow, expectedSlow,
-                expectedSlow, expectedSlow),
-            BrightnessAnimationConfigData.RampDurations(0L, 0L, 0L, 0L)
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = expectedFast, fastIncrease = expectedFast,
+            slowDecrease = expectedSlow, slowIncrease = expectedSlow,
+            slowDecreaseIdle = expectedSlow, slowIncreaseIdle = expectedSlow,
+            decreaseMaxMillis = 0L, increaseMaxMillis = 0L,
+            decreaseMaxIdleMillis = 0L, increaseMaxIdleMillis = 0L
         )
+
         assertThat(data).isEqualTo(expected)
     }
 
@@ -184,25 +209,19 @@ class BrightnessAnimationConfigDataTest {
     fun testLoadDefaultValues() {
         val data = BrightnessAnimationConfigData.loadDefaultValues()
 
-        val expected = BrightnessAnimationConfigData(
-            BrightnessAnimationConfigData.RampRates(
-                PowerManager.BRIGHTNESS_MAX, PowerManager.BRIGHTNESS_MAX,
-                PowerManager.BRIGHTNESS_MAX, PowerManager.BRIGHTNESS_MAX,
-                PowerManager.BRIGHTNESS_MAX, PowerManager.BRIGHTNESS_MAX
-            ),
-            BrightnessAnimationConfigData.RampDurations(0L, 0L, 0L, 0L)
+        val expected = createBrightnessAnimationConfigData(
+            fastDecrease = android.os.PowerManager.BRIGHTNESS_MAX,
+            fastIncrease = android.os.PowerManager.BRIGHTNESS_MAX,
+            slowDecrease = android.os.PowerManager.BRIGHTNESS_MAX,
+            slowIncrease = android.os.PowerManager.BRIGHTNESS_MAX,
+            slowDecreaseIdle = android.os.PowerManager.BRIGHTNESS_MAX,
+            slowIncreaseIdle = android.os.PowerManager.BRIGHTNESS_MAX,
+            decreaseMaxMillis = 0L,
+            increaseMaxMillis = 0L,
+            decreaseMaxIdleMillis = 0L,
+            increaseMaxIdleMillis = 0L
         )
+
         assertThat(data).isEqualTo(expected)
-    }
-
-
-    // Helper method for assert equal brightness config data
-    private fun assertBrightnessConfigData(
-        data: BrightnessAnimationConfigData,
-        expectedRates: BrightnessAnimationConfigData.RampRates,
-        expectedDurations: BrightnessAnimationConfigData.RampDurations
-    ) {
-        assertThat(data.rates()).isEqualTo(expectedRates)
-        assertThat(data.durations()).isEqualTo(expectedDurations)
     }
 }

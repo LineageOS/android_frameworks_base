@@ -102,6 +102,7 @@ import com.android.server.display.brightness.strategy.FallbackBrightnessStrategy
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.color.ColorDisplayService;
+import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -2681,28 +2682,6 @@ public final class DisplayPowerControllerTest {
         when(displayDeviceConfigMock.getDefaultDozeBrightness())
                 .thenReturn(DEFAULT_DOZE_BRIGHTNESS);
         when(displayDeviceConfigMock.getIdleStylusTimeoutMillis()).thenReturn(5);
-
-        when(displayDeviceConfigMock.getBrightnessRampFastDecrease())
-                .thenReturn(BRIGHTNESS_RAMP_RATE_FAST_DECREASE);
-        when(displayDeviceConfigMock.getBrightnessRampFastIncrease())
-                .thenReturn(BRIGHTNESS_RAMP_RATE_FAST_INCREASE);
-        when(displayDeviceConfigMock.getBrightnessRampSlowDecrease())
-                .thenReturn(BRIGHTNESS_RAMP_RATE_SLOW_DECREASE);
-        when(displayDeviceConfigMock.getBrightnessRampSlowIncrease())
-                .thenReturn(BRIGHTNESS_RAMP_RATE_SLOW_INCREASE);
-        when(displayDeviceConfigMock.getBrightnessRampSlowIncreaseIdle())
-                .thenReturn(BRIGHTNESS_RAMP_RATE_SLOW_INCREASE_IDLE);
-        when(displayDeviceConfigMock.getBrightnessRampSlowDecreaseIdle())
-                .thenReturn(BRIGHTNESS_RAMP_RATE_SLOW_DECREASE_IDLE);
-
-        when(displayDeviceConfigMock.getBrightnessRampIncreaseMaxMillis())
-                .thenReturn(BRIGHTNESS_RAMP_INCREASE_MAX);
-        when(displayDeviceConfigMock.getBrightnessRampDecreaseMaxMillis())
-                .thenReturn(BRIGHTNESS_RAMP_DECREASE_MAX);
-        when(displayDeviceConfigMock.getBrightnessRampIncreaseMaxIdleMillis())
-                .thenReturn(BRIGHTNESS_RAMP_INCREASE_MAX_IDLE);
-        when(displayDeviceConfigMock.getBrightnessRampDecreaseMaxIdleMillis())
-                .thenReturn(BRIGHTNESS_RAMP_DECREASE_MAX_IDLE);
         when(displayDeviceConfigMock.getLuxDeltaToRampIncreaseMaxMillis()).thenReturn(
                 mLuxDeltaToRampIncreaseMaxMillis);
         when(displayDeviceConfigMock.getLuxDeltaToRampDecreaseMaxMillis()).thenReturn(
@@ -2711,6 +2690,30 @@ public final class DisplayPowerControllerTest {
                 BRIGHTENING_RAMP_GAMMA);
         when(displayDeviceConfigMock.getAutoBrightnessDarkeningRampGamma()).thenReturn(
                 DARKENING_RAMP_GAMMA);
+
+        BrightnessAnimationConfigData.RampRates rates = new BrightnessAnimationConfigData
+                .RampRates(
+                BRIGHTNESS_RAMP_RATE_FAST_DECREASE,
+                BRIGHTNESS_RAMP_RATE_FAST_INCREASE,
+                BRIGHTNESS_RAMP_RATE_SLOW_DECREASE,
+                BRIGHTNESS_RAMP_RATE_SLOW_INCREASE,
+                BRIGHTNESS_RAMP_RATE_SLOW_DECREASE_IDLE,
+                BRIGHTNESS_RAMP_RATE_SLOW_INCREASE_IDLE
+        );
+
+        BrightnessAnimationConfigData.RampDurations durations = new BrightnessAnimationConfigData
+                .RampDurations(
+                BRIGHTNESS_RAMP_DECREASE_MAX,
+                BRIGHTNESS_RAMP_INCREASE_MAX,
+                BRIGHTNESS_RAMP_DECREASE_MAX_IDLE,
+                BRIGHTNESS_RAMP_INCREASE_MAX_IDLE
+        );
+
+        BrightnessAnimationConfigData animationConfigData =
+                new BrightnessAnimationConfigData(rates, durations);
+
+        when(displayDeviceConfigMock.getBrightnessAnimationConfigData())
+                .thenReturn(animationConfigData);
 
         final HysteresisLevels hysteresisLevels = mock(HysteresisLevels.class);
         when(displayDeviceConfigMock.getAmbientBrightnessHysteresis()).thenReturn(hysteresisLevels);

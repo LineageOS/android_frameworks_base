@@ -95,7 +95,7 @@ public record BrightnessAnimationConfigData(RampRates rates, RampDurations durat
             float slowDecreaseIdle,
             float slowIncreaseIdle) {
         /**
-         * Loads default ramp rates from global config.xml resources...
+         * Loads default ramp rates from global config.xml resources.
          */
         public static RampRates loadFromConfigXml(Resources res) {
             float fastUp = BrightnessSynchronizer.brightnessIntToFloat(

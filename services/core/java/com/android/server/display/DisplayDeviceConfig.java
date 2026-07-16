@@ -1404,46 +1404,9 @@ public class DisplayDeviceConfig {
      *
      * @return The brightness animation configuration data container.
      */
-    public float getBrightnessRampFastDecrease() {
-        return mBrightnessAnimationConfigData.rates().fastDecrease();
+    public BrightnessAnimationConfigData getBrightnessAnimationConfigData() {
+        return mBrightnessAnimationConfigData;
     }
-
-    public float getBrightnessRampFastIncrease() {
-        return mBrightnessAnimationConfigData.rates().fastIncrease();
-    }
-
-    public float getBrightnessRampSlowDecrease() {
-        return mBrightnessAnimationConfigData.rates().slowDecrease();
-    }
-
-    public float getBrightnessRampSlowIncrease() {
-        return mBrightnessAnimationConfigData.rates().slowIncrease();
-    }
-
-    public float getBrightnessRampSlowDecreaseIdle() {
-        return mBrightnessAnimationConfigData.rates().slowDecreaseIdle();
-    }
-
-    public float getBrightnessRampSlowIncreaseIdle() {
-        return mBrightnessAnimationConfigData.rates().slowIncreaseIdle();
-    }
-
-    public long getBrightnessRampDecreaseMaxMillis() {
-        return mBrightnessAnimationConfigData.durations().decreaseMaxMillis();
-    }
-
-    public long getBrightnessRampIncreaseMaxMillis() {
-        return mBrightnessAnimationConfigData.durations().increaseMaxMillis();
-    }
-
-    public long getBrightnessRampDecreaseMaxIdleMillis() {
-        return mBrightnessAnimationConfigData.durations().decreaseMaxIdleMillis();
-    }
-
-    public long getBrightnessRampIncreaseMaxIdleMillis() {
-        return mBrightnessAnimationConfigData.durations().increaseMaxIdleMillis();
-    }
-
 
     public int getAmbientHorizonLong() {
         return mAmbientHorizonLong;

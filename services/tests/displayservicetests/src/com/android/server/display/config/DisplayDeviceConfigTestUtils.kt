@@ -12,7 +12,6 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
-
  */
 
 package com.android.server.display.config
@@ -204,7 +203,7 @@ enum class ThermalStatusEnum(val value: String) {
     SHUTDOWN("shutdown");
 
     /**
-     * Converts the enum to the corresponding android.os.PowerManager.THERMAL_STATUS_* constant...
+     * Converts the enum to the corresponding android.os.PowerManager.THERMAL_STATUS_* constant.
      */
     fun toPowerManagerConstant(): Int {
         return when (this) {
@@ -237,6 +236,32 @@ fun XmlSerializer.frameRateVelocityDataConfig(
     map("frameRateVelocityMapping", "point", "first", "second", frameRateVelocityMapping)
 }
 
+
+// Keep defaults in sync with createBrightnessAnimationConfigData
+@JvmOverloads
+fun createBrightnessAnimationConfigData(
+    fastDecrease: Float = 0.01f,
+    fastIncrease: Float = 0.02f,
+    slowDecrease: Float = 0.03f,
+    slowIncrease: Float = 0.04f,
+    slowDecreaseIdle: Float = 0.05f,
+    slowIncreaseIdle: Float = 0.06f,
+    decreaseMaxMillis: Long = 3000L,
+    increaseMaxMillis: Long = 2000L,
+    decreaseMaxIdleMillis: Long = 5000L,
+    increaseMaxIdleMillis: Long = 4000L
+): BrightnessAnimationConfigData {
+    return BrightnessAnimationConfigData(
+        BrightnessAnimationConfigData.RampRates(
+            fastDecrease, fastIncrease, slowDecrease, slowIncrease, slowDecreaseIdle, slowIncreaseIdle
+        ),
+        BrightnessAnimationConfigData.RampDurations(
+            decreaseMaxMillis, increaseMaxMillis, decreaseMaxIdleMillis, increaseMaxIdleMillis
+        )
+    )
+}
+
+// Keep defaults in sync with brightnessRampConfig
 fun XmlSerializer.brightnessRampConfig(
     fastDecrease: String? = "0.01",
     fastIncrease: String? = "0.02",

@@ -104,6 +104,7 @@ import com.android.server.display.brightness.strategy.AutomaticBrightnessStrateg
 import com.android.server.display.brightness.strategy.DisplayBrightnessStrategy;
 import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal;
 import com.android.server.display.color.ColorDisplayService.ReduceBrightColorsListener;
+import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -288,13 +289,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     private final Clock mClock;
     private final Injector mInjector;
 
-    // Maximum time a ramp animation can take.
-    private long mBrightnessRampIncreaseMaxTimeMillis;
-    private long mBrightnessRampDecreaseMaxTimeMillis;
-
-    // Maximum time a ramp animation can take in idle mode.
-    private long mBrightnessRampIncreaseMaxTimeIdleMillis;
-    private long mBrightnessRampDecreaseMaxTimeIdleMillis;
+    private BrightnessAnimationConfigData mBrightnessAnimationConfigData;
 
     // The pending power request.
     // Initially null until the first call to requestPowerState.
@@ -362,14 +357,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     @VisibleForTesting
     final BrightnessReason mBrightnessReason = new BrightnessReason();
     private final BrightnessReason mBrightnessReasonTemp = new BrightnessReason();
-
-    // Brightness animation ramp rates in brightness units per second
-    private float mBrightnessRampRateFastDecrease;
-    private float mBrightnessRampRateFastIncrease;
-    private float mBrightnessRampRateSlowDecrease;
-    private float mBrightnessRampRateSlowIncrease;
-    private float mBrightnessRampRateSlowDecreaseIdle;
-    private float mBrightnessRampRateSlowIncreaseIdle;
 
     // Report HBM brightness change to StatsD
     private int mDisplayStatsId;
@@ -1171,22 +1158,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     }
 
     private void loadBrightnessRampRates() {
-        mBrightnessRampRateFastDecrease = mDisplayDeviceConfig.getBrightnessRampFastDecrease();
-        mBrightnessRampRateFastIncrease = mDisplayDeviceConfig.getBrightnessRampFastIncrease();
-        mBrightnessRampRateSlowDecrease = mDisplayDeviceConfig.getBrightnessRampSlowDecrease();
-        mBrightnessRampRateSlowIncrease = mDisplayDeviceConfig.getBrightnessRampSlowIncrease();
-        mBrightnessRampRateSlowDecreaseIdle =
-                mDisplayDeviceConfig.getBrightnessRampSlowDecreaseIdle();
-        mBrightnessRampRateSlowIncreaseIdle =
-                mDisplayDeviceConfig.getBrightnessRampSlowIncreaseIdle();
-        mBrightnessRampDecreaseMaxTimeMillis =
-                mDisplayDeviceConfig.getBrightnessRampDecreaseMaxMillis();
-        mBrightnessRampIncreaseMaxTimeMillis =
-                mDisplayDeviceConfig.getBrightnessRampIncreaseMaxMillis();
-        mBrightnessRampDecreaseMaxTimeIdleMillis =
-                mDisplayDeviceConfig.getBrightnessRampDecreaseMaxIdleMillis();
-        mBrightnessRampIncreaseMaxTimeIdleMillis =
-                mDisplayDeviceConfig.getBrightnessRampIncreaseMaxIdleMillis();
+        mBrightnessAnimationConfigData = mDisplayDeviceConfig.getBrightnessAnimationConfigData();
     }
 
     private void loadNitsRange(Resources resources) {
@@ -1219,14 +1191,14 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         }
         if (isIdle) {
             mScreenBrightnessRampAnimator.setAnimationTimeLimits(
-                    mBrightnessRampIncreaseMaxTimeIdleMillis,
-                    mBrightnessRampDecreaseMaxTimeIdleMillis,
+                    mBrightnessAnimationConfigData.durations().increaseMaxIdleMillis(),
+                            mBrightnessAnimationConfigData.durations().decreaseMaxIdleMillis(),
                     mDisplayDeviceConfig.getLuxDeltaToRampIncreaseMaxMillis(),
                     mDisplayDeviceConfig.getLuxDeltaToRampDecreaseMaxMillis());
         } else {
             mScreenBrightnessRampAnimator.setAnimationTimeLimits(
-                    mBrightnessRampIncreaseMaxTimeMillis,
-                    mBrightnessRampDecreaseMaxTimeMillis,
+                    mBrightnessAnimationConfigData.durations().increaseMaxMillis(),
+                            mBrightnessAnimationConfigData.durations().decreaseMaxMillis(),
                     mDisplayDeviceConfig.getLuxDeltaToRampIncreaseMaxMillis(),
                     mDisplayDeviceConfig.getLuxDeltaToRampDecreaseMaxMillis());
         }
@@ -1599,15 +1571,15 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     final boolean idle = mAutomaticBrightnessController != null
                             && mAutomaticBrightnessController.isInIdleMode();
                     if (isIncreasing && slowChange) {
-                        rampSpeed = idle ? mBrightnessRampRateSlowIncreaseIdle
-                                : mBrightnessRampRateSlowIncrease;
+                        rampSpeed = idle ? mBrightnessAnimationConfigData.rates().slowIncreaseIdle()
+                                : mBrightnessAnimationConfigData.rates().slowIncrease();
                     } else if (isIncreasing && !slowChange) {
-                        rampSpeed = mBrightnessRampRateFastIncrease;
+                        rampSpeed = mBrightnessAnimationConfigData.rates().fastIncrease();
                     } else if (!isIncreasing && slowChange) {
-                        rampSpeed = idle ? mBrightnessRampRateSlowDecreaseIdle
-                                : mBrightnessRampRateSlowDecrease;
+                        rampSpeed = idle ? mBrightnessAnimationConfigData.rates().slowDecreaseIdle()
+                                : mBrightnessAnimationConfigData.rates().slowDecrease();
                     } else {
-                        rampSpeed = mBrightnessRampRateFastDecrease;
+                        rampSpeed = mBrightnessAnimationConfigData.rates().fastDecrease();
                     }
                     animateScreenBrightness(animateValue, sdrAnimateValue, rampSpeed);
                 }

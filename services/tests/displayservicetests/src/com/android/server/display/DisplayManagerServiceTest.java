@@ -173,14 +173,14 @@ import android.util.SparseIntArray;
 import android.util.Spline;
 import android.view.ContentRecordingSession;
 import android.view.Display;
-import android.view.IWindowId;
-import android.view.WindowId;
 import android.view.DisplayAdjustments;
 import android.view.DisplayCutout;
 import android.view.DisplayEventReceiver;
 import android.view.DisplayInfo;
+import android.view.IWindowId;
 import android.view.Surface;
 import android.view.SurfaceControl;
+import android.view.WindowId;
 import android.window.DisplayWindowPolicyController;
 import android.window.InputTransferToken;
 
@@ -205,6 +205,7 @@ import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.display.DisplayManagerService.CallbackRecord.PendingDisplayEvent;
 import com.android.server.display.DisplayManagerService.DeviceStateListener;
 import com.android.server.display.DisplayManagerService.SyncRoot;
+import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -629,6 +630,8 @@ public class DisplayManagerServiceTest {
                     new float[0]);
             when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
                     new float[0]);
+            when(mMockDisplayDeviceConfig.getBrightnessAnimationConfigData()).thenReturn(
+                    BrightnessAnimationConfigData.loadDefaultValues());
 
             when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
                     ActivityManager.LOCK_TASK_MODE_NONE);

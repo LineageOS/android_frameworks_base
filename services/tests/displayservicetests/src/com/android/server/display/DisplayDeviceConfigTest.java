@@ -148,22 +148,31 @@ public final class DisplayDeviceConfigTest {
                 mDisplayDeviceConfig.getBrightnessDefault(), ZERO_DELTA);
 
         assertEquals(PowerManager.BRIGHTNESS_MAX,
-                mDisplayDeviceConfig.getBrightnessRampFastDecrease(), ZERO_DELTA);
+                mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                        .rates().fastDecrease(), ZERO_DELTA);
         assertEquals(PowerManager.BRIGHTNESS_MAX,
-                mDisplayDeviceConfig.getBrightnessRampFastIncrease(), ZERO_DELTA);
+                mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                        .rates().fastIncrease(), ZERO_DELTA);
         assertEquals(PowerManager.BRIGHTNESS_MAX,
-                mDisplayDeviceConfig.getBrightnessRampSlowDecrease(), ZERO_DELTA);
+                mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                        .rates().slowDecrease(), ZERO_DELTA);
         assertEquals(PowerManager.BRIGHTNESS_MAX,
-                mDisplayDeviceConfig.getBrightnessRampSlowIncrease(), ZERO_DELTA);
+                mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                        .rates().slowIncrease(), ZERO_DELTA);
         assertEquals(PowerManager.BRIGHTNESS_MAX,
-                mDisplayDeviceConfig.getBrightnessRampSlowDecreaseIdle(), ZERO_DELTA);
+                mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                        .rates().slowDecreaseIdle(), ZERO_DELTA);
         assertEquals(PowerManager.BRIGHTNESS_MAX,
-                mDisplayDeviceConfig.getBrightnessRampSlowIncreaseIdle(), ZERO_DELTA);
-        assertEquals(0, mDisplayDeviceConfig.getBrightnessRampDecreaseMaxMillis());
-        assertEquals(0, mDisplayDeviceConfig.getBrightnessRampIncreaseMaxMillis());
-        assertEquals(0, mDisplayDeviceConfig.getBrightnessRampDecreaseMaxIdleMillis());
-        assertEquals(0, mDisplayDeviceConfig.getBrightnessRampIncreaseMaxIdleMillis());
-
+                mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                        .rates().slowIncreaseIdle(), ZERO_DELTA);
+        assertEquals(0L, mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().decreaseMaxMillis());
+        assertEquals(0L, mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().increaseMaxMillis());
+        assertEquals(0L, mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().decreaseMaxIdleMillis());
+        assertEquals(0L, mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().increaseMaxIdleMillis());
 
         assertNull(mDisplayDeviceConfig.getNits());
         assertNull(mDisplayDeviceConfig.getBacklight());
@@ -877,33 +886,53 @@ public final class DisplayDeviceConfigTest {
     public void testBrightnessRamps() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampDecreaseMaxMillis(), 3000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampIncreaseMaxMillis(), 2000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampDecreaseMaxIdleMillis(), 5000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampIncreaseMaxIdleMillis(), 4000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampFastDecrease(), 0.01f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampFastIncrease(), 0.02f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowDecrease(), 0.03f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowIncrease(), 0.04f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowDecreaseIdle(), 0.05f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowIncreaseIdle(), 0.06f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().decreaseMaxMillis(), 3000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().increaseMaxMillis(), 2000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().decreaseMaxIdleMillis(), 5000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().increaseMaxIdleMillis(), 4000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().fastDecrease(), 0.01f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().fastIncrease(), 0.02f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowDecrease(), 0.03f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowIncrease(), 0.04f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowDecreaseIdle(), 0.05f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowIncreaseIdle(), 0.06f, ZERO_DELTA);
     }
 
     @Test
-    public void testBrightnessRamps_withIdleFallback() throws IOException {
+    public void testBrightnessRamps_IdleFallsBackToConfigInteractive() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile(getContent(getValidLuxThrottling(),
                 getValidProxSensor(), /* includeIdleMode= */ false, /* enableEvenDimmer= */ false));
 
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampDecreaseMaxMillis(), 3000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampIncreaseMaxMillis(), 2000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampDecreaseMaxIdleMillis(), 3000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampIncreaseMaxIdleMillis(), 2000);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampFastDecrease(), 0.01f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampFastIncrease(), 0.02f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowDecrease(), 0.03f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowIncrease(), 0.04f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowDecreaseIdle(), 0.03f, ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getBrightnessRampSlowIncreaseIdle(), 0.04f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().decreaseMaxMillis(), 3000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().increaseMaxMillis(), 2000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().decreaseMaxIdleMillis(), 3000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .durations().increaseMaxIdleMillis(), 2000);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().fastDecrease(), 0.01f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().fastIncrease(), 0.02f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowDecrease(), 0.03f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowIncrease(), 0.04f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowDecreaseIdle(), 0.03f, ZERO_DELTA);
+        assertEquals(mDisplayDeviceConfig.getBrightnessAnimationConfigData()
+                .rates().slowIncreaseIdle(), 0.04f, ZERO_DELTA);
     }
 
     @Test
