@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.mainResources
+import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,69 +44,54 @@ class AgentIconRepositoryTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     @Test
-    fun supportsClick_enabled() =
-        kosmos.runTest {
-            context.orCreateTestableResources.addOverride(
-                R.bool.config_doesAgentTaskFeatureSupportLaunching,
-                true,
+    fun supportsClick_enabled() = kosmos.runTest {
+        context.orCreateTestableResources.addOverride(
+            R.bool.config_doesAgentTaskFeatureSupportLaunching,
+            true,
+        )
+        assertThat(
+                AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+                    .doesAgentIconSupportClicks
             )
-            assertThat(
-                    AgentIconRepository(
-                            mainResources,
-                            fakeSettings,
-                            backgroundScope,
-                            testDispatcher,
-                        )
-                        .doesAgentIconSupportClicks
-                )
-                .isTrue()
-        }
+            .isTrue()
+    }
 
     @Test
-    fun supportsClick_disabled() =
-        kosmos.runTest {
-            context.orCreateTestableResources.addOverride(
-                R.bool.config_doesAgentTaskFeatureSupportLaunching,
-                false,
+    fun supportsClick_disabled() = kosmos.runTest {
+        context.orCreateTestableResources.addOverride(
+            R.bool.config_doesAgentTaskFeatureSupportLaunching,
+            false,
+        )
+        assertThat(
+                AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+                    .doesAgentIconSupportClicks
             )
-            assertThat(
-                    AgentIconRepository(
-                            mainResources,
-                            fakeSettings,
-                            backgroundScope,
-                            testDispatcher,
-                        )
-                        .doesAgentIconSupportClicks
-                )
-                .isFalse()
-        }
+            .isFalse()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun agentIconSetting_notSet_repositorySettingValueTrue() =
-        kosmos.runTest {
-            agentIconRepository.start()
+    fun agentIconSetting_notSet_repositorySettingValueTrue() = kosmos.runTest {
+        agentIconRepository.start()
 
-            assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
-        }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun agentIconSetting_enabled_repositorySettingValueTrue() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-
-            assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
-        }
+        assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun agentIconSetting_disabled_repositorySettingValueFalse() =
-        kosmos.runTest {
-            disableAgentIconSetting()
+    fun agentIconSetting_enabled_repositorySettingValueTrue() = kosmos.runTest {
+        enableAgentIconSetting()
 
-            assertThat(agentIconRepository.isAgentIconSettingEnabled).isFalse()
-        }
+        assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_disabled_repositorySettingValueFalse() = kosmos.runTest {
+        disableAgentIconSetting()
+
+        assertThat(agentIconRepository.isAgentIconSettingEnabled).isFalse()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -114,6 +100,44 @@ class AgentIconRepositoryTest : SysuiTestCase() {
             disableAgentIconSetting()
 
             fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_putForUserCurrent_repositorySettingValueTrue() = kosmos.runTest {
+        disableAgentIconSetting()
+
+        fakeSettings.putIntForUser(
+            Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+            1,
+            UserHandle.USER_CURRENT,
+        )
+
+        assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun agentIconSetting_user1Disabled_user2Enabled_valueReflectsCurrentUserSettings() =
+        kosmos.runTest {
+            // User 1 has setting disabled.
+            fakeSettings.putIntForUser(
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                0,
+                UserHandle.USER_CURRENT,
+            )
+            agentIconRepository.start()
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isFalse()
+
+            // User 2 has setting enabled.
+            fakeSettings.putIntForUser(
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                1,
+                UserHandle.USER_CURRENT,
+            )
 
             assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
         }
