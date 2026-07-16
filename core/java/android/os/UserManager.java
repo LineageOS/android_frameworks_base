@@ -3449,6 +3449,15 @@ public class UserManager {
     }
 
     /**
+     * Returns whether the user type is a {@link UserManager#USER_TYPE_FULL_KIOSK kiosk user}.
+     */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isUserTypeKiosk(@Nullable String userType) {
+        return USER_TYPE_FULL_KIOSK.equals(userType);
+    }
+
+    /**
      * Returns whether the user type is a {@link UserManager#USER_TYPE_PROFILE_CLONE clone user}.
      */
     @Hide
