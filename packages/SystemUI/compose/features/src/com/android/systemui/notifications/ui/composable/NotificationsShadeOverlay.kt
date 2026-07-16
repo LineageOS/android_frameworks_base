@@ -291,7 +291,6 @@ constructor(
                             AnimatedEmptyNotificationShade(
                                 viewModel = placeholderViewModel,
                                 modifier = Modifier.fillMaxWidth().animateContentSizeNoClip(),
-                                isMediaShownInShade = viewModel.showMedia,
                             )
                         }
 
