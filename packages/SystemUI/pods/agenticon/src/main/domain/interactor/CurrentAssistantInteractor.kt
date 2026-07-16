@@ -198,8 +198,9 @@ constructor(
                 applicationContext,
                 0,
                 launchActivityIntent,
-                // TODO: b/527133288 - Also pass agent icon UI bounds.
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                PendingIntent.FLAG_MUTABLE or
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                    Intent.FILL_IN_SOURCE_BOUNDS,
             )
 
         val defaultIconInfo =

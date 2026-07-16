@@ -28,7 +28,7 @@ import kotlin.time.Duration
 class FakeShortWhisperSceneInteractor : ShortWhisperSceneInteractor {
     override var mainContent by mutableStateOf<EventMainContentModel?>(null)
     override var background by mutableStateOf<UntrustedIconModel?>(null)
-    override val clickAction by mutableStateOf<EventClickAction?>(null)
+    override var clickAction by mutableStateOf<EventClickAction?>(null)
     override val contentDescription by mutableStateOf<String?>(null)
     override val currentTimeout by mutableStateOf<Duration?>(null)
 }

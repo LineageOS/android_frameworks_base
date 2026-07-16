@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
@@ -25,7 +26,6 @@ import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
-import com.android.systemui.plugins.ActivityStarter
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.coroutines.CoroutineContext
@@ -35,7 +35,7 @@ class IconSceneViewModelImpl
 constructor(
     private val interactor: IconSceneInteractor,
     private val egressInteractor: AgentEgressInteractor,
-    private val activityStarter: ActivityStarter,
+    private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
 ) : IconSceneViewModel {
@@ -48,8 +48,9 @@ constructor(
     override val isEgressShowing: Boolean
         get() = resolveShowEgress(egressInteractor.egress, interactor.icon)
 
-    override fun launchAgentIntent() {
-        interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
+    override fun launchAgentClickAction(bounds: Rect?) {
+        val clickIntent = interactor.clickIntent ?: return
+        agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)
     }
 
     override suspend fun loadIconDrawable(

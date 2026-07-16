@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -33,12 +34,8 @@ interface IconSceneViewModel {
     /** Whether to show current egress */
     val isEgressShowing: Boolean
 
-    /**
-     * Launches the intent for the icon, which should show the agent UI.
-     *
-     * TODO: b/514310130 - Send on-screen coordinates of clicked agent icon.
-     */
-    fun launchAgentIntent()
+    /** Launches the click action for the icon, which should show the agent UI. */
+    fun launchAgentClickAction(bounds: Rect? = null)
 
     /**
      * Loads the icon drawable on the background thread. May return null if no icon is set or if the

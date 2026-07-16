@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.Rect
 import android.text.TextUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -27,10 +28,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,14 +64,19 @@ fun ContentScope.ShortWhisperScene(
     val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
     val text = viewModel.mainContent?.text
     val isEmptyText = TextUtils.isEmpty(text)
+
+    var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
+    val bounds by rememberUpdatedState(modifiableBounds)
+
     Box(
         modifier =
             modifier
                 .element(AgentIconStl.Elements.ShortWhisper)
+                .onLayoutRectChanged { modifiableBounds = it.boundsInScreen.toAndroidRect() }
                 .limitWidthToCutout(LocalDisplayCutout.current)
                 // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
                 // center-aligned with the cutout.
-                .clickable(role = Role.Button) { viewModel.launchAgentIntent() }
+                .clickable(role = Role.Button) { viewModel.launchAgentClickAction(bounds) }
                 .semantics {
                     if (!TextUtils.isEmpty(viewModel.contentDescription)) {
                         contentDescription = viewModel.contentDescription?.toString() ?: ""
