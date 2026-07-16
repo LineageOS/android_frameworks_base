@@ -44,13 +44,14 @@ final class Utils {
      * Request a system-wide trace.
      * Will be ignored if the device does not meet trace criteria or is being rate limited.
      */
-    static boolean traceSystem(IProfCollectd iprofcollectd, String eventName, int durationMs) {
+    static boolean traceSystem(IProfCollectd iprofcollectd, String eventName, int durationMs,
+            int userId) {
         if (!checkPrerequisites(iprofcollectd)) {
             return false;
         }
         BackgroundThread.get().getThreadHandler().post(() -> {
             try {
-                iprofcollectd.trace_system(eventName, durationMs);
+                iprofcollectd.trace_system(eventName, userId, durationMs);
             } catch (RemoteException | ServiceSpecificException e) {
                 Log.e(LOG_TAG, "Failed to initiate trace: " + e.getMessage());
             }
@@ -63,13 +64,13 @@ final class Utils {
      * Will be ignored if the device does not meet trace criteria or is being rate limited.
      */
     static boolean traceSystem(IProfCollectd iprofcollectd, String eventName, int durationMs,
-            int delayMs) {
+            int delayMs, int userId) {
         if (!checkPrerequisites(iprofcollectd)) {
             return false;
         }
         BackgroundThread.get().getThreadHandler().postDelayed(() -> {
             try {
-                iprofcollectd.trace_system(eventName, durationMs);
+                iprofcollectd.trace_system(eventName, userId, durationMs);
             } catch (RemoteException | ServiceSpecificException e) {
                 Log.e(LOG_TAG, "Failed to initiate trace: " + e.getMessage());
             }
@@ -82,7 +83,7 @@ final class Utils {
      * Will be ignored if the device does not meet trace criteria or is being rate limited.
      */
     static boolean traceProcess(IProfCollectd iprofcollectd,
-            String eventName, String processName, int durationMs) {
+            String eventName, String processName, int durationMs, int userId) {
         if (!checkPrerequisites(iprofcollectd)) {
             return false;
         }
@@ -90,6 +91,7 @@ final class Utils {
             try {
                 iprofcollectd.trace_process(eventName,
                         processName,
+                        userId,
                         durationMs);
             } catch (RemoteException | ServiceSpecificException e) {
                 Log.e(LOG_TAG, "Failed to initiate trace: " + e.getMessage());

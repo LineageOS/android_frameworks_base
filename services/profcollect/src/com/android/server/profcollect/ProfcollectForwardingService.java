@@ -23,6 +23,7 @@ import static android.content.Intent.ACTION_SCREEN_ON;
 
 import android.Manifest;
 import android.annotation.RequiresPermission;
+import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
@@ -35,6 +36,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.hardware.camera2.CameraManager;
 import android.hardware.usb.UsbManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder.DeathRecipient;
 import android.os.Looper;
@@ -45,9 +47,11 @@ import android.os.SystemProperties;
 import android.os.UpdateEngine;
 import android.os.UpdateEngineCallback;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.provider.Settings.SettingNotFoundException;
+import android.util.IntArray;
 import android.util.Log;
 
 import com.android.internal.R;
@@ -63,6 +67,7 @@ import com.android.server.wm.ActivityMetricsLaunchObserverRegistry;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -305,7 +310,8 @@ public final class ProfcollectForwardingService extends SystemService {
                             "collection_interval", 600);
                     mScheduledExecutorService.scheduleWithFixedDelay(() -> {
                         if (sIProfcollect != null) {
-                            Utils.traceSystem(sIProfcollect, "periodic", /* durationMs */ 0);
+                            Utils.traceSystem(sIProfcollect, "periodic", /* durationMs */ 0,
+                                    getCurrentUser());
                         }
                     }, 0, interval, TimeUnit.SECONDS);
                     // Background process and upload service.
@@ -363,6 +369,11 @@ public final class ProfcollectForwardingService extends SystemService {
         }
     }
 
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private static int getCurrentUser() {
+        return ActivityManager.getCurrentUser();
+    }
+
     // Event observers
     private void registerObservers() {
         BackgroundThread.get().getThreadHandler().post(
@@ -387,7 +398,8 @@ public final class ProfcollectForwardingService extends SystemService {
         @Override
         public void onIntentStarted(Intent intent, long timestampNanos) {
             if (Utils.withFrequency("applaunch_trace_freq", 5)) {
-                Utils.traceSystem(sIProfcollect, "applaunch", /* durationMs */ 0);
+                Utils.traceSystem(sIProfcollect, "applaunch", /* durationMs */ 0,
+                        getCurrentUser());
             }
         }
     }
@@ -407,7 +419,8 @@ public final class ProfcollectForwardingService extends SystemService {
     private void traceOnDex2oatStart() {
         if (Utils.withFrequency("dex2oat_trace_freq", 75)) {
             // Dex2oat could take a while before it starts. Add a short delay before start tracing.
-            Utils.traceSystem(sIProfcollect, "dex2oat", /* durationMs */ 0, /* delayMs */ 1000);
+            Utils.traceSystem(sIProfcollect, "dex2oat", /* durationMs */ 0, /* delayMs */ 1000,
+                    getCurrentUser());
             scheduleDex2oatPeriodicTrace();
         }
     }
@@ -418,7 +431,8 @@ public final class ProfcollectForwardingService extends SystemService {
             JobScheduler js = getContext().getSystemService(JobScheduler.class);
             int reason = js.getPendingJobReason(27873780);
             if (reason == JobScheduler.PENDING_JOB_REASON_EXECUTING) {
-                Utils.traceSystem(sIProfcollect, "dex2oatP", /* durationMs */ 0);
+                Utils.traceSystem(sIProfcollect, "dex2oatP", /* durationMs */ 0,
+                        getCurrentUser());
                 scheduleDex2oatPeriodicTrace();
             }
         }, 5, TimeUnit.MINUTES);
@@ -448,7 +462,30 @@ public final class ProfcollectForwardingService extends SystemService {
             }
             String reportName;
             try {
-                reportName = pfs.sIProfcollect.report(pfs.mUsageSetting) + ".zip";
+                UserManager userManager = pfs.getContext().getSystemService(UserManager.class);
+                int[] userIds;
+                // Special handling for debuggable builds (userdebug/eng) to merge per-user reports
+                // into a single report in legacy DE storage for uploaders to consume.
+                if (Build.IS_DEBUGGABLE) {
+                    List<UserHandle> userHandles = userManager.getUserHandles(true);
+                    IntArray unlockedUserIds = new IntArray(userHandles.size());
+                    for (int i = 0; i < userHandles.size(); ++i) {
+                        UserHandle handle = userHandles.get(i);
+                        if (userManager.isUserUnlocked(handle)) {
+                            unlockedUserIds.add(handle.getIdentifier());
+                        }
+                    }
+                    userIds = unlockedUserIds.toArray();
+                } else {
+                    UserHandle currentUser = UserHandle.of(getCurrentUser());
+                    userIds = userManager.isUserUnlocked(currentUser)
+                            ? new int[]{currentUser.getIdentifier()} : new int[0];
+                }
+                if (userIds.length == 0) {
+                    Log.w(LOG_TAG, "No unlocked users available to create diagnostic report.");
+                    return;
+                }
+                reportName = pfs.sIProfcollect.report(pfs.mUsageSetting, userIds) + ".zip";
             } catch (RemoteException e) {
                 Log.e(LOG_TAG, "Failed to create report: " + e.getMessage());
                 return;
@@ -466,7 +503,7 @@ public final class ProfcollectForwardingService extends SystemService {
                     .setAction("com.android.shell.action.PROFCOLLECT_UPLOAD")
                     .putExtra("filename", reportName);
             pfs.getContext().sendBroadcastAsUser(intent,
-                    UserHandle.of(ActivityManager.getCurrentUser()));
+                    UserHandle.of(getCurrentUser()));
         });
     }
 
@@ -493,7 +530,8 @@ public final class ProfcollectForwardingService extends SystemService {
                     Utils.traceProcess(sIProfcollect,
                             "camera",
                             "android.hardware.camera.provider",
-                            /* durationMs */ 5000);
+                            /* durationMs */ 5000,
+                            getCurrentUser());
                 }
             }
         }, null);
