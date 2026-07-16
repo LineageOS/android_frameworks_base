@@ -14573,10 +14573,9 @@ package android.security.authenticationpolicy {
   }
 
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.CallingPackage implements android.os.Parcelable {
-    ctor public CrossDeviceAuthenticatedMessage.CallingPackage(@NonNull String, @NonNull java.util.List<android.content.pm.Signature>);
+    ctor public CrossDeviceAuthenticatedMessage.CallingPackage(@NonNull String);
     method public int describeContents();
     method @NonNull public String getPackageName();
-    method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage> CREATOR;
   }

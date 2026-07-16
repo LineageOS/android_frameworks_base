@@ -49,7 +49,6 @@ import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
 import android.os.Binder;
 import android.os.Bundle;
@@ -82,7 +81,6 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
-import java.security.cert.CertificateException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -456,16 +454,7 @@ public final class ComputerControlSessionProcessor {
         final CrossDeviceAuthenticatedMessage.CallingPackage remotePackage =
                 request.crossDeviceAuthenticatedMessage().getCallingPackage();
         final String remotePackageName = remotePackage.getPackageName();
-        final SigningDetails remotePackageSigningDetails;
-        try {
-            // TODO(b/532081707): Use SigningDetails from CrossDeviceAuthenticatedMessage
-            //  directly instead of creating one.
-            remotePackageSigningDetails = new SigningDetails(
-                    remotePackage.getSignatures().toArray(new Signature[0]),
-                    SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2);
-        } catch (CertificateException e) {
-            throw new SecurityException("Error parsing remote package signing details", e);
-        }
+        final SigningDetails remotePackageSigningDetails = remotePackage.getSigningDetails();
         if (!mAllowlistController.isPackageApprovedToRunAutomation(
                 remotePackageName, remotePackageSigningDetails)) {
             ComputerControlStatsController.writeFailedSessionWithStatsReason(
