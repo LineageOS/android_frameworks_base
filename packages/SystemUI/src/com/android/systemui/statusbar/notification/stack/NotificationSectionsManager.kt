@@ -342,11 +342,17 @@ constructor(
             view.getTopRoundnessSources().contains(ROUNDED_CLUSTERS_ENABLED_SECTION)
     }
 
+    /** Whether the two rows are in the same section. */
     fun isInSameSection(
         view: ExpandableNotificationRow,
         view2: ExpandableNotificationRow,
     ): Boolean {
         return view.entryAdapter.sectionBucket == view2.entryAdapter.sectionBucket
+    }
+
+    /** Whether the row belongs to the section corresponding to [bucket]. */
+    fun isInSection(view: ExpandableNotificationRow, @PriorityBucket bucket: Int): Boolean {
+        return view.entryAdapter.sectionBucket == bucket
     }
 
     /**
@@ -388,11 +394,13 @@ constructor(
         }
     }
 
-    fun getFirstVisibleSection(): NotificationSection? =
-        sections.firstOrNull { it.firstVisibleChild != null }
+    fun getFirstVisibleSection(): NotificationSection? {
+        return sections.firstOrNull { it.firstVisibleChild != null }
+    }
 
-    fun getLastVisibleSection(): NotificationSection? =
-        sections.lastOrNull { it.lastVisibleChild != null }
+    fun getLastVisibleSection(): NotificationSection? {
+        return sections.lastOrNull { it.lastVisibleChild != null }
+    }
 
     fun getSection(bucket: Int): NotificationSection? = sections.firstOrNull { it.bucket == bucket }
 

@@ -6779,8 +6779,14 @@ public class NotificationStackScrollLayout
 
 
     void onSwipeBegin(View viewSwiped) {
-        if (!(viewSwiped instanceof ExpandableNotificationRow)) {
+        if (!(viewSwiped instanceof ExpandableNotificationRow row)) {
             return;
+        }
+        if (HighlightsSectionUi.isEnabled() && mSectionOverlay != null) {
+            // Hide the overlay while a notification in the section it applies to is being swiped.
+            if (mSectionsManager.isInSection(row, mSectionOverlay.getBucket())) {
+                mSectionOverlay.hide(/* animated= */ true);
+            }
         }
         mSectionsManager.updateFirstAndLastViewsForAllSections(
                 getChildrenWithBackground()
@@ -6793,6 +6799,11 @@ public class NotificationStackScrollLayout
     }
 
     void onSwipeEnd() {
+        if (HighlightsSectionUi.isEnabled() && mSectionOverlay != null) {
+            // This marks that the overlay can be shown again, but it won't actually be drawn
+            // unless the section it applies to is actually present.
+            mSectionOverlay.show(/* animated= */ true);
+        }
         updateFirstAndLastBackgroundViews();
         // Round bottom corners for notification right before shelf.
         mShelf.updateAppearance();
@@ -7261,7 +7272,11 @@ public class NotificationStackScrollLayout
                 mSectionOverlay.hide(/* animated= */ false);
             } else if (expansion < 1f) {
                 mSectionOverlay.hide(/* animated= */ true);
-            } else {
+            } else if (!mSwipeHelper.isSwiping()) {
+                // TODO(b/517167992): Adjust the lifecycle of the animated drawable. It's currently
+                //  possible to call show on the overlay but not actually draw it (because the
+                //  section has no notifications), which will "play" the animation even if the
+                //  drawable isn't actually visible.
                 mSectionOverlay.show(/* animated= */ true);
             }
 
