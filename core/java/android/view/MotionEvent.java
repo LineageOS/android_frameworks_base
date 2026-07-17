@@ -3196,10 +3196,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #BUTTON_SECONDARY
      * @see #BUTTON_TERTIARY
      * @see #BUTTON_FORWARD
-     * @see #BUTTON_EXTRA
      * @see #BUTTON_BACK
-     * @see #BUTTON_SIDE
-     * @see #BUTTON_TASK
      * @see #BUTTON_STYLUS_PRIMARY
      * @see #BUTTON_STYLUS_SECONDARY
      */
@@ -4443,10 +4440,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #BUTTON_SECONDARY
      * @see #BUTTON_TERTIARY
      * @see #BUTTON_FORWARD
-     * @see #BUTTON_EXTRA
      * @see #BUTTON_BACK
-     * @see #BUTTON_SIDE
-     * @see #BUTTON_TASK
      * @see #BUTTON_STYLUS_PRIMARY
      * @see #BUTTON_STYLUS_SECONDARY
      */
