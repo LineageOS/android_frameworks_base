@@ -1125,12 +1125,12 @@ public class DragDropControllerTests extends WindowTestsBase {
 
         final DataLeakPreventionManagerInternal dlpManager =
                 mock(DataLeakPreventionManagerInternal.class);
-        when(dlpManager.isDragAndDropAllowed(anyInt(), anyInt(), any())).thenReturn(true);
+        when(dlpManager.checkDragAndDropAction(anyInt(), anyInt(), any())).thenReturn(true);
         LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
         try {
             doDragAndDrop(0, ClipData.newPlainText("label", "Test"), 0, 0);
 
-            verify(dlpManager).isDragAndDropAllowed(anyInt(), anyInt(), any());
+            verify(dlpManager).checkDragAndDropAction(anyInt(), anyInt(), any());
             // Verify that we received both ACTION_DRAG_STARTED and ACTION_DROP
             assertEquals(2, dragEvents.size());
             assertEquals(ACTION_DRAG_STARTED, dragEvents.get(0).getAction());
@@ -1149,12 +1149,12 @@ public class DragDropControllerTests extends WindowTestsBase {
 
         final DataLeakPreventionManagerInternal dlpManager =
                 mock(DataLeakPreventionManagerInternal.class);
-        when(dlpManager.isDragAndDropAllowed(anyInt(), anyInt(), any())).thenReturn(false);
+        when(dlpManager.checkDragAndDropAction(anyInt(), anyInt(), any())).thenReturn(false);
         LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
         try {
             doDragAndDrop(0, ClipData.newPlainText("label", "Test"), 0, 0);
 
-            verify(dlpManager).isDragAndDropAllowed(anyInt(), anyInt(), any());
+            verify(dlpManager).checkDragAndDropAction(anyInt(), anyInt(), any());
             // Verify that we received the start-drag event, but NOT the drop event
             assertFalse(dragEvents.isEmpty());
             assertEquals(ACTION_DRAG_STARTED, dragEvents.get(0).getAction());

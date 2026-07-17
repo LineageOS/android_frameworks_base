@@ -402,7 +402,7 @@ class DragState {
             final DataLeakPreventionManagerInternal dataLeakPreventionManagerInternal =
                     LocalServices.getService(DataLeakPreventionManagerInternal.class);
             if (dataLeakPreventionManagerInternal != null
-                    && !dataLeakPreventionManagerInternal.isDragAndDropAllowed(mUid,
+                    && !dataLeakPreventionManagerInternal.checkDragAndDropAction(mUid,
                             dropWindow.getOwningUid(), mData)) {
                 endDragLocked(false /* consumed */, false /* relinquishDragSurfaceToDropTarget */);
                 if (DEBUG_DRAG) {

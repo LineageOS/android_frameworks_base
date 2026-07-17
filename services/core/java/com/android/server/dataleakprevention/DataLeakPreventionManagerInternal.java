@@ -38,14 +38,15 @@ public abstract class DataLeakPreventionManagerInternal {
             @UserIdInt int userId, @NonNull DataLeakPrevention policy);
 
     /**
-     * Checks if a drag and drop operation is allowed.
+     * Checks drag and drop action against Data Leak Prevention policies. Returns true if the action
+     * is allowed.
      *
      * @param sourceUid the UID of the calling application that started the drag and drop operation
      * @param targetUid the UID of the package that the operation is targeting to drop onto
      * @param clipData the ClipData being transferred in the drag and drop operation
      * @return true if the drag and drop operation is allowed, false otherwise
      */
-    public abstract boolean isDragAndDropAllowed(
+    public abstract boolean checkDragAndDropAction(
             int sourceUid, int targetUid, @Nullable ClipData clipData);
 
     /**
