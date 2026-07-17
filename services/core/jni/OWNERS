@@ -48,3 +48,6 @@ per-file com_android_server_hint_HintManagerService.cpp = file:/ADPF_OWNERS
 
 # Long Method Tracer
 per-file com_android_server_utils_LongMethodTracer.cpp = benmiles@google.com, ilkos@google.com, mohamadmahmoud@google.com
+
+# WindowManager
+per-file com_android_server_wm_* = file:/services/core/java/com/android/server/wm/OWNERS
