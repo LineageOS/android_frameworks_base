@@ -29,15 +29,23 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RichTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TooltipScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.shared.model.Text as TextModel
@@ -47,26 +55,22 @@ import com.android.systemui.res.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TooltipScope.CameraTooltip(
+fun CameraTooltip(
     icon: IconModel,
     title: TextModel,
     message: TextModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    RichTooltip(
-        colors =
-            TooltipDefaults.richTooltipColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            ),
-        shape = RoundedCornerShape(28.dp),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = remember { CameraTooltipShape() },
         shadowElevation = 2.dp,
-        caretShape = TooltipDefaults.caretShape(),
         modifier = modifier,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(16.dp),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -105,5 +109,51 @@ fun TooltipScope.CameraTooltip(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private class CameraTooltipShape : Shape {
+    private val tooltipShape = RoundedCornerShape(28.dp)
+    private val tooltipPath: Path = Path()
+
+    private val caretShape = TooltipDefaults.caretShape()
+    private val caretPath: Path = Path()
+
+    private val combinedPath: Path = Path()
+
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val tooltipOutline = tooltipShape.createOutline(size, layoutDirection, density)
+
+        val tooltipPath = tooltipPath.apply {
+            reset()
+            when (tooltipOutline) {
+                is Outline.Generic -> addPath(tooltipOutline.path)
+                is Outline.Rounded -> addRoundRect(tooltipOutline.roundRect)
+                is Outline.Rectangle -> addRect(tooltipOutline.rect)
+            }
+        }
+
+        val caretOutline = caretShape.createOutline(size, layoutDirection, density)
+        val caretPath = caretPath.apply {
+            reset()
+            when (caretOutline) {
+                is Outline.Generic -> addPath(caretOutline.path)
+                is Outline.Rounded -> addRoundRect(caretOutline.roundRect)
+                is Outline.Rectangle -> addRect(caretOutline.rect)
+            }
+            translate(Offset(x = size.width / 2f, y = size.height))
+        }
+
+        val combinedPath = combinedPath.apply {
+            reset()
+            op(path1 = tooltipPath, path2 = caretPath, operation = PathOperation.Union)
+        }
+
+        return Outline.Generic(combinedPath)
     }
 }
