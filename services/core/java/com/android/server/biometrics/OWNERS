@@ -1,11 +1,12 @@
+# Bug component: 879035
 set noparent
 
+# Default reviewers for this and subdirectories (core team)
 graciecheng@google.com
 jbolinger@google.com
 diyab@google.com
 austindelgado@google.com
 
-firewall@google.com
+# Extended team
 lbill@google.com
 mingjuwu@google.com
-
