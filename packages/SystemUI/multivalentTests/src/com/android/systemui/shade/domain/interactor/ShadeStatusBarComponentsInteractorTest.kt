@@ -86,25 +86,23 @@ class ShadeStatusBarComponentsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun phoneStatusBarViewController_initiallyNullWhenNoComponents() =
-        kosmos.runTest {
-            val controller by collectLastValue(underTest.phoneStatusBarViewController)
-            assertThat(controller).isNull()
-        }
+    fun phoneStatusBarViewController_initiallyNullWhenNoComponents() = kosmos.runTest {
+        val controller by collectLastValue(underTest.phoneStatusBarViewController)
+        assertThat(controller).isNull()
+    }
 
     @Test
-    fun phoneStatusBarViewController_returnsCorrectControllerWhenComponentAdded() =
-        kosmos.runTest {
-            fakeShadeDisplaysRepository.setDisplayId(DEFAULT_DISPLAY)
-            val mockController = mock<PhoneStatusBarViewController>()
-            val mockComponent = createMockHomeStatusBarComponent(DEFAULT_DISPLAY, mockController)
+    fun phoneStatusBarViewController_returnsCorrectControllerWhenComponentAdded() = kosmos.runTest {
+        fakeShadeDisplaysRepository.setDisplayId(DEFAULT_DISPLAY)
+        val mockController = mock<PhoneStatusBarViewController>()
+        val mockComponent = createMockHomeStatusBarComponent(DEFAULT_DISPLAY, mockController)
 
-            val controller by collectLastValue(underTest.phoneStatusBarViewController)
-            assertThat(controller).isNull() // Ensure it's null before adding
+        val controller by collectLastValue(underTest.phoneStatusBarViewController)
+        assertThat(controller).isNull() // Ensure it's null before adding
 
-            homeStatusBarComponentsRepository.onStatusBarViewInitialized(mockComponent)
-            assertThat(controller).isEqualTo(mockController)
-        }
+        homeStatusBarComponentsRepository.onStatusBarViewInitialized(mockComponent)
+        assertThat(controller).isEqualTo(mockController)
+    }
 
     @Test
     fun phoneStatusBarViewController_updatesAfterDisplayChangeToComponentPresent() =
@@ -143,28 +141,26 @@ class ShadeStatusBarComponentsInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun ongoingActivityChipsViewModel_updatesAfterDisplayChange() =
-        kosmos.runTest {
-            val viewModel by collectLastValue(underTest.ongoingActivityChipsViewModel)
+    fun ongoingActivityChipsViewModel_updatesAfterDisplayChange() = kosmos.runTest {
+        val viewModel by collectLastValue(underTest.ongoingActivityChipsViewModel)
 
-            fakeShadeDisplaysRepository.setDisplayId(DEFAULT_DISPLAY)
-            assertThat(viewModel).isEqualTo(defaultOngoingActivityChipsViewModel)
+        fakeShadeDisplaysRepository.setDisplayId(DEFAULT_DISPLAY)
+        assertThat(viewModel).isEqualTo(defaultOngoingActivityChipsViewModel)
 
-            fakeShadeDisplaysRepository.setDisplayId(SECONDARY_DISPLAY)
-            assertThat(viewModel).isEqualTo(secondaryOngoingActivityChipsViewModel)
-        }
+        fakeShadeDisplaysRepository.setDisplayId(SECONDARY_DISPLAY)
+        assertThat(viewModel).isEqualTo(secondaryOngoingActivityChipsViewModel)
+    }
 
     @Test
-    fun disableFlags_updatesAfterDisplayChange() =
-        kosmos.runTest {
-            val disableFlags by collectLastValue(underTest.disableFlags)
+    fun disableFlags_updatesAfterDisplayChange() = kosmos.runTest {
+        val disableFlags by collectLastValue(underTest.disableFlags)
 
-            fakeShadeDisplaysRepository.setDisplayId(DEFAULT_DISPLAY)
-            assertThat(disableFlags).isEqualTo(defaultDisableFlags)
+        fakeShadeDisplaysRepository.setDisplayId(DEFAULT_DISPLAY)
+        assertThat(disableFlags).isEqualTo(defaultDisableFlags)
 
-            fakeShadeDisplaysRepository.setDisplayId(SECONDARY_DISPLAY)
-            assertThat(disableFlags).isEqualTo(secondaryDisableFlags)
-        }
+        fakeShadeDisplaysRepository.setDisplayId(SECONDARY_DISPLAY)
+        assertThat(disableFlags).isEqualTo(secondaryDisableFlags)
+    }
 
     /** Helper to create a mock HomeStatusBarComponent */
     private fun createMockHomeStatusBarComponent(
