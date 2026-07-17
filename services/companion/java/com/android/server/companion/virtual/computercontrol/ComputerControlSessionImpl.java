@@ -2680,15 +2680,28 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @IInteractionResultReceiver.Result
     @GuardedBy("mScreenshotAllowedTaskIds")
     private int recomputeScreenshotAllowedLocked() {
-        final LifecycleState state = mLifecycle.getCurrentState();
-        if (state instanceof LifecycleState.Closed) {
-            return IInteractionResultReceiver.Result.FAILED;
+        switch (mLifecycle.getCurrentState()) {
+            case null -> {
+                return IInteractionResultReceiver.Result.FAILED;
+            }
+            case LifecycleState.Closed ignored -> {
+                return IInteractionResultReceiver.Result.FAILED;
+            }
+            case LifecycleState.Blocked blocked -> {
+                if (blocked.reason == ComputerControlSession.BLOCK_REASON_SECURE_CONTENT) {
+                    Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
+                            + "secure content is visible");
+                    return IInteractionResultReceiver.Result.NOT_PERMITTED;
+                }
+                if (mHasBecomeTopFocusedSinceLastActive.get()) {
+                    Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
+                            + "user has interacted with the blocked session");
+                    return IInteractionResultReceiver.Result.NOT_PERMITTED;
+                }
+            }
+            case LifecycleState.Active ignored -> { }
         }
-        if (state instanceof LifecycleState.Blocked && mHasBecomeTopFocusedSinceLastActive.get()) {
-            Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
-                    + "user has interacted with the blocked session");
-            return IInteractionResultReceiver.Result.NOT_PERMITTED;
-        }
+
         if (mIsCurrentTopActivityAllowed == null) {
             Slog.d(TAG, "recomputeScreenshotAllowedLocked: no top activity");
             return IInteractionResultReceiver.Result.FAILED;
