@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.RemoteException;
+import android.os.UserManager;
 import android.util.Log;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -119,6 +120,7 @@ public class CreateUserActivity extends Activity {
                 (mUserCreator.canCreateAdminUser() && mUserCreator.isUserAdmin()
                         && !isKeyguardShowing),
                 /* canEditUserInfo= */ true,
+                UserManager.USER_TYPE_FULL_SECONDARY,
                 this::addUserNow,
                 this::finish
         );
