@@ -484,6 +484,8 @@ public class OverlayPackagesProviderTest {
                     .that(intent.getCategories()).containsExactly(Intent.CATEGORY_LAUNCHER);
             assertWithMessage("Expected the flag MATCH_UNINSTALLED_PACKAGES")
                     .that((flags & PackageManager.MATCH_UNINSTALLED_PACKAGES)).isNotEqualTo(0);
+            assertWithMessage("Expected the flag MATCH_ANY_USER")
+                    .that((flags & PackageManager.MATCH_ANY_USER)).isNotEqualTo(0);
             assertWithMessage("Expected the flag MATCH_DISABLED_COMPONENTS")
                     .that((flags & PackageManager.MATCH_DISABLED_COMPONENTS)).isNotEqualTo(0);
             assertWithMessage("Expected the flag MATCH_DIRECT_BOOT_AWARE")
