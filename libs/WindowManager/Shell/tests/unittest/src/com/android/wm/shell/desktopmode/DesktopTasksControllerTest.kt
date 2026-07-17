@@ -9687,6 +9687,46 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    fun onDisplayDisconnect_shouldRevertToTouchFirst_deactivatesDesk() {
+        val transition = Binder()
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        val destinationDeskId = 5
+        taskRepository.addDesk(DEFAULT_DISPLAY, destinationDeskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, destinationDeskId)
+        rootTaskDisplayAreaOrganizer.setTouchFirst(DEFAULT_DISPLAY)
+
+        performDisplayDisconnectTransition(
+            transition = transition,
+            desktopSupportedOnDefaultDisplay = true,
+            taskOnSecondDisplayHasFocus = false,
+            defaultDisplayTask = null,
+            secondDisplayTask = null,
+            // The only contents expected in this wct are to be populated by
+            // desksOrganizer which is a mock. We can safely ignore them.
+            ignoreWct = true,
+        )
+
+        verify(desksOrganizer).deactivateDesk(any(), eq(destinationDeskId))
+        verify(desksOrganizer).removeDesk(
+            any(),
+            eq(DISCONNECTED_DESK_ID),
+            eq(taskRepository.userId)
+        )
+
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                argThat {
+                    this is DeskTransition.DeactivateDesk &&
+                            this.token == transition &&
+                            this.displayId == DEFAULT_DISPLAY &&
+                            this.deskId == destinationDeskId &&
+                            this.exitReason == ExitReason.DISPLAY_DISCONNECTED
+                }
+            )
+    }
+
+    @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_MERGE,
@@ -9987,8 +10027,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         transition: IBinder,
         desktopSupportedOnDefaultDisplay: Boolean,
         taskOnSecondDisplayHasFocus: Boolean,
-        defaultDisplayTask: RunningTaskInfo,
+        defaultDisplayTask: RunningTaskInfo?,
         secondDisplayTask: RunningTaskInfo?,
+        ignoreWct: Boolean = false,
     ): WindowContainerTransaction {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] =
             desktopSupportedOnDefaultDisplay
@@ -10003,9 +10044,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 .apply { setDisplayChanges(listOf(displayChange)) }
         val focusedTaskId =
             if (taskOnSecondDisplayHasFocus) {
-                secondDisplayTask?.taskId ?: error("Cannot have a focused null task")
+                secondDisplayTask?.taskId ?: INVALID_TASK_ID
             } else {
-                defaultDisplayTask.taskId
+                defaultDisplayTask?.taskId ?: INVALID_TASK_ID
             }
         whenever(focusTransitionObserver.globallyFocusedTaskId).thenReturn(focusedTaskId)
         whenever(fullscreenDisconnectHandler.onDisplayDisconnect(anyInt(), anyInt(), anyInt()))
@@ -10015,13 +10056,12 @@ class DesktopTasksControllerTest : ShellTestCase() {
             preserveRequested = true
         }
 
-        val wct =
-            assertNotNull(
-                displayDisconnectTransitionHandler.handleRequest(transition, transitionRequestInfo)
-            )
+        val wct = displayDisconnectTransitionHandler
+            .handleRequest(transition, transitionRequestInfo)
         assertThat(preserveRequested).isTrue()
+        if (!ignoreWct) assertNotNull(wct)
 
-        return wct
+        return wct ?: WindowContainerTransaction()
     }
 
     @Test
