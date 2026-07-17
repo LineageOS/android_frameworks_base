@@ -34,7 +34,6 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.ExitTransitionCoordinator.ActivityExitTransitionCallbacks;
@@ -469,9 +468,6 @@ public class ActivityOptions extends ComponentOptions {
     private static final String KEY_LAUNCHED_FROM_BUBBLE =
             "android.activity.launchTypeBubble";
 
-    /** See {@link #setLaunchNextToBubble(boolean)} */
-    private static final String KEY_LAUNCH_NEXT_TO_BUBBLE =
-            "android.activity.launchNextToBubble";
 
     /** See {@link #setSplashScreenStyle(int)}. */
     private static final String KEY_SPLASH_SCREEN_STYLE =
@@ -609,8 +605,6 @@ public class ActivityOptions extends ComponentOptions {
     private boolean mIsEligibleForLegacyPermissionPrompt;
     private boolean mRemoveWithTaskOrganizer;
     private boolean mLaunchedFromBubble;
-    // TODO(b/407669465): remove it once migrated to the new approach
-    private boolean mLaunchNextToBubble;
     private boolean mTransientLaunch;
     private PictureInPictureParams mLaunchIntoPipParams;
     private boolean mDismissKeyguardIfInsecure;
@@ -1396,7 +1390,6 @@ public class ActivityOptions extends ComponentOptions {
         mSplashScreenThemeResName = opts.getString(KEY_SPLASH_SCREEN_THEME);
         mRemoveWithTaskOrganizer = opts.getBoolean(KEY_REMOVE_WITH_TASK_ORGANIZER);
         mLaunchedFromBubble = opts.getBoolean(KEY_LAUNCHED_FROM_BUBBLE);
-        mLaunchNextToBubble = opts.getBoolean(KEY_LAUNCH_NEXT_TO_BUBBLE);
         mTransientLaunch = opts.getBoolean(KEY_TRANSIENT_LAUNCH);
         mSplashScreenStyle = opts.getInt(KEY_SPLASH_SCREEN_STYLE);
         mLaunchIntoPipParams = opts.getParcelable(KEY_LAUNCH_INTO_PIP_PARAMS, android.app.PictureInPictureParams.class);
@@ -2264,22 +2257,6 @@ public class ActivityOptions extends ComponentOptions {
         return mLaunchedFromBubble;
     }
 
-    /**
-     * Sets the policy of this launching Task that the new Tasks launched from it will be a Bubble.
-     */
-    @Hide
-    public ActivityOptions setLaunchNextToBubble(boolean launchNextToBubble) {
-        mLaunchNextToBubble = launchNextToBubble;
-        return this;
-    }
-
-    /**
-     * @return whether the new Tasks that are launched from this launching Task should be a Bubble.
-     */
-    @Hide
-    public boolean getLaunchNextToBubble() {
-        return mLaunchNextToBubble;
-    }
 
     /**
      * Sets whether the activity launch is part of a transient operation. If it is, it will not
@@ -2592,9 +2569,6 @@ public class ActivityOptions extends ComponentOptions {
         }
         if (mLaunchedFromBubble) {
             b.putBoolean(KEY_LAUNCHED_FROM_BUBBLE, mLaunchedFromBubble);
-        }
-        if (mLaunchNextToBubble) {
-            b.putBoolean(KEY_LAUNCH_NEXT_TO_BUBBLE, mLaunchNextToBubble);
         }
         if (mTransientLaunch) {
             b.putBoolean(KEY_TRANSIENT_LAUNCH, mTransientLaunch);

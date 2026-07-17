@@ -20,7 +20,6 @@ import android.app.WindowConfiguration
 import android.graphics.Rect
 import android.os.IBinder
 import android.window.WindowContainerTransaction
-import android.window.WindowContainerTransaction.Change.CHANGE_LAUNCH_NEXT_TO_BUBBLE
 import com.google.common.truth.Truth.assertThat
 
 object BubbleTestUtils {
@@ -67,10 +66,7 @@ object BubbleTestUtils {
             assertThat(change.windowingMode)
                 .isEqualTo(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
             if (isAppBubble) {
-                assertThat(change.launchNextToBubble).isTrue()
                 assertThat(change.interceptBackPressed).isTrue()
-            } else {
-                assertThat(change.changeMask and CHANGE_LAUNCH_NEXT_TO_BUBBLE).isEqualTo(0)
             }
             assertThat(change.forceExcludedFromRecents).isTrue()
             assertThat(change.disablePip).isTrue()
