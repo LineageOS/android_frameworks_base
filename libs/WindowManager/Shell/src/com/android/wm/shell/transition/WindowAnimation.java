@@ -158,7 +158,8 @@ class WindowAnimation {
             return this;
         }
 
-        Builder setRoundedBounds(TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+        Builder setRoundedBounds(
+                @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
             mRoundedBounds = roundedBounds;
             return this;
         }

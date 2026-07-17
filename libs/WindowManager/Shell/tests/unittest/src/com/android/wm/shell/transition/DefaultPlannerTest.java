@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.transition;
 
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.window.TransitionInfo.FLAGS_IS_NON_APP_WINDOW;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManager;
 import android.content.ComponentName;
+import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -247,6 +249,53 @@ public class DefaultPlannerTest extends ShellTestCase {
         mPlanner.plan(plan, info, token, info, startT);
 
         verify(startT, never()).setColor(any(), any());
+    }
+
+    @Test
+    public void testPlansJumpcutForUnhandledChange() {
+        final TransitionInfo.Change change = new ChangeBuilder(TRANSIT_CHANGE)
+                .setBounds(new Rect(0, 0, 100, 100), new Rect(50, 50, 150, 150))
+                .build();
+
+        final TransitionInfo info = new TransitionInfo(TRANSIT_CHANGE, 0);
+        info.addRootLeash(change.getEndDisplayId(), mock(SurfaceControl.class), 10, 20);
+        info.addChange(change);
+
+        AnimationPlan plan = mock(AnimationPlan.class);
+        SurfaceControl.Transaction startT = mTransactionPool.acquire();
+        mPlanner.plan(plan, info, new Binder(), info, startT);
+
+        verify(plan).setAnimation(eq(change.getContainer()), any(NoAnimation.class));
+        verify(startT).setPosition(eq(change.getLeash()), eq(40f), eq(30f));
+    }
+
+    @Test
+    public void testPlansJumpcutForUnhandledChildChange() {
+        WindowContainerToken parentToken = WindowContainerToken.createProxy("parent");
+
+        final TransitionInfo.Change parentChange = new ChangeBuilder(parentToken, TRANSIT_CHANGE)
+                .setBounds(new Rect(0, 0, 200, 200), new Rect(10, 10, 210, 210))
+                .build();
+
+        final TransitionInfo.Change childChange = new ChangeBuilder(TRANSIT_CHANGE)
+                .setParent(parentToken)
+                .setBounds(new Rect(0, 0, 100, 100), new Rect(15, 15, 115, 115))
+                .build();
+        childChange.setLastParent(WindowContainerToken.createProxy("oldParent"));
+        childChange.setEndRelOffset(15, 25);
+
+        final TransitionInfo info = new TransitionInfo(TRANSIT_CHANGE, 0);
+        info.addRootLeash(parentChange.getEndDisplayId(), mock(SurfaceControl.class), 0, 0);
+        info.addChange(parentChange);
+        info.addChange(childChange);
+
+        AnimationPlan plan = mock(AnimationPlan.class);
+        SurfaceControl.Transaction startT = mTransactionPool.acquire();
+
+        mPlanner.plan(plan, info, new Binder(), info, startT);
+
+        verify(plan).setAnimation(eq(childChange.getContainer()), any(NoAnimation.class));
+        verify(startT).setPosition(eq(childChange.getLeash()), eq(15f), eq(25f));
     }
 
     private static ActivityManager.RunningTaskInfo createTaskInfo(int taskId) {
