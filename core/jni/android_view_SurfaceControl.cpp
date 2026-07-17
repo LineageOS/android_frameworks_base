@@ -2492,6 +2492,14 @@ static void nativeSetDesiredPresentTimeNanos(JNIEnv* env, jclass clazz, jlong tr
     transaction->setDesiredPresentTime(desiredPresentTimeNanos);
 }
 
+static void nativeSetFocusGroup(JNIEnv* env, jclass clazz, jlong transactionObj, jlong nativeObject,
+                                jint focusGroup) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    auto ctrl = reinterpret_cast<SurfaceControl*>(nativeObject);
+
+    transaction->setFocusGroup(sp<SurfaceControl>::fromExisting(ctrl), focusGroup);
+}
+
 static void nativeAddTransactionCommittedListener(JNIEnv* env, jclass clazz, jlong transactionObj,
                                                   jobject transactionCommittedListenerObject) {
     auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
@@ -3206,6 +3214,7 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*) nativeGetStalledTransactionInfo },
     {"nativeSetDesiredPresentTimeNanos", "(JJ)V",
             (void*) nativeSetDesiredPresentTimeNanos },
+    {"nativeSetFocusGroup", "(JJI)V", (void*)nativeSetFocusGroup},
     {"nativeNotifyShutdown", "()V",
             (void*)nativeNotifyShutdown },
     {"nativeSetLuts", "(JJ[F[I[I[I[I)V", (void*)nativeSetLuts },

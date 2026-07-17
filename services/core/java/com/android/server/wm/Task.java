@@ -3254,6 +3254,7 @@ class Task extends TaskFragment {
         b.setEffectLayer().setMetadata(METADATA_TASK_ID, mTaskId);
         super.setInitialSurfaceControlProperties(b);
         getPendingTransaction().setSecure(mSurfaceControl, isSecure());
+        getPendingTransaction().setFocusGroup(mSurfaceControl, mTaskId);
     }
 
     /** Checking if self or its child tasks are animated by recents animation. */
