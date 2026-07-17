@@ -982,6 +982,44 @@ public class SystemConfigTest {
                 .isEqualTo(expectedPackagesWithSecureCompilation);
     }
 
+    @Test
+    public void readPermissions_immutableBackgroundAndDataSaver() throws IOException {
+        final String contents =
+                "<permissions>\n"
+                    + "    <immutable-background-and-data-saver package=\"com.android.package1\""
+                    + " />\n"
+                    + "    <immutable-background-and-data-saver package=\"com.android.package2\""
+                    + " />\n"
+                    + "</permissions>";
+        final File folder = createTempSubfolder("folder");
+        createTempFile(folder, "immutablesaver.xml", contents);
+
+        readPermissions(folder, /* Grant all permission flags */ ~0);
+
+        assertThat(mSysConfig.getImmutableBackgroundAndDataSaver())
+                .containsExactly("com.android.package1", "com.android.package2");
+    }
+
+    @Test
+    public void readPermissions_immutableBackgroundAndDataSaver_invalidTag() throws IOException {
+        final String contents =
+                "<permissions>\n"
+                    + "    <immutable-background-and-data-saver-wrong"
+                    + " package=\"com.android.package1\" />\n"
+                    + "    <immutable-background-and-data-saver"
+                    + " package-wrong=\"com.android.package2\" />\n"
+                    + "    <immutable-background-and-data-saver package=\"com.android.package3\""
+                    + " />\n"
+                    + "</permissions>";
+        final File folder = createTempSubfolder("folder");
+        createTempFile(folder, "immutablesaver.xml", contents);
+
+        readPermissions(folder, /* Grant all permission flags */ ~0);
+
+        assertThat(mSysConfig.getImmutableBackgroundAndDataSaver())
+                .containsExactly("com.android.package3");
+    }
+
     private void parseSharedLibraries(String contents) throws IOException {
         File folder = createTempSubfolder("permissions_folder");
         createTempFile(folder, "permissions.xml", contents);
