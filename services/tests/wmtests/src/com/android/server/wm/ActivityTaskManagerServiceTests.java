@@ -83,6 +83,7 @@ import android.app.IApplicationThread;
 import android.app.IHandoffTaskDataReceiver;
 import android.app.PictureInPictureParams;
 import android.app.PictureInPictureUiState;
+import android.app.ProfilerInfo;
 import android.app.servertransaction.ClientTransactionItem;
 import android.app.servertransaction.EnterPipRequestedItem;
 import android.content.ComponentName;
@@ -2633,5 +2634,67 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         } finally {
             session.finishMocking();
         }
+    }
+
+    @Test
+    public void testEnforceActivityProfilerOrDebugPermissions() {
+        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
+        doThrow(new SecurityException("Permission Denial"))
+                .when(mAtm.mAmInternal)
+                .enforceCallingPermission(eq(android.Manifest.permission.SET_ACTIVITY_WATCHER),
+                        anyString());
+
+        // Normal start (no profiler info, no debug flags) should not throw
+        mAtm.enforceActivityProfilerOrDebugPermissions(0, null, "test");
+
+        // ProfilerInfo non-null should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(0,
+                        new ProfilerInfo("f", null, 0, false, false, null, false, 0, false, 0),
+                        "test"));
+
+        // START_FLAG_DEBUG should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_DEBUG, null, "test"));
+
+        // START_FLAG_NATIVE_DEBUGGING should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_NATIVE_DEBUGGING, null, "test"));
+
+        // START_FLAG_TRACK_ALLOCATION should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_TRACK_ALLOCATION, null, "test"));
+
+        // START_FLAG_DEBUG_SUSPEND should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_DEBUG_SUSPEND, null, "test"));
+
+        // Verify all 5 IActivityTaskManager entry points that accept ProfilerInfo
+        final ProfilerInfo profilerInfo =
+                new ProfilerInfo("f", null, 0, false, false, null, false, 0, false, 0);
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivityAsUser(null, "pkg", null, new Intent(), null, null,
+                        null, 0, 0, profilerInfo, null, 0));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivity(null, "pkg", null, new Intent(), null, null,
+                        null, 0, 0, profilerInfo, null));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivityAndWait(null, "pkg", null, new Intent(), null, null,
+                        null, 0, 0, profilerInfo, null, 0));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivityAsCaller(null, "pkg", new Intent(), null, null, null,
+                        0, 0, profilerInfo, null, false, 0));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startVoiceActivity("pkg", null, 0, 0, new Intent(), null, null,
+                        null, 0, profilerInfo, null, 0));
     }
 }

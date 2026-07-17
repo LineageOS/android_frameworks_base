@@ -29,12 +29,17 @@ import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
 import static android.Manifest.permission.MANAGE_GAME_ACTIVITY;
 import static android.Manifest.permission.READ_FRAME_BUFFER;
 import static android.Manifest.permission.REMOVE_TASKS;
+import static android.Manifest.permission.SET_ACTIVITY_WATCHER;
 import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.Manifest.permission.STOP_APP_SWITCHES;
 import static android.app.ActivityManager.ASSIST_CONTEXT_SKIP_SCREEN_CONTENT;
 import static android.app.ActivityManager.DROP_CLOSE_SYSTEM_DIALOGS;
 import static android.app.ActivityManager.LOCK_DOWN_CLOSE_SYSTEM_DIALOGS;
 import static android.app.ActivityManager.LOCK_TASK_MODE_NONE;
+import static android.app.ActivityManager.START_FLAG_DEBUG;
+import static android.app.ActivityManager.START_FLAG_DEBUG_SUSPEND;
+import static android.app.ActivityManager.START_FLAG_NATIVE_DEBUGGING;
+import static android.app.ActivityManager.START_FLAG_TRACK_ALLOCATION;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.ActivityTaskManager.RESIZE_MODE_PRESERVE_WINDOW;
@@ -1321,6 +1326,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
         assertPackageMatchesCallingUid(callingPackage);
         enforceNotIsolatedCaller("startActivityAsUser");
+        enforceActivityProfilerOrDebugPermissions(startFlags, profilerInfo, "startActivityAsUser");
 
         if (isSdkSandboxActivityIntent(mContext, intent)) {
             SdkSandboxManagerLocal sdkSandboxManagerLocal = LocalManagerRegistry.getManager(
@@ -1712,6 +1718,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         assertPackageMatchesCallingUid(callingPackage);
         final WaitResult res = new WaitResult();
         enforceNotIsolatedCaller("startActivityAndWait");
+        enforceActivityProfilerOrDebugPermissions(startFlags, profilerInfo, "startActivityAndWait");
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
         userId = handleIncomingUser(callingPid, callingUid, userId, "startActivityAndWait");
@@ -1752,6 +1759,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         final String targetPackage;
         final String targetFeatureId;
         final boolean isResolver;
+        enforceActivityProfilerOrDebugPermissions(
+                startFlags, profilerInfo, "startActivityAsCaller");
         synchronized (mGlobalLock) {
             if (resultTo == null) {
                 throw new SecurityException("Must be called from an activity");
@@ -1851,6 +1860,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             Bundle bOptions, int userId) {
         assertPackageMatchesCallingUid(callingPackage);
         mAmInternal.enforceCallingPermission(BIND_VOICE_INTERACTION, "startVoiceActivity()");
+        enforceActivityProfilerOrDebugPermissions(startFlags, profilerInfo, "startVoiceActivity");
         if (session == null || interactor == null) {
             throw new NullPointerException("null session or interactor");
         }
@@ -2535,6 +2545,22 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 + " does not belong to uid=" + callingUid;
         Slog.w(TAG, msg);
         throw new SecurityException(msg);
+    }
+
+    /**
+     * Checks that the calling process has {@link android.Manifest.permission#SET_ACTIVITY_WATCHER}
+     * when starting an activity with a {@link ProfilerInfo} or debug start flags.
+     */
+    void enforceActivityProfilerOrDebugPermissions(int startFlags,
+            @Nullable ProfilerInfo profilerInfo, String func) {
+        final int debugFlags = START_FLAG_DEBUG | START_FLAG_NATIVE_DEBUGGING
+                | START_FLAG_TRACK_ALLOCATION | START_FLAG_DEBUG_SUSPEND;
+        final boolean requestDebug = (startFlags & debugFlags) != 0;
+        final boolean requestProfile = profilerInfo != null;
+        if (requestDebug || requestProfile) {
+            mAmInternal.enforceCallingPermission(SET_ACTIVITY_WATCHER,
+                    func + ": profiler or debug flags");
+        }
     }
 
     /**
