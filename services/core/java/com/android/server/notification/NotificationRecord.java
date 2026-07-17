@@ -286,6 +286,8 @@ public final class NotificationRecord {
     private boolean mRecordedInterruption;
     private int mNumberOfSmartRepliesAdded;
     private int mNumberOfSmartActionsAdded;
+    private int mNumberOfAnimatedRepliesAdded;
+    private int mNumberOfAnimatedActionsAdded;
     private boolean mSuggestionsGeneratedByAssistant;
     private boolean mEditChoicesBeforeSending;
     private boolean mHasSeenSmartReplies;
@@ -1888,6 +1890,10 @@ public final class NotificationRecord {
         mNumberOfSmartRepliesAdded = noReplies;
     }
 
+    /**
+     * Returns the number of non-animated smart replies added to the notification.
+     * Excludes animated replies.
+     */
     public int getNumSmartRepliesAdded() {
         return mNumberOfSmartRepliesAdded;
     }
@@ -1896,8 +1902,34 @@ public final class NotificationRecord {
         mNumberOfSmartActionsAdded = noActions;
     }
 
+    /**
+     * Returns the number of non-animated smart actions added to the notification.
+     * Excludes animated actions.
+     */
     public int getNumSmartActionsAdded() {
         return mNumberOfSmartActionsAdded;
+    }
+
+    public void setNumAnimatedRepliesAdded(int noReplies) {
+        mNumberOfAnimatedRepliesAdded = noReplies;
+    }
+
+    /**
+     * Returns the number of animated smart replies added to the notification.
+     */
+    public int getNumAnimatedRepliesAdded() {
+        return mNumberOfAnimatedRepliesAdded;
+    }
+
+    public void setNumAnimatedActionsAdded(int noActions) {
+        mNumberOfAnimatedActionsAdded = noActions;
+    }
+
+    /**
+     * Returns the number of animated smart actions added to the notification.
+     */
+    public int getNumAnimatedActionsAdded() {
+        return mNumberOfAnimatedActionsAdded;
     }
 
     public void setSuggestionsGeneratedByAssistant(boolean generatedByAssistant) {
