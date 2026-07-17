@@ -122,7 +122,7 @@ public class RegisteredAppStoreControllerTest {
         mMockitoSession = ExtendedMockito.mockitoSession()
                 .initMocks(this)
                 .strictness(Strictness.LENIENT)
-                .mockStatic(PackageUtils.class)
+                .mockStatic(PackageUtils.class, CALLS_REAL_METHODS)
                 .mockStatic(Flags.class)
                 .mockStatic(PackageManagerServiceUtils.class, CALLS_REAL_METHODS)
                 .startMocking();
@@ -414,7 +414,8 @@ public class RegisteredAppStoreControllerTest {
         when(packageState.getSigningDetails()).thenReturn(signingDetails);
         when(request.getScannedPackageSetting()).thenReturn(packageState);
         when(request.getNewUsers()).thenReturn(new int[]{0});
-        doReturn(true).when(mConnector).isAllowlisted(eq(ALLOWED_PACKAGE_NAME), any(), eq(0));
+        doReturn(true).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
 
         ArgumentCaptor<Consumer<Boolean>> consumerCaptor = ArgumentCaptor.forClass(Consumer.class);
         AtomicBoolean callbackRun = new AtomicBoolean(false);

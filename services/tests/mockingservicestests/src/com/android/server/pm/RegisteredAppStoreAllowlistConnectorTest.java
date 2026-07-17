@@ -19,10 +19,8 @@ package com.android.server.pm;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -44,6 +42,7 @@ import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.platform.test.annotations.Presubmit;
+import android.util.PackageUtils;
 import android.util.Pair;
 import android.util.SparseArray;
 
@@ -113,12 +112,12 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         mMockitoSession = ExtendedMockito.mockitoSession()
                 .initMocks(this)
                 .strictness(Strictness.LENIENT)
-                .mockStatic(android.util.PackageUtils.class)
+                .mockStatic(PackageUtils.class, CALLS_REAL_METHODS)
                 .mockStatic(PackageManagerServiceUtils.class, CALLS_REAL_METHODS)
                 .startMocking();
 
         ExtendedMockito.doAnswer(invocation -> invocation.getArgument(0))
-                .when(() -> android.util.PackageUtils.computeSha256DigestBytes(any()));
+                .when(() -> PackageUtils.computeSha256DigestBytes(any()));
         ExtendedMockito.doReturn(true)
                 .when(() -> PackageManagerServiceUtils.isSystemOrRootOrShell());
 
@@ -425,7 +424,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
 
         ExtendedMockito.doReturn(null)
-                .when(() -> android.util.PackageUtils.computeSha256DigestBytes(any()));
+                .when(() -> PackageUtils.computeSha256DigestBytes(any()));
 
         SigningDetails signingDetails = mockSigningDetails(mPackageA);
 
@@ -455,6 +454,33 @@ public class RegisteredAppStoreAllowlistConnectorTest {
                 mockSigningDetails(mPackageB), 10)).isTrue();
     }
 
+    @Test
+    public void testIsAllowlisted_withCachedDigests() {
+        setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
+
+        byte[][] matchingCache = new byte[][]{mPackageA.getCertificateDigest()};
+        byte[][] nonMatchingCache = new byte[][]{new byte[]{9, 9, 9}};
+
+        // 1. Cached digests match
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA),
+                matchingCache, null, 0)).isTrue();
+
+        // 2. Cached digests do not match
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA),
+                nonMatchingCache, null, 0)).isFalse();
+
+        // 3. Cached past digests match (active signatures don't match)
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageB),
+                null, matchingCache, 0)).isTrue();
+
+        // 4. Cached past digests do not match (active signatures don't match)
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageB),
+                null, nonMatchingCache, 0)).isFalse();
+    }
 
     private void setAllowlistedStores() {
         setAllowlistedStores((SignedPackageWithMetadata[]) null);

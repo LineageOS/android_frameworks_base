@@ -22,6 +22,7 @@ import android.content.pm.SigningDetails;
 import android.content.pm.SigningDetails.SignatureSchemeMinorVersion;
 import android.content.pm.SigningDetails.SignatureSchemeVersion;
 import android.util.Log;
+import android.util.PackageUtils;
 
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
@@ -36,7 +37,40 @@ import java.util.ArrayList;
 
 class PackageSignatures {
 
-    @NonNull SigningDetails mSigningDetails;
+    @NonNull private SigningDetails mSigningDetails;
+
+    // Cached SHA-256 digests of the active signatures. Initialized lazily on read.
+    private byte[][] mSignaturesSha256Digests;
+    // Cached SHA-256 digests of the past signing certificates. Initialized lazily on read.
+    private byte[][] mPastSigningCertificatesSha256Digests;
+
+    @NonNull SigningDetails getSigningDetails() {
+        return mSigningDetails;
+    }
+
+    void setSigningDetails(@NonNull SigningDetails signingDetails) {
+        mSigningDetails = signingDetails;
+        mSignaturesSha256Digests = null;
+        mPastSigningCertificatesSha256Digests = null;
+    }
+
+    byte[][] getSignaturesSha256Digests() {
+        if (mSignaturesSha256Digests == null && mSigningDetails.getSignatures() != null) {
+            mSignaturesSha256Digests = PackageUtils.computeSignaturesSha256DigestsBytes(
+                    mSigningDetails.getSignatures());
+        }
+        return mSignaturesSha256Digests;
+    }
+
+    byte[][] getPastSigningCertificatesSha256Digests() {
+        if (mPastSigningCertificatesSha256Digests == null
+                && mSigningDetails.getPastSigningCertificates() != null) {
+            mPastSigningCertificatesSha256Digests =
+                    PackageUtils.computeSignaturesSha256DigestsBytes(
+                            mSigningDetails.getPastSigningCertificates());
+        }
+        return mPastSigningCertificatesSha256Digests;
+    }
 
     PackageSignatures(PackageSignatures orig) {
         if (orig != null && orig.mSigningDetails != SigningDetails.UNKNOWN) {
@@ -329,20 +363,20 @@ class PackageSignatures {
         buf.append(" version:");
         buf.append(mSigningDetails.getSignatureSchemeVersion());
         buf.append(", signatures:[");
-        if (mSigningDetails.getSignatures() != null) {
-            for (int i = 0; i < mSigningDetails.getSignatures().length; i++) {
+        final byte[][] digests = getSignaturesSha256Digests();
+        if (digests != null) {
+            for (int i = 0; i < digests.length; i++) {
                 if (i > 0) buf.append(", ");
-                buf.append(Integer.toHexString(
-                        mSigningDetails.getSignatures()[i].hashCode()));
+                buf.append(PackageUtils.toHexString(digests[i]));
             }
         }
         buf.append("]");
         buf.append(", past signatures:[");
-        if (mSigningDetails.getPastSigningCertificates() != null) {
-            for (int i = 0; i < mSigningDetails.getPastSigningCertificates().length; i++) {
+        final byte[][] pastDigests = getPastSigningCertificatesSha256Digests();
+        if (pastDigests != null) {
+            for (int i = 0; i < pastDigests.length; i++) {
                 if (i > 0) buf.append(", ");
-                buf.append(Integer.toHexString(
-                        mSigningDetails.getPastSigningCertificates()[i].hashCode()));
+                buf.append(PackageUtils.toHexString(pastDigests[i]));
                 buf.append(" flags: ");
                 buf.append(Integer.toHexString(
                         mSigningDetails.getPastSigningCertificates()[i].getFlags()));

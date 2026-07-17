@@ -31,6 +31,7 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.util.PackageUtils;
 import android.util.Xml;
 
 import androidx.test.InstrumentationRegistry;
@@ -47,6 +48,7 @@ import org.xmlpull.v1.XmlPullParser;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -510,5 +512,50 @@ public class PackageSignaturesTest {
                 .setPVersionCode(1)
                 .setPkgFlags(940097092)
                 .build();
+    }
+
+    @Test
+    public void testSha256DigestsCaching() throws Exception {
+        Signature firstSignature = new Signature(
+                HexDump.hexStringToByteArray(FIRST_EXPECTED_SIGNATURE));
+        SigningDetails signingDetails = new SigningDetails(
+                new Signature[]{firstSignature},
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3);
+
+        mPackageSetting.setSigningDetails(signingDetails);
+
+        PackageSignatures packageSignatures = mPackageSetting.getSignatures();
+
+        // 1. Initially, digests should be computed and returned
+        byte[][] digests1 = packageSignatures.getSignaturesSha256Digests();
+        assertNotNull(digests1);
+        assertEquals(1, digests1.length);
+
+        // Verify value matches expected digest of FIRST_EXPECTED_SIGNATURE
+        byte[] expectedDigest = PackageUtils.computeSha256DigestBytes(
+                firstSignature.toByteArray());
+        assertTrue(Arrays.equals(expectedDigest, digests1[0]));
+
+        // 2. Subsequent call should return the SAME array instance (cached)
+        byte[][] digests2 = packageSignatures.getSignaturesSha256Digests();
+        assertTrue(digests1 == digests2);
+
+        // 3. Updating signing details should invalidate cache
+        Signature secondSignature = new Signature(
+                HexDump.hexStringToByteArray(SECOND_EXPECTED_SIGNATURE));
+        SigningDetails newSigningDetails = new SigningDetails(
+                new Signature[]{secondSignature},
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3);
+
+        mPackageSetting.setSigningDetails(newSigningDetails);
+
+        // 4. Call after update should return new digests
+        byte[][] digests3 = packageSignatures.getSignaturesSha256Digests();
+        assertNotNull(digests3);
+        assertEquals(1, digests3.length);
+        byte[] newExpectedDigest = PackageUtils.computeSha256DigestBytes(
+                secondSignature.toByteArray());
+        assertTrue(Arrays.equals(newExpectedDigest, digests3[0]));
+        assertTrue(digests1 != digests3);
     }
 }
