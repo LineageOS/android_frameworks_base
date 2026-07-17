@@ -92,7 +92,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.window.IGlobalDragListener;
-
+import android.window.InputTransferToken;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.LocalServices;
@@ -275,6 +275,38 @@ public class DragDropControllerTests extends WindowTestsBase {
     @Test
     public void testDragFlow() {
         doDragAndDrop(0, ClipData.newPlainText("label", "Test"), 0, 0);
+    }
+
+    @Test
+    public void testEmbeddedWindowNotNotifiedOfDragStart_HostNotVisible() {
+        final WindowState hostWindow = createDropTargetWindow("Test window", mOtherAppProcess);
+        hostWindow.setViewVisibility(View.GONE);
+        spyOn(hostWindow);
+        doReturn(false).when(hostWindow).isVisibleNow();
+
+        final TestIWindow embeddedIWindow = new TestIWindow();
+        final ArrayList<DragEvent> embeddedWindowDragEvents = new ArrayList<>();
+        embeddedIWindow.setDragEventJournal(embeddedWindowDragEvents);
+
+        final InputTransferToken transferToken = mock(InputTransferToken.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(
+                        mock(Session.class), mWm, embeddedIWindow.asBinder(), hostWindow,
+                        TEST_UID, TEST_PID, TEST_PACKAGE, TYPE_BASE_APPLICATION,
+                        hostWindow.getDisplayId(), transferToken, "test", false);
+        try {
+            embeddedWindow.openInputChannel();
+            mWm.mEmbeddedWindowController.add(embeddedIWindow.asBinder(), embeddedWindow);
+
+            startDrag(0, 0, View.DRAG_FLAG_GLOBAL | View.DRAG_FLAG_GLOBAL_URI_READ,
+                    ClipData.newPlainText("label", "text"), (unused) -> {
+                        // Verify the start-drag event is NOT sent for the embedded window because
+                        // the host is not visible
+                        assertTrue(embeddedWindowDragEvents.isEmpty());
+                    });
+        } finally {
+            embeddedWindow.onRemoved();
+        }
     }
 
     @Test
