@@ -29,12 +29,18 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
-import kotlin.collections.getValue
-import kotlin.collections.setValue
 
 @SysUISingleton
 class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer) {
     private val logger = Logger(logBuffer, "IconSceneRepo")
+
+    /**
+     * Used to track whether the icon has already animated once because Agent Icons should only
+     * animate once and show the final frame of the animation sequence when the Status Bar is made
+     * visible after having been made invisible, e.g. when the Shade scene expands and collapses, or
+     * STL goes from the Gone scene to the Lockscreen scene.
+     */
+    var iconAnimatedAtLeastOnce by mutableStateOf(false)
 
     var isShowingDefaultState by mutableStateOf(false)
         private set
@@ -80,6 +86,7 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         shouldLoopAnimation = taskState.shouldLoopAnimation
         shouldPlayAnimation = true
         isShowingDefaultState = false
+        iconAnimatedAtLeastOnce = false
     }
 
     fun setToDefaultIcon(defaultState: AgentDefaultStateModel) {
@@ -91,6 +98,7 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         shouldLoopAnimation = false
         shouldPlayAnimation = false
         isShowingDefaultState = true
+        iconAnimatedAtLeastOnce = false
     }
 
     fun clearIcon() {
@@ -98,5 +106,6 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         clickIntent = null
         shouldLoopAnimation = null
         shouldPlayAnimation = null
+        iconAnimatedAtLeastOnce = false
     }
 }

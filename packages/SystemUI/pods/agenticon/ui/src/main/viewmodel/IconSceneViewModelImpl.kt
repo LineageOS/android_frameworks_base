@@ -16,19 +16,13 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
-import android.content.Context
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.shared.model.AppEgressModel
-import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.dagger.qualifiers.UiBackground
-import com.android.systemui.graphics.ImageLoader
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlin.coroutines.CoroutineContext
 
 class IconSceneViewModelImpl
 @AssistedInject
@@ -36,11 +30,16 @@ constructor(
     private val interactor: IconSceneInteractor,
     private val egressInteractor: AgentEgressInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
-    private val imageLoader: ImageLoader,
-    @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
 ) : IconSceneViewModel {
     override val icon: UntrustedIconModel?
         get() = interactor.icon
+
+    override val iconAnimatedAtLeastOnce: Boolean
+        get() = interactor.iconAnimatedAtLeastOnce
+
+    override fun onIconAnimated() {
+        interactor.onIconAnimated()
+    }
 
     override val shouldLoopAnimation: Boolean
         get() = interactor.shouldLoopAnimation ?: false
@@ -57,13 +56,6 @@ constructor(
     override fun launchAgentClickAction(bounds: Rect?) {
         val clickIntent = interactor.clickIntent ?: return
         agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)
-    }
-
-    override suspend fun loadIconDrawable(
-        context: Context,
-        dimensions: ImageLoaderDimensions,
-    ): Drawable? {
-        return icon?.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
     }
 
     @AssistedFactory

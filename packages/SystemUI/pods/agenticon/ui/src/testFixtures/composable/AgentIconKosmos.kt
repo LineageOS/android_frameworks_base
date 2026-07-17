@@ -16,6 +16,13 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundCoroutineContext
 
-val Kosmos.agentIconComposer by Kosmos.Fixture { AgentIconImpl() }
+val Kosmos.agentIconComposer by Kosmos.Fixture {
+    AgentIconImpl(
+        imageLoader = imageLoader,
+        backgroundCoroutineContext = backgroundCoroutineContext,
+    )
+}

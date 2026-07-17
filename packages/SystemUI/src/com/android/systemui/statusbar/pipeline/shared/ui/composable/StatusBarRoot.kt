@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -532,11 +533,11 @@ fun StatusBarRoot(
         )
 
         // TODO: b/514310130 - Integrate agenticon as part of a nested STL with headline.
-        if (
-            shouldShowAgentIconUi &&
-                agentIconViewModel != null &&
-                statusBarViewModel.isAgentIconVisible
-        ) {
+        if (shouldShowAgentIconUi && agentIconViewModel != null) {
+            // To ensure the Status Bar Agent Icon is always composed and maintains the icon's
+            // animation completion status, we use alpha to show/hide the Agent Icon UI instead of
+            // completely removing the composable from the tree.
+            val alpha = if (statusBarViewModel.isAgentIconVisible) 1f else 0f
             val insetStart =
                 with(LocalDensity.current) {
                     val insets = statusBarViewModel.contentInsets
@@ -549,7 +550,8 @@ fun StatusBarRoot(
                 }
             WithAdaptiveTint(
                 isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
-                modifier = Modifier,
+                modifier =
+                    Modifier.align(Alignment.CenterStart).graphicsLayer { this.alpha = alpha },
             ) { tint ->
                 agentIconComposer.Content(
                     viewModel = agentIconViewModel,
