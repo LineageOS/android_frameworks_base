@@ -46,6 +46,7 @@ import com.android.internal.util.Preconditions;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -180,144 +181,7 @@ public class InsightSurfaceClient implements AutoCloseable {
             @NonNull ClientCallback callbacks) {
     }
 
-    private final IInsightSurfaceClient mClient =
-            new IInsightSurfaceClient.Stub() {
-                @Override
-                public void onSurfaceCreated(
-                        SurfaceControlViewHost.SurfacePackage surfacePackage,
-                        IInsightSurfaceSession session) {
-                    if (DEBUG) {
-                        Log.d(TAG, "onSurfaceCreated [" + surfacePackage + "]");
-                    }
-                    executeWithCallbacks(clientCallback -> {
-                        if (mSession != null) {
-                            mSession.close();
-                            clientCallback.onSessionDestroyed(mSession);
-                        }
-                        mSession = new InsightSurfaceSession(
-                                mContext, InsightSurfaceClient.this, surfacePackage, session);
-                        clientCallback.onSessionCreated(mSession);
-                    });
-                }
-
-                @Override
-                public void onSurfaceReleased(
-                        SurfaceControlViewHost.SurfacePackage surfacePackage) {
-                    if (DEBUG) {
-                        Log.d(TAG, "onSurfaceReleased [" + surfacePackage + "]");
-                    }
-                    executeWithCallbacks(clientCallback -> {
-                        if (mSession == null) {
-                            Log.w(TAG, "onSurfaceReleased: mSession is null");
-                            return;
-                        }
-
-                        final SurfaceControlViewHost.SurfacePackage activePackage =
-                                mSession.getSurfacePackage();
-                        final SurfaceControl activeSurface = activePackage != null
-                                ? activePackage.getSurfaceControl() : null;
-                        final SurfaceControl releasedSurface = surfacePackage != null
-                                ? surfacePackage.getSurfaceControl() : null;
-                        if (activeSurface != null && releasedSurface != null) {
-                            Preconditions.checkState(
-                                    activeSurface.isSameSurface(releasedSurface));
-                        } else {
-                            Log.w(TAG, "onSurfaceReleased: skipping surface check "
-                                    + "due to null SurfaceControl (active: "
-                                    + activeSurface + ", released: "
-                                    + releasedSurface + ")");
-                        }
-                        clientCallback.onSessionDestroyed(mSession);
-                        mSession.close();
-                        mSession = null;
-                    });
-                }
-
-                @Override
-                public void onSurfaceUpdated(SurfaceControlViewHost.SurfacePackage surfacePackage) {
-                    if (DEBUG) {
-                        Log.d(TAG, "onSurfaceUpdated [" + surfacePackage + "]");
-                    }
-                    executeWithCallbacks(clientCallback -> {
-                        if (mSession == null) {
-                            // The session was released before the update arrived.
-                            // TODO(b/497854105): Root-cause and fix the underlying issue.
-                            Log.e(TAG, "onSurfaceUpdated: mSession is null");
-                            return;
-                        }
-
-                        final SurfaceControlViewHost.SurfacePackage activePackage =
-                                mSession.getSurfacePackage();
-                        if (activePackage == null) {
-                            Log.w(TAG, "onSurfaceUpdated: mSession's SurfacePackage is null");
-                            return;
-                        }
-
-                        final SurfaceControl activeSurface = activePackage.getSurfaceControl();
-                        final SurfaceControl updatedSurface = surfacePackage != null
-                                ? surfacePackage.getSurfaceControl() : null;
-                        if (activeSurface == null || updatedSurface == null) {
-                            Log.w(TAG, "onSurfaceUpdated: skipping update, "
-                                    + "surfaceControl is null (active: "
-                                    + activeSurface + ", updated: "
-                                    + updatedSurface + ")");
-                            return;
-                        }
-
-                        Preconditions.checkState(activeSurface.isSameSurface(updatedSurface));
-                        clientCallback.onSessionUpdated(mSession);
-                    });
-                }
-
-                @Override
-                public void onReceiveInsight(ContextInsightWrapper insightWrapper) {
-                    final ContextInsight insight = insightWrapper.getContextInsight();
-                    if (DEBUG) {
-                        Log.d(TAG, "onInsightReceived [" + insight + "]");
-                    }
-                    executeWithCallbacks(clientCallback ->
-                            mInsightReceivers.forEach((receiver) -> receiver.onReceive(insight)));
-                }
-
-                @Override
-                public void onSizeChanged(int width, int height) {
-                    if (DEBUG) {
-                        Log.d(TAG, "onSizeChanged [width=" + width + ", height=" + height + "]");
-                    }
-                    executeWithCallbacks(clientCallback ->
-                            clientCallback.onSizeChanged(width, height));
-                }
-
-                @Override
-                public void onVisualizationError(
-                        @InsightSurfaceSessionException.ClientError int errorCode) {
-                    if (DEBUG) {
-                        Log.d(TAG, "onVisualizationError: errorCode=" + errorCode);
-                    }
-                    executeWithCallbacks(clientCallback ->
-                            clientCallback.onError(
-                                    new InsightSurfaceSessionException(
-                                            errorCode, "failed to create a visualization")));
-                }
-
-                public void onRegistered() {
-                    if (DEBUG) {
-                        Log.d(TAG, "onRegistered");
-                    }
-
-                    synchronized (mRegistrationLock) {
-                        mRegistrationState = REGISTRATION_STATE_REGISTERED;
-
-                        if (mPendingHints != null) {
-                            if (DEBUG) {
-                                Log.d(TAG, "Sending " + mPendingHints.size() + " pending hints.");
-                            }
-                            publishHints(mPendingHints);
-                            mPendingHints = null;
-                        }
-                    }
-                }
-            };
+    private final IInsightSurfaceClient mClient = new InsightSurfaceClientStub(this);
 
     private InsightSurfaceClient(
             Context context,
@@ -723,5 +587,178 @@ public class InsightSurfaceClient implements AutoCloseable {
                     -> true;
             default -> false;
         };
+    }
+
+    private static final class InsightSurfaceClientStub extends IInsightSurfaceClient.Stub {
+        private final WeakReference<InsightSurfaceClient> mClientRef;
+
+        InsightSurfaceClientStub(InsightSurfaceClient client) {
+            mClientRef = new WeakReference<>(client);
+        }
+
+        @Override
+        public void onSurfaceCreated(
+                SurfaceControlViewHost.SurfacePackage surfacePackage,
+                IInsightSurfaceSession session) {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onSurfaceCreated [" + surfacePackage + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> {
+                if (client.mSession != null) {
+                    client.mSession.close();
+                    clientCallback.onSessionDestroyed(client.mSession);
+                }
+                client.mSession = new InsightSurfaceSession(
+                        client.mContext, client, surfacePackage, session);
+                clientCallback.onSessionCreated(client.mSession);
+            });
+        }
+
+        @Override
+        public void onSurfaceReleased(
+                SurfaceControlViewHost.SurfacePackage surfacePackage) {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onSurfaceReleased [" + surfacePackage + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> {
+                if (client.mSession == null) {
+                    Log.w(TAG, "onSurfaceReleased: mSession is null");
+                    return;
+                }
+
+                final SurfaceControlViewHost.SurfacePackage activePackage =
+                        client.mSession.getSurfacePackage();
+                final SurfaceControl activeSurface = activePackage != null
+                        ? activePackage.getSurfaceControl() : null;
+                final SurfaceControl releasedSurface = surfacePackage != null
+                        ? surfacePackage.getSurfaceControl() : null;
+                if (activeSurface != null && releasedSurface != null) {
+                    Preconditions.checkState(
+                            activeSurface.isSameSurface(releasedSurface));
+                } else {
+                    Log.w(TAG, "onSurfaceReleased: skipping surface check "
+                            + "due to null SurfaceControl (active: "
+                            + activeSurface + ", released: "
+                            + releasedSurface + ")");
+                }
+                clientCallback.onSessionDestroyed(client.mSession);
+                client.mSession.close();
+                client.mSession = null;
+            });
+        }
+
+        @Override
+        public void onSurfaceUpdated(SurfaceControlViewHost.SurfacePackage surfacePackage) {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onSurfaceUpdated [" + surfacePackage + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> {
+                if (client.mSession == null) {
+                    // The session was released before the update arrived.
+                    // TODO(b/497854105): Root-cause and fix the underlying issue.
+                    Log.e(TAG, "onSurfaceUpdated: mSession is null");
+                    return;
+                }
+
+                final SurfaceControlViewHost.SurfacePackage activePackage =
+                        client.mSession.getSurfacePackage();
+                if (activePackage == null) {
+                    Log.w(TAG, "onSurfaceUpdated: mSession's SurfacePackage is null");
+                    return;
+                }
+
+                final SurfaceControl activeSurface = activePackage.getSurfaceControl();
+                final SurfaceControl updatedSurface = surfacePackage != null
+                        ? surfacePackage.getSurfaceControl() : null;
+                if (activeSurface == null || updatedSurface == null) {
+                    Log.w(TAG, "onSurfaceUpdated: skipping update, "
+                            + "surfaceControl is null (active: "
+                            + activeSurface + ", updated: "
+                            + updatedSurface + ")");
+                    return;
+                }
+
+                Preconditions.checkState(activeSurface.isSameSurface(updatedSurface));
+                clientCallback.onSessionUpdated(client.mSession);
+            });
+        }
+
+        @Override
+        public void onReceiveInsight(ContextInsightWrapper insightWrapper) {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            final ContextInsight insight = insightWrapper.getContextInsight();
+            if (DEBUG) {
+                Log.d(TAG, "onInsightReceived [" + insight + "]");
+            }
+            client.executeWithCallbacks(clientCallback ->
+                    client.mInsightReceivers.forEach((receiver) -> receiver.onReceive(insight)));
+        }
+
+        @Override
+        public void onSizeChanged(int width, int height) {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onSizeChanged [width=" + width + ", height=" + height + "]");
+            }
+            client.executeWithCallbacks(clientCallback ->
+                    clientCallback.onSizeChanged(width, height));
+        }
+
+        @Override
+        public void onVisualizationError(
+                @InsightSurfaceSessionException.ClientError int errorCode) {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onVisualizationError: errorCode=" + errorCode);
+            }
+            client.executeWithCallbacks(clientCallback ->
+                    clientCallback.onError(
+                            new InsightSurfaceSessionException(
+                                    errorCode, "failed to create a visualization")));
+        }
+
+        @Override
+        public void onRegistered() {
+            InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onRegistered");
+            }
+
+            synchronized (client.mRegistrationLock) {
+                client.mRegistrationState = REGISTRATION_STATE_REGISTERED;
+
+                if (client.mPendingHints != null) {
+                    if (DEBUG) {
+                        Log.d(TAG, "Sending " + client.mPendingHints.size() + " pending hints.");
+                    }
+                    client.publishHints(client.mPendingHints);
+                    client.mPendingHints = null;
+                }
+            }
+        }
     }
 }
