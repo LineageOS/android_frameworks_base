@@ -275,25 +275,9 @@ public class DataLeakPreventionTest {
     }
 
     @Test
-    public void testDataLeakPreventionVerdictAllow_parceling() {
-        DataLeakPreventionVerdictAllow original = new DataLeakPreventionVerdictAllow();
-        DataLeakPreventionVerdict parceled =
-                parcelAndUnparcel(original, DataLeakPreventionVerdict.CREATOR);
-        assertThat(parceled).isInstanceOf(DataLeakPreventionVerdictAllow.class);
-    }
-
-    @Test
     public void testDataLeakPreventionVerdictAllow_toString() {
         DataLeakPreventionVerdictAllow verdict = new DataLeakPreventionVerdictAllow();
         assertThat(verdict.toString()).isEqualTo("DataLeakPreventionVerdictAllow{}");
-    }
-
-    @Test
-    public void testDataLeakPreventionVerdictBlock_parceling() {
-        DataLeakPreventionVerdictBlock original = new DataLeakPreventionVerdictBlock();
-        DataLeakPreventionVerdict parceled =
-                parcelAndUnparcel(original, DataLeakPreventionVerdict.CREATOR);
-        assertThat(parceled).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
 
     @Test
@@ -321,17 +305,6 @@ public class DataLeakPreventionTest {
     }
 
     @Test
-    public void testDataLeakPreventionVerdictRedact_parceling() {
-        int[] uids = new int[] {10001, 10002};
-        DataLeakPreventionVerdictRedact original = new DataLeakPreventionVerdictRedact(uids);
-
-        DataLeakPreventionVerdict parceled =
-                parcelAndUnparcel(original, DataLeakPreventionVerdict.CREATOR);
-        assertThat(parceled).isInstanceOf(DataLeakPreventionVerdictRedact.class);
-        assertThat(((DataLeakPreventionVerdictRedact) parceled).getRedactAppUids()).isEqualTo(uids);
-    }
-
-    @Test
     public void testDataLeakPreventionVerdictRedact_toString() {
         DataLeakPreventionVerdictRedact verdict =
                 new DataLeakPreventionVerdictRedact(new int[] {1});
@@ -340,17 +313,80 @@ public class DataLeakPreventionTest {
     }
 
     @Test
-    public void testDataLeakPreventionVerdict_invalidToken_throws() {
-        Parcel parcel = Parcel.obtain();
-        try {
-            parcel.writeInt(0); // Invalid token
-            parcel.setDataPosition(0);
-            assertThrows(
-                    android.os.ParcelFormatException.class,
-                    () -> DataLeakPreventionVerdict.CREATOR.createFromParcel(parcel));
-        } finally {
-            parcel.recycle();
-        }
+    public void testDataLeakPreventionVerdictTransport_valid() {
+        DataLeakPreventionVerdict allow = new DataLeakPreventionVerdictAllow();
+        DataLeakPreventionVerdictTransport tAllow = new DataLeakPreventionVerdictTransport(allow);
+        assertThat(tAllow.getVerdict()).isEqualTo(allow);
+
+        DataLeakPreventionVerdict block = new DataLeakPreventionVerdictBlock();
+        DataLeakPreventionVerdictTransport tBlock = new DataLeakPreventionVerdictTransport(block);
+        assertThat(tBlock.getVerdict()).isEqualTo(block);
+
+        DataLeakPreventionVerdict redact = new DataLeakPreventionVerdictRedact(new int[] {1, 2});
+        DataLeakPreventionVerdictTransport tRedact = new DataLeakPreventionVerdictTransport(redact);
+        assertThat(tRedact.getVerdict()).isEqualTo(redact);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictTransport_invalidVerdict_throws() {
+        DataLeakPreventionVerdict unknownVerdict = new DataLeakPreventionVerdict() {};
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new DataLeakPreventionVerdictTransport(unknownVerdict));
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictTransport_nullVerdict_throws() {
+        assertThrows(
+                NullPointerException.class, () -> new DataLeakPreventionVerdictTransport(null));
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictTransport_parceling() {
+        DataLeakPreventionVerdict allow = new DataLeakPreventionVerdictAllow();
+        DataLeakPreventionVerdictTransport tAllow = new DataLeakPreventionVerdictTransport(allow);
+        DataLeakPreventionVerdictTransport pAllow =
+                parcelAndUnparcel(tAllow, DataLeakPreventionVerdictTransport.CREATOR);
+        assertThat(pAllow.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+
+        DataLeakPreventionVerdict block = new DataLeakPreventionVerdictBlock();
+        DataLeakPreventionVerdictTransport tBlock = new DataLeakPreventionVerdictTransport(block);
+        DataLeakPreventionVerdictTransport pBlock =
+                parcelAndUnparcel(tBlock, DataLeakPreventionVerdictTransport.CREATOR);
+        assertThat(pBlock.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+
+        int[] uids = new int[] {10001, 10002};
+        DataLeakPreventionVerdict redact = new DataLeakPreventionVerdictRedact(uids);
+        DataLeakPreventionVerdictTransport tRedact = new DataLeakPreventionVerdictTransport(redact);
+        DataLeakPreventionVerdictTransport pRedact =
+                parcelAndUnparcel(tRedact, DataLeakPreventionVerdictTransport.CREATOR);
+        assertThat(pRedact.getVerdict()).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) pRedact.getVerdict()).getRedactAppUids())
+                .isEqualTo(uids);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictTransport_equalsAndHashCode() {
+        DataLeakPreventionVerdict allow = new DataLeakPreventionVerdictAllow();
+        DataLeakPreventionVerdictTransport t1 = new DataLeakPreventionVerdictTransport(allow);
+        DataLeakPreventionVerdictTransport t2 = new DataLeakPreventionVerdictTransport(allow);
+        assertThat(t1).isEqualTo(t2);
+        assertThat(t1.hashCode()).isEqualTo(t2.hashCode());
+        assertThat(t1.toString()).contains("DataLeakPreventionVerdictTransport");
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictTransport_describeContents() {
+        DataLeakPreventionVerdictTransport t =
+                new DataLeakPreventionVerdictTransport(new DataLeakPreventionVerdictAllow());
+        assertThat(t.describeContents()).isEqualTo(0);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictTransport_newArray() {
+        DataLeakPreventionVerdictTransport[] array =
+                DataLeakPreventionVerdictTransport.CREATOR.newArray(5);
+        assertThat(array.length).isEqualTo(5);
     }
 
     @Test
@@ -437,12 +473,6 @@ public class DataLeakPreventionTest {
         assertThrows(
                 NullPointerException.class,
                 () -> new DataLeakPreventionVerdictRedact((List<Integer>) null));
-    }
-
-    @Test
-    public void testDataLeakPreventionVerdict_newArray() {
-        DataLeakPreventionVerdict[] array = DataLeakPreventionVerdict.CREATOR.newArray(5);
-        assertThat(array.length).isEqualTo(5);
     }
 
     private DataLeakPreventionRule createDummyRule() {

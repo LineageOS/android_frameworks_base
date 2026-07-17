@@ -20,22 +20,27 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
+import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /** Represents an 'allow' verdict for a Data Leak Prevention (DLP) check. */
 @Hide
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
-public final class DataLeakPreventionVerdictAllow extends DataLeakPreventionVerdict {
+public final class DataLeakPreventionVerdictAllow implements DataLeakPreventionVerdict, Parcelable {
 
     @Hide
-    public DataLeakPreventionVerdictAllow() {
-        super();
+    public DataLeakPreventionVerdictAllow() {}
+
+    private DataLeakPreventionVerdictAllow(Parcel in) {}
+
+    @Override
+    public int describeContents() {
+        return 0;
     }
 
-    private DataLeakPreventionVerdictAllow(Parcel in) {
-        super(in);
-    }
+    @Override
+    public void writeToParcel(@NonNull Parcel dest, int flags) {}
 
     @Override
     public String toString() {
@@ -52,6 +57,7 @@ public final class DataLeakPreventionVerdictAllow extends DataLeakPreventionVerd
         return getClass().hashCode();
     }
 
+    /** Creator for building {@link DataLeakPreventionVerdictAllow} instances from parcels. */
     public static final @NonNull Creator<DataLeakPreventionVerdictAllow> CREATOR =
             new Creator<DataLeakPreventionVerdictAllow>() {
                 @Override
