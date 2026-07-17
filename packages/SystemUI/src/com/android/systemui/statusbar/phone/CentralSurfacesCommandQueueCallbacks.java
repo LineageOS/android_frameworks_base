@@ -387,9 +387,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
         }
 
         if (!mKeyguardStateController.isShowing()) {
-            if (com.android.internal.camera.flags.Flags.cameraWarmUp()) {
-                mCameraNotifyWarmUpInteractor.notifyCameraWarmUp();
-            }
+            mCameraNotifyWarmUpInteractor.notifyCameraWarmUp();
             final Intent cameraIntent = CameraIntents.getInsecureCameraIntent(mContext, mUserTracker.getUserId());
             cameraIntent.putExtra(CameraIntents.EXTRA_LAUNCH_SOURCE, source);
             mActivityStarter.startActivityDismissingKeyguard(cameraIntent,
@@ -718,9 +716,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
     }
 
     private void startInsecureCameraIntent(int source) {
-        if (com.android.internal.camera.flags.Flags.cameraWarmUp()) {
-            mCameraNotifyWarmUpInteractor.notifyCameraWarmUp();
-        }
+        mCameraNotifyWarmUpInteractor.notifyCameraWarmUp();
         final Intent cameraIntent = CameraIntents.getInsecureCameraIntent(mContext,
                 mUserTracker.getUserId());
         cameraIntent.putExtra(CameraIntents.EXTRA_LAUNCH_SOURCE, source);
