@@ -49,6 +49,42 @@
 using namespace aidl::android::graphics;
 using namespace android;
 
+static std::optional<NinePatchInfo> extractNinePatchInfo(const NinePatchPeeker* peeker) {
+    if (!peeker || !peeker->mPatch) {
+        return std::nullopt;
+    }
+
+    NinePatchInfo info;
+    info.ninePatchChunk = std::vector<uint8_t>(
+        reinterpret_cast<const uint8_t*>(peeker->mPatch),
+        reinterpret_cast<const uint8_t*>(peeker->mPatch) + peeker->mPatchSize);
+
+    info.padding = {
+        .left = peeker->mPatch->paddingLeft,
+        .top = peeker->mPatch->paddingTop,
+        .right = peeker->mPatch->paddingRight,
+        .bottom = peeker->mPatch->paddingBottom
+    };
+
+    if (peeker->mHasInsets) {
+        info.opticalInsets = {
+            .left = peeker->mOpticalInsets[0],
+            .top = peeker->mOpticalInsets[1],
+            .right = peeker->mOpticalInsets[2],
+            .bottom = peeker->mOpticalInsets[3]
+        };
+        info.outlineInsets = {
+            .left = peeker->mOutlineInsets[0],
+            .top = peeker->mOutlineInsets[1],
+            .right = peeker->mOutlineInsets[2],
+            .bottom = peeker->mOutlineInsets[3]
+        };
+        info.outlineRadius = peeker->mOutlineRadius;
+        info.outlineAlpha = static_cast<int32_t>(peeker->mOutlineAlpha);
+    }
+    return info;
+}
+
 class ImageDecoderHandle : public BnImageDecoder {
 public:
     ImageDecoderHandle(std::unique_ptr<ImageDecoder> decoder)
@@ -202,31 +238,8 @@ public:
         }
 
         if (decoder->mPeeker) {
-            auto* peeker = static_cast<NinePatchPeeker*>(decoder->mPeeker.get());
-            if (peeker->mPatch) {
-                aidlReturn->ninePatchInfo = std::make_optional<NinePatchInfo>();
-                aidlReturn->ninePatchInfo->ninePatchChunk = std::vector<uint8_t>(
-                    reinterpret_cast<uint8_t*>(peeker->mPatch),
-                    reinterpret_cast<uint8_t*>(peeker->mPatch) + peeker->mPatchSize);
-
-                if (peeker->mHasInsets) {
-                    aidlReturn->ninePatchInfo->opticalInsets = {
-                        .left = peeker->mOpticalInsets[0],
-                        .top = peeker->mOpticalInsets[1],
-                        .right = peeker->mOpticalInsets[2],
-                        .bottom = peeker->mOpticalInsets[3]
-                    };
-                    aidlReturn->ninePatchInfo->outlineInsets = {
-                        .left = peeker->mOutlineInsets[0],
-                        .top = peeker->mOutlineInsets[1],
-                        .right = peeker->mOutlineInsets[2],
-                        .bottom = peeker->mOutlineInsets[3]
-                    };
-                    aidlReturn->ninePatchInfo->outlineRadius = peeker->mOutlineRadius;
-                    aidlReturn->ninePatchInfo->outlineAlpha =
-                            static_cast<int32_t>(peeker->mOutlineAlpha);
-                }
-            }
+            aidlReturn->ninePatchInfo = extractNinePatchInfo(
+                    static_cast<NinePatchPeeker*>(decoder->mPeeker.get()));
         }
 
         int fd = nativeBitmap->getAshmemFd();
@@ -341,38 +354,7 @@ public:
                     "Failed to create android codec");
         }
 
-        const bool isNinePatch = peeker->mPatch != nullptr;
-        if (isNinePatch) {
-            aidlReturn->ninePatchInfo = std::make_optional<NinePatchInfo>();
-            aidlReturn->ninePatchInfo->ninePatchChunk = std::vector<uint8_t>(
-                reinterpret_cast<uint8_t*>(peeker->mPatch),
-                reinterpret_cast<uint8_t*>(peeker->mPatch) + peeker->mPatchSize);
-
-            aidlReturn->ninePatchInfo->padding = {
-                .left = peeker->mPatch->paddingLeft,
-                .top = peeker->mPatch->paddingTop,
-                .right = peeker->mPatch->paddingRight,
-                .bottom = peeker->mPatch->paddingBottom
-            };
-
-            if (peeker->mHasInsets) {
-                aidlReturn->ninePatchInfo->opticalInsets = {
-                    .left = peeker->mOpticalInsets[0],
-                    .top = peeker->mOpticalInsets[1],
-                    .right = peeker->mOpticalInsets[2],
-                    .bottom = peeker->mOpticalInsets[3]
-                };
-                aidlReturn->ninePatchInfo->outlineInsets = {
-                    .left = peeker->mOutlineInsets[0],
-                    .top = peeker->mOutlineInsets[1],
-                    .right = peeker->mOutlineInsets[2],
-                    .bottom = peeker->mOutlineInsets[3]
-                };
-                aidlReturn->ninePatchInfo->outlineRadius = peeker->mOutlineRadius;
-                aidlReturn->ninePatchInfo->outlineAlpha =
-                        static_cast<int32_t>(peeker->mOutlineAlpha);
-            }
-        }
+        aidlReturn->ninePatchInfo = extractNinePatchInfo(peeker.get());
 
         aidlReturn->colorSpaceData = {};
         auto colorType = androidCodec->computeOutputColorType(kN32_SkColorType);
@@ -402,7 +384,8 @@ public:
         aidlReturn->isAnimated = animated;
 
         ALOGI("createDecoder successful: %dx%d, animated=%d, ninePatch=%d, mimeType=%s",
-              width, height, animated, isNinePatch, aidlReturn->mimeType.c_str());
+              width, height, animated, aidlReturn->ninePatchInfo.has_value(),
+              aidlReturn->mimeType.c_str());
 
         return ndk::ScopedAStatus::ok();
     }
