@@ -77,6 +77,8 @@ public class InstallLocationUtils {
 
     private static TestableInterface sDefaultTestableInterface = null;
 
+    public static final long MAX_SESSION_SIZE_BYTES = 200L * 1024 * 1024 * 1024; // 200 GiB
+
     public static IStorageManager getStorageManager() throws RemoteException {
         IBinder service = ServiceManager.getService("mount");
         if (service != null) {
@@ -192,6 +194,15 @@ public class InstallLocationUtils {
     @VisibleForTesting
     public static String resolveInstallVolume(Context context, SessionParams params,
             TestableInterface testInterface) throws IOException {
+        // Enforce a reasonable upper limit of 200 GiB on total package size. Note that
+        // params.sizeBytes defaults to -1 when unset, so it passes the check here but is
+        // checked again in PackageInstallerSession#validateApkInstallLocked after commit.
+        if (params.sizeBytes > MAX_SESSION_SIZE_BYTES) {
+            throw new IOException("Total package size " + params.sizeBytes
+                    + " exceeds maximum supported limit of "
+                    + MAX_SESSION_SIZE_BYTES + " bytes");
+        }
+
         final StorageManager storageManager = testInterface.getStorageManager(context);
         final boolean forceAllowOnExternal = testInterface.getForceAllowOnExternalSetting(context);
         final boolean allow3rdPartyOnInternal =

@@ -4754,6 +4754,20 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     TextUtils.formatSimple("Session: %d. No packages staged in %s", sessionId,
                           stageDir.getAbsolutePath()));
         }
+
+        long totalApkSizeBytes = 0;
+        for (ApkLite apk : addedFiles) {
+            totalApkSizeBytes += new File(apk.getPath()).length();
+        }
+
+        // Set a reasonable hard limit of 200GiB for total APK size.
+        if (totalApkSizeBytes > InstallLocationUtils.MAX_SESSION_SIZE_BYTES) {
+            throw new PackageManagerException(INSTALL_FAILED_INVALID_APK,
+                    "Total package size " + totalApkSizeBytes
+                            + " exceeds maximum supported limit of "
+                            + InstallLocationUtils.MAX_SESSION_SIZE_BYTES + " bytes");
+        }
+
         List<String> artManagedFilePaths = getArtManagedFilePathsLocked();
 
         // Verify that all staged packages are internally consistent
