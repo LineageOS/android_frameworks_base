@@ -16,17 +16,14 @@
 
 package android.media.tv.tuner.frontend;
 
-import android.annotation.FlaggedApi;
 import android.annotation.SystemApi;
 import android.hardware.tv.tuner.FrontendDvbsStandard;
 import android.hardware.tv.tuner.FrontendDvbtStandard;
-import android.media.tv.flags.Flags;
 
 /**
  * Standard extension for the standard DVB-T and DVB-S series.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_TUNER_W_APIS)
 public final class StandardExtension {
     private final int mDvbsStandardExtension;
     private final int mDvbtStandardExtension;
