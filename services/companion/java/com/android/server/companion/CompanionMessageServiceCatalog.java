@@ -28,6 +28,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Bundle;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -120,73 +121,101 @@ final class CompanionMessageServiceCatalog {
     }
 
     private void registerComponents(Intent intent) {
-        List<ResolveInfo> resolveInfos = mPackageManager.queryIntentServices(
-                intent, PackageManager.GET_META_DATA | PackageManager.GET_SERVICES);
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "CDM_CatalogRegisterComponents");
+        try {
+            List<ResolveInfo> resolveInfos =
+                    mPackageManager.queryIntentServices(
+                            intent, PackageManager.GET_META_DATA | PackageManager.GET_SERVICES);
 
-        synchronized (mMessageTypeToComponents) {
-            for (ResolveInfo resolveInfo : resolveInfos) {
-                ServiceInfo serviceInfo = resolveInfo.serviceInfo;
-                if (serviceInfo == null) continue;
+            synchronized (mMessageTypeToComponents) {
+                for (ResolveInfo resolveInfo : resolveInfos) {
+                    ServiceInfo serviceInfo = resolveInfo.serviceInfo;
+                    if (serviceInfo == null) continue;
 
-                if (!Manifest.permission.BIND_COMPANION_MESSAGE_SERVICE.equals(
-                        serviceInfo.permission)) {
-                    Slog.w(TAG, "Service " + serviceInfo.packageName + "/" + serviceInfo.name
-                            + " does not require "
-                            + Manifest.permission.BIND_COMPANION_MESSAGE_SERVICE);
-                    continue;
+                    if (!Manifest.permission.BIND_COMPANION_MESSAGE_SERVICE.equals(
+                            serviceInfo.permission)) {
+                        Slog.w(
+                                TAG,
+                                "Service "
+                                        + serviceInfo.packageName
+                                        + "/"
+                                        + serviceInfo.name
+                                        + " does not require "
+                                        + Manifest.permission.BIND_COMPANION_MESSAGE_SERVICE);
+                        continue;
+                    }
+
+                    Bundle metaData = serviceInfo.metaData;
+                    if (metaData == null
+                            || !metaData.containsKey(META_DATA_RECEIVING_MESSAGE_TYPE)) {
+                        Slog.w(
+                                TAG,
+                                "Service "
+                                        + serviceInfo.packageName
+                                        + "/"
+                                        + serviceInfo.name
+                                        + " is missing meta-data "
+                                        + META_DATA_RECEIVING_MESSAGE_TYPE);
+                        continue;
+                    }
+
+                    String messageTypeStr = metaData.getString(META_DATA_RECEIVING_MESSAGE_TYPE);
+                    int messageType = MESSAGE_STR_TO_TYPE.getOrDefault(messageTypeStr, -1);
+
+                    if (!PERMITTED_MESSAGE_TYPE_TO_PERMISSION.containsKey(messageType)) {
+                        Slog.w(
+                                TAG,
+                                "Service "
+                                        + serviceInfo.packageName
+                                        + "/"
+                                        + serviceInfo.name
+                                        + " does not have the allowed message type: "
+                                        + messageTypeStr);
+                        continue;
+                    }
+
+                    String requiredPermission =
+                            PERMITTED_MESSAGE_TYPE_TO_PERMISSION.get(messageType);
+                    if (requiredPermission == null) {
+                        Slog.e(
+                                TAG,
+                                "CRITICAL ERROR: No permission mapped for permitted message"
+                                        + " type: "
+                                        + messageTypeStr);
+                        continue;
+                    }
+
+                    if (mPackageManager.checkPermission(
+                                    requiredPermission, serviceInfo.packageName)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        Slog.w(
+                                TAG,
+                                "Service "
+                                        + serviceInfo.packageName
+                                        + "/"
+                                        + serviceInfo.name
+                                        + " requests to receive "
+                                        + messageTypeStr
+                                        + " but is missing required permission: "
+                                        + requiredPermission);
+                        continue;
+                    }
+
+                    ComponentName componentName =
+                            new ComponentName(serviceInfo.packageName, serviceInfo.name);
+
+                    ArraySet<ComponentName> components =
+                            mMessageTypeToComponents.get(messageType);
+                    if (components == null) {
+                        components = new ArraySet<>();
+                        mMessageTypeToComponents.put(messageType, components);
+                    }
+
+                    components.add(componentName);
                 }
-
-                Bundle metaData = serviceInfo.metaData;
-                if (metaData == null || !metaData.containsKey(META_DATA_RECEIVING_MESSAGE_TYPE)) {
-                    Slog.w(TAG, "Service " + serviceInfo.packageName + "/" + serviceInfo.name
-                            + " is missing meta-data " + META_DATA_RECEIVING_MESSAGE_TYPE);
-                    continue;
-                }
-
-                String messageTypeStr = metaData.getString(META_DATA_RECEIVING_MESSAGE_TYPE);
-                int messageType = MESSAGE_STR_TO_TYPE.getOrDefault(messageTypeStr, -1);
-
-                if (!PERMITTED_MESSAGE_TYPE_TO_PERMISSION.containsKey(messageType)) {
-                    Slog.w(TAG, "Service " + serviceInfo.packageName + "/" + serviceInfo.name
-                            + " does not have the allowed message type: " + messageTypeStr);
-                    continue;
-                }
-
-                String requiredPermission = PERMITTED_MESSAGE_TYPE_TO_PERMISSION.get(messageType);
-                if (requiredPermission == null) {
-                    Slog.e(
-                            TAG,
-                            "CRITICAL ERROR: No permission mapped for permitted message type: "
-                                    + messageTypeStr);
-                    continue;
-                }
-
-                if (mPackageManager.checkPermission(requiredPermission, serviceInfo.packageName)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    Slog.w(
-                            TAG,
-                            "Service "
-                                    + serviceInfo.packageName
-                                    + "/"
-                                    + serviceInfo.name
-                                    + " requests to receive "
-                                    + messageTypeStr
-                                    + " but is missing required permission: "
-                                    + requiredPermission);
-                    continue;
-                }
-
-                ComponentName componentName = new ComponentName(
-                        serviceInfo.packageName, serviceInfo.name);
-
-                ArraySet<ComponentName> components = mMessageTypeToComponents.get(messageType);
-                if (components == null) {
-                    components = new ArraySet<>();
-                    mMessageTypeToComponents.put(messageType, components);
-                }
-
-                components.add(componentName);
             }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
     }
 
