@@ -7193,11 +7193,12 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
         @HotPath(caller = HotPath.PROCESS_CHANGE)
         @Override
-        public void onProcessRemoved(String name, int uid) {
+        public void onProcessRemoved(WindowProcessController proc) {
+            final String name = proc.mName;
+            final int uid = proc.mUid;
             synchronized (mGlobalLockWithoutBoost) {
-                final WindowProcessController proc = mProcessNames.remove(name, uid);
-                if (proc != null && !proc.mHasEverAttached
-                        && !mStartingProcessActivities.isEmpty()) {
+                mProcessNames.remove(name, uid);
+                if (!proc.mHasEverAttached && !mStartingProcessActivities.isEmpty()) {
                     // Use a copy in case finishIfPossible changes the list indirectly.
                     final ArrayList<ActivityRecord> activities =
                             new ArrayList<>(mStartingProcessActivities);
@@ -7364,7 +7365,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
 
         @Override
-        public void onProcessUnMapped(int pid) {
+        public void onProcessUnMapped(int pid, WindowProcessController proc) {
             synchronized (mGlobalLock) {
                 mProcessMap.remove(pid);
             }

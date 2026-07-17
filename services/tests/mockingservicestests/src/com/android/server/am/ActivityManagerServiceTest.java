@@ -91,6 +91,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -204,6 +205,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoSession;
@@ -3315,7 +3317,7 @@ public class ActivityManagerServiceTest {
     public void testOnProcessAdded() {
         mAms.mProcessList.addProcessNameLocked(mProcessRecord);
 
-        verify(mActivityTaskManagerInternal, never()).onProcessRemoved(anyString(), anyInt());
+        verify(mActivityTaskManagerInternal, never()).onProcessRemoved(any());
         verify(mActivityTaskManagerInternal).onProcessAdded(
                 eq(mProcessRecord.getWindowProcessController()));
     }
@@ -3330,10 +3332,12 @@ public class ActivityManagerServiceTest {
                 new ProcessRecord(mAms, mContext.getApplicationInfo(), processName, uid);
         mAms.mProcessList.addProcessNameLocked(replacementRecord);
 
-        verify(mActivityTaskManagerInternal).onProcessRemoved(eq(processName), eq(uid));
-        verify(mActivityTaskManagerInternal).onProcessAdded(
+        final InOrder inOrder = inOrder(mActivityTaskManagerInternal);
+        inOrder.verify(mActivityTaskManagerInternal).onProcessAdded(
                 eq(mProcessRecord.getWindowProcessController()));
-        verify(mActivityTaskManagerInternal).onProcessAdded(
+        inOrder.verify(mActivityTaskManagerInternal).onProcessRemoved(
+                eq(mProcessRecord.getWindowProcessController()));
+        inOrder.verify(mActivityTaskManagerInternal).onProcessAdded(
                 eq(replacementRecord.getWindowProcessController()));
     }
 
@@ -3346,7 +3350,8 @@ public class ActivityManagerServiceTest {
         clearInvocations(mActivityTaskManagerInternal);
         mAms.mProcessList.removeProcessNameLocked(processName, uid);
 
-        verify(mActivityTaskManagerInternal).onProcessRemoved(eq(processName), eq(uid));
+        verify(mActivityTaskManagerInternal).onProcessRemoved(
+                eq(mProcessRecord.getWindowProcessController()));
     }
 
     @SuppressWarnings("GuardedBy")

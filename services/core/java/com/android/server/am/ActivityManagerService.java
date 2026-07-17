@@ -1242,7 +1242,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             synchronized (sActiveProcessInfoSelfLocked) {
                 sActiveProcessInfoSelfLocked.remove(pid);
             }
-            mAtmInternal.onProcessUnMapped(pid);
+            mAtmInternal.onProcessUnMapped(pid, app.getWindowProcessController());
         }
         return removed;
     }

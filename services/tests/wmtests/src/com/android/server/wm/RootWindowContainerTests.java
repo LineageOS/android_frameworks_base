@@ -420,7 +420,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
         assertTrue(proc.mHasEverAttached);
         assertTrue(mAtm.mStartingProcessActivities.isEmpty());
         mAtm.mStartingProcessActivities.add(activity);
-        mAtm.mInternal.onProcessRemoved(proc.mName, proc.mUid);
+        mAtm.mInternal.onProcessRemoved(proc);
         assertFalse(mAtm.mStartingProcessActivities.isEmpty());
     }
 
