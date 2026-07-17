@@ -21,6 +21,7 @@ import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.IAppInteractionSession;
 import android.content.Context;
@@ -28,13 +29,17 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.os.Bundle;
 import android.os.RemoteException;
+import android.util.ArrayMap;
+import android.util.Log;
+import com.android.internal.annotations.GuardedBy;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
-// TODO(b/526928327): Add on session closed listener.
 // TODO(b/526928327): Add API to update the session.
 /**
  * Represents an app interaction session.
@@ -47,7 +52,37 @@ import java.util.function.Consumer;
  */
 @FlaggedApi(FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
 public final class AppInteractionSession implements AutoCloseable {
+    /** Unknown reason for the session to be closed. */
+    public static final int CLOSE_REASON_UNKNOWN = 0;
+
+    /** The session is closed due to timeout. */
+    public static final int CLOSE_REASON_TIMEOUT = 1;
+
+    /** The session is closed due to the caller calling {@link #close()}. */
+    public static final int CLOSE_REASON_CALLER_INITIATED = 2;
+
+    @Hide
+    @IntDef(
+            prefix = "CLOSE_REASON_",
+            value = {
+                CLOSE_REASON_UNKNOWN,
+                CLOSE_REASON_TIMEOUT,
+                CLOSE_REASON_CALLER_INITIATED,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CloseReason {}
+
+    private static final String TAG = "AppInteractionSession";
+
     private final IAppInteractionSession mSession;
+
+    private final Object mLock = new Object();
+
+    @GuardedBy("mLock")
+    private final ArrayMap<LifecycleListener, Executor> mLifecycleListeners = new ArrayMap<>();
+
+    @GuardedBy("mLock")
+    private IAppInteractionLifecycleListener mRemoteLifecycleListener;
 
     @Hide
     AppInteractionSession(@NonNull IAppInteractionSession session) {
@@ -59,6 +94,94 @@ public final class AppInteractionSession implements AutoCloseable {
     @NonNull
     public IAppInteractionSession getInterface() {
         return Objects.requireNonNull(mSession);
+    }
+
+    /**
+     * Adds a listener to receive session lifecycle events.
+     *
+     * @param executor The {@link Executor} on which to invoke the callback.
+     * @param listener The {@link LifecycleListener} to receive lifecycle events.
+     */
+    public void addLifecycleListener(
+            @NonNull @CallbackExecutor Executor executor, @NonNull LifecycleListener listener) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(listener);
+
+        synchronized (mLock) {
+            if (mRemoteLifecycleListener == null) {
+                IAppInteractionLifecycleListener newRemoteListener =
+                        new IAppInteractionLifecycleListener.Stub() {
+                            @Override
+                            public void onClosed(int reason) {
+                                if (!isValidClosedReason(reason)) {
+                                    Log.w(TAG, "Invalid closed reason: " + reason);
+                                    reason = CLOSE_REASON_UNKNOWN;
+                                }
+                                dispatchSessionClosed(reason);
+                            }
+                        };
+
+                // Although we should avoid doing IPC in the lock, this is an exception because
+                // we need to ensure the Add/Remove race condition is handled correctly. Given
+                // that this is only going to be called once, the performance impact should be
+                // minimal.
+                try {
+                    mSession.addLifecycleListener(newRemoteListener);
+                    mRemoteLifecycleListener = newRemoteListener;
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+            mLifecycleListeners.put(listener, executor);
+        }
+    }
+
+    /**
+     * Removes a previously registered session lifecycle listener.
+     *
+     * @param listener The {@link LifecycleListener} that should no longer receive lifecycle events.
+     */
+    public void removeLifecycleListener(@NonNull LifecycleListener listener) {
+        Objects.requireNonNull(listener);
+
+        synchronized (mLock) {
+            if (mLifecycleListeners.remove(listener) == null) {
+                return;
+            }
+
+            if (mLifecycleListeners.isEmpty() && mRemoteLifecycleListener != null) {
+                try {
+                    mSession.removeLifecycleListener(mRemoteLifecycleListener);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                } finally {
+                    mRemoteLifecycleListener = null;
+                }
+            }
+        }
+    }
+
+    private void dispatchSessionClosed(@CloseReason int reason) {
+        ArrayMap<LifecycleListener, Executor> listeners;
+        synchronized (mLock) {
+            listeners = new ArrayMap<>(mLifecycleListeners);
+            mLifecycleListeners.clear();
+            mRemoteLifecycleListener = null;
+        }
+        for (int i = 0; i < listeners.size(); i++) {
+            LifecycleListener listener = listeners.keyAt(i);
+            Executor executor = listeners.valueAt(i);
+            executor.execute(
+                    () ->
+                            listener.onAppInteractionSessionClosed(
+                                    AppInteractionSession.this, reason));
+        }
+    }
+
+    private boolean isValidClosedReason(int reason) {
+        return reason == CLOSE_REASON_CALLER_INITIATED
+                || reason == CLOSE_REASON_TIMEOUT
+                || reason == CLOSE_REASON_UNKNOWN;
     }
 
     /** Closes the session. */
@@ -195,5 +318,23 @@ public final class AppInteractionSession implements AutoCloseable {
                         mExtras);
             }
         }
+    }
+
+    /** Listener for session lifecycle events. */
+    public interface LifecycleListener {
+        /**
+         * Called when the session is closed.
+         *
+         * <p>A session may be closed explicitly via {@link AppInteractionSession#close()} or
+         * implicitly by the system when the session reaches its maximum duration timeout.
+         *
+         * <p>If the session is already closed, the listener will be invoked immediately.
+         *
+         * @param session The session that is closed.
+         * @param reason The reason why the session is closed.
+         */
+        default void onAppInteractionSessionClosed(
+                @NonNull AppInteractionSession session, @CloseReason int reason) {}
+        ;
     }
 }

@@ -16,10 +16,18 @@
 
 package android.app;
 
+import android.app.IAppInteractionLifecycleListener;
+
 /**
  * @hide
  */
 interface IAppInteractionSession {
     @RequiresNoPermission
     oneway void close();
+
+    @RequiresNoPermission
+    oneway void addLifecycleListener(in IAppInteractionLifecycleListener listener);
+
+    @RequiresNoPermission
+    oneway void removeLifecycleListener(in IAppInteractionLifecycleListener listener);
 }

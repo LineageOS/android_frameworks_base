@@ -41,6 +41,7 @@ import com.android.server.SystemService;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import android.os.ParcelFileDescriptor;
 
 /** Service that manages app interactions access control. */
 public class AppInteractionManagerService extends SystemService {
@@ -49,6 +50,8 @@ public class AppInteractionManagerService extends SystemService {
     @NonNull private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
 
     @NonNull private final UserManager mUserManager;
+
+    private final ServiceConfig mServiceConfig = new ServiceConfigImpl();
 
     public AppInteractionManagerService(Context context) {
         super(context);
@@ -69,6 +72,22 @@ public class AppInteractionManagerService extends SystemService {
 
 
     private final class BinderService extends IAppInteractionManager.Stub {
+        @Override
+        @PermissionManuallyEnforced
+        public int handleShellCommand(
+                @NonNull ParcelFileDescriptor in,
+                @NonNull ParcelFileDescriptor out,
+                @NonNull ParcelFileDescriptor err,
+                @NonNull String[] args) {
+            return new AppInteractionManagerServiceShellCommand()
+                    .exec(
+                            this,
+                            in.getFileDescriptor(),
+                            out.getFileDescriptor(),
+                            err.getFileDescriptor(),
+                            args);
+        }
+
         @Override
         @RequiresNoPermission
         @NonNull
@@ -161,7 +180,7 @@ public class AppInteractionManagerService extends SystemService {
             }
 
             AppInteractionSessionServer session =
-                    AppInteractionSessionServer.startSession(callback.asBinder());
+                    AppInteractionSessionServer.startSession(callback.asBinder(), mServiceConfig);
             if (session == null) {
                 try {
                     callback.onError(
