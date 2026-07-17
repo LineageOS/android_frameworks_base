@@ -282,6 +282,11 @@ public class InsetsPolicyTest extends WindowTestsBase {
         assertEquals(1, fullscreenAppControls.length);
         assertEquals(statusBars(), fullscreenAppControls[0].getType());
 
+        // fullscreenApp is not the focused window, so it should not control the leash. Otherwise,
+        // it can manipulate the leash to obscure thing on the focused window and to cause security
+        // issues.
+        assertNull(fullscreenAppControls[0].getLeash());
+
         // Assume mFocusedWindow is updated but mTopFullscreenOpaqueWindowState hasn't.
         final WindowState newFocusedFullscreenApp = addWindow(TYPE_APPLICATION, "newFullscreenApp");
         newFocusedFullscreenApp.setRequestedVisibleTypes(
