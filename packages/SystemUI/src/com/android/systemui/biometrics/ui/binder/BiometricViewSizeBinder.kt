@@ -502,13 +502,12 @@ object BiometricViewSizeBinder {
                                             columnWidth,
                                         )
                                     }
-                                    if (maxHeight > 0) {
-                                        nextConstraintSet.constrainMaxHeight(
-                                            R.id.surface_view,
-                                            maxHeight,
-                                        )
-                                    }
                                 } else {
+                                    val topHeaderView =
+                                        view.findViewById<View>(R.id.topHeaderGuideline)
+                                            ?: view.findViewById<View>(R.id.topGuideline)
+                                    val topTargetId = topHeaderView?.id ?: ConstraintSet.PARENT_ID
+
                                     nextConstraintSet.connect(
                                         R.id.surface_view,
                                         ConstraintSet.START,
@@ -520,6 +519,12 @@ object BiometricViewSizeBinder {
                                         ConstraintSet.END,
                                         ConstraintSet.PARENT_ID,
                                         ConstraintSet.END,
+                                    )
+                                    nextConstraintSet.connect(
+                                        R.id.surface_view,
+                                        ConstraintSet.TOP,
+                                        topTargetId,
+                                        ConstraintSet.TOP,
                                     )
                                     nextConstraintSet.connect(
                                         R.id.surface_view,

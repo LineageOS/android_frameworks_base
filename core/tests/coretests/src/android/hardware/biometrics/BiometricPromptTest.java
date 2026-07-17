@@ -525,6 +525,34 @@ public class BiometricPromptTest {
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)
     @Test
+    public void testEmbeddedBiometricPrompt_ReportsSurfacePackageOnHostTokenAvailable()
+            throws RemoteException {
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        View view = new View(mContext);
+        when(factory.createView(any())).thenReturn(view);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor,
+                        mock(EmbeddedBiometricPrompt.AuthenticationCallback.class))
+                .setService(mService)
+                .build();
+
+        IBinder hostToken = mock(IBinder.class);
+        SurfaceControlViewHost mockHost = mock(SurfaceControlViewHost.class);
+        prompt.setSurfaceControlViewHost(mockHost, hostToken);
+
+        prompt.onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 500, 1000);
+        mLooper.dispatchAll();
+
+        verify(mService).onSurfacePackageAvailable(any(), eq(42L), any(), anyInt(), anyInt());
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
     public void testEmbeddedBiometricPrompt_RestoresExistingSession() throws RemoteException {
         final long sessionId = 42L;
         when(mService.getCurrentAuthenticationRequestId()).thenReturn(sessionId);
