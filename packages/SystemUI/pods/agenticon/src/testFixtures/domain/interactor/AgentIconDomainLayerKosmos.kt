@@ -23,6 +23,7 @@ import android.content.packageManager
 import android.content.testableContext
 import android.graphics.drawable.Icon
 import android.provider.Settings
+import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.agentEgressRepository
 import com.android.systemui.agenticon.data.repository.agentIconRepository
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
@@ -42,6 +43,7 @@ import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.util.settings.fakeSettings
 import com.android.systemui.util.time.timeSource
+import kotlinx.coroutines.CoroutineDispatcher
 
 /** This must be called before [agentIconRepository] is created to take effect. */
 fun Kosmos.setAgentIconClickable(clickable: Boolean) {
@@ -85,15 +87,18 @@ val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
     )
 }
 
+var Kosmos.agentIconUiDispatcher: CoroutineDispatcher by Kosmos.Fixture { testDispatcher }
+
 val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
     AgentIconInteractorImpl(
         agentIconRepository = agentIconRepository,
         iconSceneRepository = iconSceneRepository,
         shortWhisperSceneRepository = shortWhisperSceneRepository,
+        timeSource = timeSource,
         backgroundScope = backgroundScope,
         mainDispatcher = testDispatcher,
         logBuffer = agentIconLogger,
-        timeSource = timeSource,
+        uiDispatcher = agentIconUiDispatcher,
     )
 }
 
@@ -148,7 +153,7 @@ fun Kosmos.enableAgentIconSetting() {
         userRepository.getSelectedUserInfo().userHandle.identifier,
     )
     agentIconRepository.start()
-    realAgentIconInteractor.start()
+    (agentIconInteractor as? CoreStartable)?.start()
 }
 
 /**
@@ -162,5 +167,5 @@ fun Kosmos.disableAgentIconSetting() {
         userRepository.getSelectedUserInfo().userHandle.identifier,
     )
     agentIconRepository.start()
-    realAgentIconInteractor.start()
+    (agentIconInteractor as? CoreStartable)?.start()
 }
