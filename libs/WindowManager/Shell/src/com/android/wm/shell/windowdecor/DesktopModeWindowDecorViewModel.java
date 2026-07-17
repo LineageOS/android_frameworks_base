@@ -126,6 +126,7 @@ import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository;
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction;
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeUtilsKt;
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
+import com.android.wm.shell.desktopmode.desktopfirst.DesktopFirstListenerManager;
 import com.android.wm.shell.desktopmode.education.AppHandleEducationController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter;
@@ -141,6 +142,7 @@ import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate;
 import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
+import com.android.wm.shell.shared.desktopmode.DesktopFirstListener;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.splitscreen.SplitScreen;
@@ -202,7 +204,8 @@ import java.util.function.Supplier;
 public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         FocusTransitionListener, SnapEventHandler,
         LockTaskChangeListener.LockTaskModeChangedListener,
-        AppToWebRepository, StatusBarHoverListener {
+        AppToWebRepository, StatusBarHoverListener,
+        DesktopFirstListener {
     private static final String TAG = "DesktopModeWindowDecorViewModel";
 
     private final WindowDecorationWrapper.Factory mWindowDecoratioWrapperFactory;
@@ -370,7 +373,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
             Optional<BubbleController> bubbleController,
-            BubbleFeatureConfig bubbleFeatureConfig) {
+            BubbleFeatureConfig bubbleFeatureConfig,
+            Optional<DesktopFirstListenerManager> desktopFirstListenerManager) {
         this(
                 context,
                 shellExecutor,
@@ -435,7 +439,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 snapController,
                 decorThemeUtilFactory,
                 bubbleController,
-                bubbleFeatureConfig);
+                bubbleFeatureConfig,
+                desktopFirstListenerManager);
     }
 
     @VisibleForTesting
@@ -503,7 +508,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
             Optional<BubbleController> bubbleController,
-            BubbleFeatureConfig bubbleFeatureConfig) {
+            BubbleFeatureConfig bubbleFeatureConfig,
+            Optional<DesktopFirstListenerManager> desktopFirstListenerManager) {
         mContext = context;
         mMainExecutor = shellExecutor;
         mMainHandler = mainHandler;
@@ -611,6 +617,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 this, appHandleNotifier, mMainImmediateScope);
         mShellController.addStatusBarHoverListener(this);
         mBubbleController = bubbleController;
+        desktopFirstListenerManager.ifPresent(manager -> manager.registerListener(this));
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -1638,6 +1645,17 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     mFocusTransitionObserver.getGloballyFocusedTaskId(),
                     mFocusTransitionObserver.getGloballyFocusedDisplayId());
         }
+    }
+
+    @Override
+    public void onStateChanged(int displayId, boolean isDesktopFirstEnabled) {
+        forAllWindowDecorations(decoration -> {
+            if (decoration.getDisplay() != null
+                    && decoration.getDisplay().getDisplayId() == displayId) {
+                decoration.relayout(decoration.getTaskInfo(), decoration.getHasGlobalFocus(),
+                        decoration.getExclusionRegion());
+            }
+        });
     }
 
     /** Listener for caption touch events. */

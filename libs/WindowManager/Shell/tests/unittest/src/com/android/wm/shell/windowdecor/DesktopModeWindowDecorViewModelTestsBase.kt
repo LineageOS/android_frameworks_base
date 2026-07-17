@@ -325,6 +325,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 decorThemeUtilFactory,
                 Optional.of(bubbleController),
                 mock(),
+                mock(),
             )
         desktopModeWindowDecorViewModel.setSplitScreenController(mockSplitScreenController)
         desktopModeWindowDecorViewModel.setFreeformTaskTransitionStarter(
