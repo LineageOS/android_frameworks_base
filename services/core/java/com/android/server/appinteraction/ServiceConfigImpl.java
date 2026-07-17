@@ -31,6 +31,17 @@ public class ServiceConfigImpl implements ServiceConfig {
     static final long DEFAULT_EXPIRED_AOO_INTERACTION_DELETION_INTERVAL_MILLIS =
             Duration.ofHours(24).toMillis();
 
+    static final long DEFAULT_SESSION_TIMEOUT_MS = 60 * 60 * 1000L; // 1 hour
+
+    @Override
+    public long getSessionTimeoutMillis() {
+        long testTimeout = ServiceConfig.sTestSessionTimeoutMillis.get();
+        if (testTimeout > 0) {
+            return testTimeout;
+        }
+        return DEFAULT_SESSION_TIMEOUT_MS;
+    }
+
     @Override
     public long getAppInteractionHistoryRetentionMillis() {
         return DeviceConfig.getLong(

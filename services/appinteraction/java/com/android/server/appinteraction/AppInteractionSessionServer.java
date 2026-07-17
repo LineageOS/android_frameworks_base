@@ -19,57 +19,126 @@ package com.android.server.appinteraction;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
+import android.app.AppInteractionSession;
 import android.app.IAppInteractionSession;
+import android.app.IAppInteractionLifecycleListener;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.Slog;
+import com.android.server.FgThread;
 import java.lang.ref.WeakReference;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
-// TODO(b/526928327): Implement 1 hour timeout.
 public final class AppInteractionSessionServer extends IAppInteractionSession.Stub {
     private static final String TAG = "AppInteractionSessionServer";
 
-    private final AtomicBoolean mClosed = new AtomicBoolean(false);
+    private static final int CLOSED_REASON_UNSET = -1;
+
+    private final AtomicInteger mClosedReason = new AtomicInteger(CLOSED_REASON_UNSET);
+
+    private final RemoteCallbackList<IAppInteractionLifecycleListener> mLifecycleListeners =
+            new RemoteCallbackList<>();
 
     private final DeathRecipient mDeathRecipient = new SessionDeathRecipient(this);
 
     private final IBinder mCallerBinder;
 
-    private AppInteractionSessionServer(@NonNull IBinder callerBinder) {
+    private final ServiceConfig mServiceConfig;
+
+    private final Handler mHandler;
+    private final Runnable mTimeoutRunnable =
+            () -> closeSessionInternal(AppInteractionSession.CLOSE_REASON_TIMEOUT);
+
+    private AppInteractionSessionServer(
+            @NonNull IBinder callerBinder, @NonNull ServiceConfig serviceConfig) {
         mCallerBinder = Objects.requireNonNull(callerBinder);
+        mServiceConfig = Objects.requireNonNull(serviceConfig);
+        mHandler = FgThread.getHandler();
+    }
+
+    private void startTimeout() {
+        mHandler.postDelayed(mTimeoutRunnable, mServiceConfig.getSessionTimeoutMillis());
     }
 
     @Override
     @RequiresNoPermission
     public void close() {
-        if (!mClosed.compareAndSet(false, true)) {
+        closeSessionInternal(AppInteractionSession.CLOSE_REASON_CALLER_INITIATED);
+    }
+
+    private void closeSessionInternal(int reason) {
+        if (!mClosedReason.compareAndSet(CLOSED_REASON_UNSET, reason)) {
             return;
         }
+        mHandler.removeCallbacks(mTimeoutRunnable);
         try {
             mCallerBinder.unlinkToDeath(mDeathRecipient, 0);
         } catch (NoSuchElementException e) {
             Slog.w(TAG, "Failed to unlink to death", e);
         }
+        mLifecycleListeners.broadcast(
+                listener -> {
+                    try {
+                        listener.onClosed(reason);
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, "Failed to report session closed", e);
+                    }
+                });
+        mLifecycleListeners.kill();
+    }
+
+    @Override
+    @RequiresNoPermission
+    public void addLifecycleListener(@NonNull IAppInteractionLifecycleListener listener) {
+        int closedReason = mClosedReason.get();
+        if (closedReason != CLOSED_REASON_UNSET) {
+            try {
+                // If the session is already closed, report the session closed immediately.
+                listener.onClosed(closedReason);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to report session closed", e);
+            }
+            return;
+        }
+
+        if (!mLifecycleListeners.register(listener)) {
+            try {
+                listener.onClosed(AppInteractionSession.CLOSE_REASON_UNKNOWN);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to report session closed", e);
+            }
+        }
+    }
+
+    @Override
+    @RequiresNoPermission
+    public void removeLifecycleListener(@NonNull IAppInteractionLifecycleListener listener) {
+        mLifecycleListeners.unregister(listener);
     }
 
     /**
      * Starts an app interaction session server.
      *
      * @param callerBinder The binder of the caller.
+     * @param serviceConfig The service config.
      * @return The app interaction session if successful, null otherwise.
      */
     @Nullable
-    public static AppInteractionSessionServer startSession(@NonNull IBinder callerBinder) {
-        AppInteractionSessionServer session = new AppInteractionSessionServer(callerBinder);
+    public static AppInteractionSessionServer startSession(
+            @NonNull IBinder callerBinder, @NonNull ServiceConfig serviceConfig) {
+        AppInteractionSessionServer session =
+                new AppInteractionSessionServer(callerBinder, serviceConfig);
         try {
             callerBinder.linkToDeath(session.mDeathRecipient, 0);
         } catch (RemoteException e) {
             Slog.w(TAG, "Failed to link to death", e);
             return null;
         }
+        session.startTimeout();
         return session;
     }
 
@@ -86,7 +155,7 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         public void binderDied() {
             AppInteractionSessionServer session = mSessionWeakRef.get();
             if (session != null) {
-                session.close();
+                session.closeSessionInternal(AppInteractionSession.CLOSE_REASON_UNKNOWN);
             }
         }
     }

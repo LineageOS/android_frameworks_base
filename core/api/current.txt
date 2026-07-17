@@ -5458,7 +5458,12 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionSession implements AutoCloseable {
+    method public void addLifecycleListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionSession.LifecycleListener);
     method public void close();
+    method public void removeLifecycleListener(@NonNull android.app.AppInteractionSession.LifecycleListener);
+    field public static final int CLOSE_REASON_CALLER_INITIATED = 2; // 0x2
+    field public static final int CLOSE_REASON_TIMEOUT = 1; // 0x1
+    field public static final int CLOSE_REASON_UNKNOWN = 0; // 0x0
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final class AppInteractionSession.CreateParams {
@@ -5473,6 +5478,10 @@ package android.app {
     method @NonNull public android.app.AppInteractionSession.CreateParams.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.app.AppInteractionSession.CreateParams.Builder setOnStartIntentSenderCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.content.IntentSender>);
     method @NonNull public android.app.AppInteractionSession.CreateParams.Builder setTargetPackages(@NonNull java.util.List<String>);
+  }
+
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static interface AppInteractionSession.LifecycleListener {
+    method public default void onAppInteractionSessionClosed(@NonNull android.app.AppInteractionSession, int);
   }
 
   public class AppOpsManager {
