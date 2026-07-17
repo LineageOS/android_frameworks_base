@@ -767,6 +767,13 @@ public class AccessibilityServiceInfo implements Parcelable {
                     0);
             flags = asAttributes.getInt(
                     com.android.internal.R.styleable.AccessibilityService_accessibilityFlags, 0);
+
+            if (!android.view.accessibility.Flags.newShortcutLifecycle()
+                    && (flags & FLAG_REQUIRE_SHORTCUT) != 0) {
+                flags |= FLAG_REQUEST_ACCESSIBILITY_BUTTON;
+                flags &= ~FLAG_REQUIRE_SHORTCUT;
+            }
+
             mSettingsActivityName = asAttributes.getString(
                     com.android.internal.R.styleable.AccessibilityService_settingsActivity);
             if (asAttributes.getBoolean(com.android.internal.R.styleable
