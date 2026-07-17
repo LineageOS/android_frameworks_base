@@ -43,7 +43,7 @@ android_test {
         "androidx.viewpager2_viewpager2",
         "androidx.test.core-nodeps",
         "androidx.test.monitor-nodeps",
-        "androidx.test.runner",
+        "androidx.test.runner-nodeps",
         "androidx.test.ext.junit-nodeps",
         "compatibility-device-util-axt",
         "platform-test-annotations",
