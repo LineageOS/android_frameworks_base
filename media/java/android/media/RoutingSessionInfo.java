@@ -418,9 +418,19 @@ public final class RoutingSessionInfo implements Parcelable {
      * Gets whether this session is in system media route provider.
      */
     @Hide
-    @Nullable
     public boolean isSystemSession() {
         return mIsSystemSession;
+    }
+
+    /**
+     * Returns whether this session is a remote session.
+     *
+     * <p>Remote sessions cannot back the {@link MediaRouter2#getSystemController system controller}
+     * and are found in positions 1 and greater in {@link MediaRouter2#getControllers()}.
+     */
+    @Hide
+    public boolean isRemoteSession() {
+        return !mIsSystemSession;
     }
 
     /** Returns the transfer reason for this routing session. */

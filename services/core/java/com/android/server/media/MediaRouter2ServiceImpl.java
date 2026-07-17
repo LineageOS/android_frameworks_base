@@ -21,6 +21,7 @@ import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
 import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
 import static android.media.MediaRoute2Info.RoutingType;
+import static android.media.MediaRoute2ProviderService.REASON_ROUTE_NOT_AVAILABLE;
 import static android.media.MediaRoute2ProviderService.REASON_UNKNOWN_ERROR;
 import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
@@ -53,6 +54,7 @@ import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_RE
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
@@ -2000,8 +2002,18 @@ class MediaRouter2ServiceImpl {
 
         List<RoutingSessionInfo> sessionInfos = new ArrayList<>();
         for (MediaRoute2Provider provider : managerRecord.mUserRecord.mHandler.mRouteProviders) {
+            // Sessions from providers other than the system provider are remote sessions.
             if (!provider.mIsSystemRouteProvider) {
                 sessionInfos.addAll(provider.getSessionInfos());
+            }
+        }
+        if (Flags.enableMirroringInMediaRouter2()) {
+            List<RoutingSessionInfo> providerSessionInfos =
+                    managerRecord.mUserRecord.mHandler.getSystemProvider().getSessionInfos();
+            for (RoutingSessionInfo session : providerSessionInfos) {
+                if (session.isRemoteSession()) {
+                    sessionInfos.add(session);
+                }
             }
         }
         return sessionInfos;
@@ -2715,9 +2727,29 @@ class MediaRouter2ServiceImpl {
         Set<String> mActivelyScanningPackages = Set.of();
         final UserHandler mHandler;
 
+        /**
+         * A placeholder {@link RouterRecord} that represents the system's local router.
+         *
+         * <p>This record is always present and has privileged permissions. It's the counterpart of
+         * proxy routers that target {@link MediaRouter2#PACKAGE_NAME_SYSTEM}.
+         */
+        final RouterRecord mSystemRouterRecord;
+
         UserRecord(int userId, @NonNull Looper looper) {
             mUserHandle = UserHandle.of(userId);
             mHandler = new UserHandler(/* userRecord= */ this, looper);
+            mSystemRouterRecord =
+                    new RouterRecord(
+                            mContext,
+                            this,
+                            new SystemRouterBinderStub(),
+                            Process.SYSTEM_UID,
+                            Process.myPid(),
+                            MediaRouter2.PACKAGE_NAME_SYSTEM,
+                            /* hasConfigureWifiDisplayPermission= */ true,
+                            /* hasModifyAudioRoutingPermission= */ true,
+                            /* hasMediaContentControlPermission= */ true,
+                            /* hasMediaRoutingControl= */ true);
         }
 
         void init() {
@@ -2737,6 +2769,10 @@ class MediaRouter2ServiceImpl {
         //       Do this in Android S or later.
         @GuardedBy("mLock")
         RouterRecord findRouterRecordLocked(String packageName) {
+            if (Flags.enableMirroringInMediaRouter2()
+                    && TextUtils.equals(packageName, MediaRouter2.PACKAGE_NAME_SYSTEM)) {
+                return mSystemRouterRecord;
+            }
             for (RouterRecord routerRecord : mRouterRecords) {
                 if (TextUtils.equals(routerRecord.mPackageName, packageName)) {
                     return routerRecord;
@@ -2747,6 +2783,10 @@ class MediaRouter2ServiceImpl {
 
         /** Returns true if the given RouterRecord is bound to the service. */
         boolean isRouterRecordBound(RouterRecord routerRecordToCheck) {
+            if (Flags.enableMirroringInMediaRouter2()
+                    && routerRecordToCheck == mSystemRouterRecord) {
+                return true;
+            }
             for (RouterRecord routerRecord : mRouterRecords) {
                 if (routerRecord.mRouterId == routerRecordToCheck.mRouterId) {
                     return true;
@@ -3042,6 +3082,36 @@ class MediaRouter2ServiceImpl {
                 RoutingSessionInfo oldSession,
                 MediaRoute2Info route,
                 RoutingChangeInfo routingChangeInfo) {
+            if (Flags.enableMirroringInMediaRouter2()
+                    && TextUtils.equals(mPackageName, MediaRouter2.PACKAGE_NAME_SYSTEM)) {
+                // This session creation request targets the system router, so we skip the router
+                // (which is a stub) and send the request directly to the provider (which we expect
+                // is going to be the system provider).
+                String systemProviderId = mUserRecord.mHandler.getSystemProvider().getUniqueId();
+                if (!TextUtils.equals(getProviderId(route.getId()), systemProviderId)) {
+                    Slog.w(
+                            TAG,
+                            "requestCreateSessionByManager: Session creation targeting "
+                                    + MediaRouter2.PACKAGE_NAME_SYSTEM
+                                    + " was rejected because the route "
+                                    + route
+                                    + " is not from the system provider.");
+                    // The system router record only supports the system provider. This shouldn't
+                    // happen, though, since the system record doesn't register discovery
+                    // preferences.
+                    managerRecord.notifyRequestFailed(
+                            toOriginalRequestId(uniqueRequestId), REASON_ROUTE_NOT_AVAILABLE);
+                    return;
+                }
+                mUserRecord.mHandler.requestCreateSessionWithRouter2OnHandler(
+                        uniqueRequestId,
+                        /* managerRequestId= */ uniqueRequestId,
+                        /* routerRecord= */ this,
+                        oldSession,
+                        route,
+                        /* sessionHints= */ null);
+                return;
+            }
             try {
                 if (route.isSystemRoute() && !hasSystemRoutingPermission()) {
                     // The router lacks permission to modify system routing, so we hide system
@@ -4191,7 +4261,6 @@ class MediaRouter2ServiceImpl {
                 Slog.w(TAG, "onSessionCreatedOnHandler: Can't find provider for an old session. "
                         + "session=" + matchingRequest.mOldSession);
             }
-
             mSessionToRouterMap.put(sessionInfo.getId(), matchingRequest.mRouterRecord);
             if (sessionInfo.isSystemSession()
                     && !matchingRequest.mRouterRecord.hasSystemRoutingPermission()) {
@@ -4742,5 +4811,45 @@ class MediaRouter2ServiceImpl {
             mOldSession.dump(pw, indent);
             mRoute.dump(pw, prefix);
         }
+    }
+
+    private static final class SystemRouterBinderStub extends IMediaRouter2.Stub {
+        @Override
+        @RequiresNoPermission
+        public void notifyRouterRegistered(
+                List<MediaRoute2Info> currentRoutes, RoutingSessionInfo currentSystemSessionInfo) {}
+
+        @Override
+        @RequiresNoPermission
+        public void notifyRoutesUpdated(List<MediaRoute2Info> routes) {}
+
+        @Override
+        @RequiresNoPermission
+        public void notifySessionCreated(int requestId, RoutingSessionInfo sessionInfo) {}
+
+        @Override
+        @RequiresNoPermission
+        public void notifySessionInfoChanged(RoutingSessionInfo sessionInfo) {}
+
+        @Override
+        @RequiresNoPermission
+        public void notifySessionReleased(RoutingSessionInfo sessionInfo) {}
+
+        @Override
+        @RequiresNoPermission
+        public void requestCreateSessionByManager(
+                long uniqueRequestId,
+                RoutingSessionInfo oldSession,
+                MediaRoute2Info route,
+                RoutingChangeInfo routingChangeInfo) {}
+
+        @Override
+        @RequiresNoPermission
+        public void notifyDeviceSuggestionsUpdated(
+                String suggestingPackageName, List<SuggestedDeviceInfo> suggestions) {}
+
+        @Override
+        @RequiresNoPermission
+        public void notifyDeviceSuggestionRequested() {}
     }
 }
