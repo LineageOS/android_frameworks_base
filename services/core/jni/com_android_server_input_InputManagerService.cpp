@@ -1572,7 +1572,7 @@ void NativeInputManager::setSystemUiLightsOut(bool lightsOut) {
 
 void NativeInputManager::updateInactivityTimeoutLocked() REQUIRES(mLock) {
     forEachPointerControllerLocked([lightsOut = mLocked.systemUiLightsOut](PointerController& pc) {
-        pc.setInactivityTimeout(lightsOut ? InactivityTimeout::SHORT : InactivityTimeout::OFF);
+        pc.setInactivityTimeout(lightsOut ? InactivityTimeout::SHORT : InactivityTimeout::NORMAL);
     });
 }
 
