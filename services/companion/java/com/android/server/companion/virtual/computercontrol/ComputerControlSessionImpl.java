@@ -1149,7 +1149,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
                 result.send(IInteractionResultReceiver.Result.SUCCESS);
             } else {
-                Slog.e(TAG, "Invalid action code for performAction: " + actionCode);
+                Slog.e(TAG, "Invalid action code for performAction: "
+                        + ComputerControlSession.actionToString(actionCode));
                 result.send(IInteractionResultReceiver.Result.FAILED);
             }
         }, unstablePeriod);
@@ -1623,7 +1624,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         {
             int result = getScreenshotAllowedResult();
             if (result != IInteractionResultReceiver.Result.SUCCESS) {
-                Slog.w(TAG, "Screenshot blocked with reason: " + result);
+                Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
                 deliverResult(receiver, result);
                 return;
             }
@@ -1637,7 +1638,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
             int result = getScreenshotAllowedResult();
             if (result != IInteractionResultReceiver.Result.SUCCESS) {
-                Slog.w(TAG, "Screenshot blocked with reason: " + result);
+                Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
                 deliverResult(receiver, result);
                 return;
             }
@@ -1919,7 +1920,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
         int result = getScreenshotAllowedResult();
         if (result != IInteractionResultReceiver.Result.SUCCESS) {
-            Slog.w(TAG, "UI Snapshot blocked with reason: " + result);
+            Slog.w(TAG, "UI Snapshot blocked with reason: " + resultToString(result));
             receiver.onUiSnapshotResult(null, result);
             return;
         }
@@ -2730,6 +2731,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         synchronized (mScreenshotAllowedTaskIds) {
             return mScreenshotAllowedResult;
         }
+    }
+
+    @NonNull
+    static String resultToString(@IInteractionResultReceiver.Result int result) {
+        return switch (result) {
+            case IInteractionResultReceiver.Result.SUCCESS -> "SUCCESS";
+            case IInteractionResultReceiver.Result.CANCELLED -> "CANCELLED";
+            case IInteractionResultReceiver.Result.FAILED -> "FAILED";
+            case IInteractionResultReceiver.Result.NOT_PERMITTED -> "NOT_PERMITTED";
+            default -> "UNKNOWN_RESULT: " + result;
+        };
     }
 }
 
