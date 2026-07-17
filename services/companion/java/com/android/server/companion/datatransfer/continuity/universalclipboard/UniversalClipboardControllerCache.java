@@ -25,15 +25,11 @@ import com.android.server.companion.datatransfer.continuity.MultiUserResourceCac
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.TimeoutManager;
 
 import java.util.Objects;
 
 public class UniversalClipboardControllerCache
         extends MultiUserResourceCache<UniversalClipboardController> {
-
-    private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB for a single chunk
-    private static final int MAX_CHUNK_COUNT = 20; // 20 clips = 10 MB total size limitation
 
     private final Context mContext;
     private final ClipDataEncoder mClipDataEncoder;
@@ -45,31 +41,24 @@ public class UniversalClipboardControllerCache
 
     @Override
     protected UniversalClipboardController createResourceForUser(int userId) {
+        TaskContinuityMessenger taskContinuityMessenger =
+                new TaskContinuityMessenger(
+                        userId,
+                        CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
+                        BackgroundThread.getExecutor());
         IncomingClipDataTransferManager incomingClipDataTransferManager =
-                new IncomingClipDataTransferManager(
-                        mClipDataEncoder,
-                        MAX_CHUNK_SIZE,
-                        MAX_CHUNK_COUNT,
-                        new TimeoutManager(BackgroundThread.getHandler()));
+                new IncomingClipDataTransferManager(mClipDataEncoder, taskContinuityMessenger);
         OutgoingClipDataTransferManager outgoingClipDataTransferManager =
                 new OutgoingClipDataTransferManager(
                         mContext,
                         userId,
-                        MAX_CHUNK_SIZE,
-                        MAX_CHUNK_COUNT,
-                        new TaskContinuityMessenger(
-                                userId,
-                                CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
-                                BackgroundThread.getExecutor()),
+                        taskContinuityMessenger,
                         mClipDataEncoder,
                         new ToastPresenter(mContext));
         return new UniversalClipboardController(
                 mContext,
                 userId,
-                new TaskContinuityMessenger(
-                        userId,
-                        CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
-                        BackgroundThread.getExecutor()),
+                taskContinuityMessenger,
                 incomingClipDataTransferManager,
                 outgoingClipDataTransferManager);
     }

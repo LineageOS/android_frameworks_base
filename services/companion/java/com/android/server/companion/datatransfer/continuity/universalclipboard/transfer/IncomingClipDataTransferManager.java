@@ -19,149 +19,153 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard.
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ClipData;
-import android.util.ArrayMap;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
 
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.Map;
+import java.util.List;
 import java.util.Objects;
 
 /** Manages active data transfers for Universal Clipboard. */
 public class IncomingClipDataTransferManager {
     private static final String TAG = IncomingClipDataTransferManager.class.getSimpleName();
 
-    private final int mMaxChunkSize;
-    private final int mMaxChunkCount;
     private final ClipDataEncoder mClipDataEncoder;
-    private final TimeoutManager mTimeoutManager;
+    private final TaskContinuityMessenger mTaskContinuityMessenger;
 
-    @GuardedBy("mActiveTransfers")
-    private final Map<String, byte[][]> mActiveTransfers = new ArrayMap<>();
+    @GuardedBy("this")
+    private IncomingClipDataTransfer mActiveTransfer = null;
 
     public IncomingClipDataTransferManager(
             @NonNull ClipDataEncoder clipDataEncoder,
-            int maxChunkSize,
-            int maxChunkCount,
-            @NonNull TimeoutManager timeoutManager) {
+            @NonNull TaskContinuityMessenger taskContinuityMessenger) {
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
-        mMaxChunkSize = maxChunkSize;
-        mMaxChunkCount = maxChunkCount;
-        mTimeoutManager = Objects.requireNonNull(timeoutManager);
+        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
     }
 
     /**
-     * Starts a new data transfer.
+     * Starts a new transfer if the incoming clip is newer than the active transfer.
      *
-     * @param transferId The ID of the transfer.
-     * @param expectedChunkCount The expected number of chunks.
-     * @return true if the transfer was started successfully, false if a transfer with the same ID
-     *     already exists.
+     * @param associationId The ID of the association.
+     * @param encodedClipDescription The encoded clip description.
+     * @param itemCount The number of items in the clip.
      */
-    public boolean startTransfer(@NonNull String transferId, int expectedChunkCount) {
-        Objects.requireNonNull(transferId);
-
-        if (expectedChunkCount <= 0) {
-            Slog.w(TAG, "Metadata indicates no chunks to transfer.");
-            return false;
+    public void maybeStartTransfer(
+            int associationId,
+            @NonNull EncodedClipDescription encodedClipDescription,
+            int itemCount) {
+        if (itemCount <= 0) {
+            Slog.i(TAG, "Ignoring clip changed message as it has no items.");
+            return;
         }
-
-        if (expectedChunkCount > mMaxChunkCount) {
-            Slog.w(TAG, "Metadata indicates more chunks than allowed.");
-            return false;
-        }
-        synchronized (mActiveTransfers) {
-            if (mActiveTransfers.containsKey(transferId)) {
-                Slog.w(TAG, "Transfer already exists for ID: " + transferId);
-                return false;
+        synchronized (this) {
+            long timestamp = encodedClipDescription.timestampMs();
+            if (mActiveTransfer != null
+                    && mActiveTransfer.getClipDescription().timestampMs() >= timestamp) {
+                Slog.i(TAG, "Ignoring clip changed message as active transfer is newer.");
+                return;
+            } else if (mActiveTransfer != null) {
+                cancelActiveTransfer();
             }
 
-            mActiveTransfers.put(transferId, new byte[expectedChunkCount][]);
-            resetTimer(transferId);
-        }
-        return true;
-    }
+            mActiveTransfer =
+                    new IncomingClipDataTransfer(associationId, encodedClipDescription, itemCount);
 
-    private void resetTimer(String transferId) {
-        mTimeoutManager.resetTimer(
-                transferId,
-                () -> {
-                    synchronized (mActiveTransfers) {
-                        if (mActiveTransfers.containsKey(transferId)) {
-                            Slog.w(
-                                    TAG,
-                                    "Timeout waiting for transfer to complete for " + transferId);
-                            mActiveTransfers.remove(transferId);
-                        }
-                    }
-                });
+            int nextItemId = mActiveTransfer.getNextClipDataItemToRequest();
+            if (nextItemId != -1) {
+                sendRequestMessage(nextItemId);
+            } else {
+                cancelActiveTransfer();
+            }
+        }
     }
 
     /**
-     * Processes a chunk of data for an active transfer.
+     * Processes a clip item response for the active transfer.
      *
-     * @param transferId The ID of the transfer.
-     * @param chunkId The ID of the chunk.
-     * @param chunk The chunk of data to process.
+     * @param associationId The ID of the association.
+     * @param message The UniversalClipboardClipItemRequestResponseMessage.
      * @return The completed {@link ClipData} if the transfer is finished, null otherwise.
      */
     @Nullable
-    public ClipData processChunk(@NonNull String transferId, int chunkId, @NonNull byte[] chunk) {
-        Objects.requireNonNull(transferId);
-        Objects.requireNonNull(chunk);
-
-        byte[][] chunks;
-        synchronized (mActiveTransfers) {
-            chunks = mActiveTransfers.get(transferId);
-            if (chunks == null) {
-                Slog.w(TAG, "No active transfer found for ID: " + transferId);
+    public ClipData processClipItemResponse(
+            int associationId, @NonNull UniversalClipboardClipItemRequestResponseMessage message) {
+        synchronized (this) {
+            if (mActiveTransfer == null) {
+                Slog.w(TAG, "No active transfer to process clip item response.");
                 return null;
             }
 
-            if (chunkId < 0 || chunkId >= chunks.length) {
-                Slog.w(TAG, "Invalid chunk ID: " + chunkId);
+            if (mActiveTransfer.getAssociationId() != associationId) {
+                Slog.w(TAG, "Active transfer association ID does not match item response association ID.");
                 return null;
             }
 
-            if (chunk.length > mMaxChunkSize) {
-                Slog.w(TAG, "Chunk size is larger than allowed.");
+            if (mActiveTransfer.getClipDescription().timestampMs()
+                    != message.description().timestampMs()) {
+                Slog.w(TAG, "Active transfer timestamp does not match item response timestamp.");
                 return null;
             }
 
-            if (chunks[chunkId] != null) {
-                Slog.w(TAG, "Duplicate chunk ID: " + chunkId);
+            EncodedClipDataItem item = message.item();
+            if (item == null) {
+                Slog.w(TAG, "Received null clip data in response.");
+                cancelActiveTransfer();
                 return null;
             }
 
-            chunks[chunkId] = chunk;
+            mActiveTransfer.addClipItem(message.itemId(), item);
 
-            for (byte[] bytes : chunks) {
-                if (bytes == null) {
-                    resetTimer(transferId);
-                    return null;
+            ClipData newClipToSet = null;
+            if (mActiveTransfer.isFinished()) {
+                List<EncodedClipDataItem> items = mActiveTransfer.getItems();
+                if (items != null) {
+                    newClipToSet =
+                            mClipDataEncoder.decode(mActiveTransfer.getClipDescription(), items);
+                }
+                mActiveTransfer = null;
+            } else {
+                int nextItemId = mActiveTransfer.getNextClipDataItemToRequest();
+                if (nextItemId != -1) {
+                    sendRequestMessage(nextItemId);
+                } else {
+                    cancelActiveTransfer();
                 }
             }
 
-            Slog.i(TAG, "Transfer completed for ID: " + transferId);
-            mActiveTransfers.remove(transferId);
-            mTimeoutManager.cancelTimer(transferId);
+            return newClipToSet;
         }
+    }
 
-        try {
-            EncodedClipData encodedClipData =
-                    new EncodedClipData.Builder().readFromChunks(Arrays.asList(chunks)).build();
-            if (encodedClipData != null) {
-                return mClipDataEncoder.decode(
-                        encodedClipData.description(), encodedClipData.items());
-            }
-        } catch (IOException e) {
-            Slog.e(TAG, "Failed to decode ClipData from chunks", e);
-            return null;
+    private void cancelActiveTransfer() {
+        synchronized (this) {
+            mActiveTransfer = null;
         }
-        return null;
+    }
+
+    @GuardedBy("this")
+    private void sendRequestMessage(int itemId) {
+        synchronized (this) {
+            if (mActiveTransfer == null) {
+                return;
+            }
+            EncodedClipDescription desc = mActiveTransfer.getClipDescription();
+            UniversalClipboardClipItemRequestMessage message =
+                    new UniversalClipboardClipItemRequestMessage.Builder()
+                            .setDescription(desc)
+                            .setItemId(itemId)
+                            .build();
+
+            mTaskContinuityMessenger.sendMessage(
+                    mActiveTransfer.getAssociationId(),
+                    new TaskContinuityMessage.Builder().setData(message).build());
+        }
     }
 }
