@@ -16,11 +16,14 @@
 
 package com.android.systemui.statusbar.chips.ui.model
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.res.R
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -55,6 +58,7 @@ class OngoingActivityChipModelTest : SysuiTestCase() {
         }
     }
 
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
     fun contentCountdown_withIconNotNull_throws() {
         assertThrows(IllegalArgumentException::class.java) {
@@ -74,5 +78,23 @@ class OngoingActivityChipModelTest : SysuiTestCase() {
                 colors = ColorsModel.SystemThemed,
             )
         }
+    }
+
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    @Test
+    fun contentCountdown_withHeadline_withIconNotNull() {
+        OngoingActivityChipModel.Active(
+            content = OngoingActivityChipModel.Content.Countdown(secondsUntilStarted = 2),
+            icon =
+                OngoingActivityChipModel.ChipIcon.SingleColorIcon(
+                    Icon.Resource(
+                        R.drawable.ic_present_to_all,
+                        ContentDescription.Resource(R.string.share_to_app_chip_accessibility_label),
+                    )
+                ),
+            clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+            key = "test",
+            colors = ColorsModel.SystemThemed,
+        )
     }
 }

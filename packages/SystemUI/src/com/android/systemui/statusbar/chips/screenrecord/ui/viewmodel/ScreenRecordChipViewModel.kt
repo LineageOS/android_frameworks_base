@@ -170,7 +170,17 @@ constructor(
                 ),
             colors = ColorsModel.Red,
             instanceId = instanceId,
-            icon = null,
+            icon =
+                if (StatusBarHeadline.isEnabled) {
+                    OngoingActivityChipModel.ChipIcon.SingleColorIcon(
+                        Icon.Resource(
+                            ICON,
+                            ContentDescription.Resource(R.string.screenrecord_ongoing_screen_only),
+                        )
+                    )
+                } else {
+                    null
+                },
             clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
             expandable =
                 if (StatusBarHeadline.isEnabled) {
