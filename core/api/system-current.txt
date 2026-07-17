@@ -784,24 +784,20 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
-    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.OnAppInteractionAccessChangedListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public android.app.AppInteractionAccessInfo getAccessInfo(@NonNull String, @NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.Map<String, Integer> getAgentAccessFlags(@NonNull String);
     method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getAgentPackageNames();
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.Map<String, Integer> getTargetAccessFlags(@NonNull String);
-    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.OnAppInteractionAccessChangedListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
     field public static final int ACCESS_FLAG_OTHER_DENIED = 32; // 0x20
     field public static final int ACCESS_FLAG_OTHER_GRANTED = 16; // 0x10
     field public static final int ACCESS_FLAG_USER_DENIED = 8; // 0x8
     field public static final int ACCESS_FLAG_USER_GRANTED = 4; // 0x4
     field public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS = "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
-  }
-
-  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static interface AppInteractionManager.OnAppInteractionAccessChangedListener {
-    method public void onAppInteractionAccessChanged(int);
   }
 
   public class AppOpsManager {
@@ -1327,6 +1323,10 @@ package android.app {
     method @NonNull public android.app.NotificationRule.Filter.Builder setIncludedPackageUids(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setStaticBundleTypes(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setUsers(@Nullable java.util.List<android.os.UserHandle>);
+  }
+
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public interface OnAppInteractionAccessChangedListener {
+    method public void onAppInteractionAccessChanged(int);
   }
 
   public final class RemoteLockscreenValidationResult implements android.os.Parcelable {
