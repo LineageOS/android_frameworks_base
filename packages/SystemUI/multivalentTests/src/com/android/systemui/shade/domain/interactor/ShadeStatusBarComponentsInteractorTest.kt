@@ -28,6 +28,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
+import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.data.repository.homeStatusBarComponentsRepository
 import com.android.systemui.statusbar.disableflags.data.repository.FakeDisableFlagsRepository
 import com.android.systemui.statusbar.disableflags.domain.interactor.createDisableFlagsInteractor
@@ -149,6 +150,17 @@ class ShadeStatusBarComponentsInteractorTest : SysuiTestCase() {
 
         fakeShadeDisplaysRepository.setDisplayId(SECONDARY_DISPLAY)
         assertThat(viewModel).isEqualTo(secondaryOngoingActivityChipsViewModel)
+    }
+
+    @Test
+    fun isInFullscreenMode_updatesAfterModeChanges() = kosmos.runTest {
+        val latestValue by collectLastValue(underTest.isInFullscreenMode)
+
+        fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = false
+        assertThat(latestValue).isFalse()
+
+        fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = true
+        assertThat(latestValue).isTrue()
     }
 
     @Test

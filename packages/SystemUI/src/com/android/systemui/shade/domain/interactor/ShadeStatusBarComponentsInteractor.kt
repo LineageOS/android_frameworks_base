@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -84,6 +85,14 @@ constructor(
                 perDisplaySubcomponentRepository[displayId]?.ongoingActivityChipsViewModel
             }
             .filterNotNull()
+
+    val isInFullscreenMode: StateFlow<Boolean> =
+        shadeDisplayId
+            .flatMapLatest { displayId ->
+                perDisplaySubcomponentRepository[displayId]?.statusBarModeRepo?.isInFullscreenMode
+                    ?: flowOf(false)
+            }
+            .stateIn(bgScope, SharingStarted.Eagerly, initialValue = false)
 
     val disableFlags: StateFlow<DisableFlagsModel> =
         shadeDisplayId
