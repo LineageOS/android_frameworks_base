@@ -1,0 +1,35 @@
+// Centralized memory budgets for system apps in AOSP.
+
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+filegroup {
+    name: "Traceur-budget-manifest",
+    srcs: ["Traceur-budget.xml"],
+    visibility: ["//packages/apps/Traceur:__subpackages__"],
+}
+
+filegroup {
+    name: "MediaProvider-budget-manifest",
+    srcs: ["MediaProvider-budget.xml"],
+    visibility: ["//packages/providers/MediaProvider:__subpackages__"],
+}
+
+filegroup {
+    name: "Bluetooth-budget-manifest",
+    srcs: ["Bluetooth-budget.xml"],
+    visibility: ["//packages/modules/Bluetooth:__subpackages__"],
+}
+
+filegroup {
+    name: "Nfc-budget-manifest",
+    srcs: ["Nfc-budget.xml"],
+    visibility: ["//packages/modules/Nfc:__subpackages__"],
+}
+
+filegroup {
+    name: "NetworkStack-budget-manifest",
+    srcs: ["NetworkStack-budget.xml"],
+    visibility: ["//packages/modules/NetworkStack:__subpackages__"],
+}
