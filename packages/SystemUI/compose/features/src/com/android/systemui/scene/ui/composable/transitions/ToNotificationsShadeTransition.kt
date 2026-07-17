@@ -56,7 +56,7 @@ private val DefaultDuration = 300.milliseconds
 
 fun TransitionBuilder.toNotificationsShadeTransition(durationScale: Double = 1.0) {
     spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
-    sharedElement(Notifications.Elements.StackPlaceholder, enabled = false)
+    sharedElement(Notifications.Elements.StackPlaceholder, enabled = true)
     fade(NotificationsShade.Elements.Panel)
     fade(NotificationsShade.Elements.StatusBar)
     fade(LockscreenElementKeys.Clock.Small)
