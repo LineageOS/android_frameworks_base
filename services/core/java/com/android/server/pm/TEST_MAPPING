@@ -732,6 +732,9 @@
     },
     {
       "path": "vendor/xts/gts-tests/hostsidetests/stagedinstall"
+    },
+    {
+      "path": "frameworks/base/services/tests/servicestests/multiuser-postsubmit-test-mapping"
     }
   ],
   "hsum-presubmit": [
