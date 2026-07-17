@@ -51,6 +51,8 @@ message CrossDeviceAuthenticatedMessageProto {
     optional bool calling_package_was_in_foreground = 5;
     // The package name aliases on the remote device.
     repeated string package_name_aliases = 6;
+    // The Android roles held by the calling package.
+    repeated string roles = 7;
   }
 
   // The source device's fixed characteristics, like form factor.

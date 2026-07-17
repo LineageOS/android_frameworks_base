@@ -24,14 +24,19 @@ import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.KeyguardManager;
+import android.app.role.RoleManager;
 import android.companion.DeviceId;
 import android.content.pm.SigningDetails;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.util.ArraySet;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Represents the state of the source (originating) device at the moment a cross-device request
@@ -257,8 +262,16 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     @SystemApi
     @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
     public static final class CallingPackage implements Parcelable {
+        /**
+         * Set of Android roles that are queried and included in {@link CallingPackage}.
+         */
+        @Hide
+        @NonNull
+        public static final Set<String> SUPPORTED_ROLES = Set.of(RoleManager.ROLE_ASSISTANT);
+
         private final String mPackageName;
         private final SigningDetails mSigningDetails;
+        private final Set<String> mRoles;
 
         /**
          * Creates a new {@link CallingPackage} without signing details.
@@ -266,7 +279,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
          * @param packageName The package name of the app
          */
         public CallingPackage(@NonNull String packageName) {
-            this(packageName, SigningDetails.UNKNOWN);
+            this(packageName, SigningDetails.UNKNOWN, Collections.emptySet());
         }
 
         /**
@@ -278,13 +291,36 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         @Hide
         public CallingPackage(@NonNull String packageName,
                 @NonNull SigningDetails signingDetails) {
+            this(packageName, signingDetails, Collections.emptySet());
+        }
+
+        /**
+         * Creates a new {@link CallingPackage}.
+         *
+         * @param packageName The package name of the app
+         * @param signingDetails The signing details of the app
+         * @param roles The Android roles held by the calling package
+         */
+        @Hide
+        public CallingPackage(@NonNull String packageName,
+                @NonNull SigningDetails signingDetails,
+                @NonNull Set<String> roles) {
             mPackageName = Objects.requireNonNull(packageName);
             mSigningDetails = Objects.requireNonNull(signingDetails);
+            Objects.requireNonNull(roles);
+            final Set<String> filteredRoles = new ArraySet<>();
+            for (String role : roles) {
+                if (role != null && SUPPORTED_ROLES.contains(role)) {
+                    filteredRoles.add(role);
+                }
+            }
+            mRoles = Collections.unmodifiableSet(filteredRoles);
         }
 
         private CallingPackage(Parcel in) {
-            mPackageName = in.readString8();
-            mSigningDetails = in.readTypedObject(SigningDetails.CREATOR);
+            this(Objects.requireNonNull(in.readString8()),
+                 Objects.requireNonNull(in.readTypedObject(SigningDetails.CREATOR)),
+                 new ArraySet<>(Objects.requireNonNull(in.createStringArrayList())));
         }
 
         /**
@@ -304,6 +340,18 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
             return mSigningDetails;
         }
 
+        /**
+         * Returns the Android roles held by the calling package.
+         *
+         * <p>Only roles listed in {@link #SUPPORTED_ROLES} are queried and returned by the
+         * platform.
+         */
+        @Hide
+        @NonNull
+        public Set<String> getRoles() {
+            return mRoles;
+        }
+
         @Override
         public int describeContents() {
             return 0;
@@ -313,6 +361,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeString8(mPackageName);
             dest.writeTypedObject(mSigningDetails, flags);
+            dest.writeStringList(new ArrayList<>(mRoles));
         }
 
         @NonNull
@@ -333,12 +382,13 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
             if (this == o) return true;
             if (!(o instanceof CallingPackage that)) return false;
             return Objects.equals(mPackageName, that.mPackageName)
-                    && Objects.equals(mSigningDetails, that.mSigningDetails);
+                    && Objects.equals(mSigningDetails, that.mSigningDetails)
+                    && Objects.equals(mRoles, that.mRoles);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(mPackageName, mSigningDetails);
+            return Objects.hash(mPackageName, mSigningDetails, mRoles);
         }
     }
 }
