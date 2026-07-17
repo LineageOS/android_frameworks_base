@@ -41,7 +41,7 @@ static constexpr int KEY_PID_SHIFT = 32;
 static jboolean nativeInit(JNIEnv* env, jobject) {
     gSocMap.init(SOC_MAP_PATH);
     if (!gSocMap.isValid()) {
-        LOG(INFO) << "PowerAttribution BPF maps not found. Feature is disabled on this device.";
+        PLOG(INFO) << "PowerAttribution BPF maps not found. Feature is disabled on this device.";
         return JNI_FALSE;
     }
 
@@ -56,7 +56,7 @@ static jboolean nativeInit(JNIEnv* env, jobject) {
 
 static jlongArray nativePollEnergy(JNIEnv* env, jobject) {
     if (gProcessAttributionMapFd.get() < 0) {
-        LOG(WARNING) << "nativePollEnergy: BPF process attribution map FD is not valid";
+        PLOG(WARNING) << "nativePollEnergy: BPF process attribution map FD is not valid";
         return nullptr;
     }
 
@@ -162,7 +162,7 @@ static void nativeSetTopology(JNIEnv* env, jobject, jintArray jCpuToPolicy) {
 
     auto res = gSocMap.writeValue(zero, soc, BPF_ANY);
     if (!res.ok()) {
-        LOG(ERROR) << "Failed to write global_soc_map topology: " << res.error().message();
+        PLOG(ERROR) << "Failed to write global_soc_map topology: " << res.error().message();
     }
 }
 
