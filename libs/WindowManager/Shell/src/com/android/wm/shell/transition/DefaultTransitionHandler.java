@@ -1119,7 +1119,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             @Nullable Drawable mEnterpriseThumbnailDrawable, Rect mInsets,
             TransactionPool mTransactionPool, ShellExecutor mMainExecutor,
             float mTransitionAnimationScaleSetting,
-            TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
         final boolean isOpen = TransitionUtil.isOpeningType(change.getMode());
         final boolean isClose = TransitionUtil.isClosingType(change.getMode());
         if (isOpen) {
@@ -1147,7 +1147,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             TransitionAnimation mTransitionAnimation, Context mContext,
             @Nullable Drawable mEnterpriseThumbnailDrawable, TransactionPool mTransactionPool,
             ShellExecutor mMainExecutor, float mTransitionAnimationScaleSetting,
-            TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
         final Rect bounds = change.getEndAbsBounds();
         // Show the right drawable depending on the user we're transitioning to.
         final Drawable thumbnailDrawable = change.hasFlags(FLAG_CROSS_PROFILE_OWNER_THUMBNAIL)
@@ -1176,7 +1176,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             float cornerRadius, TransitionAnimation mTransitionAnimation, Context mContext,
             Rect mInsets, TransactionPool mTransactionPool, ShellExecutor mMainExecutor,
             float mTransitionAnimationScaleSetting,
-            TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
         final Rect bounds = change.getEndAbsBounds();
         final int orientation = mContext.getResources().getConfiguration().orientation;
         final Animation a = mTransitionAnimation.createThumbnailAspectScaleAnimationLocked(bounds,
@@ -1193,7 +1193,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             TransitionInfo.Change change, float cornerRadius,
             HardwareBuffer thumbnail, Animation a, TransactionPool mTransactionPool,
             ShellExecutor mMainExecutor, float mTransitionAnimationScaleSetting,
-            TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
+            @Nullable TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds) {
         if (thumbnail == null || a == null) {
             return Optional.empty();
         }
