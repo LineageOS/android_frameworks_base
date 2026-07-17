@@ -1917,9 +1917,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.FAILED);
             return;
         }
-        if (!(mLifecycle.getCurrentState() instanceof LifecycleState.Active)) {
-            Slog.e(TAG, "Cannot request UI Snapshot: Session is not active");
-            receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.NOT_PERMITTED);
+        int result = getScreenshotAllowedResult();
+        if (result != IInteractionResultReceiver.Result.SUCCESS) {
+            Slog.w(TAG, "UI Snapshot blocked with reason: " + result);
+            receiver.onUiSnapshotResult(null, result);
             return;
         }
 

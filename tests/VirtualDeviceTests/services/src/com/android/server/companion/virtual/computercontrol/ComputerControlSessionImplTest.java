@@ -3874,6 +3874,7 @@ public class ComputerControlSessionImplTest {
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_returnsSuccess() throws Exception {
         createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
 
         IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
         mSession.requestUiSnapshot(receiver);
@@ -3884,7 +3885,7 @@ public class ComputerControlSessionImplTest {
 
     @Test
     @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_flagDisabled_returnsNotPermitted() throws Exception {
+    public void requestUiSnapshot_flagDisabled_returnsFailed() throws Exception {
         createComputerControlSession(mDefaultParams);
 
         IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
@@ -3892,6 +3893,60 @@ public class ComputerControlSessionImplTest {
 
         verify(receiver, timeout(500L)).onUiSnapshotResult(
                 isNull(), eq(IInteractionResultReceiver.Result.FAILED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void requestUiSnapshot_inBlockedState_returnsSuccess() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+            mSession.requestUiSnapshot(receiver);
+
+            verify(receiver, timeout(500L)).onUiSnapshotResult(
+                    any(), eq(IInteractionResultReceiver.Result.SUCCESS));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void requestUiSnapshot_inBlockedState_secureContent_returnsNotPermitted()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        verify(mVirtualDevice).addActivityListener(any(),
+                mActivityListenerArgumentCaptor.capture());
+        mActivityListenerArgumentCaptor.getValue().onSecureWindowShown(VIRTUAL_DISPLAY_ID,
+                TEST_COMPONENT, mUserHandle);
+        waitForIdle();
+
+        IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+        mSession.requestUiSnapshot(receiver);
+
+        verify(receiver, timeout(500L)).onUiSnapshotResult(
+                isNull(), eq(IInteractionResultReceiver.Result.NOT_PERMITTED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void requestUiSnapshot_inBlockedState_afterVirtualDisplayTopFocused_returnsNotPermitted()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            mSession.onTopFocusedDisplayChanged(VIRTUAL_DISPLAY_ID);
+            waitForIdle();
+
+            IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+            mSession.requestUiSnapshot(receiver);
+
+            verify(receiver, timeout(500L)).onUiSnapshotResult(
+                    isNull(), eq(IInteractionResultReceiver.Result.NOT_PERMITTED));
+        }
     }
 
     @Test
