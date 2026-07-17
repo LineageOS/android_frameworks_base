@@ -342,7 +342,6 @@ class com.android.internal.dev.perfetto.sdk.PerfettoNativeMemoryCleaner keepclas
 class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder keepclass # no-pta
 class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra keepclass # no-pta
 
-
 # Method call trace log. Uncomment --method-{enter,exit}-hook in the options to enable it.
 # - For per-class logging, use "class".
 # - "package" and "method" level logging works too.

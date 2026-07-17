@@ -26,6 +26,7 @@ import android.hardware.display.DisplayManager;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.platform.test.ravenwood.RavenwoodRule;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
 
@@ -68,10 +69,14 @@ public abstract class ShellTestCase {
         MockitoAnnotations.initMocks(this);
         final Context context =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
-        final DisplayManager dm = context.getSystemService(DisplayManager.class);
         mPm = context.getPackageManager();
-        mContext = new TestableContext(
-                context.createDisplayContext(dm.getDisplay(DEFAULT_DISPLAY)));
+        if (RavenwoodRule.isOnRavenwood()) {
+            mContext = new TestableContext(context);
+        } else {
+            final DisplayManager dm = context.getSystemService(DisplayManager.class);
+            mContext = new TestableContext(
+                    context.createDisplayContext(dm.getDisplay(DEFAULT_DISPLAY)));
+        }
 
         InstrumentationRegistry
                 .getInstrumentation()

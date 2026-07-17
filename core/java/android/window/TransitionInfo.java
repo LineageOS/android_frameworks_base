@@ -55,6 +55,7 @@ import android.os.BinderProxy;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
@@ -70,6 +71,7 @@ import java.util.Objects;
  * Used to communicate information about what is changing during a transition to a TransitionPlayer.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public final class TransitionInfo implements Parcelable {
     private static final String TAG = "TransitionInfo";
 
@@ -682,6 +684,7 @@ public final class TransitionInfo implements Parcelable {
 
 
     /** Represents the change a WindowContainer undergoes during a transition */
+    @RavenwoodKeepWholeClass
     public static final class Change implements Parcelable {
         private final WindowContainerToken mContainer;
         private WindowContainerToken mParent;
@@ -1233,6 +1236,7 @@ public final class TransitionInfo implements Parcelable {
 
     /** Represents animation options during a transition */
     @SuppressWarnings("UserHandleName")
+    @RavenwoodKeepWholeClass
     public static final class AnimationOptions implements Parcelable {
 
         /**
@@ -1599,6 +1603,7 @@ public final class TransitionInfo implements Parcelable {
      * part of the screen, the root-leash will only be in that part of the screen. In these cases,
      * it's relative position (from the screen) is stored in {@link Root#getOffset}.
      */
+    @RavenwoodKeepWholeClass
     public static final class Root implements Parcelable {
         private final int mDisplayId;
         private final SurfaceControl mLeash;

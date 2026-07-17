@@ -119,6 +119,8 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
@@ -164,6 +166,7 @@ import java.util.function.IntConsumer;
  * which automatically obtains a <code>WindowManager</code> and context for the display.
  */
 @SystemService(Context.WINDOW_SERVICE)
+@RavenwoodKeepPartialClass
 public interface WindowManager extends ViewManager {
 
     @Hide
@@ -2090,6 +2093,7 @@ public interface WindowManager extends ViewManager {
     }
 
     @Hide
+    @RavenwoodKeep
     static String transitTypeToString(@TransitionType int type) {
         switch (type) {
             case TRANSIT_NONE: return "NONE";

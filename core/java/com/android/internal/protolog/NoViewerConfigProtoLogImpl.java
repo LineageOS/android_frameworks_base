@@ -18,6 +18,7 @@ package com.android.internal.protolog;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -39,6 +40,7 @@ import java.util.stream.Collectors;
  * @deprecated
  */
 @Deprecated
+@RavenwoodKeepWholeClass
 public class NoViewerConfigProtoLogImpl implements IProtoLog {
     private static final String LOG_TAG = "ProtoLog";
 
