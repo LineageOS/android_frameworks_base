@@ -2568,6 +2568,50 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // TODO Make sure restrictions are written to the file.
     }
 
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO)
+    public void testSetDisallowAddUser_onMumDevice_flagEnabled() {
+        setAsProfileOwner(admin1);
+
+        // Make device multiuser-managed
+        dpms.mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
+                DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+
+        // Call addUserRestriction and verify it succeeds
+        dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER);
+
+        verify(getServices().userManagerInternal, Mockito.atLeastOnce()).setUserRestriction(
+                CALLER_USER_HANDLE,
+                UserManager.DISALLOW_ADD_USER,
+                true);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO)
+    public void testSetDisallowAddUser_notMumDevice_flagEnabled() {
+        setAsProfileOwner(admin1);
+
+        // Do NOT make device multiuser-managed
+
+        // Call addUserRestriction and verify it throws SecurityException
+        assertThrows(SecurityException.class,
+                () -> dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER));
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO)
+    public void testSetDisallowAddUser_onMumDevice_flagDisabled() {
+        setAsProfileOwner(admin1);
+
+        // Make device multiuser-managed
+        dpms.mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
+                DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+
+        // Call addUserRestriction and verify it throws SecurityException
+        assertThrows(SecurityException.class,
+                () -> dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER));
+    }
+
     private static final Set<String> PROFILE_OWNER_ORGANIZATION_OWNED_GLOBAL_RESTRICTIONS =
             Sets.newSet(
                     UserManager.DISALLOW_AIRPLANE_MODE,

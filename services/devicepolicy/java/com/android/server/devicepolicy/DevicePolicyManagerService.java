@@ -13453,16 +13453,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         "Cannot use the parent instance in Financed Device Owner"
                                 + " mode");
             } else {
-                boolean profileOwnerCanChangeOnItself = !parent
-                        && UserRestrictionsUtils.canProfileOwnerChange(
-                            key,
-                            caller.getUserId() == getMainUserId(),
-                            isProfileOwnerOfOrganizationOwnedDevice);
+                boolean profileOwnerCanChangeOnItself =
+                        !parent
+                                && UserRestrictionsUtils.canProfileOwnerChange(
+                                        key,
+                                        caller.getUserId() == getMainUserId(),
+                                        isProfileOwnerOfOrganizationOwnedDevice,
+                                        isMultiUserManagedDevice());
                 boolean orgOwnedProfileOwnerCanChangeGlobally = parent
                         && isProfileOwnerOfOrganizationOwnedDevice
                         && UserRestrictionsUtils
                             .canParentOfProfileOwnerOfOrganizationOwnedDeviceChange(key);
-
                 if (!profileOwnerCanChangeOnItself && !orgOwnedProfileOwnerCanChangeGlobally) {
                     throw new SecurityException("Profile owner cannot set user restriction "
                             + key);
@@ -13470,6 +13471,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
         }
     }
+
     private void setBackwardCompatibleUserRestriction(
             CallerIdentity caller, EnforcingAdmin admin, String key, boolean enabled,
             boolean parent) {

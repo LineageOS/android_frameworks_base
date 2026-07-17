@@ -32,6 +32,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.app.admin.flags.Flags;
 import android.provider.Settings;
 import android.util.Pair;
 import android.util.SparseArray;
@@ -174,7 +175,8 @@ public final class UserRestrictionsUtilsTest {
             var expectedResult = pair.second;
             var result = UserRestrictionsUtils.canProfileOwnerChange(key,
                     /* isMainUser= */ true,
-                    /* isProfileOwnerOnOrgOwnedDevice= */ false);
+                    /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                    /* isDeviceMultiuserManaged= */ false);
             expect.withMessage("canProfileOwnerChange(%s)", key)
                     .that(result)
                     .isEqualTo(expectedResult);
@@ -195,7 +197,8 @@ public final class UserRestrictionsUtilsTest {
             var expectedResult = pair.second;
             var result = UserRestrictionsUtils.canProfileOwnerChange(key,
                     /* isMainUser= */ false,
-                    /* isProfileOwnerOnOrgOwnedDevice= */ false);
+                    /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                    /* isDeviceMultiuserManaged= */ false);
             expect.withMessage("canProfileOwnerChange(%s)", key)
                     .that(result)
                     .isEqualTo(expectedResult);
@@ -214,12 +217,14 @@ public final class UserRestrictionsUtilsTest {
             expect.withMessage("canProfileOwnerChange(%s, notMainUser, orgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ false,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ true))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ true,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isTrue();
             expect.withMessage("canProfileOwnerChange(%s, mainUser, orgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ true,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ true))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ true,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isTrue();
         }
     }
@@ -230,12 +235,14 @@ public final class UserRestrictionsUtilsTest {
             expect.withMessage("canProfileOwnerChange(%s, notMainUser, notOrgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ false,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ false))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isFalse();
             expect.withMessage("canProfileOwnerChange(%s, mainUser, notOrgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ true,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ false))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isFalse();
         }
     }
@@ -251,12 +258,14 @@ public final class UserRestrictionsUtilsTest {
             expect.withMessage("canProfileOwnerChange(%s, notMainUser, orgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ false,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ true))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ true,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isTrue();
             expect.withMessage("canProfileOwnerChange(%s, mainUser, orgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ true,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ true))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ true,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isTrue();
         }
     }
@@ -267,14 +276,64 @@ public final class UserRestrictionsUtilsTest {
             expect.withMessage("canProfileOwnerChange(%s, notMainUser, notOrgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ false,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ false))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isTrue();
             expect.withMessage("canProfileOwnerChange(%s, mainUser, notOrgOwned)", key)
                     .that(UserRestrictionsUtils.canProfileOwnerChange(key,
                             /* isMainUser= */ true,
-                            /* isProfileOwnerOnOrgOwnedDevice= */ false))
+                            /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                            /* isDeviceMultiuserManaged= */ false))
                     .isTrue();
         }
+    }
+
+    @Test
+    public void testCanProfileOwnerChange_disallowAddUser_multiuserManaged_flagEnabled() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO);
+
+        expect.withMessage(
+                        "canProfileOwnerChange(DISALLOW_ADD_USER, notMainUser, orgOwned,"
+                            + " multiuserManaged)")
+                .that(
+                        UserRestrictionsUtils.canProfileOwnerChange(
+                                UserManager.DISALLOW_ADD_USER,
+                                /* isMainUser= */ false,
+                                /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                                /* isDeviceMultiuserManaged= */ true))
+                .isTrue();
+    }
+
+    @Test
+    public void testCanProfileOwnerChange_disallowAddUser_multiuserManaged_flagDisabled() {
+        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO);
+
+        expect.withMessage(
+                        "canProfileOwnerChange(DISALLOW_ADD_USER, notMainUser, orgOwned,"
+                            + " multiuserManaged)")
+                .that(
+                        UserRestrictionsUtils.canProfileOwnerChange(
+                                UserManager.DISALLOW_ADD_USER,
+                                /* isMainUser= */ false,
+                                /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                                /* isDeviceMultiuserManaged= */ true))
+                .isFalse();
+    }
+
+    @Test
+    public void testCanProfileOwnerChange_disallowAddUser_notMultiuserManaged() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO);
+
+        expect.withMessage(
+                        "canProfileOwnerChange(DISALLOW_ADD_USER, notMainUser, orgOwned,"
+                            + " notMultiuserManaged)")
+                .that(
+                        UserRestrictionsUtils.canProfileOwnerChange(
+                                UserManager.DISALLOW_ADD_USER,
+                                /* isMainUser= */ false,
+                                /* isProfileOwnerOnOrgOwnedDevice= */ false,
+                                /* isDeviceMultiuserManaged= */ false))
+                .isFalse();
     }
 
     @Test

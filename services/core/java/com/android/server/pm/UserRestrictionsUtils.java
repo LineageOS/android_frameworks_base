@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.AppGlobals;
+import android.app.admin.flags.Flags;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -371,6 +372,16 @@ public class UserRestrictionsUtils {
             UserManager.DISALLOW_OUTGOING_CALLS
     );
 
+    /** User restrictions available to a profile owner on a multi-user managed device. */
+    private static final Set<String> MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS =
+            Sets.newArraySet();
+
+    static {
+        if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
+            MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.add(UserManager.DISALLOW_ADD_USER);
+        }
+    }
+
     /**
      * Returns whether the given restriction name is valid (and logs it if it isn't).
      */
@@ -533,12 +544,19 @@ public class UserRestrictionsUtils {
      *                                       organization owned device. Some restrictions can only
      *                                       be set by PO when it's running as the profile owner
      *                                       on an organization owned device.
+     * @param isDeviceMultiuserManaged true if the device is multi-user managed. Some restrictions
+     *                                  can only be set by PO when the device is multi-user managed.
      * @return true if a restriction is settable by a profile owner
      */
     public static boolean canProfileOwnerChange(
             String restriction,
             boolean isMainUser,
-            boolean isProfileOwnerOnOrgOwnedDevice) {
+            boolean isProfileOwnerOnOrgOwnedDevice,
+            boolean isDeviceMultiuserManaged) {
+        if (isDeviceMultiuserManaged
+                && MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.contains(restriction)) {
+            return true;
+        }
         if (IMMUTABLE_BY_OWNERS.contains(restriction)) {
             return false;
         }

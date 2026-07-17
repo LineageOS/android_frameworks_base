@@ -605,6 +605,9 @@ public class PermissionChecker implements IPermissionChecker {
                 MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS);
         UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
                 ADDITIONAL_UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
+        if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
+            UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_MODIFY_USERS);
+        }
         // Profile owners on affiliated users have all the permission of a profile owner on a user
         // plus some extra permissions.
         AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
