@@ -28,6 +28,8 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEvent;
+import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEventCodec;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
 import android.os.Build;
@@ -40,6 +42,7 @@ import android.util.EventLog.Event;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
@@ -108,6 +111,7 @@ public class SecurityLog {
             TAG_NFC_ENABLED,
             TAG_NFC_DISABLED,
             TAG_USER_LOGOUT,
+            TAG_DATA_LEAK_PREVENTION_EVENT
     })
     public @interface SecurityLogTag {}
 
@@ -659,6 +663,25 @@ public class SecurityLog {
     public static final int TAG_USER_LOGOUT = SecurityLogTags.SECURITY_USER_LOGOUT;
 
     /**
+     * Indicates that a data leak prevention event has occurred.
+     * The log entry contains a JSON String payload accessible via {@link SecurityEvent#getData()}
+     * which encodes a {@code DataLeakPreventionEvent}.
+     */
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public static final int TAG_DATA_LEAK_PREVENTION_EVENT =
+            SecurityLogTags.SECURITY_DATA_LEAK_PREVENTION_EVENT;
+
+    /**
+     * A conservative maximum payload size for data leak prevention events.
+     * The native logger buffer limit (LOGGER_ENTRY_MAX_PAYLOAD) is 4068.
+     * We allow up to 4000 bytes to leave a safe margin for EventLog framing overhead.
+     * @hide
+     */
+    private static final int MAX_DATA_LEAK_PAYLOAD_SIZE_BYTES = 4000;
+
+
+
+    /**
      * Event severity level indicating that the event corresponds to normal workflow.
      */
     public static final int LEVEL_INFO = 1;
@@ -736,7 +759,8 @@ public class SecurityLog {
         }
 
         /**
-         * Returns the payload contained in this log entry or {@code null} if there is no payload.
+         * Returns the payload contained in this log entry or {@code null} if there is no payload
+         * or if the payload could not be successfully decoded.
          */
         public Object getData() {
             final Object data = mEvent.getData();
@@ -745,8 +769,33 @@ public class SecurityLog {
                     final int userId = (Integer) data;
                     return userId >= 0 ? UserHandle.of(userId) : UserHandle.of(UserHandle.USER_NULL);
                 }
+            } else if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
+                    && getTag() == TAG_DATA_LEAK_PREVENTION_EVENT) {
+                if (data instanceof String) {
+                    return DataLeakPreventionEventCodec.decode((String) data);
+                }
             }
             return data;
+        }
+
+        /**
+         * Returns the payload parsed as a typed event object.
+         *
+         * @param eventClass The class of the event we expect to decode.
+         * @return The typed payload object, guaranteed to not be {@code null}.
+         * @throws ClassCastException if the payload cannot be cast to the specified type,
+         *         or if the payload is missing/malformed ({@code null}).
+         */
+        @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+        public <T> @NonNull T getData(@NonNull Class<T> eventClass) {
+            Object data = getData();
+            if (eventClass.isInstance(data)) {
+                return (T) data;
+            } else {
+                throw new ClassCastException("Event payload is "
+                        + (data == null ? "null" : data.getClass().getName())
+                        + ", but expected " + eventClass.getName());
+            }
         }
 
         @Hide
@@ -800,6 +849,7 @@ public class SecurityLog {
                 case TAG_CAMERA_POLICY_SET:
                 case TAG_PASSWORD_COMPLEXITY_REQUIRED:
                 case TAG_PASSWORD_CHANGED:
+                case TAG_DATA_LEAK_PREVENTION_EVENT:
                     return LEVEL_INFO;
                 case TAG_CERT_AUTHORITY_REMOVED:
                 case TAG_CRYPTO_SELF_TEST_COMPLETED:
@@ -908,6 +958,13 @@ public class SecurityLog {
                     // redact happens on that.
                     try {
                         userId = ((UserHandle) getData()).getIdentifier();
+                    } catch (Exception e) {
+                        return null;
+                    }
+                    break;
+                case SecurityLog.TAG_DATA_LEAK_PREVENTION_EVENT:
+                    try {
+                        userId = getData(DataLeakPreventionEvent.class).getUserId();
                     } catch (Exception e) {
                         return null;
                     }
@@ -1021,6 +1078,26 @@ public class SecurityLog {
     @Hide
     public static native void readEventsOnWrapping(long timestamp, Collection<SecurityEvent> output)
             throws IOException;
+
+    /**
+     * Writes a DataLeakPreventionEvent to the security log.
+     *
+     * @param event The data leak prevention event to log.
+     * @return A value greater than or equal to 0 if the event was successfully logged,
+     *         or a negative number if it failed.
+     */
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    @SystemApi
+    @RequiresPermission(Manifest.permission.WRITE_SECURITY_LOG)
+    public static int writeDataLeakPreventionEvent(@NonNull DataLeakPreventionEvent event) {
+        String serialized = DataLeakPreventionEventCodec.encode(event);
+        if (serialized.getBytes(StandardCharsets.UTF_8).length
+                > MAX_DATA_LEAK_PAYLOAD_SIZE_BYTES) {
+            throw new IllegalArgumentException(
+                    "Data leak event payload exceeds maximum size limit.");
+        }
+        return writeEvent(TAG_DATA_LEAK_PREVENTION_EVENT, serialized);
+    }
 
     /**
      * Write a log entry to the underlying storage, with several payloads.

@@ -1948,6 +1948,7 @@ package android.app.admin {
   }
 
   public class SecurityLog {
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @RequiresPermission(android.Manifest.permission.WRITE_SECURITY_LOG) public static int writeDataLeakPreventionEvent(@NonNull android.app.admin.dataleakprevention.reporting.DataLeakPreventionEvent);
     method @RequiresPermission(android.Manifest.permission.WRITE_SECURITY_LOG) public static int writeEvent(int, @NonNull Object...);
   }
 
