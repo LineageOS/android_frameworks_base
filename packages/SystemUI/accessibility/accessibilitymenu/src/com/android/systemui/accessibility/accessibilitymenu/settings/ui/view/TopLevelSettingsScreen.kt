@@ -24,7 +24,6 @@ import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.preference.PreferenceScreenCreator
 import com.android.systemui.accessibility.accessibilitymenu.R
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment
 import kotlinx.coroutines.CoroutineScope
 
 /** Top-level settings screen for the Accessibility Menu. */
