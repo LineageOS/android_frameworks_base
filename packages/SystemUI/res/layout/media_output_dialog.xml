@@ -179,6 +179,7 @@
                 android:importantForAccessibility="no"/>
             <TextView
                 android:id="@+id/warning_text"
+                android:fontFamily="variable-body-medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"
@@ -186,6 +187,7 @@
                 android:textColor="@color/materialColorError" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/warning_fix_button"
+                android:fontFamily="variable-label-large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"
