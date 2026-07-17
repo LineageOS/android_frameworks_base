@@ -1459,7 +1459,8 @@ public abstract class WMShellModule {
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
             Optional<BubbleController> bubbleController,
-            BubbleFeatureConfig bubbleFeatureConfig
+            BubbleFeatureConfig bubbleFeatureConfig,
+            Optional<DesktopFirstListenerManager> desktopFirstListenerManager
     ) {
         if (!shelldesktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.empty();
@@ -1484,7 +1485,7 @@ public abstract class WMShellModule {
                 lockTaskChangeListener, pinnedLayerController.orElse(null),
                 pinnedLayerUiState.orElse(null), fluidTaskResizer, veiledTaskResizer,
                 multiDisplayTaskMover, snapController, decorThemeUtilFactory, bubbleController,
-                bubbleFeatureConfig));
+                bubbleFeatureConfig, desktopFirstListenerManager));
     }
 
     @WMSingleton
