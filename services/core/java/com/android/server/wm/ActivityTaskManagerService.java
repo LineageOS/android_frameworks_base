@@ -6369,6 +6369,10 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
     @GuardedBy("mGlobalLock")
     boolean hasActiveVisibleWindowLocked(int uid, @NonNull DisplayContent display) {
+        // Untrusted displays cannot make the uid active.
+        if (!display.isTrusted()) {
+            return false;
+        }
         // Check if there is any visible activity for the uid
         final boolean hasVisibleActivity = display.getActivity(r -> r.isUid(uid)
                 && (r.isVisible() || r.isVisibleRequested())) != null;
@@ -6381,13 +6385,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             if (w.getUid() != uid || !w.isVisible()) {
                 return false;
             }
-            // Mirror the non-app window inclusion logic from
-            // WindowState#onSurfaceShownChangedLocked
-            return w.mAttrs.type >= WindowManager.LayoutParams.FIRST_SYSTEM_WINDOW
-                    && w.mAttrs.type != WindowManager.LayoutParams.TYPE_TOAST
-                    && w.mAttrs.type != WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION
-                    && !(w.mAttrs.type == WindowManager.LayoutParams.TYPE_PRESENTATION
-                            && w.isOnVirtualDisplay());
+            return w.isNonAppActiveVisibleWindow();
         }) != null;
     }
 

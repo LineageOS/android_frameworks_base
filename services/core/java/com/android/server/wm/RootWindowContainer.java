@@ -2935,7 +2935,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             final int oldRank = task.mLayerRank;
             final int oldRatio = task.mNonOccludedFreeformAreaRatio;
             task.mNonOccludedFreeformAreaRatio = 0;
-            if (task.isVisibleRequested()) {
+            // Exclude tasks on untrusted displays from visible layer ranking.
+            if (task.isVisibleRequested() && task.mDisplayContent.isTrusted()) {
                 task.mLayerRank = ++mTmpTaskLayerRank;
                 if (task.inFreeformWindowingMode()) {
                     computeNonOccludedFreeformAreaRatio(task);

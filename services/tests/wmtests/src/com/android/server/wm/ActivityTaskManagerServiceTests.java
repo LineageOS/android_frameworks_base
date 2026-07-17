@@ -143,6 +143,10 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
 
     private static final String DEFAULT_PACKAGE_NAME = "my.application.package";
     private static final int DEFAULT_USER_ID = 100;
+    private static final int TEST_UID = 10000;
+    private static final int TEST_PID = 12345;
+    private static final int TEST_DEVICE_ID = 123;
+    private static final int TEST_ANOTHER_DEVICE_ID = 456;
 
     private static class TestDisplayWindowListenerBase extends IDisplayWindowListener.Stub {
         @Override
@@ -2252,19 +2256,19 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         spyOn(mSupervisor);
         final DisplayContent dc = addNewDisplayContentAt(DisplayContent.POSITION_TOP);
         final WindowProcessController wpc = mSystemServicesTestRule.addProcess(
-                "pkg", "pkg", 12345 /* pid */, 10000 /* uid */);
+                "pkg", "pkg", TEST_PID, TEST_UID);
         final Task task = new TaskBuilder(mSupervisor).setDisplay(dc).build();
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setTask(task)
                 .setUseProcess(wpc)
-                .setUid(10000)
+                .setUid(TEST_UID)
                 .build();
         activity.setVisibleRequested(true);
 
-        doReturn(123).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
 
-        assertTrue(mAtm.hasActiveVisibleWindowForDevice(10000, 123));
-        assertFalse(mAtm.hasActiveVisibleWindowForDevice(10000, 456));
+        assertTrue(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_ANOTHER_DEVICE_ID));
     }
 
     @Test
@@ -2274,15 +2278,67 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         final WindowState window = newWindowBuilder("overlay",
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
                 .setDisplay(dc)
-                .setOwnerId(10000)
+                .setOwnerId(TEST_UID)
                 .build();
         spyOn(window);
         doReturn(true).when(window).isVisible();
 
-        doReturn(123).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
 
-        assertTrue(mAtm.hasActiveVisibleWindowForDevice(10000, 123));
-        assertFalse(mAtm.hasActiveVisibleWindowForDevice(10000, 456));
+        assertTrue(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_ANOTHER_DEVICE_ID));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindowForDevice_untrustedDisplay_returnsFalse() {
+        spyOn(mSupervisor);
+        // Create an untrusted display
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .setPosition(DisplayContent.POSITION_TOP)
+                .build();
+        doReturn(false).when(dc).isTrusted();
+
+        final WindowProcessController wpc = mSystemServicesTestRule.addProcess(
+                "pkg", "pkg", TEST_PID, TEST_UID);
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(dc).build();
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(wpc)
+                .setUid(TEST_UID)
+                .build();
+        activity.setVisibleRequested(true);
+
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+
+        // Even though the activity is visible requested, it's on untrusted display,
+        // so it should return false.
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindowForDevice_untrustedDisplay_nonApp_returnsFalse() {
+        spyOn(mSupervisor);
+        // Create an untrusted display
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .setPosition(DisplayContent.POSITION_TOP)
+                .build();
+        doReturn(false).when(dc).isTrusted();
+
+        final WindowState window = newWindowBuilder("overlay",
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                .setDisplay(dc)
+                .setOwnerId(TEST_UID)
+                .build();
+        spyOn(window);
+        doReturn(true).when(window).isVisible();
+
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+
+        // Even though the system window is visible, it's on untrusted display,
+        // so it should return false.
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
     }
 
     private ActivityStarter setupStartNextMatchingActivityMock(
