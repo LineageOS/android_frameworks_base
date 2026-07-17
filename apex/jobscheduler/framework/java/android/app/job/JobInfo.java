@@ -26,6 +26,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 import static android.util.TimeUtils.formatDuration;
 
 import android.annotation.BytesLong;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -431,6 +432,41 @@ public class JobInfo implements Parcelable {
     public static final int FLAG_USER_INITIATED = 1 << 5;
 
     @Hide
+    @IntDef(prefix = { "CATEGORY_" }, value = {
+            CATEGORY_NONE,
+            CATEGORY_APP_UPDATES,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface Category {}
+
+    /**
+     * Default category indicating no category is assigned.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public static final int CATEGORY_NONE = 0;
+
+    /**
+     * Category indicating the job is for performing app updates by a registered app store.
+     * <p>
+     * This category can only be used by registered app stores (apps holding the
+     * {@link android.Manifest.permission#INSTALL_PACKAGES_AS_REGISTERED_APP_STORES} permission)
+     * and will throw a {@link SecurityException} otherwise.
+     * <p>
+     * This is a hint to the system. The system may choose relaxed throttling and quota policies for
+     * the jobs marked with this category to make sure the app updates are completed in a timely
+     * manner. This <b>may</b> include exemption from app standby buckets, but it is not guaranteed.
+     * <p>
+     * This category cannot be combined with {@link #setPersisted(boolean) persisted},
+     * {@link #setPrefetch(boolean) prefetch}, or {@link #setUserInitiated(boolean) user-initiated}
+     * constraints.
+     * Attempting to set any of these will result in an {@link IllegalArgumentException} when
+     * calling {@link #build()}.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public static final int CATEGORY_APP_UPDATES = 1;
+
+
+    @Hide
     public static final int CONSTRAINT_FLAG_CHARGING = 1 << 0;
 
     @Hide
@@ -485,6 +521,20 @@ public class JobInfo implements Parcelable {
     private final ArraySet<String> mDebugTags;
     @Nullable
     private final String mTraceTag;
+    @Category
+    private final int mCategory;
+
+    /**
+     * @return Return the category assigned to this job.
+     *
+     * @see JobInfo.Builder#setCategory(int)
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @Category
+    public int getCategory() {
+        return mCategory;
+    }
+
 
     /**
      * Unique job id associated with this application (uid).  This is the same job ID
@@ -928,6 +978,9 @@ public class JobInfo implements Parcelable {
         if (!Objects.equals(mTraceTag, j.mTraceTag)) {
             return false;
         }
+        if (mCategory != j.mCategory) {
+            return false;
+        }
         return true;
     }
 
@@ -978,6 +1031,7 @@ public class JobInfo implements Parcelable {
         if (mTraceTag != null) {
             hashCode = 31 * hashCode + mTraceTag.hashCode();
         }
+        hashCode = 31 * hashCode + mCategory;
         return hashCode;
     }
 
@@ -1031,6 +1085,7 @@ public class JobInfo implements Parcelable {
         }
         final String traceTag = in.readString();
         mTraceTag = traceTag == null ? null : traceTag.intern();
+        mCategory = in.readInt();
     }
 
     private JobInfo(JobInfo.Builder b) {
@@ -1065,6 +1120,7 @@ public class JobInfo implements Parcelable {
         flags = b.mFlags;
         mDebugTags = b.mDebugTags;
         mTraceTag = b.mTraceTag;
+        mCategory = b.mCategory;
     }
 
     @Override
@@ -1119,6 +1175,7 @@ public class JobInfo implements Parcelable {
             out.writeString(mDebugTags.valueAt(i));
         }
         out.writeString(mTraceTag);
+        out.writeInt(mCategory);
     }
 
     public static final @NonNull Creator<JobInfo> CREATOR = new Creator<JobInfo>() {
@@ -1265,6 +1322,30 @@ public class JobInfo implements Parcelable {
         private boolean mBackoffPolicySet = false;
         private final ArraySet<String> mDebugTags = new ArraySet<>();
         private String mTraceTag;
+        @Category
+        private int mCategory = CATEGORY_NONE;
+
+        /**
+         * Sets the category for this job.
+         * <p>
+         * The category provides a hint to the system about the purpose
+         * of the job, which may influence scheduling and quota allocation.
+         *
+         * @param category The category for this job, e.g., {@link
+         *                 #CATEGORY_APP_UPDATES}.
+         * @return This Builder object to allow for chaining of calls.
+         * @see JobInfo#getCategory()
+         */
+        @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+        @NonNull
+        public Builder setCategory(@Category int category) {
+            if (category != CATEGORY_NONE && category != CATEGORY_APP_UPDATES) {
+                throw new IllegalArgumentException("Invalid category: " + category);
+            }
+            mCategory = category;
+            return this;
+        }
+
 
         /**
          * Initialize a new Builder to construct a {@link JobInfo}.
@@ -1319,6 +1400,7 @@ public class JobInfo implements Parcelable {
             mPriority = job.getPriority();
             mDebugTags.addAll(job.getDebugTags());
             mTraceTag = job.getTraceTag();
+            mCategory = job.getCategory();
         }
 
         /**
@@ -2280,7 +2362,7 @@ public class JobInfo implements Parcelable {
 
         final boolean hasDeadline = maxExecutionDelayMillis != 0L;
         // Check that a deadline was not set on a periodic job.
-        if (isPeriodic) {
+        if (isPeriodic()) {
             if (hasDeadline) {
                 throw new IllegalArgumentException(
                         "Can't call setOverrideDeadline() on a periodic job.");
@@ -2296,12 +2378,12 @@ public class JobInfo implements Parcelable {
         }
 
         // Prefetch jobs should not have deadlines
-        if (disallowPrefetchDeadlines && hasDeadline && (flags & FLAG_PREFETCH) != 0) {
+        if (disallowPrefetchDeadlines && hasDeadline && isPrefetch()) {
             throw new IllegalArgumentException(
                     "Can't call setOverrideDeadline() on a prefetch job.");
         }
 
-        if (isPersisted) {
+        if (isPersisted()) {
             // We can't serialize network specifiers
             if (networkRequest != null
                     && networkRequest.getNetworkSpecifier() != null) {
@@ -2334,20 +2416,18 @@ public class JobInfo implements Parcelable {
             }
         }
 
-        final boolean isExpedited = (flags & FLAG_EXPEDITED) != 0;
-        final boolean isUserInitiated = (flags & FLAG_USER_INITIATED) != 0;
         switch (mPriority) {
             case PRIORITY_MAX:
-                if (!(isExpedited || isUserInitiated)) {
+                if (!(isExpedited() || isUserInitiated())) {
                     throw new IllegalArgumentException(
                             "Only expedited or user-initiated jobs can have max priority");
                 }
                 break;
             case PRIORITY_HIGH:
-                if ((flags & FLAG_PREFETCH) != 0) {
+                if (isPrefetch()) {
                     throw new IllegalArgumentException("Prefetch jobs cannot be high priority");
                 }
-                if (isPeriodic) {
+                if (isPeriodic()) {
                     throw new IllegalArgumentException("Periodic jobs cannot be high priority");
                 }
                 break;
@@ -2362,7 +2442,7 @@ public class JobInfo implements Parcelable {
         final boolean hasFunctionalConstraint = networkRequest != null
                 || constraintFlags != 0
                 || (triggerContentUris != null && triggerContentUris.length > 0);
-        if (hasLateConstraint && !isPeriodic) {
+        if (hasLateConstraint && !isPeriodic()) {
             if (!hasFunctionalConstraint) {
                 Log.w(TAG, "Job '" + service.flattenToShortString() + "#" + jobId + "'"
                         + " has a deadline with no functional constraints."
@@ -2393,17 +2473,17 @@ public class JobInfo implements Parcelable {
             }
         }
 
-        if (isExpedited) {
+        if (isExpedited()) {
             if (hasEarlyConstraint) {
                 throw new IllegalArgumentException("An expedited job cannot have a time delay");
             }
             if (hasLateConstraint) {
                 throw new IllegalArgumentException("An expedited job cannot have a deadline");
             }
-            if (isPeriodic) {
+            if (isPeriodic()) {
                 throw new IllegalArgumentException("An expedited job cannot be periodic");
             }
-            if (isUserInitiated) {
+            if (isUserInitiated()) {
                 throw new IllegalArgumentException("An expedited job cannot be user-initiated");
             }
             if (mPriority != PRIORITY_MAX && mPriority != PRIORITY_HIGH) {
@@ -2422,17 +2502,17 @@ public class JobInfo implements Parcelable {
             }
         }
 
-        if (isUserInitiated) {
+        if (isUserInitiated()) {
             if (hasEarlyConstraint) {
                 throw new IllegalArgumentException("A user-initiated job cannot have a time delay");
             }
             if (hasLateConstraint) {
                 throw new IllegalArgumentException("A user-initiated job cannot have a deadline");
             }
-            if (isPeriodic) {
+            if (isPeriodic()) {
                 throw new IllegalArgumentException("A user-initiated job cannot be periodic");
             }
-            if ((flags & FLAG_PREFETCH) != 0) {
+            if (isPrefetch()) {
                 throw new IllegalArgumentException(
                         "A user-initiated job cannot also be a prefetch job");
             }
@@ -2451,6 +2531,22 @@ public class JobInfo implements Parcelable {
             if (networkRequest == null) {
                 throw new IllegalArgumentException(
                         "A user-initiated data transfer job must specify a valid network type");
+            }
+        }
+
+        if (android.permission.flags.Flags.registeredAppStore()
+                && mCategory == CATEGORY_APP_UPDATES) {
+            if (isUserInitiated()) {
+                throw new IllegalArgumentException(
+                        "An app update job cannot be user-initiated");
+            }
+            if (isPersisted()) {
+                throw new IllegalArgumentException(
+                        "An app update job cannot be persisted");
+            }
+            if (isPrefetch()) {
+                throw new IllegalArgumentException(
+                        "An app update job cannot also be a prefetch job");
             }
         }
 
