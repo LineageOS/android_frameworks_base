@@ -29,6 +29,7 @@ import com.android.server.LocalServices;
 public class NotificationBackupHelper extends BlobBackupHelper {
     static final String TAG = "NotifBackupHelper";   // must be < 23 chars
     static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
+    static final String COMMUNICATION_ERROR = "communication_error";
 
     // Current version of the blob schema
     static final int BLOB_VERSION = 1;
@@ -59,6 +60,9 @@ public class NotificationBackupHelper extends BlobBackupHelper {
             } catch (Exception e) {
                 // Treat as no data
                 Slog.e(TAG, "Couldn't communicate with notification manager", e);
+                if (android.app.Flags.backupRestoreLogging() && getLogger() != null) {
+                    getLogger().logItemsBackupFailed(KEY_NOTIFICATIONS, 1, COMMUNICATION_ERROR);
+                }
                 newPayload = null;
             }
         }
@@ -82,6 +86,9 @@ public class NotificationBackupHelper extends BlobBackupHelper {
                 }
             } catch (Exception e) {
                 Slog.e(TAG, "Couldn't communicate with notification manager", e);
+                if (android.app.Flags.backupRestoreLogging() && getLogger() != null) {
+                    getLogger().logItemsRestoreFailed(KEY_NOTIFICATIONS, 1, COMMUNICATION_ERROR);
+                }
             }
         }
     }
