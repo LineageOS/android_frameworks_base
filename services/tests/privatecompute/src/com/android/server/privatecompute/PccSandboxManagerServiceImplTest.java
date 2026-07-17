@@ -1512,4 +1512,74 @@ public class PccSandboxManagerServiceImplTest {
                 SecurityException.class,
                 () -> mService.getAuditLogMetadata(mock(IAuditLogMetadataCallback.class)));
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteFromSystemServer_readBackByUser0_returnsData() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 0)).thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(TEST_UID, TEST_PACKAGE_NAME)).thenReturn(true);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString(AuditLogBundleKeys.EGRESS_REQUEST, "query_user_0");
+        mService.writeToAuditLogInternal(
+                List.of(bundle), TEST_PACKAGE_NAME, 0, Process.SYSTEM_UID);
+        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {TEST_PACKAGE_NAME});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setAuditedPackageName(TEST_PACKAGE_NAME).build();
+
+        mService.getAuditLogData(query, callback);
+
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onResult(captor.capture());
+        List<AuditLogDataEntry> results = captor.getValue().getList();
+        assertNotNull(results);
+        assertEquals(1, results.size());
+        assertEquals(TEST_PACKAGE_NAME, results.get(0).getAuditedPackageName());
+        assertEquals("query_user_0", results.get(0).getEgressedQuery());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteFromSystemServer_readBackByUser10_returnsData() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        int user10Uid = UserHandle.getUid(10, 1234);
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(user10Uid);
+        when(mInternal.isPccTrustedSystemComponent(user10Uid, TEST_PACKAGE_NAME)).thenReturn(true);
+        injectSyncAuditModeContextForUser(10, mAuditLogDirUser2);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString(AuditLogBundleKeys.EGRESS_REQUEST, "query_user_10");
+        mService.writeToAuditLogInternal(
+                List.of(bundle), TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID);
+        when(mInjector.getCallingUid()).thenReturn(user10Uid);
+        when(mPackageManager.getPackagesForUid(user10Uid))
+                .thenReturn(new String[] {TEST_PACKAGE_NAME});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setAuditedPackageName(TEST_PACKAGE_NAME).build();
+
+        mService.getAuditLogData(query, callback);
+
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onResult(captor.capture());
+        List<AuditLogDataEntry> results = captor.getValue().getList();
+        assertNotNull(results);
+        assertEquals(1, results.size());
+        assertEquals(TEST_PACKAGE_NAME, results.get(0).getAuditedPackageName());
+        assertEquals("query_user_10", results.get(0).getEgressedQuery());
+    }
 }

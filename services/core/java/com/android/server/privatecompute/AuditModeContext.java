@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.app.privatecompute.flags.Flags;
 import android.content.Context;
 import android.os.PersistableBundle;
+import android.os.Process;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
@@ -228,7 +229,7 @@ class AuditModeContext {
                 return;
             }
         }
-        if (UserHandle.getUserId(callingUid) != mUserId) {
+        if (UserHandle.getUserId(callingUid) != mUserId && callingUid != Process.SYSTEM_UID) {
             throw new SecurityException("Attempted to write to audit log from a different user.");
         }
         AuditLogEntry entry =
