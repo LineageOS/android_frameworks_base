@@ -23,7 +23,6 @@ import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
-import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.activityembedding.ActivityEmbeddingTestBase
 import com.android.server.wm.flicker.helpers.ActivityEmbeddingAppHelper
 import org.junit.FixMethodOrder
@@ -63,11 +62,9 @@ class HorizontalSplitChangeRatioTest(flicker: FlickerTest) :
         }
     }
 
-    @FlakyTest(bugId = 293075402)
     @Test
     override fun backgroundLayerNeverVisible() = super.backgroundLayerNeverVisible()
 
-    @FlakyTest(bugId = 293075402)
     @Test
     override fun visibleLayersShownMoreThanOneConsecutiveEntry() =
         super.visibleLayersShownMoreThanOneConsecutiveEntry()
