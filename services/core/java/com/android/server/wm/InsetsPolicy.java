@@ -92,10 +92,6 @@ class InsetsPolicy {
     @NonNull
     private final InsetsControlTarget mShowingTransientControlTarget;
 
-    /** Used to hide system bars transiently. This won't affect the layout. */
-    @NonNull
-    private final InsetsControlTarget mHidingTransientControlTarget;
-
     /** Used to show system bars permanently. This can affect the layout. */
     @NonNull
     private final InsetsControlTarget mShowingPermanentControlTarget;
@@ -172,8 +168,6 @@ class InsetsPolicy {
         mHideNavBarForKeyboard = r.getBoolean(R.bool.config_hideNavBarForKeyboard);
         mShowingTransientControlTarget = new ControlTarget(
                 this, true /* showing */, false /* permanent */);
-        mHidingTransientControlTarget = new ControlTarget(
-                this, false /* showing */, false /* permanent */);
         mShowingPermanentControlTarget = new ControlTarget(
                 this, true /* showing */, true /* permanent */);
         mHidingPermanentControlTarget = new ControlTarget(
@@ -203,14 +197,14 @@ class InsetsPolicy {
         final WindowState topApp = mPolicy.getTopFullscreenOpaqueWindow();
         final InsetsControlTarget statusControlTarget =
                 getStatusControlTarget(focusedWin, false /* fake */, requestedVisibleTypes);
-        mFakeStatusControlTarget = isTransientTarget(statusControlTarget)
+        mFakeStatusControlTarget = statusControlTarget == mShowingTransientControlTarget
                 ? getStatusControlTarget(focusedWin, true /* fake */, requestedVisibleTypes)
                 : statusControlTarget == notificationShade
                         ? getStatusControlTarget(topApp, true /* fake */, requestedVisibleTypes)
                         : null;
         final InsetsControlTarget navControlTarget =
                 getNavControlTarget(focusedWin, false /* fake */, requestedVisibleTypes);
-        mFakeNavControlTarget = isTransientTarget(navControlTarget)
+        mFakeNavControlTarget = navControlTarget == mShowingTransientControlTarget
                 ? getNavControlTarget(focusedWin, true /* fake */, requestedVisibleTypes)
                 : navControlTarget == notificationShade
                         ? getNavControlTarget(topApp, true /* fake */, requestedVisibleTypes)
@@ -237,10 +231,6 @@ class InsetsPolicy {
             // Here aborts the transient state.
             abortTransient();
         }
-    }
-
-    private boolean isTransientTarget(InsetsControlTarget target) {
-        return target == mShowingTransientControlTarget || target == mHidingTransientControlTarget;
     }
 
     boolean hasHiddenSources(@InsetsType int types) {
@@ -307,6 +297,8 @@ class InsetsPolicy {
             return;
         }
         mHidingTransientTypes = mShowingTransientTypes;
+        mHidingTransientStatusControlTarget = mFakeStatusControlTarget;
+        mHidingTransientNavControlTarget = mFakeNavControlTarget;
 
         dispatchTransientSystemBarsVisibilityChanged(
                 mFocusedWin,
@@ -314,15 +306,6 @@ class InsetsPolicy {
                 /* wereRevealedFromSwipeOnSystemBar= */ false);
 
         mShowingTransientTypes = 0;
-
-        @InsetsType
-        final int[] requestedVisibleTypes =
-                {mFocusedWin != null ? mFocusedWin.getRequestedVisibleTypes() : 0};
-        mHidingTransientStatusControlTarget = getStatusControlTarget(
-                mFocusedWin, false, requestedVisibleTypes);
-        mHidingTransientNavControlTarget = getNavControlTarget(
-                mFocusedWin, false, requestedVisibleTypes);
-
         updateBarControlTarget(mFocusedWin);
     }
 
@@ -699,7 +682,7 @@ class InsetsPolicy {
                 && (notificationShade == null || !notificationShade.canReceiveKeys())) {
             // Non-fullscreen focused window should not break the state that the top-fullscreen-app
             // window hides status bar, unless the notification shade can receive keys.
-            return fake ? mPolicy.getTopFullscreenOpaqueWindow() : mHidingTransientControlTarget;
+            return mPolicy.getTopFullscreenOpaqueWindow();
         }
         return focusedWin;
     }
@@ -771,7 +754,7 @@ class InsetsPolicy {
                 && (notificationShade == null || !notificationShade.canReceiveKeys())) {
             // Non-fullscreen focused window should not break the state that the top-fullscreen-app
             // window hides navigation bar, unless the notification shade can receive keys.
-            return fake ? mPolicy.getTopFullscreenOpaqueWindow() : mHidingTransientControlTarget;
+            return mPolicy.getTopFullscreenOpaqueWindow();
         }
         return focusedWin;
     }
