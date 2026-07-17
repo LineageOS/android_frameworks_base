@@ -4832,6 +4832,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     public void applyRoundnessAndInvalidate() {
         applyChildrenRoundness();
+        if (mChildrenContainer != null) {
+            mChildrenContainer.updateBundleHeaderCornerRadii(getTopCornerRadius(),
+                    getBottomCornerRadius());
+        }
         super.applyRoundnessAndInvalidate();
     }
 

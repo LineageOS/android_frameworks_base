@@ -63,6 +63,13 @@ constructor(private val interactor: BundleInteractor) :
     override val headerContentDescription: String
         get() = interactor.headerContentDescription
 
+    override var bottomRadius: Float = 0f
+
+    override var topRadius: Float = 0f
+
+    override val shouldShowBlur: Boolean by
+        interactor.shouldShowBlur.hydratedStateOf(initialValue = false)
+
     override fun onHeaderClicked() {
         val targetScene =
             when (state?.currentScene) {
