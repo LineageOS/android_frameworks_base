@@ -29,6 +29,7 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 /**
  * An insight that stores arbitrary data in a {@link Bundle}. Should only be used if there is no
@@ -195,6 +196,19 @@ public final class BundleInsight extends ContextInsight {
             mBaseBuilder.addToken(requireNonNull(token));
             return this;
         }
+
+        /**
+         * Sets the attribution details that can be shown to the user.
+         *
+         * @param attributionDetails Details to show user when they ask for how this insight was
+         *                           generated.
+         */
+        @NonNull
+        Builder setAttributionDetails(@Nullable AttributionDetails attributionDetails) {
+            mBaseBuilder.setAttributionDetails(attributionDetails);
+            return this;
+        }
+
 
         /**
          * Sets the data in the given {@link Bundle} to the resulting {@link BundleInsight}'s data

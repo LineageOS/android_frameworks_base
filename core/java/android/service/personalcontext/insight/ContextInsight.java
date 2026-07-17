@@ -77,6 +77,7 @@ public abstract class ContextInsight {
     private static final String KEY_CREATION_TIME = "key_creation_time";
     private static final String KEY_PUBLISHING_COMPONENT_ID = "key_publishing_component_id";
     private static final String KEY_PUBLISHED_TIMESTAMP = "key_published_timestamp";
+    private static final String KEY_BRANDING = "key_branding";
 
     /**
      * Enumeration of insight types.
@@ -164,6 +165,7 @@ public abstract class ContextInsight {
             new ConstructorParams(
                     /* originHints= */ Collections.emptySet(),
                     /* tokens= */ Collections.emptySet(),
+                    /* branding= */ null,
                     /* attributionDetails= */ null)) {
         @Override
         @InsightType public int getInsightType() {
@@ -190,6 +192,7 @@ public abstract class ContextInsight {
     private final Set<PublishedContextHint> mOriginHints;
     private final Set<Token> mTokens;
     private final Instant mCreationTime;
+    private final InsightBranding mBranding;
     private final AttributionDetails mAttributionDetails;
     private final UUID mPublisherComponentId;
     private final Instant mPublishedTimestamp;
@@ -204,6 +207,7 @@ public abstract class ContextInsight {
         mOriginHints = Collections.unmodifiableSet(new HashSet<>(params.mOriginHints));
         mTokens = Collections.unmodifiableSet(new HashSet<>(params.mTokens));
         mCreationTime = params.mCreationTime;
+        mBranding = params.mBranding;
         mAttributionDetails = params.mAttributionDetails;
         mPublisherComponentId = params.mPublisherComponentId;
         mPublishedTimestamp = params.mPublishedTimestamp;
@@ -330,6 +334,14 @@ public abstract class ContextInsight {
         return mCreationTime;
     }
 
+    /** Gets branding information for this insight. */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Nullable
+    public final InsightBranding getBranding() {
+        return mBranding;
+    }
+
     @NonNull abstract Bundle toBundleImpl(boolean includeHints);
 
     /**
@@ -378,7 +390,7 @@ public abstract class ContextInsight {
         dest.writeString8(mId.toString());
         dest.writeParcelableArray(mTokens.toArray(new Token[mTokens.size()]), flags);
         dest.writeLong(mCreationTime.toEpochMilli());
-
+        dest.writeParcelable(mBranding, flags);
         if (includeHints) {
             dest.writeParcelableArray(PublishedContextHintWrapper.wrapList(mOriginHints).toArray(
                     new PublishedContextHintWrapper[mOriginHints.size()]), flags);
@@ -452,6 +464,7 @@ public abstract class ContextInsight {
         b.putParcelableArrayList(KEY_TOKENS, new ArrayList<>(mTokens));
         b.putBundle(KEY_INSIGHT_DATA, toBundleImpl(includeHints));
         b.putLong(KEY_CREATION_TIME, mCreationTime.toEpochMilli());
+        b.putParcelable(KEY_BRANDING, mBranding);
         b.putString(KEY_PUBLISHING_COMPONENT_ID,
                 mPublisherComponentId != null ? mPublisherComponentId.toString() : null);
         b.putLong(KEY_PUBLISHED_TIMESTAMP, mPublishedTimestamp.toEpochMilli());
@@ -501,6 +514,7 @@ public abstract class ContextInsight {
                                 KEY_ORIGIN_HINTS, PublishedContextHintWrapper.class)),
                 bundle.getParcelableArrayList(KEY_TOKENS, Token.class),
                 Instant.ofEpochMilli(bundle.getLong(KEY_CREATION_TIME)),
+                bundle.getParcelable(KEY_BRANDING, InsightBranding.class),
                 bundle.getParcelable(KEY_ATTRIBUTION, AttributionDetails.class),
                 bundle.getString(KEY_PUBLISHING_COMPONENT_ID) != null
                         ? UUID.fromString(bundle.getString(KEY_PUBLISHING_COMPONENT_ID)) : null,
@@ -594,6 +608,7 @@ public abstract class ContextInsight {
         private final Collection<PublishedContextHint> mOriginHints;
         private final Collection<Token> mTokens;
         private final Instant mCreationTime;
+        private final InsightBranding mBranding;
         private final AttributionDetails mAttributionDetails;
         private final UUID mPublisherComponentId;
         private final Instant mPublishedTimestamp;
@@ -601,12 +616,14 @@ public abstract class ContextInsight {
         private ConstructorParams(
                 Collection<PublishedContextHint> originHints,
                 Collection<Token> tokens,
+                InsightBranding branding,
                 AttributionDetails attributionDetails) {
             this(
                     UUID.randomUUID(),
                     originHints,
                     tokens,
                     Instant.now(),
+                    branding,
                     attributionDetails,
                     null,
                     Instant.ofEpochMilli(0));
@@ -616,6 +633,7 @@ public abstract class ContextInsight {
             mId = UUID.fromString(src.readString8());
             mTokens = Set.of(src.readParcelableArray(null, Token.class));
             mCreationTime = Instant.ofEpochMilli(src.readLong());
+            mBranding = src.readParcelable(null, InsightBranding.class);
 
             mOriginHints = PublishedContextHintWrapper.unwrapList(
                     List.of(src.readParcelableArray(null, PublishedContextHintWrapper.class)));
@@ -634,6 +652,7 @@ public abstract class ContextInsight {
                 Collection<PublishedContextHint> originHints,
                 Collection<Token> tokens,
                 Instant creationTime,
+                InsightBranding branding,
                 AttributionDetails attributionDetails,
                 UUID publisherComponentId,
                 Instant publishedTimestamp) {
@@ -641,6 +660,7 @@ public abstract class ContextInsight {
             mOriginHints = originHints;
             mTokens = tokens;
             mCreationTime = creationTime;
+            mBranding = branding;
             mAttributionDetails = attributionDetails;
             mPublisherComponentId = publisherComponentId;
             mPublishedTimestamp = publishedTimestamp;
@@ -650,6 +670,7 @@ public abstract class ContextInsight {
             private final Set<PublishedContextHint> mOriginHints = new HashSet<>();
             private final Set<Token> mTokens = new HashSet<>();
             private AttributionDetails mAttributionDetails;
+            private InsightBranding mBranding;
 
             /**
              * Adds an origin {@link ContextHint} to the resulting {@link ContextInsight}. This hint
@@ -688,10 +709,17 @@ public abstract class ContextInsight {
                 return this;
             }
 
+            @NonNull
+            Builder setBranding(@NonNull InsightBranding branding) {
+                mBranding = branding;
+                return this;
+            }
+
             ConstructorParams build() {
                 return new ConstructorParams(
                         mOriginHints,
                         mTokens,
+                        mBranding,
                         mAttributionDetails);
             }
         }
