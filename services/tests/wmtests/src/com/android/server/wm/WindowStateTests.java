@@ -861,6 +861,32 @@ public class WindowStateTests extends WindowTestsBase {
                 is(expectedCurrentLaunchCanTurnScreenOn));
     }
 
+    @Test
+    public void testPrepareWindowToDisplayDuringRelayout_untrustedDisplay_doesNotWakeUp() {
+        final DisplayContent untrustedDisplay = createNewDisplay();
+        spyOn(untrustedDisplay);
+        doReturn(false).when(untrustedDisplay).isTrusted();
+
+        final WindowState nonActivityWindow = newWindowBuilder("nonActivityWindow",
+                TYPE_APPLICATION).setDisplay(untrustedDisplay).build();
+        nonActivityWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
+
+        final var powerManager = mWm.mPowerManager;
+        clearInvocations(powerManager);
+        nonActivityWindow.prepareWindowToDisplayDuringRelayout(false /* wasVisible */);
+        verify(powerManager, never()).wakeUp(anyLong(), anyInt(), anyString(), anyInt());
+
+        final ActivityRecord activity = createActivityRecord(untrustedDisplay);
+        final WindowState activityWindow = newWindowBuilder("activityWindow", TYPE_APPLICATION)
+                .setWindowToken(activity)
+                .build();
+        activityWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
+
+        clearInvocations(powerManager);
+        activityWindow.prepareWindowToDisplayDuringRelayout(false /* wasVisible */);
+        verify(powerManager, never()).wakeUp(anyLong(), anyInt(), anyString(), anyInt());
+    }
+
     @DisableFlags(Flags.FLAG_AFFECT_SYSTEM_BAR_DURING_TRANSITION)
     @Test
     public void testCanAffectSystemUiFlags_visible() {
