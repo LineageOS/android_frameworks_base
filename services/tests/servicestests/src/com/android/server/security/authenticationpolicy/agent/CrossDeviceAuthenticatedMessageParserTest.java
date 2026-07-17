@@ -166,7 +166,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(publicMsg.isDeviceLocked()).isFalse();
         assertThat(publicMsg.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(publicMsg.getWasCallingPackageInForeground()).isTrue();
-        assertThat(publicMsg.getDeviceId()).isEqualTo(deviceId);
+        assertThat(publicMsg.getSourceDeviceId()).isEqualTo(deviceId);
     }
 
     @Test

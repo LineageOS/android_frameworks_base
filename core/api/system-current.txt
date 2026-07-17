@@ -14553,7 +14553,7 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticatedMessage implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
-    method @NonNull public android.companion.DeviceId getDeviceId();
+    method @NonNull public android.companion.DeviceId getSourceDeviceId();
     method @NonNull public java.time.Instant getTimestamp();
     method public boolean getWasCallingPackageInForeground();
     method public boolean isDeviceLocked();
