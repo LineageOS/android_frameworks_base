@@ -760,11 +760,12 @@ public class DataLeakPreventionServiceTest {
 
         mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
 
+        ClipData clipData = createClipData(201);
         boolean required =
-                mInternalService.isCheckOnClipboardReadRequired(
-                        USER_ID_1, "pkg.source", createClipData(201));
+                mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source", clipData);
 
         assertThat(required).isTrue();
+        assertThat(mService.mPreEvaluatedClipboardWriteEvent.mClipData()).isEqualTo(clipData);
     }
 
     @Test
