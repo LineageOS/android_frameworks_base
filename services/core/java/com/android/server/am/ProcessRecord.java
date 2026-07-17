@@ -1256,6 +1256,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     /** Returns whether this process is frozen. */
+    @GuardedBy(anyOf = {"mService.mProcLock", "mProcLock"})
     public boolean isFrozen() {
         return mOptRecord.isFrozen();
     }
