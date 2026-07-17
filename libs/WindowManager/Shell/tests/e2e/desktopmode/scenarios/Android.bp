@@ -92,6 +92,7 @@ test_module_config {
         "com.android.wm.shell.functional.externaldisplay.SettingsUpdateResolutionRefreshRateTest",
         "com.android.wm.shell.functional.externaldisplay.focus.ClickAndFocusTest",
         "com.android.wm.shell.functional.externaldisplay.focus.CloseAndKeepFocusTest",
+        "com.android.wm.shell.functional.externaldisplay.focus.DisconnectAndResetFocusTest",
         "com.android.wm.shell.functional.externaldisplay.focus.DragAndKeepFocusTest",
         "com.android.wm.shell.functional.externaldisplay.focus.MoveToNextDisplayAndFocusTest",
         "com.android.wm.shell.functional.externaldisplay.focus.OpenAndFocusTest",
@@ -336,6 +337,13 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.externaldisplay.focus.CloseAndKeepFocusTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-externaldisplay-focus-DisconnectAndResetFocusTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.externaldisplay.focus.DisconnectAndResetFocusTest"],
 }
 
 test_module_config {

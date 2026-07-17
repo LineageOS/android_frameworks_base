@@ -168,6 +168,9 @@
       "name": "FunctionalTestsDesktopMode-externaldisplay-focus-CloseAndKeepFocusTest"
     },
     {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-DisconnectAndResetFocusTest"
+    },
+    {
       "name": "FunctionalTestsDesktopMode-externaldisplay-focus-DragAndKeepFocusTest"
     },
     {
@@ -441,6 +444,10 @@
     },
     {
       "name": "FunctionalTestsDesktopMode-externaldisplay-focus-CloseAndKeepFocusTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-DisconnectAndResetFocusTest",
       "keywords": ["desktop"]
     },
     {
