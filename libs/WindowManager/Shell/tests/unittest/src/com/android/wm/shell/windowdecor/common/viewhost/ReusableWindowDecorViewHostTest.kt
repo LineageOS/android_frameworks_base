@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.windowdecor.common.viewhost
 
+import android.graphics.Matrix
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.SurfaceControl
@@ -61,7 +62,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             WindowContainerToken.createProxy("test"),
             view,
             lp,
-            context.resources.configuration
+            context.resources.configuration,
         )
 
         assertThat(rootView.childCount).isEqualTo(1)
@@ -73,7 +74,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             WindowContainerToken.createProxy("test"),
             newView,
             newLp,
-            context.resources.configuration
+            context.resources.configuration,
         )
 
         assertThat(rootView.childCount).isEqualTo(1)
@@ -90,7 +91,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             WindowContainerToken.createProxy("test"),
             view,
             lp,
-            context.resources.configuration
+            context.resources.configuration,
         )
 
         verify(spyRootView, times(1)).removeAllViews()
@@ -101,7 +102,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             WindowContainerToken.createProxy("test"),
             view,
             lp,
-            context.resources.configuration
+            context.resources.configuration,
         )
 
         clearInvocations(spyRootView)
@@ -231,7 +232,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             WindowContainerToken.createProxy("test"),
             view,
             lp,
-            context.resources.configuration
+            context.resources.configuration,
         )
 
         reusableVH.reset()
@@ -253,17 +254,13 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             WindowContainerToken.createProxy("test"),
             view,
             lp,
-            context.resources.configuration
+            context.resources.configuration,
         )
 
         reusableVH.reset()
 
-        verify(reusableVH.viewHostAdapter).updateView(
-            eq(rootView),
-            eq(reusableVH.defaultLayoutParams),
-            eq(null),
-            anyOrNull()
-        )
+        verify(reusableVH.viewHostAdapter)
+            .updateView(eq(rootView), eq(reusableVH.defaultLayoutParams), eq(null), anyOrNull())
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -286,12 +283,18 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
 
         assertThat(reusableVH.viewHostAdapter.isInitialized()).isTrue()
         assertThat(rootView.childCount).isEqualTo(0)
-        verify(reusableVH.viewHostAdapter, never()).updateView(
-            eq(rootView),
-            eq(params),
-            any(),
-            anyOrNull()
-        )
+        verify(reusableVH.viewHostAdapter, never())
+            .updateView(eq(rootView), eq(params), any(), anyOrNull())
+    }
+
+    @Test
+    fun setWindowMatrix_delegatesToViewHostAdapter() = runTest {
+        val reusableVH = createReusableViewHost()
+        val matrix = Matrix().apply { setTranslate(10f, 20f) }
+
+        reusableVH.setWindowMatrix(matrix)
+
+        verify(reusableVH.viewHostAdapter).setWindowMatrix(matrix)
     }
 
     private fun CoroutineScope.createReusableViewHost(
