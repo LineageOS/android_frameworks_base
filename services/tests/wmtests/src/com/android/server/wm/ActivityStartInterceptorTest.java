@@ -49,6 +49,7 @@ import android.app.ActivityOptions;
 import android.app.KeyguardManager;
 import android.app.TaskInfo;
 import android.app.admin.DevicePolicyManagerInternal;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -80,6 +81,7 @@ import com.android.internal.app.SuspendedAppActivity;
 import com.android.internal.app.UnlaunchableAppActivity;
 import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService;
+import com.android.server.am.psc.ProcessRecordInternal;
 
 import org.junit.After;
 import org.junit.Before;
@@ -165,7 +167,7 @@ public class ActivityStartInterceptorTest {
         mInterceptor = new ActivityStartInterceptor(mService, mSupervisor, mContext);
         mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
                 TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
-                TEST_SOURCE_DISPLAY_ID, TEST_REQUEST_CODE);
+                TEST_SOURCE_DISPLAY_ID, TEST_REQUEST_CODE, TEST_REAL_CALLING_UID);
 
         // Mock ActivityManagerInternal
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
@@ -731,6 +733,122 @@ public class ActivityStartInterceptorTest {
                 .isEqualTo(TEST_PACKAGE_NAME);
         assertThat(mInterceptor.mIntent.hasExtra(Intent.EXTRA_INTENT)).isTrue();
         assertThat(mInterceptor.mIntent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        assertThat(mInterceptor.mIntent.getIntExtra(
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE,
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN))
+                .isEqualTo(Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted_startSourceLauncher() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        when(mService.getSysUiServiceComponentLocked()).thenReturn(
+                new ComponentName("com.android.systemui", "SysUiService"));
+        ApplicationInfo homeAppInfo = new ApplicationInfo();
+        homeAppInfo.packageName = "homePkg";
+        homeAppInfo.uid = TEST_REAL_CALLING_UID;
+        WindowProcessController homeProcess = new WindowProcessController(
+                mService, homeAppInfo, "homeProc", TEST_REAL_CALLING_UID, TEST_USER_ID,
+                mock(ProcessRecordInternal.class), mock(WindowProcessListener.class));
+        mService.mHomeProcess = homeProcess;
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getAction())
+                .isEqualTo(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
+        assertThat(mInterceptor.mIntent.getIntExtra(
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE,
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN))
+                .isEqualTo(Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_LAUNCHER);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted_startSourceNotification() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        ActivityOptions options = ActivityOptions.makeBasic();
+        options.setSourceInfo(ActivityOptions.SourceInfo.TYPE_NOTIFICATION, 1000L);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, options, null, false);
+
+        // THEN the launch is intercepted
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getAction())
+                .isEqualTo(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
+        assertThat(mInterceptor.mIntent.getIntExtra(
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE,
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN))
+                .isEqualTo(Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_NOTIFICATION);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted_startSourceLockScreen() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        ActivityOptions options = ActivityOptions.makeBasic();
+        options.setSourceInfo(ActivityOptions.SourceInfo.TYPE_LOCKSCREEN, 1000L);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, options, null, false);
+
+        // THEN the launch is intercepted
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getAction())
+                .isEqualTo(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
+        assertThat(mInterceptor.mIntent.getIntExtra(
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE,
+                Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN))
+                .isEqualTo(Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_LOCK_SCREEN);
     }
 
     @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
@@ -754,7 +872,7 @@ public class ActivityStartInterceptorTest {
         // Set request code to -1
         mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
                 TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
-                TEST_SOURCE_DISPLAY_ID, -1);
+                TEST_SOURCE_DISPLAY_ID, -1, TEST_REAL_CALLING_UID);
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
@@ -895,7 +1013,7 @@ public class ActivityStartInterceptorTest {
 
         mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
                 0 /* startFlags */, TEST_CALLING_PACKAGE, null /* callingFeatureId */,
-                DEFAULT_DISPLAY /* sourceDisplayId */, TEST_REQUEST_CODE);
+                DEFAULT_DISPLAY /* sourceDisplayId */, TEST_REQUEST_CODE, TEST_REAL_CALLING_UID);
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(

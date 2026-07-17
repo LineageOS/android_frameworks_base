@@ -807,6 +807,39 @@ public class Intent implements Parcelable, Cloneable {
     public static final String ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP =
             "android.intent.action.WELLBEING_CONFIRM_WITH_SPEEDBUMP";
 
+    /** The name of an extra used to indicate the source of the activity start. */
+    @Hide
+    public static final String EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE =
+            "android.intent.extra.WELLBEING_START_SOURCE";
+
+    /**
+     * Used as an int value for {@link
+     * android.content.Intent#EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE} to represent that the
+     * activity start is from an unknown source.
+     */
+    @Hide public static final int EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN = -1;
+
+    /**
+     * Used as an int value for {@link
+     * android.content.Intent#EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE} to represent that the
+     * activity start is from the launcher.
+     */
+    @Hide public static final int EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_LAUNCHER = 0;
+
+    /**
+     * Used as an int value for {@link
+     * android.content.Intent#EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE} to represent that the
+     * activity start is from a notification.
+     */
+    @Hide public static final int EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_NOTIFICATION = 1;
+
+    /**
+     * Used as an int value for {@link
+     * android.content.Intent#EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE} to represent that the
+     * activity start is from the lock screen.
+     */
+    @Hide public static final int EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_LOCK_SCREEN = 2;
+
     /**
      * Activity Action: Creates a reminder.
      * <p>Input: {@link #EXTRA_TITLE} The title of the reminder that will be shown to the user.
