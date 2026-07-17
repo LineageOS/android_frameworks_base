@@ -22,12 +22,12 @@ import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.lifecycleScope
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dreams.domain.interactor.DreamOverlayInteractor
 import com.android.systemui.util.concurrency.DelayableExecutor
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -43,7 +43,6 @@ constructor(
     context: Context,
     @Main executor: DelayableExecutor,
     private val dreamOverlayInteractor: DreamOverlayInteractor,
-    @Main private val mainScope: CoroutineScope,
 ) : DreamOverlayService(executor), LifecycleOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -60,7 +59,10 @@ constructor(
 
     override fun onStartDream(layoutParams: WindowManager.LayoutParams) {
         dreamJob?.cancel()
-        dreamJob = mainScope.launch {
+        dreamJob = lifecycleScope.launch {
+            launch {
+                dreamOverlayInteractor.syncGestureBlockingWithDreamState(isDreamInPreviewMode)
+            }
             dreamOverlayInteractor.dreamLifecycleState.collect { targetState ->
                 lifecycleRegistry.currentState = targetState
             }
