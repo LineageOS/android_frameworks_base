@@ -50,6 +50,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DeviceConfig
+import android.provider.Settings
 import android.testing.TestableContext
 import android.testing.TestableResources
 import android.view.Display.DEFAULT_DISPLAY
@@ -74,6 +75,7 @@ import com.android.server.LocalServices
 import com.android.server.input.InputManagerService.WindowManagerCallbacks
 import com.android.server.input.InputManagerServiceTests.Companion.ACTION_KEY_EVENTS
 import com.android.server.input.data.TestDataStore
+import com.android.server.wm.ActivityTaskManagerInternal
 import com.android.server.wm.WindowManagerInternal
 import junitparams.JUnitParamsRunner
 import junitparams.Parameters
@@ -194,6 +196,7 @@ class KeyGestureControllerTests {
     @Mock private lateinit var accessibilityShortcutController: AccessibilityShortcutController
     @Mock private lateinit var screenshotHelper: ScreenshotHelper
     @Mock private lateinit var windowManagerInternal: WindowManagerInternal
+    @Mock private lateinit var atmInternal: ActivityTaskManagerInternal
     @Mock private lateinit var userManager: UserManager
     @Mock private lateinit var roleManager: RoleManager
 
@@ -214,6 +217,9 @@ class KeyGestureControllerTests {
         currentPid = Process.myPid()
         ExtendedMockito.doReturn(windowManagerInternal).`when` {
             LocalServices.getService(ArgumentMatchers.eq(WindowManagerInternal::class.java))
+        }
+        ExtendedMockito.doReturn(atmInternal).`when` {
+            LocalServices.getService(ArgumentMatchers.eq(ActivityTaskManagerInternal::class.java))
         }
         testableContext.addMockSystemService(Context.USER_SERVICE, userManager)
         Mockito.`when`(userManager.getUserHandles(anyBoolean()))
@@ -277,6 +283,8 @@ class KeyGestureControllerTests {
                 testLooper.looper,
                 testDataStore.getDataStore(),
                 object : KeyGestureController.Injector() {
+                    override fun getBackgroundHandler(): Handler = Handler(testLooper.looper)
+
                     override fun getAccessibilityShortcutController(
                         context: Context?,
                         handler: Handler?,
@@ -2056,14 +2064,7 @@ class KeyGestureControllerTests {
         val testUri = Uri.parse("https://www.google.com")
         val action = UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_URL, testUri)
 
-        // Setup mock device
-        val peripheralDevice =
-            InputDevice.Builder()
-                .setId(peripheralDeviceId)
-                .setExternal(true)
-                .setSources(InputDevice.SOURCE_KEYBOARD)
-                .build()
-        Mockito.`when`(inputManager.getInputDevice(peripheralDeviceId)).thenReturn(peripheralDevice)
+        mockPeripheralKeyboard(peripheralDeviceId)
 
         keyGestureController.registerPeripheralCustomization(
             USER_ID,
@@ -2095,6 +2096,53 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
+    fun testExecuteUriAction_openFile_includesGrantReadUriPermissionFlag() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        Settings.Secure.putIntForUser(
+            testableContext.contentResolver,
+            Settings.Secure.USER_SETUP_COMPLETE,
+            1,
+            USER_ID,
+        )
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+        val testUri = Uri.parse("content://com.example.provider/file.jpg")
+        mockPeripheralKeyboard(peripheralDeviceId)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            peripheralDeviceId,
+            KeyCustomizationTrigger(keyCode),
+            UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_FILE, testUri),
+        )
+
+        // Intercept the key to trigger the action.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        testLooper.dispatchAll()
+
+        // Use Mockito.mockingDetails instead of Mockito.verify to avoid IllegalAccessError
+        // caused by the package-private Task parameter in
+        // ActivityTaskManagerInternal#startActivityInPackage.
+        // TODO(b/549610756): Switch to Mockito.verify once
+        // ActivityTaskManagerInternal#startActivityInPackage is mockable.
+        val invocations =
+            Mockito.mockingDetails(atmInternal).invocations.filter {
+                it.method.name == "startActivityInPackage"
+            }
+        assertEquals(1, invocations.size)
+        val launchedIntent = invocations[0].arguments[5] as Intent
+        assertEquals(Intent.ACTION_VIEW, launchedIntent.action)
+        assertEquals(testUri, launchedIntent.data)
+        assertTrue(
+            "Intent should contain FLAG_GRANT_READ_URI_PERMISSION",
+            (launchedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0,
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_AppCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2103,14 +2151,7 @@ class KeyGestureControllerTests {
         val component = ComponentName("com.example.app", "com.example.app.MainActivity")
         val action = AppCustomizationAction.Builder(component, Intent.ACTION_MAIN).build()
 
-        // Setup mock device
-        val peripheralDevice =
-            InputDevice.Builder()
-                .setId(peripheralDeviceId)
-                .setExternal(true)
-                .setSources(InputDevice.SOURCE_KEYBOARD)
-                .build()
-        Mockito.`when`(inputManager.getInputDevice(peripheralDeviceId)).thenReturn(peripheralDevice)
+        mockPeripheralKeyboard(peripheralDeviceId)
 
         keyGestureController.registerPeripheralCustomization(
             USER_ID,
@@ -2301,13 +2342,7 @@ class KeyGestureControllerTests {
         assertEquals(0, events.size)
     }
 
-    private fun setupCustomizedPeripheralKeyboard(
-        deviceId: Int,
-        keyCode: Int,
-        action: CustomizationAction,
-        eventsList: MutableList<AidlKeyGestureEvent>,
-    ) {
-        setupKeyGestureController()
+    private fun mockPeripheralKeyboard(deviceId: Int) {
         val peripheralDevice =
             InputDevice.Builder()
                 .setId(deviceId)
@@ -2315,6 +2350,16 @@ class KeyGestureControllerTests {
                 .setSources(InputDevice.SOURCE_KEYBOARD)
                 .build()
         Mockito.`when`(inputManager.getInputDevice(deviceId)).thenReturn(peripheralDevice)
+    }
+
+    private fun setupCustomizedPeripheralKeyboard(
+        deviceId: Int,
+        keyCode: Int,
+        action: CustomizationAction,
+        eventsList: MutableList<AidlKeyGestureEvent>,
+    ) {
+        setupKeyGestureController()
+        mockPeripheralKeyboard(deviceId)
 
         keyGestureController.registerPeripheralCustomization(
             USER_ID,

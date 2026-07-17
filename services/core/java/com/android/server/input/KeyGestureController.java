@@ -2338,6 +2338,7 @@ final class KeyGestureController {
         switch (actionType) {
             case UriCustomizationAction.TYPE_OPEN_FILE -> {
                 reason = "executeUriAction:OPEN_FILE";
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 intent.setDataAndNormalize(uri);
             }
 
