@@ -685,7 +685,10 @@ fun ContentScope.OverlayShadeHeader(
 
 /** The header that appears at the top of the Quick Settings shade overlay. */
 @Composable
-fun QuickSettingsOverlayHeader(viewModel: ShadeHeaderViewModel, modifier: Modifier = Modifier) {
+fun ContentScope.QuickSettingsOverlayHeader(
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+) {
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -979,6 +982,7 @@ private fun CarrierTextWithSubscriptionId(
                 inverseTextColor.toArgb(),
             )
         },
+        onRelease = { it.cleanUp() },
     )
 }
 
@@ -1003,7 +1007,15 @@ private fun CarrierTextNoSubscriptionId(
 }
 
 @Composable
-private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifier = Modifier) {
+private fun ContentScope.ShadeCarrierGroup(
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+) {
+    // The carrier UI needs to be torn down every time the scene gets torn down because the marquee
+    // animation in the view will keep running otherwise, even if the scene is exited and even
+    // during doze/AOD.
+    if (!isAlwaysComposedContentVisible()) return
+
     if (StatusBarMobileIconKairos.isEnabled) {
         ShadeCarrierGroupKairos(viewModel, modifier)
         return
@@ -1033,7 +1045,7 @@ private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifie
 }
 
 @Composable
-private fun ShadeCarrierGroupKairos(
+private fun ContentScope.ShadeCarrierGroupKairos(
     viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -1158,6 +1170,7 @@ private fun CarrierTextWithSubscriptionIdKairos(
                 inverseTextColor.toArgb(),
             )
         },
+        onRelease = { it.cleanUp() },
     )
 }
 
