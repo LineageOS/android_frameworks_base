@@ -18,15 +18,19 @@ package com.android.systemui.keyguard.ui.viewmodel
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
+import kotlinx.coroutines.flow.flowOf
 import org.junit.runner.RunWith
 
 @SmallTest
@@ -105,6 +109,44 @@ class LockscreenBehindScrimViewModelTest : SysuiTestCase() {
 
             assertThat(underTest.isVisible).isFalse()
         }
+
+    @Test
+    fun isVisible_whenIdleOnBouncer_false() = kosmos.runTest {
+        setSceneTransition(
+            ObservableTransitionState.Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer))
+        )
+        assertThat(underTest.isVisible).isFalse()
+    }
+
+    @Test
+    fun isVisible_whenTransitioningToBouncer_true() = kosmos.runTest {
+        setSceneTransition(
+            ObservableTransitionState.Transition.showOverlay(
+                overlay = Overlays.Bouncer,
+                fromScene = Scenes.Lockscreen,
+                currentOverlays = flowOf(emptySet()),
+                progress = flowOf(0.5f),
+                isInitiatedByUserInput = false,
+                isUserInputOngoing = flowOf(false),
+            )
+        )
+        assertThat(underTest.isVisible).isTrue()
+    }
+
+    @Test
+    fun isVisible_whenTransitioningFromBouncer_true() = kosmos.runTest {
+        setSceneTransition(
+            ObservableTransitionState.Transition.hideOverlay(
+                overlay = Overlays.Bouncer,
+                toScene = Scenes.Lockscreen,
+                currentOverlays = flowOf(setOf(Overlays.Bouncer)),
+                progress = flowOf(0.5f),
+                isInitiatedByUserInput = false,
+                isUserInputOngoing = flowOf(false),
+            )
+        )
+        assertThat(underTest.isVisible).isTrue()
+    }
 
     private class MidwayTransition(
         fromScene: SceneKey,
