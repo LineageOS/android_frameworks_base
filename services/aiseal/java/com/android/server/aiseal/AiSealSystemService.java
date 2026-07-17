@@ -17,15 +17,18 @@
 package com.android.server.aiseal;
 
 import android.annotation.NonNull;
+import android.annotation.PermissionManuallyEnforced;
 import android.content.BroadcastReceiver;
 import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.os.Binder;
 import android.os.Environment;
 import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.SELinux;
 import android.os.ServiceManager;
@@ -36,7 +39,9 @@ import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.aiseal.IAiSealInternalService;
+import com.android.internal.aiseal.IAiSealSystemInternalService;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.SystemService;
 import com.android.server.SystemService.TargetUser;
@@ -51,6 +56,7 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
     private static final String TAG = "AiSealSystemService";
     private static final String AISEAL_PRIVATE_FOLDER = "AiSeal";
     private static final String KEK_FILENAME = "kek";
+    private static final String AISEAL_SYSTEM_SERVICE_NAME = "aiseal_system_internal";
     private static final int MAX_UNLOCK_ATTEMPT = 4;
 
     private final Context mContext;
@@ -67,6 +73,17 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
     @GuardedBy("sLock")
     private boolean mPruned = false;
 
+    private final IBinder mServiceBinder =
+            new IAiSealSystemInternalService.Stub() {
+                @Override
+                @PermissionManuallyEnforced
+                public void registerAiSealInternalService(IAiSealInternalService binder) {
+                    enforceSystemOrRoot(
+                            "Calling AiSealSystemInternalService is only allowed for system");
+                    AiSealSystemService.this.registerAiSealInternalService(binder);
+                }
+            };
+
     public AiSealSystemService(Context context) {
         super(context);
         mContext = Objects.requireNonNull(context);
@@ -74,14 +91,19 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
 
     @Override
     public void onStart() {
-        Slog.i(TAG, "AiSealSystemService has started, connecting to AiSeal internal service");
-        connectAiSealInternalService();
+        Slog.i(TAG, "AiSealSystemService has started, publishing " + AISEAL_SYSTEM_SERVICE_NAME);
+        publishService(AISEAL_SYSTEM_SERVICE_NAME, mServiceBinder);
         getContext().registerComponentCallbacks(this);
         mContext.registerReceiverForAllUsers(
                 new UserActionReceiver(),
                 new IntentFilter(Intent.ACTION_USER_REMOVED),
                 /* broadcastPermission= */ null,
                 /* scheduler= */ null);
+    }
+
+    @VisibleForTesting
+    protected void publishService(String name, IBinder service) {
+        publishBinderService(name, service);
     }
 
     @Override
@@ -98,59 +120,33 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
         }
     }
 
-    private void connectAiSealInternalService() {
+    @VisibleForTesting
+    public void registerAiSealInternalService(IAiSealInternalService binder) {
         synchronized (sLock) {
-            connectAiSealInternalServiceLocked();
-        }
-    }
-
-    @GuardedBy("sLock")
-    private void connectAiSealInternalServiceLocked() {
-        // Reset the service to null if we are currently connected to it.
-        if (mAiSealInternalService != null) {
-            Slog.w(TAG, "Connecting to AiSealInternalService twice");
-            mAiSealInternalService = null;
-        }
-
-        Slog.v(TAG, "Connecting to AiSeal internal service");
-        mAiSealInternalService = getAiSealInternalService();
-
-        if (mAiSealInternalService == null) {
-            Slog.v(TAG, "AiSeal internal service not yet available; trying again");
-            BackgroundThread.getHandler()
-                    .postDelayed(
-                            () -> {
-                                connectAiSealInternalService();
-                            },
-                            DateUtils.SECOND_IN_MILLIS);
-        } else {
-            onAiSealInternalServiceConnectedLocked();
-        }
-    }
-
-    @com.android.internal.annotations.VisibleForTesting
-    protected IAiSealInternalService getAiSealInternalService() {
-        IBinder binder = ServiceManager.getService("aiseal_internal");
-        if (binder != null) {
-            try {
-                binder.linkToDeath(
-                        new DeathRecipient() {
-                            @Override
-                            public void binderDied() {
-                                Slog.wtf(TAG, "AiSeal died; reconnecting");
-                                connectAiSealInternalService();
-                            }
-                        },
-                        0);
-            } catch (RemoteException e) {
-                binder = null;
+            mAiSealInternalService = binder;
+            if (mAiSealInternalService != null) {
+                try {
+                    mAiSealInternalService
+                            .asBinder()
+                            .linkToDeath(
+                                    new DeathRecipient() {
+                                        @Override
+                                        public void binderDied() {
+                                            synchronized (sLock) {
+                                                Slog.w(TAG, "AiSeal host service died");
+                                                mAiSealInternalService = null;
+                                            }
+                                        }
+                                    },
+                                    0);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to link to death for AiSeal host callback", e);
+                    mAiSealInternalService = null;
+                    return;
+                }
+                onAiSealInternalServiceConnectedLocked();
             }
         }
-
-        if (binder != null) {
-            return IAiSealInternalService.Stub.asInterface(binder);
-        }
-        return null;
     }
 
     @GuardedBy("sLock")
@@ -344,8 +340,18 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
         onTrimMemory(TRIM_MEMORY_COMPLETE);
     }
 
-    @com.android.internal.annotations.VisibleForTesting
+    @VisibleForTesting
     protected void postDelayed(Runnable r, long delayMillis) {
         com.android.internal.os.BackgroundThread.getHandler().postDelayed(r, delayMillis);
+    }
+
+    private static boolean isSystemOrRoot(int uid) {
+        return uid == Process.SYSTEM_UID || uid == Process.ROOT_UID;
+    }
+
+    private static void enforceSystemOrRoot(String message) {
+        if (!isSystemOrRoot(Binder.getCallingUid())) {
+            throw new SecurityException(message);
+        }
     }
 }
