@@ -40,9 +40,33 @@ Why Python is used here:
 import sys
 import os
 import logging
-from typing import Any, Callable, Dict, Optional, Set
+from typing import Any, Callable, Dict, Optional, Set, Tuple
 import pprof_proto_generator
 import simpleperf_utils
+
+def load_cow_map(cow_map_path: str) -> Tuple[Set[int], Set[int]]:
+    """Reads redundant and mostly redundant page addresses from cow_map file."""
+    redundant_addrs: Set[int] = set()
+    mostly_redundant_addrs: Set[int] = set()
+    if os.path.exists(cow_map_path):
+        with open(cow_map_path, 'r') as f:
+            for line in f:
+                parts = line.strip().split()
+                if len(parts) == 2:
+                    try:
+                        addr = int(parts[0], 16)
+                        diff = int(parts[1])
+                        if diff == 0:
+                            redundant_addrs.add(addr)
+                        elif 1 <= diff <= 8:
+                            mostly_redundant_addrs.add(addr)
+                    except ValueError:
+                        continue
+        logging.info("Loaded %d redundant and %d mostly redundant page addresses from %s",
+                     len(redundant_addrs), len(mostly_redundant_addrs), cow_map_path)
+    else:
+        logging.warning("cow_map file not found at %s. Redundant profiles will be empty.", cow_map_path)
+    return redundant_addrs, mostly_redundant_addrs
 
 def main() -> None:
     parser = simpleperf_utils.BaseArgumentParser(description="Generate full and redundant CoW pprof profiles.")
@@ -59,26 +83,7 @@ def main() -> None:
     args = parser.parse_args()
 
     # Read redundant addresses from cow_map
-    # cow_map has lines like: 0x7f00123000 <diff_bytes>
-    redundant_addrs: Set[int] = set()
-    mostly_redundant_addrs: Set[int] = set()
-    if os.path.exists(args.cow_map):
-        with open(args.cow_map, 'r') as f:
-            for line in f:
-                parts = line.strip().split()
-                if len(parts) == 2:
-                    try:
-                        addr = int(parts[0], 16)
-                        diff = int(parts[1])
-                        if diff == 0:
-                            redundant_addrs.add(addr)
-                        elif 1 <= diff <= 8:
-                            mostly_redundant_addrs.add(addr)
-                    except ValueError:
-                        continue
-        logging.info("Loaded %d redundant and %d mostly redundant page addresses from %s", len(redundant_addrs), len(mostly_redundant_addrs), args.cow_map)
-    else:
-        logging.warning("cow_map file not found at %s. Redundant profiles will be empty.", args.cow_map)
+    redundant_addrs, mostly_redundant_addrs = load_cow_map(args.cow_map)
 
     # Factory to create page boundary filters
     def create_page_filter(target_addrs: Set[int]) -> Callable[[Any], bool]:

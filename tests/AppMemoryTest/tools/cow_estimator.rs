@@ -56,15 +56,11 @@ impl MapRange {
     }
 }
 
-/// Parses the /proc/<pid>/maps file to identify virtual memory areas (VMAs)
-/// mapped in the address space of a process.  Because the kernel prints the
-/// memory regions in sorted order this function's output is also sorted.
-fn parse_maps(pid: i64) -> Vec<MapRange> {
+/// Parses VMA lines from a BufRead source (such as /proc/<pid>/maps).
+fn parse_maps_from_reader<R: BufRead>(reader: R) -> Vec<MapRange> {
     let field_splitter = regex::Regex::new(r"\s+").unwrap();
-    let file = File::open(std::format!("/proc/{}/maps", pid))
-        .unwrap_or_else(|e| panic!("Failed to open maps for PID {pid}: {e}"));
 
-    BufReader::new(file)
+    reader
         .lines()
         .map_while(Result::ok)
         .filter_map(|line| {
@@ -96,6 +92,15 @@ fn parse_maps(pid: i64) -> Vec<MapRange> {
             }
         })
         .collect()
+}
+
+/// Parses the /proc/<pid>/maps file to identify virtual memory areas (VMAs)
+/// mapped in the address space of a process.  Because the kernel prints the
+/// memory regions in sorted order this function's output is also sorted.
+fn parse_maps(pid: i64) -> Vec<MapRange> {
+    let file = File::open(std::format!("/proc/{}/maps", pid))
+        .unwrap_or_else(|e| panic!("Failed to open maps for PID {pid}: {e}"));
+    parse_maps_from_reader(BufReader::new(file))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -164,6 +169,27 @@ impl CoWStats {
         Self { page_size, zygote_pid, app_pid, ..Default::default() }
     }
 
+    fn compute_diff_bytes(zygote_page: &[u8], app_page: &[u8]) -> usize {
+        zygote_page.iter().zip(app_page).filter(|(z, a)| z != a).count()
+    }
+
+    fn record_cow_entry(&mut self, addr: u64, diff_bytes: usize, writer: Option<&mut impl Write>) {
+        self.total_diff_bytes += diff_bytes as u64;
+
+        if let Some(writer) = writer {
+            writer.write_all(format!("0x{:x} {}\n", addr, diff_bytes).as_bytes()).unwrap();
+        }
+
+        match diff_bytes {
+            0 => self.hist_0 += 1,
+            1..=8 => self.hist_1_8 += 1,
+            9..=64 => self.hist_9_64 += 1,
+            65..=512 => self.hist_65_512 += 1,
+            _ if diff_bytes < self.page_size => self.hist_large += 1,
+            _ => self.hist_full_page += 1,
+        }
+    }
+
     fn update(&mut self, addresses: impl Iterator<Item = u64>, mut writer: Option<impl Write>) {
         let zygote_pagemap = File::open(format!("/proc/{}/pagemap", self.zygote_pid))
             .expect("Failed to open Zygote pagemap. Are you root?");
@@ -207,25 +233,8 @@ impl CoWStats {
                     if zygote_mem.read_exact_at(&mut zygote_page, addr).is_ok()
                         && app_mem.read_exact_at(&mut app_page, addr).is_ok()
                     {
-                        let diff_bytes =
-                            zygote_page.iter().zip(&app_page).filter(|(z, a)| z != a).count();
-
-                        self.total_diff_bytes += diff_bytes as u64;
-
-                        if let Some(writer) = &mut writer {
-                            writer
-                                .write_all(format!("0x{:x} {}\n", addr, diff_bytes).as_bytes())
-                                .unwrap();
-                        }
-
-                        match diff_bytes {
-                            0 => self.hist_0 += 1,
-                            1..=8 => self.hist_1_8 += 1,
-                            9..=64 => self.hist_9_64 += 1,
-                            65..=512 => self.hist_65_512 += 1,
-                            _ if diff_bytes < self.page_size => self.hist_large += 1,
-                            _ => self.hist_full_page += 1,
-                        }
+                        let diff_bytes = Self::compute_diff_bytes(&zygote_page, &app_page);
+                        self.record_cow_entry(addr, diff_bytes, writer.as_mut());
                     } else {
                         self.mem_read_errors += 1;
                     }
@@ -465,4 +474,49 @@ fn main() {
     stats.update(overlapping_pages, config.map_writer());
 
     println!("{stats}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_compute_diff_bytes() {
+        let zygote_page = vec![0u8; 4096];
+        let mut app_page = vec![0u8; 4096];
+        app_page[10] = 0xAA;
+        app_page[20] = 0xBB;
+        assert_eq!(CoWStats::compute_diff_bytes(&zygote_page, &app_page), 2);
+    }
+
+    #[test]
+    fn test_record_cow_entry_output_and_histogram() {
+        let mut stats = CoWStats { page_size: 4096, ..Default::default() };
+        let mut buffer = Vec::new();
+
+        stats.record_cow_entry(0x7f00123000, 4, Some(&mut buffer));
+        stats.record_cow_entry(0x7f00124000, 0, Some(&mut buffer));
+
+        let output = String::from_utf8(buffer).unwrap();
+        assert_eq!(output, "0x7f00123000 4\n0x7f00124000 0\n");
+
+        assert_eq!(stats.hist_1_8, 1);
+        assert_eq!(stats.hist_0, 1);
+        assert_eq!(stats.total_diff_bytes, 4);
+    }
+
+    #[test]
+    fn test_parse_maps_from_reader() {
+        let maps_data = "7f00123000-7f00124000 r-xp 00000000 08:01 123456 /system/lib64/libc.so\n\
+             7f00124000-7f00125000 rw-p 00001000 00:00 0      [anonymous]\n";
+
+        let ranges = parse_maps_from_reader(BufReader::new(maps_data.as_bytes()));
+        assert_eq!(ranges.len(), 2);
+        assert_eq!(ranges[0].start, 0x7f00123000);
+        assert_eq!(ranges[0].end, 0x7f00124000);
+        assert_eq!(ranges[0].name, "/system/lib64/libc.so");
+        assert_eq!(ranges[1].start, 0x7f00124000);
+        assert_eq!(ranges[1].end, 0x7f00125000);
+        assert_eq!(ranges[1].name, "[anonymous]");
+    }
 }
