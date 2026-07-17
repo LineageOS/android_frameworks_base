@@ -104,6 +104,7 @@ aconfig_declarations_group {
         "art_exported_aconfig_flags_lib",
         "backstage_power_flags_lib",
         "backup_flags_lib",
+        "blobstore_framework_flags_java",
         "bluetooth_exported_flags_java_lib",
         "camera_platform_flags_core_java_lib",
         "com.android.bettertogether.d2d_connectivity_aconfig_exported",
@@ -2541,6 +2542,22 @@ rust_aconfig_library {
     name: "libbackstage_power_flags_rust",
     crate_name: "backstage_power_flags",
     aconfig_declarations: "backstage_power_flags",
+}
+
+// BlobStore
+aconfig_declarations {
+    name: "blobstore-service-flags-aconfig",
+    package: "android.app.blob",
+    container: "system",
+    srcs: [
+        "apex/blobstore/service/blobstore_flags.aconfig",
+    ],
+}
+
+java_aconfig_library {
+    name: "blobstore_framework_flags_java",
+    aconfig_declarations: "blobstore-service-flags-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
 // Dropbox data
