@@ -46,6 +46,7 @@ import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -293,8 +294,8 @@ public final class ComputerControlSessionProcessor {
      */
     @SuppressLint("AndroidFrameworkRequiresPermission")
     public void processNewSessionRequest(@NonNull ComputerControlSessionRequest request) {
-        if (android.companion.virtualdevice.flags.Flags.computerControlSupportV5()
-                && android.companion.virtualdevice.flags.Flags.computerControlRequireV5()
+        if (Flags.computerControlSupportV5()
+                && Flags.computerControlRequireV5()
                 && request.params().getTargetComputerControlVersion() < 5) {
             Slog.w(TAG, "Target ComputerControl version must be at least 5");
             dispatchSessionCreationFailed(request,
@@ -806,21 +807,27 @@ public final class ComputerControlSessionProcessor {
         // the case and this is not just an explicitly created device context. If the uid is not
         // seen on the device they claim to be running on, fallback to default.
         final int deviceId;
-        if (request.attributionSource().getDeviceId() != Context.DEVICE_ID_DEFAULT
-                && mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
-                        request.ownerUid(), request.attributionSource().getDeviceId())) {
-            if (!android.companion.virtualdevice.flags.Flags.computerControlFromVirtualDevices()) {
-                Slog.e(TAG, "Caller from a virtual device is not allowed.");
-                dispatchSessionCreationFailed(
-                        request, ComputerControlSession.ERROR_PERMISSION_DENIED);
-                return false;
+        final int requestedDeviceId = request.attributionSource().getDeviceId();
+        if (requestedDeviceId != Context.DEVICE_ID_DEFAULT) {
+            if (mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
+                    request.ownerUid(), requestedDeviceId)) {
+                if (!Flags.computerControlFromVirtualDevices()) {
+                    Slog.e(TAG, "Caller from a virtual device is not allowed.");
+                    dispatchSessionCreationFailed(
+                            request, ComputerControlSession.ERROR_PERMISSION_DENIED);
+                    return false;
+                }
+                deviceId = requestedDeviceId;
+            } else {
+                Slog.w(TAG, "Device association is not valid for device " + requestedDeviceId);
+                deviceId = Context.DEVICE_ID_DEFAULT;
             }
-            deviceId = request.attributionSource().getDeviceId();
         } else {
             deviceId = Context.DEVICE_ID_DEFAULT;
         }
 
         if (isDeviceLocked(request, deviceId)) {
+            Slog.w(TAG, "Device " + deviceId + " is locked.");
             dispatchSessionCreationFailed(request, ComputerControlSession.ERROR_DEVICE_LOCKED);
             return false;
         }
@@ -830,7 +837,7 @@ public final class ComputerControlSessionProcessor {
             // Enforce that the caller is in foreground on the device.
             if (!isAgentForeground(request, deviceId)) {
                 Slog.e(TAG, "Agent app " + request.ownerPackageName()
-                        + " does not have a non-toast visible window on the default device.");
+                        + " does not have a non-toast visible window on device " + deviceId);
                 dispatchSessionCreationFailed(request,
                         ComputerControlSession.ERROR_PERMISSION_DENIED);
                 return false;
