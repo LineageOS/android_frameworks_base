@@ -1503,6 +1503,7 @@ java_aconfig_library {
     apex_available: [
         "//apex_available:platform",
         "com.android.permission",
+        "com.android.profiling",
     ],
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
