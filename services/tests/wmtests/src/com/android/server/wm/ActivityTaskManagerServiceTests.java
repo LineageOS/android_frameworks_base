@@ -1772,9 +1772,42 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         WindowProcessController wpc = new WindowProcessController(
                 mAtm, info, packageName, 0, userId, owner, mMockListener);
         mAtm.mInternal.preBindApplication(wpc, info);
-        mAtm.mInternal.onProcessAdded(wpc);
+        if (com.android.window.flags.Flags.reduceLockOnProcessStart()) {
+            final int pid = nextPid();
+            wpc.setPid(pid);
+            mAtm.mInternal.onProcessMapped(pid, wpc);
+        } else {
+            mAtm.mInternal.onProcessAdded(wpc);
+        }
         wpc.setThread(mock(IApplicationThread.class));
         return wpc;
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_REDUCE_LOCK_ON_PROCESS_START)
+    public void testProcessMapManagement() {
+        final String name = DEFAULT_COMPONENT_PACKAGE_NAME;
+        final int pid = TEST_PID;
+        final int uid = TEST_UID;
+
+        final ApplicationInfo info = new ApplicationInfo();
+        info.packageName = name;
+        info.uid = uid;
+        final WindowProcessController wpc = new WindowProcessController(mAtm, info,
+                name, uid, 0 /* userId */, mock(ProcessRecordInternal.class),
+                mock(WindowProcessListener.class));
+
+        mAtm.mInternal.onProcessAdded(wpc);
+        assertNull(mAtm.getProcessController(name, uid));
+
+        wpc.setPid(pid);
+        mAtm.mInternal.onProcessMapped(pid, wpc);
+        assertEquals(wpc, mAtm.getProcessController(name, uid));
+        assertEquals(wpc, mAtm.getProcessController(pid, uid));
+
+        mAtm.mInternal.onProcessUnMapped(pid, wpc);
+        assertNull(mAtm.getProcessController(name, uid));
+        assertNull(mAtm.getProcessController(pid, uid));
     }
 
     @Test(expected = IllegalArgumentException.class)

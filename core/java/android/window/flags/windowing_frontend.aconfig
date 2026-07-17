@@ -177,6 +177,16 @@ flag {
 }
 
 flag {
+  name: "reduce_lock_on_process_start"
+  namespace: "windowing_frontend"
+  description: "Avoid acquiring WM lock when initializing process record"
+  bug: "524887364"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "extended_seamless_rotation"
   namespace: "windowing_frontend"
   description: "Refine seamless rotation fallback behavior"
