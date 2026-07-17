@@ -78,7 +78,7 @@ fun Modifier.containerize(
             val (size, offset) =
                 config.calculateContainerPlacement(this, constraints, layout, bottomInset, topInset)
             val placeable = measurable.measure(Constraints.fixed(size.width, size.height))
-            layout(placeable.width, placeable.height) {
+            layout(constraints.maxWidth, constraints.maxHeight) {
                 placeable.placeRelative(x = offset.x, y = offset.y)
             }
         }
