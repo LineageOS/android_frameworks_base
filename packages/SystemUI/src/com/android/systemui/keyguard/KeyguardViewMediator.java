@@ -1843,12 +1843,14 @@ public class KeyguardViewMediator implements CoreStartable,
             if (soundPath == null || mLockSoundId == 0) {
                 Log.w(TAG, "failed to load lock sound from " + soundPath);
             }
-            soundPath = Settings.Global.getString(cr, Settings.Global.UNLOCK_SOUND);
-            if (soundPath != null) {
-                mUnlockSoundId = mLockSounds.load(soundPath, 1);
-            }
-            if (soundPath == null || mUnlockSoundId == 0) {
-                Log.w(TAG, "failed to load unlock sound from " + soundPath);
+            if (!isMultisensoryUnlockSoundEnabled()) {
+                soundPath = Settings.Global.getString(cr, Settings.Global.UNLOCK_SOUND);
+                if (soundPath != null) {
+                    mUnlockSoundId = mLockSounds.load(soundPath, 1);
+                }
+                if (soundPath == null || mUnlockSoundId == 0) {
+                    Log.w(TAG, "failed to load unlock sound from " + soundPath);
+                }
             }
             soundPath = Settings.Global.getString(cr, Settings.Global.TRUSTED_SOUND);
             if (soundPath != null) {
@@ -3158,6 +3160,8 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void playSounds(boolean locked) {
+        if (isMultisensoryUnlockSoundEnabled() && !locked) return;
+
         playSound(locked ? mLockSoundId : mUnlockSoundId);
     }
 
@@ -3189,6 +3193,11 @@ public class KeyguardViewMediator implements CoreStartable,
             });
 
         }
+    }
+
+    private boolean isMultisensoryUnlockSoundEnabled() {
+        return android.os.multisensory.Flags.enableMultisensoryFeedback()
+                && com.android.systemui.Flags.useMultisensoryManagerFeedback();
     }
 
     private void playTrustedSound() {
