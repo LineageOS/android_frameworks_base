@@ -124,6 +124,13 @@ flag {
 }
 
 flag {
+    name: "a11ymenu_refresh"
+    namespace: "accessibility"
+    description: "Enables the A11yMenu Jetpack Compose migration and UI refresh."
+    bug: "521125401"
+}
+
+flag {
     name: "batch_accessibility_events"
     namespace: "accessibility"
     description: "Batches high-frequency accessibility events in the app process before sending to system_server."
