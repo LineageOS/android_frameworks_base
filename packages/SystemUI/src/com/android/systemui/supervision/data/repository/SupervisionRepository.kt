@@ -57,7 +57,7 @@ interface SupervisionRepository {
 class SupervisionRepositoryImpl
 @Inject
 constructor(
-    supervisionManagerProvider: Provider<SupervisionManager>,
+    supervisionManagerProvider: Provider<SupervisionManager?>,
     userRepository: UserRepository,
     private val roleManager: RoleManager,
     private val devicePolicyManager: DevicePolicyManager,
@@ -146,7 +146,8 @@ constructor(
                     fun refreshState(isSupervisionEnabled: Boolean? = null) {
                         val isSupervisionEnabledForUser =
                             isSupervisionEnabled
-                                ?: supervisionManager.isSupervisionEnabledForUser(userInfo.id)
+                                ?: supervisionManager?.isSupervisionEnabledForUser(userInfo.id)
+                                ?: false
                         currentModelForUser =
                             createSupervisionMode(isSupervisionEnabledForUser, userInfo.userHandle)
 
@@ -175,9 +176,9 @@ constructor(
                     refreshState()
 
                     val listener = SupervisionStateListener()
-                    supervisionManager.registerSupervisionListenerForUser(userInfo.id, listener)
+                    supervisionManager?.registerSupervisionListenerForUser(userInfo.id, listener)
 
-                    awaitClose { supervisionManager.unregisterSupervisionListener(listener) }
+                    awaitClose { supervisionManager?.unregisterSupervisionListener(listener) }
                 }
             }
             .flowOn(backgroundDispatcher)

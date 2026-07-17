@@ -358,6 +358,36 @@ class SupervisionRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    fun getProperties_nullSupervisionManager_returnsNull() = testScope.runTest {
+        underTest =
+            SupervisionRepositoryImpl(
+                roleManager = roleManager,
+                supervisionManagerProvider = { null },
+                userRepository = userRepository,
+                devicePolicyManager = devicePolicyManager,
+                context = context,
+                backgroundDispatcher = kosmos.testDispatcher,
+            )
+        val currentSupervisionModel by collectLastValue(underTest.supervision)
+
+        assertNotNull(currentSupervisionModel)
+
+        whenever(
+                roleManager.getRoleHoldersAsUser(
+                    eq(RoleManager.ROLE_SYSTEM_SUPERVISION),
+                    eq(UserHandle.of(USER_ID)),
+                )
+            )
+            .thenReturn(listOf(SYSTEM_SUPERVISION_APP_PACKAGE_NAME))
+
+        assertFalse(currentSupervisionModel!!.isSupervisionEnabled)
+        assertNull(currentSupervisionModel!!.label)
+        assertNull(currentSupervisionModel!!.icon)
+        assertNull(currentSupervisionModel!!.disclaimerText)
+        assertNull(currentSupervisionModel!!.footerText)
+    }
+
+    @Test
     fun unregisterSupervisionListenerOnUserSwitch() =
         testScope.runTest {
             val userCount = 2
