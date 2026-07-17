@@ -698,12 +698,12 @@ class MediaRouter2ServiceImpl {
     }
 
     @NonNull
-    public List<AppId> getSystemSessionOverridesAppIds(@NonNull IMediaRouter2Manager manager) {
+    public List<AppId> getGlobalSessionOverridesAppIds(@NonNull IMediaRouter2Manager manager) {
         Objects.requireNonNull(manager, "manager must not be null");
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                return getSystemSessionOverridesAppIdsLocked(manager);
+                return getGlobalSessionOverridesAppIdsLocked(manager);
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -2020,15 +2020,15 @@ class MediaRouter2ServiceImpl {
     }
 
     @GuardedBy("mLock")
-    public List<AppId> getSystemSessionOverridesAppIdsLocked(
+    public List<AppId> getGlobalSessionOverridesAppIdsLocked(
             @NonNull IMediaRouter2Manager manager) {
         IBinder binder = manager.asBinder();
         ManagerRecord managerRecord = mAllManagerRecords.get(binder);
         if (managerRecord == null) {
-            Slog.w(TAG, "getSystemSessionOverridesAppIdsLocked: Ignoring unknown manager");
+            Slog.w(TAG, "getGlobalSessionOverridesAppIdsLocked: Ignoring unknown manager");
             return Collections.emptyList();
         }
-        return managerRecord.mUserRecord.getAppsWithSystemOverridesLocked();
+        return managerRecord.mUserRecord.getAppsWithGlobalSessionOverridesLocked();
     }
 
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -2720,7 +2720,7 @@ class MediaRouter2ServiceImpl {
         final ArrayList<ManagerRecord> mManagerRecords = new ArrayList<>();
 
         // @GuardedBy("mLock")
-        private final Set<String> mLastPackagesWithSystemOverridesLocked = new ArraySet<>();
+        private final Set<String> mLastPackagesWithGlobalSessionOverridesLocked = new ArraySet<>();
 
         RouteDiscoveryPreference mCompositeDiscoveryPreference = RouteDiscoveryPreference.EMPTY;
         Map<String, RouteDiscoveryPreference> mPerAppPreferences = Map.of();
@@ -2796,8 +2796,8 @@ class MediaRouter2ServiceImpl {
         }
 
         @GuardedBy("mLock")
-        private List<AppId> getAppsWithSystemOverridesLocked() {
-            return mapPackageNamesToAppIdList(mLastPackagesWithSystemOverridesLocked);
+        private List<AppId> getAppsWithGlobalSessionOverridesLocked() {
+            return mapPackageNamesToAppIdList(mLastPackagesWithGlobalSessionOverridesLocked);
         }
 
         /**
@@ -3478,11 +3478,11 @@ class MediaRouter2ServiceImpl {
             }
         }
 
-        public void notifySystemSessionOverridesChanged(List<AppId> appsWithOverrides) {
+        public void notifyGlobalSessionOverridesChanged(List<AppId> appsWithOverrides) {
             try {
-                mManager.notifySystemSessionOverridesChanged(appsWithOverrides);
+                mManager.notifyGlobalSessionOverridesChanged(appsWithOverrides);
             } catch (RemoteException ex) {
-                logRemoteException("notifySystemSessionOverridesChanged", ex);
+                logRemoteException("notifyGlobalSessionOverridesChanged", ex);
             }
         }
 
@@ -4298,20 +4298,20 @@ class MediaRouter2ServiceImpl {
             synchronized (mLock) {
                 if (isGlobalSession
                         && !Objects.equals(
-                                mUserRecord.mLastPackagesWithSystemOverridesLocked,
+                                mUserRecord.mLastPackagesWithGlobalSessionOverridesLocked,
                                 packageNamesWithRoutingSessionOverrides)) {
                     appsWithOverridesToReport =
                             mUserRecord.mapPackageNamesToAppIdList(
                                     packageNamesWithRoutingSessionOverrides);
-                    mUserRecord.mLastPackagesWithSystemOverridesLocked.clear();
-                    mUserRecord.mLastPackagesWithSystemOverridesLocked.addAll(
+                    mUserRecord.mLastPackagesWithGlobalSessionOverridesLocked.clear();
+                    mUserRecord.mLastPackagesWithGlobalSessionOverridesLocked.addAll(
                             packageNamesWithRoutingSessionOverrides);
                 }
             }
             for (ManagerRecord manager : managers) {
                 if (Flags.enableMirroringInMediaRouter2()) {
                     if (appsWithOverridesToReport != null) {
-                        manager.notifySystemSessionOverridesChanged(appsWithOverridesToReport);
+                        manager.notifyGlobalSessionOverridesChanged(appsWithOverridesToReport);
                     }
                     String targetPackageName = manager.mTargetPackageName;
                     boolean skipDueToOverride =

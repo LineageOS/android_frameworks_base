@@ -88,7 +88,7 @@ interface IMediaRouterService {
     List<RoutingSessionInfo> getRemoteSessions(IMediaRouter2Manager manager);
     RoutingSessionInfo getSystemSessionInfoForPackage(String callerPackageName,
         String targetPackageName);
-    List<AppId> getSystemSessionOverridesAppIds(IMediaRouter2Manager manager);
+    List<AppId> getGlobalSessionOverridesAppIds(IMediaRouter2Manager manager);
     void registerManager(IMediaRouter2Manager manager, String packageName);
     void registerProxyRouter(IMediaRouter2Manager manager, String callingPackageName, String targetPackageName, in UserHandle targetUser);
     void unregisterManager(IMediaRouter2Manager manager);

@@ -1194,35 +1194,35 @@ public final class MediaRouter2 {
     }
 
     /**
-     * Registers a {@link SystemSessionOverridesListener}.
+     * Registers a {@link GlobalSessionOverridesListener}.
      *
      * <p>Passing the same listener to this method twice updates the associated {@code executor} but
      * does not register the same callback twice.
      *
      * @param executor the executor to execute the listener on
-     * @param listener the {@link SystemSessionOverridesListener} to register
+     * @param listener the {@link GlobalSessionOverridesListener} to register
      * @throws UnsupportedOperationException if this method is called on a non-proxy instance
      *     (instances created using {@link #getInstance(Context)})
      */
     @Hide
-    public void registerSystemSessionOverridesListener(
-            @NonNull Executor executor, @NonNull SystemSessionOverridesListener listener) {
+    public void registerGlobalSessionOverridesListener(
+            @NonNull Executor executor, @NonNull GlobalSessionOverridesListener listener) {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(listener);
-        mImpl.registerSystemSessionOverridesListener(executor, listener);
+        mImpl.registerGlobalSessionOverridesListener(executor, listener);
     }
 
     /**
-     * Unregisters the given {@link SystemSessionOverridesListener}.
+     * Unregisters the given {@link GlobalSessionOverridesListener}.
      *
-     * @param listener the {@link SystemSessionOverridesListener} to unregister
+     * @param listener the {@link GlobalSessionOverridesListener} to unregister
      * @throws UnsupportedOperationException if this method is called on a non-proxy instance
      *     (instances created using {@link #getInstance(Context)})
      */
     @Hide
-    public void unregisterSystemSessionOverridesListener(
-            @NonNull SystemSessionOverridesListener listener) {
-        mImpl.unregisterSystemSessionOverridesListener(listener);
+    public void unregisterGlobalSessionOverridesListener(
+            @NonNull GlobalSessionOverridesListener listener) {
+        mImpl.unregisterGlobalSessionOverridesListener(listener);
     }
 
     /**
@@ -1433,15 +1433,15 @@ public final class MediaRouter2 {
     }
 
     /**
-     * Returns the set of apps currently affected by a system session override.
+     * Returns the set of apps currently affected by a global session override.
      *
      * <p>This method is only supported by proxy routers.
      *
-     * @see SystemSessionOverridesListener
+     * @see GlobalSessionOverridesListener
      */
     @Hide
-    public Set<AppId> getSystemSessionOverridesAppIds() {
-        return mImpl.getSystemSessionOverridesAppIds();
+    public Set<AppId> getGlobalSessionOverridesAppIds() {
+        return mImpl.getGlobalSessionOverridesAppIds();
     }
 
     /**
@@ -2222,7 +2222,7 @@ public final class MediaRouter2 {
      * {@link #getSystemController() system session} when affected by a {@link
      * MediaRoute2ProviderService#onCreateSystemRoutingSession service-managed} system routing
      * session that overrides the global session. This listener reports changes to the set of apps
-     * affected by a system session override.
+     * affected by a global session override.
      *
      * <p>The list of apps with overriding system sessions is useful, for example, to display a
      * dedicated volume slider in SysUI when a physical volume rocker switch is pressed.
@@ -2232,13 +2232,13 @@ public final class MediaRouter2 {
      * proxy router} for the relevant app and listen for {@link #registerControllerCallback}routing
      * session changes.
      *
-     * @see #registerSystemSessionOverridesListener
+     * @see #registerGlobalSessionOverridesListener
      */
     @Hide
-    public interface SystemSessionOverridesListener {
+    public interface GlobalSessionOverridesListener {
 
-        /** Called when the set of apps with an overriding system session changes. */
-        void onSystemSessionOverridesChanged(Set<AppId> appIdsWithOverridingSystemSession);
+        /** Called when the set of apps with a global session override changes. */
+        void onGlobalSessionOverridesChanged(Set<AppId> appIdsWithGlobalSessionOverrides);
     }
 
     /**
@@ -2885,24 +2885,24 @@ public final class MediaRouter2 {
         }
     }
 
-    private record SystemSessionOverridesListenerRecord(
-            Executor mExecutor, SystemSessionOverridesListener mSystemSessionOverridesListener) {
+    private record GlobalSessionOverridesListenerRecord(
+            Executor mExecutor, GlobalSessionOverridesListener mGlobalSessionOverridesListener) {
 
         @Override
         public boolean equals(Object obj) {
             if (this == obj) {
                 return true;
             }
-            if (!(obj instanceof SystemSessionOverridesListenerRecord)) {
+            if (!(obj instanceof GlobalSessionOverridesListenerRecord)) {
                 return false;
             }
-            return mSystemSessionOverridesListener
-                    == ((SystemSessionOverridesListenerRecord) obj).mSystemSessionOverridesListener;
+            return mGlobalSessionOverridesListener
+                    == ((GlobalSessionOverridesListenerRecord) obj).mGlobalSessionOverridesListener;
         }
 
         @Override
         public int hashCode() {
-            return mSystemSessionOverridesListener.hashCode();
+            return mGlobalSessionOverridesListener.hashCode();
         }
     }
 
@@ -3315,7 +3315,7 @@ public final class MediaRouter2 {
         boolean wasTransferredBySelf(RoutingSessionInfo sessionInfo);
 
         /**
-         * Registers a {@link SystemSessionOverridesListener}.
+         * Registers a {@link GlobalSessionOverridesListener}.
          *
          * <p>Passing the same listener to this method twice updates the associated {@code executor}
          * but does not register the same callback twice.
@@ -3323,22 +3323,22 @@ public final class MediaRouter2 {
          * @param executor the executor to execute the listener on
          * @param listener The listener to register.
          */
-        void registerSystemSessionOverridesListener(
-                Executor executor, SystemSessionOverridesListener listener);
+        void registerGlobalSessionOverridesListener(
+                Executor executor, GlobalSessionOverridesListener listener);
 
         /**
-         * Unregisters a {@link SystemSessionOverridesListener}.
+         * Unregisters a {@link GlobalSessionOverridesListener}.
          *
          * @param listener The listener to unregister.
          */
-        void unregisterSystemSessionOverridesListener(SystemSessionOverridesListener listener);
+        void unregisterGlobalSessionOverridesListener(GlobalSessionOverridesListener listener);
 
         /**
-         * Returns the set of apps affected by a system session override.
+         * Returns the set of apps affected by a global session override.
          *
-         * @see SystemSessionOverridesListener
+         * @see GlobalSessionOverridesListener
          */
-        Set<AppId> getSystemSessionOverridesAppIds();
+        Set<AppId> getGlobalSessionOverridesAppIds();
     }
 
     /**
@@ -3358,8 +3358,8 @@ public final class MediaRouter2 {
                 mTransferRequests = new CopyOnWriteArrayList<>();
         private final RequestTracker<ControllerCreationRequest> mTransferRequestTracker;
 
-        private final CopyOnWriteArraySet<SystemSessionOverridesListenerRecord>
-                mSystemSessionOverridesListenerRecords = new CopyOnWriteArraySet<>();
+        private final CopyOnWriteArraySet<GlobalSessionOverridesListenerRecord>
+                mGlobalSessionOverridesListenerRecords = new CopyOnWriteArraySet<>();
         private final AtomicInteger mScanRequestCount = new AtomicInteger(/* initialValue= */ 0);
 
         // Fields originating from MediaRouter2.
@@ -3372,15 +3372,15 @@ public final class MediaRouter2 {
                 new ArrayList<>();
 
         /**
-         * Holds the last snapshot of ids of apps affected by a system session override.
+         * Holds the last snapshot of ids of apps affected by a global session override.
          *
          * <p>Must hold an immutable set to avoid the need for a copy in {@link
-         * #getSystemSessionOverridesAppIds}.
+         * #getGlobalSessionOverridesAppIds}.
          *
-         * @see SystemSessionOverridesListener
+         * @see GlobalSessionOverridesListener
          */
         @GuardedBy("mLock")
-        private Set<AppId> mLastSystemSessionSessionOverridesLocked = Set.of();
+        private Set<AppId> mLastGlobalSessionOverridesLocked = Set.of();
 
         ProxyMediaRouter2Impl(
                 @NonNull Context context,
@@ -3402,19 +3402,19 @@ public final class MediaRouter2 {
                         mContext.getApplicationContext().getPackageName(),
                         mClientPackageName,
                         mClientUser);
-                initSystemSessionOverridesSnapshot();
+                initGlobalSessionOverridesSnapshot();
             } catch (RemoteException ex) {
                 throw ex.rethrowFromSystemServer();
             }
         }
 
-        private void initSystemSessionOverridesSnapshot() throws RemoteException {
+        private void initGlobalSessionOverridesSnapshot() throws RemoteException {
             if (!Flags.enableMirroringInMediaRouter2()) {
                 return;
             }
             synchronized (mLock) {
-                mLastSystemSessionSessionOverridesLocked =
-                        Set.copyOf(mMediaRouterService.getSystemSessionOverridesAppIds(mClient));
+                mLastGlobalSessionOverridesLocked =
+                        Set.copyOf(mMediaRouterService.getGlobalSessionOverridesAppIds(mClient));
             }
         }
 
@@ -4002,29 +4002,29 @@ public final class MediaRouter2 {
         }
 
         @Override
-        public void registerSystemSessionOverridesListener(
-                Executor executor, SystemSessionOverridesListener listener) {
-            var record = new SystemSessionOverridesListenerRecord(executor, listener);
+        public void registerGlobalSessionOverridesListener(
+                Executor executor, GlobalSessionOverridesListener listener) {
+            var record = new GlobalSessionOverridesListenerRecord(executor, listener);
             // We remove it first so as to ensure the latest provided executor for a given listener
             // is used.
-            mSystemSessionOverridesListenerRecords.remove(record);
-            mSystemSessionOverridesListenerRecords.add(record);
+            mGlobalSessionOverridesListenerRecords.remove(record);
+            mGlobalSessionOverridesListenerRecords.add(record);
         }
 
         @Override
-        public void unregisterSystemSessionOverridesListener(
-                SystemSessionOverridesListener listener) {
+        public void unregisterGlobalSessionOverridesListener(
+                GlobalSessionOverridesListener listener) {
             // We use a placeholder executor to keep the field non-nullable, but it will be ignored
             // in equality checks.
-            mSystemSessionOverridesListenerRecords.remove(
-                    new SystemSessionOverridesListenerRecord(
+            mGlobalSessionOverridesListenerRecords.remove(
+                    new GlobalSessionOverridesListenerRecord(
                             /* executor= */ Runnable::run, listener));
         }
 
         @Override
-        public Set<AppId> getSystemSessionOverridesAppIds() {
+        public Set<AppId> getGlobalSessionOverridesAppIds() {
             synchronized (mLock) {
-                return mLastSystemSessionSessionOverridesLocked;
+                return mLastGlobalSessionOverridesLocked;
             }
         }
 
@@ -4369,16 +4369,16 @@ public final class MediaRouter2 {
             mTransferCallbackRecords.clear();
         }
 
-        private void notifySystemSessionOverridesChangedOnHandler(List<AppId> appsWithOverrides) {
+        private void notifyGlobalSessionOverridesChangedOnHandler(List<AppId> appsWithOverrides) {
             var appsWithOverridesAsSet = Set.copyOf(appsWithOverrides);
             synchronized (mLock) {
-                mLastSystemSessionSessionOverridesLocked = appsWithOverridesAsSet;
+                mLastGlobalSessionOverridesLocked = appsWithOverridesAsSet;
             }
-            for (var record : mSystemSessionOverridesListenerRecords) {
+            for (var record : mGlobalSessionOverridesListenerRecords) {
                 record.mExecutor.execute(
                         () ->
-                                record.mSystemSessionOverridesListener
-                                        .onSystemSessionOverridesChanged(appsWithOverridesAsSet));
+                                record.mGlobalSessionOverridesListener
+                                        .onGlobalSessionOverridesChanged(appsWithOverridesAsSet));
             }
         }
 
@@ -4486,10 +4486,10 @@ public final class MediaRouter2 {
             }
 
             @Override
-            public void notifySystemSessionOverridesChanged(List<AppId> appsWithOverrides) {
+            public void notifyGlobalSessionOverridesChanged(List<AppId> appsWithOverrides) {
                 mHandler.sendMessage(
                         obtainMessage(
-                                ProxyMediaRouter2Impl::notifySystemSessionOverridesChangedOnHandler,
+                                ProxyMediaRouter2Impl::notifyGlobalSessionOverridesChangedOnHandler,
                                 ProxyMediaRouter2Impl.this,
                                 appsWithOverrides));
             }
@@ -4920,23 +4920,23 @@ public final class MediaRouter2 {
         }
 
         @Override
-        public void registerSystemSessionOverridesListener(
-                Executor executor, SystemSessionOverridesListener listener) {
+        public void registerGlobalSessionOverridesListener(
+                Executor executor, GlobalSessionOverridesListener listener) {
             throw new UnsupportedOperationException(
-                    "registerSystemSessionOverridesListener is only supported on proxy routers.");
+                    "registerGlobalSessionOverridesListener is only supported on proxy routers.");
         }
 
         @Override
-        public void unregisterSystemSessionOverridesListener(
-                SystemSessionOverridesListener listener) {
+        public void unregisterGlobalSessionOverridesListener(
+                GlobalSessionOverridesListener listener) {
             throw new UnsupportedOperationException(
-                    "unregisterSystemSessionOverridesListener is only supported on proxy routers.");
+                    "unregisterGlobalSessionOverridesListener is only supported on proxy routers.");
         }
 
         @Override
-        public Set<AppId> getSystemSessionOverridesAppIds() {
+        public Set<AppId> getGlobalSessionOverridesAppIds() {
             throw new UnsupportedOperationException(
-                    "getAppsWithSystemSessionOverrides is only supported on proxy routers.");
+                    "getGlobalSessionOverridesAppIds is only supported on proxy routers.");
         }
 
         @GuardedBy("mLock")

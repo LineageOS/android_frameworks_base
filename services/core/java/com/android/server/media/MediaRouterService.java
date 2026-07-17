@@ -625,8 +625,8 @@ public final class MediaRouterService extends IMediaRouterService.Stub
 
     // Binder call
     @Override
-    public List<AppId> getSystemSessionOverridesAppIds(IMediaRouter2Manager manager) {
-        return mService2.getSystemSessionOverridesAppIds(manager);
+    public List<AppId> getGlobalSessionOverridesAppIds(IMediaRouter2Manager manager) {
+        return mService2.getGlobalSessionOverridesAppIds(manager);
     }
 
     // Binder call
