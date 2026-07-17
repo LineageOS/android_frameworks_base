@@ -197,11 +197,12 @@ constructor(
                     Modifier
                 }
             }
+        val useDesktopStatusBar by viewModel.useDesktopStatusBar.collectAsStateWithLifecycle()
+        val isLayoutModeEnabled = QsLayoutMode.isEnabled && !useDesktopStatusBar
         val layoutTabViewModel =
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModel.editModeLayoutTabViewModelFactory.create(
-                    isDualShade = shadeModeInteractor.isDualShade,
-                    hideMedia = viewModel.useDesktopStatusBar,
+                    isDualShade = shadeModeInteractor.isDualShade
                 )
             }
         val columnsViewModel =
@@ -243,13 +244,13 @@ constructor(
 
         val currentTiles by rememberUpdatedState(tiles.filter { it.isCurrent })
         val listState =
-            remember(columns, largeTilesSpan) {
+            remember(columns, largeTilesSpan, isLayoutModeEnabled) {
                 EditTileListState(
                     currentTiles,
                     largeTiles,
                     columns = columns,
                     largeTilesSpan = largeTilesSpan,
-                    hapticsViewModel = editModeHapticsViewModel.takeIf { QsLayoutMode.isEnabled },
+                    hapticsViewModel = editModeHapticsViewModel.takeIf { isLayoutModeEnabled },
                 )
             }
         LaunchedEffect(currentTiles, largeTiles) { listState.updateTiles(currentTiles, largeTiles) }
@@ -263,6 +264,7 @@ constructor(
             onStopEditing = onStopEditing,
             topBarActions = actions,
             useSingleLineTopBar = shadeModeInteractor.isDualShade,
+            isLayoutModeEnabled = isLayoutModeEnabled,
             layoutTabViewModel = layoutTabViewModel,
             layoutTabComposer = viewModel.editModeLayoutTabComposer,
             editModeTabsComposer = viewModel.editModeTabsComposer,

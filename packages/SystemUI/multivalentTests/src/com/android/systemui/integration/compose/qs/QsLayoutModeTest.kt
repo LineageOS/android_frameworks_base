@@ -31,6 +31,7 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
+import com.android.systemui.desktop.domain.interactor.disableDesktopStatusBar
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
@@ -88,6 +89,7 @@ class QsLayoutModeTest : IntegrationTestBase() {
                 .map(TileSpec::create)
 
         kosmos.apply {
+            disableDesktopStatusBar()
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
             whenever(activityStarter.postQSRunnableDismissingKeyguard(any())).doAnswer {
                 (it.getArgument(0) as Runnable).run()

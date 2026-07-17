@@ -116,12 +116,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
         val snapshotViewModel = remember { snapshotViewModelFactory.create() }
-        val layoutTabViewModel = remember {
-            kosmos.editModeLayoutTabViewModelFactory.create(
-                isDualShade = false,
-                hideMedia = kotlinx.coroutines.flow.MutableStateFlow(false),
-            )
-        }
+        val layoutTabViewModel = remember { kosmos.editModeLayoutTabViewModelFactory.create(false) }
 
         val showDualShadeScrollbar =
             booleanResource(R.bool.config_enableScrollbarInDualShadeQSEditMode)
