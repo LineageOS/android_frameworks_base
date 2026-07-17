@@ -376,7 +376,7 @@ public:
     void setFocusedDisplay(ui::LogicalDisplayId displayId);
     void setMinTimeBetweenUserActivityPokes(int64_t intervalMillis);
     void setInputDispatchMode(bool enabled, bool frozen);
-    void setSystemUiLightsOut(ui::LogicalDisplayId displayId, bool lightsOut);
+    void setSystemUiLightsOut(bool lightsOut);
     int32_t getMousePointerSpeed();
     void setPointerSpeed(int32_t speed);
     void setMouseScalingEnabled(ui::LogicalDisplayId displayId, bool enabled);
@@ -531,8 +531,8 @@ private:
         // Display size information.
         std::vector<DisplayViewport> viewports{};
 
-        // The set of displays where System UI is less noticeable.
-        std::set<ui::LogicalDisplayId> displaysWithLightsOut;
+        // True if System UI is less noticeable.
+        bool systemUiLightsOut{false};
 
         // Pointer speed.
         int32_t pointerSpeed{0};
@@ -678,9 +678,8 @@ void NativeInputManager::dump(std::string& dump) {
     dump += "Input Manager State:\n";
     { // acquire lock
         std::scoped_lock _l(mLock);
-        dump += StringPrintf(INDENT "System UI Lights Out on Displays: %s\n",
-                             dumpContainer(mLocked.displaysWithLightsOut, streamableToString)
-                                     .c_str());
+        dump += StringPrintf(INDENT "System UI Lights Out: %s\n",
+                             toString(mLocked.systemUiLightsOut));
         dump += StringPrintf(INDENT "Pointer Speed: %" PRId32 "\n", mLocked.pointerSpeed);
         dump += StringPrintf(INDENT "Display with Mouse Scaling Disabled: %s\n",
                              dumpContainer(mLocked.displaysWithMouseScalingDisabled,
@@ -733,7 +732,6 @@ void NativeInputManager::setDisplayViewports(JNIEnv* env, jobjectArray viewportO
         mLocked.viewports = viewports;
         forEachPointerControllerLocked(
                 [&viewports](PointerController& pc) { pc.onDisplayViewportsUpdated(viewports); });
-        updateInactivityTimeoutLocked();
     } // release lock
 
     mInputManager->getChoreographer().setDisplayViewports(viewports);
@@ -1045,7 +1043,6 @@ void NativeInputManager::notifyPointerDisplayIdChanged(ui::LogicalDisplayId poin
         }
         mLocked.pointerDisplayId = pointerDisplayId;
         ALOGI("%s: pointer displayId set to: %s", __func__, pointerDisplayId.toString().c_str());
-        updateInactivityTimeoutLocked();
     } // release lock
     mInputManager->getReader().requestRefreshConfiguration(
             InputReaderConfiguration::Change::DISPLAY_INFO);
@@ -1564,20 +1561,17 @@ void NativeInputManager::setInputDispatchMode(bool enabled, bool frozen) {
     mInputManager->getDispatcher().setInputDispatchMode(enabled, frozen);
 }
 
-void NativeInputManager::setSystemUiLightsOut(ui::LogicalDisplayId displayId, bool lightsOut) {
+void NativeInputManager::setSystemUiLightsOut(bool lightsOut) {
     std::scoped_lock _l(mLock);
 
-    if (lightsOut) {
-        mLocked.displaysWithLightsOut.insert(displayId);
-    } else {
-        mLocked.displaysWithLightsOut.erase(displayId);
+    if (mLocked.systemUiLightsOut != lightsOut) {
+        mLocked.systemUiLightsOut = lightsOut;
+        updateInactivityTimeoutLocked();
     }
-    updateInactivityTimeoutLocked();
 }
 
 void NativeInputManager::updateInactivityTimeoutLocked() REQUIRES(mLock) {
-    forEachPointerControllerLocked([this](PointerController& pc) REQUIRES(mLock) {
-        bool lightsOut = mLocked.displaysWithLightsOut.contains(pc.getDisplayId());
+    forEachPointerControllerLocked([lightsOut = mLocked.systemUiLightsOut](PointerController& pc) {
         pc.setInactivityTimeout(lightsOut ? InactivityTimeout::SHORT : InactivityTimeout::OFF);
     });
 }
@@ -2836,11 +2830,10 @@ static void nativeSetInputDispatchMode(JNIEnv* env, jobject nativeImplObj, jbool
     im->setInputDispatchMode(enabled, frozen);
 }
 
-static void nativeSetSystemUiLightsOut(JNIEnv* env, jobject nativeImplObj, jint displayId,
-                                       jboolean lightsOut) {
+static void nativeSetSystemUiLightsOut(JNIEnv* env, jobject nativeImplObj, jboolean lightsOut) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
 
-    im->setSystemUiLightsOut(ui::LogicalDisplayId{displayId}, lightsOut);
+    im->setSystemUiLightsOut(lightsOut);
 }
 
 static jboolean nativeTransferTouchGesture(JNIEnv* env, jobject nativeImplObj,
@@ -3713,7 +3706,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"setMinTimeBetweenUserActivityPokes", "(J)V", (void*)nativeSetUserActivityPokeInterval},
         {"requestPointerCapture", "(Landroid/os/IBinder;I)V", (void*)nativeRequestPointerCapture},
         {"setInputDispatchMode", "(ZZ)V", (void*)nativeSetInputDispatchMode},
-        {"setSystemUiLightsOut", "(IZ)V", (void*)nativeSetSystemUiLightsOut},
+        {"setSystemUiLightsOut", "(Z)V", (void*)nativeSetSystemUiLightsOut},
         {"transferTouchGesture", "(Landroid/os/IBinder;Landroid/os/IBinder;ZZ)Z",
          (void*)nativeTransferTouchGesture},
         {"transferTouch", "(Landroid/os/IBinder;I)Z", (void*)nativeTransferTouchOnDisplay},
