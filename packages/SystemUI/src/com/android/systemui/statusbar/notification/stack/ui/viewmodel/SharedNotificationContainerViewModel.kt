@@ -337,7 +337,11 @@ constructor(
                             marginTop = 0,
                             marginEnd = marginEnd,
                             marginBottom =
-                                getDimensionPixelSize(R.dimen.notification_panel_margin_bottom),
+                                if (shadeMode is Dual) {
+                                    getDimensionPixelSize(R.dimen.notification_side_paddings_dual)
+                                } else {
+                                    getDimensionPixelSize(R.dimen.notification_panel_margin_bottom)
+                                },
                         )
                     }
                 }
