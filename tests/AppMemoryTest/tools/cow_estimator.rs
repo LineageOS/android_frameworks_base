@@ -213,7 +213,9 @@ impl CoWStats {
                         self.total_diff_bytes += diff_bytes as u64;
 
                         if let Some(writer) = &mut writer {
-                            writer.write_all(format!("0x{:x} {}", addr, diff_bytes).as_bytes()).unwrap();
+                            writer
+                                .write_all(format!("0x{:x} {}\n", addr, diff_bytes).as_bytes())
+                                .unwrap();
                         }
 
                         match diff_bytes {

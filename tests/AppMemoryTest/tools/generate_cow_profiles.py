@@ -50,6 +50,7 @@ def main() -> None:
     parser.add_argument('--cow_map', required=True, help='Path to cow_map.txt from cow_estimator')
     parser.add_argument('--out_full', required=True, help='Path to output full pprof profile')
     parser.add_argument('--out_redundant', required=True, help='Path to output redundant pprof profile')
+    parser.add_argument('--out_mostly_redundant', required=True, help='Path to output mostly redundant pprof profile')
     parser.add_argument('--page_size', type=int, default=4096, help='Page size of the target device')
 
     # Add standard report options (proguard mapping, show art frames, etc.)
@@ -60,6 +61,7 @@ def main() -> None:
     # Read redundant addresses from cow_map
     # cow_map has lines like: 0x7f00123000 <diff_bytes>
     redundant_addrs: Set[int] = set()
+    mostly_redundant_addrs: Set[int] = set()
     if os.path.exists(args.cow_map):
         with open(args.cow_map, 'r') as f:
             for line in f:
@@ -70,28 +72,29 @@ def main() -> None:
                         diff = int(parts[1])
                         if diff == 0:
                             redundant_addrs.add(addr)
+                        elif 1 <= diff <= 8:
+                            mostly_redundant_addrs.add(addr)
                     except ValueError:
                         continue
-        logging.info("Loaded %d redundant page addresses from %s", len(redundant_addrs), args.cow_map)
+        logging.info("Loaded %d redundant and %d mostly redundant page addresses from %s", len(redundant_addrs), len(mostly_redundant_addrs), args.cow_map)
     else:
-        logging.warning("cow_map file not found at %s. Redundant profile will be empty.", args.cow_map)
+        logging.warning("cow_map file not found at %s. Redundant profiles will be empty.", args.cow_map)
 
-    # Filter for redundant CoWs
-    def redundant_filter(lib: Any) -> bool:
-        data = lib.GetTracingDataOfCurrentSample()
-        if not data or 'addr' not in data:
-            return False
-        # The 'addr' field in the kprobe mm_fault_wp format contains the fault address.
-        # It is usually parsed as an integer.
-        fault_addr = data['addr']
-        if isinstance(fault_addr, list):
-            if not fault_addr:
-                return False
-            fault_addr = fault_addr[0]
-        # Mask to page boundary based on target device page size
+    # Factory to create page boundary filters
+    def create_page_filter(target_addrs: Set[int]) -> Callable[[Any], bool]:
         page_mask = ~(args.page_size - 1)
-        page_addr = int(fault_addr) & page_mask
-        return page_addr in redundant_addrs
+        def page_filter(lib: Any) -> bool:
+            data = lib.GetTracingDataOfCurrentSample()
+            if not data or 'addr' not in data:
+                return False
+            fault_addr = data['addr']
+            if isinstance(fault_addr, list):
+                if not fault_addr:
+                    return False
+                fault_addr = fault_addr[0]
+            page_addr = int(fault_addr) & page_mask
+            return page_addr in target_addrs
+        return page_filter
 
     # Subclass PprofProfileGenerator to inject our custom sample filter
     class FilteringGenerator(pprof_proto_generator.PprofProfileGenerator):
@@ -195,21 +198,17 @@ def main() -> None:
         'report_lib_options': args.report_lib_options,
     }
 
-    # 1. Generate Full Profile (no filter)
-    logging.info("Generating full CoW profile...")
-    generator_full = FilteringGenerator(config)
-    generator_full.load_record_file(args.perf_data)
-    profile_full = generator_full.gen(os.cpu_count() or 1)
-    pprof_proto_generator.store_pprof_profile(args.out_full, profile_full)
-    logging.info("Saved full profile to %s", args.out_full)
+    def generate_profile(output_path: str, filter_fn: Optional[Callable[[Any], bool]] = None, desc: str = "profile") -> None:
+        logging.info("Generating %s...", desc)
+        generator = FilteringGenerator(config, sample_filter=filter_fn)
+        generator.load_record_file(args.perf_data)
+        profile = generator.gen(os.cpu_count() or 1)
+        pprof_proto_generator.store_pprof_profile(output_path, profile)
+        logging.info("Saved %s to %s", desc, output_path)
 
-    # 2. Generate Redundant Profile (with filter)
-    logging.info("Generating redundant CoW profile...")
-    generator_red = FilteringGenerator(config, sample_filter=redundant_filter)
-    generator_red.load_record_file(args.perf_data)
-    profile_red = generator_red.gen(os.cpu_count() or 1)
-    pprof_proto_generator.store_pprof_profile(args.out_redundant, profile_red)
-    logging.info("Saved redundant profile to %s", args.out_redundant)
+    generate_profile(args.out_full, desc="full CoW profile")
+    generate_profile(args.out_redundant, filter_fn=create_page_filter(redundant_addrs), desc="redundant CoW profile")
+    generate_profile(args.out_mostly_redundant, filter_fn=create_page_filter(mostly_redundant_addrs), desc="mostly redundant CoW profile")
 
 if __name__ == '__main__':
     main()
