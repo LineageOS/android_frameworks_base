@@ -16,6 +16,7 @@
 
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.provider.Settings.System.LOCKSCREEN_SOUNDS_ENABLED
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -39,6 +40,8 @@ import com.android.systemui.power.data.repository.powerRepository
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.testKosmos
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,121 +52,137 @@ class DeviceEntryHapticsInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos()
 
     @Test
-    fun nonPowerButtonFPS_vibrateSuccess() =
-        kosmos.runTest {
-            val playSuccessHaptic by
-                collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-            enrollFingerprint(FingerprintSensorType.UDFPS_ULTRASONIC)
-            runCurrent()
-            enterDeviceFromFingerprintUnlock()
-            assertThat(playSuccessHaptic).isNotNull()
-        }
+    fun nonPowerButtonFPS_vibrateSuccess() = kosmos.runTest {
+        val playSuccessHaptic by
+            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+        enrollFingerprint(FingerprintSensorType.UDFPS_ULTRASONIC)
+        runCurrent()
+        enterDeviceFromFingerprintUnlock()
+        assertThat(playSuccessHaptic).isNotNull()
+    }
 
     @Test
-    fun powerButtonFPS_vibrateSuccess() =
-        kosmos.runTest {
-            val playSuccessHaptic by
-                collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-            enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
-            kosmos.fakeKeyEventRepository.setPowerButtonDown(false)
+    fun powerButtonFPS_vibrateSuccess() = kosmos.runTest {
+        val playSuccessHaptic by
+            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+        enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
+        kosmos.fakeKeyEventRepository.setPowerButtonDown(false)
 
-            // It's been 10 seconds since the last power button wakeup
-            setAwakeFromPowerButton()
-            advanceTimeBy(10000)
-            runCurrent()
+        // It's been 10 seconds since the last power button wakeup
+        setAwakeFromPowerButton()
+        advanceTimeBy(10000)
+        runCurrent()
 
-            enterDeviceFromFingerprintUnlock()
-            assertThat(playSuccessHaptic).isNotNull()
-        }
-
-    @Test
-    fun powerButtonFPS_powerDown_doNotVibrateSuccess() =
-        kosmos.runTest {
-            val playSuccessHaptic by
-                collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-            enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
-            kosmos.fakeKeyEventRepository.setPowerButtonDown(true) // power button is currently DOWN
-
-            // It's been 10 seconds since the last power button wakeup
-            setAwakeFromPowerButton()
-            advanceTimeBy(10000)
-            runCurrent()
-
-            enterDeviceFromFingerprintUnlock()
-            assertThat(playSuccessHaptic).isNull()
-        }
+        enterDeviceFromFingerprintUnlock()
+        assertThat(playSuccessHaptic).isNotNull()
+    }
 
     @Test
-    fun powerButtonFPS_powerButtonRecentlyPressed_doNotVibrateSuccess() =
-        kosmos.runTest {
-            val playSuccessHaptic by
-                collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
-            enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
-            kosmos.fakeKeyEventRepository.setPowerButtonDown(false)
+    fun powerButtonFPS_powerDown_doNotVibrateSuccess() = kosmos.runTest {
+        val playSuccessHaptic by
+            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+        enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
+        kosmos.fakeKeyEventRepository.setPowerButtonDown(true) // power button is currently DOWN
 
-            // It's only been 50ms since the last power button wakeup
-            setAwakeFromPowerButton()
-            advanceTimeBy(50)
-            runCurrent()
+        // It's been 10 seconds since the last power button wakeup
+        setAwakeFromPowerButton()
+        advanceTimeBy(10000)
+        runCurrent()
 
-            enterDeviceFromFingerprintUnlock()
-            assertThat(playSuccessHaptic).isNull()
-        }
-
-    @Test
-    fun nonPowerButtonFPS_vibrateError() =
-        kosmos.runTest {
-            val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-            enrollFingerprint(FingerprintSensorType.UDFPS_ULTRASONIC)
-            runCurrent()
-            fingerprintFailure()
-            assertThat(playErrorHaptic).isNotNull()
-        }
+        enterDeviceFromFingerprintUnlock()
+        assertThat(playSuccessHaptic).isNull()
+    }
 
     @Test
-    fun nonPowerButtonFPS_coExFaceFailure_doNotVibrateError() =
-        kosmos.runTest {
-            val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-            enrollFingerprint(FingerprintSensorType.UDFPS_ULTRASONIC)
-            enrollFace()
-            runCurrent()
-            faceFailure()
-            assertThat(playErrorHaptic).isNull()
-        }
+    fun powerButtonFPS_powerButtonRecentlyPressed_doNotVibrateSuccess() = kosmos.runTest {
+        val playSuccessHaptic by
+            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+        enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
+        kosmos.fakeKeyEventRepository.setPowerButtonDown(false)
+
+        // It's only been 50ms since the last power button wakeup
+        setAwakeFromPowerButton()
+        advanceTimeBy(50)
+        runCurrent()
+
+        enterDeviceFromFingerprintUnlock()
+        assertThat(playSuccessHaptic).isNull()
+    }
 
     @Test
-    fun powerButtonFPS_vibrateError() =
-        kosmos.runTest {
-            val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-            enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
-            runCurrent()
-            fingerprintFailure()
-            assertThat(playErrorHaptic).isNotNull()
-        }
+    fun nonPowerButtonFPS_vibrateError() = kosmos.runTest {
+        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
+        enrollFingerprint(FingerprintSensorType.UDFPS_ULTRASONIC)
+        runCurrent()
+        fingerprintFailure()
+        assertThat(playErrorHaptic).isNotNull()
+    }
 
     @Test
-    fun powerButtonFPS_powerDown_doNotVibrateError() =
-        kosmos.runTest {
-            val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
-            enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
-            kosmos.fakeKeyEventRepository.setPowerButtonDown(true)
-            runCurrent()
-            fingerprintFailure()
-            assertThat(playErrorHaptic).isNull()
-        }
+    fun nonPowerButtonFPS_coExFaceFailure_doNotVibrateError() = kosmos.runTest {
+        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
+        enrollFingerprint(FingerprintSensorType.UDFPS_ULTRASONIC)
+        enrollFace()
+        runCurrent()
+        faceFailure()
+        assertThat(playErrorHaptic).isNull()
+    }
 
     @Test
-    fun playSuccessHaptic_onDeviceEntry_fromDeviceEntryIcon() =
-        kosmos.runTest {
-            val playSuccessHaptic by
-                collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+    fun powerButtonFPS_vibrateError() = kosmos.runTest {
+        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
+        enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
+        runCurrent()
+        fingerprintFailure()
+        assertThat(playErrorHaptic).isNotNull()
+    }
 
-            kosmos.fakeKeyguardRepository.setKeyguardDismissible(true)
-            runCurrent()
-            kosmos.deviceEntrySourceInteractor.attemptEnterDeviceFromDeviceEntryIcon()
+    @Test
+    fun powerButtonFPS_powerDown_doNotVibrateError() = kosmos.runTest {
+        val playErrorHaptic by collectLastValue(deviceEntryHapticsInteractor.playErrorHaptic)
+        enrollFingerprint(FingerprintSensorType.POWER_BUTTON)
+        kosmos.fakeKeyEventRepository.setPowerButtonDown(true)
+        runCurrent()
+        fingerprintFailure()
+        assertThat(playErrorHaptic).isNull()
+    }
 
-            assertThat(playSuccessHaptic).isNotNull()
-        }
+    @Test
+    fun playSuccessHaptic_onDeviceEntry_fromDeviceEntryIcon() = kosmos.runTest {
+        val playSuccessHaptic by
+            collectLastValue(deviceEntryHapticsInteractor.playSuccessHapticOnDeviceEntry)
+
+        kosmos.fakeKeyguardRepository.setKeyguardDismissible(true)
+        runCurrent()
+        kosmos.deviceEntrySourceInteractor.attemptEnterDeviceFromDeviceEntryIcon()
+
+        assertThat(playSuccessHaptic).isNotNull()
+    }
+
+    @Test
+    fun isEntrySoundEnabled_settingEnabled_returnsTrue() = kosmos.runTest {
+        fakeSettings.putIntForUser(
+            LOCKSCREEN_SOUNDS_ENABLED,
+            1,
+            selectedUserInteractor.getSelectedUserId(),
+        )
+        assertThat(deviceEntryHapticsInteractor.isEntrySoundEnabled()).isTrue()
+    }
+
+    @Test
+    fun isEntrySoundEnabled_settingDisabled_returnsFalse() = kosmos.runTest {
+        fakeSettings.putIntForUser(
+            LOCKSCREEN_SOUNDS_ENABLED,
+            0,
+            selectedUserInteractor.getSelectedUserId(),
+        )
+        assertThat(deviceEntryHapticsInteractor.isEntrySoundEnabled()).isFalse()
+    }
+
+    @Test
+    fun isEntrySoundEnabled_settingUnset_defaultsToTrue() = kosmos.runTest {
+        assertThat(deviceEntryHapticsInteractor.isEntrySoundEnabled()).isTrue()
+    }
 
     private fun enterDeviceFromFingerprintUnlock() {
         kosmos.fakeKeyguardRepository.setBiometricUnlockSource(

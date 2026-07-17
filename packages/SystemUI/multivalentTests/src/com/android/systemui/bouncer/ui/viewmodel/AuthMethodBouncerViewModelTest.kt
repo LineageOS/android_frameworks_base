@@ -16,11 +16,14 @@
 
 package com.android.systemui.bouncer.ui.viewmodel
 
+import android.os.VibrationAttributes
+import android.os.multisensory.Flags.FLAG_ENABLE_MULTISENSORY_FEEDBACK
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.AuthInteractionProperties
-import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
@@ -31,6 +34,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
+import com.google.android.msdl.domain.InteractionProperties
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -47,6 +51,8 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
     private val msdlPlayer = kosmos.fakeMSDLPlayer
     private val bouncerHapticPlayer = kosmos.bouncerHapticPlayer
     private val authInteractionProperties = AuthInteractionProperties()
+    private val hardwareVibrationAttributes =
+        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
     private val underTest =
         kosmos.pinBouncerViewModelFactory.create(
             isInputEnabled = { true },
@@ -61,36 +67,33 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun animateFailure() =
-        testScope.runTest {
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.Pin
-            )
-            assertThat(underTest.animateFailure).isFalse()
+    fun animateFailure() = testScope.runTest {
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        assertThat(underTest.animateFailure).isFalse()
 
-            // Wrong PIN:
-            FakeAuthenticationRepository.DEFAULT_PIN.drop(2).forEach { digit ->
-                underTest.onPinButtonClicked(digit)
-            }
-            underTest.onAuthenticateButtonClicked()
-            runCurrent()
-            assertThat(underTest.animateFailure).isTrue()
-
-            underTest.onFailureAnimationShown()
-            assertThat(underTest.animateFailure).isFalse()
-
-            // Correct PIN:
-            FakeAuthenticationRepository.DEFAULT_PIN.forEach { digit ->
-                underTest.onPinButtonClicked(digit)
-            }
-            underTest.onAuthenticateButtonClicked()
-            runCurrent()
-            assertThat(underTest.animateFailure).isFalse()
+        // Wrong PIN:
+        FakeAuthenticationRepository.DEFAULT_PIN.drop(2).forEach { digit ->
+            underTest.onPinButtonClicked(digit)
         }
+        underTest.onAuthenticateButtonClicked()
+        runCurrent()
+        assertThat(underTest.animateFailure).isTrue()
+
+        underTest.onFailureAnimationShown()
+        assertThat(underTest.animateFailure).isFalse()
+
+        // Correct PIN:
+        FakeAuthenticationRepository.DEFAULT_PIN.forEach { digit ->
+            underTest.onPinButtonClicked(digit)
+        }
+        underTest.onAuthenticateButtonClicked()
+        runCurrent()
+        assertThat(underTest.animateFailure).isFalse()
+    }
 
     @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun onAuthenticationResult_playUnlockTokenIfSuccessful() =
+    @EnableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK, FLAG_ENABLE_MULTISENSORY_FEEDBACK)
+    fun onAuthenticationResult_multisensoryFlagsEnabled_playUnlockTokenIfSuccessful() =
         testScope.runTest {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
@@ -103,12 +106,18 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.UNLOCK)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isEqualTo(authInteractionProperties)
+            assertThat(msdlPlayer.latestPropertiesPlayed)
+                .isEqualTo(
+                    InteractionProperties.SoundControlProperties(
+                        playAudio = true,
+                        vibrationAttributes = hardwareVibrationAttributes,
+                    )
+                )
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
-    fun onAuthenticationResult_playFailureTokenIfFailure() =
+    @EnableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK, FLAG_ENABLE_MULTISENSORY_FEEDBACK)
+    fun onAuthenticationResult_multisensoryFlagsEnabled_playFailureTokenIfFailure() =
         testScope.runTest {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
@@ -121,6 +130,30 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.FAILURE)
+            assertThat(msdlPlayer.latestPropertiesPlayed)
+                .isEqualTo(
+                    InteractionProperties.SoundControlProperties(
+                        playAudio = true,
+                        vibrationAttributes = hardwareVibrationAttributes,
+                    )
+                )
+        }
+
+    @Test
+    @DisableFlags(FLAG_USE_MULTISENSORY_MANAGER_FEEDBACK)
+    fun onAuthenticationResult_multisensoryFlagsDisabled_playUnlockTokenWithAuthInteractionProperties() =
+        testScope.runTest {
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+                AuthenticationMethodModel.Pin
+            )
+            // Correct PIN:
+            FakeAuthenticationRepository.DEFAULT_PIN.forEach { digit ->
+                underTest.onPinButtonClicked(digit)
+            }
+            underTest.onAuthenticateButtonClicked()
+            runCurrent()
+
+            assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.UNLOCK)
             assertThat(msdlPlayer.latestPropertiesPlayed).isEqualTo(authInteractionProperties)
         }
 }
