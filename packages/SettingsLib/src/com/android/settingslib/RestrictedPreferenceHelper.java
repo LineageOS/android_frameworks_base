@@ -116,13 +116,25 @@ public class RestrictedPreferenceHelper {
     private static final String TAG = "RestrictedPreferenceHelper";
 
     // LINT.IfChange(default_supervision_restrictions)
-    private static final Set<String> DEFAULT_SUPERVISION_RESTRICTIONS =
-            Set.of(
+    private static Set<String> getDefaultSupervisionRestrictions() {
+        // TODO: Once enableDevOptionsRestrictionOverride is rolled out, turn this back into
+        // the DEFAULT_SUPERVISION_RESTRICTIONS static final constant.
+        if (android.app.supervision.flags.Flags.enableDevOptionsRestrictionOverride()) {
+            return Set.of(
                     UserManager.DISALLOW_FACTORY_RESET,
                     UserManager.DISALLOW_CONFIG_DATE_TIME,
                     UserManager.DISALLOW_ADD_USER,
                     UserManager.DISALLOW_REMOVE_USER,
-                    UserManager.DISALLOW_GRANT_ADMIN);
+                    UserManager.DISALLOW_GRANT_ADMIN,
+                    UserManager.DISALLOW_DEBUGGING_FEATURES);
+        }
+        return Set.of(
+                UserManager.DISALLOW_FACTORY_RESET,
+                UserManager.DISALLOW_CONFIG_DATE_TIME,
+                UserManager.DISALLOW_ADD_USER,
+                UserManager.DISALLOW_REMOVE_USER,
+                UserManager.DISALLOW_GRANT_ADMIN);
+    }
     // LINT.ThenChange(/services/core/java/com/android/server/pm/UserRestrictionsUtils.java:default_supervision_restrictions)
 
     private static final String REASON_PHONE_STATE = "phone_state";
@@ -790,7 +802,7 @@ public class RestrictedPreferenceHelper {
     public boolean hasTrailingIcon() {
         return mDisabledBySupervision || (mIsSupervisionEnabled
                  && mRestriction != null
-                 && DEFAULT_SUPERVISION_RESTRICTIONS.contains(mRestriction.getRestriction()));
+                 && getDefaultSupervisionRestrictions().contains(mRestriction.getRestriction()));
     }
 
     /**
