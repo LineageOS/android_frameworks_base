@@ -247,8 +247,8 @@ public class RestrictedLockUtilsTest {
     public void checkIfPolicyEnforced_shouldNotShowAdminDetails_returnsNull() {
         PolicyIdentifier<String> policyIdentifier = new PolicyIdentifier<>("policy_id");
         PolicyEnforcementInfo info = new PolicyEnforcementInfo(Collections.emptyList());
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
-                policyIdentifier, mUserId)).thenReturn(info);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(policyIdentifier, mUserId, false))
+                .thenReturn(info);
 
         EnforcingAdmin enforcingAdmin = RestrictedLockUtilsInternal
                 .checkIfPolicyEnforced(mContext, policyIdentifier, mUserId);
@@ -263,8 +263,8 @@ public class RestrictedLockUtilsTest {
         final EnforcingAdmin admin = new EnforcingAdmin(mAdmin1.getPackageName(), DPC_AUTHORITY,
                 UserHandle.of(mUserId), mAdmin1);
         PolicyEnforcementInfo info = new PolicyEnforcementInfo(List.of(admin));
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
-                policyIdentifier, mUserId)).thenReturn(info);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(policyIdentifier, mUserId, false))
+                .thenReturn(info);
 
         EnforcingAdmin enforcingAdmin = RestrictedLockUtilsInternal
                 .checkIfPolicyEnforced(mContext, policyIdentifier, mUserId);
