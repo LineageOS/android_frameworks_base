@@ -131,9 +131,7 @@ public class RestrictedLockUtils {
         if (admin != null) {
             // Although EXTRA_ENFORCING_ADMIN contains all info from other extras, we keep them
             // to provide backward compatibility.
-            if (Flags.enforcingAdminExtraEnabled()) {
-                intent.putExtra(DevicePolicyManager.EXTRA_ENFORCING_ADMIN, admin);
-            }
+            intent.putExtra(DevicePolicyManager.EXTRA_ENFORCING_ADMIN, admin);
             if (Flags.enforcingAdminGetComponentNameEnabled() && admin.getComponentName() != null) {
                 intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin.getComponentName());
             }
