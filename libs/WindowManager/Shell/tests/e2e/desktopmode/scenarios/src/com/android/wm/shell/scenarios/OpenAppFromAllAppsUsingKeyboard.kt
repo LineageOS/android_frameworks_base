@@ -20,9 +20,9 @@ import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.device.apphelpers.CalculatorAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
-import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.android.cts.input.EvdevInputEventCodes
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
@@ -50,13 +50,26 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
 
     @Test
     open fun openAppFromAllAppsUsingKeyboard() {
+        val keyboard =
+            uinputDeviceRule.createKeyboard(
+                instrumentation = instrumentation,
+                keys =
+                    listOf(
+                        EvdevInputEventCodes.KEY_ENTER.toString(),
+                        EvdevInputEventCodes.KEY_DOWN.toString(),
+                    ),
+            )
         // Search for a specific app to be able to validate it's been open
-        tapl.launchedAppState.taskbar
-            .openAllAppsFromKeyboardShortcut()
-            .qsb
-            .searchForInput(calculatorApp.appName)
-        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_DOWN)
-        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        val calculatorAppIcon =
+            tapl.launchedAppState.taskbar
+                .openAllAppsFromKeyboardShortcut()
+                .qsb
+                .searchForInput(calculatorApp.appName)
+                .findAppIcon(calculatorApp.appName)
+
+        sendKeyPress(keyboard, EvdevInputEventCodes.KEY_DOWN)
+        calculatorAppIcon.waitForFocus("down key press")
+        sendKeyPress(keyboard, EvdevInputEventCodes.KEY_ENTER)
         wmHelper
             .StateSyncBuilder()
             .withFreeformApp(calculatorApp)
@@ -68,5 +81,9 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
     fun teardown() {
         calculatorApp.exit()
         testApp.exit()
+    }
+
+    companion object {
+        const val TIMEOUT = 1000L
     }
 }
