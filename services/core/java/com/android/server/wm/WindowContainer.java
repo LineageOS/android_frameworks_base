@@ -2972,7 +2972,11 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         if (mDisplayContent.inTransition()) return false;
 
         // Screenshots are turned off when PiP is undergoing changes.
-        return ActivityTaskManagerService.isPip2ExperimentEnabled() || !isPipChange();
+        // TODO(b/535717681): Keep screenshots off for TV PiP2 to avoid covering the menu for now,
+        // but investigate long-term solution to lower snapshot layer.
+        final boolean isTv = mWmService.mContext.getPackageManager()
+                .hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK);
+        return (ActivityTaskManagerService.isPip2ExperimentEnabled() && !isTv) || !isPipChange();
     }
 
     /** Returns true if WC is pinned and undergoing changes. */

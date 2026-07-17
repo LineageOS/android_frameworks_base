@@ -361,7 +361,6 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: movePipToFullscreen()", TAG);
 
-        mTvPipMenuController.promoteMenuToTop();
         mTvPipScheduler.scheduleExitPipViaExpand(wasVisible);
     }
 
@@ -455,7 +454,6 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
                     "%s: PiP has already been closed by custom close action", TAG);
             return;
         }
-        mTvPipMenuController.promoteMenuToTop();
         mTvPipScheduler.scheduleRemovePip(/* withFadeout= */ true);
         mTvPipMenuController.closeMenu();
         mPipNotificationController.dismiss();
