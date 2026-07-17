@@ -816,6 +816,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     public final IntentFirewall mIntentFirewall;
 
     private MemoryLimiter mMemoryLimiter;
+    private MemoryBudgetService mMemoryBudgetService;
 
     /**
      * The global lock for AMS, it's de-facto the ActivityManagerService object as of now.
@@ -2253,6 +2254,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             ServiceManager.addService("cacheinfo", new CacheBinder());
             ServiceManager.addService("activity_structured", new ActivityManagerStructured(this),
                     /* allowIsolated= */ true);
+            ServiceManager.addService("memory_budget", mMemoryBudgetService);
 
             ApplicationInfo info = mContext.getPackageManager().getApplicationInfo(
                     "android", STOCK_PM_FLAGS | MATCH_SYSTEM_ONLY);
@@ -2728,6 +2730,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         sCreatorTokenCacheCleaner = new Handler(mHandlerThread.getLooper());
         mTimeoutRecordTracker = new TimeoutRecordTracker();
         mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext, this);
+        mMemoryBudgetService = new MemoryBudgetService(mMemoryLimiter);
     }
 
     // Note: This method is invoked on the main thread but may need to attach various
@@ -2812,6 +2815,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         mAppRestrictionController = new AppRestrictionController(mContext, this);
 
         mMemoryLimiter = MemoryLimiter.getDefaultMemoryLimiter(mContext, this);
+        mMemoryBudgetService = new MemoryBudgetService(mMemoryLimiter);
 
         mUseFifoUiScheduling = SystemProperties.getInt("sys.use_fifo_ui", 0) != 0;
 
