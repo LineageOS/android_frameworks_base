@@ -44,7 +44,7 @@ class PmgdConfigReader {
     /**
      * A single watched process is identified by its UID and its name.
      */
-    record WatchedProcess(int uid, String name) {}
+    record WatchedProcess(String name) {}
 
     /**
      * Reads the default PMGD configuration file and returns the list of watched processes.
@@ -78,9 +78,8 @@ class PmgdConfigReader {
                 JSONArray targets = jsonObj.getJSONArray("targets");
                 for (int i = 0; i < targets.length(); i++) {
                     JSONObject target = targets.getJSONObject(i);
-                    if (target.has("target_cmd") && target.has("uid")) {
-                        processes.add(new WatchedProcess(target.getInt("uid"),
-                                        target.getString("target_cmd")));
+                    if (target.has("target_cmd")) {
+                        processes.add(new WatchedProcess(target.getString("target_cmd")));
                     }
                 }
             }
