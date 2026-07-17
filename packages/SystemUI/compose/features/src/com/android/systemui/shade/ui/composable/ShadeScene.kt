@@ -302,10 +302,7 @@ private fun ContentScope.SingleShade(
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
 ) {
-    val contentScope = this
-
     val cutoutLocation = LocalDisplayCutout.current().location
-
     val cutoutInsets = WindowInsets.displayCutout
 
     if (!TileRevealFlag.isEnabledInSingleShade) {
@@ -594,7 +591,7 @@ private fun ContentScope.SingleShade(
                                             targetValue = carouselExpansionTarget,
                                             label = "MediaCarouselWidthAnimation",
                                         )
-                                    contentScope.Media(
+                                    Media(
                                         viewModelFactory = viewModel.mediaViewModelFactory,
                                         presentationStyle =
                                             if (mediaInRow) {
@@ -615,7 +612,7 @@ private fun ContentScope.SingleShade(
                                         key = Media.Elements.MediaCarousel,
                                         modifier = mediaModifier,
                                     ) {
-                                        contentScope.Media(
+                                        Media(
                                             viewModelFactory = viewModel.mediaViewModelFactory,
                                             presentationStyle =
                                                 if (mediaInRow) {
