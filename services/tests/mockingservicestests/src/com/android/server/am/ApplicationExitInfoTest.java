@@ -507,6 +507,91 @@ public class ApplicationExitInfoTest {
     @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testScheduleAppCrash_preservesCustomCrashInfoWhenForceKillApplication() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        }
+
+        Handler spyHandler = spy(mAms.mHandler);
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return true;
+        }).when(spyHandler).postDelayed(any(Runnable.class), anyLong());
+        setFieldValue(ActivityManagerService.class, mAms, "mHandler", spyHandler);
+
+        mAms.mAppErrors.scheduleAppCrashLocked(
+                uid, pid, packageName, app.userId,
+                "Custom Anomaly Message",
+                /* force= */ true,
+                RemoteServiceException.AnomalyDetectedException.TYPE_ID,
+                /* extras= */ null,
+                ApplicationExitInfo.REASON_ANOMALY,
+                ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC);
+
+        verify(mProcessList).noteAppKill(
+                eq(app),
+                eq(ApplicationExitInfo.REASON_ANOMALY),
+                eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC),
+                eq("Custom Anomaly Message"),
+                any());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testScheduleAppCrash_preservesStandardCrashInfoWhenForceKillApplication() {
+        final int pid = 12345;
+        final int uid = 10123;
+        final String processName = "com.android.test.app";
+        final String packageName = "com.android.test.app";
+
+        ProcessRecord app = makeProcessRecord(
+                pid, uid, uid, null, CONNECTION_GROUP,
+                PROCESS_STATE_LAST_ACTIVITY, 1000, 2000,
+                processName, packageName, false);
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        }
+
+        Handler spyHandler = spy(mAms.mHandler);
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            r.run();
+            return true;
+        }).when(spyHandler).postDelayed(any(Runnable.class), anyLong());
+        setFieldValue(ActivityManagerService.class, mAms, "mHandler", spyHandler);
+
+        mAms.mAppErrors.scheduleAppCrashLocked(
+                uid, pid, packageName, app.userId,
+                /* message= */ "",
+                /* force= */ true,
+                RemoteServiceException.AnomalyDetectedException.TYPE_ID,
+                /* extras= */ null,
+                ApplicationExitInfo.REASON_CRASH,
+                ApplicationExitInfo.SUBREASON_UNKNOWN);
+
+        verify(mProcessList).noteAppKill(
+                eq(app),
+                eq(ApplicationExitInfo.REASON_OTHER),
+                eq(ApplicationExitInfo.SUBREASON_INVALID_STATE),
+                eq("killed for invalid state"),
+                any());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
     public void testCrashApplicationInner_readsCustomCrashInfo() {
         final int pid = 12345;
         final int uid = 10123;
