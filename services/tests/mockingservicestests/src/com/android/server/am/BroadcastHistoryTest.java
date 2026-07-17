@@ -61,10 +61,9 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
     @Before
     public void setUp() throws Exception {
         super.setUp();
-        final BroadcastConstants constants = new BroadcastConstants("bcast_constants");
-        constants.EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS =
+        mConstants.EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS =
                 EXCESSIVE_PENDING_BROADCASTS_PER_SENDER_PROCESS;
-        mBroadcastHistory = new BroadcastHistory(constants);
+        mBroadcastHistory = new BroadcastHistory(mConstants);
     }
 
     @Override
@@ -281,5 +280,34 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
                                 r3.callingPid,
                                 PROCESS_GREEN),
                 times(1));
+    }
+
+    @Test
+    public void testSelfBroadcastHistory_Wrapping() {
+        mConstants.MAX_SELF_BROADCAST_HISTORY = 4;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        final BroadcastRecord r1 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 1000);
+        final BroadcastRecord r2 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 2000);
+        final BroadcastRecord r3 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 3000);
+        final BroadcastRecord r4 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 4000);
+        final BroadcastRecord r5 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 5000);
+
+        history.addSelfBroadcastToHistoryLocked(r1);
+        history.addSelfBroadcastToHistoryLocked(r2);
+        history.addSelfBroadcastToHistoryLocked(r3);
+        history.addSelfBroadcastToHistoryLocked(r4);
+
+        assertThat(history.mSelfBroadcastHistory[0].enqueueTime).isEqualTo(1000);
+        assertThat(history.mSelfBroadcastHistory[1].enqueueTime).isEqualTo(2000);
+        assertThat(history.mSelfBroadcastHistory[2].enqueueTime).isEqualTo(3000);
+        assertThat(history.mSelfBroadcastHistory[3].enqueueTime).isEqualTo(4000);
+
+        history.addSelfBroadcastToHistoryLocked(r5);
+
+        assertThat(history.mSelfBroadcastHistory[0].enqueueTime).isEqualTo(5000);
+        assertThat(history.mSelfBroadcastHistory[1].enqueueTime).isEqualTo(2000);
+        assertThat(history.mSelfBroadcastHistory[2].enqueueTime).isEqualTo(3000);
+        assertThat(history.mSelfBroadcastHistory[3].enqueueTime).isEqualTo(4000);
     }
 }

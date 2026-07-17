@@ -54,18 +54,21 @@ public class BroadcastHistory {
 
     private final int mMaxBroadcastHistory;
     private final int mMaxBroadcastSummaryHistory;
+    private final int mMaxSelfBroadcastHistory;
     private final BroadcastConstants mConstants;
 
     public BroadcastHistory(@NonNull BroadcastConstants constants) {
         mConstants = constants;
         mMaxBroadcastHistory = constants.MAX_HISTORY_COMPLETE_SIZE;
         mMaxBroadcastSummaryHistory = constants.MAX_HISTORY_SUMMARY_SIZE;
+        mMaxSelfBroadcastHistory = constants.MAX_SELF_BROADCAST_HISTORY;
 
         mBroadcastHistory = new BroadcastRecord[mMaxBroadcastHistory];
         mBroadcastSummaryHistory = new Intent[mMaxBroadcastSummaryHistory];
         mSummaryHistoryEnqueueTime = new long[mMaxBroadcastSummaryHistory];
         mSummaryHistoryDispatchTime = new long[mMaxBroadcastSummaryHistory];
         mSummaryHistoryFinishTime = new long[mMaxBroadcastSummaryHistory];
+        mSelfBroadcastHistory = new BroadcastRecord[mMaxSelfBroadcastHistory];
     }
 
     /**
@@ -75,14 +78,21 @@ public class BroadcastHistory {
 
     /**
      * Historical data of past broadcasts, for debugging.  This is a ring buffer
-     * whose last element is at mHistoryNext.
+     * whose last element is at {@code mHistoryNext - 1}.
      */
     final BroadcastRecord[] mBroadcastHistory;
     int mHistoryNext = 0;
 
     /**
+     * Historical data of past self-broadcasts, for debugging.  This is a ring buffer
+     * whose last element is at {@code mSelfBroadcastHistoryNext - 1}.
+     */
+    final BroadcastRecord[] mSelfBroadcastHistory;
+    int mSelfBroadcastHistoryNext = 0;
+
+    /**
      * Summary of historical data of past broadcasts, for debugging.  This is a
-     * ring buffer whose last element is at mSummaryHistoryNext.
+     * ring buffer whose last element is at {@code mSummaryHistoryNext - 1}.
      */
     final Intent[] mBroadcastSummaryHistory;
     int mSummaryHistoryNext = 0;
@@ -196,6 +206,17 @@ public class BroadcastHistory {
         mSummaryHistoryDispatchTime[mSummaryHistoryNext] = historyRecord.dispatchClockTime;
         mSummaryHistoryFinishTime[mSummaryHistoryNext] = System.currentTimeMillis();
         mSummaryHistoryNext = ringAdvance(mSummaryHistoryNext, 1, mMaxBroadcastSummaryHistory);
+    }
+
+    /**
+     * Adds a self-broadcast record to the historical record.
+     */
+    void addSelfBroadcastToHistoryLocked(@NonNull BroadcastRecord original) {
+        final BroadcastRecord historyRecord = original.maybeStripForHistory();
+
+        mSelfBroadcastHistory[mSelfBroadcastHistoryNext] = historyRecord;
+        mSelfBroadcastHistoryNext = ringAdvance(mSelfBroadcastHistoryNext, 1,
+                mMaxSelfBroadcastHistory);
     }
 
     public int getPendingBroadcastsCount() {
@@ -326,64 +347,29 @@ public class BroadcastHistory {
         boolean needSep = true;
         dumpBroadcastList(pw, sdf, mPendingBroadcasts, dumpIntentAction, dumpAll, "Pending");
 
-        int i;
-        boolean printed = false;
+        needSep = dumpHistoryListLocked(pw, sdf, dumpPackage, dumpIntentAction, dumpAll,
+                needSep, mBroadcastHistory, mHistoryNext, mMaxBroadcastHistory,
+                "  Historical broadcasts:", "  Historical Broadcast #");
 
-        i = -1;
-        int lastIndex = mHistoryNext;
-        int ringIndex = lastIndex;
-        do {
-            // increasing index = more recent entry, and we want to print the most
-            // recent first and work backwards, so we roll through the ring backwards.
-            ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastHistory);
-            BroadcastRecord r = mBroadcastHistory[ringIndex];
-            if (r == null) {
-                continue;
-            }
-
-            i++; // genuine record of some sort even if we're filtering it out
-            if (dumpPackage != null && !dumpPackage.equals(r.callerPackage)) {
-                continue;
-            }
-            if (dumpIntentAction != null && !Objects.equals(dumpIntentAction,
-                    r.intent.getAction())) {
-                continue;
-            }
-            if (!printed) {
-                if (needSep) {
-                    pw.println();
-                }
-                needSep = true;
-                pw.println("  Historical broadcasts:");
-                printed = true;
-            }
-            if (dumpIntentAction != null) {
-                pw.print("  Historical Broadcast #");
-                pw.print(i); pw.println(":");
-                r.dump(pw, "    ", sdf);
-                if (!dumpAll) {
-                    break;
-                }
-            } else if (dumpAll) {
-                pw.print("  Historical Broadcast #");
-                pw.print(i); pw.println(":");
-                r.dump(pw, "    ", sdf);
-            } else {
-                pw.print("  #"); pw.print(i); pw.print(": "); pw.println(r);
-                pw.print("    ");
-                pw.println(r.intent.toShortString(false, true, true, false));
-                if (r.targetComp != null && r.targetComp != r.intent.getComponent()) {
-                    pw.print("    targetComp: "); pw.println(r.targetComp.toShortString());
-                }
-                Bundle bundle = r.intent.getExtras();
-                if (bundle != null) {
-                    pw.print("    extras: "); pw.println(bundle.toString());
-                }
-            }
-        } while (ringIndex != lastIndex);
+        needSep = dumpHistoryListLocked(pw, sdf, dumpPackage, dumpIntentAction, dumpAll,
+                needSep, mSelfBroadcastHistory, mSelfBroadcastHistoryNext,
+                mMaxSelfBroadcastHistory, "  Historical self-broadcasts:",
+                "  Historical Self-Broadcast #");
 
         if (dumpPackage == null && dumpIntentAction == null) {
-            lastIndex = ringIndex = mSummaryHistoryNext;
+            int lastIndex = mSummaryHistoryNext;
+            int ringIndex = lastIndex;
+            boolean printed = false;
+
+            int historyCount = 0;
+            for (BroadcastRecord r : mBroadcastHistory) {
+                if (r != null) {
+                    historyCount++;
+                }
+            }
+            // Start numbering summary entries from where complete history left off.
+            int i = historyCount - 1;
+
             if (dumpAll) {
                 printed = false;
                 i = -1;
@@ -440,6 +426,82 @@ public class BroadcastHistory {
                 }
             } while (ringIndex != lastIndex);
         }
+        return needSep;
+    }
+
+    /**
+     * Dumps a list of historical broadcasts from a ring buffer.
+     *
+     * @param pw The writer to dump to.
+     * @param sdf The date format to use for timestamps.
+     * @param dumpPackage Optional package name to filter by.
+     * @param dumpIntentAction Optional intent action to filter by.
+     * @param dumpAll Whether to dump all details.
+     * @param needSep Whether a separator (blank line) is needed before printing the header.
+     * @param history The ring buffer containing the broadcast records.
+     * @param historyNext The next index to write to in the ring buffer.
+     * @param historySize The maximum size of the ring buffer.
+     * @param header The header string to print for this section.
+     * @param entryLabel The label prefix for each historical entry.
+     * @return {@code true} if a separator (blank line) is needed before the next section,
+     *         {@code false} otherwise.
+     */
+    @NeverCompile
+    private boolean dumpHistoryListLocked(@NonNull PrintWriter pw, @NonNull SimpleDateFormat sdf,
+            @Nullable String dumpPackage, @Nullable String dumpIntentAction, boolean dumpAll,
+            boolean needSep, @NonNull BroadcastRecord[] history, int historyNext,
+            int historySize, @NonNull String header, @NonNull String entryLabel) {
+        boolean printed = false;
+        int i = -1;
+        int lastIndex = historyNext;
+        int ringIndex = lastIndex;
+        do {
+            ringIndex = ringAdvance(ringIndex, -1, historySize);
+            BroadcastRecord r = history[ringIndex];
+            if (r == null) {
+                continue;
+            }
+
+            i++; // genuine record of some sort even if we're filtering it out
+            if (dumpPackage != null && !dumpPackage.equals(r.callerPackage)) {
+                continue;
+            }
+            if (dumpIntentAction != null && !Objects.equals(dumpIntentAction,
+                    r.intent.getAction())) {
+                continue;
+            }
+            if (!printed) {
+                if (needSep) {
+                    pw.println();
+                }
+                needSep = true;
+                pw.println(header);
+                printed = true;
+            }
+            if (dumpIntentAction != null) {
+                pw.print(entryLabel);
+                pw.print(i); pw.println(":");
+                r.dump(pw, "    ", sdf);
+                if (!dumpAll) {
+                    break;
+                }
+            } else if (dumpAll) {
+                pw.print(entryLabel);
+                pw.print(i); pw.println(":");
+                r.dump(pw, "    ", sdf);
+            } else {
+                pw.print("  #"); pw.print(i); pw.print(": "); pw.println(r);
+                pw.print("    ");
+                pw.println(r.intent.toShortString(false, true, true, false));
+                if (r.targetComp != null && r.targetComp != r.intent.getComponent()) {
+                    pw.print("    targetComp: "); pw.println(r.targetComp.toShortString());
+                }
+                Bundle bundle = r.intent.getExtras();
+                if (bundle != null) {
+                    pw.print("    extras: "); pw.println(bundle.toString());
+                }
+            }
+        } while (ringIndex != lastIndex);
         return needSep;
     }
 

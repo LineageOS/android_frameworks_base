@@ -188,7 +188,13 @@ public abstract class BaseBroadcastQueueTest {
 
         mConstants = new BroadcastConstants(Settings.Global.BROADCAST_FG_CONSTANTS);
         mEmptyHistory = new BroadcastHistory(mConstants) {
+            @Override
             public void addBroadcastToHistoryLocked(BroadcastRecord original) {
+                // Ignored
+            }
+
+            @Override
+            public void addSelfBroadcastToHistoryLocked(BroadcastRecord original) {
                 // Ignored
             }
         };
