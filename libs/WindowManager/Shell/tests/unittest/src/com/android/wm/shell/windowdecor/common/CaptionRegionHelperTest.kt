@@ -293,6 +293,41 @@ class CaptionRegionHelperTest : ShellTestCase() {
         assertThat(rects).containsExactly(InsetsBoundingRect(LEFT or RIGHT or TOP, 0, 0, 0, 40))
     }
 
+    @Test
+    fun calculateLimitedTouchableRegion_splitScreen_usesBoundsForDisplayPosition() {
+        // Task bounds: (960, 10, 1920, 510) [display coordinates]
+        val taskBounds = Rect(960, 10, 1920, 510)
+        // In split-screen, positionInParent is (0, 0)
+        val task = createCustomAppHeaderTask(taskBounds).apply { positionInParent.set(0, 0) }
+
+        // System button: local rect (0, 0, 50, 60)
+        // With localCaptionBounds starting at (10, 20) and task at (960, 10),
+        // this button is at (970, 30, 1020, 90) in display coordinates.
+        val startButton = OccludingElement(size = 50, OccludingElement.Alignment.START)
+        val elements = listOf(startButton)
+
+        // App reports it is customizing (excluding) the rest of the caption area.
+        // Customizable area (display coords): (1020, 30, 1920, 90)
+        val displayExclusionRegion = Region(1020, 30, 1920, 90)
+
+        // Use non-(0,0) localCaptionBounds origin (10, 20) to verify offset() is used
+        // instead of offsetTo() when converting local caption bounds to display coordinates.
+        val touchableRegion =
+            CaptionRegionHelper.calculateLimitedTouchableRegion(
+                context = mContext,
+                taskInfo = task,
+                displayExclusionRegion = displayExclusionRegion,
+                elements = elements,
+                localCaptionBounds = Rect(10, 20, 960, 80), // local bounds with non-zero origin
+            )
+
+        // Expected: The final region, translated back to local coords should be just the button.
+        // Expected touchable region (local coords): (10, 20, 60, 80)
+        val expectedRegion = Region(10, 20, 60, 80)
+        assertNotNull(touchableRegion)
+        assertThat(touchableRegion.bounds).isEqualTo(expectedRegion.bounds)
+    }
+
     private fun setIsRtl(isRtl: Boolean) {
         mContext.orCreateTestableResources.overrideConfiguration(
             mContext.resources.configuration.apply {
