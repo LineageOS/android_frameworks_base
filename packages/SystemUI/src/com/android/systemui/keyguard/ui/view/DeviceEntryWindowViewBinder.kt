@@ -38,14 +38,18 @@ import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/** Drives the showing and hiding of the alternate bouncer window. */
+/**
+ * Drives the showing and hiding of the device entry window. This includes the alternate bouncer and
+ * other device entry animations that require the UI show over all lock screen views, the
+ * notification shade, and dialogs.
+ */
 @SysUISingleton
-class AlternateBouncerWindowViewBinder
+class DeviceEntryWindowViewBinder
 @Inject
 constructor(
     @param:Application private val applicationScope: CoroutineScope,
     @param:Application private val context: Context,
-    private val dependencies: AlternateBouncerDependencies,
+    private val alternateBouncerDependencies: AlternateBouncerDependencies,
     private val windowManager: WindowManager,
     @param:AlternateBouncerUiHandler private val uiHandler: Handler,
 ) : CoreStartable {
@@ -56,12 +60,13 @@ constructor(
         }
 
         applicationScope.launch {
-            dependencies.viewModel.isVisible.distinctUntilChanged().collect { isVisible ->
+            alternateBouncerDependencies.viewModel.isVisible.distinctUntilChanged().collect {
+                isVisible ->
                 if (isVisible) {
                     uiHandler.post {
                         windowManager.addView(
                             createView(),
-                            AlternateBouncerWindowViewLayoutParams.layoutParams,
+                            DeviceEntryWindowViewLayoutParams.layoutParams,
                         )
                     }
                 }
@@ -75,7 +80,7 @@ constructor(
             ComposeView(context).apply {
                 setContent {
                     AlternateBouncer(
-                        alternateBouncerDependencies = dependencies,
+                        alternateBouncerDependencies = alternateBouncerDependencies,
                         onHideAnimationFinished = {
                             uiHandler.post {
                                 if (root.isAttachedToWindow) {

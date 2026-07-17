@@ -20,7 +20,7 @@ import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.WindowManager
 
-object AlternateBouncerWindowViewLayoutParams {
+object DeviceEntryWindowViewLayoutParams {
     val layoutParams: WindowManager.LayoutParams
         get() =
             WindowManager.LayoutParams(
@@ -32,7 +32,7 @@ object AlternateBouncerWindowViewLayoutParams {
                     PixelFormat.TRANSLUCENT,
                 )
                 .apply {
-                    title = "AlternateBouncerView"
+                    title = "DeviceEntryView"
                     fitInsetsTypes = 0 // overrides default, avoiding status bars during layout
                     gravity = Gravity.TOP or Gravity.START
                     layoutInDisplayCutoutMode =
