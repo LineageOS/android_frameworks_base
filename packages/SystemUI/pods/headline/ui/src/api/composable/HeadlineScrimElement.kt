@@ -30,6 +30,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 
 /**
@@ -37,30 +38,36 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
  *
  * This modifier needs to be applied on the composable displayed under Headline.
  */
-public fun Modifier.drawWithHeadlineScrim(scrimBounds: HeadlineViewModel): Modifier {
+public fun Modifier.drawWithHeadlineScrim(viewModel: HeadlineViewModel?): Modifier {
+    if (viewModel == null) return this
     // 1. Outer layer (Offscreen) enables DstIn blending for the mask.
     // 2. Inner layer caches content to prevent scrim updates from invalidating
     //    the legacy status bar view.
     return this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-        .then(HeadlineScrimElement(scrimBounds))
+        .then(HeadlineScrimElement(viewModel))
         .graphicsLayer()
 }
 
-private data class HeadlineScrimElement(val scrimBounds: HeadlineViewModel) :
+private data class HeadlineScrimElement(val viewModel: HeadlineViewModel) :
     ModifierNodeElement<HeadlineScrimNode>() {
-    override fun create(): HeadlineScrimNode = HeadlineScrimNode(scrimBounds)
+    override fun create(): HeadlineScrimNode = HeadlineScrimNode(viewModel)
 
     override fun update(node: HeadlineScrimNode) {
-        node.scrimBounds = scrimBounds
+        node.viewModel = viewModel
         node.invalidateDraw()
     }
 }
 
-private class HeadlineScrimNode(var scrimBounds: HeadlineViewModel) :
+private class HeadlineScrimNode(var viewModel: HeadlineViewModel) :
     Modifier.Node(), DrawModifierNode {
 
     override fun ContentDrawScope.draw() {
-        val currentBounds = scrimBounds.uiBounds
+        if (viewModel.format != HeadlineFormat.CAROUSEL) {
+            drawContent()
+            return
+        }
+
+        val currentBounds = viewModel.uiBounds
 
         // No need for the scrim
         if (currentBounds.width == 0f) {
