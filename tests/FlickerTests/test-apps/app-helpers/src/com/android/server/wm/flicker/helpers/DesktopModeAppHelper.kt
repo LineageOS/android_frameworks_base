@@ -142,9 +142,9 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         // drag the window to move to desktop
         if (inputMethod == TOUCH) {
             // Touch requires hold-to-drag.
-            motionEventHelper.holdToDrag(startX, startY, startX, endY, steps = 100)
+            motionEventHelper.holdToDrag(startX, startY, startX, endY, steps = DEFAULT_DRAG_STEPS)
         } else {
-            motionEventHelper.drag(startX, startY, startX, endY, steps = 100)
+            motionEventHelper.drag(startX, startY, startX, endY, steps = DEFAULT_DRAG_STEPS)
         }
     }
 
@@ -183,7 +183,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
             SplitDirection.RIGHT -> displayRect.right - 20 // Target the right edge with an offset.
         }
 
-        val steps = 100 // Number of move steps in the drag gesture.
+        val steps = DEFAULT_DRAG_STEPS // Number of move steps in the drag gesture.
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
 
@@ -526,10 +526,11 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         wmHelper: WindowManagerStateHelper,
         device: UiDevice,
         inputMethod: MotionEventHelper.InputMethod = MotionEventHelper.InputMethod.TOUCH,
+        steps: Int = DEFAULT_DRAG_STEPS,
     ) {
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val motionEventHelper = MotionEventHelper(getInstrumentation(), inputMethod, displayId)
-        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY)
+        dragWithHoldForTouch(motionEventHelper, startX, startY, endX, endY, steps)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle(displayId)
@@ -736,7 +737,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         startY: Int,
         endX: Int,
         endY: Int,
-        steps: Int = 100
+        steps: Int = DEFAULT_DRAG_STEPS
     ) {
         if (motionEventHelper.inputMethod == TOUCH) {
             motionEventHelper.holdToDrag(startX, startY, endX, endY, steps = steps)
@@ -1148,5 +1149,6 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         const val SNAP_WINDOW_MAX_THRESHOLD_DIFF = 0.05
 
         const val DRAG_POSITION_TOLERANCE: Int = 10
+        const val DEFAULT_DRAG_STEPS: Int = 100
     }
 }
