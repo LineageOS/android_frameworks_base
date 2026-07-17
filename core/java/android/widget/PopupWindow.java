@@ -57,7 +57,6 @@ import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 import android.view.WindowManager.LayoutParams.SoftInputModeFlags;
 import android.view.WindowManagerGlobal;
-import android.view.accessibility.Flags;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.window.WindowOnBackInvokedDispatcher;
@@ -1791,13 +1790,8 @@ public class PopupWindow {
             final Rect r = new Rect(scrollX, scrollY, scrollX + width + xOffset,
                     scrollY + height + anchorHeight + yOffset);
             if (allowScroll) {
-                boolean parentScrolled;
-                if (Flags.requestRectangleMigrateLegacyApis()) {
-                    parentScrolled = anchor.requestRectangleOnScreen(r, true,
-                            View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY);
-                } else {
-                    parentScrolled = anchor.requestRectangleOnScreen(r, true);
-                }
+                boolean parentScrolled = anchor.requestRectangleOnScreen(r, true,
+                        View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY);
 
                 if (parentScrolled) {
                     // Reset for the new anchor position.
