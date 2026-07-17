@@ -2598,8 +2598,19 @@ public class AccessibilityWindowManager {
             if (userId == UserHandle.USER_CURRENT || userId == UserHandle.USER_CURRENT_OR_SELF) {
                 final int displayUserId = getUserAssignedToDisplayLocked(displayId);
                 if (displayUserId != UserHandle.USER_NULL) {
-                    return mSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(
-                            displayUserId);
+                    final int callingUserId = UserHandle.getUserId(getCallingUid());
+                    // If a non-system caller registers a window on a display assigned to another
+                    // user (for example, on AAOS, a visible background user creates a virtual
+                    // display which is not tracked by UserVisibilityMediator and thus falls back
+                    // to the current foreground user), resolve to the caller's actual userId
+                    // context to prevent a SecurityException.
+                    if (callingUserId != displayUserId
+                            && !mSecurityPolicy.isCallerInteractingAcrossUsers(displayUserId)) {
+                        return mSecurityPolicy
+                                .resolveCallingUserIdEnforcingPermissionsLocked(callingUserId);
+                    }
+                    return mSecurityPolicy
+                            .resolveCallingUserIdEnforcingPermissionsLocked(displayUserId);
                 }
             }
         }
