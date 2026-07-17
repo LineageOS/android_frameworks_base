@@ -177,16 +177,6 @@ public class SystemConfigManager {
         }
     }
 
-    /** Return the packages whose background data and data saver toggles are immutable. */
-    @Hide
-    @NonNull
-    public List<String> getImmutableBackgroundAndDataSaverPackages() {
-        try {
-            return mInterface.getImmutableBackgroundAndDataSaverPackages();
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
 
     /**
      * Returns a set of signed packages, represented as (packageName, certificateDigest) pairs, that

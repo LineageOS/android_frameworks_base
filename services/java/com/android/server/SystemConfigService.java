@@ -32,9 +32,7 @@ import android.util.SparseArray;
 
 import com.android.internal.util.ArrayUtils;
 
-import android.server.Flags;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -165,17 +163,6 @@ public class SystemConfigService extends SystemService {
             }
 
             return parcels;
-        }
-
-        @Override
-        public List<String> getImmutableBackgroundAndDataSaverPackages() {
-            if (!Flags.immutableBackgroundDataAndDataSaverToggles()) {
-                return Collections.emptyList();
-            }
-            PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
-            return SystemConfig.getInstance().getImmutableBackgroundAndDataSaver().stream()
-                    .filter(pkg -> pmi.canQueryPackage(Binder.getCallingUid(), pkg))
-                    .collect(toList());
         }
     };
 
