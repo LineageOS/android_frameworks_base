@@ -1499,6 +1499,7 @@
   <java-symbol type="drawable" name="ic_print" />
   <java-symbol type="drawable" name="ic_print_error" />
   <java-symbol type="drawable" name="ic_lock" />
+  <java-symbol type="drawable" name="ic_notification_block" />
   <java-symbol type="drawable" name="ic_lock_open" />
   <java-symbol type="drawable" name="ic_lock_bugreport" />
   <java-symbol type="drawable" name="ic_lock_bugreport_round" />
@@ -1674,6 +1675,7 @@
   <java-symbol type="layout" name="action_menu_layout" />
   <java-symbol type="layout" name="action_mode_close_item" />
   <java-symbol type="layout" name="alert_dialog" />
+  <java-symbol type="layout" name="content_safety_dialog_custom_title" />
   <java-symbol type="layout" name="cascading_menu_item_layout" />
   <java-symbol type="layout" name="cascading_menu_item_layout_material" />
   <java-symbol type="layout" name="choose_account" />
@@ -6782,6 +6784,7 @@
 
   <!-- Allow Theme_Dialog_Confirmation to use Material3 -->
   <java-symbol type="style" name="Theme.Dialog.Confirmation" />
+  <java-symbol type="style" name="Theme.Dialog.Confirmation.ContentSafety" />
 
   <!-- For peripheral customization -->
   <java-symbol type="xml" name="peripheral_customization_apps" />

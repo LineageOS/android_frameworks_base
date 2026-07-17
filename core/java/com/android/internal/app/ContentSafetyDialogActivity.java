@@ -31,8 +31,10 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.text.TextUtils;
 import android.util.Slog;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.TextView;
 
 import com.android.internal.R;
 
@@ -52,6 +54,7 @@ public class ContentSafetyDialogActivity extends AlertActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG);
 
         final Intent intent = getIntent();
 
@@ -61,18 +64,25 @@ public class ContentSafetyDialogActivity extends AlertActivity
                         ContentSafetyManager.EXTRA_CONTENT_LOCUS_ID, LocusId.class);
         mBlockingPackage = resolveSecureBlockingPackage(intent);
 
-        mAlertParams.mIcon = getDrawable(R.drawable.ic_lock);
         mAlertParams.mPositiveButtonText = getString(R.string.close_button_text);
         mAlertParams.mPositiveButtonListener = this;
 
+        final View customTitleView = getLayoutInflater().inflate(
+                R.layout.content_safety_dialog_custom_title, null);
+        final TextView titleView = customTitleView.findViewById(R.id.alertTitle);
+        final CharSequence titleText;
         if (TextUtils.isEmpty(mBlockingPackage)) {
-            mAlertParams.mMessage = getString(R.string.content_safety_dialog_message_generic);
+            titleText = getString(R.string.content_safety_dialog_message_generic);
         } else {
             final CharSequence appLabel = getAppLabel(mUserId, mBlockingPackage);
-            mAlertParams.mMessage = getString(R.string.content_safety_dialog_message, appLabel);
+            titleText = getString(R.string.content_safety_dialog_message, appLabel);
             mAlertParams.mNeutralButtonText = getString(R.string.app_suspended_more_details);
             mAlertParams.mNeutralButtonListener = this;
         }
+        titleView.setText(titleText);
+        setTitle(titleText);
+
+        mAlertParams.mCustomTitleView = customTitleView;
 
         setupAlert();
     }

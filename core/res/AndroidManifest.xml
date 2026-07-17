@@ -11061,11 +11061,12 @@
         </activity>
 
         <activity android:name="com.android.internal.app.ContentSafetyDialogActivity"
-                  android:theme="@style/Theme.Dialog.Confirmation"
+                  android:theme="@style/Theme.Dialog.Confirmation.ContentSafety"
                   android:excludeFromRecents="true"
                   android:process=":ui"
                   android:showForAllUsers="true"
-                  android:exported="true">
+                  android:exported="true"
+                  android:featureFlag="android.app.contentsafety.flags.content_restriction_api">
         </activity>
 
         <!-- BlockedAppStreamingActivity is launched as the system user. -->
