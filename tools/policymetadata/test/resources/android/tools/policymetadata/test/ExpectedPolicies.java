@@ -60,18 +60,6 @@ public class Policies {
      */
     public static List<PolicyMetadata<?>> loadPolicyMetadata() {
         List<PolicyMetadata<?>> policies = new ArrayList<PolicyMetadata<?>>();
-        policies.add(new BooleanPolicyMetadata(
-            /* id= */ SIMPLE_BOOLEAN_POLICY,
-            /* allowedScopes= */ Set.of(
-                1,
-                2
-            ),
-            /* affectedResource= */ 2,
-            /* requiredPermission= */ "android.permission.MANAGE_POLICY_SIMPLE_BOOLEAN",
-            /* requiredCrossUserPermission= */ "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL",
-            /* allowedDpcTypes= */ Set.of(),
-            /* featureFlag= */ null
-        ));
         policies.add(new EnumPolicyMetadata(
             /* id= */ SIMPLE_ENUM_POLICY,
             /* allowedScopes= */ Set.of(
