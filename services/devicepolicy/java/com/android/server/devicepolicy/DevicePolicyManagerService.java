@@ -29,6 +29,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CAMERA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_KEYGUARD;
@@ -46,11 +47,10 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STATUS_BAR;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIPE_DATA;
 import static android.Manifest.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE;
 import static android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS;
@@ -13453,16 +13453,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         "Cannot use the parent instance in Financed Device Owner"
                                 + " mode");
             } else {
-                boolean profileOwnerCanChangeOnItself = !parent
-                        && UserRestrictionsUtils.canProfileOwnerChange(
-                            key,
-                            caller.getUserId() == getMainUserId(),
-                            isProfileOwnerOfOrganizationOwnedDevice);
+                boolean profileOwnerCanChangeOnItself =
+                        !parent
+                                && UserRestrictionsUtils.canProfileOwnerChange(
+                                        key,
+                                        caller.getUserId() == getMainUserId(),
+                                        isProfileOwnerOfOrganizationOwnedDevice,
+                                        isMultiUserManagedDevice());
                 boolean orgOwnedProfileOwnerCanChangeGlobally = parent
                         && isProfileOwnerOfOrganizationOwnedDevice
                         && UserRestrictionsUtils
                             .canParentOfProfileOwnerOfOrganizationOwnedDeviceChange(key);
-
                 if (!profileOwnerCanChangeOnItself && !orgOwnedProfileOwnerCanChangeGlobally) {
                     throw new SecurityException("Profile owner cannot set user restriction "
                             + key);
@@ -13470,6 +13471,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
         }
     }
+
     private void setBackwardCompatibleUserRestriction(
             CallerIdentity caller, EnforcingAdmin admin, String key, boolean enabled,
             boolean parent) {
@@ -16495,7 +16497,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public List<android.app.admin.EnforcingAdmin> getEnforcingAdminsForPolicyIdentifier(
-            String policyIdentifier, int userId) {
+            String policyIdentifier, int userId, boolean ignoreValueEqualToDefault) {
         Preconditions.checkCallAuthorization(canQueryAdminPolicy(getCallerIdentity()));
 
         if (!Flags.policyStreamlining()) {
@@ -16508,6 +16510,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         PolicyHandler<?> handler = mPolicyHandlers.get(policyIdentifier);
         if (handler == null) {
             throw new IllegalArgumentException("Unknown policy " + policyIdentifier);
+        }
+
+        if (ignoreValueEqualToDefault
+                && handler.isResolvedPerUserPolicyValueEqualToDefault(userId)) {
+            return List.of();
         }
 
         // Convert the internal EnforcingAdmin instances to external parcelable EnforcingAdmin

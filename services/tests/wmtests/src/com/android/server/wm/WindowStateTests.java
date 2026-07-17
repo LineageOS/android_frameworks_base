@@ -861,6 +861,32 @@ public class WindowStateTests extends WindowTestsBase {
                 is(expectedCurrentLaunchCanTurnScreenOn));
     }
 
+    @Test
+    public void testPrepareWindowToDisplayDuringRelayout_untrustedDisplay_doesNotWakeUp() {
+        final DisplayContent untrustedDisplay = createNewDisplay();
+        spyOn(untrustedDisplay);
+        doReturn(false).when(untrustedDisplay).isTrusted();
+
+        final WindowState nonActivityWindow = newWindowBuilder("nonActivityWindow",
+                TYPE_APPLICATION).setDisplay(untrustedDisplay).build();
+        nonActivityWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
+
+        final var powerManager = mWm.mPowerManager;
+        clearInvocations(powerManager);
+        nonActivityWindow.prepareWindowToDisplayDuringRelayout(false /* wasVisible */);
+        verify(powerManager, never()).wakeUp(anyLong(), anyInt(), anyString(), anyInt());
+
+        final ActivityRecord activity = createActivityRecord(untrustedDisplay);
+        final WindowState activityWindow = newWindowBuilder("activityWindow", TYPE_APPLICATION)
+                .setWindowToken(activity)
+                .build();
+        activityWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
+
+        clearInvocations(powerManager);
+        activityWindow.prepareWindowToDisplayDuringRelayout(false /* wasVisible */);
+        verify(powerManager, never()).wakeUp(anyLong(), anyInt(), anyString(), anyInt());
+    }
+
     @DisableFlags(Flags.FLAG_AFFECT_SYSTEM_BAR_DURING_TRANSITION)
     @Test
     public void testCanAffectSystemUiFlags_visible() {
@@ -1626,6 +1652,28 @@ public class WindowStateTests extends WindowTestsBase {
         mAtm.mActiveUids.onUidInactive(uid);
         mAtm.mActiveUids.onUidActive(uid, 0 /* any proc state */);
         assertTrue(mAtm.mActiveUids.hasNonAppVisibleWindow(uid));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindow_untrustedDisplay_nonApp_returnsFalse() {
+        final int uid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // Create an untrusted display
+        final DisplayContent untrustedDisplay = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .build();
+        doReturn(false).when(untrustedDisplay).isTrusted();
+
+        // Create an overlay window on that display
+        final WindowState overlay = newWindowBuilder("overlay",
+                TYPE_APPLICATION_OVERLAY)
+                .setDisplay(untrustedDisplay)
+                .setOwnerId(uid)
+                .build();
+
+        overlay.onSurfaceShownChanged(true /* shown */);
+        // It should NOT make the UID active because it's on an untrusted display
+        assertFalse(mAtm.hasActiveVisibleWindow(uid));
     }
 
     @SetupWindows(addWindows = { W_ACTIVITY, W_INPUT_METHOD })
@@ -2480,4 +2528,58 @@ public class WindowStateTests extends WindowTestsBase {
         verify(mTransaction).setCompositionFilterFlag(eq(ime.mSurfaceControl),
                 eq(android.window.ScreenCapture.ScreenCaptureParams.FLAG_IME));
     }
+
+    @Test
+    public void testReparentToUntrustedDisplay_cleansUpUidVisibility() {
+        final int uid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // Create a trusted display (default display is trusted)
+        assertTrue(mDisplayContent.isTrusted());
+
+        // Create an untrusted display
+        final DisplayContent untrustedDisplay = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .build();
+        doReturn(false).when(untrustedDisplay).isTrusted();
+
+        // Create an overlay window on trusted display
+        final WindowState overlay = newWindowBuilder("overlay",
+                TYPE_APPLICATION_OVERLAY)
+                .setDisplay(mDisplayContent)
+                .setOwnerId(uid)
+                .build();
+
+        // Show the window. It should mark the UID as active.
+        overlay.onSurfaceShownChanged(true /* shown */);
+        assertTrue(mAtm.hasActiveVisibleWindow(uid));
+
+        // Reparent the window to untrusted display
+        overlay.onDisplayChanged(untrustedDisplay);
+
+        // Verify that the UID is no longer active (because it was migrated to untrusted display)
+        assertFalse(mAtm.hasActiveVisibleWindow(uid));
+    }
+
+    @Test
+    public void testRemoveWindow_cleansUpUidVisibility() {
+        final int uid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // Create an overlay window on trusted display
+        final WindowState overlay = newWindowBuilder("overlay",
+                TYPE_APPLICATION_OVERLAY)
+                .setDisplay(mDisplayContent)
+                .setOwnerId(uid)
+                .build();
+
+        // Show the window. It should mark the UID as active.
+        overlay.onSurfaceShownChanged(true /* shown */);
+        assertTrue(mAtm.hasActiveVisibleWindow(uid));
+
+        // Remove the window (which internally calls onDisplayChanged(null))
+        overlay.removeImmediately();
+
+        // Verify that the UID is no longer active
+        assertFalse(mAtm.hasActiveVisibleWindow(uid));
+    }
 }
+

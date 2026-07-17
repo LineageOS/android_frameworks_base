@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
+import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastMap
 import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.FADE_THROUGH_THRESHOLD
@@ -228,6 +229,8 @@ fun NotificationIconsEllipsizingRow(
                 dotLayoutSpacePx = dotLayoutSpacePx,
                 fillDirection = fillDirection,
                 forceOverflow = hasLimitOverflow,
+                orderedKeys = orderedKeys,
+                incomingKeys = incomingKeys,
             )
 
         // Define the layout boundaries.
@@ -255,7 +258,7 @@ fun NotificationIconsEllipsizingRow(
                     "Item $index in EllipsizingIconsRow is missing the required Modifier.animateOverflow()."
                 }
 
-                val key = orderedKeys[index]
+                val key = animationNode.key
                 val isExiting = key !in incomingKeys
 
                 val isOverflowTarget = index == measureResult.overflowTargetIndex
@@ -376,6 +379,8 @@ private fun measureIcons(
     dotLayoutSpacePx: Int,
     fillDirection: FillDirection,
     forceOverflow: Boolean,
+    orderedKeys: List<Any>,
+    incomingKeys: Set<Any>,
 ): MeasureResult {
     var remainingWidth = constraints.maxWidth
     // Stores indices of icons that fit, sorted from left to right.
@@ -468,6 +473,8 @@ private fun measureIcons(
             overflowTargetIndex = overflowTargetIndex,
             spacingPx = spacingPx,
             dotLayoutSpacePx = dotLayoutSpacePx,
+            orderedKeys = orderedKeys,
+            incomingKeys = incomingKeys,
         )
 
     return MeasureResult(
@@ -489,6 +496,8 @@ private fun calculateDimensions(
     overflowTargetIndex: Int?,
     spacingPx: Int,
     dotLayoutSpacePx: Int,
+    orderedKeys: List<Any>,
+    incomingKeys: Set<Any>,
 ): Pair<Int, Int> {
     var totalWidth = 0f
     var maxHeight = 0
@@ -500,17 +509,24 @@ private fun calculateDimensions(
         maxHeight = max(maxHeight, overflowTarget.height)
     }
 
-    // Account for visible icons and their scaled spacing contributions.
-    visibleIconIndices.forEachIndexed { listIndex, childIndex ->
+    // Account for stable, non-exiting visible icons without their scaled spacing contributions.
+    var targetVisibleCount = 0
+    visibleIconIndices.fastForEach { childIndex ->
         val placeable = iconPlaceables[childIndex]
-        val animationNode =
-            measurables[childIndex].parentData as? NotificationsOverflowAnimationNode
-        val visibilityProgress = animationNode?.visibilityProgressState?.value ?: 1f
-
-        val hasGapAfter = listIndex < visibleIconIndices.size - 1 || overflowTargetIndex != null
-        val itemSpaceContribution = placeable.width + (if (hasGapAfter) spacingPx else 0)
-        totalWidth += (itemSpaceContribution * visibilityProgress)
         maxHeight = max(maxHeight, placeable.height)
+
+        val animationNode =
+            measurables.getOrNull(childIndex)?.parentData as? NotificationsOverflowAnimationNode
+        val key = animationNode?.key ?: orderedKeys.getOrNull(childIndex)
+        if (key == null || key in incomingKeys) {
+            totalWidth += placeable.width + spacingPx
+            targetVisibleCount++
+        }
+    }
+
+    // Remove the trailing spacing after the rightmost item when there is no overflow dot.
+    if (overflowTargetIndex == null && targetVisibleCount > 0) {
+        totalWidth -= spacingPx
     }
 
     return Pair(totalWidth.roundToInt(), maxHeight)

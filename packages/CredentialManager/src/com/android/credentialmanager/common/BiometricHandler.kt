@@ -300,7 +300,6 @@ private fun containsBiometricAuthenticatorWithDeviceCredentials(
 
 /**
  * Sets up the biometric prompt with the UI specific bits.
- * // TODO(b/333445112) : Pass in opId once dependency is confirmed via CryptoObject
  */
 private fun setupBiometricPrompt(
     context: Context,

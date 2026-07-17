@@ -35,6 +35,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,6 +56,7 @@ import android.media.AudioSystem;
 import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
 import android.media.MediaRoute2ProviderService;
+import android.media.MediaRouter2;
 import android.media.RouteDiscoveryPreference;
 import android.media.RoutingSessionInfo;
 import android.os.HandlerThread;
@@ -62,13 +64,17 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.TestLooperManager;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.media.flags.Flags;
 import com.android.server.media.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -82,6 +88,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+@EnableFlags(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
 @RunWith(JUnit4.class)
 public class SystemMediaRoute2Provider2Test {
 
@@ -89,6 +96,8 @@ public class SystemMediaRoute2Provider2Test {
     private static final int FAKE_UID = 10001;
     private static final String BUILTIN_SPEAKER_ROUTE_ID_SUFFIX =
             ":ROUTE_ID_BUILTIN_SPEAKER;address=";
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private Context mContext;
     @Mock private PackageManager mPackageManager;
@@ -804,7 +813,7 @@ public class SystemMediaRoute2Provider2Test {
     }
 
     @Test
-    public void displayExtension_isExposed_sessionIgnored() {
+    public void displayExtensionRoute_isExposedButNoTransferableOrSelectable() {
         MediaRoute2Info routeDe = createRoute("route_de", ROUTING_TYPE_DISPLAY_EXTENSION);
 
         updateProxyRoutes(routeDe);
@@ -819,12 +828,12 @@ public class SystemMediaRoute2Provider2Test {
         List<RoutingSessionInfo> sessions = mProvider.getSessionInfos();
         assertThat(sessions).hasSize(1);
         RoutingSessionInfo systemSession = sessions.get(0);
-        assertThat(
-                        systemSession.getTransferableRoutes().stream()
-                                .filter(r -> r.contains("route_de"))
-                                .findFirst()
-                                .orElse(null))
-                .isNull();
+        var transferableRoutes = systemSession.getTransferableRoutes();
+        assertThat(transferableRoutes.stream().filter(r -> r.contains("route_de")).findFirst())
+                .isEmpty();
+        var selectableRoutes = systemSession.getSelectableRoutes();
+        assertThat(selectableRoutes.stream().filter(r -> r.contains("route_de")).findFirst())
+                .isEmpty();
     }
 
     private void executeRemainingMessagesInTheLooper() {
@@ -949,6 +958,199 @@ public class SystemMediaRoute2Provider2Test {
                 .isTrue();
         verify(mCallback, atLeastOnce())
                 .onSessionUpdated(eq(mProvider), any(), any(), anyBoolean());
+    }
+
+    @Test
+    public void requestCreateSession_displayExtension_requestsSessionCreation() {
+        MediaRoute2Info routeDe = createRoute("route_de", ROUTING_TYPE_DISPLAY_EXTENSION);
+        updateProxyRoutes(routeDe);
+        scanFor(ROUTING_TYPE_DISPLAY_EXTENSION);
+        String translatedRouteId =
+                mProvider.getProviderInfo().getRoutes().stream()
+                        .filter(r -> r.getOriginalId().contains("route_de"))
+                        .findFirst()
+                        .get()
+                        .getOriginalId();
+        long requestId = 1234;
+        doNothing()
+                .when(mProxy)
+                .requestCreatePrivilegedRoutingSession(
+                        anyLong(),
+                        anyString(),
+                        anyString(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        anyString(),
+                        anyInt(),
+                        any());
+
+        mProvider.requestCreateSession(
+                requestId,
+                MediaRouter2.PACKAGE_NAME_SYSTEM,
+                translatedRouteId,
+                /* sessionHints= */ null,
+                RoutingSessionInfo.TRANSFER_REASON_APP,
+                UserHandle.of(0),
+                MediaRouter2.PACKAGE_NAME_SYSTEM);
+        executeRemainingMessagesInTheLooper();
+
+        verify(mProxy)
+                .requestCreatePrivilegedRoutingSession(
+                        eq(requestId),
+                        eq(MediaRouter2.PACKAGE_NAME_SYSTEM),
+                        eq("route_de"),
+                        any(),
+                        eq(RoutingSessionInfo.TRANSFER_REASON_APP),
+                        eq(UserHandle.of(0)),
+                        eq(MediaRouter2.PACKAGE_NAME_SYSTEM),
+                        eq(ROUTING_TYPE_DISPLAY_EXTENSION),
+                        any());
+    }
+
+    @Test
+    public void requestCreateSession_displayExtension_wrongPackageName_rejects() {
+        MediaRoute2Info routeDe = createRoute("route_de", ROUTING_TYPE_DISPLAY_EXTENSION);
+        updateProxyRoutes(routeDe);
+        scanFor(ROUTING_TYPE_DISPLAY_EXTENSION);
+        String translatedRouteId =
+                mProvider.getProviderInfo().getRoutes().stream()
+                        .filter(r -> r.getOriginalId().contains("route_de"))
+                        .findFirst()
+                        .get()
+                        .getOriginalId();
+        long requestId = 1235;
+
+        mProvider.requestCreateSession(
+                requestId,
+                FAKE_PACKAGE_NAME,
+                translatedRouteId,
+                /* sessionHints= */ null,
+                RoutingSessionInfo.TRANSFER_REASON_APP,
+                UserHandle.of(0),
+                FAKE_PACKAGE_NAME);
+        executeRemainingMessagesInTheLooper();
+
+        verify(mCallback)
+                .onRequestFailed(
+                        eq(mProvider),
+                        eq(requestId),
+                        eq(MediaRoute2ProviderService.REASON_REJECTED));
+    }
+
+    @Test
+    public void displayExtensionSession_created() {
+        MediaRoute2Info routeDe = createRoute("route_de", ROUTING_TYPE_DISPLAY_EXTENSION);
+        updateProxyRoutes(routeDe);
+        scanFor(ROUTING_TYPE_DISPLAY_EXTENSION);
+        MediaRoute2Info translatedRouteDe =
+                mProvider.getProviderInfo().getRoutes().stream()
+                        .filter(r -> r.getOriginalId().contains("route_de"))
+                        .findFirst()
+                        .get();
+        String translatedRouteOriginalId = translatedRouteDe.getOriginalId();
+        String translatedRouteUniqueId = translatedRouteDe.getId();
+        long requestId = 1234;
+        ArgumentCaptor<PrivilegedRoutingSessionCallback> callbackCaptor =
+                ArgumentCaptor.forClass(PrivilegedRoutingSessionCallback.class);
+        doNothing()
+                .when(mProxy)
+                .requestCreatePrivilegedRoutingSession(
+                        anyLong(),
+                        anyString(),
+                        anyString(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        anyString(),
+                        anyInt(),
+                        callbackCaptor.capture());
+        mProvider.requestCreateSession(
+                requestId,
+                MediaRouter2.PACKAGE_NAME_SYSTEM,
+                translatedRouteOriginalId,
+                /* sessionHints= */ null,
+                RoutingSessionInfo.TRANSFER_REASON_APP,
+                UserHandle.of(0),
+                MediaRouter2.PACKAGE_NAME_SYSTEM);
+        executeRemainingMessagesInTheLooper();
+        PrivilegedRoutingSessionCallback callback = callbackCaptor.getValue();
+        RoutingSessionInfo sessionDe =
+                new RoutingSessionInfo.Builder("session_de", MediaRouter2.PACKAGE_NAME_SYSTEM)
+                        .setProviderId(mProxy.getUniqueId())
+                        .addSelectedRoute("route_de")
+                        .build();
+
+        callback.onSessionUpdate(sessionDe);
+        executeRemainingMessagesInTheLooper();
+
+        ArgumentCaptor<RoutingSessionInfo> sessionCaptor =
+                ArgumentCaptor.forClass(RoutingSessionInfo.class);
+        verify(mCallback).onSessionCreated(eq(mProvider), eq(requestId), sessionCaptor.capture());
+        RoutingSessionInfo translatedSession = sessionCaptor.getValue();
+        assertThat(translatedSession).isNotNull();
+        assertThat(translatedSession.getSelectedRoutes()).contains(translatedRouteUniqueId);
+    }
+
+    @Test
+    public void displayExtensionSession_updated() {
+        MediaRoute2Info routeDe = createRoute("route_de", ROUTING_TYPE_DISPLAY_EXTENSION);
+        updateProxyRoutes(routeDe);
+        scanFor(ROUTING_TYPE_DISPLAY_EXTENSION);
+        MediaRoute2Info translatedRouteDe =
+                mProvider.getProviderInfo().getRoutes().stream()
+                        .filter(r -> r.getOriginalId().contains("route_de"))
+                        .findFirst()
+                        .get();
+        String translatedRouteOriginalId = translatedRouteDe.getOriginalId();
+        long requestId = 1234;
+        ArgumentCaptor<PrivilegedRoutingSessionCallback> callbackCaptor =
+                ArgumentCaptor.forClass(PrivilegedRoutingSessionCallback.class);
+        doNothing()
+                .when(mProxy)
+                .requestCreatePrivilegedRoutingSession(
+                        anyLong(),
+                        anyString(),
+                        anyString(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        anyString(),
+                        anyInt(),
+                        callbackCaptor.capture());
+        mProvider.requestCreateSession(
+                requestId,
+                MediaRouter2.PACKAGE_NAME_SYSTEM,
+                translatedRouteOriginalId,
+                /* sessionHints= */ null,
+                RoutingSessionInfo.TRANSFER_REASON_APP,
+                UserHandle.of(0),
+                MediaRouter2.PACKAGE_NAME_SYSTEM);
+        executeRemainingMessagesInTheLooper();
+        PrivilegedRoutingSessionCallback callback = callbackCaptor.getValue();
+        RoutingSessionInfo sessionDe =
+                new RoutingSessionInfo.Builder("session_de", MediaRouter2.PACKAGE_NAME_SYSTEM)
+                        .setProviderId(mProxy.getUniqueId())
+                        .addSelectedRoute("route_de")
+                        .build();
+        callback.onSessionUpdate(sessionDe);
+        executeRemainingMessagesInTheLooper();
+        reset(mCallback);
+        RoutingSessionInfo sessionDeUpdated =
+                new RoutingSessionInfo.Builder(sessionDe)
+                        .addSelectedRoute("route_de")
+                        .setVolume(10)
+                        .build();
+
+        callback.onSessionUpdate(sessionDeUpdated);
+        executeRemainingMessagesInTheLooper();
+
+        ArgumentCaptor<RoutingSessionInfo> sessionCaptor =
+                ArgumentCaptor.forClass(RoutingSessionInfo.class);
+        verify(mCallback)
+                .onSessionUpdated(eq(mProvider), sessionCaptor.capture(), any(), anyBoolean());
+        RoutingSessionInfo translatedSessionUpdated = sessionCaptor.getValue();
+        assertThat(translatedSessionUpdated.getVolume()).isEqualTo(10);
     }
 
     private MediaRoute2Info createRoute(String id, int type) {

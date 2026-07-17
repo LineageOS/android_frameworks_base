@@ -188,7 +188,13 @@ public abstract class BaseBroadcastQueueTest {
 
         mConstants = new BroadcastConstants(Settings.Global.BROADCAST_FG_CONSTANTS);
         mEmptyHistory = new BroadcastHistory(mConstants) {
+            @Override
             public void addBroadcastToHistoryLocked(BroadcastRecord original) {
+                // Ignored
+            }
+
+            @Override
+            public void addSelfBroadcastToHistoryLocked(BroadcastRecord original) {
                 // Ignored
             }
         };
@@ -467,6 +473,11 @@ public abstract class BaseBroadcastQueueTest {
 
         public BroadcastRecordBuilder setReceivers(List receivers) {
             mReceivers = receivers;
+            return this;
+        }
+
+        public BroadcastRecordBuilder setCallerAppProcState(int callerAppProcState) {
+            mCallerAppProcState = callerAppProcState;
             return this;
         }
 

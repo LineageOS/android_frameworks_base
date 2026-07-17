@@ -22,6 +22,7 @@ import com.android.systemui.biometrics.prompt.ui.BiometricsUIModule;
 import com.android.systemui.brightness.BrightnessModule;
 import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
+import com.android.systemui.notifications.content.centralizedimageloader.CentralizedNotificationImageLoadingModule;
 import com.android.systemui.notifications.content.icon.IconModule;
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryModule;
 import com.android.systemui.notifications.stack.emptyshade.ui.dagger.EmptyShadeModule;
@@ -51,6 +52,7 @@ import dagger.Module;
             AirplaneModeModule.class,
             BiometricsUIModule.class,
             BrightnessModule.class,
+            CentralizedNotificationImageLoadingModule.class,
             EmptyShadeModule.class,
             HeadlineModule.class,
             IconModule.class,

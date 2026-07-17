@@ -58,7 +58,6 @@ import android.content.Context;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.PowerManager;
 import android.os.PowerSaveState;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -70,8 +69,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.internal.util.LatencyTracker;
 import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
-import com.android.server.display.feature.flags.Flags;
-import com.android.server.power.feature.PowerManagerFlags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -119,15 +116,13 @@ public class PowerGroupTest {
     @Mock private Notifier mNotifier;
     @Mock private DisplayManagerInternal mDisplayManagerInternal;
     @Mock private VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
-    @Mock private PowerManagerFlags mFeatureFlags;
-
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         mPowerGroup = new PowerGroup(GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
                 /* isDefaultGroupAdjacent */  true);
     }
 
@@ -878,7 +873,7 @@ public class PowerGroupTest {
 
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
                 /* isDefaultGroupAdjacent */  true);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
@@ -894,7 +889,7 @@ public class PowerGroupTest {
 
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
                 /* isDefaultGroupAdjacent */  false);
         assertFalse(mPowerGroup.isDefaultGroupAdjacent());
     }
@@ -913,7 +908,7 @@ public class PowerGroupTest {
 
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
                 /* isDefaultGroupAdjacent */  true);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
@@ -943,7 +938,7 @@ public class PowerGroupTest {
 
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
                 /* isDefaultGroupAdjacent */  true);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
@@ -973,7 +968,7 @@ public class PowerGroupTest {
 
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
                 /* isDefaultGroupAdjacent */  true);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))

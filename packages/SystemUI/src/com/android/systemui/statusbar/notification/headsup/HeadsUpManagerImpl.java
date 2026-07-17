@@ -55,6 +55,7 @@ import com.android.systemui.statusbar.notification.collection.provider.OnReorder
 import com.android.systemui.statusbar.notification.collection.provider.ResetHeadsUpSuppressCommandProvider;
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
+import com.android.systemui.statusbar.notification.shared.SuppressReorderingAllowedDuringInteraction;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
 import com.android.systemui.statusbar.policy.AccessibilityManagerWrapper;
 import com.android.systemui.statusbar.policy.ConfigurationController;
@@ -117,6 +118,7 @@ public class HeadsUpManagerImpl
     private final KeyguardBypassController mBypassController;
     private final List<OnHeadsUpPhoneListenerChange> mHeadsUpPhoneListeners = new ArrayList<>();
     private final VisualStabilityProvider mVisualStabilityProvider;
+    private final ShadeInteractor mShadeInteractor;
 
     private final SystemClock mSystemClock;
     @VisibleForTesting
@@ -207,6 +209,7 @@ public class HeadsUpManagerImpl
         mAvalancheController.setBaseEntryMapStr(this::getEntryMapStr);
         mBypassController = bypassController;
         mVisualStabilityProvider = visualStabilityProvider;
+        mShadeInteractor = shadeInteractor;
         Resources resources = context.getResources();
         mMinimumDisplayTimeDefault =
                 resources.getInteger(R.integer.heads_up_notification_minimum_time_with_throttling);
@@ -257,6 +260,10 @@ public class HeadsUpManagerImpl
         if (SceneContainerFlag.isEnabled()) {
             javaAdapter.alwaysCollectFlow(shadeInteractor.isQsFullscreen(),
                     this::onQsFullscreen);
+        }
+        if (SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            javaAdapter.alwaysCollectFlow(shadeInteractor.isUserInteracting(),
+                    this::onUserInteractingChanged);
         }
         mVisualStabilityProvider.addPersistentReorderingBannedListener(
                 mOnReorderingBannedListener);
@@ -439,7 +446,13 @@ public class HeadsUpManagerImpl
 
     @Override
     public void setTrackingHeadsUp(boolean isTrackingHeadsUp) {
-        mWasTrackingHeadsUp = mTrackingHeadsUp.getValue() && !isTrackingHeadsUp;
+        if (!SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            // We only track this state when the flag is disabled. When the flag is enabled,
+            // ShadeInteractor.isUserInteracting covers all shade expansion gestures globally
+            // (including HUN drag downs and aborted pulls), making the localized tracking
+            // state unnecessary.
+            mWasTrackingHeadsUp = mTrackingHeadsUp.getValue() && !isTrackingHeadsUp;
+        }
         mTrackingHeadsUp.setValue(isTrackingHeadsUp);
     }
 
@@ -468,7 +481,9 @@ public class HeadsUpManagerImpl
                 removeEntry(key, REASON_ON_EXPANDING_FINISHED);
             }
         }
-        mWasTrackingHeadsUp = false;
+        if (!SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            mWasTrackingHeadsUp = false;
+        }
     }
 
     /**
@@ -491,7 +506,9 @@ public class HeadsUpManagerImpl
             removeEntry(key, reason + " (waitingKeysToRemove)");
         }
 
-        mWasTrackingHeadsUp = false;
+        if (!SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            mWasTrackingHeadsUp = false;
+        }
     }
 
     /**
@@ -737,7 +754,8 @@ public class HeadsUpManagerImpl
         updateTopHeadsUpFlow();
         updateHeadsUpFlow();
         mEntriesToRemoveAfterExpand.remove(entry.getKey());
-        if (mHeadsUpEntryMap.isEmpty()) {
+        if (!SuppressReorderingAllowedDuringInteraction.isEnabled()
+                &&  mHeadsUpEntryMap.isEmpty()) {
             mWasTrackingHeadsUp = false;
         }
     }
@@ -972,6 +990,15 @@ public class HeadsUpManagerImpl
     private void onQsFullscreen(Boolean isQsFullscreen) {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
         if (isQsFullscreen != mIsQsFullscreen) mIsQsFullscreen = isQsFullscreen;
+    }
+
+    private void onUserInteractingChanged(boolean isInteracting) {
+        if (!SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            return;
+        }
+        for (HeadsUpEntry entry : mHeadsUpEntryMap.values()) {
+            entry.updateEntry(/* updatePostTime= */ false, "userInteractingChanged");
+        }
     }
 
 
@@ -1256,12 +1283,18 @@ public class HeadsUpManagerImpl
     final OnReorderingAllowedListener mOnReorderingAllowedListener = () -> {
         mAvalancheController.setEnableAtRuntime(true);
         if (mHeadsUpEntryMap.isEmpty() && mAvalancheController.getWaitingKeys().isEmpty()) {
-            mWasTrackingHeadsUp = false;
+            if (!SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+                mWasTrackingHeadsUp = false;
+            }
             return;
         }
 
         final AlertModel topEntry = getTopEntry();
-        if (SceneContainerFlag.isEnabled() && mWasTrackingHeadsUp && topEntry != null) {
+
+        // Remove the top entry with hun disappear animation.
+        final boolean removeTopEntryWithAnimation =
+                SuppressReorderingAllowedDuringInteraction.isEnabled() || mWasTrackingHeadsUp;
+        if (SceneContainerFlag.isEnabled() && removeTopEntryWithAnimation && topEntry != null) {
             removeEntry(topEntry.getKey(), "remove top entry on reordering");
         }
 
@@ -1527,6 +1560,11 @@ public class HeadsUpManagerImpl
             // has been activated for them
             if (!mRemoteInputActive && mRemoteInputActivatedAtLeastOnce) {
                 return false;
+            }
+
+            if (SuppressReorderingAllowedDuringInteraction.isEnabled()
+                    && mShadeInteractor.isUserInteracting().getValue()) {
+                return true;
             }
 
             // Promoted notifications are always shown as expanded, and we don't want them to ever

@@ -125,6 +125,12 @@ public class VisibleActivityProcessTrackerTests extends WindowTestsBase {
         ActivityRecord ar = mock(ActivityRecord.class);
         Task task = mock(Task.class);
         doReturn(task).when(ar).getTask();
+        // Mock DisplayContent to be trusted. WPC ignores activities on untrusted displays or
+        // with null displays (which is the default for mocks). We must mock it to return a
+        // trusted display so that the mock activity is considered visible by WPC.
+        DisplayContent dc = mock(DisplayContent.class);
+        doReturn(true).when(dc).isTrusted();
+        doReturn(dc).when(ar).getDisplayContent();
         switch (visible) {
             case VISIBLE:
                 doReturn(true).when(ar).isVisible();

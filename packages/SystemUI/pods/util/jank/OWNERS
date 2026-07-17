@@ -1,0 +1,8 @@
+set noparent
+
+# Bug component: 78010
+
+bhnm@google.com
+nicomazz@google.com
+
+per-file {**/,}Android.bp = file:/packages/SystemUI/BUILD_OWNERS

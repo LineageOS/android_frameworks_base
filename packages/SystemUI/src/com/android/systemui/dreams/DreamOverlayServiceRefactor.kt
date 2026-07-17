@@ -17,16 +17,19 @@
 package com.android.systemui.dreams
 
 import android.content.Context
-import android.content.Intent
 import android.service.dreams.DreamOverlayService
 import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ServiceLifecycleDispatcher
+import androidx.lifecycle.LifecycleRegistry
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dreams.domain.interactor.DreamOverlayInteractor
 import com.android.systemui.util.concurrency.DelayableExecutor
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * Refactored Unidirectional Data Flow (UDF) implementation of [DreamOverlayService]. This class is
@@ -36,29 +39,38 @@ import javax.inject.Inject
 @SysUISingleton
 class DreamOverlayServiceRefactor
 @Inject
-constructor(context: Context, @Main executor: DelayableExecutor) :
-    DreamOverlayService(executor), LifecycleOwner {
+constructor(
+    context: Context,
+    @Main executor: DelayableExecutor,
+    private val dreamOverlayInteractor: DreamOverlayInteractor,
+    @Main private val mainScope: CoroutineScope,
+) : DreamOverlayService(executor), LifecycleOwner {
 
-    private val dispatcher = ServiceLifecycleDispatcher(this)
+    private val lifecycleRegistry = LifecycleRegistry(this)
 
-    override val lifecycle: Lifecycle = dispatcher.lifecycle
+    override val lifecycle: Lifecycle
+        get() = lifecycleRegistry
+
+    private var dreamJob: Job? = null
 
     override fun onCreate() {
-        dispatcher.onServicePreSuperOnCreate()
+        lifecycleRegistry.currentState = Lifecycle.State.CREATED
         super.onCreate()
     }
 
-    override fun onStart(intent: Intent?, startId: Int) {
-        dispatcher.onServicePreSuperOnStart()
-        super.onStart(intent, startId)
-    }
-
     override fun onStartDream(layoutParams: WindowManager.LayoutParams) {
-        // Called when Android OS starts the dream overlay
+        dreamJob?.cancel()
+        dreamJob = mainScope.launch {
+            dreamOverlayInteractor.dreamLifecycleState.collect { targetState ->
+                lifecycleRegistry.currentState = targetState
+            }
+        }
     }
 
     override fun onEndDream() {
-        // Called when Android OS ends the dream overlay
+        dreamJob?.cancel()
+        dreamJob = null
+        lifecycleRegistry.currentState = Lifecycle.State.CREATED
     }
 
     override fun onWakeRequested() {
@@ -78,7 +90,8 @@ constructor(context: Context, @Main executor: DelayableExecutor) :
     }
 
     override fun onDestroy() {
-        dispatcher.onServicePreSuperOnDestroy()
+        dreamJob?.cancel()
+        lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         super.onDestroy()
     }
 }

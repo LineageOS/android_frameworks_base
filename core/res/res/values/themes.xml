@@ -898,6 +898,15 @@ please see themes_device_defaults.xml.
     <!-- @hide Special theme for the default system Activity-based Alert dialogs. -->
     <style name="Theme.Dialog.Confirmation" parent="Theme.DeviceDefault.Dialog.Alert.DayNight" />
 
+    <!-- @hide Special theme for ContentSafetyDialogActivity that standardizes
+         layout elements like buttons, dim and shadow elevation. -->
+    <style name="Theme.Dialog.Confirmation.ContentSafety" parent="Theme.Dialog.Confirmation">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.DeviceDefault.Button.Colored</item>
+        <item name="backgroundDimEnabled">false</item>
+        <item name="windowElevation">8dp</item>
+        <item name="buttonCornerRadius">20dp</item>
+    </style>
+
     <!-- @hide Theme for invisible activity that prevents showing UI and activity transitions. -->
     <style name="Theme.HiddenWindowTrampoline">
         <item name="backgroundDimEnabled">false</item>

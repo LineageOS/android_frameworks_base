@@ -109,7 +109,6 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
-        val contentScope = this
         val notificationStackPadding =
             dimensionResource(id = R.dimen.notification_side_paddings_dual)
 
@@ -261,7 +260,7 @@ constructor(
                                         shadeContainerState,
                                     )
                             if (Flags.umoHeadsUp()) {
-                                contentScope.Media(
+                                Media(
                                     viewModelFactory = viewModel.mediaViewModelFactory,
                                     presentationStyle = MediaPresentationStyle.Default,
                                     behavior = viewModel.mediaUiBehavior,
@@ -274,7 +273,7 @@ constructor(
                                     key = LockscreenElementKeys.MediaCarousel,
                                     modifier = mediaModifier,
                                 ) {
-                                    contentScope.Media(
+                                    Media(
                                         viewModelFactory = viewModel.mediaViewModelFactory,
                                         presentationStyle = MediaPresentationStyle.Default,
                                         behavior = viewModel.mediaUiBehavior,

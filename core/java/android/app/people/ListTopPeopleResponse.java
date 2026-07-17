@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,11 +18,11 @@ package android.app.people;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
 
+import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -55,6 +55,7 @@ public final class ListTopPeopleResponse implements Parcelable {
     }
 
     /** Returns the timestamp in milliseconds when the request is issued. */
+    @CurrentTimeMillisLong
     public long getRequestTimeMillis() {
         return mRequestTimeMillis;
     }
@@ -107,8 +108,12 @@ public final class ListTopPeopleResponse implements Parcelable {
                 }
             };
 
-    /** Builder for {@link ListTopPeopleResponse}. */
-    @TestApi
+    /**
+     * Builder for {@link ListTopPeopleResponse}. This method should be only for internal/testing
+     * use.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
         private long mRequestTimeMillis = 0;
         @NonNull private List<Entity> mResults = Collections.emptyList();
@@ -120,7 +125,7 @@ public final class ListTopPeopleResponse implements Parcelable {
          * @return The {@link Builder} for chaining.
          */
         @NonNull
-        public Builder setRequestTimeMillis(long requestTimeMillis) {
+        public Builder setRequestTimeMillis(@CurrentTimeMillisLong long requestTimeMillis) {
             mRequestTimeMillis = requestTimeMillis;
             return this;
         }

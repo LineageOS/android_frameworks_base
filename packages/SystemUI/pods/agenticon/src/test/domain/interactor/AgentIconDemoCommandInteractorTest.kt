@@ -45,112 +45,173 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun start_flagDisabled_doesNotRegisterCommand() =
-        kosmos.runTest {
-            underTest.start()
+    fun start_flagDisabled_doesNotRegisterCommand() = kosmos.runTest {
+        underTest.start()
 
-            assertThat(isCommandRegistered(AgentIconCommand.NAME)).isFalse()
-        }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun start_flagEnabled_registersCommand() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-
-            assertThat(isCommandRegistered(AgentIconCommand.NAME)).isTrue()
-        }
+        assertThat(isCommandRegistered(AgentIconCommand.NAME)).isFalse()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_textParam_setsWhisperState() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+    fun start_flagEnabled_registersCommand() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
 
-            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
-
-            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
-        }
+        assertThat(isCommandRegistered(AgentIconCommand.NAME)).isTrue()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_iconCake_setsIconState() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+    fun execute_textParam_setsWhisperState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
-            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "cake"))
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
 
-            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
-        }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_unknownIcon_keepsDefaultState() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
-
-            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "unknown"))
-
-            assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-        }
+        assertThat(whisperSceneRepository.text).isEqualTo("Hello")
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_noArgs_keepsDefaultState() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+    fun execute_iconCake_setsIconState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
-            executeShellCommand(arrayOf(AgentIconCommand.NAME))
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "cake"))
 
-            assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-        }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_clearParam_goesBackToDefaultState() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
-
-            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
-            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
-
-            advanceTimeBy(5.seconds)
-            runCurrent()
-            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
-
-            executeShellCommand(arrayOf(AgentIconCommand.NAME, "-c"))
-            runCurrent()
-
-            assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-            assertThat(kosmos.whisperSceneRepository.text).isNull()
-        }
+        assertThat(iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_bothParams_updatesBothStateAndEvent() =
-        kosmos.runTest {
-            enableAgentIconSetting()
-            underTest.start()
-            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+    fun execute_unknownIcon_keepsDefaultState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
-            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "unknown"))
 
-            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+        assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
+    }
 
-            advanceTimeBy(5.seconds)
-            runCurrent()
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_noArgs_keepsDefaultState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
-            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
-        }
+        executeShellCommand(arrayOf(AgentIconCommand.NAME))
+
+        assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_clearParam_goesBackToDefaultState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
+        assertThat(whisperSceneRepository.text).isEqualTo("Hello")
+
+        advanceTimeBy(5.seconds)
+        runCurrent()
+        assertThat(iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "-c"))
+        runCurrent()
+
+        assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
+        assertThat(whisperSceneRepository.text).isNull()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_bothParams_updatesBothStateAndEvent() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
+
+        assertThat(whisperSceneRepository.text).isEqualTo("Hello")
+
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        assertThat(iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_customBackground_setsScreenRecordBackground() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "-b", "true"))
+
+        assertThat(whisperSceneRepository.background?.icon?.resId)
+            .isEqualTo(R.drawable.ic_screen_record_background)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_animatedBackground_setsAnimatedBackground() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "-a", "true"))
+
+        assertThat(whisperSceneRepository.background?.icon?.resId)
+            .isEqualTo(R.drawable.ic_pill_animated_background)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_bothBackgroundFlags_customBackgroundTakesPrecedence() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(
+            arrayOf(AgentIconCommand.NAME, "--text", "Hello", "-b", "true", "-a", "true")
+        )
+
+        assertThat(whisperSceneRepository.background?.icon?.resId)
+            .isEqualTo(R.drawable.ic_screen_record_background)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_iconLoading_setsLoadingState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "loading"))
+
+        assertThat(iconSceneRepository.icon?.icon?.resId)
+            .isEqualTo(R.drawable.ic_agent_task_loading)
+        assertThat(iconSceneRepository.shouldLoopAnimation).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_iconLoadingWithLoop_setsLoadingStateWithLoop() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "loading", "--loop", "true"))
+
+        assertThat(iconSceneRepository.icon?.icon?.resId)
+            .isEqualTo(R.drawable.ic_agent_task_loading)
+        assertThat(iconSceneRepository.shouldLoopAnimation).isTrue()
+    }
 }

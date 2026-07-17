@@ -34,7 +34,7 @@ final class AllowlistManagerBackend implements AllowlistBackend {
     AllowlistManagerBackend(@NonNull AllowlistManager allowlistManager,
             @NonNull Executor callbackExecutor) {
         mSessionOwnerAllowlist = new AllowlistManagerRemoteList(allowlistManager,
-                AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, callbackExecutor);
+                AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL_INTERACTOR, callbackExecutor);
         mAutomatableAppAllowlist = new AllowlistManagerRemoteList(allowlistManager,
                 AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL, callbackExecutor,
                 true /* skipCertificateChecks */, true /* supportWildcards */);

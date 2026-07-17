@@ -63,17 +63,20 @@ class RestrictionsProviderTest {
             .thenReturn(devicePolicyManager)
         whenever(context.getSystemService(UserManager::class.java)).thenReturn(userManager)
         whenever(
-            devicePolicyManager.getEnforcingAdminsForPolicy(
-                any<PolicyIdentifier<*>>(),
-                any<Int>(),
+                devicePolicyManager.getEnforcingAdminsForPolicy(
+                    any<PolicyIdentifier<*>>(),
+                    any<Int>(),
+                    any<Boolean>(),
+                )
             )
-        ).thenReturn(PolicyEnforcementInfo(emptyList()))
+            .thenReturn(PolicyEnforcementInfo(emptyList()))
         whenever(
-            devicePolicyManager.getEnforcingAdminsForPolicy(
-                any<String>(),
-                any<Int>(),
+                devicePolicyManager.getEnforcingAdminsForPolicy(
+                    any<String>(),
+                    any<Int>(),
+                )
             )
-        ).thenReturn(PolicyEnforcementInfo(emptyList()))
+            .thenReturn(PolicyEnforcementInfo(emptyList()))
     }
 
     @Test
@@ -144,9 +147,7 @@ class RestrictionsProviderTest {
                 UserHandle.of(USER_ID),
                 ADMIN_COMPONENT,
             )
-        mockGetEnforcingAdminsForPolicy(
-            mostImportantAdmin = enforcingAdmin,
-        )
+        mockGetEnforcingAdminsForPolicy(mostImportantAdmin = enforcingAdmin)
         val provider = RestrictionsProviderImpl(context, restrictions)
 
         val restrictedMode = provider.restrictedMode.first()
@@ -184,9 +185,7 @@ class RestrictionsProviderTest {
                 UserHandle.of(USER_ID),
                 ADMIN_COMPONENT,
             )
-        mockGetEnforcingAdminsForPolicy(
-            mostImportantAdmin = enforcingAdmin,
-        )
+        mockGetEnforcingAdminsForPolicy(mostImportantAdmin = enforcingAdmin)
         val provider = RestrictionsProviderImpl(context, restrictions)
 
         val restrictedMode = provider.restrictedMode.first()
@@ -220,22 +219,23 @@ class RestrictionsProviderTest {
         assertThat(restrictedMode).isEqualTo(BaseUserRestricted)
     }
 
-    private fun mockGetEnforcingAdminsForPolicy(
-        mostImportantAdmin: EnforcingAdmin? = null,
-    ) {
+    private fun mockGetEnforcingAdminsForPolicy(mostImportantAdmin: EnforcingAdmin? = null) {
         val policyState = PolicyEnforcementInfo(listOfNotNull(mostImportantAdmin))
         whenever(
-            devicePolicyManager.getEnforcingAdminsForPolicy(
-                any<PolicyIdentifier<*>>(),
-                any<Int>(),
+                devicePolicyManager.getEnforcingAdminsForPolicy(
+                    any<PolicyIdentifier<*>>(),
+                    any<Int>(),
+                    any<Boolean>(),
+                )
             )
-        ).thenReturn(policyState)
+            .thenReturn(policyState)
         whenever(
-            devicePolicyManager.getEnforcingAdminsForPolicy(
-                any<String>(),
-                any<Int>(),
+                devicePolicyManager.getEnforcingAdminsForPolicy(
+                    any<String>(),
+                    any<Int>(),
+                )
             )
-        ).thenReturn(policyState)
+            .thenReturn(policyState)
     }
 
     private companion object {

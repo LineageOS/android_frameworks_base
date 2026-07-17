@@ -91,7 +91,6 @@ import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.power.FrameworkStatsLogger.WakelockEventType;
 import com.android.server.power.batterysaver.BatterySaverStateMachine;
-import com.android.server.power.feature.PowerManagerFlags;
 import com.android.server.power.feature.flags.Flags;
 import com.android.server.statusbar.StatusBarManagerInternal;
 
@@ -152,8 +151,6 @@ public class NotifierTest {
     @Mock private IBatteryStats mBatteryStats;
 
     @Mock private WindowManagerPolicy mPolicy;
-
-    @Mock private PowerManagerFlags mPowerManagerFlags;
 
     @Mock private AppOpsManager mAppOpsManager;
     @Mock private IActivityManager mActivityManager;
@@ -1456,8 +1453,7 @@ public class NotifierTest {
         Notifier createNotifier(Looper looper, Context context, IBatteryStats batteryStats,
                 SuspendBlocker suspendBlocker, WindowManagerPolicy policy,
                 FaceDownDetector faceDownDetector, ScreenUndimDetector screenUndimDetector,
-                Executor backgroundExecutor, PowerManagerFlags powerManagerFlags,
-                WakelockMapper wakelockMapper) {
+                Executor backgroundExecutor, WakelockMapper wakelockMapper) {
             return mNotifierMock;
         }
 
@@ -1581,7 +1577,7 @@ public class NotifierTest {
                 mPolicy,
                 null,
                 null,
-                mTestExecutor, mPowerManagerFlags, injector, mWakelockMapper);
+                mTestExecutor, injector, mWakelockMapper);
     }
 
     private static class FakeExecutor implements Executor {

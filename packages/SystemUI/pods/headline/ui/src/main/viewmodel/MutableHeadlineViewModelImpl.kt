@@ -40,7 +40,7 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         this.briefs = newBriefs
     }
 
-    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable) {
+    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?) {
         when (val clickBehavior = item.clickBehavior) {
             is OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification -> {
                 clickBehavior.onClick(expandable)

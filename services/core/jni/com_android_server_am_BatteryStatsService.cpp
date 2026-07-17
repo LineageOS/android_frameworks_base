@@ -15,22 +15,9 @@
  */
 
 #define LOG_TAG "BatteryStatsService"
-//#define LOG_NDEBUG 0
+// #define LOG_NDEBUG 0
 
-#include <errno.h>
-#include <fcntl.h>
-#include <inttypes.h>
-#include <semaphore.h>
-#include <stddef.h>
-#include <stdio.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include <climits>
-#include <unordered_map>
-#include <utility>
-
+#include <android-base/strings.h>
 #include <android-base/thread_annotations.h>
 #include <android/hardware/power/1.0/IPower.h>
 #include <android/hardware/power/1.1/IPower.h>
@@ -38,18 +25,27 @@
 #include <android/system/suspend/BnSuspendCallback.h>
 #include <android/system/suspend/ISuspendControlService.h>
 #include <android_runtime/AndroidRuntime.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <inttypes.h>
 #include <jni.h>
-
+#include <log/log.h>
 #include <nativehelper/ScopedLocalRef.h>
 #include <nativehelper/ScopedPrimitiveArray.h>
-
 #include <powermanager/PowerHalLoader.h>
-
-#include <log/log.h>
-#include <utils/misc.h>
+#include <semaphore.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
 #include <utils/Log.h>
+#include <utils/misc.h>
 
-#include <android-base/strings.h>
+#include <climits>
+#include <unordered_map>
+#include <utility>
 
 using android::hardware::hidl_vec;
 using android::hardware::Return;
@@ -58,8 +54,7 @@ using android::hardware::power::stats::V1_0::IPowerStats;
 using android::system::suspend::BnSuspendCallback;
 using android::system::suspend::ISuspendControlService;
 
-namespace android
-{
+namespace android {
 
 static bool wakeup_init = false;
 static std::mutex mReasonsMutex;
@@ -85,7 +80,7 @@ static void deinitPowerStatsHalLocked() EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHalM
 
 struct PowerHalDeathRecipient : virtual public hardware::hidl_death_recipient {
     virtual void serviceDied(uint64_t cookie,
-            const wp<android::hidl::base::V1_0::IBase>& who) override {
+                             const wp<android::hidl::base::V1_0::IBase>& who) override {
         // The HAL just died. Reset all handles to HAL services.
         std::lock_guard<std::mutex> lock(gPowerStatsHalMutex);
         deinitPowerStatsHalLocked();
@@ -124,8 +119,7 @@ public:
     }
 };
 
-static jint nativeWaitWakeup(JNIEnv *env, jobject clazz, jobject outBuf)
-{
+static jint nativeWaitWakeup(JNIEnv* env, jobject clazz, jobject outBuf) {
     if (outBuf == NULL) {
         jniThrowException(env, "java/lang/NullPointerException", "null argument");
         return -1;
@@ -191,8 +185,8 @@ static jint nativeWaitWakeup(JNIEnv *env, jobject clazz, jobject outBuf)
 static bool checkPowerStatsHalResultLocked(const Return<void>& ret, const char* function)
         EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHalMutex) {
     if (!ret.isOk()) {
-        ALOGE("%s failed: requested HAL service not available. Description: %s",
-            function, ret.description().c_str());
+        ALOGE("%s failed: requested HAL service not available. Description: %s", function,
+              ret.description().c_str());
         if (ret.isDeadObject()) {
             deinitPowerStatsHalLocked();
         }
@@ -221,7 +215,7 @@ static bool initializePowerStatsLocked() EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHal
         // Fill out rail names/subsystems into gPowerStatsHalRailNames
         for (auto rail : rails) {
             gPowerStatsHalRailNames.emplace(rail.index,
-                std::make_pair(rail.railName, rail.subsysName));
+                                            std::make_pair(rail.railName, rail.subsysName));
         }
         if (!gPowerStatsHalRailNames.empty()) {
             power_monitor_available = true;
@@ -246,7 +240,7 @@ static bool getPowerStatsHalLocked() EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHalMute
         hardware::Return<bool> linked = gPowerStatsHalV1_0->linkToDeath(gDeathRecipient, 0);
         if (!linked.isOk()) {
             ALOGE("Transaction error in linking to power.stats HAL death: %s",
-                    linked.description().c_str());
+                  linked.description().c_str());
             deinitPowerStatsHalLocked();
             return false;
         } else if (!linked) {
@@ -260,8 +254,8 @@ static bool getPowerStatsHalLocked() EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHalMute
 
 static void getPowerStatsHalRailEnergyDataLocked(JNIEnv* env, jobject jrailStats)
         EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHalMutex) {
-    using android::hardware::power::stats::V1_0::Status;
     using android::hardware::power::stats::V1_0::EnergyData;
+    using android::hardware::power::stats::V1_0::Status;
 
     if (!getPowerStatsHalLocked()) {
         ALOGE("failed to get power stats");
@@ -275,29 +269,56 @@ static void getPowerStatsHalRailEnergyDataLocked(JNIEnv* env, jobject jrailStats
     }
 
     // Get power rail energySinceBoot data
-    Return<void> ret = gPowerStatsHalV1_0->getEnergyData({},
-        [&env, &jrailStats](auto energyData, auto status) {
-            if (status == Status::NOT_SUPPORTED) {
-                ALOGW("getEnergyData is not supported");
-                return;
-            }
-
-            for (auto data : energyData) {
-                if (!(data.timestamp > LLONG_MAX || data.energy > LLONG_MAX)) {
-                    env->CallVoidMethod(jrailStats,
-                        jupdateRailData,
-                        data.index,
-                        env->NewStringUTF(
-                            gPowerStatsHalRailNames.at(data.index).first.c_str()),
-                        env->NewStringUTF(
-                            gPowerStatsHalRailNames.at(data.index).second.c_str()),
-                        data.timestamp,
-                        data.energy);
-                } else {
-                    ALOGE("Java long overflow seen. Rail index %d not updated", data.index);
+    Return<void> ret =
+            gPowerStatsHalV1_0->getEnergyData({}, [env, jrailStats](auto energyData, auto status) {
+                if (status == Status::NOT_SUPPORTED) {
+                    ALOGW("getEnergyData is not supported");
+                    return;
                 }
-            }
-        });
+
+                for (auto data : energyData) {
+                    if (data.timestamp > INT64_MAX || data.energy > INT64_MAX) {
+                        ALOGE("Java long overflow seen. Rail index %d not updated", data.index);
+                        continue;
+                    }
+
+                    auto it = gPowerStatsHalRailNames.find(data.index);
+                    if (it == gPowerStatsHalRailNames.end()) {
+                        ALOGE("Rail index %d not found in gPowerStatsHalRailNames. Skipping.",
+                              data.index);
+                        continue;
+                    }
+
+                    ScopedLocalRef<jstring> railName(env,
+                                                     env->NewStringUTF(it->second.first.c_str()));
+                    // NewStringUTF throws OutOfMemoryError on failure. Break the loop to avoid
+                    // subsequent JNI calls with a pending exception, which is undefined behavior.
+                    if (railName.get() == nullptr) {
+                        ALOGE("Failed to create railName string for index %d", data.index);
+                        break;
+                    }
+
+                    ScopedLocalRef<jstring> subsysName(env,
+                                                       env->NewStringUTF(
+                                                               it->second.second.c_str()));
+                    // NewStringUTF throws OutOfMemoryError on failure. Break the loop to avoid
+                    // subsequent JNI calls with a pending exception, which is undefined behavior.
+                    if (subsysName.get() == nullptr) {
+                        ALOGE("Failed to create subsysName string for index %d", data.index);
+                        break;
+                    }
+
+                    env->CallVoidMethod(jrailStats, jupdateRailData, static_cast<jlong>(data.index),
+                                        railName.get(), subsysName.get(),
+                                        static_cast<jlong>(data.timestamp),
+                                        static_cast<jlong>(data.energy));
+                    if (env->ExceptionCheck()) {
+                        ALOGE("Java exception occurred in updateRailData. Aborting further energy "
+                              "updates.");
+                        break;
+                    }
+                }
+            });
     if (!checkPowerStatsHalResultLocked(ret, __func__)) {
         ALOGE("getEnergyData failed");
     }
@@ -317,7 +338,7 @@ static void setUpPowerStatsLocked() EXCLUSIVE_LOCKS_REQUIRED(gPowerStatsHalMutex
 static void getRailEnergyPowerStats(JNIEnv* env, jobject /* clazz */, jobject jrailStats) {
     if (jrailStats == NULL) {
         jniThrowException(env, "java/lang/NullPointerException",
-                "The railstats jni input jobject jrailStats is null.");
+                          "The railstats jni input jobject jrailStats is null.");
         return;
     }
     if (jupdateRailData == NULL) {
@@ -346,26 +367,25 @@ static void getRailEnergyPowerStats(JNIEnv* env, jobject /* clazz */, jobject jr
 }
 
 static const JNINativeMethod method_table[] = {
-    { "nativeWaitWakeup", "(Ljava/nio/ByteBuffer;)I", (void*)nativeWaitWakeup },
-    { "getRailEnergyPowerStats", "(Lcom/android/internal/os/RailStats;)V",
-        (void*)getRailEnergyPowerStats },
+        {"nativeWaitWakeup", "(Ljava/nio/ByteBuffer;)I", (void*)nativeWaitWakeup},
+        {"getRailEnergyPowerStats", "(Lcom/android/internal/os/RailStats;)V",
+         (void*)getRailEnergyPowerStats},
 };
 
-int register_android_server_BatteryStatsService(JNIEnv *env)
-{
+int register_android_server_BatteryStatsService(JNIEnv* env) {
     // get java classes and methods
     jclass clsRailStats = env->FindClass("com/android/internal/os/RailStats");
     if (clsRailStats == NULL) {
         ALOGE("A rpmstats jni jclass is null.");
     } else {
         jupdateRailData = env->GetMethodID(clsRailStats, "updateRailData",
-                "(JLjava/lang/String;Ljava/lang/String;JJ)V");
-        jsetRailStatsAvailability = env->GetMethodID(clsRailStats, "setRailStatsAvailability",
-                "(Z)V");
+                                           "(JLjava/lang/String;Ljava/lang/String;JJ)V");
+        jsetRailStatsAvailability =
+                env->GetMethodID(clsRailStats, "setRailStatsAvailability", "(Z)V");
     }
 
-    return jniRegisterNativeMethods(env, "com/android/server/am/BatteryStatsService",
-            method_table, NELEM(method_table));
+    return jniRegisterNativeMethods(env, "com/android/server/am/BatteryStatsService", method_table,
+                                    NELEM(method_table));
 }
 
-};
+}; // namespace android

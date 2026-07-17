@@ -549,6 +549,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     private final long[] mLastExclusionLogUptimeMillis = {0, 0};
 
     private boolean mLastShownChangedReported;
+    private boolean mNonAppSurfaceVisibilityReported;
 
     // If a window showing a wallpaper: the requested offset for the
     // wallpaper; if a wallpaper window: the currently applied offset.
@@ -1658,6 +1659,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         updateClientHardwareRendererOutputState(mDisplayContent, dc);
         updateClientRenderingLimitationsState(mDisplayContent, dc);
         super.onDisplayChanged(dc);
+        if (mLastShownChangedReported) {
+            final boolean shouldBeVisible = isNonAppActiveVisibleWindow();
+            if (shouldBeVisible != mNonAppSurfaceVisibilityReported) {
+                mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(getUid(),
+                        mAttrs.type, shouldBeVisible);
+                mNonAppSurfaceVisibilityReported = shouldBeVisible;
+            }
+        }
         // Window was not laid out for this display yet, so make sure mLayoutSeq does not match.
         if (dc != null && mInputWindowHandle.getDisplayId() != dc.getDisplayId()) {
             mLayoutSeq = dc.mLayoutSeq - 1;
@@ -2469,6 +2478,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return;
         }
 
+        // Ensure the active UID visibility state is cleaned up if the window is removed abruptly
+        // (e.g. app crash) without being hidden first.
+        if (mNonAppSurfaceVisibilityReported) {
+            mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(getUid(),
+                    mAttrs.type, false /* visible */);
+            mNonAppSurfaceVisibilityReported = false;
+        }
+
         mRemoved = true;
         if (mWmService.mAlwaysSeqId) {
             mPendingSyncResize = false;
@@ -3008,8 +3025,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             boolean allowTheaterMode = mWmService.mAllowTheaterModeWakeFromLayout
                     || Settings.Global.getInt(mWmService.mContext.getContentResolver(),
                             Settings.Global.THEATER_MODE_ON, 0) == 0;
-            boolean canTurnScreenOn = mActivityRecord == null || mActivityRecord.currentLaunchCanTurnScreenOn();
-
+            final boolean canTurnScreenOn =
+                    getDisplayContent() != null && getDisplayContent().isTrusted()
+                            && (mActivityRecord == null
+                                    || mActivityRecord.currentLaunchCanTurnScreenOn());
             if (allowTheaterMode && canTurnScreenOn
                     && (mWmService.mAtmService.isDreaming()
                             || !mWmService.mPowerManager.isInteractive(getDisplayId()))) {
@@ -3647,24 +3666,41 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
         if (shown) {
             initExclusionRestrictions();
+            if (isNonAppActiveVisibleWindow()) {
+                mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(getUid(),
+                        mAttrs.type, true /* visible */);
+                mNonAppSurfaceVisibilityReported = true;
+            }
         } else {
             logExclusionRestrictions(EXCLUSION_LEFT);
             logExclusionRestrictions(EXCLUSION_RIGHT);
             getDisplayContent().removeImeScreenshotByTarget(this);
+            if (mNonAppSurfaceVisibilityReported) {
+                mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(getUid(),
+                        mAttrs.type, false /* visible */);
+                mNonAppSurfaceVisibilityReported = false;
+            }
+        }
+    }
+
+    /**
+     * @return {@code true} if this is a non-app active visible window.
+     */
+    boolean isNonAppActiveVisibleWindow() {
+        if (mDisplayContent == null) {
+            return false;
         }
         // Exclude toast because legacy apps may show toast window by themselves, so the misused
         // apps won't always be considered as foreground state.
         // Exclude private presentations as they can only be shown on private virtual displays and
         // shouldn't be the cause of an app be considered foreground.
         // Exclude presentations on virtual displays as they are not actually visible.
-        if (mAttrs.type >= FIRST_SYSTEM_WINDOW
+        // Exclude any non-app windows on untrusted displays.
+        return mAttrs.type >= FIRST_SYSTEM_WINDOW
                 && mAttrs.type != TYPE_TOAST
                 && mAttrs.type != TYPE_PRIVATE_PRESENTATION
                 && !(mAttrs.type == TYPE_PRESENTATION && isOnVirtualDisplay())
-        ) {
-            mWmService.mAtmService.mActiveUids.onNonAppSurfaceVisibilityChanged(getUid(),
-                    mAttrs.type, shown);
-        }
+                && mDisplayContent.isTrusted();
     }
 
     boolean isPublicPresentation() {

@@ -24,6 +24,7 @@ android_library {
     ],
     sdk_version: "system_current",
     min_sdk_version: "23",
+    libs: ["org.apache.http.legacy.stubs.system"],
     // TODO(b/228508619) Remove the optional uses after fixing upstream
     optional_uses_libs: [
         "androidx.window.extensions",

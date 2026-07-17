@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor.caption.fullscreenheader
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityManager.TaskDescription
+import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.assist.AssistContent
 import android.content.ComponentName
 import android.content.Intent
@@ -48,6 +49,7 @@ import com.android.wm.shell.apptoweb.AssistContentRequester
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.MultiInstanceHelper
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
@@ -1170,6 +1172,34 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertFalse(controller.shouldShowCaption())
         // No new callback should be triggered since the state did not change
         assertFalse(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
+    fun getCaptionTopPadding_fullscreen_returnsStatusBarInsetTop() {
+        val taskInfo = createFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo)
+        whenever(mockInsetsState.calculateInsets(any<Rect>(), any<Rect>(), anyInt(), anyBoolean()))
+            .thenReturn(Insets.of(0, 59, 0, 0))
+
+        val result = controller.relayoutWithResult(taskInfo)
+        assertEquals(59, result.captionTopPadding)
+    }
+
+    @Test
+    fun getCaptionTopPadding_splitScreen_returnsStatusBarInsetTop() {
+        val taskInfo = createMultiWindowTask()
+        val controller = createFullscreenHeaderController(taskInfo)
+        whenever(mockInsetsState.calculateInsets(any<Rect>(), any<Rect>(), anyInt(), anyBoolean()))
+            .thenReturn(Insets.of(0, 59, 0, 0))
+
+        val result = controller.relayoutWithResult(taskInfo)
+        assertEquals(59, result.captionTopPadding)
+    }
+
+    private fun createMultiWindowTask(): RunningTaskInfo {
+        return createFreeformTask().apply {
+            configuration.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
+        }
     }
 
     private fun FullscreenHeaderController.relayoutWithResult(

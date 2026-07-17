@@ -1152,3 +1152,11 @@ flag {
   description: "Gates system audit logging for user logout events."
   bug: "489599556"
 }
+
+
+flag {
+  name: "enable_add_user_disabled_for_multiuser_management_po"
+  namespace: "enterprise"
+  description: "Allow Profile Owners on multi-user management devices to set DISALLOW_ADD_USER."
+  bug: "444380935"
+}

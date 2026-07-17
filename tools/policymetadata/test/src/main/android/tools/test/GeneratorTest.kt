@@ -32,16 +32,6 @@ import org.junit.Test
 // Type specific tests should go in the `<Type>GeneratorTest.kt` files.
 class GeneratorTest {
 
-    private fun boolTestPolicy(name: String): PolicyMetadata.Builder =
-        PolicyMetadata.newBuilder()
-            .setIdentifier(simpleNameToFieldName(name))
-            .setTypeSpecificMetadata(
-                TypeSpecificPolicyMetadata.newBuilder()
-                    .setBooleanMetadata(
-                        TypeSpecificPolicyMetadata.BooleanPolicyMetadata.newBuilder()
-                    )
-            )
-
     private fun stringTestPolicy(name: String): PolicyMetadata.Builder =
         PolicyMetadata.newBuilder()
             .setIdentifier(simpleNameToFieldName(name))
@@ -96,7 +86,7 @@ class GeneratorTest {
         val policyList =
             PolicyMetadataList.newBuilder()
                 .addPolicyMetadata(
-                    boolTestPolicy("test.package.PolicyContainer.MY_TEST_BOOL_POLICY")
+                    stringTestPolicy("test.package.PolicyContainer.MY_TEST_POLICY")
                         .addAllAllowedScopes(
                             listOf(
                                 PolicyMetadata.PolicyScope.POLICY_SCOPE_USER,
@@ -106,7 +96,7 @@ class GeneratorTest {
                         .setAffectedResource(PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE)
                 )
                 .addPolicyMetadata(
-                    boolTestPolicy("test.package.PolicyContainer.MY_SECOND_TEST_BOOL_POLICY")
+                    stringTestPolicy("test.package.PolicyContainer.MY_SECOND_TEST_POLICY")
                         .addAllAllowedScopes(
                             listOf(
                                 PolicyMetadata.PolicyScope.POLICY_SCOPE_DEVICE,
@@ -122,13 +112,13 @@ class GeneratorTest {
         javaFile.assertContainsPolicy(
             staticImports =
                 listOf(
-                    "test.package.PolicyContainer.MY_TEST_BOOL_POLICY",
-                    "test.package.PolicyContainer.MY_SECOND_TEST_BOOL_POLICY",
+                    "test.package.PolicyContainer.MY_TEST_POLICY",
+                    "test.package.PolicyContainer.MY_SECOND_TEST_POLICY",
                 ),
             code =
                 """
-                  new BooleanPolicyMetadata(
-                      /* id= */ MY_TEST_BOOL_POLICY,
+                  new StringPolicyMetadata(
+                      /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1,
                           3
@@ -137,10 +127,16 @@ class GeneratorTest {
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
-                      /* featureFlag= */ null
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
+                      /* maxLength= */ Integer.MAX_VALUE
                   ),
-                  new BooleanPolicyMetadata(
-                      /* id= */ MY_SECOND_TEST_BOOL_POLICY,
+                  new StringPolicyMetadata(
+                      /* id= */ MY_SECOND_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           2,
                           3
@@ -149,7 +145,13 @@ class GeneratorTest {
                       /* requiredPermission= */ null,
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
-                      /* featureFlag= */ null
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
+                      /* maxLength= */ Integer.MAX_VALUE
                   )
                 """,
         )
@@ -235,7 +237,7 @@ class GeneratorTest {
     fun test_permissions_outputMatches() {
         val javaFile =
             Generator.generate(
-                boolTestPolicy("test.package.PolicyContainer.MY_TEST_BOOL_POLICY")
+                stringTestPolicy("test.package.PolicyContainer.MY_TEST_POLICY")
                     .addAllAllowedScopes(
                         listOf(
                             PolicyMetadata.PolicyScope.POLICY_SCOPE_USER,
@@ -248,11 +250,11 @@ class GeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            staticImports = listOf("test.package.PolicyContainer.MY_TEST_BOOL_POLICY"),
+            staticImports = listOf("test.package.PolicyContainer.MY_TEST_POLICY"),
             code =
                 """
-                  new BooleanPolicyMetadata(
-                      /* id= */ MY_TEST_BOOL_POLICY,
+                  new StringPolicyMetadata(
+                      /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1,
                           3
@@ -261,7 +263,13 @@ class GeneratorTest {
                       /* requiredPermission= */ "test_permission",
                       /* requiredCrossUserPermission= */ "test_cross_permission",
                       /* allowedDpcTypes= */ Set.of(),
-                      /* featureFlag= */ null
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
+                      /* maxLength= */ Integer.MAX_VALUE
                   )
                 """,
         )
@@ -271,7 +279,7 @@ class GeneratorTest {
     fun test_allowedDpcTypes_outputMatches() {
         val javaFile =
             Generator.generate(
-                boolTestPolicy("test.package.MY_TEST_POLICY")
+                stringTestPolicy("test.package.MY_TEST_POLICY")
                     .addAllAllowedScopes(listOf(PolicyMetadata.PolicyScope.POLICY_SCOPE_USER))
                     .setAffectedResource(PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE)
                     .addAllAllowedDpcTypes(
@@ -287,7 +295,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.MY_TEST_POLICY"),
             code =
                 """
-                  new BooleanPolicyMetadata(
+                  new StringPolicyMetadata(
                       /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1
@@ -299,7 +307,13 @@ class GeneratorTest {
                           1, // DEVICE_OWNER
                           5  // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
                       ),
-                      /* featureFlag= */ null
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
+                      /* maxLength= */ Integer.MAX_VALUE
                   )
                 """,
         )
@@ -309,7 +323,7 @@ class GeneratorTest {
     fun test_allAllowedDpcTypes_outputMatches() {
         val javaFile =
             Generator.generate(
-                boolTestPolicy("test.package.MY_TEST_POLICY")
+                stringTestPolicy("test.package.MY_TEST_POLICY")
                     .addAllAllowedScopes(listOf(PolicyMetadata.PolicyScope.POLICY_SCOPE_USER))
                     .setAffectedResource(PolicyMetadata.ResourceType.RESOURCE_DEVICE_WIDE)
                     .addAllAllowedDpcTypes(
@@ -331,7 +345,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.MY_TEST_POLICY"),
             code =
                 """
-                  new BooleanPolicyMetadata(
+                  new StringPolicyMetadata(
                       /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1
@@ -348,7 +362,13 @@ class GeneratorTest {
                           6, // UNAFFILIATED_FULL_USER_PROFILE_OWNER
                           7  // AFFILIATED_FULL_USER_PROFILE_OWNER
                       ),
-                      /* featureFlag= */ null
+                      /* featureFlag= */ null,
+                      /* resolutionMechanism= */ null,
+                      /* emptyStringAllowed= */ false,
+                      /* unprintableCharactersAllowed= */ false,
+                      /* pureWhitespaceAllowed= */ false,
+                      /* unstrippedStringAllowed= */ false,
+                      /* maxLength= */ Integer.MAX_VALUE
                   )
                 """,
         )

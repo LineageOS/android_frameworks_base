@@ -16,8 +16,6 @@
 
 package com.android.server.stats.binder;
 
-import java.util.Arrays;
-
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -26,6 +24,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.times;
 
+import android.os.Build;
 import android.os.Process;
 import android.os.binder.BinderCallsStats;
 import android.os.binder.BinderSpamStats;
@@ -59,8 +58,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Tests for {@link com.android.server.stats.binder.BinderStatsConsumerService}.
@@ -75,6 +75,7 @@ public class BinderStatsConsumerServiceTest {
     private static final int STATS_METADATA_ATOM_ID = 1378;
     private static final long TEST_START_TIME = 100_000L;
     private static final long TEST_FLUSH_TIME = TEST_START_TIME + 60_001L;
+    private static final int SHARDING_FACTOR = Build.IS_DEBUGGABLE ? 10 : 1000;
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -179,7 +180,7 @@ public class BinderStatsConsumerServiceTest {
 
     private StatsEvent buildStatsMetadataEvent(int totalSeen, int totalReported, int queueFull,
             int bufferFull, int delayed, int overflow, int noSvc, int badData, int minBFull,
-            int reportType) {
+            int jvmErr, int reportFail, float scaledTimeMonitoredHrs) {
         StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(STATS_METADATA_ATOM_ID);
         builder.writeInt(totalSeen);
         builder.writeInt(totalReported);
@@ -190,7 +191,9 @@ public class BinderStatsConsumerServiceTest {
         builder.writeInt(noSvc);
         builder.writeInt(badData);
         builder.writeInt(minBFull);
-        builder.writeInt(reportType);
+        builder.writeInt(jvmErr);
+        builder.writeInt(reportFail);
+        builder.writeFloat(scaledTimeMonitoredHrs);
         return builder.usePooledBuffer().build();
     }
 
@@ -227,6 +230,8 @@ public class BinderStatsConsumerServiceTest {
         builder.writeInt(0); // minBFull
         builder.writeInt(0); // jvmErr
         builder.writeInt(0); // reportFail
+        builder.writeFloat((float) TEST_FLUSH_TIME
+                / (3_600_000L * SHARDING_FACTOR)); // scaled_time_monitored_hrs
         StatsEvent expectedEvent = builder.usePooledBuffer().build();
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
 
@@ -544,11 +549,14 @@ public class BinderStatsConsumerServiceTest {
 
         StatsEvent expectedEvent1 =
                 buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram1);
-        StatsEvent expectedMetadataEvent = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        StatsEvent expectedMetadataEvent = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                (float) startTime / (3_600_000L * SHARDING_FACTOR));
         AtomsProto.Atom expectedMetadataAtom =
                 StatsEventTestUtils.convertToAtom(expectedMetadataEvent);
-        StatsEvent expectedMetadataEvent1 = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        StatsEvent expectedMetadataEvent2 = buildStatsMetadataEvent(5, 10, 0, 0, 0, 0, 0, 0, 0, 0);
+        StatsEvent expectedMetadataEvent1 = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, (float) startTime / (3_600_000L * SHARDING_FACTOR));
+        StatsEvent expectedMetadataEvent2 = buildStatsMetadataEvent(
+                5, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61_000.0f / (3_600_000L * SHARDING_FACTOR));
 
         // 2. Execute CUJ
         // First report: creates the bucket at startTime
@@ -933,6 +941,8 @@ public class BinderStatsConsumerServiceTest {
         builder.writeInt(0); // minBFull
         builder.writeInt(6); // jvmErr
         builder.writeInt(7); // reportFail
+        builder.writeFloat((float) TEST_FLUSH_TIME
+                / (3_600_000L * SHARDING_FACTOR)); // scaled_time_monitored_hrs
         StatsEvent expectedEvent = builder.usePooledBuffer().build();
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
 
@@ -974,6 +984,38 @@ public class BinderStatsConsumerServiceTest {
 
         // Total writes should be 2!
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+    }
+
+    @Test
+    public void testReportMetadata_scaledTimeMonitoredHrs() throws Exception {
+        // 1. Setup inputs and expected values
+        long startTime = 100_000L;
+        long flushTime = startTime + 120_000L; // 2 minutes later (> 60s report interval)
+        float expectedMonitoredMillis = 120_000.0f;
+        float expectedScaledTimeHrs = expectedMonitoredMillis / (3_600_000L * SHARDING_FACTOR);
+
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 5;
+        droppedStats.queueFullCount = 1;
+
+        StatsEvent expectedMetadataEvent =
+                buildStatsMetadataEvent(5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, expectedScaledTimeHrs);
+        AtomsProto.Atom expectedMetadataAtom =
+                StatsEventTestUtils.convertToAtom(expectedMetadataEvent);
+
+        // 2. Execute CUJ
+        mService.maybeFlushOldValues(startTime);
+        mService.reportSecondGranularityStats(
+                new SingleSecondBinderStats[0], droppedStats, startTime);
+        mService.maybeFlushOldValues(flushTime);
+
+        // 3. Verify results
+        verify(()
+                        -> StatsLog.write(mStatsEventCaptor.capture()),
+                org.mockito.Mockito.atLeastOnce());
+        List<AtomsProto.Atom> actualAtoms = convertToAtoms(mStatsEventCaptor.getAllValues());
+        assertTrue("Missing expected metadata atom with scaled_time_monitored_hrs",
+                actualAtoms.contains(expectedMetadataAtom));
     }
 
     private static List<AtomsProto.Atom> convertToAtoms(List<StatsEvent> statsEvents)

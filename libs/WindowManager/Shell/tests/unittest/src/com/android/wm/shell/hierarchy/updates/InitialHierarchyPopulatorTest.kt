@@ -41,31 +41,41 @@ import org.mockito.kotlin.stub
 /**
  * Tests for [InitialHierarchyPopulator].
  *
- * Build/Install/Run:
- *  atest WMShellUnitTests:InitialContainerHierarchyPopulatorTest
+ * Build/Install/Run: atest WMShellUnitTests:InitialContainerHierarchyPopulatorTest
  */
 @EnableFlags(FLAG_ENABLE_SHELL_MODES)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class InitialHierarchyPopulatorTest : ShellTestCase() {
 
-    private val hierarchy = ContainerHierarchy().apply {
-        root.leash = mock<SurfaceControl>()
-    }
+    private val hierarchy = ContainerHierarchy().apply { root.leash = mock<SurfaceControl>() }
     private val shellTaskOrganizer = mock<ShellTaskOrganizer>()
     private val rootDisplayAreaOrganizer = mock<RootDisplayAreaOrganizer>()
     private val taskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
-    private val updater = mock<HierarchyUpdater>()
     private val shellInit = mock<ShellInit>()
+    private val updater =
+        HierarchyUpdater(
+            mock(),
+            mock(),
+            shellTaskOrganizer,
+            mock(),
+            mock(),
+            mock(),
+            hierarchy,
+            shellInit,
+            mock(),
+            mock(),
+        )
 
-    private val populator = InitialHierarchyPopulator(
-        shellTaskOrganizer,
-        rootDisplayAreaOrganizer,
-        taskDisplayAreaOrganizer,
-        hierarchy,
-        updater,
-        shellInit,
-    )
+    private val populator =
+        InitialHierarchyPopulator(
+            shellTaskOrganizer,
+            rootDisplayAreaOrganizer,
+            taskDisplayAreaOrganizer,
+            hierarchy,
+            updater,
+            shellInit,
+        )
 
     @Test
     fun onInit_createsHierarchy() {
@@ -87,24 +97,27 @@ class InitialHierarchyPopulatorTest : ShellTestCase() {
 
         // Stub out the methods to return the right infos
         rootDisplayAreaOrganizer.stub {
-            on { getInitialRootDisplayAreas() } doAnswer {
-                listOf(Pair(displayInfo, mock<SurfaceControl>()))
-            }
+            on { getInitialRootDisplayAreas() } doAnswer
+                {
+                    listOf(Pair(displayInfo, mock<SurfaceControl>()))
+                }
         }
 
         taskDisplayAreaOrganizer.stub {
-            on { getInitialTaskDisplayAreas() } doAnswer {
-                listOf(Pair(tdaInfo, mock<SurfaceControl>()))
-            }
+            on { getInitialTaskDisplayAreas() } doAnswer
+                {
+                    listOf(Pair(tdaInfo, mock<SurfaceControl>()))
+                }
         }
 
         shellTaskOrganizer.stub {
-            on { getInitialTasks() } doAnswer {
-                listOf(
-                    Pair(taskInfo, mock<SurfaceControl>()),
-                    Pair(childTaskInfo, mock<SurfaceControl>())
-                )
-            }
+            on { getInitialTasks() } doAnswer
+                {
+                    listOf(
+                        Pair(taskInfo, mock<SurfaceControl>()),
+                        Pair(childTaskInfo, mock<SurfaceControl>()),
+                    )
+                }
         }
 
         // Trigger the population of the hierarchy

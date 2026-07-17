@@ -19,12 +19,13 @@ package android.security.authenticationpolicy;
 import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.KeyguardManager;
 import android.companion.DeviceId;
-import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -257,23 +258,33 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
     public static final class CallingPackage implements Parcelable {
         private final String mPackageName;
-        private final List<Signature> mSignatures;
+        private final SigningDetails mSigningDetails;
+
+        /**
+         * Creates a new {@link CallingPackage} without signing details.
+         *
+         * @param packageName The package name of the app
+         */
+        public CallingPackage(@NonNull String packageName) {
+            this(packageName, SigningDetails.UNKNOWN);
+        }
 
         /**
          * Creates a new {@link CallingPackage}.
          *
          * @param packageName The package name of the app
-         * @param signatures The signatures of the app
+         * @param signingDetails The signing details of the app
          */
+        @Hide
         public CallingPackage(@NonNull String packageName,
-                @NonNull List<Signature> signatures) {
+                @NonNull SigningDetails signingDetails) {
             mPackageName = Objects.requireNonNull(packageName);
-            mSignatures = List.copyOf(signatures);
+            mSigningDetails = Objects.requireNonNull(signingDetails);
         }
 
         private CallingPackage(Parcel in) {
             mPackageName = in.readString8();
-            mSignatures = in.createTypedArrayList(Signature.CREATOR);
+            mSigningDetails = in.readTypedObject(SigningDetails.CREATOR);
         }
 
         /**
@@ -285,11 +296,12 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         }
 
         /**
-         * Returns the signatures of the app.
+         * Returns the signing details of the app.
          */
+        @Hide
         @NonNull
-        public List<Signature> getSignatures() {
-            return mSignatures;
+        public SigningDetails getSigningDetails() {
+            return mSigningDetails;
         }
 
         @Override
@@ -300,7 +312,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeString8(mPackageName);
-            dest.writeTypedList(mSignatures);
+            dest.writeTypedObject(mSigningDetails, flags);
         }
 
         @NonNull
@@ -315,5 +327,18 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
                 return new CallingPackage[size];
             }
         };
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof CallingPackage that)) return false;
+            return Objects.equals(mPackageName, that.mPackageName)
+                    && Objects.equals(mSigningDetails, that.mSigningDetails);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mPackageName, mSigningDetails);
+        }
     }
 }

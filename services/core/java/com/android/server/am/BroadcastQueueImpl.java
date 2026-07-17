@@ -2808,6 +2808,63 @@ class BroadcastQueueImpl extends BroadcastQueue {
     @GuardedBy("mService")
     private void redirectSelfBroadcastLocked(@NonNull BroadcastRecord r,
             @Nullable SparseArray<String> skipReasons) {
+        setSelfBroadcastTimestampsLocked(r);
+
+        final String[] receiverSkipReasons = new String[r.receivers.size()];
+        final SelfBroadcastData data = createSelfBroadcastDataLocked(r, skipReasons,
+                receiverSkipReasons);
+
+        boolean scheduledSuccessfully = false;
+        String failureReason = null;
+
+        final IApplicationThread thread = (r.callerApp != null)
+                ? r.callerApp.getOnewayThread() : null;
+        if (thread == null) {
+            failureReason = "missing IApplicationThread";
+            Slog.w(TAG, "Cannot redirect self-broadcast; callerApp thread is null: "
+                    + r.callerApp);
+        } else {
+            try {
+                thread.scheduleSelfBroadcast(data);
+                scheduledSuccessfully = true;
+                if (DEBUG_BROADCAST) {
+                    Slog.i(TAG, "Redirected self-broadcast: " + r.intent + " to client "
+                            + r.callerApp);
+                }
+            } catch (Exception e) {
+                failureReason = "scheduleSelfBroadcast failed: " + e;
+                Slog.w(TAG, "Failed to redirect self-broadcast " + r + " on client "
+                        + r.callerApp, e);
+            }
+        }
+
+        updateSelfBroadcastDeliveryStatesLocked(r, receiverSkipReasons, scheduledSuccessfully,
+                failureReason);
+        mHistory.addSelfBroadcastToHistoryLocked(r);
+    }
+
+    /**
+     * Sets uptime, realtime, and wall-clock timestamps on the {@link BroadcastRecord}
+     * prior to self-broadcast dispatch.
+     */
+    @GuardedBy("mService")
+    private void setSelfBroadcastTimestampsLocked(@NonNull BroadcastRecord r) {
+        r.enqueueTime = SystemClock.uptimeMillis();
+        r.enqueueRealTime = SystemClock.elapsedRealtime();
+        r.enqueueClockTime = System.currentTimeMillis();
+        r.dispatchTime = r.enqueueTime;
+        r.dispatchRealTime = r.enqueueRealTime;
+        r.dispatchClockTime = r.enqueueClockTime;
+        r.finishTime = r.enqueueTime;
+    }
+
+    /**
+     * Constructs a {@link SelfBroadcastData} object for client-side dispatch and identifies any
+     * receivers that should be skipped (either due to enqueue policies or null receiver intents).
+     */
+    @GuardedBy("mService")
+    private @NonNull SelfBroadcastData createSelfBroadcastDataLocked(@NonNull BroadcastRecord r,
+            @Nullable SparseArray<String> skipReasons, @NonNull String[] receiverSkipReasonsOut) {
         final SelfBroadcastData data = new SelfBroadcastData();
         data.intent = r.intent;
         data.ordered = r.ordered;
@@ -2819,30 +2876,42 @@ class BroadcastQueueImpl extends BroadcastQueue {
 
         final ArrayList<ReceiverInfo> receiverInfos = new ArrayList<>();
         for (int i = 0; i < r.receivers.size(); i++) {
-            if (skipReasons != null && skipReasons.contains(i)) {
+            final String skipReason = skipReasons != null ? skipReasons.get(i) : null;
+            if (skipReason != null) {
+                receiverSkipReasonsOut[i] = skipReason;
                 continue;
             }
             final Object receiver = r.receivers.get(i);
             final ReceiverInfo receiverInfo = createReceiverInfoLocked(r, i, receiver);
-            if (receiverInfo != null) {
+            if (receiverInfo == null) {
+                receiverSkipReasonsOut[i] = "getReceiverIntent";
+            } else {
                 receiverInfos.add(receiverInfo);
             }
         }
         data.receivers = receiverInfos;
+        return data;
+    }
 
-        try {
-            final IApplicationThread thread = r.callerApp.getOnewayThread();
-            if (thread == null) {
-                Slog.w(TAG, "Cannot redirect self-broadcast; callerApp thread is null: "
-                        + r.callerApp);
-                return;
+    /**
+     * Updates the delivery state of each receiver in the {@link BroadcastRecord} based on skip
+     * reasons, successful dispatch, or IPC failures.
+     */
+    @GuardedBy("mService")
+    private void updateSelfBroadcastDeliveryStatesLocked(@NonNull BroadcastRecord r,
+            @NonNull String[] receiverSkipReasons, boolean scheduledSuccessfully,
+            @Nullable String failureReason) {
+        for (int i = 0; i < r.receivers.size(); i++) {
+            if (receiverSkipReasons[i] != null) {
+                boolean unused = r.setDeliveryState(i, BroadcastRecord.DELIVERY_SKIPPED,
+                        receiverSkipReasons[i], BroadcastRecord.UNSPECIFIED_QUEUE_INDEX);
+            } else if (scheduledSuccessfully) {
+                boolean unused = r.setDeliveryState(i, BroadcastRecord.DELIVERY_DELIVERED,
+                        "self-broadcast", BroadcastRecord.UNSPECIFIED_QUEUE_INDEX);
+            } else {
+                boolean unused = r.setDeliveryState(i, BroadcastRecord.DELIVERY_FAILURE,
+                        failureReason, BroadcastRecord.UNSPECIFIED_QUEUE_INDEX);
             }
-            thread.scheduleSelfBroadcast(data);
-            if (DEBUG_BROADCAST) {
-                Slog.i(TAG, "Redirected self-broadcast: " + r.intent + " to client " + r.callerApp);
-            }
-        } catch (Exception e) {
-            Slog.w(TAG, "Failed to redirect self-broadcast " + r + " on client " + r.callerApp, e);
         }
     }
 

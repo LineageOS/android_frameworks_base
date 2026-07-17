@@ -18,9 +18,9 @@ package com.android.server.people.prediction.core;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.app.people.flags.Flags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -59,13 +59,14 @@ public class EntityInternalTest {
 
         EntityInternal entityInternal =
                 new EntityInternal.Builder(id)
-                        .addOrMergeFeature(Constants.CONTACT_DISPLAY_NAME, feature1)
-                        .addOrMergeFeature(Constants.CALL_DIALED_TIME_MILLIS, feature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME, feature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS, feature2)
                         .build();
 
         assertThat(entityInternal.getFeatures().size()).isEqualTo(2);
-        assertThat(entityInternal.getFeature(Constants.CONTACT_DISPLAY_NAME)).isEqualTo(feature1);
-        assertThat(entityInternal.getFeature(Constants.CALL_DIALED_TIME_MILLIS))
+        assertThat(entityInternal.getFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME))
+                .isEqualTo(feature1);
+        assertThat(entityInternal.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS))
                 .isEqualTo(feature2);
     }
 
@@ -90,33 +91,44 @@ public class EntityInternalTest {
 
         EntityInternal entityInternal =
                 new EntityInternal.Builder(id)
-                        .addOrMergeFeature(Constants.CONTACT_DISPLAY_NAME, stringFeature1)
-                        .addOrMergeFeature(Constants.CONTACT_DISPLAY_NAME, stringFeature2)
-                        .addOrMergeFeature(Constants.CALL_DIALED_TIME_MILLIS, longFeature1)
-                        .addOrMergeFeature(Constants.CALL_DIALED_TIME_MILLIS, longFeature2)
-                        .addOrMergeFeature(Constants.SHORTCUT_RANK, doubleFeature1)
-                        .addOrMergeFeature(Constants.SHORTCUT_RANK, doubleFeature2)
-                        .addOrMergeFeature(Constants.CONTACT_IS_STARRED, booleanFeature1)
-                        .addOrMergeFeature(Constants.CONTACT_IS_STARRED, booleanFeature2)
-                        .addOrMergeFeature(Constants.CONTACT_PINNED_POSITION, bytesFeature1)
-                        .addOrMergeFeature(Constants.CONTACT_PINNED_POSITION, bytesFeature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME, stringFeature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME, stringFeature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS, longFeature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS, longFeature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_SHORTCUT_RANK, doubleFeature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_SHORTCUT_RANK, doubleFeature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_IS_STARRED, booleanFeature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_IS_STARRED, booleanFeature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_PINNED_POSITION, bytesFeature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_PINNED_POSITION, bytesFeature2)
                         .build();
 
-        assertThat(entityInternal.getFeature(Constants.CONTACT_DISPLAY_NAME).getStringValues())
+        assertThat(
+                        entityInternal
+                                .getFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME)
+                                .getStringValues())
                 .containsExactlyElementsIn(List.of("s1", "s2"))
                 .inOrder();
-        assertThat(entityInternal.getFeature(Constants.CALL_DIALED_TIME_MILLIS).getLongValues())
+        assertThat(
+                        entityInternal
+                                .getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS)
+                                .getLongValues())
                 .containsExactlyElementsIn(List.of(1L, 2L))
                 .inOrder();
-        assertThat(entityInternal.getFeature(Constants.SHORTCUT_RANK).getDoubleValues())
+        assertThat(entityInternal.getFeature(FeatureId.FEATURE_SHORTCUT_RANK).getDoubleValues())
                 .containsExactlyElementsIn(List.of(1.1, 2.2))
                 .inOrder();
-        assertThat(entityInternal.getFeature(Constants.CONTACT_IS_STARRED).getBooleanValues())
+        assertThat(
+                        entityInternal
+                                .getFeature(FeatureId.FEATURE_CONTACT_IS_STARRED)
+                                .getBooleanValues())
                 .containsExactlyElementsIn(List.of(true, false))
                 .inOrder();
 
         List<byte[]> mergedBytes =
-                entityInternal.getFeature(Constants.CONTACT_PINNED_POSITION).getBytesValues();
+                entityInternal
+                        .getFeature(FeatureId.FEATURE_CONTACT_PINNED_POSITION)
+                        .getBytesValues();
         assertThat(mergedBytes).hasSize(2);
         assertThat(mergedBytes.get(0)).isEqualTo(new byte[] {1});
         assertThat(mergedBytes.get(1)).isEqualTo(new byte[] {2});
@@ -130,11 +142,12 @@ public class EntityInternalTest {
 
         EntityInternal entityInternal =
                 new EntityInternal.Builder(id)
-                        .addOrMergeFeature(Constants.CONTACT_DISPLAY_NAME, feature1)
-                        .addOrMergeFeature(Constants.CONTACT_DISPLAY_NAME, feature2)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME, feature1)
+                        .addOrMergeFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME, feature2)
                         .build();
 
         // The second feature is a different kind, so it should be ignored.
-        assertThat(entityInternal.getFeature(Constants.CONTACT_DISPLAY_NAME)).isEqualTo(feature1);
+        assertThat(entityInternal.getFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME))
+                .isEqualTo(feature1);
     }
 }

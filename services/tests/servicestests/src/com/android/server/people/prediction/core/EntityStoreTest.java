@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,8 +19,8 @@ package com.android.server.people.prediction.core;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
-import android.app.people.Constants;
 import android.app.people.EntityId;
+import android.app.people.FeatureId;
 import android.app.people.flags.Flags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -49,8 +49,7 @@ public class EntityStoreTest {
     @Test
     public void testBuilder_empty() {
         EntityStore store = new EntityStore.Builder().build();
-        assertThat(store.getEntitiesStream().collect(Collectors.toList()))
-                .isEmpty();
+        assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
     }
 
     @Test
@@ -66,8 +65,7 @@ public class EntityStoreTest {
                         .addOrMergeEntity(entity2)
                         .build();
 
-        List<EntityInternal> entities =
-                store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
         assertThat(entities).hasSize(2);
         assertThat(entities).containsExactly(entity1, entity2);
     }
@@ -90,16 +88,16 @@ public class EntityStoreTest {
         EntityInternal entity1 =
                 new EntityInternal.Builder(id)
                         .addOrMergeFeature(
-                                Constants.CONTACT_DISPLAY_NAME,
+                                FeatureId.FEATURE_CONTACT_DISPLAY_NAME,
                                 Feature.stringFeature(List.of("v1")))
                         .build();
         EntityInternal entity2 =
                 new EntityInternal.Builder(id)
                         .addOrMergeFeature(
-                                Constants.CONTACT_DISPLAY_NAME,
+                                FeatureId.FEATURE_CONTACT_DISPLAY_NAME,
                                 Feature.stringFeature(List.of("v2")))
                         .addOrMergeFeature(
-                                Constants.CALL_DIALED_TIME_MILLIS,
+                                FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS,
                                 Feature.longFeature(List.of(100L)))
                         .build();
 
@@ -110,10 +108,10 @@ public class EntityStoreTest {
                         .build();
 
         EntityInternal merged = store.getEntitiesStream().findFirst().get();
-        assertThat(merged.getFeature(Constants.CONTACT_DISPLAY_NAME).getStringValues())
+        assertThat(merged.getFeature(FeatureId.FEATURE_CONTACT_DISPLAY_NAME).getStringValues())
                 .containsExactlyElementsIn(List.of("v1", "v2"))
                 .inOrder();
-        assertThat(merged.getFeature(Constants.CALL_DIALED_TIME_MILLIS).getLongValues())
+        assertThat(merged.getFeature(FeatureId.FEATURE_CALL_DIALED_TIME_MILLIS).getLongValues())
                 .containsExactlyElementsIn(List.of(100L));
     }
 }

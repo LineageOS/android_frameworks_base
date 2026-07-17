@@ -135,7 +135,7 @@ fun ExpandedHeadline(
                                     ) {
                                         // TODO(b/487716357): Add dot click to expand shade
                                         // TODO(b/521337463): Add long clicks to open app
-                                        viewModel.onItemClicked(chip.item, chip.item.expandable)
+                                        viewModel.onItemClicked(chip.item, expandable = null)
                                     },
                             contentAlignment = Alignment.Center,
                         ) {

@@ -161,7 +161,6 @@ import com.android.server.power.batterysaver.BatterySaverController;
 import com.android.server.power.batterysaver.BatterySaverPolicy;
 import com.android.server.power.batterysaver.BatterySaverStateMachine;
 import com.android.server.power.batterysaver.BatterySavingStats;
-import com.android.server.power.feature.PowerManagerFlags;
 import com.android.server.power.feature.flags.Flags;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -362,8 +361,6 @@ public final class PowerManagerService extends SystemService
     private final DeviceConfigParameterProvider mDeviceConfigProvider;
     // True if battery saver is supported on this device.
     private final boolean mBatterySaverSupported;
-
-    private final PowerManagerFlags mFeatureFlags;
 
     private boolean mDisableScreenWakeLocksWhileCached;
 
@@ -846,7 +843,6 @@ public final class PowerManagerService extends SystemService
                         /* ready= */ false,
                         supportsSandman,
                         mClock.uptimeMillis(),
-                        mFeatureFlags,
                         isDefaultGroupAdjacent);
                 mPowerGroups.append(groupId, powerGroup);
                 onPowerGroupEventLocked(DISPLAY_GROUP_ADDED, powerGroup);
@@ -1071,11 +1067,10 @@ public final class PowerManagerService extends SystemService
         Notifier createNotifier(Looper looper, Context context, IBatteryStats batteryStats,
                 SuspendBlocker suspendBlocker, WindowManagerPolicy policy,
                 FaceDownDetector faceDownDetector, ScreenUndimDetector screenUndimDetector,
-                Executor backgroundExecutor, PowerManagerFlags powerManagerFlags,
-                WakelockMapper wakelockMapper) {
+                Executor backgroundExecutor, WakelockMapper wakelockMapper) {
             return new Notifier(
                     looper, context, batteryStats, suspendBlocker, policy, faceDownDetector,
-                    screenUndimDetector, backgroundExecutor, powerManagerFlags, /*injector=*/ null,
+                    screenUndimDetector, backgroundExecutor, /*injector=*/ null,
                     wakelockMapper);
         }
 
@@ -1184,10 +1179,6 @@ public final class PowerManagerService extends SystemService
             return new DeviceConfigParameterProvider(DeviceConfigInterface.REAL);
         }
 
-        PowerManagerFlags getFlags() {
-            return new PowerManagerFlags();
-        }
-
         WakelockMapper getWakelockMapper() {
             return new WakelockMapper();
         }
@@ -1261,7 +1252,6 @@ public final class PowerManagerService extends SystemService
         mNativeWrapper = injector.createNativeWrapper();
         mSystemProperties = injector.createSystemPropertiesWrapper();
         mClock = injector.createClock();
-        mFeatureFlags = injector.getFlags();
         mInjector = injector;
         mWakelockMapper = injector.getWakelockMapper();
 
@@ -1467,7 +1457,7 @@ public final class PowerManagerService extends SystemService
             mNotifier = mInjector.createNotifier(Looper.getMainLooper(), mContext, mBatteryStats,
                     mInjector.createSuspendBlocker(this, "PowerManagerService.Broadcasts"),
                     mPolicy, mFaceDownDetector, mScreenUndimDetector,
-                    BackgroundThread.getExecutor(), mFeatureFlags, mWakelockMapper);
+                    BackgroundThread.getExecutor(), mWakelockMapper);
 
             mNotifier.registerWakeLockChangedListener(wakeLock -> {
                 mHandler.postAtTime(() -> {
@@ -1482,7 +1472,7 @@ public final class PowerManagerService extends SystemService
             mPowerGroups.append(Display.DEFAULT_DISPLAY_GROUP,
                     new PowerGroup(WAKEFULNESS_AWAKE, mPowerGroupWakefulnessChangeListener,
                             mNotifier, mDisplayManagerInternal, mClock.uptimeMillis(),
-                            mFeatureFlags, /* isDefaultGroupAdjacent */  false));
+                            /* isDefaultGroupAdjacent */ false));
             DisplayGroupPowerChangeListener displayGroupPowerChangeListener =
                     new DisplayGroupPowerChangeListener();
             mDisplayManagerInternal.registerDisplayGroupListener(displayGroupPowerChangeListener);
@@ -2207,6 +2197,7 @@ public final class PowerManagerService extends SystemService
                 case PowerManager.FULL_WAKE_LOCK:
                 case PowerManager.DOZE_WAKE_LOCK:
                 case PowerManager.DRAW_WAKE_LOCK:
+                case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
                     return true;
 
                 case PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK:
@@ -2214,8 +2205,6 @@ public final class PowerManagerService extends SystemService
                             && mDisplayManagerInternal.isProximitySensorAvailable(displayId);
                 case PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
                     return mSystemReady && mScreenTimeoutOverridePolicy != null;
-                case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
-                    return mFeatureFlags.isPartialSleepWakelocksFeatureEnabled();
                 default:
                     return false;
             }
@@ -5111,7 +5100,6 @@ public final class PowerManagerService extends SystemService
                     /* ready= */ false,
                     /* supportsSandman= */ false,
                     mClock.uptimeMillis(),
-                    mFeatureFlags,
                     isDefaultGroupAdjacent);
             mPowerGroups.append(displayGroupId, powerGroup);
         }
@@ -5419,9 +5407,6 @@ public final class PowerManagerService extends SystemService
             pw.println();
             mLegacyDreamPolicy.dump(pw);
         }
-
-        pw.println();
-        mFeatureFlags.dump(pw);
     }
 
     private void dumpProto(FileDescriptor fd) {
@@ -6386,10 +6371,6 @@ public final class PowerManagerService extends SystemService
             }
 
             if ((flags & PowerManager.PARTIAL_SLEEP_WAKE_LOCK) != 0) {
-                if (!mFeatureFlags.isPartialSleepWakelocksFeatureEnabled()) {
-                    throw new IllegalArgumentException("Acquiring an unsupported wake lock:"
-                            + " flags=" + flags + ", tag=" + tag);
-                }
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.ACQUIRE_SLEEP_LOCK, null);
 
@@ -6448,10 +6429,6 @@ public final class PowerManagerService extends SystemService
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WAKE_LOCK, null);
 
             if ((flags & PowerManager.PARTIAL_SLEEP_WAKE_LOCK) != 0) {
-                if (!mFeatureFlags.isPartialSleepWakelocksFeatureEnabled()) {
-                    throw new IllegalArgumentException("Releasing an unsupported wake lock:"
-                            + " flags=" + flags);
-                }
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.ACQUIRE_SLEEP_LOCK, null);
             }

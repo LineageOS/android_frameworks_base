@@ -60,6 +60,7 @@ import com.android.systemui.animation.Expandable;
 import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.classifier.FalsingCollectorFake;
 import com.android.systemui.classifier.FalsingManagerFake;
+import com.android.systemui.display.domain.interactor.DisplayStateInteractor;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.flags.DisableSceneContainer;
 import com.android.systemui.flags.EnableSceneContainer;
@@ -109,6 +110,8 @@ import com.android.systemui.util.settings.SecureSettings;
 
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
+
+import kotlinx.coroutines.flow.StateFlow;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -186,8 +189,10 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     @Mock private MagneticNotificationRowManager mMagneticNotificationRowManager;
     @Mock private NotificationSectionsManager mSectionsManager;
     @Mock private HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
+    @Mock private DisplayStateInteractor mDisplayStateInteractor;
     @Mock private SharedContainerTransitionAnimator mSharedContainerTransitionAnimator;
     @Mock private JavaAdapter mJavaAdapter;
+    @Mock private StateFlow<Boolean> mIsLargeScreenFlow;
 
     @Captor
     private ArgumentCaptor<Runnable> mSensitiveStateListenerArgumentCaptor;
@@ -213,14 +218,17 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
 
         when(mNotificationSwipeHelperBuilder.build()).thenReturn(mNotificationSwipeHelper);
         when(mKeyguardTransitionRepo.getTransitions()).thenReturn(emptyFlow());
+        when(mDisplayStateInteractor.isLargeScreen()).thenReturn(mIsLargeScreenFlow);
     }
 
     @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
     public void testAttach_viewAlreadyAttached() {
         initController(/* viewIsAttached= */ true);
 
         verify(mConfigurationController).addCallback(
                 any(ConfigurationController.ConfigurationListener.class));
+        verify(mJavaAdapter).alwaysCollectFlow(eq(mIsLargeScreenFlow), any());
     }
     @Test
     public void testAttach_viewAttachedAfterInit() {
@@ -233,6 +241,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
 
         verify(mConfigurationController).addCallback(
                 any(ConfigurationController.ConfigurationListener.class));
+        verify(mJavaAdapter).alwaysCollectFlow(eq(mIsLargeScreenFlow), any());
     }
 
     @Test
@@ -1147,6 +1156,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
                 mMagneticNotificationRowManager,
                 mSectionsManager,
                 mHeadsUpNotificationInteractor,
+                mDisplayStateInteractor,
                 mSharedContainerTransitionAnimator,
                 mJavaAdapter);
     }

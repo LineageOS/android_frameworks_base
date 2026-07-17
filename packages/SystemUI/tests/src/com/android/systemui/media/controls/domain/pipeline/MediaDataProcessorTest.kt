@@ -41,6 +41,7 @@ import androidx.media.utils.MediaConstants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito
+import com.android.internal.logging.InstanceId
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.Flags
 import com.android.systemui.InstanceIdSequenceFake
@@ -277,6 +278,29 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         mediaDataProcessor.setInactive(KEY, timedOut = true)
         assertThat(data.active).isFalse()
         verify(logger).logMediaTimeout(anyInt(), eq(PACKAGE_NAME), eq(data.instanceId))
+    }
+
+    @Test
+    fun testsetInactiveByInstanceId_active_deactivatesMedia() {
+        addNotificationAndLoad()
+        val data = mediaDataCaptor.value
+        assertThat(data.active).isTrue()
+
+        val handled =
+            mediaDataProcessor.setInactive(data.instanceId, timedOut = true, forceUpdate = true)
+        assertThat(handled).isTrue()
+        assertThat(data.active).isFalse()
+    }
+
+    @Test
+    fun testsetInactiveByInstanceId_notFound_returnsFalse() {
+        val handled =
+            mediaDataProcessor.setInactive(
+                InstanceId.fakeInstanceId(-1),
+                timedOut = true,
+                forceUpdate = true,
+            )
+        assertThat(handled).isFalse()
     }
 
     @Test
@@ -1600,8 +1624,9 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         mediaDataFilter.mediaDataProcessor = mediaDataProcessor
         addNotificationAndLoad()
         reset(listener)
-        mediaNotification =
-            mediaNotification.also { it.notification.contentIntent = getNewPendingIntent() }
+        mediaNotification = mediaNotification.also {
+            it.notification.contentIntent = getNewPendingIntent()
+        }
         mediaDataProcessor.onNotificationAdded(KEY, mediaNotification)
 
         testScope.runAllReady()

@@ -20,6 +20,7 @@ import android.app.Notification.FLAG_PROMOTED_ONGOING
 import android.app.PendingIntent
 import android.app.Person
 import android.os.Handler
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
@@ -32,14 +33,20 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.flags.BrokenWithSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.notifications.visualalerts.briefs.shared.EnableNotifBriefs
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.res.R
+import com.android.systemui.scene.data.repository.Idle
+import com.android.systemui.scene.data.repository.Transition
+import com.android.systemui.scene.data.repository.setSceneTransition
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
@@ -51,6 +58,7 @@ import com.android.systemui.statusbar.notification.collection.provider.visualSta
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.createRow
+import com.android.systemui.statusbar.notification.shared.SuppressReorderingAllowedDuringInteraction
 import com.android.systemui.statusbar.phone.keyguardBypassController
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.statusbar.sysuiStatusBarStateController
@@ -61,6 +69,8 @@ import com.android.systemui.util.mockito.withArgCaptor
 import com.android.systemui.util.settings.fakeGlobalSettings
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import org.junit.Before
 import org.junit.Ignore
@@ -68,7 +78,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -665,6 +677,131 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         underTest.setAnimationStateHandler(TestAnimationStateHandler())
         underTest.mOnReorderingAllowedListener.onReorderingAllowed()
         assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testReorderingAllowed_wasTracking_removesTopEntryWithFlagDisabled() {
+        // GIVEN user was tracking heads up (gesture ended)
+        underTest.setTrackingHeadsUp(true)
+        underTest.setTrackingHeadsUp(false)
+
+        // GIVEN a notification is showing
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+
+        // GIVEN mock state handler
+        underTest.setAnimationStateHandler(TestAnimationStateHandler())
+
+        // WHEN reordering becomes allowed
+        underTest.mOnReorderingAllowedListener.onReorderingAllowed()
+
+        // THEN the top entry was removed with the "remove top entry on reordering" reason
+        verify(headsUpManagerLogger)
+            .logRemoveEntry(eq(notifEntry.key), eq("remove top entry on reordering"), any())
+    }
+
+    @Test
+    @DisableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testReorderingAllowed_wasNotTracking_doesNotRemoveTopEntryWithFlagDisabled() {
+        // GIVEN user was NOT tracking heads up
+        underTest.setTrackingHeadsUp(false)
+
+        // GIVEN a notification is showing
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+
+        // GIVEN mock state handler
+        underTest.setAnimationStateHandler(TestAnimationStateHandler())
+
+        // WHEN reordering becomes allowed
+        underTest.mOnReorderingAllowedListener.onReorderingAllowed()
+
+        // THEN the top entry was NOT removed with the "remove top entry on reordering" reason
+        verify(headsUpManagerLogger, never())
+            .logRemoveEntry(any(), eq("remove top entry on reordering"), any())
+    }
+
+    @Test
+    @EnableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testReorderingAllowed_removesTopEntryWithFlagEnabled() {
+        // GIVEN user was NOT tracking heads up
+        underTest.setTrackingHeadsUp(false)
+
+        // GIVEN a notification is showing
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+
+        // GIVEN mock state handler
+        underTest.setAnimationStateHandler(TestAnimationStateHandler())
+
+        // WHEN reordering becomes allowed
+        underTest.mOnReorderingAllowedListener.onReorderingAllowed()
+
+        // THEN the top entry was removed with the "remove top entry on reordering" reason (because
+        // flag is enabled)
+        verify(headsUpManagerLogger)
+            .logRemoveEntry(eq(notifEntry.key), eq("remove top entry on reordering"), any())
+    }
+
+    @Test
+    @EnableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testIsSticky_userInteracting_true() = kosmos.runTest {
+        // GIVEN a notification is showing
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+        val headsUpEntry = underTest.getHeadsUpEntry(notifEntry.key)!!
+
+        // WHEN user starts interacting with the shade
+        kosmos.setSceneTransition(
+            Transition(
+                from = Scenes.Gone,
+                to = Scenes.Shade,
+                progress = MutableStateFlow(0.5f),
+                isInitiatedByUserInput = true,
+                isUserInputOngoing = flowOf(true),
+            )
+        )
+        runCurrent()
+
+        // THEN the HUN is sticky (so it won't auto-dismiss)
+        assertThat(headsUpEntry.isSticky).isTrue()
+
+        // WHEN user finishes interacting
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
+        runCurrent()
+
+        // THEN the HUN is no longer sticky
+        assertThat(headsUpEntry.isSticky).isFalse()
+    }
+
+    @Test
+    @DisableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
+    @EnableSceneContainer
+    fun testIsSticky_userInteracting_falseWhenFlagDisabled() = kosmos.runTest {
+        // GIVEN a notification is showing
+        val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(notifEntry)
+        val headsUpEntry = underTest.getHeadsUpEntry(notifEntry.key)!!
+
+        // WHEN user starts interacting with the shade
+        kosmos.setSceneTransition(
+            Transition(
+                from = Scenes.Gone,
+                to = Scenes.Shade,
+                progress = MutableStateFlow(0.5f),
+                isInitiatedByUserInput = true,
+                isUserInputOngoing = flowOf(true),
+            )
+        )
+        runCurrent()
+
+        // THEN the HUN is NOT sticky because the flag is disabled
+        assertThat(headsUpEntry.isSticky).isFalse()
     }
 
     @Test

@@ -3,4 +3,12 @@ container: "system"
 
 # NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
 
-
+flag {
+  name: "user_present_broadcast"
+  namespace: "biometrics_framework"
+  description: "Move logic for user present broadcast for flexiglass"
+  bug: "515542757"
+  metadata {
+      purpose: PURPOSE_BUGFIX
+  }
+}

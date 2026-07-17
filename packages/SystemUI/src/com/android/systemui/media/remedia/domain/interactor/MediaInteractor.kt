@@ -118,6 +118,9 @@ interface MediaInteractor {
     /** Hide the representation of the media session with the given [sessionKey]. */
     fun hide(sessionKey: InstanceId, delayMs: Long, userInitiated: Boolean)
 
+    /** Mark the media session with the given [sessionKey] as inactive. */
+    fun setInactive(sessionKey: InstanceId)
+
     /** Open media settings. */
     fun openMediaSettings()
 
@@ -284,6 +287,10 @@ constructor(
 
     override fun hide(sessionKey: InstanceId, delayMs: Long, userInitiated: Boolean) {
         mediaDataProcessor.dismissMediaData(sessionKey, delayMs, userInitiated)
+    }
+
+    override fun setInactive(sessionKey: InstanceId) {
+        mediaDataProcessor.setInactive(sessionKey, timedOut = true, forceUpdate = true)
     }
 
     override fun openMediaSettings() {

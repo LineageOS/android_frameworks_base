@@ -145,13 +145,12 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         mSetFlagsRule.setFlagsParameterization(flags)
     }
 
-    private val Kosmos.underTest: HomeStatusBarViewModel by
-        Kosmos.Fixture {
-            homeStatusBarViewModel.apply {
-                activateIn(testScope)
-                runCurrent()
-            }
+    private val Kosmos.underTest: HomeStatusBarViewModel by Kosmos.Fixture {
+        homeStatusBarViewModel.apply {
+            activateIn(testScope)
+            runCurrent()
         }
+    }
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
@@ -165,14 +164,13 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @EnableFlags(FLAG_SHOW_STOP_DIALOG_POST_CALL_END)
-    fun mediaProjectionStopDialogDueToCallEndedState_initiallyHidden() =
-        kosmos.runTest {
-            shareToAppChipViewModel.start()
-            val latest by collectLastValue(underTest.mediaProjectionStopDialogDueToCallEndedState)
+    fun mediaProjectionStopDialogDueToCallEndedState_initiallyHidden() = kosmos.runTest {
+        shareToAppChipViewModel.start()
+        val latest by collectLastValue(underTest.mediaProjectionStopDialogDueToCallEndedState)
 
-            // Verify that the stop dialog is initially hidden
-            assertThat(latest).isInstanceOf(MediaProjectionStopDialogModel.Hidden::class.java)
-        }
+        // Verify that the stop dialog is initially hidden
+        assertThat(latest).isInstanceOf(MediaProjectionStopDialogModel.Hidden::class.java)
+    }
 
     @Test
     @EnableFlags(FLAG_SHOW_STOP_DIALOG_POST_CALL_END)
@@ -214,137 +212,130 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @DisableSceneContainer
-    fun isTransitioningFromLockscreenToOccluded_started_isTrue() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
+    fun isTransitioningFromLockscreenToOccluded_started_isTrue() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.OCCLUDED,
-                    value = 0f,
-                    TransitionState.STARTED,
-                )
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.OCCLUDED,
+                value = 0f,
+                TransitionState.STARTED,
             )
+        )
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
     @DisableSceneContainer
-    fun isTransitioningFromLockscreenToOccluded_running_isTrue() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
+    fun isTransitioningFromLockscreenToOccluded_running_isTrue() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.OCCLUDED,
-                    value = 0f,
-                    TransitionState.RUNNING,
-                )
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.OCCLUDED,
+                value = 0f,
+                TransitionState.RUNNING,
             )
+        )
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
     @DisableSceneContainer
-    fun isTransitioningFromLockscreenToOccluded_finished_isFalse() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
+    fun isTransitioningFromLockscreenToOccluded_finished_isFalse() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
 
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.OCCLUDED,
-                testScope.testScheduler,
-            )
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.OCCLUDED,
+            testScope.testScheduler,
+        )
 
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun isTransitioningFromLockscreenToOccluded_canceled_isFalse() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
-
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.OCCLUDED,
-                    value = 0f,
-                    TransitionState.CANCELED,
-                )
-            )
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun isTransitioningFromLockscreenToOccluded_irrelevantTransition_isFalse() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
+    fun isTransitioningFromLockscreenToOccluded_canceled_isFalse() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.AOD,
-                    KeyguardState.LOCKSCREEN,
-                    value = 0f,
-                    TransitionState.RUNNING,
-                )
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.OCCLUDED,
+                value = 0f,
+                TransitionState.CANCELED,
             )
+        )
 
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun isTransitioningFromLockscreenToOccluded_irrelevantTransition_isFalse() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
+
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.AOD,
+                KeyguardState.LOCKSCREEN,
+                value = 0f,
+                TransitionState.RUNNING,
+            )
+        )
+
+        assertThat(latest).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
-    fun isTransitioningFromLockscreenToOccluded_followsRepoUpdates() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
+    fun isTransitioningFromLockscreenToOccluded_followsRepoUpdates() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isTransitioningFromLockscreenToOccluded)
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.OCCLUDED,
-                    value = 0f,
-                    TransitionState.RUNNING,
-                )
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.OCCLUDED,
+                value = 0f,
+                TransitionState.RUNNING,
             )
+        )
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isTrue()
 
-            // WHEN the repo updates the transition to finished
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.OCCLUDED,
-                    value = 0f,
-                    TransitionState.FINISHED,
-                )
+        // WHEN the repo updates the transition to finished
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.OCCLUDED,
+                value = 0f,
+                TransitionState.FINISHED,
             )
+        )
 
-            // THEN our manager also updates
-            assertThat(latest).isFalse()
-        }
+        // THEN our manager also updates
+        assertThat(latest).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
-    fun transitionFromLockscreenToDreamStartedEvent_started_emitted() =
-        kosmos.runTest {
-            val emissions by collectValues(underTest.transitionFromLockscreenToDreamStartedEvent)
+    fun transitionFromLockscreenToDreamStartedEvent_started_emitted() = kosmos.runTest {
+        val emissions by collectValues(underTest.transitionFromLockscreenToDreamStartedEvent)
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.DREAMING,
-                    value = 0f,
-                    TransitionState.STARTED,
-                )
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.DREAMING,
+                value = 0f,
+                TransitionState.STARTED,
             )
+        )
 
-            assertThat(emissions.size).isEqualTo(1)
-        }
+        assertThat(emissions.size).isEqualTo(1)
+    }
 
     @Test
     @DisableSceneContainer
@@ -471,30 +462,28 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun areNotificationsLightsOut_lowProfileWithNotifications_true() =
-        kosmos.runTest {
-            fakeStatusBarModePerDisplayRepository.statusBarMode.value =
-                StatusBarMode.LIGHTS_OUT_TRANSPARENT
-            activeNotificationListRepository.activeNotifications.value =
-                activeNotificationsStore(testNotifications)
+    fun areNotificationsLightsOut_lowProfileWithNotifications_true() = kosmos.runTest {
+        fakeStatusBarModePerDisplayRepository.statusBarMode.value =
+            StatusBarMode.LIGHTS_OUT_TRANSPARENT
+        activeNotificationListRepository.activeNotifications.value =
+            activeNotificationsStore(testNotifications)
 
-            val actual by collectLastValue(underTest.areNotificationsLightsOut)
+        val actual by collectLastValue(underTest.areNotificationsLightsOut)
 
-            assertThat(actual).isTrue()
-        }
+        assertThat(actual).isTrue()
+    }
 
     @Test
-    fun areNotificationsLightsOut_lowProfileWithoutNotifications_false() =
-        kosmos.runTest {
-            fakeStatusBarModePerDisplayRepository.statusBarMode.value =
-                StatusBarMode.LIGHTS_OUT_TRANSPARENT
-            activeNotificationListRepository.activeNotifications.value =
-                activeNotificationsStore(emptyList())
+    fun areNotificationsLightsOut_lowProfileWithoutNotifications_false() = kosmos.runTest {
+        fakeStatusBarModePerDisplayRepository.statusBarMode.value =
+            StatusBarMode.LIGHTS_OUT_TRANSPARENT
+        activeNotificationListRepository.activeNotifications.value =
+            activeNotificationsStore(emptyList())
 
-            val actual by collectLastValue(underTest.areNotificationsLightsOut)
+        val actual by collectLastValue(underTest.areNotificationsLightsOut)
 
-            assertThat(actual).isFalse()
-        }
+        assertThat(actual).isFalse()
+    }
 
     @Test
     fun areNotificationsLightsOut_defaultStatusBarModeWithoutNotifications_false() =
@@ -509,16 +498,15 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun areNotificationsLightsOut_defaultStatusBarModeWithNotifications_false() =
-        kosmos.runTest {
-            fakeStatusBarModePerDisplayRepository.statusBarMode.value = StatusBarMode.TRANSPARENT
-            activeNotificationListRepository.activeNotifications.value =
-                activeNotificationsStore(testNotifications)
+    fun areNotificationsLightsOut_defaultStatusBarModeWithNotifications_false() = kosmos.runTest {
+        fakeStatusBarModePerDisplayRepository.statusBarMode.value = StatusBarMode.TRANSPARENT
+        activeNotificationListRepository.activeNotifications.value =
+            activeNotificationsStore(testNotifications)
 
-            val actual by collectLastValue(underTest.areNotificationsLightsOut)
+        val actual by collectLastValue(underTest.areNotificationsLightsOut)
 
-            assertThat(actual).isFalse()
-        }
+        assertThat(actual).isFalse()
+    }
 
     @Test
     fun shouldShowOperatorNameView_allowedByInteractor_allowedByDisableFlags_visible() =
@@ -564,60 +552,53 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun shouldShowOperatorNameView_allowedByInteractor_hunPinned_true() =
-        kosmos.runTest {
-            kosmos.setHomeStatusBarInteractorShowOperatorName(true)
+    fun shouldShowOperatorNameView_allowedByInteractor_hunPinned_true() = kosmos.runTest {
+        kosmos.setHomeStatusBarInteractorShowOperatorName(true)
 
-            transitionKeyguardToGone()
+        transitionKeyguardToGone()
 
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
 
-            // WHEN there is an active HUN
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "key",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
-                )
+        // WHEN there is an active HUN
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "key",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
             )
+        )
 
-            val latest by collectLastValue(underTest.shouldShowOperatorNameView)
+        val latest by collectLastValue(underTest.shouldShowOperatorNameView)
 
-            // THEN we still show the operator name view
-            assertThat(latest).isTrue()
-        }
-
-    @Test
-    @DisableFlags(StatusBarHeadline.FLAG_NAME)
-    fun ongoingActivityChips_statusBarHidden_noSecureCamera_noHun_notAllowed() =
-        kosmos.runTest {
-            // home status bar not allowed
-            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
-            kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
-                false,
-                taskInfo = null,
-            )
-
-            assertThat(underTest.ongoingActivityChips.areChipsAllowed).isFalse()
-        }
+        // THEN we still show the operator name view
+        assertThat(latest).isTrue()
+    }
 
     @Test
     @DisableFlags(StatusBarHeadline.FLAG_NAME)
-    fun ongoingActivityChips_statusBarNotHidden_noSecureCamera_noHun_isAllowed() =
-        kosmos.runTest {
-            transitionKeyguardToGone()
+    fun ongoingActivityChips_statusBarHidden_noSecureCamera_noHun_notAllowed() = kosmos.runTest {
+        // home status bar not allowed
+        kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
+        kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(false, taskInfo = null)
 
-            assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
-        }
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isFalse()
+    }
 
     @Test
     @DisableFlags(StatusBarHeadline.FLAG_NAME)
-    fun ongoingActivityChips_statusBarNotHidden_secureCamera_noHun_notAllowed() =
-        kosmos.runTest {
-            launchSecureCamera()
+    fun ongoingActivityChips_statusBarNotHidden_noSecureCamera_noHun_isAllowed() = kosmos.runTest {
+        transitionKeyguardToGone()
 
-            assertThat(underTest.ongoingActivityChips.areChipsAllowed).isFalse()
-        }
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+    }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun ongoingActivityChips_statusBarNotHidden_secureCamera_noHun_notAllowed() = kosmos.runTest {
+        launchSecureCamera()
+
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isFalse()
+    }
 
     @Test
     fun ongoingActivityChips_statusBarNotHidden_noSecureCamera_hunBySystem_isAllowed() =
@@ -652,1119 +633,1033 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun ongoingActivityChips_followsChipsViewModel() =
-        kosmos.runTest {
-            enableUsingDesktopStatusBar()
-            transitionKeyguardToGone()
+    fun ongoingActivityChips_followsChipsViewModel() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+        transitionKeyguardToGone()
 
-            screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+        screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
 
-            assertIsScreenRecordChip(underTest.ongoingActivityChips.chips.active[0])
+        assertIsScreenRecordChip(underTest.ongoingActivityChips.chips.active[0])
 
-            addOngoingCallState(key = "call")
+        addOngoingCallState(key = "call")
 
-            assertIsScreenRecordChip(underTest.ongoingActivityChips.chips.active[0])
-            assertIsCallChip(underTest.ongoingActivityChips.chips.active[1], "call", context)
-        }
+        assertIsScreenRecordChip(underTest.ongoingActivityChips.chips.active[0])
+        assertIsCallChip(underTest.ongoingActivityChips.chips.active[1], "call", context)
+    }
 
     @Test
-    fun hunOnLockscreenWithBypass_everythingHidden() =
-        kosmos.runTest {
-            val latestNotifs by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val latestSystemInfo by collectLastValue(underTest.systemInfoCombinedVis)
+    fun hunOnLockscreenWithBypass_everythingHidden() = kosmos.runTest {
+        val latestNotifs by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val latestSystemInfo by collectLastValue(underTest.systemInfoCombinedVis)
 
-            // WHEN on lockscreen with bypass enabled
-            if (SceneContainerFlag.isEnabled) {
-                sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
-            } else {
-                fakeKeyguardTransitionRepository.transitionTo(
-                    KeyguardState.GONE,
-                    KeyguardState.LOCKSCREEN,
-                )
-            }
-            fakeDeviceEntryFaceAuthRepository.isBypassEnabled.value = true
-            // WHEN there's a HUN
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "key",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
-                )
+        // WHEN on lockscreen with bypass enabled
+        if (SceneContainerFlag.isEnabled) {
+            sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
+        } else {
+            fakeKeyguardTransitionRepository.transitionTo(
+                KeyguardState.GONE,
+                KeyguardState.LOCKSCREEN,
             )
-
-            // THEN status bar content still hides
-            assertThat(latestNotifs!!.visibility).isEqualTo(View.GONE)
-            assertThat(latestSystemInfo!!.baseVisibility.visibility).isEqualTo(View.GONE)
         }
-
-    @Test
-    fun isClockVisible_allowedByDisableFlags_visible() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isClockVisible)
-            transitionKeyguardToGone()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
-
-            assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
-        }
-
-    @Test
-    fun isClockVisible_notAllowedByDisableFlags_invisible() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isClockVisible)
-            transitionKeyguardToGone()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_CLOCK, DISABLE2_NONE)
-
-            assertThat(latest!!.visibility).isEqualTo(View.INVISIBLE)
-        }
-
-    @Test
-    fun isClockVisible_allowedByDisableFlags_hunPinnedByUser_visible() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isClockVisible)
-            transitionKeyguardToGone()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
-            // there is an active HUN
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "key",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
-                )
+        fakeDeviceEntryFaceAuthRepository.isBypassEnabled.value = true
+        // WHEN there's a HUN
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "key",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
             )
+        )
 
-            assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
-        }
+        // THEN status bar content still hides
+        assertThat(latestNotifs!!.visibility).isEqualTo(View.GONE)
+        assertThat(latestSystemInfo!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
-    fun isClockVisible_allowedByDisableFlags_hunPinnedBySystem_visible() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isClockVisible)
-            transitionKeyguardToGone()
+    fun isClockVisible_allowedByDisableFlags_visible() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
 
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
-            // WHEN there is an active HUN
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "key",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
-                )
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun isClockVisible_notAllowedByDisableFlags_invisible() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_CLOCK, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.INVISIBLE)
+    }
+
+    @Test
+    fun isClockVisible_allowedByDisableFlags_hunPinnedByUser_visible() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+        // there is an active HUN
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "key",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
             )
+        )
 
-            // THEN we still show the clock view
-            assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
-        }
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun isClockVisible_allowedByDisableFlags_hunPinnedBySystem_visible() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+        // WHEN there is an active HUN
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "key",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
+            )
+        )
+
+        // THEN we still show the clock view
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+    }
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isAgentIconVisible_flagDisabled_false() =
-        kosmos.runTest {
-            transitionKeyguardToGone()
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+    fun isAgentIconVisible_flagDisabled_false() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
 
-            assertThat(underTest.isAgentIconVisible).isFalse()
-        }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isAgentIconVisible_flagEnabled_allVisible_true() =
-        kosmos.runTest {
-            transitionKeyguardToGone()
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
-
-            assertThat(underTest.isAgentIconVisible).isTrue()
-        }
+        assertThat(underTest.isAgentIconVisible).isFalse()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isAgentIconVisible_flagEnabled_systemInfoDisabledByDisable1_false() =
-        kosmos.runTest {
-            transitionKeyguardToGone()
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_SYSTEM_INFO, DISABLE2_NONE)
+    fun isAgentIconVisible_flagEnabled_allVisible_true() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
 
-            assertThat(underTest.isAgentIconVisible).isFalse()
-        }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isAgentIconVisible_flagEnabled_systemInfoDisabledByDisable2_false() =
-        kosmos.runTest {
-            transitionKeyguardToGone()
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_SYSTEM_ICONS)
-
-            assertThat(underTest.isAgentIconVisible).isFalse()
-        }
+        assertThat(underTest.isAgentIconVisible).isTrue()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isAgentIconVisible_flagEnabled_notifIconsDisabled_false() =
-        kosmos.runTest {
-            transitionKeyguardToGone()
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NOTIFICATION_ICONS, 0)
+    fun isAgentIconVisible_flagEnabled_systemInfoDisabledByDisable1_false() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_SYSTEM_INFO, DISABLE2_NONE)
 
-            assertThat(underTest.isAgentIconVisible).isFalse()
-        }
+        assertThat(underTest.isAgentIconVisible).isFalse()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isAgentIconVisible_flagEnabled_keyguardVisible_false() =
-        kosmos.runTest {
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+    fun isAgentIconVisible_flagEnabled_systemInfoDisabledByDisable2_false() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_SYSTEM_ICONS)
 
-            assertThat(underTest.isAgentIconVisible).isFalse()
-        }
+        assertThat(underTest.isAgentIconVisible).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun isAgentIconVisible_flagEnabled_notifIconsDisabled_false() = kosmos.runTest {
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NOTIFICATION_ICONS, 0)
+
+        assertThat(underTest.isAgentIconVisible).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun isAgentIconVisible_flagEnabled_keyguardVisible_false() = kosmos.runTest {
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(underTest.isAgentIconVisible).isFalse()
+    }
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun clockPaddingStart_flagDisabled_alwaysZero() =
-        kosmos.runTest {
-            underTest.onAgentIconWidthChanged(10.dp)
-            assertThat(underTest.clockPaddingStart).isEqualTo(0.dp)
-        }
+    fun clockPaddingStart_flagDisabled_alwaysZero() = kosmos.runTest {
+        underTest.onAgentIconWidthChanged(10.dp)
+        assertThat(underTest.clockPaddingStart).isEqualTo(0.dp)
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun clockPaddingStart_flagEnabled_matchesAgentIconWidth() =
-        kosmos.runTest {
-            assertThat(underTest.clockPaddingStart).isEqualTo(0.dp)
+    fun clockPaddingStart_flagEnabled_matchesAgentIconWidth() = kosmos.runTest {
+        assertThat(underTest.clockPaddingStart).isEqualTo(0.dp)
 
-            underTest.onAgentIconWidthChanged(10.dp)
-            assertThat(underTest.clockPaddingStart).isEqualTo(10.dp)
+        underTest.onAgentIconWidthChanged(10.dp)
+        assertThat(underTest.clockPaddingStart).isEqualTo(10.dp)
 
-            underTest.onAgentIconWidthChanged(25.dp)
-            assertThat(underTest.clockPaddingStart).isEqualTo(25.dp)
-        }
-
-    @Test
-    fun isNotificationIconContainerVisible_allowedByDisableFlags_visible() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            transitionKeyguardToGone()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
-
-            assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
-        }
+        underTest.onAgentIconWidthChanged(25.dp)
+        assertThat(underTest.clockPaddingStart).isEqualTo(25.dp)
+    }
 
     @Test
-    fun isNotificationIconContainerVisible_notAllowedByDisableFlags_gone() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            transitionKeyguardToGone()
+    fun isNotificationIconContainerVisible_allowedByDisableFlags_visible() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
 
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NOTIFICATION_ICONS, DISABLE2_NONE)
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
 
-            assertThat(latest!!.visibility).isEqualTo(View.GONE)
-        }
-
-    @Test
-    fun isNotificationIconContainerVisible_anyChipShowing_chipsModernizationOn() =
-        kosmos.runTest {
-            enableUsingDesktopStatusBar()
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            transitionKeyguardToGone()
-
-            kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
-
-            assertThat(latest!!.visibility).isEqualTo(View.GONE)
-
-            kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.DoingNothing
-
-            assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
-        }
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+    }
 
     @Test
-    fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunBySystem_gone() =
-        kosmos.runTest {
-            enableUsingDesktopStatusBar()
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            transitionKeyguardToGone()
+    fun isNotificationIconContainerVisible_notAllowedByDisableFlags_gone() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
 
-            // Chip
-            kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NOTIFICATION_ICONS, DISABLE2_NONE)
 
-            // HUN, PinnedBySystem
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "key",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
-                )
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun isNotificationIconContainerVisible_anyChipShowing_chipsModernizationOn() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
+
+        kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+
+        kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.DoingNothing
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunBySystem_gone() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
+
+        // Chip
+        kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+
+        // HUN, PinnedBySystem
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "key",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedBySystem),
             )
+        )
 
-            assertThat(latest!!.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
-    fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunByUser_gone() =
-        kosmos.runTest {
-            enableUsingDesktopStatusBar()
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            transitionKeyguardToGone()
+    fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunByUser_gone() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
 
-            // Chip
-            kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+        // Chip
+        kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
 
-            // HUN, PinnedByUser
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "key",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
-                )
+        // HUN, PinnedByUser
+        headsUpNotificationRepository.setNotifications(
+            UnconfinedFakeHeadsUpRowRepository(
+                key = "key",
+                pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
             )
+        )
 
-            assertThat(latest!!.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
-    fun isSystemInfoVisible_allowedByDisableFlags_visible() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.systemInfoCombinedVis)
+    fun isSystemInfoVisible_allowedByDisableFlags_visible() = kosmos.runTest {
+        val latest by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun isSystemInfoVisible_notAllowedByDisableFlags_gone() = kosmos.runTest {
+        val latest by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_SYSTEM_INFO, DISABLE2_NONE)
+
+        assertThat(latest!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun systemInfoCombineVis_animationsPassThrough() = kosmos.runTest {
+        val latest by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
+
+        assertThat(latest!!.baseVisibility)
+            .isEqualTo(VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false))
+        assertThat(latest!!.animationState).isEqualTo(Idle)
+
+        // WHEN the animation state changes, but the visibility state doesn't change
+        systemStatusEventAnimationRepository.animationState.value = AnimatingIn
+
+        // THEN the visibility is the same
+        assertThat(latest!!.baseVisibility)
+            .isEqualTo(VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false))
+        // THEN the animation state updates
+        assertThat(latest!!.animationState).isEqualTo(AnimatingIn)
+
+        systemStatusEventAnimationRepository.animationState.value = AnimatingOut
+        assertThat(latest!!.baseVisibility)
+            .isEqualTo(VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false))
+        assertThat(latest!!.animationState).isEqualTo(AnimatingOut)
+    }
+
+    @Test
+    fun lockscreenVisible_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
+        } else {
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.GONE,
+                to = KeyguardState.LOCKSCREEN,
+                testScope = testScope,
+            )
+        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun bouncerVisible_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
+            kosmos.sceneContainerRepository.showOverlay(Overlays.Bouncer)
+        } else {
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.PRIMARY_BOUNCER,
+                testScope = testScope,
+            )
+        }
+
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun keyguardIsOccluded_statusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
+            kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, taskInfo = null)
+        } else {
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.OCCLUDED,
+                testScope = testScope,
+            )
+        }
+
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun statusBarViewsShown_whenKeyguardAndShadeAreNotActive() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        } else {
             transitionKeyguardToGone()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
-
-            assertThat(latest!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+            kosmos.shadeTestUtil.setShadeExpansion(0f)
         }
 
-    @Test
-    fun isSystemInfoVisible_notAllowedByDisableFlags_gone() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(DISABLE_SYSTEM_INFO, DISABLE2_NONE)
-
-            assertThat(latest!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
-
-    @Test
-    fun systemInfoCombineVis_animationsPassThrough() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
-
-            assertThat(latest!!.baseVisibility)
-                .isEqualTo(VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false))
-            assertThat(latest!!.animationState).isEqualTo(Idle)
-
-            // WHEN the animation state changes, but the visibility state doesn't change
-            systemStatusEventAnimationRepository.animationState.value = AnimatingIn
-
-            // THEN the visibility is the same
-            assertThat(latest!!.baseVisibility)
-                .isEqualTo(VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false))
-            // THEN the animation state updates
-            assertThat(latest!!.animationState).isEqualTo(AnimatingIn)
-
-            systemStatusEventAnimationRepository.animationState.value = AnimatingOut
-            assertThat(latest!!.baseVisibility)
-                .isEqualTo(VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false))
-            assertThat(latest!!.animationState).isEqualTo(AnimatingOut)
-        }
-
-    @Test
-    fun lockscreenVisible_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-
-            if (SceneContainerFlag.isEnabled) {
-                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
-            } else {
-                fakeKeyguardTransitionRepository.sendTransitionSteps(
-                    from = KeyguardState.GONE,
-                    to = KeyguardState.LOCKSCREEN,
-                    testScope = testScope,
-                )
-            }
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
-
-    @Test
-    fun bouncerVisible_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-
-            if (SceneContainerFlag.isEnabled) {
-                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
-                kosmos.sceneContainerRepository.showOverlay(Overlays.Bouncer)
-            } else {
-                fakeKeyguardTransitionRepository.sendTransitionSteps(
-                    from = KeyguardState.LOCKSCREEN,
-                    to = KeyguardState.PRIMARY_BOUNCER,
-                    testScope = testScope,
-                )
-            }
-
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
-
-    @Test
-    fun keyguardIsOccluded_statusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-
-            if (SceneContainerFlag.isEnabled) {
-                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
-                kosmos.keyguardOcclusionRepository.setOccludedFromRemoteAnimation(
-                    true,
-                    taskInfo = null,
-                )
-            } else {
-                fakeKeyguardTransitionRepository.sendTransitionSteps(
-                    from = KeyguardState.LOCKSCREEN,
-                    to = KeyguardState.OCCLUDED,
-                    testScope = testScope,
-                )
-            }
-
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
-        }
-
-    @Test
-    fun statusBarViewsShown_whenKeyguardAndShadeAreNotActive() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-
-            if (SceneContainerFlag.isEnabled) {
-                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
-            } else {
-                transitionKeyguardToGone()
-                kosmos.shadeTestUtil.setShadeExpansion(0f)
-            }
-
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+    }
 
     @Test
     @DisableSceneContainer
-    fun shadeSlightlyShown_sceneFlagOff_statusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
+    fun shadeSlightlyShown_sceneFlagOff_statusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
 
-            kosmos.shadeTestUtil.setShadeExpansion(0.1f)
+        kosmos.shadeTestUtil.setShadeExpansion(0.1f)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+    }
 
     @Test
     @DisableSceneContainer
-    fun shadeHalfShown_sceneFlagOff_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
+    fun shadeHalfShown_sceneFlagOff_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
 
-            kosmos.shadeTestUtil.setShadeExpansion(0.5f)
+        kosmos.shadeTestUtil.setShadeExpansion(0.5f)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
-    fun shadeFullyShown_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
+    fun shadeFullyShown_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
 
-            if (SceneContainerFlag.isEnabled) {
-                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Shade)
-            } else {
-                kosmos.shadeTestUtil.setShadeExpansion(1f)
-            }
-
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Shade)
+        } else {
+            kosmos.shadeTestUtil.setShadeExpansion(1f)
         }
+
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     /** Regression test for b/394257529#comment24. */
     @Test
     @DisableSceneContainer
-    fun qqsToQsTransition_sceneFlagOff_statusBarViewsNeverShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
+    fun qqsToQsTransition_sceneFlagOff_statusBarViewsNeverShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.9f, qsExpansion = 0.1f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.9f, qsExpansion = 0.1f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.6f, qsExpansion = 0.4f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.6f, qsExpansion = 0.4f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.5f, qsExpansion = 0.5f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.5f, qsExpansion = 0.5f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.2f, qsExpansion = 0.8f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.2f, qsExpansion = 0.8f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     /** Regression test for b/394257529#comment24. */
     @Test
     @DisableSceneContainer
-    fun qsToQqsTransition_sceneFlagOff_statusBarViewsNeverShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
+    fun qsToQqsTransition_sceneFlagOff_statusBarViewsNeverShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.3f, qsExpansion = 0.7f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.3f, qsExpansion = 0.7f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.5f, qsExpansion = 0.5f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.5f, qsExpansion = 0.5f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.7f, qsExpansion = 0.3f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.7f, qsExpansion = 0.3f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @EnableSceneContainer
     @Test
-    fun shadeShown_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
-            transitionKeyguardToGone()
+    fun shadeShown_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        transitionKeyguardToGone()
 
-            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Shade)
+        kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Shade)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
     @DisableFlags(StatusBarShowIconsInSecureCamera.FLAG_NAME)
-    fun secureCameraActive_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun secureCameraActive_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            launchSecureCamera()
+        launchSecureCamera()
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
     @EnableFlags(StatusBarShowIconsInSecureCamera.FLAG_NAME)
-    fun secureCamera_noStatusBarViewsShown_duringAnyPartOfLaunch() =
-        kosmos.runTest {
-            setStatusBarWindowState(StatusBarWindowState.Showing)
+    fun secureCamera_noStatusBarViewsShown_duringAnyPartOfLaunch() = kosmos.runTest {
+        setStatusBarWindowState(StatusBarWindowState.Showing)
 
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            launchSecureCamera()
+        launchSecureCamera()
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            setStatusBarWindowState(StatusBarWindowState.Hidden)
+        setStatusBarWindowState(StatusBarWindowState.Hidden)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
     @EnableFlags(StatusBarShowIconsInSecureCamera.FLAG_NAME)
-    fun secureCamera_statusBarViewsShown_ifWindowShowing() =
-        kosmos.runTest {
-            setStatusBarWindowState(StatusBarWindowState.Showing)
+    fun secureCamera_statusBarViewsShown_ifWindowShowing() = kosmos.runTest {
+        setStatusBarWindowState(StatusBarWindowState.Showing)
 
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            launchSecureCamera()
-            setStatusBarWindowState(StatusBarWindowState.Hidden)
+        launchSecureCamera()
+        setStatusBarWindowState(StatusBarWindowState.Hidden)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            // WHEN user swipes down to show status bar
-            setStatusBarWindowState(StatusBarWindowState.Showing)
+        // WHEN user swipes down to show status bar
+        setStatusBarWindowState(StatusBarWindowState.Showing)
 
-            // THEN the icons can show
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+        // THEN the icons can show
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
 
-            // WHEN the status bar disappears after a few seconds
-            setStatusBarWindowState(StatusBarWindowState.Hidden)
+        // WHEN the status bar disappears after a few seconds
+        setStatusBarWindowState(StatusBarWindowState.Hidden)
 
-            // THEN we hide the icons again
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        // THEN we hide the icons again
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
-    fun areaTint_viewIsInDarkBounds_getsDarkTint() =
-        kosmos.runTest {
-            val displayId = testableContext.displayId
-            fakeDarkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
+    fun areaTint_viewIsInDarkBounds_getsDarkTint() = kosmos.runTest {
+        val displayId = testableContext.displayId
+        fakeDarkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
 
-            val areaTint by collectLastValue(underTest.areaTint)
+        val areaTint by collectLastValue(underTest.areaTint)
 
-            val tint = areaTint?.tint(Rect(1, 1, 3, 3))
+        val tint = areaTint?.tint(Rect(1, 1, 3, 3))
 
-            assertThat(tint).isEqualTo(0xAABBCC)
-        }
-
-    @Test
-    fun areaTint_viewIsNotInDarkBounds_getsDefaultTint() =
-        kosmos.runTest {
-            val displayId = testableContext.displayId
-            fakeDarkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
-
-            val areaTint by collectLastValue(underTest.areaTint)
-
-            val tint = areaTint?.tint(Rect(6, 6, 7, 7))
-
-            assertThat(tint).isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
-        }
+        assertThat(tint).isEqualTo(0xAABBCC)
+    }
 
     @Test
-    fun areaTint_viewIsInDarkBounds_darkBoundsChange_viewUpdates() =
-        kosmos.runTest {
-            val displayId = testableContext.displayId
-            fakeDarkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
+    fun areaTint_viewIsNotInDarkBounds_getsDefaultTint() = kosmos.runTest {
+        val displayId = testableContext.displayId
+        fakeDarkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
 
-            val areaTint by collectLastValue(underTest.areaTint)
+        val areaTint by collectLastValue(underTest.areaTint)
 
-            var tint = areaTint?.tint(Rect(1, 1, 3, 3))
+        val tint = areaTint?.tint(Rect(6, 6, 7, 7))
 
-            assertThat(tint).isEqualTo(0xAABBCC)
-
-            // Dark region moves 5px to the right
-            fakeDarkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(listOf(Rect(5, 0, 10, 5)), 0f, 0xAABBCC)
-
-            tint = areaTint?.tint(Rect(1, 1, 3, 3))
-
-            assertThat(tint).isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
-        }
+        assertThat(tint).isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
+    }
 
     @Test
-    fun iconBlockList_followsInteractor() =
-        kosmos.runTest {
-            setHomeStatusBarIconBlockList(listOf("icon1", "icon2"))
+    fun areaTint_viewIsInDarkBounds_darkBoundsChange_viewUpdates() = kosmos.runTest {
+        val displayId = testableContext.displayId
+        fakeDarkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
 
-            val latest by collectLastValue(underTest.iconBlockList)
+        val areaTint by collectLastValue(underTest.areaTint)
 
-            assertThat(latest).containsExactly("icon1", "icon2")
-        }
+        var tint = areaTint?.tint(Rect(1, 1, 3, 3))
+
+        assertThat(tint).isEqualTo(0xAABBCC)
+
+        // Dark region moves 5px to the right
+        fakeDarkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(listOf(Rect(5, 0, 10, 5)), 0f, 0xAABBCC)
+
+        tint = areaTint?.tint(Rect(1, 1, 3, 3))
+
+        assertThat(tint).isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
+    }
+
+    @Test
+    fun iconBlockList_followsInteractor() = kosmos.runTest {
+        setHomeStatusBarIconBlockList(listOf("icon1", "icon2"))
+
+        val latest by collectLastValue(underTest.iconBlockList)
+
+        assertThat(latest).containsExactly("icon1", "icon2")
+    }
 
     @Test
     @DisableSceneContainer
-    fun launcherToDream_sceneFlagOff_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun launcherToDream_sceneFlagOff_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            // Gone to dreaming transition starts
-            keyguardInteractor.setDreaming(true)
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.GONE,
-                to = KeyguardState.DREAMING,
-                throughTransitionState = TransitionState.STARTED,
-                testScope = testScope,
-            )
+        // Gone to dreaming transition starts
+        keyguardInteractor.setDreaming(true)
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.GONE,
+            to = KeyguardState.DREAMING,
+            throughTransitionState = TransitionState.STARTED,
+            testScope = testScope,
+        )
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
     @EnableSceneContainer
-    fun launcherToDream_sceneFlagOn_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun launcherToDream_sceneFlagOn_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
 
-            sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
+        sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
     @DisableSceneContainer
-    fun dreamingToLauncher_sceneFlagOff_statusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun dreamingToLauncher_sceneFlagOff_statusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            // Dream stops and returns to launcher
-            keyguardInteractor.setDreaming(false)
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.DREAMING,
-                to = KeyguardState.GONE,
-                testScope = testScope,
-            )
+        // Dream stops and returns to launcher
+        keyguardInteractor.setDreaming(false)
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.DREAMING,
+            to = KeyguardState.GONE,
+            testScope = testScope,
+        )
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+    }
 
     @Test
     @DisableSceneContainer
-    fun finishedInDreaming_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun finishedInDreaming_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            // Transition from gone to dreaming finishes.
-            keyguardInteractor.setDreaming(true)
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.GONE,
-                to = KeyguardState.DREAMING,
-                testScope = testScope,
-            )
+        // Transition from gone to dreaming finishes.
+        keyguardInteractor.setDreaming(true)
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.GONE,
+            to = KeyguardState.DREAMING,
+            testScope = testScope,
+        )
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
     @EnableSceneContainer
-    fun dreamingToLauncher_sceneFlagOn_statusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun dreamingToLauncher_sceneFlagOn_statusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
+        sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
-            sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
 
-            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
-        }
+        assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+    }
 
     @Test
     @DisableSceneContainer
-    fun startsDreaming_fromLockscreen_noStatusBarViewsShown() =
-        kosmos.runTest {
-            val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by
-                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
-            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+    fun startsDreaming_fromLockscreen_noStatusBarViewsShown() = kosmos.runTest {
+        val clockVisible by collectLastValue(underTest.isClockVisible)
+        val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
-            // Starts transitioning to dream from any state other than launcher (lock screen)
-            keyguardInteractor.setDreaming(true)
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.DREAMING,
-                throughTransitionState = TransitionState.STARTED,
-                testScope = testScope,
-            )
-            // home status bar should remain hidden
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
-            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
-            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
-        }
+        // Starts transitioning to dream from any state other than launcher (lock screen)
+        keyguardInteractor.setDreaming(true)
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.DREAMING,
+            throughTransitionState = TransitionState.STARTED,
+            testScope = testScope,
+        )
+        // home status bar should remain hidden
+        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+        assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+    }
 
     @Test
-    fun onClockClicked_hidesInputMethodPicker() =
-        kosmos.runTest {
-            imeIndicatorChipInteractor.hideInputMethodPicker(testableContext.displayId)
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+    fun onClockClicked_hidesInputMethodPicker() = kosmos.runTest {
+        imeIndicatorChipInteractor.hideInputMethodPicker(testableContext.displayId)
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
 
-            underTest.onClockClicked()
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+        underTest.onClockClicked()
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
 
-            imeIndicatorChipInteractor.toggleInputMethodPicker(testableContext.displayId)
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNotNull()
+        imeIndicatorChipInteractor.toggleInputMethodPicker(testableContext.displayId)
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNotNull()
 
-            underTest.onClockClicked()
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
-        }
+        underTest.onClockClicked()
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+    }
 
     @Test
-    fun onSpacerClicked_hidesInputMethodPicker() =
-        kosmos.runTest {
-            imeIndicatorChipInteractor.hideInputMethodPicker(testableContext.displayId)
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+    fun onSpacerClicked_hidesInputMethodPicker() = kosmos.runTest {
+        imeIndicatorChipInteractor.hideInputMethodPicker(testableContext.displayId)
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
 
-            underTest.onSpacerClicked()
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+        underTest.onSpacerClicked()
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
 
-            imeIndicatorChipInteractor.toggleInputMethodPicker(testableContext.displayId)
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNotNull()
+        imeIndicatorChipInteractor.toggleInputMethodPicker(testableContext.displayId)
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNotNull()
 
-            underTest.onSpacerClicked()
-            assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
-        }
+        underTest.onSpacerClicked()
+        assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_qsShadeIsOpen_collapsesShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun onQuickSettingsChipClicked_qsShadeIsOpen_collapsesShade() = kosmos.runTest {
+        enableDualShade()
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            sceneContainerRepository.showOverlay(Overlays.QuickSettingsShade)
-            setSceneTransition(
-                ObservableTransitionState.Idle(
-                    sceneInteractor.currentScene.value,
-                    checkNotNull(currentOverlays),
-                ),
-                skipChangeScene = true,
-            )
-            assertThat(currentOverlays).containsExactly(Overlays.QuickSettingsShade)
+        sceneContainerRepository.showOverlay(Overlays.QuickSettingsShade)
+        setSceneTransition(
+            ObservableTransitionState.Idle(
+                sceneInteractor.currentScene.value,
+                checkNotNull(currentOverlays),
+            ),
+            skipChangeScene = true,
+        )
+        assertThat(currentOverlays).containsExactly(Overlays.QuickSettingsShade)
 
-            underTest.onQuickSettingsChipClicked()
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-        }
-
-    @Test
-    @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_qsShadeIsClosed_expandsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-
-            underTest.onQuickSettingsChipClicked()
-
-            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
-        }
+        underTest.onQuickSettingsChipClicked()
+        assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_displayDiffers_setsExpansionIntent() =
-        kosmos.runTest {
-            enableDualShade()
-            val fakeShadeDisplaysRepository = kosmos.fakeShadeDisplaysRepository
-            val statusBarTouchShadeDisplayPolicy = kosmos.statusBarTouchShadeDisplayPolicy
+    fun onQuickSettingsChipClicked_qsShadeIsClosed_expandsShade() = kosmos.runTest {
+        enableDualShade()
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            // ViewModel is for display 0 (default). Set active display to 2.
-            fakeShadeDisplaysRepository.setDisplayId(2)
-            kosmos.displayRepository.addDisplays(display(id = 0, type = Display.TYPE_INTERNAL))
+        assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
 
-            underTest.onQuickSettingsChipClicked()
+        underTest.onQuickSettingsChipClicked()
 
-            assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent())
-                .isEqualTo(kosmos.qsElement)
-        }
+        assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_notificationsShadeIsOpen_collapsesShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun onQuickSettingsChipClicked_displayDiffers_setsExpansionIntent() = kosmos.runTest {
+        enableDualShade()
+        val fakeShadeDisplaysRepository = kosmos.fakeShadeDisplaysRepository
+        val statusBarTouchShadeDisplayPolicy = kosmos.statusBarTouchShadeDisplayPolicy
 
-            sceneContainerRepository.showOverlay(Overlays.NotificationsShade)
-            setSceneTransition(
-                ObservableTransitionState.Idle(
-                    checkNotNull(currentScene),
-                    checkNotNull(currentOverlays),
-                ),
-                skipChangeScene = true,
-            )
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+        // ViewModel is for display 0 (default). Set active display to 2.
+        fakeShadeDisplaysRepository.setDisplayId(2)
+        kosmos.displayRepository.addDisplays(display(id = 0, type = Display.TYPE_INTERNAL))
 
-            underTest.onNotificationIconChipClicked()
+        underTest.onQuickSettingsChipClicked()
 
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent())
+            .isEqualTo(kosmos.qsElement)
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_displayDiffers_setsExpansionIntent() =
-        kosmos.runTest {
-            enableDualShade()
-            val fakeShadeDisplaysRepository = kosmos.fakeShadeDisplaysRepository
-            val statusBarTouchShadeDisplayPolicy = kosmos.statusBarTouchShadeDisplayPolicy
+    fun onNotificationIconChipClicked_notificationsShadeIsOpen_collapsesShade() = kosmos.runTest {
+        enableDualShade()
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            // ViewModel is for display 0 (default). Set active display to 2.
-            fakeShadeDisplaysRepository.setDisplayId(2)
-            kosmos.displayRepository.addDisplays(display(id = 0, type = Display.TYPE_INTERNAL))
+        sceneContainerRepository.showOverlay(Overlays.NotificationsShade)
+        setSceneTransition(
+            ObservableTransitionState.Idle(
+                checkNotNull(currentScene),
+                checkNotNull(currentOverlays),
+            ),
+            skipChangeScene = true,
+        )
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            underTest.onNotificationIconChipClicked()
+        underTest.onNotificationIconChipClicked()
 
-            assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent())
-                .isEqualTo(kosmos.notificationElement)
-        }
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
+
+    @Test
+    @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
+    fun onNotificationIconChipClicked_displayDiffers_setsExpansionIntent() = kosmos.runTest {
+        enableDualShade()
+        val fakeShadeDisplaysRepository = kosmos.fakeShadeDisplaysRepository
+        val statusBarTouchShadeDisplayPolicy = kosmos.statusBarTouchShadeDisplayPolicy
+
+        // ViewModel is for display 0 (default). Set active display to 2.
+        fakeShadeDisplaysRepository.setDisplayId(2)
+        kosmos.displayRepository.addDisplays(display(id = 0, type = Display.TYPE_INTERNAL))
+
+        underTest.onNotificationIconChipClicked()
+
+        assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent())
+            .isEqualTo(kosmos.notificationElement)
+    }
 
     @EnableSceneContainer
     @EnableFlags(Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION, FLAG_DUAL_SHADE)
     @Test
-    fun onStatusBarLongPressed_expandsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun onStatusBarLongPressed_expandsShade() = kosmos.runTest {
+        enableDualShade()
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
 
-            underTest.onStatusBarLongPressed()
+        underTest.onStatusBarLongPressed()
 
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
-        }
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+    }
 
     @EnableSceneContainer
     @EnableFlags(Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION)
     @Test
-    fun onStatusBarLongPressed_bouncerShowing_singleShade_doesNotExpandShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val bouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
-            showOverlay(Overlays.Bouncer)
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
+    fun onStatusBarLongPressed_bouncerShowing_singleShade_doesNotExpandShade() = kosmos.runTest {
+        enableSingleShade()
+        val bouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
+        showOverlay(Overlays.Bouncer)
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
 
-            assertThat(bouncerShowing).isTrue()
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(bouncerShowing).isTrue()
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
-            underTest.onStatusBarLongPressed()
+        underTest.onStatusBarLongPressed()
 
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+    }
 
     @EnableSceneContainer
     @EnableFlags(Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION, FLAG_DUAL_SHADE)
     @Test
-    fun onStatusBarLongPressed_bouncerShowing_dualShade_doesNotExpandShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val bouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
-            showOverlay(Overlays.Bouncer)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun onStatusBarLongPressed_bouncerShowing_dualShade_doesNotExpandShade() = kosmos.runTest {
+        enableDualShade()
+        val bouncerShowing by collectLastValue(keyguardInteractor.primaryBouncerShowing)
+        showOverlay(Overlays.Bouncer)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            assertThat(bouncerShowing).isTrue()
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+        assertThat(bouncerShowing).isTrue()
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
 
-            underTest.onStatusBarLongPressed()
+        underTest.onStatusBarLongPressed()
 
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun onNotificationIconChipClicked_notificationsShadeIsClosed_expandsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    fun onNotificationIconChipClicked_notificationsShadeIsClosed_expandsShade() = kosmos.runTest {
+        enableDualShade()
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
 
-            underTest.onNotificationIconChipClicked()
+        underTest.onNotificationIconChipClicked()
 
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
-        }
-
-    @Test
-    fun hasStatusBarNotifications_ifNotificationsExist_isTrue() =
-        kosmos.runTest {
-            assertThat(underTest.hasStatusBarNotifications).isFalse()
-
-            activeNotificationListRepository.activeNotifications.value =
-                getPopulatedActiveNotificationsStore()
-
-            assertThat(underTest.hasStatusBarNotifications).isTrue()
-        }
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+    }
 
     @Test
-    fun onShadeExpansionIntent_setsTargetDisplayAndIntent() =
-        kosmos.runTest {
-            displayRepository.addDisplays(display(id = EXTERNAL_DISPLAY, type = TYPE_EXTERNAL))
+    fun hasStatusBarNotifications_ifNotificationsExist_isTrue() = kosmos.runTest {
+        assertThat(underTest.hasStatusBarNotifications).isFalse()
 
-            val underTest = homeStatusBarViewModelFactory(EXTERNAL_DISPLAY)
-            val displayId by collectLastValue(statusBarTouchShadeDisplayPolicy.displayId)
+        activeNotificationListRepository.activeNotifications.value =
+            getPopulatedActiveNotificationsStore()
 
-            val eventX = 123f
-            val statusBarWidth = 1080
-
-            underTest.onShadeExpansionIntent(eventX, statusBarWidth)
-
-            assertThat(displayId).isEqualTo(EXTERNAL_DISPLAY)
-            assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent()).isNotNull()
-        }
+        assertThat(underTest.hasStatusBarNotifications).isTrue()
+    }
 
     @Test
-    fun onStatusBarTap_callsScrollToTopInteractor() =
-        kosmos.runTest {
-            val eventX = 150f
-            underTest.onStatusBarTap(eventX)
+    fun onShadeExpansionIntent_setsTargetDisplayAndIntent() = kosmos.runTest {
+        displayRepository.addDisplays(display(id = EXTERNAL_DISPLAY, type = TYPE_EXTERNAL))
 
-            assertThat(fakeScrollToTop.lastScrollToTopDisplayId).isEqualTo(DEFAULT_DISPLAY)
-            assertThat(fakeScrollToTop.lastScrollToTopX).isEqualTo(150)
-        }
+        val underTest = homeStatusBarViewModelFactory(EXTERNAL_DISPLAY)
+        val displayId by collectLastValue(statusBarTouchShadeDisplayPolicy.displayId)
 
-    @Test
-    fun deviceNotProvisioned_quickSettingsChipNotClickable() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
+        val eventX = 123f
+        val statusBarWidth = 1080
 
-            assertThat(underTest.isQuickSettingsChipClickable).isFalse()
-        }
+        underTest.onShadeExpansionIntent(eventX, statusBarWidth)
+
+        assertThat(displayId).isEqualTo(EXTERNAL_DISPLAY)
+        assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent()).isNotNull()
+    }
 
     @Test
-    fun deviceProvisioned_quickSettingsChipClickable() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+    fun onStatusBarTap_callsScrollToTopInteractor() = kosmos.runTest {
+        val eventX = 150f
+        underTest.onStatusBarTap(eventX)
 
-            assertThat(underTest.isQuickSettingsChipClickable).isTrue()
-        }
-
-    @Test
-    fun deviceNotProvisioned_notificationsChipNotClickable() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
-
-            assertThat(underTest.isNotificationsChipClickable).isFalse()
-        }
+        assertThat(fakeScrollToTop.lastScrollToTopDisplayId).isEqualTo(DEFAULT_DISPLAY)
+        assertThat(fakeScrollToTop.lastScrollToTopX).isEqualTo(150)
+    }
 
     @Test
-    fun deviceProvisioned_notificationsChipClickable() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+    fun deviceNotProvisioned_quickSettingsChipNotClickable() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
 
-            assertThat(underTest.isNotificationsChipClickable).isTrue()
-        }
+        assertThat(underTest.isQuickSettingsChipClickable).isFalse()
+    }
 
     @Test
-    fun isGuestUser_returnsGuestUserStatus() =
-        kosmos.runTest {
-            val guestUserInfo =
-                UserInfo(10, "Guest", null, 0, android.os.UserManager.USER_TYPE_FULL_GUEST)
-            kosmos.fakeUserRepository.setUserInfos(listOf(guestUserInfo))
-            kosmos.fakeUserRepository.setSelectedUserInfo(guestUserInfo)
+    fun deviceProvisioned_quickSettingsChipClickable() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
 
-            assertThat(underTest.isGuestUser).isTrue()
+        assertThat(underTest.isQuickSettingsChipClickable).isTrue()
+    }
 
-            val secondaryUserInfo =
-                UserInfo(11, "FullUser", null, 0, android.os.UserManager.USER_TYPE_FULL_SECONDARY)
-            kosmos.fakeUserRepository.setUserInfos(listOf(secondaryUserInfo))
-            kosmos.fakeUserRepository.setSelectedUserInfo(secondaryUserInfo)
+    @Test
+    fun deviceNotProvisioned_notificationsChipNotClickable() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
 
-            assertThat(underTest.isGuestUser).isFalse()
-        }
+        assertThat(underTest.isNotificationsChipClickable).isFalse()
+    }
+
+    @Test
+    fun deviceProvisioned_notificationsChipClickable() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+
+        assertThat(underTest.isNotificationsChipClickable).isTrue()
+    }
+
+    @Test
+    fun isGuestUser_returnsGuestUserStatus() = kosmos.runTest {
+        val guestUserInfo =
+            UserInfo(10, "Guest", null, 0, android.os.UserManager.USER_TYPE_FULL_GUEST)
+        kosmos.fakeUserRepository.setUserInfos(listOf(guestUserInfo))
+        kosmos.fakeUserRepository.setSelectedUserInfo(guestUserInfo)
+
+        assertThat(underTest.isGuestUser).isTrue()
+
+        val secondaryUserInfo =
+            UserInfo(11, "FullUser", null, 0, android.os.UserManager.USER_TYPE_FULL_SECONDARY)
+        kosmos.fakeUserRepository.setUserInfos(listOf(secondaryUserInfo))
+        kosmos.fakeUserRepository.setSelectedUserInfo(secondaryUserInfo)
+
+        assertThat(underTest.isGuestUser).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
@@ -1879,50 +1774,46 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun isQuickSettingsChipHighlighted_qsExpandedOnThisDisplay_true() =
-        kosmos.runTest {
-            enableDualShade()
-            fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
+    fun isQuickSettingsChipHighlighted_qsExpandedOnThisDisplay_true() = kosmos.runTest {
+        enableDualShade()
+        fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
 
-            showOverlay(Overlays.QuickSettingsShade)
+        showOverlay(Overlays.QuickSettingsShade)
 
-            assertThat(underTest.isQuickSettingsChipHighlighted).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun isQuickSettingsChipHighlighted_qsExpandedOnOtherDisplay_false() =
-        kosmos.runTest {
-            enableDualShade()
-            fakeShadeDisplaysRepository.setPendingDisplayId(EXTERNAL_DISPLAY)
-
-            showOverlay(Overlays.QuickSettingsShade)
-
-            assertThat(underTest.isQuickSettingsChipHighlighted).isFalse()
-        }
+        assertThat(underTest.isQuickSettingsChipHighlighted).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun isQuickSettingsChipHighlighted_qsNotExpanded_false() =
-        kosmos.runTest {
-            enableDualShade()
-            fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
+    fun isQuickSettingsChipHighlighted_qsExpandedOnOtherDisplay_false() = kosmos.runTest {
+        enableDualShade()
+        fakeShadeDisplaysRepository.setPendingDisplayId(EXTERNAL_DISPLAY)
 
-            // Default state is not expanded
-            assertThat(underTest.isQuickSettingsChipHighlighted).isFalse()
-        }
+        showOverlay(Overlays.QuickSettingsShade)
+
+        assertThat(underTest.isQuickSettingsChipHighlighted).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun isNotificationsChipHighlighted_notificationsExpandedOnThisDisplay_true() =
-        kosmos.runTest {
-            enableDualShade()
-            fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
+    fun isQuickSettingsChipHighlighted_qsNotExpanded_false() = kosmos.runTest {
+        enableDualShade()
+        fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
 
-            showOverlay(Overlays.NotificationsShade)
+        // Default state is not expanded
+        assertThat(underTest.isQuickSettingsChipHighlighted).isFalse()
+    }
 
-            assertThat(underTest.isNotificationsChipHighlighted).isTrue()
-        }
+    @Test
+    @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
+    fun isNotificationsChipHighlighted_notificationsExpandedOnThisDisplay_true() = kosmos.runTest {
+        enableDualShade()
+        fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
+
+        showOverlay(Overlays.NotificationsShade)
+
+        assertThat(underTest.isNotificationsChipHighlighted).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
@@ -1938,29 +1829,27 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME, FLAG_DUAL_SHADE)
-    fun isNotificationsChipHighlighted_notificationsNotExpanded_false() =
-        kosmos.runTest {
-            enableDualShade()
-            fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
+    fun isNotificationsChipHighlighted_notificationsNotExpanded_false() = kosmos.runTest {
+        enableDualShade()
+        fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
 
-            // Default state is not expanded
-            assertThat(underTest.isNotificationsChipHighlighted).isFalse()
-        }
+        // Default state is not expanded
+        assertThat(underTest.isNotificationsChipHighlighted).isFalse()
+    }
 
     @Test
-    fun onStatusBarHoverChanged_forwardsToWindowDecorations() =
-        kosmos.runTest {
-            val mockWindowDecorations = mock<WindowDecorations>()
-            kosmos.windowDecorations = Optional.of(mockWindowDecorations)
+    fun onStatusBarHoverChanged_forwardsToWindowDecorations() = kosmos.runTest {
+        val mockWindowDecorations = mock<WindowDecorations>()
+        kosmos.windowDecorations = Optional.of(mockWindowDecorations)
 
-            val x = 100f
-            val y = 200f
+        val x = 100f
+        val y = 200f
 
-            underTest.onStatusBarHoverChanged(true, x, y)
+        underTest.onStatusBarHoverChanged(true, x, y)
 
-            verify(mockWindowDecorations)
-                .onStatusBarHoverChanged(eq(DEFAULT_DISPLAY), eq(true), eq(x), eq(y))
-        }
+        verify(mockWindowDecorations)
+            .onStatusBarHoverChanged(eq(DEFAULT_DISPLAY), eq(true), eq(x), eq(y))
+    }
 
     @Test
     fun shadeExpansion_statusBarViewsHideWithoutAnimation_evenIfDisableFlagsAnimateIsTrue() =

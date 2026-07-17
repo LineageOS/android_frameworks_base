@@ -701,6 +701,7 @@ pod_monolith_api_modules = [
     "com.android.systemui.log_api",
     "com.android.systemui.media.controls_api",
     "com.android.systemui.media.remedia_api",
+    "com.android.systemui.notifications.content.centralizedimageloader_api",
     "com.android.systemui.notifications.content.icon_api",
     "com.android.systemui.notifications.content.shared_api",
     "com.android.systemui.notifications.content.ui_api",

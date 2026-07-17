@@ -20,9 +20,9 @@ import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.UserHandle;
@@ -127,7 +127,7 @@ public final class SmsFetcher implements Fetcher {
             return builder;
         }
 
-        if (!requestContext.requiredFeatures.contains(Constants.SMS_SENT_TIME_MILLIS)) {
+        if (!requestContext.requiredFeatures.contains(FeatureId.FEATURE_SMS_SENT_TIME_MILLIS)) {
             return builder;
         }
 
@@ -150,7 +150,7 @@ public final class SmsFetcher implements Fetcher {
                 timestampsArray[j] = timestamps.get(j);
             }
             entityBuilder.addOrMergeFeature(
-                    Constants.SMS_SENT_TIME_MILLIS, Feature.longFeature(timestampsArray));
+                    FeatureId.FEATURE_SMS_SENT_TIME_MILLIS, Feature.longFeature(timestampsArray));
 
             builder.addOrMergeEntity(entityBuilder.build());
         }

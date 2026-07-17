@@ -34,14 +34,24 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.util.jank.traceJank
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private val ICON_ANIMATION_DURATION = 3.seconds
+private val LOOPING_ICON_ANIMATION_DURATION = 60.seconds
+private const val TAG_LOOPING = "LOOPING"
+private const val TAG_ONE_SHOT = "ONE_SHOT"
 
 @Composable
 fun ContentScope.IconScene(
@@ -81,6 +91,7 @@ fun AgentIconContent(
 @Composable
 private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
     val context = LocalContext.current
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     // Icons are square-shaped and have the same height and width, as used in ImageLoaderDimensions
     // below.
@@ -88,32 +99,52 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
 
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.icon, context) {
-            value = viewModel.loadIconDrawable(context,
-                ImageLoaderDimensions.createSquareDimensions(sizePx))
+            value =
+                viewModel.loadIconDrawable(
+                    context,
+                    ImageLoaderDimensions.createSquareDimensions(sizePx),
+                )
         }
     val painter = rememberDrawablePainter(drawable)
     val shouldLoopAnimation = viewModel.shouldLoopAnimation
     DisposableEffect(painter, shouldLoopAnimation) {
         val loadedDrawable = drawable
+        var animatedIconJob: Job? = null
         if (loadedDrawable is Animatable) {
-            scope.launch {
-                val maxDuration = if (shouldLoopAnimation) 60.seconds else 3.seconds
-                // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
-                // is true, we should re-play the finite animation until 60 seconds is reached.
-                if (loadedDrawable is AnimatedVectorDrawable) {
-                    loadedDrawable.forceAnimationOnUI()
-                } else {
-                    loadedDrawable.start()
+            val animationDuration =
+                if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
+                else ICON_ANIMATION_DURATION
+            val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
+
+            // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
+            // is true, we should re-play the finite animation until 60 seconds is reached.
+            animatedIconJob = scope.launch {
+                try {
+                    if (loadedDrawable is AnimatedVectorDrawable) {
+                        loadedDrawable.forceAnimationOnUI()
+                    } else {
+                        loadedDrawable.start()
+                    }
+
+                    InteractionJankMonitor.getInstance().traceJank(
+                        cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
+                        view = view,
+                        timeoutMs = (ICON_ANIMATION_DURATION * 2).inWholeMilliseconds,
+                        tag = tag,
+                    ) {
+                        delay(ICON_ANIMATION_DURATION)
+                    }
+
+                    val remainingDuration = animationDuration - ICON_ANIMATION_DURATION
+                    if (remainingDuration > 0.seconds) {
+                        delay(remainingDuration)
+                    }
+                } finally {
+                    loadedDrawable.stop()
                 }
-                delay(maxDuration)
-                loadedDrawable.stop()
             }
         }
-        onDispose {
-            if (loadedDrawable is Animatable) {
-                loadedDrawable.stop()
-            }
-        }
+        onDispose { animatedIconJob?.cancel() }
     }
     return painter
 }

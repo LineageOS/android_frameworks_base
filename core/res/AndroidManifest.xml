@@ -3051,7 +3051,6 @@
 
     <!--
     @SystemApi
-    @FlaggedApi(com.android.server.power.feature.flags.Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     Allows an application to create and acquire partial sleep wakelocks with
     {@link android.os.PowerManager#newSleeplock}.
     <p> Protection level: signature
@@ -3059,7 +3058,6 @@
     -->
     <permission android:name="android.permission.ACQUIRE_SLEEP_LOCK"
         android:protectionLevel="signature"
-        android:featureFlag="com.android.server.power.feature.flags.partial_sleep_wakelocks"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- Allows using the device's IR transmitter, if available.
@@ -11063,11 +11061,12 @@
         </activity>
 
         <activity android:name="com.android.internal.app.ContentSafetyDialogActivity"
-                  android:theme="@style/Theme.Dialog.Confirmation"
+                  android:theme="@style/Theme.Dialog.Confirmation.ContentSafety"
                   android:excludeFromRecents="true"
                   android:process=":ui"
                   android:showForAllUsers="true"
-                  android:exported="true">
+                  android:exported="true"
+                  android:featureFlag="android.app.contentsafety.flags.content_restriction_api">
         </activity>
 
         <!-- BlockedAppStreamingActivity is launched as the system user. -->

@@ -16,24 +16,36 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.complication.Complication.COMPLICATION_TYPE_TIME
+import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.dreams.dreamOverlayStateController
+import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
 import com.android.systemui.flags.featureFlagsClassic
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class DreamOverlayInteractorTest : SysuiTestCase() {
@@ -47,12 +59,78 @@ class DreamOverlayInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun testAvailableTypes() =
-        kosmos.runTest {
-            val lastValue by collectLastValue(underTest.availableComplicationTypes)
+    fun testAvailableTypes() = kosmos.runTest {
+        val lastValue by collectLastValue(underTest.availableComplicationTypes)
 
-            dreamOverlayStateController.availableComplicationTypes = COMPLICATION_TYPE_TIME
+        dreamOverlayStateController.availableComplicationTypes = COMPLICATION_TYPE_TIME
 
-            assertThat(lastValue).isEqualTo(COMPLICATION_TYPE_TIME)
-        }
+        assertThat(lastValue).isEqualTo(COMPLICATION_TYPE_TIME)
+    }
+
+    @Test
+    fun testDreamOverlayState_updatesWhenDreamingStateChanges() = kosmos.runTest {
+        val overlayState by collectLastValue(underTest.dreamOverlayState)
+
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        assertThat(overlayState?.isDreaming).isTrue()
+
+        kosmos.fakeKeyguardRepository.setDreaming(false)
+        assertThat(overlayState?.isDreaming).isFalse()
+    }
+
+    @Test
+    fun testDreamLifecycleState_resumedWhenDreaming() = kosmos.runTest {
+        val lifecycleState by collectLastValue(underTest.dreamLifecycleState)
+
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+
+        assertThat(lifecycleState).isEqualTo(Lifecycle.State.RESUMED)
+    }
+
+    @Test
+    fun testDreamLifecycleState_startedWhenNotDreaming() = kosmos.runTest {
+        val lifecycleState by collectLastValue(underTest.dreamLifecycleState)
+
+        kosmos.fakeKeyguardRepository.setDreaming(false)
+
+        assertThat(lifecycleState).isEqualTo(Lifecycle.State.STARTED)
+    }
+
+    @Test
+    fun testDreamOverlayState_updatesWhenBouncerOrOcclusionEmits() = kosmos.runTest {
+        val overlayState by collectLastValue(underTest.dreamOverlayState)
+
+        // Simulate dream is active
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        assertThat(overlayState?.isDreaming).isTrue()
+        assertThat(overlayState?.isOccluded).isFalse()
+
+        // Simulate occlusion reasons updated
+        kosmos.dreamRepository.setDreamOcclusionReasons(
+            setOf(
+                OcclusionReason.ALTERNATE_BOUNCER,
+                OcclusionReason.OVERLAY_OVER_DREAM,
+                OcclusionReason.BIOMETRIC_PROMPT,
+                OcclusionReason.DREAM_SWITCHER_DIALOG,
+            )
+        )
+        assertThat(overlayState?.isOccluded).isTrue()
+    }
+
+    @Test
+    fun testDreamOverlayState_updatesWhenCommunalEmits() = kosmos.runTest {
+        val overlayState by collectLastValue(underTest.dreamOverlayState)
+
+        kosmos.communalSceneInteractor.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(Scenes.Communal))
+        )
+        runCurrent()
+        assertThat(overlayState?.isOccluded).isTrue()
+
+        kosmos.communalSceneInteractor.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(Scenes.Lockscreen))
+        )
+        runCurrent()
+        assertThat(overlayState?.isOccluded).isFalse()
+    }
 }

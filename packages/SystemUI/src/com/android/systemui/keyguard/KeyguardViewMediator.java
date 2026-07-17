@@ -2257,6 +2257,9 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void maybeSendUserPresentBroadcast() {
+        if (SceneContainerFlag.isEnabled() && com.android.systemui.Flags.userPresentBroadcast()) {
+            return;
+        }
         if (mSystemReady && mLockPatternUtils.isLockScreenDisabled(
                 mSelectedUserInteractor.getSelectedUserId())) {
             // Lock screen is disabled because the user has set the preference to "None".
@@ -3112,6 +3115,10 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void sendUserPresentBroadcast() {
+        if (SceneContainerFlag.isEnabled() && com.android.systemui.Flags.userPresentBroadcast()) {
+            return;
+        }
+
         synchronized (this) {
             if (mBootCompleted) {
                 int currentUserId = mSelectedUserInteractor.getSelectedUserId();

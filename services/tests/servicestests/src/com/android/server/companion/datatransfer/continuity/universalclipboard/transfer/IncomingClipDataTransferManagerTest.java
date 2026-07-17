@@ -16,234 +16,207 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.transfer;
 
-import static com.android.server.testutils.TestUtils.flushLoopers;
-
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.ClipData;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
-import android.os.TestLooperManager;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
-import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.messages.Proto;
+import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-
-import java.io.IOException;
-import java.util.List;
 
 @Presubmit
 @SmallTest
 public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
 
-    private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB
-    private static final int MAX_CHUNK_COUNT = 100;
+    private static final int ASSOCIATION_ID = 1;
 
     @Mock private ClipDataEncoder mClipDataEncoder;
+    @Mock private TaskContinuityMessenger mTaskContinuityMessenger;
 
-    private TestLooperManager mTestLooperManager;
-    private Handler mHandler;
     private IncomingClipDataTransferManager mIncomingClipDataTransferManager;
 
     @Before
     public void setUp() {
-        mTestLooperManager =
-                InstrumentationRegistry.getInstrumentation()
-                        .acquireLooperManager(Looper.getMainLooper());
-        mHandler = new Handler(Looper.getMainLooper());
-        TimeoutManager timeoutManager = new TimeoutManager(mHandler);
         mIncomingClipDataTransferManager =
-                new IncomingClipDataTransferManager(
-                        mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT, timeoutManager);
-    }
-
-    @After
-    public void tearDown() {
-        if (mTestLooperManager != null) {
-            flushLoopers(mTestLooperManager);
-            mTestLooperManager.release();
-        }
-        super.tearDown();
+                new IncomingClipDataTransferManager(mClipDataEncoder, mTaskContinuityMessenger);
     }
 
     @Test
-    public void testStartTransfer_returnsTrueIfNoOtherTransferWithSameIdExists() {
-        assertTrue(mIncomingClipDataTransferManager.startTransfer("transfer_id", 1));
+    public void testMaybeStartTransfer_ignoresNegativeOrZeroItemCount() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 0);
+
+        verify(mTaskContinuityMessenger, never()).sendMessage(any(), any());
     }
 
     @Test
-    public void testStartTransfer_returnsFalseIfOtherTransferWithSameIdExists() {
-        String transferId = "transfer_id";
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
-        assertFalse(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+    public void testMaybeStartTransfer_exceedsMaxItemCount_cancelsTransfer() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(
+                ASSOCIATION_ID, description, IncomingClipDataTransfer.MAX_ITEM_COUNT + 1);
+
+        verify(mTaskContinuityMessenger, never()).sendMessage(any(), any());
     }
 
     @Test
-    public void testStartTransfer_returnsFalseIfExpectedChunkCountIsZero() {
-        assertFalse(mIncomingClipDataTransferManager.startTransfer("transfer_id", 0));
+    public void testMaybeStartTransfer_startsNewTransfer_sendsRequest() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
+
+        ArgumentCaptor<TaskContinuityMessage> messageCaptor =
+                ArgumentCaptor.forClass(TaskContinuityMessage.class);
+        verify(mTaskContinuityMessenger).sendMessage(eq(ASSOCIATION_ID), messageCaptor.capture());
+
+        TaskContinuityMessage sentMessage = messageCaptor.getValue();
+        assertNotNull(sentMessage);
+        assertNotNull(sentMessage.data());
+        assertTrue(sentMessage.data() instanceof UniversalClipboardClipItemRequestMessage);
+
+        UniversalClipboardClipItemRequestMessage request =
+                (UniversalClipboardClipItemRequestMessage) sentMessage.data();
+        assertEquals(description, request.description());
+        assertEquals(0, request.itemId());
     }
 
     @Test
-    public void testStartTransfer_returnsFalseIfExpectedChunkCountIsNegative() {
-        assertFalse(mIncomingClipDataTransferManager.startTransfer("transfer_id", -1));
+    public void testMaybeStartTransfer_ignoresOlderOrEqualTimestamp() {
+        EncodedClipDescription desc1 = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDescription desc2 = new EncodedClipDescription("label", 900L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, desc1, 1);
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, desc2, 1);
+
+        // Should only have sent the message for desc1 once
+        verify(mTaskContinuityMessenger, times(1)).sendMessage(eq(ASSOCIATION_ID), any());
     }
 
     @Test
-    public void testStartTransfer_returnsFalseIfExpectedChunkCountIsTooLarge() {
-        assertFalse(
-                mIncomingClipDataTransferManager.startTransfer("transfer_id", MAX_CHUNK_COUNT + 1));
+    public void testMaybeStartTransfer_cancelsOlderActiveTransfer() {
+        EncodedClipDescription desc1 = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDescription desc2 = new EncodedClipDescription("label", 1100L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, desc1, 1);
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, desc2, 1);
+
+        // Should have sent two messages (one for each starting transfer)
+        verify(mTaskContinuityMessenger, times(2)).sendMessage(eq(ASSOCIATION_ID), any());
     }
 
     @Test
-    public void testStartTransfer_schedulesTimeout() {
-        String transferId = "transfer_id";
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+    public void testProcessClipItemResponse_success_completesAndReturnsClipData() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDataItem item = new EncodedClipDataItem.Builder().setText("text").build();
 
-        Message msg = mTestLooperManager.poll();
-        assertNotNull("Message should be scheduled", msg);
-        assertEquals(transferId, msg.obj);
-        assertNull("Should only be one message", mTestLooperManager.poll());
-    }
+        ClipData mockClipData = ClipData.newPlainText("label", "text");
+        when(mClipDataEncoder.decode(eq(description), any())).thenReturn(mockClipData);
 
-    @Test
-    public void testProcessChunk_resetsTimeout() {
-        String transferId = "transfer_id";
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 2));
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
 
-        assertNull(mIncomingClipDataTransferManager.processChunk(transferId, 0, new byte[1]));
-
-        Message msg = mTestLooperManager.poll();
-        assertNotNull("Message should be scheduled", msg);
-        assertEquals(transferId, msg.obj);
-        assertNull("Old message should have been cancelled", mTestLooperManager.poll());
-    }
-
-    @Test
-    public void testProcessChunk_completesTransfer_cancelsTimeout() throws IOException {
-        String transferId = "transfer_id";
-        EncodedClipData encodedClipData =
-                new EncodedClipData.Builder()
-                        .setDescription(
-                                new EncodedClipDescription.Builder()
-                                        .setIsSensitive(false)
-                                        .setTimestampMs(1000L)
-                                        .build())
-                        .addItem(new EncodedClipDataItem.Builder().setText("text").build())
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(item)
                         .build();
 
-        List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
-
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, chunks.size()));
-
-        for (int i = 0; i < chunks.size() - 1; i++) {
-            mIncomingClipDataTransferManager.processChunk(transferId, i, chunks.get(i));
-        }
-
-        mIncomingClipDataTransferManager.processChunk(
-                transferId, chunks.size() - 1, chunks.getLast());
-
-        assertNull("Timeout should be cancelled on completion", mTestLooperManager.poll());
+        ClipData decoded =
+                mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
+        assertNotNull(decoded);
+        assertEquals(mockClipData, decoded);
     }
 
     @Test
-    public void testTimeout_removesTransfer() {
-        String transferId = "transfer_id";
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+    public void testProcessClipItemResponse_mismatchedAssociationId_returnsNull() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDataItem item = new EncodedClipDataItem.Builder().setText("text").build();
 
-        Message msg = mTestLooperManager.poll();
-        assertNotNull("Message should be scheduled", msg);
-        mTestLooperManager.execute(msg);
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
 
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
-    }
-
-    @Test
-    public void testProcessChunk_multipleChunksForValidTransfer_returnsClipData()
-            throws IOException {
-        String transferId = "transfer_id";
-        EncodedClipData encodedClipData =
-                new EncodedClipData.Builder()
-                        .setDescription(
-                                new EncodedClipDescription.Builder()
-                                        .setIsSensitive(false)
-                                        .setTimestampMs(1000L)
-                                        .build())
-                        .addItem(new EncodedClipDataItem.Builder().setText("text").build())
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(item)
                         .build();
 
-        ClipData expectedClipData = ClipData.newPlainText("label", "content");
-        when(mClipDataEncoder.decode(encodedClipData.description(), encodedClipData.items()))
-                .thenReturn(expectedClipData);
-        List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
-
-        // Start a transfer.
-        mIncomingClipDataTransferManager.startTransfer(transferId, chunks.size());
-
-        // Confirm all chunks before the last one return null.
-        for (int i = 0; i < chunks.size() - 1; i++) {
-            assertNull(mIncomingClipDataTransferManager.processChunk(transferId, i, chunks.get(i)));
-        }
-
-        // Confirm the last chunk returns the ClipData.
-        assertEquals(
-                expectedClipData,
-                mIncomingClipDataTransferManager.processChunk(
-                        transferId, chunks.size() - 1, chunks.get(chunks.size() - 1)));
-
-        // Make sure the transfer is removed from the active transfers by starting a new transfer
-        // with the same ID.
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+        ClipData decoded =
+                mIncomingClipDataTransferManager.processClipItemResponse(
+                        ASSOCIATION_ID + 1, response);
+        assertNull(decoded);
     }
 
     @Test
-    public void testProcessChunk_tooLargeChunk_fails() {
-        String transferId = "id1";
-        mIncomingClipDataTransferManager.startTransfer(transferId, 1);
+    public void testProcessClipItemResponse_mismatchedTimestamp_returnsNull() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDescription responseDescription =
+                new EncodedClipDescription("label", 1100L, false);
+        EncodedClipDataItem item = new EncodedClipDataItem.Builder().setText("text").build();
 
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
+
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(responseDescription)
+                        .setItemId(0)
+                        .setItem(item)
+                        .build();
+
+        ClipData decoded =
+                mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
+        assertNull(decoded);
+    }
+
+    @Test
+    public void testProcessClipItemResponse_nullItem_cancelsTransfer() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
+
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(null)
+                        .build();
+
+        ClipData decoded =
+                mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
+        assertNull(decoded);
+
+        // Since it is cancelled/discarded, any subsequent responses should return null
+        UniversalClipboardClipItemRequestResponseMessage subsequentResponse =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(new EncodedClipDataItem.Builder().setText("text").build())
+                        .build();
         assertNull(
-                mIncomingClipDataTransferManager.processChunk(
-                        transferId, 0, new byte[MAX_CHUNK_SIZE + 1]));
-
-        // Transfer should be removed after failure
-        assertNull(
-                mIncomingClipDataTransferManager.processChunk(
-                        transferId, 1, new byte[MAX_CHUNK_SIZE]));
-    }
-
-    @Test
-    public void testProcessChunk_noTransferWithSameId_returnsNull() {
-        assertNull(mIncomingClipDataTransferManager.processChunk("transfer_id", 0, new byte[1]));
-    }
-
-    @Test
-    public void testProcessChunk_indexLessThanZero_returnsNull() {
-        String transferId = "transfer_id";
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
-        assertNull(mIncomingClipDataTransferManager.processChunk(transferId, -1, new byte[1]));
-    }
-
-    @Test
-    public void testProcessChunk_indexOutOfBounds_returnsNull() {
-        String transferId = "transfer_id";
-        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
-        assertNull(mIncomingClipDataTransferManager.processChunk(transferId, 1, new byte[1]));
+                mIncomingClipDataTransferManager.processClipItemResponse(
+                        ASSOCIATION_ID, subsequentResponse));
     }
 }

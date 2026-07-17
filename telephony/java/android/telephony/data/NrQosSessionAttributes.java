@@ -21,9 +21,9 @@ import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.net.QosSessionAttributes;
+import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.util.Log;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -40,6 +40,11 @@ import java.util.Objects;
 @SystemApi
 public final class NrQosSessionAttributes implements Parcelable, QosSessionAttributes {
     private static final String TAG = NrQosSessionAttributes.class.getSimpleName();
+    /**
+     * Maximum number of remote addresses (packet filters) allowed per 3GPP TS 24.501
+     * Section 9.11.4.
+     */
+    private static final int MAX_REMOTE_ADDRESSES = 16;
     private final int m5Qi;
     private final @IntRange(from=1, to=63) int mQfi;
     private final long mMaxUplinkBitRate;
@@ -185,6 +190,9 @@ public final class NrQosSessionAttributes implements Parcelable, QosSessionAttri
         for (final InetSocketAddress socketAddress : remoteAddresses) {
             if (socketAddress != null && socketAddress.getAddress() != null) {
                 remoteAddressesTemp.add(socketAddress);
+                if (remoteAddressesTemp.size() >= MAX_REMOTE_ADDRESSES) {
+                    break;
+                }
             }
         }
         return remoteAddressesTemp;
@@ -200,16 +208,21 @@ public final class NrQosSessionAttributes implements Parcelable, QosSessionAttri
         mAveragingWindow = in.readLong();
 
         final int size = in.readInt();
+        if (size < 0 || size > MAX_REMOTE_ADDRESSES) {
+            throw new BadParcelableException("Invalid size: " + size);
+        }
         final List<InetSocketAddress> remoteAddresses = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             final byte[] addressBytes = in.createByteArray();
             final int port = in.readInt();
             try {
-                remoteAddresses.add(
-                        new InetSocketAddress(InetAddress.getByAddress(addressBytes), port));
-            } catch (final UnknownHostException e) {
-                // Impossible case since its filtered out the null values in the ..ctor
-                Log.e(TAG, "unable to unparcel remote address at index: " + i, e);
+                InetAddress address = InetAddress.getByAddress(addressBytes);
+                if (addressBytes.length != address.getAddress().length) {
+                    throw new BadParcelableException("Address length mismatch");
+                }
+                remoteAddresses.add(new InetSocketAddress(address, port));
+            } catch (final UnknownHostException | IllegalArgumentException e) {
+                throw new BadParcelableException(e);
             }
         }
         mRemoteAddresses = Collections.unmodifiableList(remoteAddresses);

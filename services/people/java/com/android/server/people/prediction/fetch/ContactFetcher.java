@@ -21,9 +21,9 @@ import static android.provider.ContactsContract.PinnedPositions.UNPINNED;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.pm.PackageManager;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Event;
@@ -119,8 +119,8 @@ public final class ContactFetcher implements Fetcher {
             List.of(
                     new FeatureExtractor(
                             List.of(
-                                    Constants.CONTACT_PHONE_NUMBERS,
-                                    Constants.CONTACT_PHONE_LABELS),
+                                    FeatureId.FEATURE_CONTACT_PHONE_NUMBERS,
+                                    FeatureId.FEATURE_CONTACT_PHONE_LABELS),
                             List.of(Phone.NUMBER, Phone.TYPE),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -132,14 +132,14 @@ public final class ContactFetcher implements Fetcher {
                                         builder,
                                         Phone.NUMBER,
                                         Phone.TYPE,
-                                        Constants.CONTACT_PHONE_NUMBERS,
-                                        Constants.CONTACT_PHONE_LABELS,
+                                        FeatureId.FEATURE_CONTACT_PHONE_NUMBERS,
+                                        FeatureId.FEATURE_CONTACT_PHONE_LABELS,
                                         params.normalizer::normalizePhoneNumberOrUseRaw);
                             }),
                     new FeatureExtractor(
                             List.of(
-                                    Constants.CONTACT_EMAIL_ADDRESSES,
-                                    Constants.CONTACT_EMAIL_LABELS),
+                                    FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES,
+                                    FeatureId.FEATURE_CONTACT_EMAIL_LABELS),
                             List.of(Email.ADDRESS, Email.TYPE),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -151,15 +151,15 @@ public final class ContactFetcher implements Fetcher {
                                         builder,
                                         Email.ADDRESS,
                                         Email.TYPE,
-                                        Constants.CONTACT_EMAIL_ADDRESSES,
-                                        Constants.CONTACT_EMAIL_LABELS,
+                                        FeatureId.FEATURE_CONTACT_EMAIL_ADDRESSES,
+                                        FeatureId.FEATURE_CONTACT_EMAIL_LABELS,
                                         params.normalizer::normalizeEmailAddressOrUseRaw);
                             }),
                     new FeatureExtractor(
                             List.of(
-                                    Constants.CONTACT_BIRTHDAY,
-                                    Constants.CONTACT_ANNIVERSARIES,
-                                    Constants.CONTACT_OTHER_DATES),
+                                    FeatureId.FEATURE_CONTACT_BIRTHDAY,
+                                    FeatureId.FEATURE_CONTACT_ANNIVERSARIES,
+                                    FeatureId.FEATURE_CONTACT_OTHER_DATES),
                             List.of(Event.START_DATE, Event.TYPE),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -175,32 +175,32 @@ public final class ContactFetcher implements Fetcher {
                                 switch (type) {
                                     case Event.TYPE_BIRTHDAY -> {
                                         if (params.requiredFeatures.contains(
-                                                Constants.CONTACT_BIRTHDAY)) {
+                                                FeatureId.FEATURE_CONTACT_BIRTHDAY)) {
                                             builder.addOrMergeFeature(
-                                                    Constants.CONTACT_BIRTHDAY,
+                                                    FeatureId.FEATURE_CONTACT_BIRTHDAY,
                                                     Feature.stringFeature(date));
                                         }
                                     }
                                     case Event.TYPE_ANNIVERSARY -> {
                                         if (params.requiredFeatures.contains(
-                                                Constants.CONTACT_ANNIVERSARIES)) {
+                                                FeatureId.FEATURE_CONTACT_ANNIVERSARIES)) {
                                             builder.addOrMergeFeature(
-                                                    Constants.CONTACT_ANNIVERSARIES,
+                                                    FeatureId.FEATURE_CONTACT_ANNIVERSARIES,
                                                     Feature.stringFeature(date));
                                         }
                                     }
                                     default -> {
                                         if (params.requiredFeatures.contains(
-                                                Constants.CONTACT_OTHER_DATES)) {
+                                                FeatureId.FEATURE_CONTACT_OTHER_DATES)) {
                                             builder.addOrMergeFeature(
-                                                    Constants.CONTACT_OTHER_DATES,
+                                                    FeatureId.FEATURE_CONTACT_OTHER_DATES,
                                                     Feature.stringFeature(date));
                                         }
                                     }
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_FIRST_NAME),
+                            List.of(FeatureId.FEATURE_CONTACT_FIRST_NAME),
                             List.of(StructuredName.GIVEN_NAME),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -211,12 +211,12 @@ public final class ContactFetcher implements Fetcher {
                                         params.cursor.getStringOrNull(StructuredName.GIVEN_NAME);
                                 if (givenName != null && !givenName.isEmpty()) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_FIRST_NAME,
+                                            FeatureId.FEATURE_CONTACT_FIRST_NAME,
                                             Feature.stringFeature(givenName));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_LAST_NAME),
+                            List.of(FeatureId.FEATURE_CONTACT_LAST_NAME),
                             List.of(StructuredName.FAMILY_NAME),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -227,12 +227,12 @@ public final class ContactFetcher implements Fetcher {
                                         params.cursor.getStringOrNull(StructuredName.FAMILY_NAME);
                                 if (familyName != null && !familyName.isEmpty()) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_LAST_NAME,
+                                            FeatureId.FEATURE_CONTACT_LAST_NAME,
                                             Feature.stringFeature(familyName));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_NICKNAME),
+                            List.of(FeatureId.FEATURE_CONTACT_NICKNAME),
                             List.of(Nickname.NAME),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -242,80 +242,82 @@ public final class ContactFetcher implements Fetcher {
                                 String nickname = params.cursor.getStringOrNull(Nickname.NAME);
                                 if (nickname != null && !nickname.isEmpty()) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_NICKNAME,
+                                            FeatureId.FEATURE_CONTACT_NICKNAME,
                                             Feature.stringFeature(nickname));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_IS_STARRED),
+                            List.of(FeatureId.FEATURE_CONTACT_IS_STARRED),
                             List.of(Data.STARRED),
                             (params, builder) -> {
                                 Integer starred = params.cursor.getIntOrNull(Data.STARRED);
                                 if (starred != null && starred != 0) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_IS_STARRED,
+                                            FeatureId.FEATURE_CONTACT_IS_STARRED,
                                             Feature.booleanFeature(true));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_AVATAR),
+                            List.of(FeatureId.FEATURE_CONTACT_AVATAR),
                             List.of(Data.PHOTO_THUMBNAIL_URI),
                             (params, builder) -> {
                                 String uri =
                                         params.cursor.getStringOrNull(Data.PHOTO_THUMBNAIL_URI);
                                 if (uri != null && !uri.isEmpty()) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_AVATAR, Feature.stringFeature(uri));
+                                            FeatureId.FEATURE_CONTACT_AVATAR,
+                                            Feature.stringFeature(uri));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_CUSTOM_RINGTONE),
+                            List.of(FeatureId.FEATURE_CONTACT_CUSTOM_RINGTONE),
                             List.of(Data.CUSTOM_RINGTONE),
                             (params, builder) -> {
                                 String uri = params.cursor.getStringOrNull(Data.CUSTOM_RINGTONE);
                                 if (uri != null && !uri.isEmpty()) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_CUSTOM_RINGTONE,
+                                            FeatureId.FEATURE_CONTACT_CUSTOM_RINGTONE,
                                             Feature.stringFeature(uri));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_SENT_TO_VOICEMAIL),
+                            List.of(FeatureId.FEATURE_CONTACT_SENT_TO_VOICEMAIL),
                             List.of(Data.SEND_TO_VOICEMAIL),
                             (params, builder) -> {
                                 Integer sendToVoicemail =
                                         params.cursor.getIntOrNull(Data.SEND_TO_VOICEMAIL);
                                 if (sendToVoicemail != null && sendToVoicemail != 0) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_SENT_TO_VOICEMAIL,
+                                            FeatureId.FEATURE_CONTACT_SENT_TO_VOICEMAIL,
                                             Feature.booleanFeature(true));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_PINNED_POSITION),
+                            List.of(FeatureId.FEATURE_CONTACT_PINNED_POSITION),
                             List.of(Data.PINNED),
                             (params, builder) -> {
                                 Integer pinned = params.cursor.getIntOrNull(Data.PINNED);
                                 if (pinned != null && pinned != UNPINNED) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_PINNED_POSITION,
+                                            FeatureId.FEATURE_CONTACT_PINNED_POSITION,
                                             Feature.doubleFeature(pinned.doubleValue()));
                                 }
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_IS_VIP),
+                            List.of(FeatureId.FEATURE_CONTACT_IS_VIP),
                             List.of(),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
                                 if (CONTACT_VIP_MIMETYPE.equals(mimeType)) {
                                     builder.addOrMergeFeature(
-                                            Constants.CONTACT_IS_VIP, Feature.booleanFeature(true));
+                                            FeatureId.FEATURE_CONTACT_IS_VIP,
+                                            Feature.booleanFeature(true));
                                 }
                             }),
                     new FeatureExtractor(
                             List.of(
-                                    Constants.CONTACT_POSTAL_ADDRESSES,
-                                    Constants.CONTACT_POSTAL_LABELS),
+                                    FeatureId.FEATURE_CONTACT_POSTAL_ADDRESSES,
+                                    FeatureId.FEATURE_CONTACT_POSTAL_LABELS),
                             List.of(StructuredPostal.FORMATTED_ADDRESS, StructuredPostal.TYPE),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -327,12 +329,14 @@ public final class ContactFetcher implements Fetcher {
                                         builder,
                                         StructuredPostal.FORMATTED_ADDRESS,
                                         StructuredPostal.TYPE,
-                                        Constants.CONTACT_POSTAL_ADDRESSES,
-                                        Constants.CONTACT_POSTAL_LABELS,
+                                        FeatureId.FEATURE_CONTACT_POSTAL_ADDRESSES,
+                                        FeatureId.FEATURE_CONTACT_POSTAL_LABELS,
                                         /* normalizer= */ null);
                             }),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_RELATIONS, Constants.CONTACT_RELATION_LABELS),
+                            List.of(
+                                    FeatureId.FEATURE_CONTACT_RELATIONS,
+                                    FeatureId.FEATURE_CONTACT_RELATION_LABELS),
                             List.of(Relation.NAME, Relation.TYPE),
                             (params, builder) -> {
                                 String mimeType = params.mimeType;
@@ -344,8 +348,8 @@ public final class ContactFetcher implements Fetcher {
                                         builder,
                                         Relation.NAME,
                                         Relation.TYPE,
-                                        Constants.CONTACT_RELATIONS,
-                                        Constants.CONTACT_RELATION_LABELS,
+                                        FeatureId.FEATURE_CONTACT_RELATIONS,
+                                        FeatureId.FEATURE_CONTACT_RELATION_LABELS,
                                         /* normalizer= */ null);
                             }));
 
@@ -353,34 +357,34 @@ public final class ContactFetcher implements Fetcher {
     private static final List<FeatureExtractor> PHONE_EXTRACTORS =
             List.of(
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_METHOD_IS_PRIMARY),
+                            List.of(FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY),
                             List.of(Data.IS_PRIMARY),
                             (params, builder) -> extractIsPrimary(params, builder)),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_METHOD_LABEL),
+                            List.of(FeatureId.FEATURE_CONTACT_METHOD_LABEL),
                             List.of(Phone.TYPE),
                             (params, builder) ->
                                     extractLabel(
                                             params,
                                             builder,
-                                            Constants.CONTACT_METHOD_LABEL,
+                                            FeatureId.FEATURE_CONTACT_METHOD_LABEL,
                                             Phone.TYPE)));
 
     /* Extractors for features that populate separate Email entities. */
     private static final List<FeatureExtractor> EMAIL_EXTRACTORS =
             List.of(
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_METHOD_IS_PRIMARY),
+                            List.of(FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY),
                             List.of(Data.IS_PRIMARY),
                             (params, builder) -> extractIsPrimary(params, builder)),
                     new FeatureExtractor(
-                            List.of(Constants.CONTACT_METHOD_LABEL),
+                            List.of(FeatureId.FEATURE_CONTACT_METHOD_LABEL),
                             List.of(Email.TYPE),
                             (params, builder) ->
                                     extractLabel(
                                             params,
                                             builder,
-                                            Constants.CONTACT_METHOD_LABEL,
+                                            FeatureId.FEATURE_CONTACT_METHOD_LABEL,
                                             Email.TYPE)));
 
     private ContactFetcher() {}
@@ -555,8 +559,8 @@ public final class ContactFetcher implements Fetcher {
         }
 
         if (contactBuilders.size() > 0
-                && (requiredFeatures.contains(Constants.CONTACT_ACCOUNT_NAMES)
-                        || requiredFeatures.contains(Constants.CONTACT_ACCOUNT_TYPES))) {
+                && (requiredFeatures.contains(FeatureId.FEATURE_CONTACT_ACCOUNT_NAMES)
+                        || requiredFeatures.contains(FeatureId.FEATURE_CONTACT_ACCOUNT_TYPES))) {
             LongArray activeContactIds = new LongArray(contactBuilders.size());
             for (int i = 0; i < contactBuilders.size(); i++) {
                 activeContactIds.add(contactBuilders.keyAt(i));
@@ -601,8 +605,10 @@ public final class ContactFetcher implements Fetcher {
                 String accountName = cursor.getStringOrNull(RawContacts.ACCOUNT_NAME);
                 String accountType = cursor.getStringOrNull(RawContacts.ACCOUNT_TYPE);
 
-                boolean wantName = requiredFeatures.contains(Constants.CONTACT_ACCOUNT_NAMES);
-                boolean wantType = requiredFeatures.contains(Constants.CONTACT_ACCOUNT_TYPES);
+                boolean wantName =
+                        requiredFeatures.contains(FeatureId.FEATURE_CONTACT_ACCOUNT_NAMES);
+                boolean wantType =
+                        requiredFeatures.contains(FeatureId.FEATURE_CONTACT_ACCOUNT_TYPES);
 
                 boolean hasName = accountName != null && !accountName.isEmpty();
                 boolean hasType = accountType != null && !accountType.isEmpty();
@@ -614,7 +620,7 @@ public final class ContactFetcher implements Fetcher {
                     // independently.
                     if (!wantType || hasType) {
                         builder.addOrMergeFeature(
-                                Constants.CONTACT_ACCOUNT_NAMES,
+                                FeatureId.FEATURE_CONTACT_ACCOUNT_NAMES,
                                 Feature.stringFeature(accountName));
                     }
                 }
@@ -625,7 +631,7 @@ public final class ContactFetcher implements Fetcher {
                     // independently.
                     if (!wantName || hasName) {
                         builder.addOrMergeFeature(
-                                Constants.CONTACT_ACCOUNT_TYPES,
+                                FeatureId.FEATURE_CONTACT_ACCOUNT_TYPES,
                                 Feature.stringFeature(accountType));
                     }
                 }
@@ -656,13 +662,13 @@ public final class ContactFetcher implements Fetcher {
 
     private static void extractIsPrimary(
             @NonNull FetchParams params, @NonNull EntityInternal.Builder builder) {
-        if (!params.requiredFeatures.contains(Constants.CONTACT_METHOD_IS_PRIMARY)) {
+        if (!params.requiredFeatures.contains(FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY)) {
             return;
         }
         Integer isPrimary = params.cursor.getIntOrNull(Data.IS_PRIMARY);
         if (isPrimary != null && isPrimary != 0) {
             builder.addOrMergeFeature(
-                    Constants.CONTACT_METHOD_IS_PRIMARY, Feature.booleanFeature(true));
+                    FeatureId.FEATURE_CONTACT_METHOD_IS_PRIMARY, Feature.booleanFeature(true));
         }
     }
 

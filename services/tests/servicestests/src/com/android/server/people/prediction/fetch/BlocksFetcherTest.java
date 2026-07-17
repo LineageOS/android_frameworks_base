@@ -22,9 +22,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.*;
 
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -157,7 +157,7 @@ public class BlocksFetcherTest {
                         mContext,
                         mContext,
                         Instant.now(),
-                        Collections.singleton(Constants.BLOCKS_IS_PHONE_BLOCKED));
+                        Collections.singleton(FeatureId.FEATURE_BLOCKS_IS_PHONE_BLOCKED));
 
         mTestBlocksProvider = new TestBlocksProvider();
         mMockContentResolver.addProvider(
@@ -220,7 +220,7 @@ public class BlocksFetcherTest {
 
         assertEquals(targetId, entities.get(0).getCore().build().getId());
 
-        Feature feature = entities.get(0).getFeature(Constants.BLOCKS_IS_PHONE_BLOCKED);
+        Feature feature = entities.get(0).getFeature(FeatureId.FEATURE_BLOCKS_IS_PHONE_BLOCKED);
         assertNotNull(feature);
         assertEquals(Feature.KIND_BOOLEAN, feature.getKind());
         assertFalse(feature.getBooleanValues().isEmpty());

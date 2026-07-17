@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
+import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Arrays;
@@ -34,19 +35,26 @@ import java.util.Objects;
 @Hide
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
-public final class DataLeakPreventionVerdictRedact extends DataLeakPreventionVerdict {
+public final class DataLeakPreventionVerdictRedact
+        implements DataLeakPreventionVerdict, Parcelable {
 
     private final @NonNull int[] mRedactAppUids;
 
-    @Hide
+    /**
+     * Constructor for {@link DataLeakPreventionVerdictRedact} from an array of application UIDs.
+     *
+     * @param redactAppUids the array of application UIDs whose screen content needs to be redacted.
+     */
     public DataLeakPreventionVerdictRedact(@NonNull int[] redactAppUids) {
-        super();
         mRedactAppUids = Objects.requireNonNull(redactAppUids);
     }
 
-    @Hide
+    /**
+     * Constructor for {@link DataLeakPreventionVerdictRedact} from a list of application UIDs.
+     *
+     * @param redactAppUids the list of application UIDs whose screen content needs to be redacted.
+     */
     public DataLeakPreventionVerdictRedact(@NonNull List<Integer> redactAppUids) {
-        super();
         Objects.requireNonNull(redactAppUids);
         mRedactAppUids = new int[redactAppUids.size()];
         for (int i = 0; i < redactAppUids.size(); i++) {
@@ -55,7 +63,6 @@ public final class DataLeakPreventionVerdictRedact extends DataLeakPreventionVer
     }
 
     private DataLeakPreventionVerdictRedact(Parcel in) {
-        super(in);
         mRedactAppUids = Objects.requireNonNull(in.createIntArray());
     }
 
@@ -66,8 +73,12 @@ public final class DataLeakPreventionVerdictRedact extends DataLeakPreventionVer
     }
 
     @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
         dest.writeIntArray(mRedactAppUids);
     }
 
@@ -91,6 +102,7 @@ public final class DataLeakPreventionVerdictRedact extends DataLeakPreventionVer
         return Arrays.hashCode(mRedactAppUids);
     }
 
+    /** Creator for building {@link DataLeakPreventionVerdictRedact} instances from parcels. */
     public static final @NonNull Creator<DataLeakPreventionVerdictRedact> CREATOR =
             new Creator<DataLeakPreventionVerdictRedact>() {
                 @Override

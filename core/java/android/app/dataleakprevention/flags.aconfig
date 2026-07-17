@@ -3,6 +3,7 @@ container: "system"
 
 flag {
     name: "enable_data_leak_prevention"
+    is_exported: true
     namespace: "dataleakprevention"
     description: "Flag to enable the Data Leak Prevention (DLP) service and APIs."
     bug: "500924356"

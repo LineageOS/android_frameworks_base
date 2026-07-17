@@ -46,6 +46,7 @@ java_library {
         "com.android.systemui.dump_testlib",
         "com.android.systemui.graphics_testlib",
         "com.android.systemui.headline.ui_testlib",
+        "com.android.systemui.notifications.content.centralizedimageloader_testlib",
         "com.android.systemui.notifications.content.icon_testlib",
         "com.android.systemui.notifications.content.ui_testlib",
         "com.android.systemui.notifications.data_testlib",
@@ -59,6 +60,7 @@ java_library {
         "com.android.systemui.statusbar.chips.ui_testlib",
         "com.android.systemui.statusbar.commandline_testlib",
         "com.android.systemui.statusbar.pipeline.airplane_testlib",
+        "com.android.systemui.statusbar.ui.common_testlib",
         "com.android.systemui.user.domain_testlib",
     ],
 

@@ -66,6 +66,7 @@ import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.classifier.Classifier;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.display.domain.interactor.DisplayStateInteractor;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
@@ -138,6 +139,8 @@ import com.android.systemui.util.settings.SecureSettings;
 
 import kotlin.Unit;
 
+import kotlinx.coroutines.Job;
+
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -199,6 +202,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final MagneticNotificationRowManager mMagneticNotificationRowManager;
     private final NotificationSectionsManager mSectionsManager;
     private final HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
+    private final DisplayStateInteractor mDisplayStateInteractor;
     private final SharedContainerTransitionAnimator mSharedContainerTransitionAnimator;
     private final JavaAdapter mJavaAdapter;
 
@@ -224,6 +228,10 @@ public class NotificationStackScrollLayoutController implements Dumpable {
 
     private View mLongPressedView;
 
+    @Nullable
+    private Job mIsLargeScreenJob;
+    private boolean mIsLargeScreen;
+
     private final NotificationListContainerImpl mNotificationListContainer =
             new NotificationListContainerImpl();
 
@@ -241,6 +249,11 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                     }
                     mStatusBarStateController.addCallback(
                             mStateListener, SysuiStatusBarStateController.RANK_STACK_SCROLLER);
+                    if (HeadlineHunAnimation.isEnabled()) {
+                        mIsLargeScreenJob = mJavaAdapter.alwaysCollectFlow(
+                                mDisplayStateInteractor.isLargeScreen(),
+                                (isLargeScreen) -> mIsLargeScreen = isLargeScreen);
+                    }
                 }
 
                 @Override
@@ -248,6 +261,10 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                     mColorUpdateLogger.logTriggerEvent("NSSLC.onViewDetachedFromWindow()");
                     mConfigurationController.removeCallback(mConfigurationListener);
                     mStatusBarStateController.removeCallback(mStateListener);
+                    if (mIsLargeScreenJob != null) {
+                        mIsLargeScreenJob.cancel(null);
+                        mIsLargeScreenJob = null;
+                    }
                 }
             };
 
@@ -905,6 +922,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             MagneticNotificationRowManager magneticNotificationRowManager,
             NotificationSectionsManager sectionsManager,
             HeadsUpNotificationInteractor headsUpNotificationInteractor,
+            DisplayStateInteractor displayStateInteractor,
             SharedContainerTransitionAnimator sharedContainerTransitionAnimator,
             JavaAdapter javaAdapter) {
         mView = view;
@@ -961,6 +979,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         mMagneticNotificationRowManager = magneticNotificationRowManager;
         mSectionsManager = sectionsManager;
         mHeadsUpNotificationInteractor = headsUpNotificationInteractor;
+        mDisplayStateInteractor = displayStateInteractor;
         mSharedContainerTransitionAnimator = sharedContainerTransitionAnimator;
         mJavaAdapter = javaAdapter;
         if (SceneContainerFlag.isEnabled()) {
@@ -1092,6 +1111,10 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     public void setChipExpandables(Map<String, Expandable> expandables) {
         mChipExpandables.clear();
         mChipExpandables.putAll(expandables);
+    }
+
+    public boolean isLargeScreen() {
+        return mIsLargeScreen;
     }
 
     /**

@@ -870,6 +870,71 @@ public class WindowProcessControllerTests extends WindowTestsBase {
                 eq(SUBREASON_RAPID_ACTIVITY_LAUNCH));
     }
 
+    @Test
+    public void testComputeProcessActivityState_untrustedDisplay_notVisible() {
+        final VisibleActivityProcessTracker tracker = mAtm.mVisibleActivityProcessTracker;
+        spyOn(tracker);
+
+        // Create an untrusted display
+        final DisplayContent untrustedDisplay = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .build();
+        doReturn(false).when(untrustedDisplay).isTrusted();
+
+        // Create a task on that display
+        final Task task = createTask(untrustedDisplay);
+
+        // Create an activity in that task associated with our WPC
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+
+        // Set the activity as visible requested
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        // Force compute process activity state
+        mWpc.computeProcessActivityState();
+
+        // Verify that the process is not considered to have visible activities
+        assertFalse(mWpc.hasVisibleActivities());
+        assertFalse(mWpc.hasVisibleNotPinnedActivity());
+        verify(tracker, never()).onAnyActivityVisible(mWpc);
+    }
+
+    @Test
+    public void testComputeProcessActivityState_detachedActivity_ignored() {
+        final VisibleActivityProcessTracker tracker = mAtm.mVisibleActivityProcessTracker;
+        spyOn(tracker);
+
+        // Create a task
+        final Task task = createTask(mDisplayContent);
+        // Create an activity
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        // Detach the task from display (so activity.getDisplayContent() returns null)
+        spyOn(activity);
+        doReturn(null).when(activity).getDisplayContent();
+
+        // Clear invocations on tracker because setting up the activity state above
+        // might have triggered visibility callbacks while it was still attached.
+        // We want to verify that computeProcessActivityState() below does NOT trigger it.
+        clearInvocations(tracker);
+
+        mWpc.computeProcessActivityState();
+
+        assertFalse(mWpc.hasVisibleActivities());
+        verify(tracker, never()).onAnyActivityVisible(mWpc);
+    }
+
+
+
     private TestDisplayContent createTestDisplayContentInContainer() {
         return new TestDisplayContent.Builder(mAtm, 1000, 1500).build();
     }

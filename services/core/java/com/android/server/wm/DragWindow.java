@@ -186,7 +186,7 @@ public class DragWindow {
         }
         final EmbeddedWindow win = mService.mEmbeddedWindowController.getByWindowToken(mWindow);
         if (win != null) {
-            return win.getInputChannelToken() != null;
+            return win.isPotentialDragTarget();
         }
         return false;
     }

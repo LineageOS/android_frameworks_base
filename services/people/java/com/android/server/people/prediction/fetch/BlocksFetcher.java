@@ -20,9 +20,9 @@ import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.pm.PackageManager;
 import android.provider.BlockedNumberContract.BlockedNumbers;
 import android.provider.BlockedNumberContract;
@@ -108,7 +108,7 @@ public final class BlocksFetcher implements Fetcher {
             return builder;
         }
 
-        if (!requestContext.requiredFeatures.contains(Constants.BLOCKS_IS_PHONE_BLOCKED)) {
+        if (!requestContext.requiredFeatures.contains(FeatureId.FEATURE_BLOCKS_IS_PHONE_BLOCKED)) {
             return builder;
         }
 
@@ -165,7 +165,8 @@ public final class BlocksFetcher implements Fetcher {
         for (int i = 0; i < blockedNumbers.size(); i++) {
             EntityId id = EntityId.phoneNumber(blockedNumbers.valueAt(i));
             EntityInternal.Builder entityBuilder = new EntityInternal.Builder(id);
-            entityBuilder.addOrMergeFeature(Constants.BLOCKS_IS_PHONE_BLOCKED, Feature.TRUE);
+            entityBuilder.addOrMergeFeature(
+                    FeatureId.FEATURE_BLOCKS_IS_PHONE_BLOCKED, Feature.TRUE);
             builder.addOrMergeEntity(entityBuilder.build());
         }
     }

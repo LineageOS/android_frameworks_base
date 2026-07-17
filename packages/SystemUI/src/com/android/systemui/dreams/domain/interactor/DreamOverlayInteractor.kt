@@ -16,21 +16,35 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import androidx.lifecycle.Lifecycle
+import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.DreamOverlayStateController
+import com.android.systemui.dreams.shared.model.DreamOverlayStateModel
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 @SysUISingleton
 class DreamOverlayInteractor
 @Inject
 constructor(
     dreamOverlayStateController: DreamOverlayStateController,
+    communalSceneInteractor: CommunalSceneInteractor,
+    dreamOcclusionInteractor: DreamOcclusionInteractor,
+    keyguardInteractor: KeyguardInteractor,
+    @Background backgroundScope: CoroutineScope,
     @Background private val bgDispatcher: CoroutineDispatcher,
 ) {
     val availableComplicationTypes: Flow<Int> =
@@ -47,4 +61,38 @@ constructor(
                 awaitClose { dreamOverlayStateController.removeCallback(callback) }
             }
             .flowOn(bgDispatcher)
+
+    /** Exposes the overall domain state of the dream overlay. */
+    val dreamOverlayState: StateFlow<DreamOverlayStateModel> =
+        combine(
+                keyguardInteractor.isDreaming,
+                communalSceneInteractor.isCommunalVisible,
+                dreamOcclusionInteractor.occlusionReasons,
+            ) { isDreaming, isCommunalVisible, occlusionReasons ->
+                DreamOverlayStateModel(
+                    isDreaming = isDreaming,
+                    isOccluded = isCommunalVisible || occlusionReasons.isNotEmpty(),
+                )
+            }
+            .stateIn(
+                scope = backgroundScope,
+                initialValue = DreamOverlayStateModel(),
+                started = SharingStarted.WhileSubscribed(),
+            )
+
+    /** The target lifecycle state of the dream overlay based on system state. */
+    val dreamLifecycleState: StateFlow<Lifecycle.State> =
+        dreamOverlayState
+            .map { state ->
+                if (!state.isDreaming || state.isOccluded) {
+                    Lifecycle.State.STARTED
+                } else {
+                    Lifecycle.State.RESUMED
+                }
+            }
+            .stateIn(
+                scope = backgroundScope,
+                initialValue = Lifecycle.State.CREATED,
+                started = SharingStarted.WhileSubscribed(),
+            )
 }

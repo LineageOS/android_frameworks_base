@@ -2409,14 +2409,8 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mCachedAppOptimizer.enableFreezer(false);
-
-                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "meminfo", pw)) {
-                    PriorityDump.dump(mPriorityDumper, fd, pw, args);
-                }
-            } finally {
-                mCachedAppOptimizer.enableFreezer(true);
+            if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "meminfo", pw)) {
+                PriorityDump.dump(mPriorityDumper, fd, pw, args);
             }
         }
     }
@@ -2425,14 +2419,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     private final class GraphicsBinder extends Binder {
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mCachedAppOptimizer.enableFreezer(false);
-
-                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "gfxinfo", pw)) {
-                    dumpGraphicsHardwareUsage(fd, pw, args);
-                }
-            } finally {
-                mCachedAppOptimizer.enableFreezer(true);
+            if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "gfxinfo", pw)) {
+                dumpGraphicsHardwareUsage(fd, pw, args);
             }
         }
     }
@@ -2441,14 +2429,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     private final class DbBinder extends Binder {
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mCachedAppOptimizer.enableFreezer(false);
-
-                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "dbinfo", pw)) {
-                    dumpDbInfo(fd, pw, args);
-                }
-            } finally {
-                mCachedAppOptimizer.enableFreezer(true);
+            if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "dbinfo", pw)) {
+                dumpDbInfo(fd, pw, args);
             }
         }
     }
@@ -2457,14 +2439,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     private final class CacheBinder extends Binder {
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            try {
-                mCachedAppOptimizer.enableFreezer(false);
-
-                if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "cacheinfo", pw)) {
-                    dumpBinderCacheContents(fd, pw, args);
-                }
-            } finally {
-                mCachedAppOptimizer.enableFreezer(true);
+            if (DumpUtils.checkDumpAndUsageStatsPermission(mContext, "cacheinfo", pw)) {
+                dumpBinderCacheContents(fd, pw, args);
             }
         }
     }
@@ -12914,8 +12890,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
-    final void dumpGraphicsHardwareUsage(FileDescriptor fd,
-            PrintWriter pw, String[] args) {
+    final void dumpGraphicsHardwareUsage(FileDescriptor fd, PrintWriter pw, String[] args) {
         ArrayList<ProcessRecord> procs = collectProcesses(pw, 0, false, args);
         if (procs == null) {
             pw.println("No process found for: " + args[0]);
@@ -12927,12 +12902,23 @@ public class ActivityManagerService extends IActivityManager.Stub
         pw.println("Applications Graphics Acceleration Info:");
         pw.println("Uptime: " + uptime + " Realtime: " + realtime);
 
-        for (int i = procs.size() - 1 ; i >= 0 ; i--) {
+        for (int i = procs.size() - 1; i >= 0; i--) {
             ProcessRecord r = procs.get(i);
-            final int pid = r.getPid();
-            final IApplicationThread thread = r.getThread();
+            final int pid;
+            final IApplicationThread thread;
+            final boolean isFrozen;
+            synchronized (mProcLock) {
+                pid = r.getPid();
+                thread = r.getThread();
+                isFrozen = r.isFrozen();
+            }
             if (thread != null) {
                 pw.println("\n** Graphics info for pid " + pid + " [" + r.processName + "] **");
+                if (isFrozen) {
+                    pw.println("  Skipped: process is frozen");
+                    pw.flush();
+                    continue;
+                }
                 pw.flush();
                 try {
                     TransferPipe tp = new TransferPipe();
@@ -12961,13 +12947,23 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         pw.println("Per-process Binder Cache Contents");
-
         for (int i = procs.size() - 1; i >= 0; i--) {
             ProcessRecord r = procs.get(i);
-            final int pid = r.getPid();
-            final IApplicationThread thread = r.getThread();
+            final int pid;
+            final IApplicationThread thread;
+            final boolean isFrozen;
+            synchronized (mProcLock) {
+                pid = r.getPid();
+                thread = r.getThread();
+                isFrozen = r.isFrozen();
+            }
             if (thread != null) {
                 pw.println("\n\n** Cache info for pid " + pid + " [" + r.processName + "] **");
+                if (isFrozen) {
+                    pw.println("  Skipped: process is frozen");
+                    pw.flush();
+                    continue;
+                }
                 pw.flush();
                 try {
                     if (pid == Process.myPid()) {
@@ -13004,12 +13000,23 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         pw.println("Applications Database Info:");
 
-        for (int i = procs.size() - 1 ; i >= 0 ; i--) {
+        for (int i = procs.size() - 1; i >= 0; i--) {
             ProcessRecord r = procs.get(i);
-            final int pid = r.getPid();
-            final IApplicationThread thread = r.getThread();
+            final int pid;
+            final IApplicationThread thread;
+            final boolean isFrozen;
+            synchronized (mProcLock) {
+                pid = r.getPid();
+                thread = r.getThread();
+                isFrozen = r.isFrozen();
+            }
             if (thread != null) {
                 pw.println("\n** Database info for pid " + pid + " [" + r.processName + "] **");
+                if (isFrozen) {
+                    pw.println("  Skipped: process is frozen");
+                    pw.flush();
+                    continue;
+                }
                 pw.flush();
                 try {
                     TransferPipe tp = new TransferPipe();
@@ -13513,11 +13520,13 @@ public class ActivityManagerService extends IActivityManager.Stub
             final int pid;
             final @OomAdjust int oomAdj;
             final boolean hasActivities;
+            final boolean isFrozen;
             synchronized (mProcLock) {
                 thread = r.getThread();
                 pid = r.getPid();
                 oomAdj = r.getSetAdjWithServices();
                 hasActivities = r.hasActivities();
+                isFrozen = r.isFrozen();
             }
             if (thread != null) {
                 if (mi == null) {
@@ -13556,9 +13565,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                     pw.println("\n** MEMINFO in pid " + pid + " [" + r.processName + "] **");
                 }
                 if (opts.dumpDetails) {
-                    if (opts.localOnly) {
-                        ActivityThread.dumpMemInfoTable(pw, mi, opts.isCheckinRequest, opts.dumpFullDetails,
-                                opts.dumpDalvik, opts.dumpSummaryOnly, pid, r.processName, 0, 0, 0, 0, 0, 0);
+                    if (isFrozen || opts.localOnly) {
+                        if (isFrozen && !opts.isCheckinRequest) {
+                            pw.println("  Note: Process is frozen; "
+                                    + "showing cached local memory measurements only.");
+                        }
+                        ActivityThread.dumpMemInfoTable(pw, mi, opts.isCheckinRequest,
+                                opts.dumpFullDetails, opts.dumpDalvik, opts.dumpSummaryOnly,
+                                pid, r.processName,
+                                /* nativeMax= */ 0, /* nativeAllocated= */ 0, /* nativeFree= */ 0,
+                                /* dalvikMax= */ 0, /* dalvikAllocated= */ 0, /* dalvikFree= */ 0);
                         if (opts.isCheckinRequest) {
                             pw.println();
                         }
@@ -14181,11 +14197,13 @@ public class ActivityManagerService extends IActivityManager.Stub
             final int pid;
             final @OomAdjust int oomAdj;
             final boolean hasActivities;
+            final boolean isFrozen;
             synchronized (mProcLock) {
                 thread = r.getThread();
                 pid = r.getPid();
                 oomAdj = r.getSetAdjWithServices();
                 hasActivities = r.hasActivities();
+                isFrozen = r.isFrozen();
             }
             if (thread == null) {
                 continue;
@@ -14217,13 +14235,15 @@ public class ActivityManagerService extends IActivityManager.Stub
                 mi.dalvikRss = (int) tmpLong[2];
             }
             if (opts.dumpDetails) {
-                if (opts.localOnly) {
+                if (isFrozen || opts.localOnly) {
                     final long aToken = proto.start(MemInfoDumpProto.APP_PROCESSES);
                     final long mToken = proto.start(MemInfoDumpProto.AppData.PROCESS_MEMORY);
                     proto.write(MemInfoDumpProto.ProcessMemory.PID, pid);
                     proto.write(MemInfoDumpProto.ProcessMemory.PROCESS_NAME, r.processName);
                     ActivityThread.dumpMemInfoTable(proto, mi, opts.dumpDalvik,
-                            opts.dumpSummaryOnly, 0, 0, 0, 0, 0, 0);
+                            opts.dumpSummaryOnly,
+                            /* nativeMax= */ 0, /* nativeAllocated= */ 0, /* nativeFree= */ 0,
+                            /* dalvikMax= */ 0, /* dalvikAllocated= */ 0, /* dalvikFree= */ 0);
                     proto.end(mToken);
                     proto.end(aToken);
                 } else {
@@ -17434,16 +17454,23 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         try {
-            mCachedAppOptimizer.enableFreezer(false);
-
             for (int i = procs.size() - 1; i >= 0; i--) {
                 ProcessRecord r = procs.get(i);
-                final int pid = r.getPid();
-                final IApplicationThread thread = r.getThread();
+                final int pid;
+                final IApplicationThread thread;
+                final boolean isFrozen;
+                synchronized (mProcLock) {
+                    pid = r.getPid();
+                    thread = r.getThread();
+                    isFrozen = r.isFrozen();
+                }
                 if (thread == null) {
                     continue;
                 }
-
+                if (isFrozen) {
+                    Slog.d(TAG, "Process is frozen: " + r.processName);
+                    continue;
+                }
                 // check process debuggability
                 if (!Build.IS_DEBUGGABLE && !r.isDebuggable()) {
                     Slog.w(TAG, "Process not debuggable: " + r.info.packageName);
@@ -17478,7 +17505,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
             }
         } finally {
-            mCachedAppOptimizer.enableFreezer(true);
             proto.flush();
         }
     }

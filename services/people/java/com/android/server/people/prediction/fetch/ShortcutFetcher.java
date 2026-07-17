@@ -19,9 +19,9 @@ package com.android.server.people.prediction.fetch;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.pm.LauncherApps.ShortcutQuery;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
@@ -219,12 +219,13 @@ public final class ShortcutFetcher implements Fetcher {
             @NonNull Set<Integer> requiredFeatures,
             @NonNull EntityStore.Builder storeBuilder,
             int userId) {
-        boolean fetchLabel = requiredFeatures.contains(Constants.SHORTCUT_LABEL);
-        boolean fetchRank = requiredFeatures.contains(Constants.SHORTCUT_RANK);
-        boolean fetchIsPinned = requiredFeatures.contains(Constants.SHORTCUT_IS_PINNED);
+        boolean fetchLabel = requiredFeatures.contains(FeatureId.FEATURE_SHORTCUT_LABEL);
+        boolean fetchRank = requiredFeatures.contains(FeatureId.FEATURE_SHORTCUT_RANK);
+        boolean fetchIsPinned = requiredFeatures.contains(FeatureId.FEATURE_SHORTCUT_IS_PINNED);
         boolean fetchLastChangeTime =
-                requiredFeatures.contains(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
-        boolean fetchIsShareTarget = requiredFeatures.contains(Constants.SHORTCUT_IS_SHARE_TARGET);
+                requiredFeatures.contains(FeatureId.FEATURE_SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        boolean fetchIsShareTarget =
+                requiredFeatures.contains(FeatureId.FEATURE_SHORTCUT_IS_SHARE_TARGET);
 
         for (ShortcutInfo shortcut : shortcuts) {
             UserPackage userPackage = UserPackage.of(userId, shortcut.getPackage());
@@ -240,26 +241,27 @@ public final class ShortcutFetcher implements Fetcher {
                 }
                 if (label != null) {
                     builder.addOrMergeFeature(
-                            Constants.SHORTCUT_LABEL, Feature.stringFeature(label.toString()));
+                            FeatureId.FEATURE_SHORTCUT_LABEL,
+                            Feature.stringFeature(label.toString()));
                 }
             }
             if (fetchRank && shortcut.hasRank()) {
                 builder.addOrMergeFeature(
-                        Constants.SHORTCUT_RANK,
+                        FeatureId.FEATURE_SHORTCUT_RANK,
                         Feature.doubleFeature((double) shortcut.getRank()));
             }
             if (fetchIsPinned && shortcut.isPinned()) {
                 builder.addOrMergeFeature(
-                        Constants.SHORTCUT_IS_PINNED, Feature.booleanFeature(true));
+                        FeatureId.FEATURE_SHORTCUT_IS_PINNED, Feature.booleanFeature(true));
             }
             if (fetchLastChangeTime) {
                 builder.addOrMergeFeature(
-                        Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS,
+                        FeatureId.FEATURE_SHORTCUT_LAST_CHANGE_TIME_MILLIS,
                         Feature.longFeature(shortcut.getLastChangedTimestamp()));
             }
             if (fetchIsShareTarget && isShareTarget(shortcut)) {
                 builder.addOrMergeFeature(
-                        Constants.SHORTCUT_IS_SHARE_TARGET, Feature.booleanFeature(true));
+                        FeatureId.FEATURE_SHORTCUT_IS_SHARE_TARGET, Feature.booleanFeature(true));
             }
 
             storeBuilder.addOrMergeEntity(builder.build());

@@ -67,6 +67,7 @@ android_library {
         "com.android.systemui.agenticon_api",
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
+        "com.android.systemui.util.jank_api",
         // go/keep-sorted end
     ],
 }

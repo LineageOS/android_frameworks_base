@@ -182,7 +182,6 @@ public class TvPipControllerTest extends ShellTestCase {
 
         mTvPipController.closePip();
 
-        verify(mMockTvPipMenuController).promoteMenuToTop();
         verify(mMockTvPipScheduler).scheduleRemovePip(eq(true));
         verify(mMockTvPipMenuController).closeMenu();
         verify(mMockPipNotificationController).dismiss();

@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -24,7 +24,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -125,9 +124,7 @@ public final class Entity implements Parcelable {
                 }
             };
 
-    /**
-     * Builder for {@link Entity}.
-     */
+    /** Builder for {@link Entity}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
@@ -152,12 +149,11 @@ public final class Entity implements Parcelable {
         }
 
         /**
-         * Sets the score on this entity. This method should be only for internal use.
+         * Sets the score on this entity. This method should be only for internal/testing use.
          *
          * @param score The score of this entity.
          * @return The {@link Builder} for chaining.
          */
-        @TestApi
         @NonNull
         public Builder setScore(
                 @FloatRange(from = Double.MIN_VALUE, to = Double.MAX_VALUE) double score) {
@@ -166,12 +162,11 @@ public final class Entity implements Parcelable {
         }
 
         /**
-         * Sets the labels on this entity. This method should be only for internal use.
+         * Sets the labels on this entity. This method should be only for internal/testing use.
          *
          * @param labels The labels on this entity.
          * @return The {@link Builder} for chaining.
          */
-        @TestApi
         @NonNull
         public Builder setLabels(@NonNull List<String> labels) {
             mLabels = checkNotNull(labels, "labels cannot be null");

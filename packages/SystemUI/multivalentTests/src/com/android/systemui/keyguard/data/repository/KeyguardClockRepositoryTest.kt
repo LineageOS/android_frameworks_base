@@ -30,17 +30,23 @@ import com.android.systemui.flags.Flags
 import com.android.systemui.keyguard.shared.model.ClockSizeSetting
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.res.R
 import com.android.systemui.shared.clocks.ClockRegistry
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth
-import kotlin.test.Test
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
@@ -54,6 +60,7 @@ class KeyguardClockRepositoryTest : SysuiTestCase() {
     private lateinit var underTest: KeyguardClockRepository
     @Mock private lateinit var clockRegistry: ClockRegistry
     @Mock private lateinit var clockEventController: ClockEventController
+    @Mock private lateinit var mockClock: ClockController
     private val fakeFeatureFlagsClassic = FakeFeatureFlagsClassic()
 
     @Mock private lateinit var resources: Resources
@@ -64,6 +71,7 @@ class KeyguardClockRepositoryTest : SysuiTestCase() {
     fun setup() {
         MockitoAnnotations.initMocks(this)
 
+        whenever(clockRegistry.currentClockId).thenReturn("DEFAULT")
         fakeFeatureFlagsClassic.set(Flags.LOCKSCREEN_ENABLE_LANDSCAPE, true)
         testableResources = mContext.getOrCreateTestableResources()
         testableResources.addOverride(
@@ -99,4 +107,20 @@ class KeyguardClockRepositoryTest : SysuiTestCase() {
             val value = collectLastValue(underTest.selectedClockSize)
             Truth.assertThat(value()).isEqualTo(ClockSizeSetting.DYNAMIC)
         }
+
+    @Test
+    fun testCurrentClock_updatesWhenCurrentClockIdEmits() = scope.runTest {
+        runCurrent()
+        val listenerCaptor = argumentCaptor<ClockRegistry.ClockChangeListener>()
+        verify(clockRegistry).registerClockChangeListener(listenerCaptor.capture())
+
+        whenever(clockRegistry.createCurrentClock(any())).thenReturn(mockClock)
+        whenever(clockEventController.clock).thenReturn(mockClock)
+        val clock = collectLastValue(underTest.currentClock)
+
+        listenerCaptor.firstValue.onCurrentClockChanged()
+        runCurrent()
+
+        Truth.assertThat(clock()).isEqualTo(mockClock)
+    }
 }

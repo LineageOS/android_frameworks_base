@@ -15178,6 +15178,14 @@ public final class Settings {
         public static final String MOBILE_DATA_ALWAYS_ON = "mobile_data_always_on";
 
         /**
+         * Whether the user has opted in to the "Usage & diagnostics" setting.
+         * <p>1 = enabled
+         * <p>0 = disabled
+         */
+        @Hide
+        public static final String USAGE_AND_DIAGNOSTICS_ENABLED = "multi_cb";
+
+        /**
          * The duration in milliseconds of each action, separated by commas. Ex:
          *
          * "18000,18000,18000,18000,0"

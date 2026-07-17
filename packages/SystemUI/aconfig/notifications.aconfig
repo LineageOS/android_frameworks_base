@@ -12,6 +12,13 @@ flag {
 }
 
 flag {
+    name: "centralized_image_loader"
+    namespace: "notifications"
+    description: "Enables the centralized notification image loader and bitmap cache in SystemUI."
+    bug: "531749610"
+}
+
+flag {
     name: "dual_shade_nssl_expansion_fix"
     namespace: "notifications"
     description: "Enables 1:1 NSSL height expansion for Dual Shade layout"
@@ -176,6 +183,16 @@ flag {
     namespace: "notifications"
     description: "Avoid clipping GI effects in smart action button by setting clipChildren and clipToPadding to false on their parent/container views."
     bug: "512999751"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "suppress_reordering_allowed_during_interaction"
+    namespace: "notifications"
+    description: "Suppress reordering allowed updates to the visual stability provider during user interaction."
+    bug: "525766990"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

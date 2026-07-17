@@ -22,6 +22,8 @@ import static android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_AP
 import static android.content.pm.ActivityInfo.PERSIST_ACROSS_REBOOTS;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_UNRESIZEABLE;
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
@@ -70,6 +72,7 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityManager.TaskDescription;
 import android.app.ActivityManagerInternal;
+import android.app.ActivityOptions;
 import android.app.AppGlobals;
 import android.app.ApplicationExitInfo;
 import android.app.HandoffActivityData;
@@ -80,6 +83,7 @@ import android.app.IApplicationThread;
 import android.app.IHandoffTaskDataReceiver;
 import android.app.PictureInPictureParams;
 import android.app.PictureInPictureUiState;
+import android.app.ProfilerInfo;
 import android.app.servertransaction.ClientTransactionItem;
 import android.app.servertransaction.EnterPipRequestedItem;
 import android.content.ComponentName;
@@ -94,6 +98,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.LocaleList;
 import android.os.PowerManagerInternal;
@@ -139,6 +144,10 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
 
     private static final String DEFAULT_PACKAGE_NAME = "my.application.package";
     private static final int DEFAULT_USER_ID = 100;
+    private static final int TEST_UID = 10000;
+    private static final int TEST_PID = 12345;
+    private static final int TEST_DEVICE_ID = 123;
+    private static final int TEST_ANOTHER_DEVICE_ID = 456;
 
     private static class TestDisplayWindowListenerBase extends IDisplayWindowListener.Stub {
         @Override
@@ -2248,19 +2257,19 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         spyOn(mSupervisor);
         final DisplayContent dc = addNewDisplayContentAt(DisplayContent.POSITION_TOP);
         final WindowProcessController wpc = mSystemServicesTestRule.addProcess(
-                "pkg", "pkg", 12345 /* pid */, 10000 /* uid */);
+                "pkg", "pkg", TEST_PID, TEST_UID);
         final Task task = new TaskBuilder(mSupervisor).setDisplay(dc).build();
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setTask(task)
                 .setUseProcess(wpc)
-                .setUid(10000)
+                .setUid(TEST_UID)
                 .build();
         activity.setVisibleRequested(true);
 
-        doReturn(123).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
 
-        assertTrue(mAtm.hasActiveVisibleWindowForDevice(10000, 123));
-        assertFalse(mAtm.hasActiveVisibleWindowForDevice(10000, 456));
+        assertTrue(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_ANOTHER_DEVICE_ID));
     }
 
     @Test
@@ -2270,15 +2279,67 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         final WindowState window = newWindowBuilder("overlay",
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
                 .setDisplay(dc)
-                .setOwnerId(10000)
+                .setOwnerId(TEST_UID)
                 .build();
         spyOn(window);
         doReturn(true).when(window).isVisible();
 
-        doReturn(123).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
 
-        assertTrue(mAtm.hasActiveVisibleWindowForDevice(10000, 123));
-        assertFalse(mAtm.hasActiveVisibleWindowForDevice(10000, 456));
+        assertTrue(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_ANOTHER_DEVICE_ID));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindowForDevice_untrustedDisplay_returnsFalse() {
+        spyOn(mSupervisor);
+        // Create an untrusted display
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .setPosition(DisplayContent.POSITION_TOP)
+                .build();
+        doReturn(false).when(dc).isTrusted();
+
+        final WindowProcessController wpc = mSystemServicesTestRule.addProcess(
+                "pkg", "pkg", TEST_PID, TEST_UID);
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(dc).build();
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(wpc)
+                .setUid(TEST_UID)
+                .build();
+        activity.setVisibleRequested(true);
+
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+
+        // Even though the activity is visible requested, it's on untrusted display,
+        // so it should return false.
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindowForDevice_untrustedDisplay_nonApp_returnsFalse() {
+        spyOn(mSupervisor);
+        // Create an untrusted display
+        final DisplayContent dc = new TestDisplayContent.Builder(mAtm,
+                1000 /* width */, 1500 /* height */)
+                .setPosition(DisplayContent.POSITION_TOP)
+                .build();
+        doReturn(false).when(dc).isTrusted();
+
+        final WindowState window = newWindowBuilder("overlay",
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                .setDisplay(dc)
+                .setOwnerId(TEST_UID)
+                .build();
+        spyOn(window);
+        doReturn(true).when(window).isVisible();
+
+        doReturn(TEST_DEVICE_ID).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+
+        // Even though the system window is visible, it's on untrusted display,
+        // so it should return false.
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(TEST_UID, TEST_DEVICE_ID));
     }
 
     private ActivityStarter setupStartNextMatchingActivityMock(
@@ -2522,5 +2583,118 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         mAtm.getAtmInternal().moveRecordedTask(dc.getDisplayId(),
                 android.os.Process.myPid(), android.os.Process.myUid());
         verify(mAtm.mWindowOrganizerController, never()).startNewTransition(anyInt(), any());
+    }
+
+    @Test
+    public void testMoveTaskToFront_demotesToUntrustedDisplay_throwsSecurityException() {
+        // Create a virtual display (untrusted) owned by the calling UID
+        final DisplayContent virtualDisplay = new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                .setType(Display.TYPE_VIRTUAL)
+                .removeFlags(Display.FLAG_TRUSTED)
+                .setOwnerUid(Binder.getCallingUid())
+                .build();
+
+        // Create a task with two activities: one allowed to be embedded/moved to the display,
+        // and one disallowed.
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final ActivityRecord allowedActivity = task.getTopNonFinishingActivity();
+        assertNotNull(allowedActivity);
+        allowedActivity.info.flags |= ActivityInfo.FLAG_ALLOW_EMBEDDED;
+
+        final ActivityRecord disallowedActivity = new ActivityBuilder(mAtm).setTask(task).build();
+        disallowedActivity.info.flags &= ~ActivityInfo.FLAG_ALLOW_EMBEDDED;
+
+        // Prepare options targeting the virtual display
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(virtualDisplay.mDisplayId);
+        final Bundle bOptions = options.toBundle();
+
+        // Run with mocked permissions
+        final MockitoSession session =
+                mockitoSession().strictness(Strictness.LENIENT)
+                        .spyStatic(ActivityTaskManagerService.class)
+                        .startMocking();
+        try {
+            // Grant REORDER_TASKS to allow entering the API
+            doReturn(PERMISSION_GRANTED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(android.Manifest.permission.REORDER_TASKS), anyInt(), anyInt()));
+            // Grant ACTIVITY_EMBEDDING so the allowedActivity can pass embedding permission checks
+            doReturn(PERMISSION_GRANTED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(android.Manifest.permission.ACTIVITY_EMBEDDING), anyInt(), anyInt()));
+            // Deny INTERNAL_SYSTEM_WINDOW to ensure display checks are enforced
+            doReturn(PERMISSION_DENIED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(android.Manifest.permission.INTERNAL_SYSTEM_WINDOW), anyInt(), anyInt()));
+
+            // Verify that calling moveTaskToFront throws SecurityException due to the disallowed
+            // activity
+            assertThrows(SecurityException.class, () -> {
+                mAtm.moveTaskToFront(null /* appThread */, DEFAULT_PACKAGE_NAME, task.mTaskId,
+                        0 /* flags */, bOptions);
+            });
+        } finally {
+            session.finishMocking();
+        }
+    }
+
+    @Test
+    public void testEnforceActivityProfilerOrDebugPermissions() {
+        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
+        doThrow(new SecurityException("Permission Denial"))
+                .when(mAtm.mAmInternal)
+                .enforceCallingPermission(eq(android.Manifest.permission.SET_ACTIVITY_WATCHER),
+                        anyString());
+
+        // Normal start (no profiler info, no debug flags) should not throw
+        mAtm.enforceActivityProfilerOrDebugPermissions(0, null, "test");
+
+        // ProfilerInfo non-null should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(0,
+                        new ProfilerInfo("f", null, 0, false, false, null, false, 0, false, 0),
+                        "test"));
+
+        // START_FLAG_DEBUG should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_DEBUG, null, "test"));
+
+        // START_FLAG_NATIVE_DEBUGGING should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_NATIVE_DEBUGGING, null, "test"));
+
+        // START_FLAG_TRACK_ALLOCATION should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_TRACK_ALLOCATION, null, "test"));
+
+        // START_FLAG_DEBUG_SUSPEND should throw SecurityException
+        assertThrows(SecurityException.class,
+                () -> mAtm.enforceActivityProfilerOrDebugPermissions(
+                        ActivityManager.START_FLAG_DEBUG_SUSPEND, null, "test"));
+
+        // Verify all 5 IActivityTaskManager entry points that accept ProfilerInfo
+        final ProfilerInfo profilerInfo =
+                new ProfilerInfo("f", null, 0, false, false, null, false, 0, false, 0);
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivityAsUser(null, "pkg", null, new Intent(), null, null,
+                        null, 0, 0, profilerInfo, null, 0));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivity(null, "pkg", null, new Intent(), null, null,
+                        null, 0, 0, profilerInfo, null));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivityAndWait(null, "pkg", null, new Intent(), null, null,
+                        null, 0, 0, profilerInfo, null, 0));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startActivityAsCaller(null, "pkg", new Intent(), null, null, null,
+                        0, 0, profilerInfo, null, false, 0));
+
+        assertThrows(SecurityException.class,
+                () -> mAtm.startVoiceActivity("pkg", null, 0, 0, new Intent(), null, null,
+                        null, 0, profilerInfo, null, 0));
     }
 }

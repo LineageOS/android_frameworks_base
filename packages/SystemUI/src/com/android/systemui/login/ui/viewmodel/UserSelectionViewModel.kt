@@ -30,13 +30,13 @@ import kotlinx.coroutines.flow.map
 /**
  * Models the UI state for the user selection screen.
  *
- * TODO(b/491405729): Implement the basic logic in this file.
+ * TODO(b/530817759): Implement the basic logic in this file.
  */
 class UserSelectionViewModel
 @AssistedInject
 constructor(
     @Application private val applicationContext: Context,
-    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
+    windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
 ) : HydratedActivatable() {
 
     val backgroundColor by

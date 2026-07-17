@@ -397,7 +397,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                 .setDeviceLocked(internalPayload.isDeviceLocked())
                 .setTimestamp(internalPayload.getTimestamp())
                 .setCallingPackage(new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        internalPayload.getPackageName(), internalPayload.getCurrentSignatures()))
+                        internalPayload.getPackageName(), internalPayload.getSigningDetails()))
                 .setWasCallingPackageInForeground(internalPayload.wasCallingPackageInForeground())
                 .build();
     }

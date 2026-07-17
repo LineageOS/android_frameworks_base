@@ -22,9 +22,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.*;
 
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.MatrixCursor;
@@ -168,7 +168,7 @@ public class SmsFetcherTest {
                         mContext,
                         mContext,
                         Instant.ofEpochMilli(mNowMillis),
-                        Collections.singleton(Constants.SMS_SENT_TIME_MILLIS));
+                        Collections.singleton(FeatureId.FEATURE_SMS_SENT_TIME_MILLIS));
 
         mTestSmsProvider = new TestSmsProvider();
         mMockContentResolver.addProvider(
@@ -214,7 +214,7 @@ public class SmsFetcherTest {
         assertEquals(expectedId, entity.getCore().build().getId());
 
         // Verify feature value
-        Feature feature = entity.getFeature(Constants.SMS_SENT_TIME_MILLIS);
+        Feature feature = entity.getFeature(FeatureId.FEATURE_SMS_SENT_TIME_MILLIS);
         assertNotNull(feature);
         assertFalse(feature.getLongValues().isEmpty());
         assertEquals(Long.valueOf(mNowMillis), feature.getLongValues().get(0));
@@ -261,7 +261,7 @@ public class SmsFetcherTest {
         assertEquals(expectedId, entity.getCore().build().getId());
 
         // Verify feature value (multiplied by 1000)
-        Feature feature = entity.getFeature(Constants.SMS_SENT_TIME_MILLIS);
+        Feature feature = entity.getFeature(FeatureId.FEATURE_SMS_SENT_TIME_MILLIS);
         assertNotNull(feature);
         assertFalse(feature.getLongValues().isEmpty());
         assertEquals(Long.valueOf(mNowSeconds * 1000L), feature.getLongValues().get(0));
@@ -294,7 +294,7 @@ public class SmsFetcherTest {
         assertEquals(targetId, entity.getCore().build().getId());
 
         // Verify feature value
-        Feature feature = entity.getFeature(Constants.SMS_SENT_TIME_MILLIS);
+        Feature feature = entity.getFeature(FeatureId.FEATURE_SMS_SENT_TIME_MILLIS);
         assertNotNull(feature);
         assertFalse(feature.getLongValues().isEmpty());
         assertEquals(Long.valueOf(mNowMillis), feature.getLongValues().get(0));
@@ -332,7 +332,7 @@ public class SmsFetcherTest {
         assertEquals(targetId, entity.getCore().build().getId());
 
         // Verify feature value (multiplied by 1000)
-        Feature feature = entity.getFeature(Constants.SMS_SENT_TIME_MILLIS);
+        Feature feature = entity.getFeature(FeatureId.FEATURE_SMS_SENT_TIME_MILLIS);
         assertNotNull(feature);
         assertFalse(feature.getLongValues().isEmpty());
         assertEquals(Long.valueOf(mNowSeconds * 1000L), feature.getLongValues().get(0));

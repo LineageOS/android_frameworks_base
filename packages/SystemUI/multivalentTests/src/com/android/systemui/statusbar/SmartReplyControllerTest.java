@@ -149,15 +149,19 @@ public class SmartReplyControllerTest extends SysuiTestCase {
 
     @Test
     public void testShowSmartSuggestions_logsToStatusBar() throws RemoteException {
-        final boolean generatedByAsssistant = true;
+        final boolean generatedByAssistant = true;
         final boolean editBeforeSending = true;
+        final int animatedReplyCount = 2;
+        final int animatedActionCount = 1;
         mSmartReplyController.smartSuggestionsAdded(mEntry.getKey(), TEST_CHOICE_COUNT,
-                TEST_ACTION_COUNT, generatedByAsssistant, editBeforeSending);
+                TEST_ACTION_COUNT, animatedReplyCount, animatedActionCount,
+                generatedByAssistant, editBeforeSending);
         mExecutor.runAllReady();
 
         // Check we log the result to the status bar service.
         verify(mIStatusBarService).onNotificationSmartSuggestionsAdded(mSbn.getKey(),
-                TEST_CHOICE_COUNT, TEST_ACTION_COUNT, generatedByAsssistant, editBeforeSending);
+                TEST_CHOICE_COUNT, TEST_ACTION_COUNT, animatedReplyCount,
+                animatedActionCount, generatedByAssistant, editBeforeSending);
     }
 
     @Test

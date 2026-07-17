@@ -2568,6 +2568,50 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // TODO Make sure restrictions are written to the file.
     }
 
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO)
+    public void testSetDisallowAddUser_onMumDevice_flagEnabled() {
+        setAsProfileOwner(admin1);
+
+        // Make device multiuser-managed
+        dpms.mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
+                DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+
+        // Call addUserRestriction and verify it succeeds
+        dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER);
+
+        verify(getServices().userManagerInternal, Mockito.atLeastOnce()).setUserRestriction(
+                CALLER_USER_HANDLE,
+                UserManager.DISALLOW_ADD_USER,
+                true);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO)
+    public void testSetDisallowAddUser_notMumDevice_flagEnabled() {
+        setAsProfileOwner(admin1);
+
+        // Do NOT make device multiuser-managed
+
+        // Call addUserRestriction and verify it throws SecurityException
+        assertThrows(SecurityException.class,
+                () -> dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER));
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_ADD_USER_DISABLED_FOR_MULTIUSER_MANAGEMENT_PO)
+    public void testSetDisallowAddUser_onMumDevice_flagDisabled() {
+        setAsProfileOwner(admin1);
+
+        // Make device multiuser-managed
+        dpms.mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
+                DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+
+        // Call addUserRestriction and verify it throws SecurityException
+        assertThrows(SecurityException.class,
+                () -> dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER));
+    }
+
     private static final Set<String> PROFILE_OWNER_ORGANIZATION_OWNED_GLOBAL_RESTRICTIONS =
             Sets.newSet(
                     UserManager.DISALLOW_AIRPLANE_MODE,
@@ -10527,7 +10571,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         List<EnforcingAdmin> enforcingAdmins =
                 dpm.getEnforcingAdminsForPolicy(
-                                PolicyIdentifier.SCREEN_CAPTURE, UserHandle.USER_SYSTEM)
+                                PolicyIdentifier.SCREEN_CAPTURE, UserHandle.USER_SYSTEM, false)
                         .getAllAdmins();
 
         assertThat(enforcingAdmins.size()).isEqualTo(1);
@@ -10570,13 +10614,65 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Query enforcing admins
         List<EnforcingAdmin> enforcingAdmins =
-                dpm.getEnforcingAdminsForPolicy(PolicyIdentifier.SCREEN_CAPTURE, userId)
+                dpm.getEnforcingAdminsForPolicy(PolicyIdentifier.SCREEN_CAPTURE, userId, false)
                         .getAllAdmins();
 
         // Verify both admins are enforcing the policy
         List<ComponentName> adminComponents =
                 enforcingAdmins.stream().map(it -> it.getComponentName()).toList();
         assertThat(adminComponents).containsExactly(admin1, admin2);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_ignoresDefaultWhenRequested()
+            throws Exception {
+        boolean ignoreDefault = true;
+        int defaultValue = PolicyIdentifier.SCREEN_CAPTURE_ALLOWED;
+
+        // Setup device owner.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        // Give necessary permissions.
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Set policy
+        dpm.setPolicy(PolicyIdentifier.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
+
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                PolicyIdentifier.SCREEN_CAPTURE,
+                                UserHandle.USER_SYSTEM,
+                                ignoreDefault)
+                        .getAllAdmins();
+
+        assertThat(enforcingAdmins.size()).isEqualTo(0);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_includesDefaultWhenRequested()
+            throws Exception {
+        boolean ignoreDefault = false;
+        int defaultValue = PolicyIdentifier.SCREEN_CAPTURE_ALLOWED;
+
+        // Setup device owner.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        // Give necessary permissions.
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Set policy
+        dpm.setPolicy(PolicyIdentifier.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
+
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                PolicyIdentifier.SCREEN_CAPTURE,
+                                UserHandle.USER_SYSTEM,
+                                ignoreDefault)
+                        .getAllAdmins();
+
+        assertThat(enforcingAdmins.size()).isEqualTo(1);
     }
 
     @Test
@@ -11301,8 +11397,9 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         Flags.FLAG_POLICY_STREAMLINING,
         Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION
     })
-    public void setPolicy_mte_disabled_byNonDeviceOwner_notSupported_throwsUnsupportedHardwareException()
-            throws Exception {
+    public void
+            setPolicy_mte_disabled_byNonDeviceOwner_notSupported_throwsUnsupportedHardwareException()
+                    throws Exception {
         setupProfileOwner();
         configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
         mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_MTE);

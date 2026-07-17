@@ -28,9 +28,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
+import android.app.people.FeatureId;
 import android.content.Context;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
@@ -124,11 +124,11 @@ public class ShortcutFetcherTest {
 
         // Request all shortcut features
         Set<Integer> requiredFeatures = new ArraySet<>();
-        requiredFeatures.add(Constants.SHORTCUT_LABEL);
-        requiredFeatures.add(Constants.SHORTCUT_RANK);
-        requiredFeatures.add(Constants.SHORTCUT_IS_PINNED);
-        requiredFeatures.add(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
-        requiredFeatures.add(Constants.SHORTCUT_IS_SHARE_TARGET);
+        requiredFeatures.add(FeatureId.FEATURE_SHORTCUT_LABEL);
+        requiredFeatures.add(FeatureId.FEATURE_SHORTCUT_RANK);
+        requiredFeatures.add(FeatureId.FEATURE_SHORTCUT_IS_PINNED);
+        requiredFeatures.add(FeatureId.FEATURE_SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        requiredFeatures.add(FeatureId.FEATURE_SHORTCUT_IS_SHARE_TARGET);
 
         mRequestContext = new RequestContext(mContext, mContext, Instant.now(), requiredFeatures);
     }
@@ -172,19 +172,20 @@ public class ShortcutFetcherTest {
         assertEquals(expectedId, entity.getCore().build().getId());
 
         // Verify feature values
-        Feature labelFeature = entity.getFeature(Constants.SHORTCUT_LABEL);
+        Feature labelFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_LABEL);
         assertNotNull(labelFeature);
         assertEquals("Shortcut Label", labelFeature.getStringValues().get(0));
 
-        Feature rankFeature = entity.getFeature(Constants.SHORTCUT_RANK);
+        Feature rankFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_RANK);
         assertNotNull(rankFeature);
         assertThat(rankFeature.getDoubleValues()).containsExactly(5.0);
 
         // isPinned should be missing because it is false and we don't add false anymore
-        Feature isPinnedFeature = entity.getFeature(Constants.SHORTCUT_IS_PINNED);
+        Feature isPinnedFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_IS_PINNED);
         assertTrue(isPinnedFeature == null || isPinnedFeature.getBooleanValues().isEmpty());
 
-        Feature isShareTargetFeature = entity.getFeature(Constants.SHORTCUT_IS_SHARE_TARGET);
+        Feature isShareTargetFeature =
+                entity.getFeature(FeatureId.FEATURE_SHORTCUT_IS_SHARE_TARGET);
         assertNotNull(isShareTargetFeature);
         assertFalse(isShareTargetFeature.getBooleanValues().isEmpty());
         assertTrue(isShareTargetFeature.getBooleanValues().get(0));
@@ -248,11 +249,11 @@ public class ShortcutFetcherTest {
         assertNotNull(entity);
         assertEquals(targetId, entity.getCore().build().getId());
 
-        Feature labelFeature = entity.getFeature(Constants.SHORTCUT_LABEL);
+        Feature labelFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_LABEL);
         assertNotNull(labelFeature);
         assertEquals("Shortcut Label", labelFeature.getStringValues().get(0));
 
-        Feature rankFeature = entity.getFeature(Constants.SHORTCUT_RANK);
+        Feature rankFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_RANK);
         assertNotNull(rankFeature);
         assertThat(rankFeature.getDoubleValues()).containsExactly(5.0);
     }
@@ -480,16 +481,16 @@ public class ShortcutFetcherTest {
         EntityInternal entity = entities.get(0);
 
         // Verify all requested features are extracted correctly
-        Feature labelFeature = entity.getFeature(Constants.SHORTCUT_LABEL);
+        Feature labelFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_LABEL);
         assertNotNull(labelFeature);
         assertEquals("Shortcut Label", labelFeature.getStringValues().get(0));
 
-        Feature rankFeature = entity.getFeature(Constants.SHORTCUT_RANK);
+        Feature rankFeature = entity.getFeature(FeatureId.FEATURE_SHORTCUT_RANK);
         assertNotNull(rankFeature);
         assertThat(rankFeature.getDoubleValues()).containsExactly(5.0);
 
         Feature lastChangeTimeFeature =
-                entity.getFeature(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+                entity.getFeature(FeatureId.FEATURE_SHORTCUT_LAST_CHANGE_TIME_MILLIS);
         assertNotNull(lastChangeTimeFeature);
         assertThat(lastChangeTimeFeature.getLongValues())
                 .containsExactly(shortcut.getLastChangedTimestamp());
@@ -554,7 +555,8 @@ public class ShortcutFetcherTest {
         EntityInternal entity = entities.get(0);
         assertEquals(expectedId, entity.getCore().build().getId());
 
-        Feature isShareTargetFeature = entity.getFeature(Constants.SHORTCUT_IS_SHARE_TARGET);
+        Feature isShareTargetFeature =
+                entity.getFeature(FeatureId.FEATURE_SHORTCUT_IS_SHARE_TARGET);
         assertTrue(
                 isShareTargetFeature == null || isShareTargetFeature.getBooleanValues().isEmpty());
     }

@@ -6,8 +6,3 @@ aconfig_declarations {
         "*.aconfig",
     ],
 }
-
-java_aconfig_library {
-    name: "adb_flags_lib",
-    aconfig_declarations: "adb_flags",
-}

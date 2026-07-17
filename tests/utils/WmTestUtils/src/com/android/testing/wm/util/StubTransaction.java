@@ -87,6 +87,11 @@ public class StubTransaction extends SurfaceControl.Transaction {
     }
 
     @Override
+    public SurfaceControl.Transaction setScale(SurfaceControl sc, float scaleX, float scaleY) {
+        return this;
+    }
+
+    @Override
     public SurfaceControl.Transaction setBufferSize(SurfaceControl sc,
             int w, int h) {
         return this;

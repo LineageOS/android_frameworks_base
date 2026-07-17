@@ -1261,6 +1261,9 @@
     <!-- Enable/disable keyguard connected display presentation -->
     <bool name="config_enableKeyguardOnConnectedDisplay">true</bool>
 
+    <!-- Whether to disable the keyguard presentation on displays used for mirroring -->
+    <bool name="config_disableKeyguardPresentationOnMirrorDisplays">false</bool>
+
     <!--
     Indicates whether to use InfiniteGridLayout as the default grid layout for the Quick Settings
     tiles.

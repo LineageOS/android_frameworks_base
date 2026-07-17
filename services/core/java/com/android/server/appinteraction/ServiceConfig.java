@@ -16,8 +16,16 @@
 
 package com.android.server.appinteraction;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 /** This interface is used to expose configs to the AppInteractionService. */
 public interface ServiceConfig {
+    /**
+     * The test session timeout that would be used by {@link ServiceConfig#getSessionTimeoutMillis}
+     * when provided.
+     */
+    AtomicLong sTestSessionTimeoutMillis = new AtomicLong(0);
+
     String NAMESPACE_APP_INTERACTION = "appinteraction";
 
     /**
@@ -33,4 +41,7 @@ public interface ServiceConfig {
      * App Interaction histories.
      */
     long getAppInteractionExpiredHistoryDeletionIntervalMillis();
+
+    /** Returns the maximum allowed session duration in milliseconds. */
+    long getSessionTimeoutMillis();
 }

@@ -166,6 +166,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                             && mShouldBlurBehind) {
                         mBlurDrawable.setBounds(bounds.left, bounds.top, bounds.right,
                                 bounds.bottom);
+                        updateBlurDrawableCornerRadii();
                         mBlurDrawable.draw(canvas);
                     }
 
@@ -187,6 +188,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null
                     && mShouldBlurBehind) {
                 mBlurDrawable.setBounds(backgroundBounds);
+                updateBlurDrawableCornerRadii();
                 mBlurDrawable.draw(canvas);
             }
             if (mBackground != null) {
@@ -576,6 +578,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 }
             }
         }
+        updateBlurDrawableCornerRadii();
+    }
+
+    private void updateBlurDrawableCornerRadii() {
         if (mBlurDrawable != null && mShouldBlurBehind) {
             mBlurDrawable.setCornerRadius(mCornerRadii[0], mCornerRadii[1],
                     mCornerRadii[2], mCornerRadii[3], mCornerRadii[4], mCornerRadii[5],

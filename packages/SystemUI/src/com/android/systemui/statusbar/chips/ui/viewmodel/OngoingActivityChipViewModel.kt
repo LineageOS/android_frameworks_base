@@ -100,7 +100,8 @@ interface OngoingActivityChipViewModel {
                 applicationScope.launch {
                     notifChipsInteractor.onPromotedNotificationChipTapped(notificationKey)
 
-                    if (HeadlineHunAnimation.isEnabled) {
+                    // Only run the origin transition if the chip expandable is provided.
+                    if (HeadlineHunAnimation.isEnabled && (from != null || to != null)) {
                         val hun =
                             headsUpNotificationInteractor.hunExpandables
                                 .first { it.contains(notificationKey) }

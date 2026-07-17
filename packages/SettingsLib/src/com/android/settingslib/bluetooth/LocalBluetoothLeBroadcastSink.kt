@@ -52,30 +52,18 @@ open class LocalBluetoothLeBroadcastSink(
         object : ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 Log.d(TAG, "Bluetooth service connected")
-                val newService = proxy as BluetoothLeBroadcastSink
-                val serviceChanged = service !== newService
-                service = newService
-                if (!isProfileReady || serviceChanged) {
-                    isProfileReady = true
-                    cachedCallbackExecutorMap.forEach { (callback, executor) ->
-                        try {
-                            newService.registerCallback(executor, callback)
-                        } catch (exception: IllegalArgumentException) {
-                            Log.w(TAG, "Callback already registered on connection", exception)
-                        }
-                    }
+                service = proxy as BluetoothLeBroadcastSink
+                isProfileReady = true
+                cachedCallbackExecutorMap.forEach { (callback, executor) ->
+                    service?.registerCallback(executor, callback)
                 }
                 profileManager.callServiceConnectedListeners()
             }
 
             override fun onServiceDisconnected(profile: Int) {
                 Log.d(TAG, "Bluetooth service disconnected")
-                if (isProfileReady) {
-                    isProfileReady = false
-                    profileManager.callServiceDisconnectedListeners()
-                    service = null
-                    cachedCallbackExecutorMap.clear()
-                }
+                isProfileReady = false
+                service = null
             }
         }
 
@@ -91,13 +79,9 @@ open class LocalBluetoothLeBroadcastSink(
      * @param callback Callback object to be registered
      */
     open fun registerCallback(executor: Executor, callback: BluetoothLeBroadcastSink.Callback) {
-        val isNew = cachedCallbackExecutorMap.putIfAbsent(callback, executor) == null
+        val isNew = cachedCallbackExecutorMap.put(callback, executor) == null
         if (isNew) {
-            try {
-                service?.registerCallback(executor, callback)
-            } catch (exception: IllegalArgumentException) {
-                Log.w(TAG, "Callback already registered", exception)
-            }
+            service?.registerCallback(executor, callback)
         }
     }
 
@@ -109,11 +93,7 @@ open class LocalBluetoothLeBroadcastSink(
     open fun unregisterCallback(callback: BluetoothLeBroadcastSink.Callback) {
         val removed = cachedCallbackExecutorMap.remove(callback) != null
         if (removed) {
-            try {
-                service?.unregisterCallback(callback)
-            } catch (exception: IllegalArgumentException) {
-                Log.w(TAG, "Callback not registered on unregister", exception)
-            }
+            service?.unregisterCallback(callback)
         }
     }
 

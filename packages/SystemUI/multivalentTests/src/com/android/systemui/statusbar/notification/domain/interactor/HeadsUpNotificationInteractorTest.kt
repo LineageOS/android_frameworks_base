@@ -19,6 +19,7 @@
 package com.android.systemui.statusbar.notification.domain.interactor
 
 import android.platform.test.annotations.EnableFlags
+import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -57,6 +58,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 
 @SmallTest
+@RunWithLooper(setAsMainLooper = true)
 @RunWith(AndroidJUnit4::class)
 @EnableSceneContainer
 class HeadsUpNotificationInteractorTest : SysuiTestCase() {
@@ -704,10 +706,12 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(removed.releaseImmediately).isTrue()
             assertThat(removed.reason).isEqualTo("media hun swipe dismiss")
 
-            // AND the media chip hides
+            // AND the media card stays in carousel but is marked inactive
             kosmos.fakeExecutor.runAllReady()
             runCurrent()
-            assertThat(kosmos.mediaDataRepository.mediaEntries.value[umoAlert.key]).isNull()
+            val mediaEntry = kosmos.mediaDataRepository.mediaEntries.value[umoAlert.key]
+            assertThat(mediaEntry).isNotNull()
+            assertThat(mediaEntry!!.active).isFalse()
         }
     }
 

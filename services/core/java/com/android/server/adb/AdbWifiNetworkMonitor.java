@@ -36,8 +36,7 @@ import com.android.server.adb.AdbDebuggingManager.AdbDebuggingHandler;
  * Monitors Wi-Fi state changes to automatically enable ADB over Wi-Fi when the device connects to a
  * trusted network and disable it otherwise.
  */
-public class AdbWifiNetworkMonitor extends ConnectivityManager.NetworkCallback
-        implements AdbNetworkMonitor {
+public class AdbWifiNetworkMonitor extends ConnectivityManager.NetworkCallback {
 
     private static final String TAG = AdbWifiNetworkMonitor.class.getSimpleName();
 
@@ -63,10 +62,8 @@ public class AdbWifiNetworkMonitor extends ConnectivityManager.NetworkCallback
 
         mContext = context;
         mAdbDebuggingHandler = adbDebuggingHandler;
-        register();
     }
 
-    @Override
     public final void register() {
         if (mStarted) {
             return;
@@ -85,7 +82,6 @@ public class AdbWifiNetworkMonitor extends ConnectivityManager.NetworkCallback
         mStarted = true;
     }
 
-    @Override
     public final void unregister() {
         if (!mStarted) {
             return;

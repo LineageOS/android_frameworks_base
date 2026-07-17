@@ -1951,12 +1951,15 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void onNotificationSmartSuggestionsAdded(String key, int smartReplyCount,
-                int smartActionCount, boolean generatedByAssistant, boolean editBeforeSending) {
+                int smartActionCount, int animatedReplyCount, int animatedActionCount,
+                boolean generatedByAssistant, boolean editBeforeSending) {
             synchronized (mNotificationLock) {
                 NotificationRecord r = mNotificationsByKey.get(key);
                 if (r != null) {
                     r.setNumSmartRepliesAdded(smartReplyCount);
                     r.setNumSmartActionsAdded(smartActionCount);
+                    r.setNumAnimatedRepliesAdded(animatedReplyCount);
+                    r.setNumAnimatedActionsAdded(animatedActionCount);
                     r.setSuggestionsGeneratedByAssistant(generatedByAssistant);
                     r.setEditChoicesBeforeSending(editBeforeSending);
                 }
@@ -2459,63 +2462,107 @@ public class NotificationManagerService extends SystemService {
     void logSmartSuggestionsVisible(NotificationRecord r, int notificationLocation) {
         // If the newly visible notification has smart suggestions
         // then log that the user has seen them.
-        if ((r.getNumSmartRepliesAdded() > 0 || r.getNumSmartActionsAdded() > 0)
-                && !r.hasSeenSmartReplies()) {
-            boolean isAnimatedReply = false;
-            boolean isAnimatedAction = false;
-            r.setSeenSmartReplies(true);
-            LogMaker logMaker = r.getLogMaker()
-                    .setCategory(MetricsEvent.SMART_REPLY_VISIBLE)
-                    .addTaggedData(MetricsEvent.NOTIFICATION_SMART_REPLY_COUNT,
-                            r.getNumSmartRepliesAdded())
-                    .addTaggedData(MetricsEvent.NOTIFICATION_SMART_ACTION_COUNT,
-                            r.getNumSmartActionsAdded())
-                    .addTaggedData(
-                            MetricsEvent.NOTIFICATION_SMART_SUGGESTION_ASSISTANT_GENERATED,
-                            r.getSuggestionsGeneratedByAssistant() ? 1 : 0)
-                    // The fields in the NotificationVisibility.NotificationLocation enum map
-                    // directly to the fields in the MetricsEvent.NotificationLocation enum.
-                    .addTaggedData(MetricsEvent.NOTIFICATION_LOCATION, notificationLocation)
-                    .addTaggedData(
-                            MetricsEvent.NOTIFICATION_SMART_REPLY_EDIT_BEFORE_SENDING,
-                            r.getEditChoicesBeforeSending() ? 1 : 0);
-            mMetricsLogger.write(logMaker);
-            // TODO (b/421296838): notification metrics log not accurate.
-            if (r.getSmartReplies() != null) {
-                for (CharSequence reply : r.getSmartReplies()) {
-                    if (isAnimatedReply(reply)) {
-                        isAnimatedReply = true;
-                        break;
-                    }
+        if (android.app.Flags.accurateSmartSuggestionsLogging()) {
+            if ((r.getNumSmartRepliesAdded() > 0 || r.getNumSmartActionsAdded() > 0
+                    || r.getNumAnimatedRepliesAdded() > 0 || r.getNumAnimatedActionsAdded() > 0)
+                    && !r.hasSeenSmartReplies()) {
+                r.setSeenSmartReplies(true);
+                LogMaker logMaker = r.getLogMaker()
+                        .setCategory(MetricsEvent.SMART_REPLY_VISIBLE)
+                        .addTaggedData(MetricsEvent.NOTIFICATION_SMART_REPLY_COUNT,
+                                r.getNumSmartRepliesAdded())
+                        .addTaggedData(MetricsEvent.NOTIFICATION_SMART_ACTION_COUNT,
+                                r.getNumSmartActionsAdded())
+                        .addTaggedData(MetricsEvent.NOTIFICATION_SMART_REPLY_ANIMATED_COUNT,
+                                r.getNumAnimatedRepliesAdded())
+                        .addTaggedData(MetricsEvent.NOTIFICATION_SMART_ACTION_ANIMATED_COUNT,
+                                r.getNumAnimatedActionsAdded())
+                        .addTaggedData(
+                                MetricsEvent.NOTIFICATION_SMART_SUGGESTION_ASSISTANT_GENERATED,
+                                r.getSuggestionsGeneratedByAssistant() ? 1 : 0)
+                        // The fields in the NotificationVisibility.NotificationLocation enum map
+                        // directly to the fields in the MetricsEvent.NotificationLocation enum.
+                        .addTaggedData(MetricsEvent.NOTIFICATION_LOCATION, notificationLocation)
+                        .addTaggedData(
+                                MetricsEvent.NOTIFICATION_SMART_REPLY_EDIT_BEFORE_SENDING,
+                                r.getEditChoicesBeforeSending() ? 1 : 0);
+                mMetricsLogger.write(logMaker);
+
+                if (r.getNumAnimatedRepliesAdded() > 0) {
+                    mNotificationRecordLogger.log(
+                            NotificationRecordLogger.NotificationEvent
+                                    .NOTIFICATION_ANIMATED_REPLY_VISIBLE, r);
                 }
-            }
-            if (r.getNotification() != null && r.getNotification().actions != null) {
-                for (int actionIndex = 0;
-                        actionIndex < r.getNotification().actions.length;
-                        actionIndex++) {
-                    Action action = r.getNotification().actions[actionIndex];
-                    if (action != null
-                            && action.getExtras() != null
-                            && action.getExtras()
-                                    .getBoolean(Notification.Action.EXTRA_IS_ANIMATED, false)) {
-                        isAnimatedAction = true;
-                        break;
-                    }
+                if (r.getNumAnimatedActionsAdded() > 0) {
+                    mNotificationRecordLogger.log(
+                            NotificationRecordLogger.NotificationEvent
+                                    .NOTIFICATION_ANIMATED_ACTION_VISIBLE, r);
                 }
-            }
-            if (isAnimatedReply) {
                 mNotificationRecordLogger.log(
                         NotificationRecordLogger.NotificationEvent
-                            .NOTIFICATION_ANIMATED_REPLY_VISIBLE, r);
+                                .NOTIFICATION_SMART_REPLY_VISIBLE,
+                        r);
             }
-            if (isAnimatedAction) {
-              mNotificationRecordLogger.log(
+        } else {
+            if ((r.getNumSmartRepliesAdded() > 0 || r.getNumSmartActionsAdded() > 0)
+                    && !r.hasSeenSmartReplies()) {
+                boolean isAnimatedReply = false;
+                boolean isAnimatedAction = false;
+                r.setSeenSmartReplies(true);
+                LogMaker logMaker = r.getLogMaker()
+                        .setCategory(MetricsEvent.SMART_REPLY_VISIBLE)
+                        .addTaggedData(MetricsEvent.NOTIFICATION_SMART_REPLY_COUNT,
+                                r.getNumSmartRepliesAdded())
+                        .addTaggedData(MetricsEvent.NOTIFICATION_SMART_ACTION_COUNT,
+                                r.getNumSmartActionsAdded())
+                        .addTaggedData(
+                                MetricsEvent.NOTIFICATION_SMART_SUGGESTION_ASSISTANT_GENERATED,
+                                r.getSuggestionsGeneratedByAssistant() ? 1 : 0)
+                        // The fields in the NotificationVisibility.NotificationLocation enum map
+                        // directly to the fields in the MetricsEvent.NotificationLocation enum.
+                        .addTaggedData(MetricsEvent.NOTIFICATION_LOCATION, notificationLocation)
+                        .addTaggedData(
+                                MetricsEvent.NOTIFICATION_SMART_REPLY_EDIT_BEFORE_SENDING,
+                                r.getEditChoicesBeforeSending() ? 1 : 0);
+                mMetricsLogger.write(logMaker);
+                // TODO (b/421296838): notification metrics log not accurate.
+                if (r.getSmartReplies() != null) {
+                    for (CharSequence reply : r.getSmartReplies()) {
+                        if (isAnimatedReply(reply)) {
+                            isAnimatedReply = true;
+                            break;
+                        }
+                    }
+                }
+                if (r.getNotification() != null && r.getNotification().actions != null) {
+                    for (int actionIndex = 0;
+                            actionIndex < r.getNotification().actions.length;
+                            actionIndex++) {
+                        Action action = r.getNotification().actions[actionIndex];
+                        if (action != null
+                                && action.getExtras() != null
+                                && action.getExtras()
+                                        .getBoolean(Notification.Action.EXTRA_IS_ANIMATED, false)) {
+                            isAnimatedAction = true;
+                            break;
+                        }
+                    }
+                }
+                if (isAnimatedReply) {
+                    mNotificationRecordLogger.log(
+                            NotificationRecordLogger.NotificationEvent
+                                .NOTIFICATION_ANIMATED_REPLY_VISIBLE, r);
+                }
+                if (isAnimatedAction) {
+                  mNotificationRecordLogger.log(
+                            NotificationRecordLogger.NotificationEvent
+                                .NOTIFICATION_ANIMATED_ACTION_VISIBLE, r);
+                }
+                mNotificationRecordLogger.log(
                         NotificationRecordLogger.NotificationEvent
-                            .NOTIFICATION_ANIMATED_ACTION_VISIBLE, r);
+                                .NOTIFICATION_SMART_REPLY_VISIBLE,
+                        r);
             }
-            mNotificationRecordLogger.log(
-                    NotificationRecordLogger.NotificationEvent.NOTIFICATION_SMART_REPLY_VISIBLE,
-                    r);
         }
     }
 

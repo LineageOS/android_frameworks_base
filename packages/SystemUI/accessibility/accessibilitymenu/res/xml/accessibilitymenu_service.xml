@@ -15,7 +15,7 @@
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestAccessibilityButton|flagRequestFilterKeyEvents"
+    android:accessibilityFlags="flagRequestFilterKeyEvents|flagRequireShortcut"
     android:canRequestFilterKeyEvents="true"
     android:summary="@string/accessibility_menu_summary"
     android:intro="@string/accessibility_menu_intro"

@@ -238,6 +238,20 @@ class BubbleBarMenuViewController {
         Resources resources = mContext.getResources();
         int tintColor = mContext.getColor(com.android.internal.R.color.materialColorOnSurface);
 
+        if (BubbleFlagHelper.enableBubbleToFullscreen()) {
+            menuActions.add(new BubbleBarMenuView.MenuAction(
+                    DrawableProvider.forResource(R.drawable.desktop_mode_ic_handle_menu_fullscreen),
+                    resources.getString(R.string.bubble_fullscreen_text),
+                    tintColor,
+                    view -> {
+                        hideMenu(true /* animated */);
+                        if (mListener != null) {
+                            mListener.onMoveToFullscreen(bubble);
+                        }
+                    }
+            ));
+        }
+
         if (bubble.isChat()) {
             // Don't bubble conversation action
             menuActions.add(new BubbleBarMenuView.MenuAction(
@@ -279,20 +293,6 @@ class BubbleBarMenuViewController {
                     }
                 }
         ));
-
-        if (BubbleFlagHelper.enableBubbleToFullscreen()) {
-            menuActions.add(new BubbleBarMenuView.MenuAction(
-                    DrawableProvider.forResource(R.drawable.desktop_mode_ic_handle_menu_fullscreen),
-                    resources.getString(R.string.bubble_fullscreen_text),
-                    tintColor,
-                    view -> {
-                        hideMenu(true /* animated */);
-                        if (mListener != null) {
-                            mListener.onMoveToFullscreen(bubble);
-                        }
-                    }
-            ));
-        }
 
         if (mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
             menuActions.add(new BubbleBarMenuView.MenuAction(
