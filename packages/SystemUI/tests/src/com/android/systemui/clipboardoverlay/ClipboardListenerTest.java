@@ -46,6 +46,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.internal.logging.UiEventLogger;
 import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.res.R;
 import com.android.systemui.settings.FakeUserTracker;
 import com.android.systemui.user.utils.FakeUserScopedService;
 
@@ -119,10 +120,14 @@ public class ClipboardListenerTest extends SysuiTestCase {
 
         Settings.Secure.putInt(
                 mContext.getContentResolver(), SETTINGS_SECURE_USER_SETUP_COMPLETE, 1);
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_showClipboardConfirmation, true);
 
         mUserTracker.set(mUserInfos, 0);
         UserHandle user0 = mUserInfos.get(0).getUserHandle();
         UserHandle user1 = mUserInfos.get(1).getUserHandle();
+        mContext.prepareCreateContextAsUser(user0, mContext);
+        mContext.prepareCreateContextAsUser(user1, mContext);
         mUserScopedKeyguardManager.addImplementation(user0, mKeyguardManager);
         mUserScopedKeyguardManager.addImplementation(user1, mKeyguardManagerSecondaryUser);
         setupClipboardManager(mClipboardManager, user0, mSampleClipData);
@@ -442,5 +447,14 @@ public class ClipboardListenerTest extends SysuiTestCase {
                 ClipboardOverlayEvent.CLIPBOARD_TOAST_SHOWN, 0, mSampleSource);
         verify(mClipboardToast, times(1)).showCopiedToast();
         verifyNoMoreInteractions(mOverlayControllerProvider);
+    }
+
+    @Test
+    public void test_showClipboardConfirmation_false_doesNotRegisterListener() {
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_showClipboardConfirmation, false);
+        mClipboardListener.start();
+        verifyNoMoreInteractions(mClipboardManager);
+        assertTrue(mUserTracker.getCallbacks().isEmpty());
     }
 }
