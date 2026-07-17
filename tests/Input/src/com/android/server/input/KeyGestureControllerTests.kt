@@ -50,6 +50,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DeviceConfig
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.testing.TestableContext
 import android.testing.TestableResources
@@ -2224,6 +2225,108 @@ class KeyGestureControllerTests {
         assertTrue(
             "Intent should contain CATEGORY_BROWSABLE",
             launchedIntent.hasCategory(Intent.CATEGORY_BROWSABLE),
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
+    fun testExecuteUriAction_openFolder_treeUri_includesGrantReadUriPermissionFlag() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        Settings.Secure.putIntForUser(
+            testableContext.contentResolver,
+            Settings.Secure.USER_SETUP_COMPLETE,
+            1,
+            USER_ID,
+        )
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+        val treeUri =
+            DocumentsContract.buildTreeDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:Pictures",
+            )
+        val expectedDocUri =
+            DocumentsContract.buildDocumentUriUsingTree(treeUri, "primary:Pictures")
+        mockPeripheralKeyboard(peripheralDeviceId)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            peripheralDeviceId,
+            KeyCustomizationTrigger(keyCode),
+            UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_FOLDER, treeUri),
+        )
+
+        // Intercept the key to trigger the action.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        testLooper.dispatchAll()
+
+        // Use Mockito.mockingDetails instead of Mockito.verify to avoid IllegalAccessError
+        // caused by the package-private Task parameter in
+        // ActivityTaskManagerInternal#startActivityInPackage.
+        // TODO(b/549610756): Switch to Mockito.verify once
+        // ActivityTaskManagerInternal#startActivityInPackage is mockable.
+        val invocations =
+            Mockito.mockingDetails(atmInternal).invocations.filter {
+                it.method.name == "startActivityInPackage"
+            }
+        assertEquals(1, invocations.size)
+        val launchedIntent = invocations[0].arguments[5] as Intent
+        assertEquals(Intent.ACTION_VIEW, launchedIntent.action)
+        assertEquals(expectedDocUri, launchedIntent.data)
+        assertEquals(DocumentsContract.Document.MIME_TYPE_DIR, launchedIntent.type)
+        assertTrue(
+            "Intent should contain FLAG_GRANT_READ_URI_PERMISSION",
+            (launchedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0,
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
+    fun testExecuteUriAction_openFolder_nonTreeUri_includesGrantReadUriPermissionFlag() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        Settings.Secure.putIntForUser(
+            testableContext.contentResolver,
+            Settings.Secure.USER_SETUP_COMPLETE,
+            1,
+            USER_ID,
+        )
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+        val folderUri = Uri.parse("content://com.example.provider/folder")
+        mockPeripheralKeyboard(peripheralDeviceId)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            peripheralDeviceId,
+            KeyCustomizationTrigger(keyCode),
+            UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_FOLDER, folderUri),
+        )
+
+        // Intercept the key to trigger the action.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        testLooper.dispatchAll()
+
+        // Use Mockito.mockingDetails instead of Mockito.verify to avoid IllegalAccessError
+        // caused by the package-private Task parameter in
+        // ActivityTaskManagerInternal#startActivityInPackage.
+        // TODO(b/549610756): Switch to Mockito.verify once
+        // ActivityTaskManagerInternal#startActivityInPackage is mockable.
+        val invocations =
+            Mockito.mockingDetails(atmInternal).invocations.filter {
+                it.method.name == "startActivityInPackage"
+            }
+        assertEquals(1, invocations.size)
+        val launchedIntent = invocations[0].arguments[5] as Intent
+        assertEquals(Intent.ACTION_VIEW, launchedIntent.action)
+        assertEquals(folderUri, launchedIntent.data)
+        assertEquals(DocumentsContract.Document.MIME_TYPE_DIR, launchedIntent.type)
+        assertTrue(
+            "Intent should contain FLAG_GRANT_READ_URI_PERMISSION",
+            (launchedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0,
         )
     }
 
