@@ -182,7 +182,14 @@ abstract class PreferencesApiScreenAdapter : PreferencesApiScreen {
 
             val menuKey = (v1Screen as? HighlightMenuKeyProvider)?.highlightMenuKey ?: 0
             val category = resolveCategory(context, menuKey, v1Screen.key)
-            val fragmentClass = v1Screen.fragmentClass()
+
+            // legacy screens did not rely on the Launchpad Activity; if they have a custom launch
+            // intent it means the fragment class is not used for deeplink
+            val launchIntent = v1Screen.getLaunchIntent(context, null)
+            val hasCustomLaunchIntent = launchIntent != null &&
+                launchIntent.action != PreferenceScreenMetadata.LAUNCH_SETTINGS_PAGES_ACTION
+            val fragmentClass = if (hasCustomLaunchIntent) null else v1Screen.fragmentClass()
+
             return if (fragmentClass != null) {
                 PreferencesApiScreenWithFragmentAdapter(
                     context,
