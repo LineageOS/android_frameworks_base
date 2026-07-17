@@ -48,6 +48,7 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.OnBefo
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager;
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor;
+import com.android.systemui.statusbar.notification.shared.SuppressReorderingAllowedDuringInteraction;
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackVisibilityInteractor;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.concurrency.DelayableExecutor;
@@ -113,6 +114,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
     private boolean mPipelineRunAllowed;
     private boolean mReorderingAllowed;
+    private boolean mIsUserInteracting;
     private boolean mIsSuppressingPipelineRun = false;
     private boolean mIsSuppressingParentChange = false;
     private final Set<String> mEntriesWithSuppressedSectionChange = new HashSet<>();
@@ -177,6 +179,10 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
         mStatusBarStateController.addCallback(mStatusBarStateControllerListener);
         mPulsing = mStatusBarStateController.isPulsing();
+        if (SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            mJavaAdapter.alwaysCollectFlow(mShadeInteractor.isUserInteracting(),
+                    this::onUserInteractingChanged);
+        }
         mJavaAdapter.alwaysCollectFlow(mShadeAnimationInteractor.isAnyCloseAnimationRunning(),
                 this::onShadeOrQsClosingChanged);
         mJavaAdapter.alwaysCollectFlow(mShadeAnimationInteractor.isLaunchingActivity(),
@@ -452,7 +458,16 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         } else {
             maybeInvalidateList();
         }
-        mVisualStabilityProvider.setReorderingAllowed(mReorderingAllowed);
+        if (SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            // Suppress updates to the visual stability provider during user interaction. When the
+            // interaction ends, the visual stability provider is updated only if the final state
+            // differs from the initial state.
+            if (!mIsUserInteracting) {
+                mVisualStabilityProvider.setReorderingAllowed(mReorderingAllowed);
+            }
+        } else {
+            mVisualStabilityProvider.setReorderingAllowed(mReorderingAllowed);
+        }
     }
 
     private void maybeInvalidateList() {
@@ -641,6 +656,9 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         pw.println("  lockscreenShowingReason: " + mLockscreenShowingReason);
         pw.println("  pulsing: " + mPulsing);
         pw.println("  communalShowing: " + mCommunalShowing);
+        if (SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            pw.println("  isUserInteracting: " + mIsUserInteracting);
+        }
         pw.println("isSuppressingPipelineRun: " + mIsSuppressingPipelineRun);
         pw.println("isSuppressingGroupChange: " + mIsSuppressingParentChange);
         pw.println("isSuppressingEntryReorder: " + mIsSuppressingEntryReorder);
@@ -721,5 +739,13 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         }
         mLockscreenInGoneTransition = inGoneTransition;
         updateAllowedStates("lockscreenInGoneTransition", mLockscreenInGoneTransition);
+    }
+
+    private void onUserInteractingChanged(boolean isInteracting) {
+        if (!SuppressReorderingAllowedDuringInteraction.isEnabled()) {
+            return;
+        }
+        mIsUserInteracting = isInteracting;
+        updateAllowedStates("userInteracting", isInteracting);
     }
 }
