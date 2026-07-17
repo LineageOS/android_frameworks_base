@@ -70,7 +70,6 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -289,28 +288,7 @@ public class AppLockPermissionReviewActivityTest {
     }
 
     @Test
-    public void updateUiWithAppList_withStaleAdapter_ignoresResultAndDoesNotFinish() {
-        setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
-
-        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
-                ActivityScenario.launch(mDefaultIntent)) {
-            onView(withText(TEST_APP_LABEL)).check(matches(isDisplayed()));
-
-            scenario.onActivity(activity -> {
-                final AppLockPermissionReviewAdapter staleAdapter =
-                        new AppLockPermissionReviewAdapter();
-                activity.updateUiWithAppList(
-                        Collections.emptyList(), staleAdapter, /* packageToLock= */ null);
-                assertThat(activity.isFinishing()).isFalse();
-            });
-
-            assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
-            onView(withText(TEST_APP_LABEL)).check(matches(isDisplayed()));
-        }
-    }
-
-    @Test
-    public void clickContinueButton_returnsResultOkWithPackageName() {
+    public void clickContinueButton_returnsResultOk() {
         setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
 
         try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
@@ -318,8 +296,6 @@ public class AppLockPermissionReviewActivityTest {
             onView(withId(R.id.app_lock_permission_review_btn_continue)).perform(click());
 
             assertThat(scenario.getResult().getResultCode()).isEqualTo(Activity.RESULT_OK);
-            assertThat(scenario.getResult().getResultData().getStringExtra(
-                    Intent.EXTRA_PACKAGE_NAME)).isEqualTo(PACKAGE_TO_LOCK);
         }
     }
 
@@ -332,45 +308,6 @@ public class AppLockPermissionReviewActivityTest {
             onView(withId(R.id.app_lock_permission_review_btn_cancel)).perform(click());
 
             assertThat(scenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
-        }
-    }
-
-    @Test
-    public void launchActivity_onNewIntent_updatesUiForNewReviewType() {
-        setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
-
-        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
-                ActivityScenario.launch(mDefaultIntent)) {
-            onView(withText(R.string.app_lock_permission_review_dialog_title_photos))
-                    .check(matches(isDisplayed()));
-
-            final Intent filesIntent = createTestAppLockPermissionReviewIntent(
-                    PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_FILES);
-            scenario.onActivity(activity -> activity.onNewIntent(filesIntent));
-
-            onView(withText(R.string.app_lock_permission_review_dialog_title_files))
-                    .check(matches(isDisplayed()));
-        }
-    }
-
-    @Test
-    public void launchActivity_onNewIntent_updatesPackageFiltering() {
-        setupMockPackagesForPermissions(PHOTO_PERMISSIONS, Arrays.asList(APP_PHOTOS, APP_FILES));
-
-        final Intent firstIntent = createTestAppLockPermissionReviewIntent(
-                APP_PHOTOS, AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
-
-        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
-                ActivityScenario.launch(firstIntent)) {
-            onView(withText(APP_FILES)).check(matches(isDisplayed()));
-            onView(withText(APP_PHOTOS)).check(doesNotExist());
-
-            final Intent secondIntent = createTestAppLockPermissionReviewIntent(
-                    APP_FILES, AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
-            scenario.onActivity(activity -> activity.onNewIntent(secondIntent));
-
-            onView(withText(APP_PHOTOS)).check(matches(isDisplayed()));
-            onView(withText(APP_FILES)).check(doesNotExist());
         }
     }
 
@@ -602,26 +539,12 @@ public class AppLockPermissionReviewActivityTest {
         }
 
         @Override
-        public void onNewIntent(Intent intent) {
-            super.onNewIntent(intent);
-        }
-
-        @Override
-        public void updateUiWithAppList(List<AppWithPermissionInfo> appsWithPermissions,
-                AppLockPermissionReviewAdapter appLockPermissionReviewAdapter,
-                String packageToLock) {
-            super.updateUiWithAppList(appsWithPermissions, appLockPermissionReviewAdapter,
-                    packageToLock);
-        }
-
-        @Override
         protected void populateAppsList(
                 AppLockPermissionReviewAdapter appLockPermissionReviewAdapter,
-                        ReviewTypeConfig config, String packageToLock) {
+                        ReviewTypeConfig config) {
             final List<AppWithPermissionInfo> appWithPermissionInfo =
-                    getAppsWithPermissions(config, packageToLock);
-            updateUiWithAppList(appWithPermissionInfo, appLockPermissionReviewAdapter,
-                    packageToLock);
+                    getAppsWithPermissions(config);
+            updateUiWithAppList(appWithPermissionInfo, appLockPermissionReviewAdapter);
         }
     }
 }
