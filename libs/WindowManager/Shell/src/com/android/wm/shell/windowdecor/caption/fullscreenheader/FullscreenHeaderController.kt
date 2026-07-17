@@ -87,7 +87,6 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
-import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.requestingImmersive
 import java.util.Optional
 import kotlin.properties.Delegates
@@ -371,10 +370,9 @@ class FullscreenHeaderController(
 
     override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
 
+    /** Returns the top padding for the caption bar based on status bar insets. */
+    @VisibleForTesting
     override fun getCaptionTopPadding(): Int {
-        if (!inFullImmersive && !taskInfo.isFullscreen) {
-            return 0
-        }
         val displayInsetsState = displayController.getInsetsState(taskInfo.displayId)
         val taskBounds = taskInfo.configuration.windowConfiguration.bounds
         val systemBarInsets =
