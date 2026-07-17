@@ -24,7 +24,6 @@ import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
 import android.tools.traces.component.ComponentNameMatcher
-import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.helpers.NonResizeableAppHelper
 import com.android.server.wm.flicker.launch.common.OpenAppFromLockscreenTransition
 import org.junit.Assume
@@ -70,7 +69,6 @@ open class OpenAppFromLockscreenViaIntentTest(flicker: FlickerTest) :
      * Checks that the [ComponentNameMatcher.NAV_BAR] layer starts invisible, becomes visible during
      * unlocking animation and remains visible at the end
      */
-    @FlakyTest(bugId = 288341660)
     @Test
     fun navBarLayerVisibilityChanges() {
         Assume.assumeFalse(usesTaskbar)
@@ -92,7 +90,6 @@ open class OpenAppFromLockscreenViaIntentTest(flicker: FlickerTest) :
      * Checks that the [ComponentNameMatcher.NAV_BAR] starts the transition invisible, then becomes
      * visible during the unlocking animation and remains visible at the end of the transition
      */
-    @FlakyTest(bugId = 293581770)
     @Test
     fun navBarWindowsVisibilityChanges() {
         Assume.assumeFalse(usesTaskbar)
@@ -173,7 +170,6 @@ open class OpenAppFromLockscreenViaIntentTest(flicker: FlickerTest) :
     }
 
     /** {@inheritDoc} */
-    @FlakyTest
     @Test
     override fun visibleLayersShownMoreThanOneConsecutiveEntry() =
         super.visibleLayersShownMoreThanOneConsecutiveEntry()
@@ -187,19 +183,16 @@ open class OpenAppFromLockscreenViaIntentTest(flicker: FlickerTest) :
     }
 
     /** {@inheritDoc} */
-    @FlakyTest(bugId = 227143265)
     @Test
     fun appLayerBecomesVisibleTablet() {
         Assume.assumeTrue(usesTaskbar)
         super.appLayerBecomesVisible()
     }
 
-    @FlakyTest(bugId = 338296297)
     @Test
     override fun visibleWindowsShownMoreThanOneConsecutiveEntry() =
         super.visibleWindowsShownMoreThanOneConsecutiveEntry()
 
-    @FlakyTest(bugId = 285980483)
     @Test
     override fun focusChanges() {
         super.focusChanges()
