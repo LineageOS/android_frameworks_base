@@ -1501,7 +1501,7 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    public void testGenerateHeadsUpDisappearEvent_statusBarChipSetToFalse() {
+    public void testGenerateHeadsUpDisappearEvent_hasNoStatusBarChips() {
         // GIVEN NSSL is ready for HUN animations
         Consumer<Boolean> headsUpAnimatingAwayListener = mock(BooleanConsumer.class);
         ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
@@ -1515,16 +1515,34 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    public void testGenerateHeadsUpDisappearEvent_statusBarChipSetToTrue() {
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void testGenerateHeadsUpDisappearEvent_hasStatusBarChips_smallScreen() {
         // GIVEN NSSL is ready for HUN animations
         Consumer<Boolean> headsUpAnimatingAwayListener = mock(BooleanConsumer.class);
         ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
         prepareStackScrollerForHunAnimations(headsUpAnimatingAwayListener);
+        when(mStackScrollLayoutController.isLargeScreen()).thenReturn(false);
 
         mStackScroller.generateHeadsUpAnimation(
                 row, /* isHeadsUp = */ false, /* statusBarChipBounds= */ new RectF(0f, 0f, 1f, 1f));
 
         verify(row).setHasStatusBarChipDuringHeadsUpAnimation(true);
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void testGenerateHeadsUpDisappearEvent_hasStatusBarChips_largeScreen() {
+        // GIVEN NSSL is ready for HUN animations
+        Consumer<Boolean> headsUpAnimatingAwayListener = mock(BooleanConsumer.class);
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        prepareStackScrollerForHunAnimations(headsUpAnimatingAwayListener);
+        when(mStackScrollLayoutController.isLargeScreen()).thenReturn(true);
+
+        mStackScroller.generateHeadsUpAnimation(
+                row, /* isHeadsUp = */ false, /* statusBarChipBounds= */ new RectF(0f, 0f, 1f, 1f));
+
+        verify(row).setHasStatusBarChipDuringHeadsUpAnimation(false);
     }
 
     @Test
