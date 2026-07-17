@@ -2248,8 +2248,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             ServiceManager.addService("gfxinfo", new GraphicsBinder());
             ServiceManager.addService("dbinfo", new DbBinder());
             mAppProfiler.setCpuInfoService();
-            ServiceManager.addService("permission", new PermissionController(this));
-            ServiceManager.addService("processinfo", new ProcessInfoService(this));
+            ServiceManager.addService("permission", new PermissionController());
+            ServiceManager.addService("processinfo", new ProcessInfoService());
             ServiceManager.addService("cacheinfo", new CacheBinder());
             ServiceManager.addService("activity_structured", new ActivityManagerStructured(this),
                     /* allowIsolated= */ true);
@@ -7007,23 +7007,17 @@ public class ActivityManagerService extends IActivityManager.Stub
     // PROCESS INFO
     // =========================================================
 
-    static class ProcessInfoService extends IProcessInfoService.Stub {
-        final ActivityManagerService mActivityManagerService;
-        ProcessInfoService(ActivityManagerService activityManagerService) {
-            mActivityManagerService = activityManagerService;
-        }
-
+    /** Helper Binder implementation for "processinfo" service. */
+    private final class ProcessInfoService extends IProcessInfoService.Stub {
         @Override
         public void getProcessStatesFromPids(/*in*/ int[] pids, /*out*/ int[] states) {
-            mActivityManagerService.getProcessStatesAndOomScoresForPIDs(
-                    /*in*/ pids, /*out*/ states, null);
+            getProcessStatesAndOomScoresForPIDs(/*in*/ pids, /*out*/ states, /*scores=*/ null);
         }
 
         @Override
         public void getProcessStatesAndOomScoresFromPids(
                 /*in*/ int[] pids, /*out*/ int[] states, /*out*/ int[] scores) {
-            mActivityManagerService.getProcessStatesAndOomScoresForPIDs(
-                    /*in*/ pids, /*out*/ states, /*out*/ scores);
+            getProcessStatesAndOomScoresForPIDs(/*in*/ pids, /*out*/ states, /*out*/ scores);
         }
     }
 
@@ -7100,41 +7094,36 @@ public class ActivityManagerService extends IActivityManager.Stub
     // PERMISSIONS
     // =========================================================
 
-    static class PermissionController extends IPermissionController.Stub {
-        ActivityManagerService mActivityManagerService;
-        PermissionController(ActivityManagerService activityManagerService) {
-            mActivityManagerService = activityManagerService;
-        }
-
+    /** Helper Binder implementation for "permission" service. */
+    private final class PermissionController extends IPermissionController.Stub {
         @Override
         public boolean checkPermission(String permission, int pid, int uid) {
-            return mActivityManagerService.checkPermission(permission, pid,
-                    uid) == PackageManager.PERMISSION_GRANTED;
+            return ActivityManagerService.this.checkPermission(permission, pid, uid)
+                    == PackageManager.PERMISSION_GRANTED;
         }
 
         @Override
         public int noteOp(String op, int uid, String packageName) {
             // TODO moltmann: Allow to specify featureId
-            return mActivityManagerService.mAppOpsService
-                    .noteOperation(AppOpsManager.strOpToOp(op), uid, packageName, null,
-                            false, "", false).getOpMode();
+            return mAppOpsService.noteOperation(AppOpsManager.strOpToOp(op), uid, packageName,
+                    /*attributionTag=*/ null, /*shouldCollectAsyncNotedOp=*/ false,
+                    /*message=*/ "", /*shouldCollectMessage=*/ false).getOpMode();
         }
 
         @Override
         public String[] getPackagesForUid(int uid) {
-            return mActivityManagerService.mContext.getPackageManager()
-                    .getPackagesForUid(uid);
+            return mContext.getPackageManager().getPackagesForUid(uid);
         }
 
         @Override
         public boolean isRuntimePermission(String permission) {
             try {
-                PermissionInfo info = mActivityManagerService.mContext.getPackageManager()
-                        .getPermissionInfo(permission, 0);
+                PermissionInfo info = mContext.getPackageManager().getPermissionInfo(
+                        permission, 0);
                 return (info.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE)
                         == PermissionInfo.PROTECTION_DANGEROUS;
             } catch (NameNotFoundException nnfe) {
-                Slog.e(TAG, "No such permission: "+ permission, nnfe);
+                Slog.e(TAG, "No such permission: " + permission, nnfe);
             }
             return false;
         }
@@ -7142,8 +7131,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         @Override
         public int getPackageUid(String packageName, int flags) {
             try {
-                return mActivityManagerService.mContext.getPackageManager()
-                        .getPackageUid(packageName, flags);
+                return mContext.getPackageManager().getPackageUid(packageName, flags);
             } catch (NameNotFoundException nnfe) {
                 return -1;
             }
@@ -16786,16 +16774,10 @@ public class ActivityManagerService extends IActivityManager.Stub
         mProcessStateController.runPendingUpdate(oomAdjReason);
     }
 
-    static final class ProcStatsRunnable implements Runnable {
-        private final ActivityManagerService mService;
-        private final ProcessStatsService mProcessStats;
-
-        ProcStatsRunnable(ActivityManagerService service, ProcessStatsService mProcessStats) {
-            this.mService = service;
-            this.mProcessStats = mProcessStats;
-        }
-
-        @Override public void run() {
+    /** Helper Runnable implementation to write process stats asynchronously. */
+    private final class ProcStatsRunnable implements Runnable {
+        @Override
+        public void run() {
             mProcessStats.writeStateAsync();
         }
     }
@@ -21071,8 +21053,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             synchronized (mProcessStats.mLock) {
                 final long nowUptime = SystemClock.uptimeMillis();
                 if (mProcessStats.shouldWriteNowLocked(nowUptime)) {
-                    mHandler.post(new ActivityManagerService.ProcStatsRunnable(
-                            ActivityManagerService.this, mProcessStats));
+                    mHandler.post(new ProcStatsRunnable());
                 }
 
                 // Run this after making sure all procstates are updated.
