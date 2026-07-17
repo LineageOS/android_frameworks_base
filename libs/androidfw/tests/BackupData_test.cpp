@@ -434,4 +434,31 @@ TEST_F(BackupDataTest, ReadDeletedEntityData) {
   delete reader;
 }
 
+TEST_F(BackupDataTest, ReadEntityData_NegativeSize) {
+  int fd = ::open(mFilename.c_str(), O_WRONLY);
+  BackupDataWriter* writer = new BackupDataWriter(fd);
+  char data[100];
+  memset(data, 'A', 100);
+  writer->WriteEntityHeader(mKey1, 100);
+  writer->WriteEntityData(data, 100);
+  delete writer;
+  ::close(fd);
+
+  fd = ::open(mFilename.c_str(), O_RDONLY);
+  BackupDataReader* reader = new BackupDataReader(fd);
+  bool done;
+  int type;
+  reader->ReadNextHeader(&done, &type);
+  String8 key;
+  size_t dataSize;
+  reader->ReadEntityHeader(&key, &dataSize);
+
+  char buf[10];
+  int signed_size = -5;
+  ssize_t result = reader->ReadEntityData(buf, (size_t)signed_size);
+  EXPECT_LT(result, 0);
+
+  delete reader;
+}
+
 }

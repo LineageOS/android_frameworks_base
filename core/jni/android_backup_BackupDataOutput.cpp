@@ -65,7 +65,7 @@ writeEntityData_native(JNIEnv* env, jobject clazz, jlong w, jbyteArray data, jin
     int err;
     BackupDataWriter* writer = (BackupDataWriter*)w;
 
-    if (env->GetArrayLength(data) < size) {
+    if (size < 0 || env->GetArrayLength(data) < size) {
         // size mismatch
         return -1;
     }
