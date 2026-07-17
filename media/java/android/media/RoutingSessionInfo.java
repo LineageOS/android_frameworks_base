@@ -415,7 +415,17 @@ public final class RoutingSessionInfo implements Parcelable {
     }
 
     /**
-     * Gets whether this session is in system media route provider.
+     * Returns whether this is the system routing session.
+     *
+     * <p>The system routing session describes the routing of media samples fed to the system. For
+     * example, to {@link AudioTrack}. Other sessions are called {@link #isRemoteSession() remote
+     * sessions}. The system routing session can target routes (see {@link
+     * RoutingSessionInfo#getSelectedRoutes()}) managed entirely by the system (such as Bluetooth or
+     * a built-in speaker), but also routes managed by a {@link MediaRoute2ProviderService route
+     * provider service}, like in context of {@link MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION}.
+     *
+     * <p>The system session backs the {@link MediaRouter2#getSystemController() system routing
+     * controller}.
      */
     @Hide
     public boolean isSystemSession() {
@@ -424,6 +434,11 @@ public final class RoutingSessionInfo implements Parcelable {
 
     /**
      * Returns whether this session is a remote session.
+     *
+     * <p>In remote sessions, playback generally happens on a different device, which is in charge
+     * of the playback, and the {@link #getClientPackageName() client app} acts as a remote control
+     * for said playback. However, the client app does not feed media samples to the system (see
+     * {@link #isSystemSession()}.
      *
      * <p>Remote sessions cannot back the {@link MediaRouter2#getSystemController system controller}
      * and are found in positions 1 and greater in {@link MediaRouter2#getControllers()}.
