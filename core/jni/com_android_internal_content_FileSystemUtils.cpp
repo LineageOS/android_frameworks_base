@@ -31,6 +31,7 @@
 #include <utils/Log.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
