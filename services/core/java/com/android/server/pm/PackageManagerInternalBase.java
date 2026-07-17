@@ -36,6 +36,7 @@ import android.content.pm.AuxiliaryResolveInfo;
 import android.content.pm.Checksum;
 import android.content.pm.IOnChecksumsReadyListener;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProcessInfo;
@@ -838,5 +839,43 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     @Deprecated
     public final void shutdown() {
         mService.shutdown();
+    }
+
+    @Override
+    public boolean isRegisteredAppStoreLostStatus(
+            @NonNull String packageName, int userId) {
+        RegisteredAppStoreController controller =
+                mService.mInstallerService.getRegisteredAppStoreController();
+        return controller != null
+                && controller.isRegisteredAppStoreLostStatus(packageName, userId);
+    }
+
+    @Override
+    public boolean isRegisteredAppStoreGainedStatus(
+            @NonNull String packageName, int userId) {
+        RegisteredAppStoreController controller =
+                mService.mInstallerService.getRegisteredAppStoreController();
+        return controller != null
+                && controller.isRegisteredAppStoreGainedStatus(packageName, userId);
+    }
+
+    @Override
+    public void clearRegisteredAppStoreTransitionState(
+            @NonNull String packageName, int userId) {
+        RegisteredAppStoreController controller =
+                mService.mInstallerService.getRegisteredAppStoreController();
+        if (controller != null) {
+            controller.clearRegisteredAppStoreTransitionState(packageName, userId);
+        }
+    }
+
+    @Nullable
+    @Override
+    public PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
+            @NonNull String packageName, int userId) {
+        RegisteredAppStoreController controller =
+                mService.mInstallerService.getRegisteredAppStoreController();
+        return controller != null
+                ? controller.getRegisteredAppStoreInfo(packageName, userId) : null;
     }
 }

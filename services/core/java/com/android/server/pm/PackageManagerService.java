@@ -7294,7 +7294,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             }
 
             // TODO(b/452944332): implement allowlist validation
-            return false;
+            return mInstallerService.getRegisteredAppStoreController()
+                    .isPackageAllowlisted(packageName, ps.getSigningDetails(), userId);
         }
 
         @Override

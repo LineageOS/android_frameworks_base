@@ -47,9 +47,10 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * A controller class that manages registered app stores and coordinates between
+ * A controller class that manages registered app stores. It coordinates between
  * {@link RegisteredAppStoreAllowlistConnector} and {@link RoleManager} to ensure that
- * only allowlisted packages hold the REGISTERED_APP_STORE role.
+ * only allowlisted packages hold the REGISTERED_APP_STORE role, and coordinates with
+ * PackageInstaller to show transition UI when any status change occurs with the role.
  */
 @Hide
 public class RegisteredAppStoreController {
@@ -318,6 +319,9 @@ public class RegisteredAppStoreController {
      * Checks if the package has gained registered app store status due to allowlist changes.
      */
     public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName, int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
         synchronized (mLock) {
             Set<String> gained = mGainedStatusPackages.get(userId);
             return gained != null && gained.contains(packageName);
@@ -328,6 +332,9 @@ public class RegisteredAppStoreController {
      * Checks if the package has lost registered app store status due to allowlist changes.
      */
     public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName, int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
         synchronized (mLock) {
             Set<String> lost = mLostStatusPackages.get(userId);
             return lost != null && lost.contains(packageName);
@@ -353,6 +360,9 @@ public class RegisteredAppStoreController {
     @Nullable
     public PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
             @NonNull String packageName, int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return null;
+        }
         return mAllowlistConnector.getRegisteredAppStoreInfo(packageName, userId);
     }
 
@@ -406,6 +416,25 @@ public class RegisteredAppStoreController {
             mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE,
                     pkg.getPackageName(), /* flags= */ 0, UserHandle.of(userId),
                     executor, consumer);
+        }
+    }
+
+    /**
+     * Clears the cached transition status for a package and user.
+     */
+    public void clearRegisteredAppStoreTransitionState(@NonNull String packageName, int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return;
+        }
+        synchronized (mLock) {
+            Set<String> gained = mGainedStatusPackages.get(userId);
+            if (gained != null) {
+                gained.remove(packageName);
+            }
+            Set<String> lost = mLostStatusPackages.get(userId);
+            if (lost != null) {
+                lost.remove(packageName);
+            }
         }
     }
 }
