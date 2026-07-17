@@ -1268,7 +1268,7 @@ public class ContextWrapper extends Context {
 
     @Hide
     @Override
-    public final @Nullable Display getDisplayNoVerify() {
+    public @Nullable Display getDisplayNoVerify() {
         return mBase.getDisplayNoVerify();
     }
 
