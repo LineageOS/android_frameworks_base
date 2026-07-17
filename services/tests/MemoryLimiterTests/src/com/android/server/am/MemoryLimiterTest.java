@@ -51,6 +51,7 @@ import androidx.test.filters.LargeTest;
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
+import com.android.server.am.PmgdConfigReader.WatchedProcess;
 
 import org.junit.After;
 import org.junit.Before;
@@ -63,6 +64,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -176,6 +178,11 @@ public class MemoryLimiterTest {
         }
 
         @Override
+        List<WatchedProcess> readPmgdProcesses() {
+            return List.of();
+        }
+
+        @Override
         String getPackageNameForPid(int pid) {
             // By default return the helper package name, regardless of the pid.
             return TestApp.HELPER;
@@ -229,6 +236,11 @@ public class MemoryLimiterTest {
         TestController() {
             super(new TestInjector("config-does-not-exist.xml"));
             mLatch = new CountDownLatch(0);
+        }
+
+        TestController(int expected, MemoryLimiter.Injector injector) {
+            super(injector);
+            mLatch = new CountDownLatch(expected);
         }
 
         void reset(int expected) {
@@ -1181,6 +1193,28 @@ public class MemoryLimiterTest {
                 helper.expectLimits(MEM_FG, SWAP_FG);
 
                 helper.exit();
+            }
+        }
+    }
+
+    @Test
+    public void testPmgdConfigParsing() throws Exception {
+        MemoryLimiter.Injector injector = new TestInjector("config-testapp.xml") {
+            @Override
+            List<WatchedProcess> readPmgdProcesses() {
+                return PmgdConfigReader.readPmgdProcesses(dataFile("pmgd-config-test.json"));
+            }
+        };
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                String[] exempt = new String[0];
+                exempt = controller.mExemptList.toArray(exempt);
+
+                assertThat(exempt).asList()
+                        .containsAtLeast("com.android.systemui", "system_server");
             }
         }
     }
