@@ -34,6 +34,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
@@ -50,8 +51,10 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
+import android.graphics.drawable.Drawable;
 import android.hardware.display.DisplayManagerGlobal;
 import android.os.Bundle;
+import android.os.UserHandle;
 import android.os.storage.StorageManager;
 import android.os.storage.VolumeInfo;
 import android.platform.test.annotations.Presubmit;
@@ -573,5 +576,94 @@ public class ApplicationPackageManagerTest extends TestCase {
                         return String.valueOf(flagsWanted);
                     }
                 });
+    }
+
+    private Drawable createMockDrawable() {
+        Drawable expectedDrawable = mock(Drawable.class);
+        Drawable.ConstantState constantState = mock(Drawable.ConstantState.class);
+        // Mock ConstantState to avoid NPEs when the drawable is cached internally
+        when(expectedDrawable.getConstantState()).thenReturn(constantState);
+        when(constantState.newDrawable()).thenReturn(expectedDrawable);
+        return expectedDrawable;
+    }
+
+    @Test
+    public void testGetDrawableInternal_isIconTrue_returnsCappedDrawable() throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = new MockedApplicationPackageManager();
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.isicon";
+        final Resources resources = mock(Resources.class);
+        final Drawable expectedDrawable = createMockDrawable();
+
+        appPkgMgr.setResourcesForApplication(appInfo, resources);
+        when(resources.getDrawableForDensityCapped(anyInt(), anyInt(), any()))
+                .thenReturn(expectedDrawable);
+
+        Drawable result = appPkgMgr.getDrawableInternal("com.example.isicon", 123, appInfo, true);
+
+        assertThat(result).isEqualTo(expectedDrawable);
+        verify(resources).getDrawableForDensityCapped(123, 0, null);
+        verify(resources, never()).getDrawable(anyInt(), any());
+    }
+
+    @Test
+    public void testGetDrawableInternal_isIconFalse_returnsStandardDrawable() throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = new MockedApplicationPackageManager();
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.noticon";
+        final Resources resources = mock(Resources.class);
+        final Drawable expectedDrawable = createMockDrawable();
+
+        appPkgMgr.setResourcesForApplication(appInfo, resources);
+        when(resources.getDrawable(anyInt(), any())).thenReturn(expectedDrawable);
+
+        Drawable result = appPkgMgr.getDrawableInternal("com.example.noticon", 124, appInfo, false);
+
+        assertThat(result).isEqualTo(expectedDrawable);
+        verify(resources).getDrawable(124, null);
+        verify(resources, never()).getDrawableForDensityCapped(anyInt(), anyInt(), any());
+    }
+
+    @Test
+    public void testLoadUnbadgedItemIcon_callsGetDrawableInternalWithIsIconTrue() throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = spy(
+                new MockedApplicationPackageManager());
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.unbadged";
+        final PackageItemInfo itemInfo = new PackageItemInfo();
+        itemInfo.packageName = "com.example.unbadged";
+        itemInfo.icon = 125;
+        itemInfo.showUserIcon = UserHandle.USER_NULL;
+
+        final Drawable expectedDrawable = mock(Drawable.class);
+        doReturn(expectedDrawable).when(appPkgMgr).getDrawableInternal(
+                eq("com.example.unbadged"), eq(125), eq(appInfo), eq(true));
+
+        Drawable result = appPkgMgr.loadUnbadgedItemIcon(itemInfo, appInfo);
+
+        assertThat(result).isEqualTo(expectedDrawable);
+        verify(appPkgMgr).getDrawableInternal("com.example.unbadged", 125, appInfo, true);
+    }
+
+    @Test
+    public void testLoadUnbadgedItemIcon_loadsIconDrawable() throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = new MockedApplicationPackageManager();
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.unbadged";
+        final PackageItemInfo itemInfo = new PackageItemInfo();
+        itemInfo.packageName = "com.example.unbadged";
+        itemInfo.icon = 125;
+        itemInfo.showUserIcon = UserHandle.USER_NULL;
+
+        final Resources resources = mock(Resources.class);
+        final Drawable expectedDrawable = createMockDrawable();
+
+        appPkgMgr.setResourcesForApplication(appInfo, resources);
+        when(resources.getDrawableForDensityCapped(eq(125), anyInt(), any()))
+                .thenReturn(expectedDrawable);
+
+        Drawable result = appPkgMgr.loadUnbadgedItemIcon(itemInfo, appInfo);
+
+        assertThat(result).isEqualTo(expectedDrawable);
     }
 }
