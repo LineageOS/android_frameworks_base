@@ -1593,6 +1593,8 @@ public class AccessibilityWindowManagerTest {
             throws RemoteException {
         when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
                 .thenReturn(TEST_USER_ID_1);
+        when(mMockA11ySecurityPolicy.isCallerInteractingAcrossUsers(TEST_USER_ID_1))
+                .thenReturn(true);
         when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_1))
                 .thenReturn(TEST_USER_ID_1);
 
@@ -1601,6 +1603,50 @@ public class AccessibilityWindowManagerTest {
         final int windowId = mA11yWindowManager.findWindowIdLocked(
                 TEST_USER_ID_1, token.asBinder());
         assertTrue(windowId >= 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void addConnection_concurrentUiAutomation_crossUserNotAllowed_fallback()
+            throws RemoteException {
+        // App calling is running under TEST_USER_ID_2 (passenger/visible background user)
+        final int callingUid = UserHandle.getUid(TEST_USER_ID_2, 10000);
+        // The display is assigned to TEST_USER_ID_1 (driver/foreground user)
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
+                .thenReturn(TEST_USER_ID_1);
+
+        // SecurityPolicy mock configurations:
+        // 1. App does NOT have cross-user permissions to interact with TEST_USER_ID_1.
+        when(mMockA11ySecurityPolicy.isCallerInteractingAcrossUsers(TEST_USER_ID_1))
+                .thenReturn(false);
+        // 2. Enforcing permissions on callingUserId (TEST_USER_ID_2) returns itself.
+        when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
+                .thenReturn(TEST_USER_ID_2);
+
+        // Spy on mA11yWindowManager to mock getCallingUid() to return the passenger's UID
+        AccessibilityWindowManager spyManager = Mockito.spy(mA11yWindowManager);
+        doReturn(callingUid).when(spyManager).getCallingUid();
+
+        final IWindow mockWindowToken = Mockito.mock(IWindow.class);
+        final IAccessibilityInteractionConnection mockA11yConnection = Mockito.mock(
+                IAccessibilityInteractionConnection.class);
+        final IBinder mockConnectionBinder = Mockito.mock(IBinder.class);
+        final IBinder mockWindowBinder = Mockito.mock(IBinder.class);
+        final IBinder mockLeashToken = Mockito.mock(IBinder.class);
+        when(mockA11yConnection.asBinder()).thenReturn(mockConnectionBinder);
+        when(mockWindowToken.asBinder()).thenReturn(mockWindowBinder);
+        when(mMockWindowManagerInternal.getDisplayIdForWindow(mockWindowBinder))
+                .thenReturn(SECONDARY_DISPLAY_ID);
+
+        // Registering connection under USER_CURRENT resolves to TEST_USER_ID_2
+        int windowId = spyManager.addAccessibilityInteractionConnection(
+                mockWindowToken, mockLeashToken, mockA11yConnection, PACKAGE_NAME,
+                UserHandle.USER_CURRENT);
+
+        assertTrue(windowId >= 0);
+        // Assert the connection was saved under resolved user TEST_USER_ID_2 (callingUserId)
+        assertNotNull(spyManager.getConnectionLocked(TEST_USER_ID_2, windowId));
+        assertNull(spyManager.getConnectionLocked(TEST_USER_ID_1, windowId));
     }
 
     @Test
@@ -1621,6 +1667,8 @@ public class AccessibilityWindowManagerTest {
             throws RemoteException {
         when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
                 .thenReturn(TEST_USER_ID_1);
+        when(mMockA11ySecurityPolicy.isCallerInteractingAcrossUsers(TEST_USER_ID_1))
+                .thenReturn(true);
         when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_1))
                 .thenReturn(TEST_USER_ID_1);
 
