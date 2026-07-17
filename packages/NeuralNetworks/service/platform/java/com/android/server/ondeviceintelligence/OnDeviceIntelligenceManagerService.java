@@ -40,6 +40,7 @@ import android.app.ondeviceintelligence.IDownloadCallback;
 import android.app.ondeviceintelligence.IFeatureCallback;
 import android.app.ondeviceintelligence.IFeatureDetailsCallback;
 import android.app.ondeviceintelligence.IGatewaySessionCallback;
+import android.app.ondeviceintelligence.IInferenceInfoListCallback;
 import android.app.ondeviceintelligence.ILifecycleListener;
 import android.app.ondeviceintelligence.IListFeaturesCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
@@ -48,7 +49,6 @@ import android.app.ondeviceintelligence.IResponseCallback;
 import android.app.ondeviceintelligence.IStreamingResponseCallback;
 import android.app.ondeviceintelligence.ITokenInfoCallback;
 import android.app.ondeviceintelligence.InferenceInfo;
-import android.app.ondeviceintelligence.IInferenceInfoListCallback;
 import android.app.ondeviceintelligence.InferenceInfoList;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
@@ -59,11 +59,11 @@ import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelListCallback;
+import android.app.ondeviceintelligence.flags.Flags;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
-import android.app.ondeviceintelligence.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -127,9 +127,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -1205,8 +1202,6 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             @Override
             public void fetchContentProtectionModel(IContentProtectionModelCallback callback)
                     throws RemoteException {
-                mContext.enforceCallingPermission(
-                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, TAG);
                 int callerUid = Binder.getCallingUid();
                 Slog.i(TAG, "OnDeviceIntelligenceManagerInternal fetchContentProtectionModel");
                 Objects.requireNonNull(callback);
@@ -1478,8 +1473,6 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                     AndroidFuture cancellationSignalFuture,
                     IContentProtectionCallback callback)
                     throws RemoteException {
-                mContext.enforceCallingPermission(
-                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, TAG);
                 AndroidFuture<?> result = null;
                 int callerUid = Binder.getCallingUid();
                 try {

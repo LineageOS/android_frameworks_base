@@ -47,7 +47,7 @@ public final class InferenceServiceExecutor
         OnDeviceIntelligenceManagerService manager =
                 OnDeviceIntelligenceManagerService.getInstance();
         manager.getContext()
-                .enforceCallingPermission(
+                .enforceCallingOrSelfPermission(
                         Manifest.permission.USE_ON_DEVICE_INTELLIGENCE,
                         OnDeviceIntelligenceManagerService.TAG);
         if (!manager.isServiceEnabled()) {

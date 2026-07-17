@@ -29,6 +29,7 @@ import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionResponse;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.AuditLogDataQuery;
@@ -152,6 +153,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private final AssistantQueryEgressRateLimiter mRateLimiter;
     private final RemoteCallbackList<IAuditModeStatusListener> mAuditModeStatusListeners =
             new RemoteCallbackList<>();
+    private final ContentProtectionHandler mContentProtectionHandler;
     private final AlarmManager.OnAlarmListener mAuditLogCleanupListener;
 
     private final BroadcastReceiver mUserUnlockedReceiver =
@@ -165,6 +167,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             mExecutorService.execute(
                                     () -> {
                                         clearAuditLogForUser(userId);
+                                        mContentProtectionHandler.onUserUnlocked(userId);
                                     });
                         }
                     }
@@ -185,6 +188,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
         mRateLimiter = new AssistantQueryEgressRateLimiter();
+        mContentProtectionHandler = new ContentProtectionHandler(mContext, mExecutorService);
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
 
         // Data retention: Delete audit log files when the user is first unlocked, after boot.
@@ -621,6 +625,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
                     mRateLimiter.clear();
+                    if (mContentProtectionHandler != null) {
+                        mContentProtectionHandler.resetForTesting();
+                    }
                     pw.println("Cleared all egress rate limits");
                     return 0;
                 }
@@ -1028,11 +1035,53 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         if (targetPackage == null) {
             Log.e(TAG, "No default assistant package found for user: " + userId);
             removeSessionIdConsumed(userId, sessionId);
-            notifyError(
-                    callback,
-                    PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
+            notifyError(callback, PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
             return;
         }
+
+        if (Flags.enableIntentClassification()) {
+            // Fail-closed security guarantee: If Content Protection screening throws an exception
+            // (e.g. inference timeout exceeding SCAN_CONTENT_TIMEOUT_MS or service failure),
+            // we reject the egress request to prevent unverified data from leaving the PCC sandbox.
+            try {
+                ContentProtectionResponse response =
+                        mContentProtectionHandler.scanContentProtection(request);
+                if (response == null) {
+                    removeSessionIdConsumed(userId, sessionId);
+                    notifyError(
+                            callback,
+                            PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
+                            "Content protection setup is unavailable");
+                    return;
+                }
+                if (response.isSensitive()) {
+                    Log.i(
+                            TAG,
+                            "Egress rejected: sensitive content category="
+                                    + response.getDetectedCategories());
+                    removeSessionIdConsumed(userId, sessionId);
+                    PccEgressException error =
+                            new PccEgressException(
+                                    PccEgressException.ERROR_CONTENT_SENSITIVE,
+                                    "Egress rejected: sensitive content detected",
+                                    mContentProtectionHandler.toSensitiveCategoryInfo(response));
+                    notifyError(callback, error);
+                    return;
+                }
+            } catch (Exception e) {
+                // Fail-closed rejection: if any exception occurs during the Content Protection
+                // check (such as timeouts, service failures, or interrupted waits), we reject
+                // egress immediately so unclassified queries are never delivered to the proxy.
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                Log.e(TAG, "Error during content protection check; failing closed", e);
+                removeSessionIdConsumed(userId, sessionId);
+                notifyError(callback, PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
+                return;
+            }
+        }
+
         bindAndForwardToProxy(targetPackage, request, callback, userId);
     }
 
