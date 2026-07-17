@@ -79,20 +79,24 @@ fun TrustTokenStatsScreen() {
                     val manager = context.getSystemService(TrustTokenManager::class.java)
 
                     var acquiredCount = 0
-                    status += if (numTokens == 1) "Acquiring..." else "Acquiring $numTokens tokens..."
+                    status +=
+                        if (numTokens == 1) "Acquiring..." else "Acquiring $numTokens tokens..."
 
-                    val tokensToVerify = (0 until numTokens).mapNotNull {
-                        try {
-                            val t = manager.acquireVerifiedDeviceToken(challenge)
-                            acquiredCount++
-                            t
-                        } catch (e: Exception) {
-                            if (numTokens == 1) throw e
-                            null
+                    val tokensToVerify =
+                        (0 until numTokens).mapNotNull {
+                            try {
+                                val t = manager.acquireVerifiedDeviceToken(challenge)
+                                acquiredCount++
+                                t
+                            } catch (e: Exception) {
+                                if (numTokens == 1) throw e
+                                null
+                            }
                         }
-                    }
 
-                    status += if (numTokens == 1) "\nToken acquired" else "\nAcquired $acquiredCount tokens"
+                    status +=
+                        if (numTokens == 1) "\nToken acquired"
+                        else "\nAcquired $acquiredCount tokens"
 
                     status += "\nRequesting trust configuration..."
                     val intent =
@@ -135,14 +139,14 @@ fun TrustTokenStatsScreen() {
                                                         val anchor =
                                                             com.google.android.security.trusttoken
                                                                 .TrustAnchor(
-                                                                    response.rootAuthorityKeys,
-                                                                    response
-                                                                        .intermediateCertificates,
+                                                                    response.rootAuthorityKeys
                                                                 )
                                                         if (numTokens == 1) {
-                                                            val tokenWithChallenge = tokensToVerify[0]
+                                                            val tokenWithChallenge =
+                                                                tokensToVerify[0]
                                                             val token =
-                                                                com.google.android.security.trusttoken
+                                                                com.google.android.security
+                                                                    .trusttoken
                                                                     .TrustToken(
                                                                         anchor,
                                                                         tokenWithChallenge.token
@@ -154,7 +158,8 @@ fun TrustTokenStatsScreen() {
                                                                     "%02x".format(it)
                                                                 }
                                                             status += "\nPublic Key: $hexPubKey"
-                                                            status += "\nIssued At: ${token.issuedAt}"
+                                                            status +=
+                                                                "\nIssued At: ${token.issuedAt}"
                                                             status +=
                                                                 "\nExpiration: ${token.expirationTime}"
                                                             status += "\nPolicy: ${token.policy}"
@@ -189,7 +194,8 @@ fun TrustTokenStatsScreen() {
                                                             var verifiedCount = 0
                                                             for (twc in tokensToVerify) {
                                                                 val token =
-                                                                    com.google.android.security.trusttoken
+                                                                    com.google.android.security
+                                                                        .trusttoken
                                                                         .TrustToken(
                                                                             anchor,
                                                                             twc.token.encoded(),
