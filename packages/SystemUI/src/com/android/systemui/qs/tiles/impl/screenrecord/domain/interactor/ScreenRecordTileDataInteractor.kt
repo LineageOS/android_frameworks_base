@@ -20,31 +20,43 @@ import android.os.UserHandle
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.impl.screenrecord.domain.model.ScreenRecordTileModel
-import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
+import com.android.systemui.screencapture.domain.interactor.ScreenCaptureDeviceStateInteractor
+import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
+import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Observes screen record state changes providing the [ScreenRecordTileModel]. */
 class ScreenRecordTileDataInteractor
 @Inject
 constructor(
     private val screenRecordRepository: ScreenRecordingServiceRepository,
-    private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceStateRepository,
+    private val deviceStateInteractor: ScreenCaptureDeviceStateInteractor,
 ) : QSTileDataInteractor<ScreenRecordTileModel> {
 
     override fun tileData(
         user: UserHandle,
         triggers: Flow<DataUpdateTrigger>,
-    ): Flow<ScreenRecordTileModel> =
-        combine(
-            screenRecordRepository.screenRecordState,
-            screenCaptureDeviceStateRepository.isLargeScreen,
-        ) { state, isLargeScreen ->
+    ): Flow<ScreenRecordTileModel> {
+        val screenRecordModelFlow =
+            screenRecordRepository.status.map { status ->
+                when (status) {
+                    is ScreenRecordingStatus.Starting ->
+                        ScreenRecordModel.Starting(status.untilStarted.inWholeMilliseconds)
+                    is ScreenRecordingStatus.Started -> ScreenRecordModel.Recording
+                    is ScreenRecordingStatus.Stopped -> ScreenRecordModel.DoingNothing
+                }
+            }
+        return combine(screenRecordModelFlow, deviceStateInteractor.isLargeScreen) {
+            state,
+            isLargeScreen ->
             ScreenRecordTileModel(screenRecordModel = state, isLargeScreen = isLargeScreen)
         }
+    }
 
     override fun availability(user: UserHandle): Flow<Boolean> = flowOf(true)
 }

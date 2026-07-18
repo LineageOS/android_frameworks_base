@@ -1098,13 +1098,6 @@ flag {
 }
 
 flag {
-    name: "large_screen_sharing"
-    namespace: "systemui"
-    description: "Enables the new large screen window and tab sharing experience."
-    bug: "430582532"
-}
-
-flag {
     name: "launch_default_notes_app_in_activity"
     namespace: "note"
     description: "Launches the default notes app in an activity in the desktop environment."

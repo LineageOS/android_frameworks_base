@@ -14,14 +14,18 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.sharescreen.domain.interactor
+package com.android.systemui.screencapture.sharescreen.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.screencapture.data.repository.screenCaptureDeviceStateRepository
+import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 
-val Kosmos.screenCaptureShareScreenFeaturesInteractor: ScreenCaptureShareScreenFeaturesInteractor by
-    Kosmos.Fixture {
-        ScreenCaptureShareScreenFeaturesInteractor(
-            screenCaptureDeviceStateRepository = screenCaptureDeviceStateRepository
-        )
+val Kosmos.screenCaptureShareScreenUiViewModel: ScreenCaptureShareScreenUiViewModel by Kosmos
+    .Fixture { screenCaptureShareScreenUiViewModelFactory.create() }
+
+val Kosmos.screenCaptureShareScreenUiViewModelFactory:
+    ScreenCaptureShareScreenUiViewModel.Factory by Kosmos.Fixture {
+    object : ScreenCaptureShareScreenUiViewModel.Factory {
+        override fun create(): ScreenCaptureShareScreenUiViewModel =
+            ScreenCaptureShareScreenUiViewModel(screenCaptureUiInteractor)
     }
+}

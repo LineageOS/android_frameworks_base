@@ -17,14 +17,12 @@
 package com.android.systemui.screencapture.sharescreen.ui.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
-import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.sharescreen.largescreen.ui.compose.LargeScreenCaptureShareScreenContent
 import com.android.systemui.screencapture.sharescreen.smallscreen.ui.compose.SmallScreenCaptureShareScreenContent
+import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenUiViewModel
 import dagger.Lazy
 import javax.inject.Inject
 
@@ -34,21 +32,22 @@ class ScreenCaptureShareScreenContent
 constructor(
     private val largeShareScreenContent: Lazy<LargeScreenCaptureShareScreenContent>,
     private val smallShareScreenContent: Lazy<SmallScreenCaptureShareScreenContent>,
-    private val deviceStateRepository: ScreenCaptureDeviceStateRepository,
+    private val uiViewModelFactory: ScreenCaptureShareScreenUiViewModel.Factory,
 ) : ScreenCaptureContent {
     @Composable
     override fun Content() {
-        val isLargeScreen by deviceStateRepository.isLargeScreen.collectAsStateWithLifecycle()
-        val content: ScreenCaptureContent by
-            remember(isLargeScreen) {
-                derivedStateOf {
-                    if (isLargeScreen) {
-                        largeShareScreenContent.get()
-                    } else {
-                        smallShareScreenContent.get()
-                    }
-                }
+        val viewModel =
+            rememberViewModel(
+                "ScreenCaptureShareScreenContent#ScreenCaptureShareScreenUiViewModel"
+            ) {
+                uiViewModelFactory.create()
             }
-        content.Content()
+        val contentLazy =
+            if (viewModel.isLargeScreen) {
+                largeShareScreenContent
+            } else {
+                smallShareScreenContent
+            }
+        remember(contentLazy) { contentLazy.get() }.Content()
     }
 }
