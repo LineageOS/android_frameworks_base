@@ -29,6 +29,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.IWindowManager
 import android.view.MotionEvent
+import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
 import androidx.core.view.children
@@ -97,8 +98,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -848,12 +851,41 @@ class BubbleBarLayerViewTest {
 
     @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
-    fun testExpand_setsNonFocusableAtAnimationEnd() {
+    fun testExpand_doesNotSetFocusable() {
         val bubble = createBubble("first")
 
         getInstrumentation().runOnMainSync { bubbleBarLayerView.showExpandedView(bubble) }
 
+        verify(bubbleController, never()).updateWindowFlagsForBackpress(any())
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    @Test
+    fun testConvert_setsNonFocusableAtAnimationEnd() {
+        val bubble = createBubble("first")
+
+        bubblePositioner.updateBubbleBarTopOnScreen(120)
+
+        getInstrumentation().runOnMainSync { bubbleBarLayerView.prepareConvertedView(bubble) }
+
         verify(bubbleController).updateWindowFlagsForBackpress(true)
+
+        val transaction = SurfaceControl.Transaction()
+        val snapshot = SurfaceControl.Builder().setName("snapshot").build()
+        val taskLeash = SurfaceControl.Builder().setName("taskLeash").build()
+        val startBounds = Rect(0, 0, 500, 500)
+        val animFinish = Runnable {}
+
+        getInstrumentation().runOnMainSync {
+            bubbleBarLayerView.animateConvert(
+                transaction,
+                startBounds,
+                1.0f,
+                snapshot,
+                taskLeash,
+                animFinish,
+            )
+        }
 
         waitForExpandedViewAnimation()
 

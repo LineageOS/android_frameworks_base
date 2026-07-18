@@ -1234,15 +1234,19 @@ public class BubbleController implements ConfigurationChangeListener,
         if (mAddedToWindowManager) {
             BubbleLog.d("BubbleController.updateWindowFlagsForBackpress() interceptBack=%b",
                     interceptBack);
-            mWmLayoutParams.flags = interceptBack
-                    ? 0
-                    : WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                            | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
-            mWmLayoutParams.flags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
-            if (mStackView != null) {
-                mWindowManager.updateViewLayout(mStackView, mWmLayoutParams);
-            } else if (mLayerView != null) {
-                mWindowManager.updateViewLayout(mLayerView, mWmLayoutParams);
+            int newFlags =
+                    interceptBack
+                            ? 0
+                            : WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+            newFlags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+            if (mWmLayoutParams.flags != newFlags) {
+                mWmLayoutParams.flags = newFlags;
+                if (mStackView != null) {
+                    mWindowManager.updateViewLayout(mStackView, mWmLayoutParams);
+                } else if (mLayerView != null) {
+                    mWindowManager.updateViewLayout(mLayerView, mWmLayoutParams);
+                }
             }
         }
     }
