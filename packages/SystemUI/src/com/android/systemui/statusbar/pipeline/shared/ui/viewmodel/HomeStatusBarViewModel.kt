@@ -78,7 +78,9 @@ import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.icon.domain.interactor.StatusBarNotificationIconsInteractor
+import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
 import com.android.systemui.statusbar.phone.domain.interactor.DarkIconInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.phone.domain.interactor.LightsOutInteractor
@@ -248,6 +250,8 @@ interface HomeStatusBarViewModel : Activatable {
 
     val isNotificationIconContainerVisible: VisibilityModel
 
+    val hideStartSideContentForHeadsUp: Flow<Boolean>
+
     /**
      * Pair of (system info visibility, event animation state). The animation state can be used to
      * respond to the system event chip animations. In all cases, system info visibility correctly
@@ -367,6 +371,7 @@ constructor(
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
     private val agentIconInteractor: AgentIconInteractor,
     @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
+    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val logBuffer = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -666,6 +671,11 @@ constructor(
     override val isAgentIconSupported: Boolean
         get() = agentIconInteractor.isFeatureSupported
 
+    override val hideStartSideContentForHeadsUp: Flow<Boolean> =
+        headsUpNotificationInteractor.statusBarHeadsUpState.map {
+            it is TopPinnedState.Pinned
+        }
+
     override val isClockVisible: Flow<VisibilityModel> =
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
@@ -676,9 +686,9 @@ constructor(
                     shouldStatusBarBeVisible &&
                         !isSuppressedByAgentIcon &&
                         visibilityViaDisableFlags.isClockAllowed
-                // Always use View.INVISIBLE here, so that animations work
+                // Always use View.GONE here, so that we do not get stray spaces
                 VisibilityInputs(
-                    visibility = showClock.toVisibleOrInvisible(),
+                    visibility = showClock.toVisibleOrGone(),
                     allowedByPolicy = shouldStatusBarBeVisible,
                     disableFlags = visibilityViaDisableFlags,
                     isSuppressed = isSuppressedByAgentIcon,
@@ -688,7 +698,7 @@ constructor(
             .logDiffsForTable(
                 tableLogBuffer = tableLogger,
                 columnPrefix = COL_PREFIX_CLOCK,
-                initialValue = VisibilityModel(true.toVisibleOrInvisible(), false),
+                initialValue = VisibilityModel(true.toVisibleOrGone(), false),
             )
             .flowOn(bgDispatcher)
 
