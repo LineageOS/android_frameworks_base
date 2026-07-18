@@ -34,12 +34,17 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.frameworks.debugfileupload.IDebugFileUploadService;
 import android.hardware.camera2.CameraManager;
 import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.ServiceManager;
@@ -66,34 +71,42 @@ import com.android.server.wm.ActivityMetricsLaunchObserver;
 import com.android.server.wm.ActivityMetricsLaunchObserverRegistry;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * System-server-local proxy into the {@code IProfcollectd} native service.
  */
+
 public final class ProfcollectForwardingService extends SystemService {
     public static final String LOG_TAG = "ProfcollectForwardingService";
 
     private static final boolean DEBUG = false;
 
+    private static final String PROFCOLLECTD_REPORT_DIR = "/data/misc/profcollectd/report";
     private static final String INTENT_UPLOAD_PROFILES =
             "com.android.server.profcollect.UPLOAD_PROFILES";
     private static final long BG_PROCESS_INTERVAL = TimeUnit.HOURS.toMillis(4); // every 4 hours.
 
-    private int mUsageSetting;
-    private boolean mUploadEnabled;
+    private final int mUsageSetting;
+    private final boolean mUploadEnabled;
 
     static boolean sVerityEnforced;
     static boolean sIsInteractive;
     static boolean sAdbActive;
     static boolean sIsBatteryLow;
 
-    private static IProfCollectd sIProfcollect;
-    private static ProfcollectForwardingService sSelfService;
+    private static volatile IProfCollectd sIProfcollect;
+    private static volatile ProfcollectForwardingService sSelfService;
     private final Handler mHandler = new ProfcollectdHandler(IoThread.getHandler().getLooper());
     private final ScheduledExecutorService mScheduledExecutorService =
             Executors.newSingleThreadScheduledExecutor();
@@ -156,13 +169,14 @@ public final class ProfcollectForwardingService extends SystemService {
         sSelfService = this;
 
         // Get "Usage & diagnostics" checkbox status. 1 is for enabled, 0 is for disabled.
+        int usageSetting = -1;
         try {
-            mUsageSetting = Settings.Global.getInt(context.getContentResolver(),
+            usageSetting = Settings.Global.getInt(context.getContentResolver(),
                     Settings.Global.USAGE_AND_DIAGNOSTICS_ENABLED);
         } catch (SettingNotFoundException e) {
             Log.e(LOG_TAG, "Usage setting not found: " + e.getMessage());
-            mUsageSetting = -1;
         }
+        mUsageSetting = usageSetting;
 
         // Check verity, disable profile upload if not enforced.
         final String verityMode = SystemProperties.get("ro.boot.veritymode");
@@ -248,7 +262,8 @@ public final class ProfcollectForwardingService extends SystemService {
             }
         }
         if (phase == PHASE_BOOT_COMPLETED) {
-            if (sIProfcollect == null) {
+            IProfCollectd profcollect = sIProfcollect;
+            if (profcollect == null) {
                 return;
             }
             BackgroundThread.get().getThreadHandler().post(() -> {
@@ -260,22 +275,24 @@ public final class ProfcollectForwardingService extends SystemService {
     }
 
     private void registerProviderStatusCallback() {
-        if (sIProfcollect == null) {
+        IProfCollectd profcollect = sIProfcollect;
+        if (profcollect == null) {
             return;
         }
         try {
-            sIProfcollect.registerProviderStatusCallback(mProviderStatusCallback);
+            profcollect.registerProviderStatusCallback(mProviderStatusCallback);
         } catch (RemoteException e) {
             Log.e(LOG_TAG, "Failed to register provider status callback: " + e.getMessage());
         }
     }
 
     private boolean serviceHasSupportedTraceProvider() {
-        if (sIProfcollect == null) {
+        IProfCollectd profcollect = sIProfcollect;
+        if (profcollect == null) {
             return false;
         }
         try {
-            return !sIProfcollect.get_supported_provider().isEmpty();
+            return !profcollect.get_supported_provider().isEmpty();
         } catch (RemoteException e) {
             Log.e(LOG_TAG, "Failed to get supported provider: " + e.getMessage());
             return false;
@@ -481,11 +498,17 @@ public final class ProfcollectForwardingService extends SystemService {
     }
 
     private static void createAndUploadReport(ProfcollectForwardingService pfs) {
+        if (pfs == null) {
+            Log.e(LOG_TAG, "ProfcollectForwardingService is null; skipping report");
+            return;
+        }
         BackgroundThread.get().getThreadHandler().post(() -> {
-            if (pfs.sIProfcollect == null) {
+            IProfCollectd profcollect = sIProfcollect;
+            if (profcollect == null) {
                 return;
             }
             String reportName;
+            String reportUuid;
             try {
                 UserManager userManager = pfs.getContext().getSystemService(UserManager.class);
                 int[] userIds;
@@ -510,7 +533,12 @@ public final class ProfcollectForwardingService extends SystemService {
                     Log.w(LOG_TAG, "No unlocked users available to create diagnostic report.");
                     return;
                 }
-                reportName = pfs.sIProfcollect.report(pfs.mUsageSetting, userIds) + ".zip";
+                reportUuid = profcollect.report(pfs.mUsageSetting, userIds);
+                if (reportUuid == null || reportUuid.isEmpty()) {
+                    Log.e(LOG_TAG, "Generated report UUID is null or empty; skipping upload");
+                    return;
+                }
+                reportName = reportUuid + ".zip";
             } catch (RemoteException e) {
                 Log.e(LOG_TAG, "Failed to create report: " + e.getMessage());
                 return;
@@ -523,13 +551,157 @@ public final class ProfcollectForwardingService extends SystemService {
                 Log.i(LOG_TAG, "Verity is not enforced.");
                 return;
             }
-            Intent intent = new Intent()
-                    .setPackage("com.android.shell")
-                    .setAction("com.android.shell.action.PROFCOLLECT_UPLOAD")
-                    .putExtra("filename", reportName);
-            pfs.getContext().sendBroadcastAsUser(intent,
-                    UserHandle.of(getCurrentUser()));
+            if (Flags.enableProfcollectServiceUploader()) {
+                uploadReportViaService(pfs, reportUuid, reportName);
+            } else {
+                fallbackToLegacyBroadcast(pfs, reportName);
+            }
         });
+    }
+
+    private static void uploadReportViaService(
+            ProfcollectForwardingService pfs, String reportUuid, String reportName) {
+        Context context = pfs.getContext();
+        String uploaderPackage = context.getResources().getString(
+                R.string.config_profcollectUploaderServicePackage);
+        String uploaderAction = "android.os.action.UPLOAD_SYSTEM_SNAPSHOT";
+
+        if (uploaderPackage.isEmpty()) {
+            Log.e(LOG_TAG, "Uploader package is empty; falling back to legacy broadcast");
+            fallbackToLegacyBroadcast(pfs, reportName);
+            return;
+        }
+
+        // Verify package authenticity (must be platform-signed)
+        if (context.getPackageManager().checkSignatures("android", uploaderPackage)
+                != PackageManager.SIGNATURE_MATCH) {
+            Log.e(LOG_TAG, "Uploader package " + uploaderPackage + " is not platform-signed.");
+            return;
+        }
+
+        Intent intent = new Intent(uploaderAction).setPackage(uploaderPackage);
+        UUID reportUuidObj = UUID.fromString(reportUuid);
+        byte[] uuidBytes = ByteBuffer.allocate(16)
+                .putLong(reportUuidObj.getMostSignificantBits())
+                .putLong(reportUuidObj.getLeastSignificantBits())
+                .array();
+
+        ServiceConnection conn = new ServiceConnection() {
+            private final AtomicBoolean mBound = new AtomicBoolean(true);
+
+            private void safeUnbind() {
+                if (mBound.compareAndSet(true, false)) {
+                    try {
+                        context.unbindService(this);
+                    } catch (IllegalArgumentException e) {
+                        Log.w(LOG_TAG, "Service already unbound or not registered", e);
+                    }
+                }
+            }
+
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {
+                Log.d(LOG_TAG, "Connected to uploader service");
+                IDebugFileUploadService uploader =
+                        IDebugFileUploadService.Stub.asInterface(service);
+
+                ParcelFileDescriptor[] pipes = null;
+                try {
+                    pipes = ParcelFileDescriptor.createPipe();
+                    ParcelFileDescriptor readFd = pipes[0];
+                    ParcelFileDescriptor writeFd = pipes[1];
+
+                    uploader.upload("PROFCOLLECT_PROFILE", readFd, uuidBytes);
+
+                    // Close our copy of readFd immediately after passing it
+                    try {
+                        readFd.close();
+                    } catch (IOException e) {
+                        Log.w(LOG_TAG, "Failed to close readFd", e);
+                    }
+
+                    // Use a dedicated thread to avoid blocking BackgroundThread
+                    try {
+                        Thread streamer = new Thread(() -> {
+                            File reportFile = new File(PROFCOLLECTD_REPORT_DIR, reportName);
+                            try (ParcelFileDescriptor pfd = writeFd;
+                                    FileInputStream fis = new FileInputStream(reportFile);
+                                    ParcelFileDescriptor.AutoCloseOutputStream fos =
+                                            new ParcelFileDescriptor.AutoCloseOutputStream(pfd)) {
+                                byte[] buffer = new byte[4096];
+                                int bytesRead;
+                                while ((bytesRead = fis.read(buffer)) != -1) {
+                                    fos.write(buffer, 0, bytesRead);
+                                }
+                                Log.d(LOG_TAG, "Successfully streamed report: " + reportName);
+                            } catch (IOException e) {
+                                Log.e(LOG_TAG, "Failed to stream report: " + e.getMessage());
+                            } finally {
+                                safeUnbind();
+                            }
+                        }, "profcollect-streamer");
+                        streamer.start();
+                    } catch (Throwable t) {
+                        Log.e(LOG_TAG, "Failed to instantiate or start streamer thread", t);
+                        try {
+                            writeFd.close();
+                        } catch (IOException e) {
+                            // Ignore
+                        }
+                        safeUnbind();
+                    }
+
+                } catch (RemoteException | IOException e) {
+                    Log.e(LOG_TAG, "Failed to upload report via service: " + e.getMessage());
+                    if (pipes != null) {
+                        for (ParcelFileDescriptor pfd : pipes) {
+                            if (pfd != null) {
+                                try {
+                                    pfd.close();
+                                } catch (IOException ex) {
+                                    // Ignore
+                                }
+                            }
+                        }
+                    }
+                    safeUnbind();
+                }
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+                Log.d(LOG_TAG, "Disconnected from uploader service");
+            }
+
+            @Override
+            public void onNullBinding(ComponentName name) {
+                Log.e(LOG_TAG, "Null binding received from uploader service");
+                safeUnbind();
+                fallbackToLegacyBroadcast(pfs, reportName);
+            }
+
+            @Override
+            public void onBindingDied(ComponentName name) {
+                Log.w(LOG_TAG, "Binding died for uploader service");
+                safeUnbind();
+            }
+        };
+
+        if (!context.bindService(intent, conn, Context.BIND_AUTO_CREATE)) {
+            Log.e(LOG_TAG, "Failed to bind to uploader service; falling back to broadcast");
+            fallbackToLegacyBroadcast(pfs, reportName);
+        }
+    }
+
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    private static void fallbackToLegacyBroadcast(
+            ProfcollectForwardingService pfs, String reportName) {
+        Intent intent = new Intent()
+                .setPackage("com.android.shell")
+                .setAction("com.android.shell.action.PROFCOLLECT_UPLOAD")
+                .putExtra("filename", reportName);
+        pfs.getContext().sendBroadcastAsUser(intent,
+                UserHandle.of(ActivityManager.getCurrentUser()));
     }
 
     private void registerCameraOpenObserver() {
@@ -552,11 +724,14 @@ public final class ProfcollectForwardingService extends SystemService {
                     return;
                 }
                 if (Utils.withFrequency("camera_trace_freq", 10)) {
-                    Utils.traceProcess(sIProfcollect,
-                            "camera",
-                            "android.hardware.camera.provider",
-                            /* durationMs */ 5000,
-                            getCurrentUser());
+                    IProfCollectd profcollect = sIProfcollect;
+                    if (profcollect != null) {
+                        Utils.traceProcess(profcollect,
+                                "camera",
+                                "android.hardware.camera.provider",
+                                /* durationMs */ 5000,
+                                getCurrentUser());
+                    }
                 }
             }
         }, null);
