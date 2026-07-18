@@ -385,6 +385,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                 SqliteAuditLogSchema.COLUMN_FEATURE,
                                 SqliteAuditLogSchema.COLUMN_TRIGGER,
                                 SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME,
+                                SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME,
                                 SqliteAuditLogSchema.COLUMN_QUERY,
                                 SqliteAuditLogSchema.COLUMN_RESPONSE
                             },
@@ -409,6 +410,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                 int egressPackageNameIdx =
                         cursor.getColumnIndexOrThrow(
                                 SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME);
+                int gatewayPackageNameIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME);
                 int queryIdx =
                         cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_QUERY);
                 int responseIdx =
@@ -422,6 +426,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                     @AuditLogDataEntry.AuditFeature int feature = cursor.getInt(featureIdx);
                     String trigger = cursor.getString(triggerIdx);
                     String egressPackageName = cursor.getString(egressPackageNameIdx);
+                    String gatewayPackageName = cursor.getString(gatewayPackageNameIdx);
                     String egressedQuery = cursor.getString(queryIdx);
                     String response = cursor.getString(responseIdx);
 
@@ -432,6 +437,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                     .setAuditedPackageName(auditedPkg)
                                     .setFeature(feature)
                                     .setProactiveAssistanceQueryTriggerPackageName(trigger)
+                                    .setGatewayPackageName(gatewayPackageName)
                                     .setEgressPackageName(egressPackageName)
                                     .setEgressedQuery(egressedQuery)
                                     .setResponse(response)
