@@ -452,6 +452,7 @@ java_defaults {
         "aconfig_device_paths_java",
         "perfetto_trace_lib_framework_java",
         "imagedecoder_aidl_interface-java",
+        "memory_budget_service_aidl-java",
     ],
 }
 
@@ -830,5 +831,25 @@ genrule {
             "sdk_repo",
         ],
         dest: "policies.textproto",
+    },
+}
+
+aidl_interface {
+    name: "memory_budget_service_aidl",
+    unstable: true,
+    srcs: [
+        "core/java/android/app/IMemoryBudgetService.aidl",
+    ],
+    local_include_dir: "core/java",
+    backend: {
+        rust: {
+            enabled: true,
+        },
+        cpp: {
+            enabled: true,
+        },
+        java: {
+            enabled: true,
+        },
     },
 }

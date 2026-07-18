@@ -344,6 +344,13 @@ LIBANDROID {
     AMemoryBudgetWatcher_create; # introduced=38
     AMemoryBudgetWatcher_destroy; # introduced=38
     AMemoryBudgetEvent_parseEvents; # introduced=38
+    AMemoryBudgetManager_setPackageBudgetBytes; # introduced=38
+    AMemoryBudgetManager_setProcessBudgetBytes; # introduced=38
+    AMemoryBudgetManager_resultToString; # introduced=38
+    AMemoryBudgetManager_getPackageBudgetBytes; # introduced=38
+    AMemoryBudgetManager_getProcessBudgetBytes; # introduced=38
+    AMemoryBudgetManager_clearPackageBudget; # introduced=38
+    AMemoryBudgetManager_clearProcessBudget; # introduced=38
     ASystemHealth_getMaxCpuHeadroomTidsSize; # introduced=36
     ASystemHealth_getCpuHeadroomCalculationWindowRange; # introduced=36
     ASystemHealth_getGpuHeadroomCalculationWindowRange; # introduced=36
