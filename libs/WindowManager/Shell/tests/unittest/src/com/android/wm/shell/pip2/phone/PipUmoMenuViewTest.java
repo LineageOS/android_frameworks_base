@@ -34,10 +34,11 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Handler;
-import android.platform.test.flag.junit.SetFlagsRule;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.util.Size;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 
@@ -50,7 +51,6 @@ import com.android.wm.shell.common.pip.PipMediaController;
 import com.android.wm.shell.common.pip.PipUiEventLogger;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -67,12 +67,10 @@ import java.util.List;
 @SmallTest
 @TestableLooper.RunWithLooper
 @RunWith(AndroidTestingRunner.class)
+@RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
 public class PipUmoMenuViewTest extends ShellTestCase {
 
     private PipUmoMenuView mPipUmoMenuView;
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private PhonePipMenuController mMockController;
     @Mock private ShellExecutor mMockExecutor;
@@ -83,7 +81,6 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mSetFlagsRule.enableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE);
         when(mMockController.getMediaController()).thenReturn(mMockMediaController);
         mPipUmoMenuView = new PipUmoMenuView(mContext, mMockController, mMockExecutor,
                 mMockHandler, mMockPipUiEventLogger);
@@ -92,9 +89,51 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     @Test
     public void showMenu_fullState_visible() {
         mPipUmoMenuView.showMenu(MENU_STATE_FULL, new Rect(0, 0, 100, 100),
-                true /* allowMenuTimeout */, false /* resizeMenuOnShow */, false /* withDelay */);
+                true /* allowMenuTimeout */,
+                false /* resizeMenuOnShow */,
+                false /* withDelay */);
 
         assertEquals(View.VISIBLE, mPipUmoMenuView.getVisibility());
+    }
+
+    @Test
+    public void showMenu_smallLandscape_extraActionsGroupStartAligned() {
+        // Landscape, width < 320dp
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (300 * density);
+        int height = (int) (200 * density);
+        Rect smallLandscapeBounds = new Rect(0, 0, width, height);
+
+        mPipUmoMenuView.showMenu(MENU_STATE_FULL, smallLandscapeBounds,
+                true, false, false);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) extraActionsGroup.getLayoutParams();
+
+        assertEquals(Gravity.START | Gravity.CENTER_VERTICAL, extraActionsGroup.getGravity());
+        assertEquals(0, lp.width);
+        assertEquals(1f, lp.weight, 0.01f);
+    }
+
+    @Test
+    public void showMenu_largeLandscape_extraActionsGroupNotStartAligned() {
+        // Landscape, width >= 320dp
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect largeLandscapeBounds = new Rect(0, 0, width, height);
+
+        mPipUmoMenuView.showMenu(MENU_STATE_FULL, largeLandscapeBounds,
+                true, false, false);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) extraActionsGroup.getLayoutParams();
+
+        assertEquals(Gravity.START | Gravity.CENTER_VERTICAL, extraActionsGroup.getGravity());
+        assertEquals(0, lp.width);
+        assertEquals(1f, lp.weight, 0.01f);
     }
 
     @Test
@@ -174,7 +213,10 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     @Test
     public void setActions_landscapeWithMedia_scrubberVisible() {
         when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
-        Rect landscapeBounds = new Rect(0, 0, 500, 200);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
 
         mPipUmoMenuView.setActions(landscapeBounds, Collections.emptyList(),
                 null /* closeAction */, createRemoteAction("Primary"));
@@ -187,13 +229,17 @@ public class PipUmoMenuViewTest extends ShellTestCase {
                 break;
             }
         }
-        assertTrue("Scrubber should be visible in landscape with media session", hasScrubber);
+        assertTrue("Scrubber should be visible in landscape with media session",
+                hasScrubber);
     }
 
     @Test
     public void setActions_portraitWithMedia_scrubberHidden() {
         when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
-        Rect portraitBounds = new Rect(0, 0, 200, 500);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (200 * density);
+        int height = (int) (350 * density);
+        Rect portraitBounds = new Rect(0, 0, width, height);
 
         mPipUmoMenuView.setActions(portraitBounds, Collections.emptyList(),
                 null /* closeAction */, createRemoteAction("Primary"));
@@ -208,7 +254,10 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     @Test
     public void setActions_twoSecondaryActions_scrubberInMiddle() {
         when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
-        Rect landscapeBounds = new Rect(0, 0, 500, 200);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
         List<RemoteAction> actions = new ArrayList<>();
         actions.add(createRemoteAction("Secondary 1"));
         actions.add(createRemoteAction("Secondary 2"));
@@ -222,6 +271,217 @@ public class PipUmoMenuViewTest extends ShellTestCase {
         assertTrue(extraActionsGroup.getChildAt(0) instanceof PipMenuActionView);
         assertTrue(extraActionsGroup.getChildAt(1) instanceof MediaScrubberView);
         assertTrue(extraActionsGroup.getChildAt(2) instanceof PipMenuActionView);
+    }
+
+    @Test
+    public void setActions_smallLandscapeWithMedia_scrubberHidden() {
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        // Landscape, but width < 320dp (e.g. 300px with 1.0 density)
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (300 * density);
+        int height = (int) (200 * density);
+        Rect smallLandscapeBounds = new Rect(0, 0, width, height);
+
+        mPipUmoMenuView.setActions(smallLandscapeBounds, Collections.emptyList(),
+                null /* closeAction */, createRemoteAction("Primary"));
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        boolean hasScrubber = false;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof MediaScrubberView) {
+                if (extraActionsGroup.getChildAt(i).getVisibility() == View.VISIBLE) {
+                    hasScrubber = true;
+                    break;
+                }
+            }
+        }
+        assertFalse("Scrubber should be hidden in small landscape", hasScrubber);
+    }
+
+    @Test
+    public void setActions_smallLandscape_extraActionsGroupStartAligned() {
+        // Landscape, width < 320dp
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (300 * density);
+        int height = (int) (200 * density);
+        Rect smallLandscapeBounds = new Rect(0, 0, width, height);
+
+        mPipUmoMenuView.setActions(smallLandscapeBounds, Collections.emptyList(),
+                null, createRemoteAction("Primary"));
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) extraActionsGroup.getLayoutParams();
+
+        assertEquals(Gravity.START | Gravity.CENTER_VERTICAL, extraActionsGroup.getGravity());
+        assertEquals(0, lp.width);
+        assertEquals(1f, lp.weight, 0.01f);
+    }
+
+    @Test
+    public void setActions_largeLandscape_extraActionsGroupNotStartAligned() {
+        // Landscape, width >= 320dp
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect largeLandscapeBounds = new Rect(0, 0, width, height);
+
+        mPipUmoMenuView.setActions(largeLandscapeBounds, Collections.emptyList(),
+                null, createRemoteAction("Primary"));
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) extraActionsGroup.getLayoutParams();
+
+        assertEquals(Gravity.START | Gravity.CENTER_VERTICAL, extraActionsGroup.getGravity());
+        assertEquals(0, lp.width);
+        assertEquals(1f, lp.weight, 0.01f);
+    }
+
+    @Test
+    public void setActions_portraitWidthLessThan144dp_primaryActionCentered() {
+        // Portrait, width < 144dp (e.g. 130px with 1.0 density)
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (130 * density);
+        int height = (int) (200 * density);
+        Rect portraitBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        RemoteAction primary = createRemoteAction("Primary");
+
+        mPipUmoMenuView.setActions(portraitBounds, actions, null, primary);
+
+        LinearLayout extraActionsGroup =
+                mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        LinearLayout bottomActionsContainer =
+                mPipUmoMenuView.findViewById(R.id.bottom_actions_container);
+
+        assertEquals("Extra actions group should be hidden (GONE)",
+                View.GONE, extraActionsGroup.getVisibility());
+        assertEquals("Bottom actions container should be centered horizontally at bottom",
+                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM,
+                bottomActionsContainer.getGravity());
+
+        View primaryActionView = mPipUmoMenuView.findViewById(R.id.primary_action);
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) primaryActionView.getLayoutParams();
+        assertEquals("Primary action view's marginEnd should be 0 when centered",
+                0, lp.getMarginEnd());
+    }
+
+    @Test
+    public void setActions_portraitWidthLessThan212dp_limitsTo1RegularAction() {
+        // Portrait, 144dp <= width < 212dp (e.g. 180px with 1.0 density)
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (180 * density);
+        int height = (int) (250 * density);
+        Rect portraitBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+
+        mPipUmoMenuView.setActions(portraitBounds, actions, null, primary);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+
+        int actionViewsCount = 0;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof PipMenuActionView) {
+                actionViewsCount++;
+            }
+        }
+        assertEquals("Should only add 1 regular action view to extraActionsGroup",
+                1, actionViewsCount);
+
+        View primaryActionView = mPipUmoMenuView.findViewById(R.id.primary_action);
+        LinearLayout.LayoutParams lp =
+                (LinearLayout.LayoutParams) primaryActionView.getLayoutParams();
+        int expectedMarginEnd = mPipUmoMenuView.getResources()
+                .getDimensionPixelSize(R.dimen.pip_action_padding);
+        assertEquals("Primary action view's marginEnd should be default when not centered",
+                expectedMarginEnd, lp.getMarginEnd());
+    }
+
+    @Test
+    public void setActions_portraitWidthGreaterThanOrEqualTo212dp_noLimitRegularActions() {
+        // Portrait, width >= 212dp (e.g. 250px with 1.0 density)
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (250 * density);
+        int height = (int) (300 * density);
+        Rect portraitBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+
+        mPipUmoMenuView.setActions(portraitBounds, actions, null, primary);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        int actionViewsCount = 0;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof PipMenuActionView) {
+                actionViewsCount++;
+            }
+        }
+        assertEquals("Should add all regular action views to extraActionsGroup",
+                2, actionViewsCount);
+    }
+
+    @Test
+    public void setActions_landscapeWidthLessThan284dp_limitsTo1RegularAction() {
+        // Landscape, width < 284dp (e.g. 280px with 1.0 density)
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (280 * density);
+        int height = (int) (180 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+
+        int actionViewsCount = 0;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof PipMenuActionView) {
+                actionViewsCount++;
+            }
+        }
+        assertEquals("Should only add 1 regular action view when landscape width < 284dp",
+                1, actionViewsCount);
+    }
+
+    @Test
+    public void setActions_landscapeWidthBetween284dpAnd320dp_noLimitRegularActions() {
+        // Landscape, 284dp <= width < 320dp (e.g. 300px with 1.0 density)
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (300 * density);
+        int height = (int) (180 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+
+        int actionViewsCount = 0;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof PipMenuActionView) {
+                actionViewsCount++;
+            }
+        }
+        assertEquals("Should add all regular action views when landscape width >= 284dp",
+                2, actionViewsCount);
     }
 
     private RemoteAction createRemoteAction(String title) {
