@@ -28,6 +28,7 @@ import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
 import static com.android.internal.widget.LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_FILE_SIZE;
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_NAME;
+import static com.android.server.locksettings.SyntheticPasswordManager.SP_BLOB_NAME;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.decryptProfilePassword;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -128,6 +129,16 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     // numbers are hardcoded to make the tests independent of the definitions in the non-test code.
     private static final byte[] TESTED_SP_VERSIONS = {2, 3, 4};
 
+    // The spblob file contains a two-byte header plus two layers of AES-GCM encryption, each of
+    // which has 12 + 16 == 28 bytes of metadata. The following constant is an arbitrary size that
+    // is greater than the header size but shorter than the minimum file size.
+    private static final int TOO_SHORT_SPBLOB_SIZE = 25;
+
+    private static final int SPBLOB_VERSION_OFFSET = 0;
+    private static final int SPBLOB_PROTECTOR_TYPE_OFFSET = 1;
+    private static final int INVALID_SPBLOB_VERSION = 99;
+    private static final int INVALID_PROTECTOR_TYPE = 99;
+
     @Test
     public void testNoneLskfBasedProtector() throws RemoteException {
         final int USER_ID = 10;
@@ -182,8 +193,200 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         assertNull(result.syntheticPassword);
     }
 
+    private long createSpAndTokenBasedProtector(int userId, byte[] token) throws Exception {
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        long tokenHandle =
+                mSpManager.addPendingToken(
+                        token, SyntheticPasswordManager.TOKEN_TYPE_STRONG, userId, null);
+        assertTrue(mSpManager.createTokenBasedProtector(tokenHandle, sp, userId));
+        return tokenHandle;
+    }
+
+    @FunctionalInterface
+    private interface ProtectorCorrupter {
+        void corrupt(int userId, long protectorId) throws Exception;
+    }
+
+    @FunctionalInterface
+    private interface SpBlobCorrupter {
+        /**
+         * Corrupts the spblob file.
+         *
+         * @return null to delete the spblob file, or a new byte array with which the contents of
+         *     the spblob file will be replaced.
+         */
+        byte[] corrupt(byte[] spblob) throws Exception;
+    }
+
+    private ProtectorCorrupter protectorCorrupterFromSpBlobCorrupter(
+            SpBlobCorrupter spBlobCorrupter) {
+        return (userId, protectorId) -> {
+            byte[] spblob = mStorage.readSyntheticPasswordState(userId, protectorId, SP_BLOB_NAME);
+            assertNotNull(spblob);
+            assertTrue(spblob.length > TOO_SHORT_SPBLOB_SIZE);
+            assertNotEquals(INVALID_SPBLOB_VERSION, spblob[SPBLOB_VERSION_OFFSET]);
+            assertNotEquals(INVALID_PROTECTOR_TYPE, spblob[SPBLOB_PROTECTOR_TYPE_OFFSET]);
+            spblob = spBlobCorrupter.corrupt(spblob);
+            if (spblob == null) {
+                mStorage.deleteSyntheticPasswordState(userId, protectorId, SP_BLOB_NAME);
+            } else {
+                mStorage.writeSyntheticPasswordState(userId, protectorId, SP_BLOB_NAME, spblob);
+            }
+        };
+    }
+
+    // Creates a synthetic password and an LSKF-based protector, runs the given corrupter, and then
+    // verifies that unlockLskfBasedProtector() with the correct credential fails with OTHER_ERROR
+    // (and in particular doesn't just throw a RuntimeException).
+    private void verifyUnlockingCorruptLskfBasedProtector(ProtectorCorrupter corrupter)
+            throws Exception {
+        final int userId = 10;
+        final LockscreenCredential password = newPassword("password");
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        long protectorId =
+                mSpManager.createLskfBasedProtector(mGateKeeperService, password, sp, userId);
+        corrupter.corrupt(userId, protectorId);
+        AuthenticationResult result =
+                mSpManager.unlockLskfBasedProtector(
+                        mGateKeeperService, protectorId, password, userId, null);
+        assertNull(result.syntheticPassword);
+        assertEquals(VerifyCredentialResponse.OTHER_ERROR, result.response);
+    }
+
+    // Creates a synthetic password and a token-based protector, runs the given corrupter, and then
+    // verifies that unlockTokenBasedProtector() with the correct token fails with OTHER_ERROR (and
+    // in particular doesn't just throw a RuntimeException).
+    private void verifyUnlockingCorruptTokenBasedProtector(ProtectorCorrupter corrupter)
+            throws Exception {
+        final int userId = 10;
+        final byte[] token = "token".getBytes();
+        long protectorId = createSpAndTokenBasedProtector(userId, token);
+        corrupter.corrupt(userId, protectorId);
+        AuthenticationResult result =
+                mSpManager.unlockTokenBasedProtector(
+                        mGateKeeperService, protectorId, token, userId);
+        assertNull(result.syntheticPassword);
+        assertEquals(VerifyCredentialResponse.OTHER_ERROR, result.response);
+    }
+
+    private void verifyUnlockingCorruptProtector(ProtectorCorrupter corrupter) throws Exception {
+        verifyUnlockingCorruptLskfBasedProtector(corrupter);
+        verifyUnlockingCorruptTokenBasedProtector(corrupter);
+    }
+
+    private void verifyUnlockingCorruptProtector(SpBlobCorrupter spBlobCorrupter) throws Exception {
+        verifyUnlockingCorruptProtector(protectorCorrupterFromSpBlobCorrupter(spBlobCorrupter));
+    }
+
+    @Test
+    public void testUnlockingProtectorWithMissingSpBlob() throws Exception {
+        SpBlobCorrupter corrupter =
+                spblob -> {
+                    return null;
+                };
+        verifyUnlockingCorruptProtector(corrupter);
+    }
+
+    @Test
+    public void testUnlockingProtectorWithEmptySpBlob() throws Exception {
+        SpBlobCorrupter corrupter =
+                spblob -> {
+                    return new byte[0];
+                };
+        verifyUnlockingCorruptProtector(corrupter);
+    }
+
+    @Test
+    public void testUnlockingProtectorWithUnknownSpblobVersion() throws Exception {
+        SpBlobCorrupter corrupter =
+                spblob -> {
+                    byte[] corrupted = Arrays.copyOf(spblob, spblob.length);
+                    corrupted[SPBLOB_VERSION_OFFSET] = INVALID_SPBLOB_VERSION;
+                    return corrupted;
+                };
+        verifyUnlockingCorruptProtector(corrupter);
+    }
+
+    @Test
+    public void testUnlockingLskfBasedProtectorWithUnexpectedProtectorType() throws Exception {
+        ProtectorCorrupter corrupter =
+                protectorCorrupterFromSpBlobCorrupter(
+                        spblob -> {
+                            byte[] corrupted = Arrays.copyOf(spblob, spblob.length);
+                            corrupted[SPBLOB_PROTECTOR_TYPE_OFFSET] = INVALID_PROTECTOR_TYPE;
+                            return corrupted;
+                        });
+        // For now only run this test case on unlockLskfBasedProtector(), since currently
+        // unlockTokenBasedProtector() doesn't validate the protector type.
+        verifyUnlockingCorruptLskfBasedProtector(corrupter);
+    }
+
+    @Test
+    public void testUnlockingProtectorWithTooShortEncryptedSp() throws Exception {
+        // This should cause decryption to fail because the encrypted data is shorter than the
+        // minimum length.
+        SpBlobCorrupter corrupter =
+                spblob -> {
+                    return Arrays.copyOf(spblob, TOO_SHORT_SPBLOB_SIZE);
+                };
+        verifyUnlockingCorruptProtector(corrupter);
+    }
+
+    @Test
+    public void testUnlockingProtectorWithCorruptEncryptedSp() throws Exception {
+        // This should cause decryption to fail because the encrypted data is inauthentic.
+        SpBlobCorrupter corrupter =
+                spblob -> {
+                    byte[] corrupted = Arrays.copyOf(spblob, spblob.length);
+                    corrupted[corrupted.length - 1] ^= 0xff;
+                    return corrupted;
+                };
+        verifyUnlockingCorruptProtector(corrupter);
+    }
+
+    @Test
+    public void testUnlockingProtectorWithMissingProtectorKey() throws Exception {
+        ProtectorCorrupter corrupter =
+                (userId, protectorId) -> {
+                    SyntheticPasswordCrypto.destroyProtectorKey(
+                            mKeyStoreRule.getKeyStore(),
+                            mSpManager.getProtectorKeyAlias(protectorId));
+                };
+        verifyUnlockingCorruptProtector(corrupter);
+    }
+
+    @Test
+    public void testDestroyTokenBasedProtector_doesNotThrowIfSpblobMissing() throws Exception {
+        final int userId = 10;
+        final byte[] token = "some-token".getBytes();
+        long protectorId = createSpAndTokenBasedProtector(userId, token);
+        assertTrue(protectorKeyExists(protectorId));
+        mStorage.deleteSyntheticPasswordState(userId, protectorId, SP_BLOB_NAME);
+        mSpManager.destroyTokenBasedProtector(protectorId, userId);
+        // The keystore key should still have been deleted
+        assertFalse(protectorKeyExists(protectorId));
+    }
+
+    @Test
+    public void testDestroyTokenBasedProtector_doesNotThrowIfSpblobEmpty() throws Exception {
+        final int userId = 10;
+        final byte[] token = "some-token".getBytes();
+        long protectorId = createSpAndTokenBasedProtector(userId, token);
+        assertTrue(protectorKeyExists(protectorId));
+        mStorage.writeSyntheticPasswordState(userId, protectorId, SP_BLOB_NAME, new byte[0]);
+        mSpManager.destroyTokenBasedProtector(protectorId, userId);
+        // The keystore key should still have been deleted
+        assertFalse(protectorKeyExists(protectorId));
+    }
+
     private boolean lskfGatekeeperHandleExists(int userId) throws RemoteException {
         return mGateKeeperService.getSecureUserId(SyntheticPasswordManager.fakeUserId(userId)) != 0;
+    }
+
+    private boolean protectorKeyExists(long protectorId) throws Exception {
+        return mKeyStoreRule
+                .getKeyStore()
+                .containsAlias(mSpManager.getProtectorKeyAlias(protectorId));
     }
 
     private void initSpAndSetCredential(int userId, LockscreenCredential credential)

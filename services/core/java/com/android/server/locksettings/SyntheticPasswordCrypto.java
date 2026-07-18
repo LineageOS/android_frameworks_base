@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings;
 
+import android.annotation.Nullable;
 import android.security.AndroidKeyStoreMaintenance;
 import android.security.keystore.KeyProperties;
 import android.security.keystore.KeyProtection;
@@ -25,6 +26,7 @@ import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.util.ArrayUtils;
+import com.android.server.utils.Slogf;
 
 import java.io.IOException;
 import java.security.DigestException;
@@ -59,10 +61,19 @@ class SyntheticPasswordCrypto {
     // seconds just to be sure.
     private static final int USER_AUTHENTICATION_VALIDITY = 15;
 
-    private static byte[] decrypt(SecretKey key, byte[] blob)
-            throws NoSuchAlgorithmException, NoSuchPaddingException, InvalidKeyException,
-            InvalidAlgorithmParameterException, IllegalBlockSizeException, BadPaddingException {
+    @Nullable
+    private static byte[] decrypt(SecretKey key, @Nullable byte[] blob)
+            throws NoSuchAlgorithmException,
+                    NoSuchPaddingException,
+                    InvalidKeyException,
+                    InvalidAlgorithmParameterException,
+                    IllegalBlockSizeException,
+                    BadPaddingException {
         if (blob == null) {
+            return null;
+        }
+        if (blob.length < AES_GCM_IV_SIZE + AES_GCM_TAG_SIZE) {
+            Slogf.e(TAG, "Encrypted data too short (only %d bytes)", blob.length);
             return null;
         }
         byte[] iv = Arrays.copyOfRange(blob, 0, AES_GCM_IV_SIZE);
@@ -73,10 +84,15 @@ class SyntheticPasswordCrypto {
         return cipher.doFinal(ciphertext);
     }
 
-    private static byte[] encrypt(SecretKey key, byte[] blob)
-            throws IOException, NoSuchAlgorithmException, NoSuchPaddingException,
-            InvalidKeyException, IllegalBlockSizeException, BadPaddingException,
-            InvalidParameterSpecException {
+    @Nullable
+    private static byte[] encrypt(SecretKey key, @Nullable byte[] blob)
+            throws IOException,
+                    NoSuchAlgorithmException,
+                    NoSuchPaddingException,
+                    InvalidKeyException,
+                    IllegalBlockSizeException,
+                    BadPaddingException,
+                    InvalidParameterSpecException {
         if (blob == null) {
             return null;
         }
@@ -97,7 +113,9 @@ class SyntheticPasswordCrypto {
         return ArrayUtils.concat(iv, ciphertext);
     }
 
-    public static byte[] encrypt(byte[] keyBytes, byte[] personalization, byte[] message) {
+    @Nullable
+    public static byte[] encrypt(
+            byte[] keyBytes, byte[] personalization, @Nullable byte[] message) {
         SecretKeySpec key = deriveAesGcmKey(keyBytes, personalization);
         try {
             return encrypt(key, message);
@@ -109,7 +127,9 @@ class SyntheticPasswordCrypto {
         }
     }
 
-    public static byte[] decrypt(byte[] keyBytes, byte[] personalization, byte[] ciphertext) {
+    @Nullable
+    public static byte[] decrypt(
+            byte[] keyBytes, byte[] personalization, @Nullable byte[] ciphertext) {
         SecretKeySpec key = deriveAesGcmKey(keyBytes, personalization);
         try {
             return decrypt(key, ciphertext);
@@ -124,20 +144,23 @@ class SyntheticPasswordCrypto {
     /**
      * Decrypts a legacy SP blob which did the Keystore and software encryption layers in the wrong
      * order.
+     *
+     * @return the decrypted blob, or null on error
      */
+    @Nullable
     public static byte[] decryptBlobV1(
             KeyStore keyStore, String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         try {
             SecretKey protectorKey = (SecretKey) keyStore.getKey(protectorKeyAlias, null);
             if (protectorKey == null) {
-                throw new IllegalStateException("SP protector key is missing: "
-                        + protectorKeyAlias);
+                Slogf.e(TAG, "Keystore key '%s' is missing", protectorKeyAlias);
+                return null;
             }
             byte[] intermediate = decrypt(protectorSecret, PROTECTOR_SECRET_PERSONALIZATION, blob);
             return decrypt(protectorKey, intermediate);
         } catch (Exception e) {
-            Slog.e(TAG, "Failed to decrypt V1 blob", e);
-            throw new IllegalStateException("Failed to decrypt blob", e);
+            Slog.e(TAG, "Failed to decrypt V1 synthetic password blob", e);
+            return null;
         }
     }
 
@@ -149,14 +172,19 @@ class SyntheticPasswordCrypto {
         return KeyProperties.NAMESPACE_LOCKSETTINGS;
     }
 
-    /** Decrypts an SP blob that was created by {@link #createBlob}. */
+    /**
+     * Decrypts an SP blob that was created by {@link #createBlob}.
+     *
+     * @return the decrypted blob, or null on error
+     */
+    @Nullable
     public static byte[] decryptBlob(
             KeyStore keyStore, String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         try {
             SecretKey protectorKey = (SecretKey) keyStore.getKey(protectorKeyAlias, null);
             if (protectorKey == null) {
-                throw new IllegalStateException("SP protector key is missing: "
-                        + protectorKeyAlias);
+                Slogf.e(TAG, "Keystore key '%s' is missing", protectorKeyAlias);
+                return null;
             }
             byte[] intermediate = decrypt(protectorKey, blob);
             return decrypt(protectorSecret, PROTECTOR_SECRET_PERSONALIZATION, intermediate);
@@ -168,8 +196,8 @@ class SyntheticPasswordCrypto {
                 | InvalidKeyException
                 | UnrecoverableKeyException
                 | InvalidAlgorithmParameterException e) {
-            Slog.e(TAG, "Failed to decrypt blob", e);
-            throw new IllegalStateException("Failed to decrypt blob", e);
+            Slog.e(TAG, "Failed to decrypt synthetic password blob", e);
+            return null;
         }
     }
 
