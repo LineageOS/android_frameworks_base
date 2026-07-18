@@ -16,7 +16,6 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,7 +28,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel.Dr
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.StateFlow
 
 class EditModeLayoutTabViewModelImpl
 @AssistedInject
@@ -37,25 +35,13 @@ constructor(
     shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     private val uiEventLogger: UiEventLogger,
     private val hapticsViewModel: EditModeHapticsViewModel,
-    @Assisted private val hideMedia: StateFlow<Boolean>,
     @Assisted private val isDualShade: Boolean,
 ) : HydratedActivatable(), EditModeLayoutTabViewModel {
     private val shadeComponentsViewModel: QsShadeComponentsViewModel =
         shadeComponentsViewModelFactory.create(isDualShade)
 
-    private val hideMediaState by hideMedia.hydratedStateOf()
-
-    private val hiddenComponents: Set<QsShadeComponent> by derivedStateOf {
-        if (hideMediaState) {
-            setOf(QsShadeComponent.MEDIA)
-        } else {
-            emptySet()
-        }
-    }
-
-    override val components: List<QsShadeComponent> by derivedStateOf {
-        shadeComponentsViewModel.qsShadeComponents.elements.filterNot { it in hiddenComponents }
-    }
+    override val components: QsShadeComponentOrdering
+        get() = shadeComponentsViewModel.qsShadeComponents
 
     override var dragState: DragState? by mutableStateOf(null)
 
@@ -84,28 +70,11 @@ constructor(
     override fun onMove(source: QsShadeComponent, target: QsShadeComponent?) {
         if (target == null || source == target) return
 
-        val fullList = shadeComponentsViewModel.qsShadeComponents.elements
-
-        // Compute the new order for the visible components
-        val visibleList = components
-        val targetIndex = visibleList.indexOf(target)
-        if (targetIndex < 0 || !visibleList.contains(source)) return
-
-        val newVisibleList =
-            visibleList.toMutableList().apply {
+        val targetIndex = components.elements.indexOf(target)
+        val newOrdering =
+            components.elements.toMutableList().apply {
                 remove(source)
                 add(targetIndex, source)
-            }
-
-        // Reconstruct the full list, preserving the position of hidden components
-        val visibleIterator = newVisibleList.iterator()
-        val newOrdering =
-            fullList.map { element ->
-                if (element in hiddenComponents) {
-                    element
-                } else {
-                    if (visibleIterator.hasNext()) visibleIterator.next() else element
-                }
             }
 
         uiEventLogger.logWithPosition(
@@ -140,9 +109,6 @@ constructor(
 
     @AssistedFactory
     interface Factory : EditModeLayoutTabViewModel.Factory {
-        override fun create(
-            isDualShade: Boolean,
-            hideMedia: StateFlow<Boolean>,
-        ): EditModeLayoutTabViewModelImpl
+        override fun create(isDualShade: Boolean): EditModeLayoutTabViewModelImpl
     }
 }
