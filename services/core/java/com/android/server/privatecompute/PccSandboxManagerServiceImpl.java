@@ -530,7 +530,29 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             // TODO(b/532463723): this is correct for EgressValidationHelper but not other callers.
             String gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
             for (PersistableBundle bundle : data) {
-                context.writeToAuditLog(bundle, packageName, logUid, gatewayPackageName);
+                if (bundle == null) {
+                    continue;
+                }
+                PersistableBundle copyBundle = new PersistableBundle(bundle);
+                int entryType =
+                        copyBundle.getInt(
+                                AuditLogBundleKeys.ENTRY_TYPE,
+                                AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
+                if (entryType == AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE
+                        && callingUid != Process.SYSTEM_UID) {
+                    throw new SecurityException(
+                            "Only system server (SYSTEM_UID) can log "
+                                    + "ENTRY_TYPE_PROACTIVE_ASSISTANCE entries");
+                }
+                if (callingUid == Process.SYSTEM_UID) {
+                    copyBundle.putInt(
+                            AuditLogBundleKeys.ENTRY_TYPE,
+                            AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
+                    copyBundle.putInt(
+                            AuditLogBundleKeys.FEATURE,
+                            AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+                }
+                context.writeToAuditLog(copyBundle, packageName, logUid, gatewayPackageName);
             }
         }
         return true;
@@ -544,6 +566,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             String packageName = mContext.getPackageManager().getNameForUid(callingUid);
             PrivateComputeStatsLogUtil.logPccWriteToAuditLog(
                     PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE);
+            bundle.putInt(
+                    AuditLogBundleKeys.ENTRY_TYPE, AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+            if (!bundle.containsKey(AuditLogBundleKeys.FEATURE)) {
+                bundle.putInt(
+                        AuditLogBundleKeys.FEATURE, AuditLogDataEntry.FEATURE_UNSET);
+            }
             writeToAuditLogInternal(bundle, packageName);
         }
     }
