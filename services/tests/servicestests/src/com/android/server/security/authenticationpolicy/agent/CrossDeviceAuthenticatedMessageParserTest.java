@@ -32,7 +32,10 @@ import android.content.pm.PackageManager;
 import android.content.pm.SigningInfo;
 import android.content.pm.Signature;
 import android.os.UserHandle;
+import android.util.ArraySet;
 import android.content.pm.SigningDetails;
+import android.app.role.RoleManager;
+import android.os.Parcel;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
@@ -53,6 +56,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @SmallTest
@@ -75,7 +79,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
     public void setUp() throws Exception {
         mClock = Clock.fixed(Instant.now(), ZoneId.systemDefault());
         mParser = new CrossDeviceAuthenticatedMessageParser(
-            mPackageManager, mKeyguardManager, mClock);
+            mPackageManager, mKeyguardManager, (role, user) -> null, mClock);
 
         final PackageInfo packageInfo = new PackageInfo();
         packageInfo.signingInfo = new SigningInfo();
@@ -163,6 +167,90 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(publicMsg.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(publicMsg.getWasCallingPackageInForeground()).isTrue();
         assertThat(publicMsg.getDeviceId()).isEqualTo(deviceId);
+    }
+
+    @Test
+    public void testSerializeAndDeserialize_withRoles_success() throws Exception {
+        when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
+
+        final CrossDeviceAuthenticatedMessageParser parserWithRoles =
+                new CrossDeviceAuthenticatedMessageParser(
+                        mPackageManager,
+                        mKeyguardManager,
+                        (role, user) -> RoleManager.ROLE_ASSISTANT.equals(role)
+                                ? List.of(TEST_PACKAGE) : List.of(),
+                        mClock);
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = parserWithRoles.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info = parserWithRoles.deserialize(payload);
+        assertThat(info).isNotNull();
+        assertThat(info.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
+    }
+
+    @Test
+    public void testToMessage_withRoles_mapsCorrectly() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+            new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of())
+                .setRoles(List.of(RoleManager.ROLE_ASSISTANT))
+                .setWasCallingPackageInForeground(true)
+                .setTimestamp(Instant.now(mClock))
+                .setDevicePc(false)
+                .setDeviceWatch(true)
+                .setDeviceAutomotive(false)
+                .setDeviceXrPeripheral(false)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        final DeviceId deviceId = new DeviceId.Builder()
+                .setCustomId("test_device")
+                .build();
+        final CrossDeviceAuthenticatedMessage publicMsg = mParser.toMessage(info, deviceId);
+        assertThat(publicMsg).isNotNull();
+        assertThat(publicMsg.getCallingPackage().getRoles())
+                .containsExactly(RoleManager.ROLE_ASSISTANT);
+    }
+
+    @Test
+    public void testCallingPackage_parceling_withRoles() {
+        final CrossDeviceAuthenticatedMessage.CallingPackage original =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE,
+                        SigningDetails.UNKNOWN,
+                        Set.of(RoleManager.ROLE_ASSISTANT));
+
+        final Parcel parcel = Parcel.obtain();
+        original.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage unparceled =
+                CrossDeviceAuthenticatedMessage.CallingPackage.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertThat(unparceled).isEqualTo(original);
+        assertThat(unparceled.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
+    }
+
+    @Test
+    public void testCallingPackage_constructorFiltering() {
+        final Set<String> roles = new ArraySet<>();
+        roles.add(null);
+        roles.add("unsupported_role");
+        roles.add(RoleManager.ROLE_ASSISTANT);
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE,
+                        SigningDetails.UNKNOWN,
+                        roles);
+
+        assertThat(callingPackage.getRoles()).containsExactly(RoleManager.ROLE_ASSISTANT);
     }
 
     @Test

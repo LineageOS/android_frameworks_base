@@ -3353,6 +3353,7 @@ package android.security.authenticationpolicy {
     method @NonNull public java.util.List<android.content.pm.Signature> getCurrentSignatures();
     method @NonNull public String getPackageName();
     method @NonNull public java.util.List<android.content.pm.Signature> getPastSignatures();
+    method @NonNull public java.util.List<String> getRoles();
     method public int getSignatureSchemeVersion();
     method @NonNull public java.time.Instant getTimestamp();
     method @NonNull public java.util.UUID getUuid();
@@ -3383,6 +3384,7 @@ package android.security.authenticationpolicy {
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceXrPeripheral(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setPackageName(@NonNull String);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setPastSignatures(@NonNull java.util.List<android.content.pm.Signature>);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setRoles(@NonNull java.util.List<String>);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setSignatureSchemeVersion(int);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setTimestamp(@NonNull java.time.Instant);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setWasCallingPackageInForeground(boolean);
