@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.app.AppInteractionAccessInfo;
 import android.app.IAppInteractionSession;
 import android.app.IAppInteractionSessionCreateCallback;
 import android.app.IOnAppInteractionAccessChangeListener;
@@ -44,11 +45,18 @@ interface IAppInteractionManager {
 
     @SuppressWarnings(value = {"untyped-collection"})
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
-    Map getAgentAccessFlags(in String packageName, int userId);
+    @nullable Map getAgentAccessFlags(in String packageName, int userId);
 
     @SuppressWarnings(value = {"untyped-collection"})
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
-    Map getTargetAccessFlags(in String packageName, int userId);
+    @nullable Map getTargetAccessFlags(in String packageName, int userId);
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)")
+    @nullable AppInteractionAccessInfo getAccessInfo(
+        in String interactorPackageName,
+        in String targetPackageName,
+        int userId
+    );
 
     void addOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 

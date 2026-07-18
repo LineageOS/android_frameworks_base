@@ -762,6 +762,17 @@ package android.app {
     method @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_STATS) public void setWindow(int, long, long, @Nullable String, @NonNull java.util.concurrent.Executor, @Nullable android.os.WorkSource, @NonNull android.app.AlarmManager.OnAlarmListener);
   }
 
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionAccessInfo implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getAccessFlags();
+    method @NonNull public String getInteractorPackageName();
+    method @NonNull public String getTargetPackageName();
+    method public boolean isAppFunctionSupported();
+    method public boolean isComputerControlSupported();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.AppInteractionAccessInfo> CREATOR;
+  }
+
   @FlaggedApi("android.app.appfunctions.flags.enable_app_interaction_api") public final class AppInteractionContract implements android.provider.BaseColumns {
     method @NonNull public static android.net.Uri getInteractionHistoryUriAsUser(@NonNull android.os.UserHandle);
     field public static final String COLUMN_ACCESS_TIME = "access_time";
@@ -775,6 +786,7 @@ package android.app {
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
     method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
+    method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public android.app.AppInteractionAccessInfo getAccessInfo(@NonNull String, @NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.Map<String, Integer> getAgentAccessFlags(@NonNull String);
     method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getAgentPackageNames();
