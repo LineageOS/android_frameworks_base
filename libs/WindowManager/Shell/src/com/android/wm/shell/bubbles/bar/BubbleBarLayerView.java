@@ -532,11 +532,6 @@ public class BubbleBarLayerView extends FrameLayout
         }
 
         mIsExpanded = true;
-        if (Flags.enableBubbleToFullscreen()) {
-            // Make the window focusable and modal so it can receive Back press and capture
-            // touches outside the expanded view to collapse it.
-            mBubbleController.updateWindowFlagsForBackpress(true);
-        }
         mBubbleController.getSysuiProxy().onStackExpandChanged(true);
 
         logMsg.append(" maybe show scrim, scrimEnabled=").append(
@@ -611,6 +606,9 @@ public class BubbleBarLayerView extends FrameLayout
      */
     @Override
     public BubbleViewProvider prepareConvertedView(BubbleViewProvider b) {
+        if (Flags.enableBubbleToFullscreen()) {
+            mBubbleController.updateWindowFlagsForBackpress(true);
+        }
         final BubbleViewProvider prior = prepareExpandedView(b);
 
         final BubbleBarExpandedView bbev = mExpandedBubble.getBubbleBarExpandedView();
@@ -695,10 +693,6 @@ public class BubbleBarLayerView extends FrameLayout
             return;
         }
         mIsExpanded = false;
-        if (Flags.enableBubbleToFullscreen()) {
-            // Make the window non-focusable so focus and touches pass through to the Launcher.
-            mBubbleController.updateWindowFlagsForBackpress(false);
-        }
         final BubbleViewProvider bubbleToCollapse = mExpandedBubble;
         mEducationViewController.hideEducation(/* animated = */ true);
         mAnimatingBubbleTracker.increment(bubbleToCollapse);
