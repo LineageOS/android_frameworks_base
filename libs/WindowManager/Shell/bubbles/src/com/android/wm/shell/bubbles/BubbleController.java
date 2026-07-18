@@ -2241,10 +2241,15 @@ public class BubbleController implements ConfigurationChangeListener,
                 : mBubbleStackViewCallback;
 
         if (mStackView != null) {
+            mStackView.stopMonitoringSwipeUpGesture();
             mStackView.cancelClipAnimation();
             // reset the overflow so that it can be re-added later if needed.
             mStackView.resetOverflowView();
             mStackView.removeAllViews();
+        }
+
+        if (mLayerView != null) {
+            mLayerView.stopMonitoringSwipeUpGesture();
         }
         // cleanup existing bubble views so they can be recreated later if needed, but retain
         // TaskView.

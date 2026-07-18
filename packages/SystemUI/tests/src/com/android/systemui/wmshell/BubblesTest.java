@@ -633,6 +633,10 @@ public class BubblesTest extends SysuiTestCase {
 
     @After
     public void tearDown() throws Exception {
+        if (mBubbleController != null) {
+            mBubbleController.collapseStack();
+        }
+
         if (mBubbleData != null) {
             ArrayList<Bubble> bubbles = new ArrayList<>(mBubbleData.getBubbles());
             for (int i = 0; i < bubbles.size(); i++) {
