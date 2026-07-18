@@ -39081,10 +39081,13 @@ package android.provider {
   public static class BlockedNumberContract.BlockedNumbers {
     field public static final String COLUMN_E164_NUMBER = "e164_number";
     field public static final String COLUMN_ID = "_id";
+    field @FlaggedApi("android.provider.prefix_phone_number_blocking") public static final String COLUMN_MATCH_TYPE = "match_type";
     field public static final String COLUMN_ORIGINAL_NUMBER = "original_number";
     field public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/blocked_number";
     field public static final String CONTENT_TYPE = "vnd.android.cursor.dir/blocked_number";
     field public static final android.net.Uri CONTENT_URI;
+    field @FlaggedApi("android.provider.prefix_phone_number_blocking") public static final int MATCH_TYPE_EXACT = 0; // 0x0
+    field @FlaggedApi("android.provider.prefix_phone_number_blocking") public static final int MATCH_TYPE_PREFIX = 1; // 0x1
   }
 
   public class Browser {
