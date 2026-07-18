@@ -29,6 +29,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.os.PersistableBundle;
+import android.os.Process;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -52,6 +53,7 @@ import java.util.concurrent.TimeUnit;
 class SqliteAuditLogDatabase implements AutoCloseable {
     private static final String TAG = "SqliteAuditLogDatabase";
 
+    private final Context mContext;
     private final File mFolder;
     private final long mMaxSize;
     private final SqliteAuditLogHelper mSqliteHelper;
@@ -78,6 +80,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     private static final String KEY_RESPONSE = "response";
 
     SqliteAuditLogDatabase(Context context, File folder, long maxSize) {
+        mContext = context;
         mFolder = folder;
         mMaxSize = maxSize;
         mSqliteHelper = new SqliteAuditLogHelper(context, folder);
@@ -213,7 +216,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         @AuditLogDataEntry.EntryType int entryType = 0;
         String trigger = null;
         String egressPackageName = null;
-        int destinationUid = -1;
+        int destinationUid = Process.INVALID_UID;
         String query = null;
         String response = null;
 
@@ -223,7 +226,12 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             entryType = bundle.getInt(KEY_ENTRY_TYPE, 0);
             trigger = bundle.getString(KEY_TRIGGER);
             egressPackageName = bundle.getString(KEY_EGRESS_PACKAGE_NAME);
-            destinationUid = bundle.getInt(KEY_DESTINATION_UID, -1);
+            destinationUid = bundle.getInt(KEY_DESTINATION_UID, Process.INVALID_UID);
+            if (egressPackageName == null
+                    && destinationUid != Process.INVALID_UID
+                    && mContext != null) {
+                egressPackageName = mContext.getPackageManager().getNameForUid(destinationUid);
+            }
             query = bundle.getString(KEY_QUERY);
             response = bundle.getString(KEY_RESPONSE);
         }

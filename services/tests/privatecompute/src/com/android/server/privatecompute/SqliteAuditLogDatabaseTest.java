@@ -646,4 +646,18 @@ public class SqliteAuditLogDatabaseTest {
             smallDatabase.close();
         }
     }
+
+    @Test
+    public void testWrite_resolvesDestinationPackageNameFromDestinationUid() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt("destination_uid", 1000);
+
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setAuditedPackageName("com.test.pkg").build();
+        List<AuditLogDataEntry> entries = mDatabase.readDataEntries(query);
+        assertThat(entries).hasSize(1);
+        assertThat(entries.get(0).getEgressPackageName()).isEqualTo("android.uid.system:1000");
+    }
 }
