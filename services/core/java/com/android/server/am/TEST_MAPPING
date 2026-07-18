@@ -77,6 +77,10 @@
     {
       "file_patterns": ["AppExit.*"],
       "name": "CtsStatsdAtomHostTestCases_appexit_appexithosttest"
+    },
+    {
+      "file_patterns": ["MemoryBudget.*"],
+      "name": "CtsMemoryBudgetManagerTestCases"
     }
   ],
   "kernel-presubmit": [
