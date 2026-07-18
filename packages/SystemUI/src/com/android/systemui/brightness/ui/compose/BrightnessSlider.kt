@@ -25,15 +25,23 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Slider
@@ -52,7 +60,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -85,6 +95,7 @@ import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.sliderPercentage
 import com.android.compose.modifiers.thenIf
+import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.drawInOverlay
 import com.android.server.display.feature.flags.Flags
 import com.android.systemui.biometrics.Utils.toBitmap
@@ -114,12 +125,14 @@ import platform.test.motion.compose.values.motionTestValues
 fun BrightnessSlider(
     gammaValue: Int,
     valueRange: IntRange,
+    autoMode: Boolean,
     iconResProvider: (Float) -> Int,
     imageLoader: suspend (Int, Context) -> Icon.Loaded?,
     restriction: PolicyRestriction,
     onRestrictedClick: (PolicyRestriction.Restricted) -> Unit,
     onDrag: (Int) -> Unit,
     onStop: (Int) -> Unit,
+    onIconClick: suspend () -> Unit,
     isAdjustmentBlocked: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -174,48 +187,64 @@ fun BrightnessSlider(
                 }
             }
         }
-    BrightnessSliderContent(
-        value = animatedValue,
-        onValueChange = {
-            if (enabled) {
-                if (!isAdjustmentBlocked) {
-                    hapticsViewModel.onValueChange(it)
-                    value = it.toInt()
-                    onDrag(value)
-                }
-            }
-        },
-        valueRange = floatValueRange,
-        iconPainterProvider = { painter },
-        enabled = enabled,
-        onValueChangeFinished = {
-            if (enabled) {
-                if (!isAdjustmentBlocked) {
-                    hapticsViewModel.onValueChangeEnded()
-                    onStop(value)
-                }
-            }
-        },
-        modifier =
-            modifier
-                .sysuiResTag("slider")
-                .semantics(mergeDescendants = true) {
-                    this.text = AnnotatedString(contentDescription)
-                }
-                .sliderPercentage {
-                    (value - valueRange.first).toFloat() / (valueRange.last - valueRange.first)
-                }
-                .thenIf(isRestricted) {
-                    Modifier.clickable {
-                        if (restriction is PolicyRestriction.Restricted) {
-                            onRestrictedClick(restriction)
-                        }
-                    }
-                },
-        interactionSource = interactionSource,
-        dimensions = dimensions,
-        colors = colors,
+
+    val hasAutoBrightness = context.resources.getBoolean(
+        com.android.internal.R.bool.config_automatic_brightness_available
     )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+    ) {
+        BrightnessSliderContent(
+            value = animatedValue,
+            onValueChange = {
+                if (enabled) {
+                    if (!isAdjustmentBlocked) {
+                        hapticsViewModel.onValueChange(it)
+                        value = it.toInt()
+                        onDrag(value)
+                    }
+                }
+            },
+            valueRange = floatValueRange,
+            iconPainterProvider = { painter },
+            enabled = enabled,
+            onValueChangeFinished = {
+                if (enabled) {
+                    if (!isAdjustmentBlocked) {
+                        hapticsViewModel.onValueChangeEnded()
+                        onStop(value)
+                    }
+                }
+            },
+            modifier =
+                modifier
+                    .weight(1f)
+                    .sysuiResTag("slider")
+                    .semantics(mergeDescendants = true) {
+                        this.text = AnnotatedString(contentDescription)
+                    }
+                    .sliderPercentage {
+                        (value - valueRange.first).toFloat() / (valueRange.last - valueRange.first)
+                    }
+                    .thenIf(isRestricted) {
+                        Modifier.clickable {
+                            if (restriction is PolicyRestriction.Restricted) {
+                                onRestrictedClick(restriction)
+                            }
+                        }
+                    },
+            interactionSource = interactionSource,
+            dimensions = dimensions,
+            colors = colors,
+        )
+
+        if (hasAutoBrightness) {
+            Spacer(modifier = Modifier.width(10.dp))
+            drawAutoBrightnessButton(autoMode = autoMode, onIconClick = onIconClick)
+        }
+    }
 
     val currentShowToast by rememberUpdatedState(showToast)
     // Showing the warning toast if the current running app window has controlled the
@@ -536,6 +565,47 @@ fun BrightnessSliderContent(
             )
         },
     )
+}
+
+@Composable
+private fun drawAutoBrightnessButton(
+    autoMode: Boolean,
+    onIconClick: suspend () -> Unit,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val backgroundColor by animateColorAsState(
+        targetValue = if (autoMode) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            LocalAndroidColorScheme.current.surfaceEffect1
+        }
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (autoMode) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    )
+    val painterRes = if (autoMode) {
+        R.drawable.ic_qs_brightness_auto_on
+    } else {
+        R.drawable.ic_qs_brightness_auto_off
+    }
+
+    IconButton(
+        onClick = { coroutineScope.launch { onIconClick() } },
+        modifier = Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(backgroundColor)
+    ) {
+        Icon(
+            painter = painterResource(painterRes),
+            contentDescription = stringResource(R.string.accessibility_adaptive_brightness),
+            tint = iconTint
+        )
+    }
 }
 
 private object InternalDimensions {
