@@ -36,6 +36,7 @@ import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.util.Size;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -83,6 +84,7 @@ public class PipUmoMenuView extends PipMenuView {
     private final List<PipMenuActionView> mSecondaryActionViews = new ArrayList<>();
 
     private AnimatorSet mMenuAnimator;
+    private final PipUmoMenuSpec mMenuSpec = new PipUmoMenuSpec();
 
     private ValueAnimator.AnimatorUpdateListener mMenuBgUpdateListener =
             animation -> {
@@ -140,6 +142,8 @@ public class PipUmoMenuView extends PipMenuView {
     public void showMenu(int menuState, Rect bounds, boolean allowMenuTimeout,
             boolean resizeMenuOnShow, boolean withDelay) {
         mAllowMenuTimeout = allowMenuTimeout;
+        mBounds = bounds;
+        updateBottomRowLayout();
         if (mMenuState != menuState) {
             cancelDelayedHide();
             if (mMenuAnimator != null) {
@@ -315,6 +319,67 @@ public class PipUmoMenuView extends PipMenuView {
         updateBottomRowLayout();
     }
 
+    private void updateMenuLayout(int width, int height) {
+        float density = mContext.getResources().getDisplayMetrics().density;
+        mMenuSpec.update(width, height, density);
+
+        // Adjust visibility of Scrubber view
+        if (mScrubberView != null) {
+            boolean shouldShowScrubber = mController.getMediaController().hasActiveMediaSession()
+                    && !hasOverlayActions()
+                    && mMenuSpec.isScrubberVisible();
+            int newVisibility = shouldShowScrubber ? View.VISIBLE : View.GONE;
+            if (mScrubberView.getVisibility() != newVisibility) {
+                mScrubberView.setVisibility(newVisibility);
+            }
+        }
+
+        // Adjust layout parameters / gravity of the non-primary actions container
+        // to achieve start/left alignment when required.
+        if (mExtraActionsGroup != null) {
+            int extraActionsVisibility = mMenuSpec.getMaxRegularActionsCount() == 0
+                    ? View.GONE : View.VISIBLE;
+            if (mExtraActionsGroup.getVisibility() != extraActionsVisibility) {
+                mExtraActionsGroup.setVisibility(extraActionsVisibility);
+            }
+
+            LinearLayout.LayoutParams lp =
+                    (LinearLayout.LayoutParams) mExtraActionsGroup.getLayoutParams();
+            int expectedGravity = Gravity.START | Gravity.CENTER_VERTICAL;
+
+            mExtraActionsGroup.setGravity(expectedGravity);
+
+            // Keep width = 0 and weight = 1 to ensure the primary action is
+            // always at the bottom right corner.
+            if (lp.width != 0 || lp.weight != 1f) {
+                lp.width = 0;
+                lp.weight = 1f;
+                mExtraActionsGroup.setLayoutParams(lp);
+            }
+        }
+
+        // Adjust gravity of the bottom actions container to center primary action if needed.
+        if (mBottomActionsContainer != null) {
+            int expectedContainerGravity = mMenuSpec.isPrimaryActionCentered()
+                    ? (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM)
+                    : Gravity.BOTTOM;
+            mBottomActionsContainer.setGravity(expectedContainerGravity);
+        }
+
+        // Adjust marginEnd of the primary action view based on centering to keep it centered.
+        if (mPrimaryActionView != null) {
+            LinearLayout.LayoutParams lp =
+                    (LinearLayout.LayoutParams) mPrimaryActionView.getLayoutParams();
+            int expectedMarginEnd = mMenuSpec.isPrimaryActionCentered()
+                    ? 0
+                    : getResources().getDimensionPixelSize(R.dimen.pip_action_padding);
+            if (lp.getMarginEnd() != expectedMarginEnd) {
+                lp.setMarginEnd(expectedMarginEnd);
+                mPrimaryActionView.setLayoutParams(lp);
+            }
+        }
+    }
+
     private void updateBottomRowLayout() {
         if (hasOverlayActions()) {
             mBottomActionsContainer.setVisibility(View.GONE);
@@ -323,7 +388,17 @@ public class PipUmoMenuView extends PipMenuView {
         mBottomActionsContainer.setVisibility(View.VISIBLE);
         mExtraActionsGroup.removeAllViews();
 
+        if (mBounds != null) {
+            float density = mContext.getResources().getDisplayMetrics().density;
+            mMenuSpec.update(mBounds.width(), mBounds.height(), density);
+        }
+
         boolean isScrubberVisible = calculateIsScrubberVisible();
+
+        int maxRegularActions = mMenuSpec.getMaxRegularActionsCount();
+        List<PipMenuActionView> visibleSecondaryViews = mSecondaryActionViews.stream()
+                .limit(maxRegularActions)
+                .collect(Collectors.toList());
 
         if (isScrubberVisible) {
             mScrubberView.setDuration(mMetadata != null
@@ -333,23 +408,27 @@ public class PipUmoMenuView extends PipMenuView {
             LinearLayout.LayoutParams scrubberLp = new LinearLayout.LayoutParams(0,
                     getResources().getDimensionPixelSize(R.dimen.pip_umo_seekbar_height), 1f);
 
-            if (mSecondaryActionViews.isEmpty()) {
+            if (visibleSecondaryViews.isEmpty()) {
                 mExtraActionsGroup.addView(mScrubberView, scrubberLp);
-            } else if (mSecondaryActionViews.size() == 1) {
-                mExtraActionsGroup.addView(mSecondaryActionViews.get(0));
+            } else if (visibleSecondaryViews.size() == 1) {
+                mExtraActionsGroup.addView(visibleSecondaryViews.get(0));
                 mExtraActionsGroup.addView(mScrubberView, scrubberLp);
             } else {
                 // For 2+ extra actions: [First] [Scrubber] [Rest...]
-                mExtraActionsGroup.addView(mSecondaryActionViews.get(0));
+                mExtraActionsGroup.addView(visibleSecondaryViews.get(0));
                 mExtraActionsGroup.addView(mScrubberView, scrubberLp);
-                for (int i = 1; i < mSecondaryActionViews.size(); i++) {
-                    mExtraActionsGroup.addView(mSecondaryActionViews.get(i));
+                for (int i = 1; i < visibleSecondaryViews.size(); i++) {
+                    mExtraActionsGroup.addView(visibleSecondaryViews.get(i));
                 }
             }
         } else {
-            for (PipMenuActionView actionView : mSecondaryActionViews) {
+            for (PipMenuActionView actionView : visibleSecondaryViews) {
                 mExtraActionsGroup.addView(actionView);
             }
+        }
+
+        if (mBounds != null) {
+            updateMenuLayout(mBounds.width(), mBounds.height());
         }
     }
 
@@ -357,12 +436,13 @@ public class PipUmoMenuView extends PipMenuView {
         if (hasOverlayActions()) {
             return false;
         }
-        return android.app.Flags.enablePipUmoExperience()
-                && mController.getMediaController().hasActiveMediaSession()
-                && mBounds != null
-                && mBounds.width() >= mBounds.height()
-                && mBounds.width() > getResources().getDimensionPixelSize(
-                        R.dimen.pip_umo_scrubber_min_width);
+        if (mBounds == null) {
+            return false;
+        }
+        float density = mContext.getResources().getDisplayMetrics().density;
+        mMenuSpec.update(mBounds.width(), mBounds.height(), density);
+        return mController.getMediaController().hasActiveMediaSession()
+                && mMenuSpec.isScrubberVisible();
     }
 
     @Override
