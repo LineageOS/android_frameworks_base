@@ -25,7 +25,6 @@ import android.widget.ListAdapter
 import android.widget.ListView
 import android.widget.TextView
 import androidx.asynclayoutinflater.view.AsyncLayoutInflater
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +48,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.R
 import com.android.internal.app.MediaRouteChooserContentManager
 import com.android.internal.app.MediaRouteControllerContentManager
@@ -101,10 +99,6 @@ fun CastDetailsContent(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painter = rememberDrawablePainter(castDetailsViewModel.deviceIcon),
-            contentDescription = null,
-        )
         CastControllerView(contentManager, onContentReady)
         CastControllerDisconnectButton(contentManager)
     }
