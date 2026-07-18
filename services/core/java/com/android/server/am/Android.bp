@@ -22,3 +22,4 @@ java_aconfig_library {
     libs: ["fake_device_config"],
     aconfig_declarations: "am_flags",
 }
+

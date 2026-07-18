@@ -2105,6 +2105,16 @@ class MemoryLimiter implements AutoCloseable {
     private static native boolean writeCgroupFile(String attr, int uid, int pid, String value);
 
     /**
+     * Read the contents of a cgroup file.
+     *
+     * @param attr The attr_name of the file to be read.
+     * @param uid The UID of the cgroup file.
+     * @param pid The PID of the cgroup file. A zero means read at the group level.
+     * @return The contents of the file, or null if the read fails.
+     */
+    private static native @Nullable String readCgroupFile(String attr, int uid, int pid);
+
+    /**
      * A utility function to parse a string like "100MB", "512", or "3GB" into a long
      * representing bytes.  No unit means bytes. MB = 1024*1024, GB = 1024*1024*1024.
      *
@@ -2288,17 +2298,38 @@ class MemoryLimiter implements AutoCloseable {
                         return -1;
                     }
 
-                    int uid = Integer.parseInt(shell.getNextArgRequired());
-                    if (uid < 0) {
-                        epw.println("Error: invalid uid");
+                    int uid;
+                    String uidStr = shell.getNextArgRequired();
+                    try {
+                        uid = Integer.parseInt(uidStr);
+                        if (uid < 0) {
+                            epw.println("Error: invalid uid");
+                            return -1;
+                        }
+                    } catch (NumberFormatException e) {
+                        epw.println("Error: invalid uid: " + uidStr);
                         return -1;
                     }
-                    int pid = Integer.parseInt(shell.getNextArgRequired());
-                    if (pid < 0) {
-                        epw.println("Error: invalid pid");
-                        return -1;
+
+                    int pid = 0;
+                    String arg3 = shell.getNextArgRequired();
+                    String value;
+                    if (shell.peekNextArg() != null) {
+                        try {
+                            pid = Integer.parseInt(arg3);
+                            if (pid < 0) {
+                                epw.println("Error: invalid pid");
+                                return -1;
+                            }
+                        } catch (NumberFormatException e) {
+                            epw.println("Error: invalid pid: " + arg3);
+                            return -1;
+                        }
+                        value = shell.getNextArgRequired();
+                    } else {
+                        value = arg3;
                     }
-                    String value = shell.getNextArgRequired();
+
                     if (value.isEmpty()) {
                         epw.println("Error: empty value");
                         return -1;
@@ -2307,6 +2338,57 @@ class MemoryLimiter implements AutoCloseable {
                         epw.println("Error: write failed");
                         return -1;
                     }
+                    return 0;
+                }
+
+                case "read-cgroup-file" -> {
+                    enforcePermission(service, "memory-limiter read-cgroup-file");
+
+                    String attr = shell.getNextArgRequired();
+                    if (attr.isEmpty()) {
+                        epw.println("Error: empty attr");
+                        return -1;
+                    }
+                    String[] permitted = { "MemCurrent", "MemHigh" };
+                    if (!Arrays.asList(permitted).contains(attr)) {
+                        epw.println("Error: invalid attr");
+                        return -1;
+                    }
+
+                    int uid;
+                    String uidStr = shell.getNextArgRequired();
+                    try {
+                        uid = Integer.parseInt(uidStr);
+                        if (uid < 0) {
+                            epw.println("Error: invalid uid");
+                            return -1;
+                        }
+                    } catch (NumberFormatException e) {
+                        epw.println("Error: invalid uid: " + uidStr);
+                        return -1;
+                    }
+
+                    int pid = 0;
+                    String pidStr = shell.getNextArg();
+                    if (pidStr != null) {
+                        try {
+                            pid = Integer.parseInt(pidStr);
+                            if (pid < 0) {
+                                epw.println("Error: invalid pid");
+                                return -1;
+                            }
+                        } catch (NumberFormatException e) {
+                            epw.println("Error: invalid pid: " + pidStr);
+                            return -1;
+                        }
+                    }
+
+                    String result = readCgroupFile(attr, uid, pid);
+                    if (result == null) {
+                        epw.println("Error: read failed");
+                        return -1;
+                    }
+                    pw.println(result);
                     return 0;
                 }
 
