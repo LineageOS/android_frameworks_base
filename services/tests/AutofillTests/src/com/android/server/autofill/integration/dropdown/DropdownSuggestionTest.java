@@ -24,9 +24,12 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static com.android.server.autofill.helper.TestHelper.findNodeByResourceId;
 import static com.android.server.autofill.helper.TestHelper.sUiDevice;
 
+import static org.junit.Assert.assertTrue;
+
 import android.app.assist.AssistStructure;
 import android.service.autofill.Dataset;
 import android.service.autofill.FillResponse;
+import android.view.KeyEvent;
 import android.view.autofill.AutofillValue;
 import android.widget.RemoteViews;
 
@@ -49,6 +52,7 @@ import org.junit.Test;
 import org.junit.rules.RuleChain;
 
 public class DropdownSuggestionTest {
+
 
     private final AutofillActivityTestRule<MyTestActivity> mActivityRule =
             new AutofillActivityTestRule<>(MyTestActivity.class, false);
@@ -104,4 +108,47 @@ public class DropdownSuggestionTest {
         // Verify the username field is filled
         onView(withId(R.id.username)).check(matches(withText("mytestuser")));
     }
+
+    @Test
+    public void testAutofillOneField_suggestionShows_pressEsc_dismisses() {
+        InstrumentedAutofillService.setReplier(
+                (request, cancellationSignal, callback) -> {
+                    AssistStructure structure =
+                            request.getFillContexts()
+                                    .get(request.getFillContexts().size() - 1)
+                                    .getStructure();
+                    RemoteViews presentation =
+                            new RemoteViews(
+                                    TestHelper.getContext().getPackageName(),
+                                    R.layout.autofill_suggestion);
+                    presentation.setTextViewText(R.id.suggestion_text, "mytestuser");
+
+                    Dataset dataset =
+                            new Dataset.Builder(presentation)
+                                    .setValue(
+                                            findNodeByResourceId(structure, "username"),
+                                            AutofillValue.forText("mytestuser"))
+                                    .build();
+
+                    callback.onSuccess(new FillResponse.Builder().addDataset(dataset).build());
+                });
+
+        mActivityRule.launchActivity(null);
+
+        // Click the username field to trigger autofill
+        onView(withId(R.id.username)).perform(click());
+
+        // Wait for the suggestion to appear
+        sUiDevice.wait(Until.hasObject(By.text("mytestuser")), 5000);
+
+        // Press ESC key
+        sUiDevice.pressKeyCode(KeyEvent.KEYCODE_ESCAPE);
+
+        // Wait for the suggestion to disappear
+        boolean disappeared = sUiDevice.wait(Until.gone(By.text("mytestuser")), 5000);
+
+        // Verify suggestion is gone
+        assertTrue("Autofill suggestion should be dismissed after pressing ESC", disappeared);
+    }
 }
+
