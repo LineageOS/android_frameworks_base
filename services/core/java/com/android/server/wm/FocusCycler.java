@@ -165,11 +165,25 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             EmbeddedWindowController.EmbeddedWindow captionBar = null;
 
             if (navBarPanel[0] != null) targets.add(navBarPanel[0]);
-            if (taskBar[0] != null) targets.add(taskBar[0]);
+            // TODO(b/502239156): Move this to StatusBarWindowControllerImpl and
+            // TaskBarActivityContext. Add/Remove the flag_not_focusable on status bar/task bar
+            // by checking the state of keyguard.
+            if (taskBar[0] != null) {
+                boolean taskBarObscured = notificationShade[0] != null
+                        && notificationShade[0].getBounds().contains(taskBar[0].getBounds())
+                        && dc.isKeyguardLocked();
+                if (!taskBarObscured) {
+                    targets.add(taskBar[0]);
+                }
+            }
 
             if (statusBar[0] != null) {
+                boolean isBouncerShowing = notificationShade[0] != null
+                        && (notificationShade[0].mAttrs.flags
+                                & WindowManager.LayoutParams.FLAG_SECURE) != 0;
                 boolean statusBarObscured = notificationShade[0] != null
-                        && notificationShade[0].getBounds().contains(statusBar[0].getBounds());
+                        && notificationShade[0].getBounds().contains(statusBar[0].getBounds())
+                        && (!dc.isKeyguardLocked() || isBouncerShowing);
                 if (!statusBarObscured) {
                     targets.add(statusBar[0]);
                 }

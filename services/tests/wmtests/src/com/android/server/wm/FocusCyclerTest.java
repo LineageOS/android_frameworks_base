@@ -26,6 +26,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
@@ -499,4 +500,207 @@ public class FocusCyclerTest extends WindowTestsBase {
         // Focus should remain on the sub-panel
         assertEquals(subPanel, mDisplayContent.mCurrentFocus);
     }
+
+    @Test
+    public void testCycleGlobalFocus_lockScreenCycle() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState notificationShade = newWindowBuilder(
+                    "notificationShade", TYPE_NOTIFICATION_SHADE)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+        appWin.mActivityRecord.setVisibleRequested(false);
+        appWin.mActivityRecord.setVisible(false);
+
+        spyOn(statusBar);
+        spyOn(notificationShade);
+        spyOn(mDisplayContent);
+
+        Rect statusBounds = new Rect(0, 0, 1080, 100);
+        Rect shadeBounds = new Rect(0, 0, 1080, 1920);
+
+        doReturn(statusBounds).when(statusBar).getBounds();
+        doReturn(shadeBounds).when(notificationShade).getBounds();
+        doReturn(true).when(mDisplayContent).isKeyguardLocked();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        notificationShade.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(notificationShade);
+
+        // appWin is NOT made visible, simulating it being behind keyguard
+
+        assertTrue(statusBar.canReceiveKeys());
+        assertTrue(notificationShade.canReceiveKeys());
+        assertFalse(appWin.canReceiveKeys()); // Should be false because not visible
+
+        // Start focus on notificationShade (Bouncer)
+        mDisplayContent.mCurrentFocus = notificationShade;
+        mFocusCycler.onFocusedInputTargetChanged(notificationShade);
+
+        // Cycle 1st time. Should go to statusBar.
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(statusBar, mDisplayContent.mCurrentFocus);
+
+        // Cycle 2nd time. Should go back to notificationShade.
+        mFocusCycler.onFocusedInputTargetChanged(statusBar);
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(notificationShade, mDisplayContent.mCurrentFocus);
+    }
+
+    @Test
+    public void testCycleGlobalFocus_bouncerCycle() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState notificationShade = newWindowBuilder(
+                    "notificationShade", TYPE_NOTIFICATION_SHADE)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        spyOn(statusBar);
+        spyOn(taskBar);
+        spyOn(notificationShade);
+        spyOn(mDisplayContent);
+
+        Rect statusBounds = new Rect(0, 0, 1080, 100);
+        Rect taskBarBounds = new Rect(0, 1800, 1080, 1920);
+        Rect shadeBounds = new Rect(0, 0, 1080, 1920);
+
+        doReturn(statusBounds).when(statusBar).getBounds();
+        doReturn(taskBarBounds).when(taskBar).getBounds();
+        doReturn(shadeBounds).when(notificationShade).getBounds();
+        doReturn(true).when(mDisplayContent).isKeyguardLocked();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
+
+        notificationShade.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        // Set FLAG_SECURE to simulate Bouncer
+        notificationShade.mAttrs.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+        makeWindowVisible(notificationShade);
+
+        // Start focus on notificationShade (Bouncer)
+        mDisplayContent.mCurrentFocus = notificationShade;
+        mFocusCycler.onFocusedInputTargetChanged(notificationShade);
+
+        // Cycle. Should NOT go to statusBar or taskBar, should remain on notificationShade.
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(notificationShade, mDisplayContent.mCurrentFocus);
+    }
+
+    @Test
+    public void testCycleGlobalFocus_excludesTaskbarWhenObscuredByShadeOnKeyguard() {
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState notificationShade = newWindowBuilder(
+                    "notificationShade", TYPE_NOTIFICATION_SHADE)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        spyOn(taskBar);
+        spyOn(notificationShade);
+        spyOn(mDisplayContent);
+
+        Rect taskBarBounds = new Rect(0, 1800, 1080, 1920);
+        Rect shadeBounds = new Rect(0, 0, 1080, 1920);
+
+        doReturn(taskBarBounds).when(taskBar).getBounds();
+        doReturn(shadeBounds).when(notificationShade).getBounds();
+        doReturn(true).when(mDisplayContent).isKeyguardLocked();
+
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
+
+        notificationShade.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(notificationShade);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        // Start focus on appWin
+        mDisplayContent.mCurrentFocus = appWin;
+        mFocusCycler.onFocusedInputTargetChanged(appWin);
+
+        // Cycle. Taskbar should be excluded because it is covered by shade and keyguard is locked.
+        // So it should cycle: appWin -> notificationShade -> appWin (assuming no status bar)
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(notificationShade, mDisplayContent.mCurrentFocus);
+
+        mFocusCycler.onFocusedInputTargetChanged(notificationShade);
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(appWin, mDisplayContent.mCurrentFocus);
+    }
+
+    @Test
+    public void testCycleGlobalFocus_includesTaskbarWhenShadeOpenAndUnlocked() {
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState notificationShade = newWindowBuilder(
+                    "notificationShade", TYPE_NOTIFICATION_SHADE)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        spyOn(taskBar);
+        spyOn(notificationShade);
+        spyOn(mDisplayContent);
+
+        Rect taskBarBounds = new Rect(0, 1800, 1080, 1920);
+        Rect shadeBounds = new Rect(0, 0, 1080, 1920);
+
+        doReturn(taskBarBounds).when(taskBar).getBounds();
+        doReturn(shadeBounds).when(notificationShade).getBounds();
+        doReturn(false).when(mDisplayContent).isKeyguardLocked();
+
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
+
+        notificationShade.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(notificationShade);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        // Start focus on appWin
+        mDisplayContent.mCurrentFocus = appWin;
+        mFocusCycler.onFocusedInputTargetChanged(appWin);
+
+        // Cycle. Taskbar should NOT be excluded because keyguard is unlocked.
+        // So it should cycle: appWin -> taskBar
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(taskBar, mDisplayContent.mCurrentFocus);
+
+        // Cycle from taskBar -> notificationShade
+        mFocusCycler.onFocusedInputTargetChanged(taskBar);
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(notificationShade, mDisplayContent.mCurrentFocus);
+
+        // Cycle from notificationShade -> appWin
+        mFocusCycler.onFocusedInputTargetChanged(notificationShade);
+        mFocusCycler.cycleGlobalFocus(true);
+        assertEquals(appWin, mDisplayContent.mCurrentFocus);
+    }
 }
+
