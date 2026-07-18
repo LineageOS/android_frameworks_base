@@ -234,6 +234,7 @@ flag {
     namespace: "input"
     description: "Enables the HID input report API"
     bug: "516471282"
+    is_exported: true
 }
 
 flag {
