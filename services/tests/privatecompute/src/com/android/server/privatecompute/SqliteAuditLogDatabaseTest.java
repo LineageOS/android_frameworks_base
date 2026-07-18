@@ -40,6 +40,7 @@ import org.junit.runner.RunWith;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 public class SqliteAuditLogDatabaseTest {
@@ -321,5 +322,311 @@ public class SqliteAuditLogDatabaseTest {
 
         long size = mDatabase.getDatabaseFileSize();
         assertThat(size).isGreaterThan(0L);
+    }
+
+    @Test
+    public void testTrim_callsDeleteObsoleteDataFirst_andEarlyExits() throws Exception {
+        SqliteAuditLogDatabase smallDatabase =
+                new SqliteAuditLogDatabase(mContext, mFolder, 30 * 1024);
+        try {
+            long now = System.currentTimeMillis();
+
+            // Write 1: Expired LIMITED entry (73h retention expired) with 35 KB payload.
+            PersistableBundle b1 = new PersistableBundle();
+            b1.putBoolean("is_limited_data", true); // 72h retention
+            byte[] payload1 = new byte[35 * 1024];
+            smallDatabase.write(
+                    1000L,
+                    now - TimeUnit.HOURS.toMillis(73),
+                    123,
+                    "com.test",
+                    b1,
+                    payload1);
+
+            // Write 2: Active entry with 5 KB payload.
+            PersistableBundle b2 = new PersistableBundle();
+            b2.putBoolean("is_limited_data", false); // 12h retention (active)
+            byte[] payload2 = new byte[5 * 1024];
+            smallDatabase.write(
+                    2000L,
+                    now - TimeUnit.HOURS.toMillis(1),
+                    123,
+                    "com.test",
+                    b2,
+                    payload2);
+
+            // Verify: Write 1 is deleted, Write 2 is present.
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                         new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(), null,
+                         SQLiteDatabase.OPEN_READONLY);
+                    Cursor cursor = db.query(SqliteAuditLogSchema.TABLE_NAME,
+                            new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS}, null,
+                            null, null, null, null)) {
+                assertThat(cursor.getCount()).isEqualTo(1);
+                assertThat(cursor.moveToFirst()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(2000L); // Only Write 2 remains
+            }
+        } finally {
+            smallDatabase.close();
+        }
+    }
+
+    @Test
+    public void testTrim_evictsOldestWhenDeleteObsoleteDataIsNotEnough() throws Exception {
+        SqliteAuditLogDatabase smallDatabase =
+                new SqliteAuditLogDatabase(mContext, mFolder, 30 * 1024);
+        try {
+            long now = System.currentTimeMillis();
+
+            // Write 1: Active entry with 35 KB payload.
+            PersistableBundle b1 = new PersistableBundle();
+            b1.putBoolean("is_limited_data", false); // 12h retention (active)
+            byte[] payload1 = new byte[35 * 1024];
+            smallDatabase.write(
+                    1000L,
+                    now - TimeUnit.HOURS.toMillis(1),
+                    123,
+                    "com.test",
+                    b1,
+                    payload1);
+
+            // Write 2: Active entry with 5 KB payload.
+            PersistableBundle b2 = new PersistableBundle();
+            b2.putBoolean("is_limited_data", false);
+            byte[] payload2 = new byte[5 * 1024];
+            smallDatabase.write(
+                    2000L,
+                    now - TimeUnit.HOURS.toMillis(1),
+                    123,
+                    "com.test",
+                    b2,
+                    payload2);
+
+            // Verify: Write 1 is evicted, Write 2 is present.
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                         new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(), null,
+                         SQLiteDatabase.OPEN_READONLY);
+                    Cursor cursor = db.query(SqliteAuditLogSchema.TABLE_NAME,
+                            new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS}, null,
+                            null, null, null, null)) {
+                assertThat(cursor.getCount()).isEqualTo(1);
+                assertThat(cursor.moveToFirst()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(2000L); // Only Write 2 remains
+            }
+        } finally {
+            smallDatabase.close();
+        }
+    }
+
+    @Test
+    public void testDeleteObsoleteData_purgesObsoleteDataAcrossBothRetentionPeriods()
+            throws Exception {
+        long now = System.currentTimeMillis();
+
+        // Expired FULL mode entry (13h old > 12h retention)
+        PersistableBundle b1 = new PersistableBundle();
+        b1.putBoolean("is_limited_data", false);
+        mDatabase.write(
+                1000L,
+                now - TimeUnit.HOURS.toMillis(13),
+                123,
+                "com.test",
+                b1,
+                new byte[0]);
+
+        // Active FULL mode entry (11h old < 12h retention)
+        PersistableBundle b2 = new PersistableBundle();
+        b2.putBoolean("is_limited_data", false);
+        mDatabase.write(
+                2000L,
+                now - TimeUnit.HOURS.toMillis(11),
+                123,
+                "com.test",
+                b2,
+                new byte[0]);
+
+        // Expired LIMITED mode entry (73h old > 72h retention)
+        PersistableBundle b3 = new PersistableBundle();
+        b3.putBoolean("is_limited_data", true);
+        mDatabase.write(
+                3000L,
+                now - TimeUnit.HOURS.toMillis(73),
+                123,
+                "com.test",
+                b3,
+                new byte[0]);
+
+        // Active LIMITED mode entry (71h old < 72h retention)
+        PersistableBundle b4 = new PersistableBundle();
+        b4.putBoolean("is_limited_data", true);
+        mDatabase.write(
+                4000L,
+                now - TimeUnit.HOURS.toMillis(71),
+                123,
+                "com.test",
+                b4,
+                new byte[0]);
+
+        // Invoke deletion directly via open writable DB connection
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                     new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(), null,
+                     SQLiteDatabase.OPEN_READWRITE)) {
+            mDatabase.deleteObsoleteData(db);
+        }
+
+        // Verify: Expired entries (1000L and 3000L) are deleted; active entries (2000L, 4000L)
+        // remain.
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                     new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(), null,
+                     SQLiteDatabase.OPEN_READONLY);
+                Cursor cursor = db.query(SqliteAuditLogSchema.TABLE_NAME,
+                        new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS}, null,
+                        null, null, null,
+                        SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " ASC")) {
+            assertThat(cursor.getCount()).isEqualTo(2);
+            assertThat(cursor.moveToFirst()).isTrue();
+            assertThat(cursor.getLong(0)).isEqualTo(2000L);
+            assertThat(cursor.moveToNext()).isTrue();
+            assertThat(cursor.getLong(0)).isEqualTo(4000L);
+        }
+    }
+
+    @Test
+    public void testDeleteObsoleteData_nonObsoleteDataRemains() throws Exception {
+        long now = System.currentTimeMillis();
+
+        // Active FULL mode entry (1h old)
+        PersistableBundle b1 = new PersistableBundle();
+        b1.putBoolean("is_limited_data", false);
+        mDatabase.write(
+                1000L,
+                now - TimeUnit.HOURS.toMillis(1),
+                123,
+                "com.test",
+                b1,
+                new byte[0]);
+
+        // Active LIMITED mode entry (10h old)
+        PersistableBundle b2 = new PersistableBundle();
+        b2.putBoolean("is_limited_data", true);
+        mDatabase.write(
+                2000L,
+                now - TimeUnit.HOURS.toMillis(10),
+                123,
+                "com.test",
+                b2,
+                new byte[0]);
+
+        // Invoke deletion directly via open writable DB connection
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                     new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(), null,
+                     SQLiteDatabase.OPEN_READWRITE)) {
+            mDatabase.deleteObsoleteData(db);
+        }
+
+        // Verify both non-obsolete entries remain
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                     new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(), null,
+                     SQLiteDatabase.OPEN_READONLY);
+                Cursor cursor = db.query(SqliteAuditLogSchema.TABLE_NAME,
+                        new String[] {SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS}, null,
+                        null, null, null,
+                        SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " ASC")) {
+            assertThat(cursor.getCount()).isEqualTo(2);
+            assertThat(cursor.moveToFirst()).isTrue();
+            assertThat(cursor.getLong(0)).isEqualTo(1000L);
+            assertThat(cursor.moveToNext()).isTrue();
+            assertThat(cursor.getLong(0)).isEqualTo(2000L);
+        }
+    }
+
+    @Test
+    public void testTrim_capacityExceededTriggersObsoletePurgeAndEviction() throws Exception {
+        // Create database with an 80 KB limit
+        SqliteAuditLogDatabase smallDatabase =
+                new SqliteAuditLogDatabase(mContext, mFolder, 80 * 1024);
+        try {
+            long now = System.currentTimeMillis();
+            byte[] largePayload = new byte[10 * 1024]; // 10 KB payload
+
+            // Expired FULL mode entry (13h old > 12h retention) with large payload
+            PersistableBundle bExpired = new PersistableBundle();
+            bExpired.putBoolean("is_limited_data", false);
+            smallDatabase.write(
+                    1000L,
+                    now - TimeUnit.HOURS.toMillis(13),
+                    123,
+                    "com.test",
+                    bExpired,
+                    largePayload);
+
+            // Active FULL mode entries with large payloads
+            PersistableBundle bActive1 = new PersistableBundle();
+            bActive1.putBoolean("is_limited_data", false);
+            smallDatabase.write(
+                    2000L,
+                    now - TimeUnit.HOURS.toMillis(1),
+                    123,
+                    "com.test",
+                    bActive1,
+                    largePayload);
+
+            PersistableBundle bActive2 = new PersistableBundle();
+            bActive2.putBoolean("is_limited_data", false);
+            smallDatabase.write(
+                    2500L,
+                    now - TimeUnit.HOURS.toMillis(1),
+                    123,
+                    "com.test",
+                    bActive2,
+                    largePayload);
+
+            smallDatabase.write(
+                    3000L,
+                    now - TimeUnit.HOURS.toMillis(1),
+                    123,
+                    "com.test",
+                    bActive2,
+                    largePayload);
+
+            smallDatabase.write(4000L, now, 123, "com.test", bActive2, largePayload);
+            smallDatabase.write(5000L, now, 123, "com.test", bActive2, largePayload);
+
+            // Exceed capacity and trigger check
+            smallDatabase.write(6000L, now, 123, "com.test", bActive2, largePayload);
+
+            // Verify obsolete entry (1000L) was purged AND oldest active entry (2000L) was
+            // FIFO evicted
+            try (SQLiteDatabase db =
+                    SQLiteDatabase.openDatabase(
+                            new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME).getPath(),
+                            null,
+                            SQLiteDatabase.OPEN_READONLY);
+                    Cursor cursor =
+                            db.query(
+                                    SqliteAuditLogSchema.TABLE_NAME,
+                                    new String[] {
+                                        SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS
+                                    },
+                                    null,
+                                    null,
+                                    null,
+                                    null,
+                                    SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS + " ASC")) {
+                assertThat(cursor.getCount()).isEqualTo(5);
+                assertThat(cursor.moveToFirst()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(2500L);
+                assertThat(cursor.moveToNext()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(3000L);
+                assertThat(cursor.moveToNext()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(4000L);
+                assertThat(cursor.moveToNext()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(5000L);
+                assertThat(cursor.moveToNext()).isTrue();
+                assertThat(cursor.getLong(0)).isEqualTo(6000L);
+            }
+        } finally {
+            smallDatabase.close();
+        }
     }
 }
