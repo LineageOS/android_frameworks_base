@@ -20,6 +20,7 @@ import static android.Manifest.permission.CLEAR_APP_GRANTED_URI_PERMISSIONS;
 import static android.Manifest.permission.FORCE_PERSISTABLE_URI_PERMISSIONS;
 import static android.Manifest.permission.GET_APP_GRANTED_URI_PERMISSIONS;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
+import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.app.ActivityManagerInternal.ALLOW_FULL_ONLY;
 import static android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
 import static android.content.Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
@@ -80,6 +81,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.provider.ContactsContract;
 import android.provider.Downloads;
 import android.text.format.DateUtils;
 import android.util.ArrayMap;
@@ -1221,12 +1223,15 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
         if (allowDefaultWrite) writeMet = true;
 
         // If this provider says that grants are always required, we need to
-        // consult it directly to determine if the UID has permission
+        // consult it directly to determine if the UID has permission.
+        // For cross-user case, we ignore this, if the provider can't anyway do a cross-user
+        // permission check.
         final boolean forceMet;
         if (ENABLE_DYNAMIC_PERMISSIONS && pi.forceUriPermissions) {
             final int providerUserId = UserHandle.getUserId(pi.applicationInfo.uid);
             final int clientUserId = UserHandle.getUserId(uid);
-            if (providerUserId == clientUserId) {
+            if (providerUserId == clientUserId
+                    || allowContentProviderCrossUserUriPermissionCheck(grantUri, pi)) {
                 forceMet = (mAmInternal.checkContentProviderUriPermission(grantUri.uri,
                         providerUserId, uid, modeFlags) == PackageManager.PERMISSION_GRANTED);
             } else {
@@ -1264,6 +1269,21 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
         }
         // Standard Fallback
         return readMet && writeMet && forceMet;
+    }
+
+    /*
+     * Only allowed if the provider belongs to the Contacts Authority and has the relevant
+     * INTERACT_ACROSS_USERS or INTERACT_ACROSS_USERS_FULL permissions.
+     * com.android.contactspicker.cts.ContactsPickerSelectionTest#actionPickSelection_PhoneOnly
+     * is the CTS test to verify this behavior.
+     */
+    private boolean allowContentProviderCrossUserUriPermissionCheck(GrantUri grantUri,
+            ProviderInfo pi) {
+        return ContactsContract.AUTHORITY.equals(grantUri.uri.getAuthority())
+                && (checkUidPermission(INTERACT_ACROSS_USERS, pi.applicationInfo.uid)
+                    == PERMISSION_GRANTED
+                || checkUidPermission(INTERACT_ACROSS_USERS_FULL, pi.applicationInfo.uid)
+                    == PERMISSION_GRANTED);
     }
 
     @GuardedBy("mLock")
