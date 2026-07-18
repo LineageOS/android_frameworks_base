@@ -22,8 +22,10 @@ enum class NotificationShadeChildType {
     NotificationRow,
     /** The notification shelf (NotificationShelf). */
     Shelf,
-    /** The notification footer containing history/clear-all buttons (FooterView). */
-    Footer,
     /** Section headers separating notification categories (SectionHeaderView). */
     SectionHeader,
+    /** The notification footer containing history/clear-all buttons (FooterView). */
+    Footer,
+    /** The empty shade views (EmptyShadeView, EmptyShadeIconView). */
+    EmptyShade,
 }

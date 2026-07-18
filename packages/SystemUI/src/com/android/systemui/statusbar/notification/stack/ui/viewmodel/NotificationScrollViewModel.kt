@@ -30,8 +30,8 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.bouncerTransitionStateToSnapshotflow
-import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.Flags.notifFocusableWithQsOpen
+import com.android.systemui.Flags.nsslUnclippedSinglePassRendering
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
@@ -474,7 +474,7 @@ constructor(
                 @Suppress("DEPRECATION") // to handle split shade
                 when (shadeMode) {
                     is ShadeMode.Dual ->
-                        if (dualShadeNsslExpansionFix()) {
+                        if (nsslUnclippedSinglePassRendering()) {
                             flowOf(true)
                         } else {
                             // Don't clip notifications while we are opening the DualShade panel to
@@ -483,6 +483,7 @@ constructor(
                                 !transition.isTransitioning(to = Overlays.NotificationsShade)
                             }
                         }
+
                     is ShadeMode.Split -> flowOf(true)
                     is ShadeMode.Single -> shadeInteractor.qsExpansionFlow.map { it < 0.5f }
                 }
