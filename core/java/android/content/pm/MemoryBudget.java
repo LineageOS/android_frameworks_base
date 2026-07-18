@@ -19,6 +19,7 @@ package android.content.pm;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -89,15 +90,18 @@ public final class MemoryBudget implements Parcelable {
     private final long mAdditionalMbPerDensity;
 
     /**
-     * Calculate the memory budget represented by this MemoryBudget in bytes. The caller is
-     * responsible for providing a WindowMetrics that is representative of the app's expected UI
-     * size (e.g. WindowManager.getCurrentWindowMetrics(), WindowManager.getMaximumWindowMetrics()).
+     * Calculate the memory budget represented by this MemoryBudget in bytes. The caller may
+     * provide a WindowMetrics that is representative of the app's expected UI size
+     * (e.g. WindowManager.getCurrentWindowMetrics(), WindowManager.getMaximumWindowMetrics()).
      */
-    public long calculateBudgetInBytes(@NonNull WindowMetrics wm) {
-        long area = (long) wm.getBounds().width() * wm.getBounds().height();
-        return mMaxMb * BYTES_PER_MB
-                + mAdditionalBytesPerDisplayPixel * area
-                + (long) ((double) mAdditionalMbPerDensity * wm.getDensity() * BYTES_PER_MB);
+    public long calculateBudgetInBytes(@Nullable WindowMetrics wm) {
+        long result = mMaxMb * BYTES_PER_MB;
+        if (wm != null) {
+            long area = (long) wm.getBounds().width() * wm.getBounds().height();
+            result += mAdditionalBytesPerDisplayPixel * area
+                      + (long) ((double) mAdditionalMbPerDensity * wm.getDensity() * BYTES_PER_MB);
+        }
+        return result;
     }
 
     public long getMaxMb() {

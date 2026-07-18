@@ -90,6 +90,16 @@ public class MemoryBudgetTest {
     }
 
     @Test
+    public void testCalculateBudgetInBytes_nullWindowMetrics() {
+        // Verifies that when WindowMetrics is null, the budget is calculated using only the maxMb.
+        MemoryBudget budget = new MemoryBudget(10, MemoryBudget.STATE_FOREGROUND, 5, 2);
+
+        // Expected: 10 * 1MB (additional bytes per pixel and density are ignored)
+        long expected = 10 * 1024 * 1024L;
+        assertThat(budget.calculateBudgetInBytes(null)).isEqualTo(expected);
+    }
+
+    @Test
     public void testParceling() {
         MemoryBudget budget = new MemoryBudget(50, MemoryBudget.STATE_PERCEPTIBLE,
                 MemoryBudget.FEATURE_WATCH, 100, 5);
