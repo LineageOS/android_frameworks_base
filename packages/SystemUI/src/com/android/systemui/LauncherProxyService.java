@@ -446,6 +446,15 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         }
 
         @Override
+        public void onCueBarVisibilityChanged(boolean visible) {
+            verifyCallerAndClearCallingIdentityPostMain("onCueBarVisibilityChanged", () -> {
+                Log.d(TAG_OPS, "onCueBarVisibilityChanged: visible=" + visible);
+                // TODO(b/530270172) To be used... soon..very soon...
+            });
+        }
+
+
+        @Override
         public void onAssistantProgress(@FloatRange(from = 0.0, to = 1.0) float progress) {
             verifyCallerAndClearCallingIdentityPostMain("onAssistantProgress", () ->
                     notifyAssistantProgress(progress));

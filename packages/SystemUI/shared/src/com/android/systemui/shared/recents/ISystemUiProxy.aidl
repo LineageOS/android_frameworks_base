@@ -207,5 +207,13 @@ interface ISystemUiProxy {
      */
     oneway void notifyImeSwitcherButtonPositionChanged(int buttonGravity) = 63;
 
-    // Next id = 64
+    /**
+     * Notifies SystemUI whether the cue bar is showing or hidden.
+     *
+     * @param visible {@code true} if the cue bar is showing, {@code false} if hidden.
+     */
+    oneway void onCueBarVisibilityChanged(boolean visible) = 64;
+
+    // Next id = 65
 }
+
