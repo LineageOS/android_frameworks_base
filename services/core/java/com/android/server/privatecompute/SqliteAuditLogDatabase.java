@@ -31,6 +31,8 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.os.PersistableBundle;
 import android.util.Log;
 
+import com.android.internal.annotations.GuardedBy;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -52,8 +54,11 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     private final long mMaxSize;
     private final SqliteAuditLogHelper mSqliteHelper;
     private final Object mLock = new Object();
+    @GuardedBy("mLock")
     private long mCachedPageSize = -1;
+    @GuardedBy("mLock")
     private long mCachedDbSize = -1;
+    @GuardedBy("mLock")
     private int mInsertCountSinceLastCheck = 0;
     private static final int DB_SIZE_CHECK_INTERVAL = 10;
     private static final double DB_EVICTION_PERCENTAGE = 0.10;
@@ -131,6 +136,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
      *
      * @return true if the size is larger than {@link mMaxSize}
      */
+    @GuardedBy("mLock")
     private boolean shouldTrim(SQLiteDatabase db) {
         if (mCachedDbSize == -1 || mInsertCountSinceLastCheck >= DB_SIZE_CHECK_INTERVAL) {
             mCachedDbSize = estimateDbSizeOnDisk(db);
@@ -140,6 +146,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     }
 
     /** Delete the {@link DB_EVICTION_PERCENTAGE}% oldest entries */
+    @GuardedBy("mLock")
     private void trim(SQLiteDatabase db) {
         long totalRows = DatabaseUtils.queryNumEntries(db, SqliteAuditLogSchema.TABLE_NAME);
         int rowsToDelete = (int) Math.ceil(totalRows * DB_EVICTION_PERCENTAGE);
@@ -171,6 +178,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
     }
 
+    @GuardedBy("mLock")
     private void insertEntry(
             SQLiteDatabase db,
             long realTimeNanos,
@@ -462,6 +470,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
      * (every {@link #DB_SIZE_CHECK_INTERVAL} inserts) rather than on every insert, and the DB's
      * page size is cached after the first query.
      */
+    @GuardedBy("mLock")
     private long estimateDbSizeOnDisk(SQLiteDatabase db) {
         if (mCachedPageSize == -1) {
             mCachedPageSize = DatabaseUtils.longForQuery(db, "PRAGMA page_size;", null);
