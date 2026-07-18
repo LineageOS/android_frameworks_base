@@ -98,5 +98,36 @@ BENCHMARK(BM_TranslatedString_BuildTree)
     ->Arg(kLocales.size())
     ->Unit(benchmark::kNanosecond);
 
+// Times a.Dominates(b) for a pair of config descriptions.
+void RunDominates(benchmark::State& state, const char* a_str, const char* b_str) {
+  ConfigDescription a, b;
+  CHECK(ConfigDescription::Parse(a_str, &a)) << "invalid config: '" << a_str << "'";
+  CHECK(ConfigDescription::Parse(b_str, &b)) << "invalid config: '" << b_str << "'";
+  for (auto _ : state) {
+    benchmark::DoNotOptimize(a);
+    benchmark::DoNotOptimize(b);
+    bool dominates = a.Dominates(b);
+    benchmark::DoNotOptimize(dominates);
+  }
+}
+
+// Benchmark config descriptions with different regions.
+void BM_Dominates_DifferentLocale(benchmark::State& state) {
+  RunDominates(state, "en-rGB", "en-rUS");
+}
+BENCHMARK(BM_Dominates_DifferentLocale)->Unit(benchmark::kNanosecond);
+
+// Benchmark same locale, but domination occurs.
+void BM_Dominates_SameLocaleDominates(benchmark::State& state) {
+  RunDominates(state, "en", "en-v21");
+}
+BENCHMARK(BM_Dominates_SameLocaleDominates)->Unit(benchmark::kNanosecond);
+
+// Benchmark same locale, but no domination occurs.
+void BM_Dominates_SameLocaleNoDomination(benchmark::State& state) {
+  RunDominates(state, "en-land", "en-port");
+}
+BENCHMARK(BM_Dominates_SameLocaleNoDomination)->Unit(benchmark::kNanosecond);
+
 }  // namespace
 }  // namespace aapt
