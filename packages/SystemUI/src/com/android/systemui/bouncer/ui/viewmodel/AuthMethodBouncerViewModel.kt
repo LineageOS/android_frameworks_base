@@ -107,7 +107,15 @@ sealed class AuthMethodBouncerViewModel(
                     return@collectLatest
                 }
 
-                performAuthenticationHapticFeedback(authenticationResult)
+                val useMultisensoryFeedback =
+                    com.android.systemui.Flags.useMultisensoryManagerFeedback() &&
+                        android.os.multisensory.Flags.enableMultisensoryFeedback()
+
+                if (useMultisensoryFeedback) {
+                    performMultisensoryAuthenticationFeedback(authenticationResult)
+                } else {
+                    performAuthenticationHapticFeedback(authenticationResult)
+                }
 
                 animateFailure = authenticationResult != AuthenticationResult.SUCCEEDED
                 clearInput()
@@ -168,6 +176,15 @@ sealed class AuthMethodBouncerViewModel(
 
         bouncerHapticPlayer.playAuthenticationFeedback(
             authenticationSucceeded = result == AuthenticationResult.SUCCEEDED
+        )
+    }
+
+    private suspend fun performMultisensoryAuthenticationFeedback(result: AuthenticationResult) {
+        if (result == AuthenticationResult.SKIPPED) return
+
+        bouncerHapticPlayer.playMultisensoryAuthenticationFeedback(
+            authenticationSucceeded = result == AuthenticationResult.SUCCEEDED,
+            playAudio = interactor.shouldPlayUnlockSound(),
         )
     }
 

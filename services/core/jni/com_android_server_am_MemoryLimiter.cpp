@@ -1408,6 +1408,29 @@ jlongArray testParseCgroup(JNIEnv* env, jclass, jstring jfile, jstring jdata) {
     return result;
 }
 
+// Read a value from a cgroup file.
+jstring readCgroupFile(JNIEnv* env, jclass, jstring jattr, jint uid, jint pid) {
+    ScopedUtfChars attr(env, jattr);
+    std::string path;
+    if (pid != 0) {
+        if (!CgroupGetAttributePathForProcess(attr.c_str(), uid, pid, path)) {
+            return nullptr;
+        }
+    } else {
+        if (!CgroupGetAttributePathForUser(attr.c_str(), uid, path)) {
+            return nullptr;
+        }
+    }
+
+    std::string data;
+    if (!android::base::ReadFileToString(path.c_str(), &data)) {
+        ALOGE("cgroup read failed: %s", strerror(errno));
+        return nullptr;
+    }
+    data = android::base::Trim(data);
+    return env->NewStringUTF(data.c_str());
+}
+
 // Write a value to a cgroup file.  This method exists here only because it is used to test
 // MemoryLimiter-adjacent features.  There is no attempt to ensure that the value written does
 // not confuse the operating MemoryLimiter; callers are strongly advised to ensure the cgroup
@@ -1441,6 +1464,7 @@ const JNINativeMethod sMethods[] = {
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},
+        {"readCgroupFile", "(Ljava/lang/String;II)Ljava/lang/String;", (void*)readCgroupFile},
         {"writeCgroupFile", "(Ljava/lang/String;IILjava/lang/String;)Z", (void*)writeCgroupFile},
 };
 

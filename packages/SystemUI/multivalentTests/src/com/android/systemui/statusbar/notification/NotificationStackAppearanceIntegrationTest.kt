@@ -24,7 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
-import com.android.systemui.Flags.FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX
+import com.android.systemui.Flags.FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.Flags
@@ -59,63 +59,58 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
         testKosmos().apply { fakeFeatureFlagsClassic.set(Flags.FULL_SCREEN_USER_SWITCHER, false) }
 
     @Test
-    fun updateBoundsWithSingleShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val radius = MutableStateFlow(32)
-            val leftOffset = MutableStateFlow(0)
-            val shape by
-                collectLastValue(
-                    notificationScrollViewModel.notificationScrimShape(radius, leftOffset)
-                )
+    fun updateBoundsWithSingleShade() = kosmos.runTest {
+        enableSingleShade()
+        val radius = MutableStateFlow(32)
+        val leftOffset = MutableStateFlow(0)
+        val shape by
+            collectLastValue(notificationScrollViewModel.notificationScrimShape(radius, leftOffset))
 
-            // When: receive scrim bounds
-            notificationsPlaceholderViewModel.onScrimBoundsChanged(
-                Rect(left = 0f, top = 200f, right = 100f, bottom = 550f)
+        // When: receive scrim bounds
+        notificationsPlaceholderViewModel.onScrimBoundsChanged(
+            Rect(left = 0f, top = 200f, right = 100f, bottom = 550f)
+        )
+        // Then: shape is updated
+        assertThat(shape)
+            .isEqualTo(
+                ShadeScrimShape(
+                    bounds = ShadeScrimBounds(left = 0f, top = 200f, right = 100f, bottom = 550f),
+                    topRadius = 32,
+                    bottomRadius = 0,
+                )
             )
-            // Then: shape is updated
-            assertThat(shape)
-                .isEqualTo(
-                    ShadeScrimShape(
-                        bounds =
-                            ShadeScrimBounds(left = 0f, top = 200f, right = 100f, bottom = 550f),
-                        topRadius = 32,
-                        bottomRadius = 0,
-                    )
-                )
 
-            // When: receive new scrim bounds
-            leftOffset.value = 200
-            radius.value = 24
-            notificationsPlaceholderViewModel.onScrimBoundsChanged(
-                Rect(left = 210f, top = 200f, right = 300f, bottom = 550f)
+        // When: receive new scrim bounds
+        leftOffset.value = 200
+        radius.value = 24
+        notificationsPlaceholderViewModel.onScrimBoundsChanged(
+            Rect(left = 210f, top = 200f, right = 300f, bottom = 550f)
+        )
+        // Then: shape is updated
+        assertThat(shape)
+            .isEqualTo(
+                ShadeScrimShape(
+                    bounds = ShadeScrimBounds(left = 10f, top = 200f, right = 100f, bottom = 550f),
+                    topRadius = 24,
+                    bottomRadius = 0,
+                )
             )
-            // Then: shape is updated
-            assertThat(shape)
-                .isEqualTo(
-                    ShadeScrimShape(
-                        bounds =
-                            ShadeScrimBounds(left = 10f, top = 200f, right = 100f, bottom = 550f),
-                        topRadius = 24,
-                        bottomRadius = 0,
-                    )
-                )
 
-            // When: QuickSettings shows up full screen on single shade.
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
-            val transitionState =
-                MutableStateFlow<ObservableTransitionState>(
-                    ObservableTransitionState.Idle(Scenes.QuickSettings)
-                )
-            sceneInteractor.setTransitionState(transitionState)
-            // Then: shape is null
-            assertThat(shape).isNull()
-        }
+        // When: QuickSettings shows up full screen on single shade.
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
+        val transitionState =
+            MutableStateFlow<ObservableTransitionState>(
+                ObservableTransitionState.Idle(Scenes.QuickSettings)
+            )
+        sceneInteractor.setTransitionState(transitionState)
+        // Then: shape is null
+        assertThat(shape).isNull()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    @DisableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
-    fun updateBoundsWithDualShade_expansionFixDisabled() = kosmos.runTest {
+    @DisableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
+    fun updateBoundsWithDualShade_singlePassRenderingisabled() = kosmos.runTest {
         enableDualShade(wideLayout = false)
         val radius = MutableStateFlow(32)
         val leftOffset = MutableStateFlow(0)
@@ -203,8 +198,8 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_DUAL_SHADE, FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
-    fun updateBoundsWithDualShade_expansionFixEnabled() = kosmos.runTest {
+    @EnableFlags(FLAG_DUAL_SHADE, FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
+    fun updateBoundsWithDualShade_singlePassRenderingEnabled() = kosmos.runTest {
         enableDualShade(wideLayout = false)
         val radius = MutableStateFlow(32)
         val leftOffset = MutableStateFlow(0)
@@ -299,15 +294,14 @@ class NotificationStackAppearanceIntegrationTest : SysuiTestCase() {
     }
 
     @Test
-    fun brightnessMirrorAlpha_updatesViewModel() =
-        kosmos.runTest {
-            val maxAlpha by collectLastValue(notificationScrollViewModel.maxAlpha)
-            assertThat(maxAlpha).isEqualTo(1f)
-            notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(0.33f)
-            assertThat(maxAlpha).isEqualTo(0.33f)
-            notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(0f)
-            assertThat(maxAlpha).isEqualTo(0f)
-            notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(1f)
-            assertThat(maxAlpha).isEqualTo(1f)
-        }
+    fun brightnessMirrorAlpha_updatesViewModel() = kosmos.runTest {
+        val maxAlpha by collectLastValue(notificationScrollViewModel.maxAlpha)
+        assertThat(maxAlpha).isEqualTo(1f)
+        notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(0.33f)
+        assertThat(maxAlpha).isEqualTo(0.33f)
+        notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(0f)
+        assertThat(maxAlpha).isEqualTo(0f)
+        notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(1f)
+        assertThat(maxAlpha).isEqualTo(1f)
+    }
 }

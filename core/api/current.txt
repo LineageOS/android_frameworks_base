@@ -10387,6 +10387,7 @@ package android.app.job {
   public class JobInfo implements android.os.Parcelable {
     method public int describeContents();
     method public int getBackoffPolicy();
+    method @FlaggedApi("android.permission.flags.registered_app_store") public int getCategory();
     method @Nullable public android.content.ClipData getClipData();
     method public int getClipGrantFlags();
     method @NonNull public java.util.Set<String> getDebugTags();
@@ -10424,6 +10425,8 @@ package android.app.job {
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int BACKOFF_POLICY_EXPONENTIAL = 1; // 0x1
     field public static final int BACKOFF_POLICY_LINEAR = 0; // 0x0
+    field @FlaggedApi("android.permission.flags.registered_app_store") public static final int CATEGORY_APP_UPDATES = 1; // 0x1
+    field @FlaggedApi("android.permission.flags.registered_app_store") public static final int CATEGORY_NONE = 0; // 0x0
     field @NonNull public static final android.os.Parcelable.Creator<android.app.job.JobInfo> CREATOR;
     field public static final long DEFAULT_INITIAL_BACKOFF_MILLIS = 30000L; // 0x7530L
     field public static final long MAX_BACKOFF_DELAY_MILLIS = 18000000L; // 0x112a880L
@@ -10448,6 +10451,7 @@ package android.app.job {
     method public android.app.job.JobInfo build();
     method @NonNull public android.app.job.JobInfo.Builder removeDebugTag(@NonNull String);
     method public android.app.job.JobInfo.Builder setBackoffCriteria(long, int);
+    method @FlaggedApi("android.permission.flags.registered_app_store") @NonNull public android.app.job.JobInfo.Builder setCategory(int);
     method public android.app.job.JobInfo.Builder setClipData(@Nullable android.content.ClipData, int);
     method public android.app.job.JobInfo.Builder setEstimatedNetworkBytes(long, long);
     method @NonNull public android.app.job.JobInfo.Builder setExpedited(boolean);
@@ -10853,14 +10857,36 @@ package android.app.privatecompute {
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class PccEgressException extends Exception implements android.os.Parcelable {
     ctor public PccEgressException(int);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
     ctor public PccEgressException(int, @Nullable String);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable String, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
     method public int describeContents();
+    method @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") @Nullable public android.app.privatecompute.PccEgressException.SensitiveCategoryInfo getSensitiveCategoryInfo();
     method public int getStatusCode();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException> CREATOR;
+    field public static final int ERROR_CONTENT_SENSITIVE = 3; // 0x3
     field public static final int ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE = 2; // 0x2
     field public static final int ERROR_UNABLE_TO_DELIVER_REQUEST = 1; // 0x1
     field public static final int ERROR_UNKNOWN = -1; // 0xffffffff
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public static final class PccEgressException.SensitiveCategoryInfo implements android.os.Parcelable {
+    ctor public PccEgressException.SensitiveCategoryInfo(long);
+    method public int describeContents();
+    method public long getApplicableCategories();
+    method public boolean isCategoryDetected(long);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException.SensitiveCategoryInfo> CREATOR;
+    field public static final long FLAG_CATEGORY_BIOMETRICS = 64L; // 0x40L
+    field public static final long FLAG_CATEGORY_FINANCE = 8L; // 0x8L
+    field public static final long FLAG_CATEGORY_HEALTH = 1L; // 0x1L
+    field public static final long FLAG_CATEGORY_POLITICS = 2L; // 0x2L
+    field public static final long FLAG_CATEGORY_RACE = 16L; // 0x10L
+    field public static final long FLAG_CATEGORY_RELIGION = 4L; // 0x4L
+    field public static final long FLAG_CATEGORY_SEXUAL_ORIENTATION = 32L; // 0x20L
+    field public static final long FLAG_CATEGORY_TRADE_UNIONS = 128L; // 0x80L
+    field public static final long FLAG_CATEGORY_UNKNOWN = 256L; // 0x100L
   }
 
   public final class PccSandboxManager {
@@ -39059,10 +39085,13 @@ package android.provider {
   public static class BlockedNumberContract.BlockedNumbers {
     field public static final String COLUMN_E164_NUMBER = "e164_number";
     field public static final String COLUMN_ID = "_id";
+    field @FlaggedApi("android.provider.prefix_phone_number_blocking") public static final String COLUMN_MATCH_TYPE = "match_type";
     field public static final String COLUMN_ORIGINAL_NUMBER = "original_number";
     field public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/blocked_number";
     field public static final String CONTENT_TYPE = "vnd.android.cursor.dir/blocked_number";
     field public static final android.net.Uri CONTENT_URI;
+    field @FlaggedApi("android.provider.prefix_phone_number_blocking") public static final int MATCH_TYPE_EXACT = 0; // 0x0
+    field @FlaggedApi("android.provider.prefix_phone_number_blocking") public static final int MATCH_TYPE_PREFIX = 1; // 0x1
   }
 
   public class Browser {

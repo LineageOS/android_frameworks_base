@@ -68,8 +68,14 @@ class DominatorTree {
     bool TryAddChild(std::unique_ptr<Node> new_child);
 
    private:
+    friend class DominatorTree;
+
     bool AddChild(std::unique_ptr<Node> new_child);
     bool Dominates(const Node* other) const;
+
+    // Moves all of other's children under this node, updating their parent
+    // pointers. Used to merge the per-locale buckets.
+    void AdoptChildrenOf(Node* other);
 
     ResourceConfigValue* value_;
     Node* parent_;

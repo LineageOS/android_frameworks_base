@@ -179,7 +179,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         }
 
     @Test
-    fun draggedComponent_dualShade_shouldMove() =
+    fun draggedComponent_dualShade_shouldMove() {
         kosmos.runTest {
             dragBrightnessOneBelowAndAssert(
                 isDualShade = true,
@@ -187,10 +187,11 @@ class EditModeLayoutTabTest : SysuiTestCase() {
                 expectedOrdering = QsShadeComponentOrdering(MEDIA, TILES_GRID, BRIGHTNESS),
             )
         }
+    }
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun customA11yActions_dependOnPlacementMode() =
+    fun customA11yActions_dependOnPlacementMode() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
@@ -231,9 +232,10 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             // Assert event was logged
             assertUiEventsLogs(BRIGHTNESS, 1)
         }
+    }
 
     @Test
-    fun keyboard_mToMove_enterToPlace_shouldMove() =
+    fun keyboard_mToMove_enterToPlace_shouldMove() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
@@ -264,9 +266,10 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             // Assert event was logged
             assertUiEventsLogs(BRIGHTNESS, 1)
         }
+    }
 
     @Test
-    fun keyboard_mToMove_cancelByPressingMAgain_shouldNotMove() =
+    fun keyboard_mToMove_cancelByPressingMAgain_shouldNotMove() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
@@ -301,55 +304,24 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             // Assert event was not logged
             assertNoUiEventsLogs()
         }
+    }
 
     @Test
-    fun mediaComponent_whenDesktopStatusBarEnabled_isHidden() =
+    fun layoutTab_whenDesktopStatusBarEnabled_isNotVisible() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
-            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
             // Enable desktop status bar
             enableUsingDesktopStatusBar()
 
-            composeRule.setLayoutTabContent()
+            composeRule.setContent { TestEditMode() }
 
-            // Verify BRIGHTNESS and TILES_GRID are visible in UI
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).assertExists()
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(TILES_GRID)).assertExists()
-
-            // Verify MEDIA is hidden from UI
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).assertDoesNotExist()
+            // Verify that the Layout tab does not exist when desktop status bar is enabled
+            composeRule
+                .onNodeWithText(context.getString(EditModeTab.LayoutTab.titleResId))
+                .assertDoesNotExist()
         }
-
-    @Test
-    fun reorderComponents_whenDesktopStatusBarEnabled_preservesHiddenMedia() =
-        kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
-            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
-
-            // Enable desktop status bar
-            enableUsingDesktopStatusBar()
-
-            composeRule.setLayoutTabContent()
-
-            // Focus BRIGHTNESS and move it after TILES_GRID
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).requestFocus()
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performKeyInput {
-                pressKey(Key.M)
-            }
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(TILES_GRID)).requestFocus()
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(TILES_GRID)).performKeyInput {
-                pressKey(Key.Enter)
-            }
-
-            // Verify that in the underlying preferences, BRIGHTNESS is moved after TILES_GRID,
-            // but MEDIA is preserved at its original relative index (reconstructed is [TILES_GRID,
-            // MEDIA, BRIGHTNESS])
-            val expectedOrdering = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
-            kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
-        }
+    }
 
     private fun Kosmos.dragBrightnessOneBelowAndAssert(
         isDualShade: Boolean,

@@ -591,28 +591,30 @@ class AppErrors {
                     () -> {
                         synchronized (mService) {
                             synchronized (mProcLock) {
-                                synchronized (mProcLock) {
-                                    // If we have a specific subreason for why we are inducing this
-                                    // crash, use it. Otherwise, use the default INVALID_STATE
-                                    // subreason for forced kills.
-                                    final int reasonCode;
-                                    if (android.app.Flags.anomalyTreatmentsPlatform()) {
-                                        final int pendingReason =
-                                                p.mErrorState.getPendingCrashReason();
-                                        reasonCode = (pendingReason
-                                                == ApplicationExitInfo.REASON_CRASH)
-                                                ? ApplicationExitInfo.REASON_OTHER
-                                                : pendingReason;
-                                    } else {
-                                        reasonCode = ApplicationExitInfo.REASON_OTHER;
+                                // If we have a specific subreason for why we are inducing this
+                                // crash, use it. Otherwise, use the default INVALID_STATE
+                                // subreason for forced kills.
+                                final int reasonCode;
+                                String killReason = "killed for invalid state";
+                                if (android.app.Flags.anomalyTreatmentsPlatform()) {
+                                    final int pendingReason =
+                                            p.mErrorState.getPendingCrashReason();
+                                    reasonCode = (pendingReason
+                                            == ApplicationExitInfo.REASON_CRASH)
+                                            ? ApplicationExitInfo.REASON_OTHER
+                                            : pendingReason;
+                                    final String pendingDescription =
+                                            p.mErrorState.getPendingCrashDescription();
+                                    if (pendingDescription != null) {
+                                        killReason = pendingDescription;
                                     }
-                                    killAppImmediateLSP(p, reasonCode,
-                                            subReason != SUBREASON_UNKNOWN
-                                                    ? subReason : SUBREASON_INVALID_STATE,
-                                            "forced", "killed for invalid state");
-
-
+                                } else {
+                                    reasonCode = ApplicationExitInfo.REASON_OTHER;
                                 }
+                                killAppImmediateLSP(p, reasonCode,
+                                        subReason != SUBREASON_UNKNOWN
+                                                ? subReason : SUBREASON_INVALID_STATE,
+                                        "forced", killReason);
                             }
                         }
                     },

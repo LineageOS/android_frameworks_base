@@ -34,6 +34,7 @@ import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Message;
@@ -324,7 +325,7 @@ class MemoryLimiter implements AutoCloseable {
 
     /**
      * This is a single set of limits to be applied to a target simultaneously.  memHigh limits
-     * memory use and swapHigh limits swap use. There values have units of bytes and must be
+     * memory use and swapHigh limits swap use. Their values have units of bytes and must be
      * non-negative, except for two distinguished values:
      *   LIMIT_IS_DISABLED indicates that the associated limit is turned off in the kernel.
      *     Technically, it means the cgroup limit is set to "max".
@@ -355,15 +356,21 @@ class MemoryLimiter implements AutoCloseable {
             this(memHigh, swapHigh, BUCKET_IGNORED);
         }
 
+        // Construct a Limits with a disabled swap limit.  All budget limits can use this
+        // constructor.
+        Limits(long memHigh) {
+            this(memHigh, LIMIT_IS_DISABLED);
+        }
+
         // Return a Limits object with the specified bucket.  If 'this' has the correct bucket,
         // 'this' is returned.  Otherwise a new Limits object is created with the same memory and
         // swap limits and the correct bucket.
-        Limits withBucket(@TargetBucket int bucket) {
+        final Limits withBucket(@TargetBucket int bucket) {
             return (bucket == this.bucket) ? this : new Limits(this.memHigh, this.swapHigh, bucket);
         }
 
         // Return true if the single limit value A contains the limit value B.  A contains B if A
-        // is is greater than or equal to B.  For containment purposes, LIMIT_IS_IGNORED and
+        // is greater than or equal to B.  For containment purposes, LIMIT_IS_IGNORED and
         // LIMIT_IS_DISABLED are treated as containing everything.
         static boolean contains(long a, long b) {
             if (a == LIMIT_IS_IGNORED || a == LIMIT_IS_DISABLED) {
@@ -378,9 +385,16 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
 
+        // Return true if the right hand side is contained within this.memHigh.  This predicate
+        // allows the caller to compare a new memHigh value when swap will be ignored, without
+        // creating a new Limits object.
+        final boolean contains(long rhs) {
+            return contains(memHigh, rhs);
+        }
+
         // Return true if "this" contains the right hand side.  The function only evaluates the
         // memory limit, because the swap limit is only important in ceilings.
-        boolean contains(@NonNull Limits rhs) {
+        final boolean contains(@NonNull Limits rhs) {
             return contains(memHigh, rhs.memHigh);
         }
 
@@ -460,7 +474,7 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @NonNull
-        Limits limitForBucket(@TargetBucket int bucket) {
+        final Limits limitForBucket(@TargetBucket int bucket) {
             return switch (bucket) {
                 case BUCKET_IGNORED -> sIgnoredLimits;
                 case BUCKET_FOREGROUND -> foreground;
@@ -476,7 +490,7 @@ class MemoryLimiter implements AutoCloseable {
 
         // Return true if this object wholly contains the right hand side.  This is true if every
         // element contains the corresponding element from the right hand side.
-        boolean contains(@NonNull ProcessLimits rhs) {
+        final boolean contains(@NonNull ProcessLimits rhs) {
             return foreground.contains(rhs.foreground)
                 && perceptible.contains(rhs.perceptible)
                 && background.contains(rhs.background);
@@ -654,6 +668,11 @@ class MemoryLimiter implements AutoCloseable {
         @NonNull
         String configFile() {
             return CONFIG_PATH;
+        }
+
+        @NonNull
+        List<PmgdConfigReader.WatchedProcess> readPmgdProcesses() {
+            return PmgdConfigReader.readPmgdProcesses();
         }
 
         // True if memory limits apply at the UID level.  This may be overridden for testing.
@@ -842,7 +861,7 @@ class MemoryLimiter implements AutoCloseable {
         // A list of exempt package names. The list is expected to be very small (0 or 1).  It is
         // written only during system start or during tests.
         @VisibleForTesting
-        protected final CopyOnWriteArrayList<String> mExemptList = new CopyOnWriteArrayList<>();
+        final CopyOnWriteArrayList<String> mExemptList = new CopyOnWriteArrayList<>();
 
         // A mutex to ensure that the native layer is not closed underneath a call to dump().
         // dump() is the only operation against the native service that is not single-threaded.
@@ -850,10 +869,12 @@ class MemoryLimiter implements AutoCloseable {
 
         // Local UidObserver
         class LimiterUidObserver extends UidObserver {
+            // The list of active UID limiters, indexed by UID.
             private final SparseArray<LimiterEnabled> mLimiters = new SparseArray<>();
 
             private final AtomicInteger mStarted = new AtomicInteger(0);
             private final AtomicInteger mCurrent = new AtomicInteger(0);
+            private final AtomicInteger mUpdated = new AtomicInteger(0);
 
             @Override
             public void onUidGone(int uid, boolean disabled) {
@@ -864,12 +885,16 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
-            private LimiterEnabled getLimiter(int uid) {
+            // Fetch a limiter with the two final parameters: the uid and the manifest budgets.
+            // The manifest may be null - it is only used in the constructor if a limiter for the
+            // uid is not found.
+            private LimiterEnabled getLimiter(int uid, @Nullable ManifestMemoryBudgets manifest,
+                                              @Nullable LimiterEnabled orig) {
                 synchronized (mLimiters) {
                     LimiterEnabled limiter = mLimiters.get(uid);
                     if (limiter == null) {
                         final String pkg = mInjector.getPackageNameForUid(uid);
-                        limiter = new LimiterEnabled(0, uid, pkg, true);
+                        limiter = new LimiterEnabled(uid, pkg, true, manifest, orig);
                         mLimiters.put(uid, limiter);
                         mStarted.incrementAndGet();
                         mCurrent.incrementAndGet();
@@ -878,32 +903,60 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
+            // A convenience function: return a limiter regardless of the manifest.
+            private LimiterEnabled getLimiter(int uid) {
+                return getLimiter(uid, null, null);
+            }
+
             @Override
             public void onUidStateChanged(int uid, int procState, long seqNum, int capability) {
-                LimiterEnabled limiter = getLimiter(uid);
-                limiter.onProcStateUpdated(procState);
+                getLimiter(uid).onProcStateUpdated(procState);
+            }
+
+            // Set the manifest limits on a group.  This method is called when a PID limiter is
+            // created, because that is when the manifest information is most easily found.
+            // However, there is a race condition: a UidObserver event might have already occurred
+            // for the UID.  That event will trigger the creation of a UID limiter with null
+            // manifest information.  The existing UID limiter cannot be modified (the manifest
+            // information is final), so this method replaces the existing limiter with a new one,
+            // having the correct manifest information.
+            public void setManifest(int uid, @Nullable ManifestMemoryBudgets manifest) {
+                if (manifest == null) {
+                    // If the incoming manifest is null there is no effect. Return immediately.
+                    return;
+                }
+                synchronized (mLimiters) {
+                    LimiterEnabled limiter = getLimiter(uid, manifest, null);
+                    if (limiter.mManifest != null) {
+                        // The limiter already has manifest information and we assume it's as good
+                        // as the argument to this method.
+                        return;
+                    }
+                    // The existing limiter is missing manifest information.  Remove it and
+                    // recreate it with the correct information.
+                    mLimiters.remove(uid);
+                    mCurrent.decrementAndGet();
+                    mUpdated.incrementAndGet();
+                    getLimiter(uid, manifest, limiter);
+                }
             }
 
             // Set a manual limit on a UID.  This is reached through a PID limiter, so the UID
             // limiter should always be available.
             public void setManualLimit(int uid, long limit) {
-                LimiterEnabled limiter = getLimiter(uid);
-                limiter.setManualLimit(limit);
+                getLimiter(uid).setManualLimit(limit);
             }
 
             // Set the dynamic limit on a UID.  In normal operation, there is always a UID limiter
             // available because the request comes from a process in the package.
             public void setBudget(int uid, long limit) {
-                LimiterEnabled limiter = getLimiter(uid);
-                if (limiter != null) {
-                    limiter.setBudget(limit);
-                }
+                getLimiter(uid).setBudget(limit);
             }
 
             @Override
             public String toString() {
-                return formatSimple("uid-started=%d uid-current=%d",
-                        mStarted.get(), mCurrent.get());
+                return formatSimple("uid-started=%d uid-current=%d uid-updated=%d",
+                        mStarted.get(), mCurrent.get(), mUpdated.get());
             }
         }
         @VisibleForTesting
@@ -1055,15 +1108,20 @@ class MemoryLimiter implements AutoCloseable {
             Context context = mInjector.mContext;
             if (context == null) return;
 
+            // Find the well-known exempt processes.
             String serviceStr = context.getString(com.android.internal.R.string
                     .config_defaultOnDeviceSandboxedInferenceService);
             if (serviceStr != null && !serviceStr.isEmpty()) {
                 ComponentName componentName = ComponentName.unflattenFromString(serviceStr);
                 if (componentName != null && componentName.getPackageName() != null) {
                     String pkg = componentName.getPackageName();
-                    Slog.i(TAG, "adding " + pkg + " to the exempt list");
                     mExemptList.add(pkg);
                 }
+            }
+
+            // Any process that is managed by pmgd is exempt from MemoryLimier control.
+            for (PmgdConfigReader.WatchedProcess process : mInjector.readPmgdProcesses()) {
+                mExemptList.add(process.name());
             }
         }
 
@@ -1398,16 +1456,18 @@ class MemoryLimiter implements AutoCloseable {
             @Nullable
             private final String mPkg;
 
-            // The pid that this instance controls.
+            // The pid that this instance controls.  If this is a UID limiter, the pid is always
+            // zero (not INVALID_PID).  However, Limiter code should not test for a zero pid.  It
+            // should always test mIsUidLimiter.
             private int mPid = INVALID_PID;
 
             // True if this is limiting UIDs, not PIDs.
-            private boolean mIsUidLimiter = false;
+            private final boolean mIsUidLimiter;
 
             // The last limit assigned to the process or UID;
             private Limits mLimit = null;
-            // The past proc state reported for this process.  This is only used when the process
-            // limits are refresehed asynchronously.
+            // The last bucket computed for this process.  This is only used when the process
+            // limits are refreshed asynchronously.
             private @TargetBucket int mBucket;
 
             // No limits are applied until this flag goes true.
@@ -1417,29 +1477,111 @@ class MemoryLimiter implements AutoCloseable {
             // limits, if defined, or the system limits.  To ensure the value is not null, it is
             // initialized to system app limits, but it will be updated when the UID is set.
             @NonNull
-            private ProcessLimits mBaseline = mSystemAppLimits;
+            private final ProcessLimits mBaseline;
+
+            // The budget from the manifest.  If not null, these override the baseline limits.
+            @Nullable
+            private final ProcessLimits mManifest;
 
             // Override the system limits, if not null.
             @Nullable
             private ProcessLimits mDynamic;
 
-            @Nullable
-            private ManifestMemoryBudgets mBudgets = null;
-
-            // The default constructor for cases when the pid and uid are not yet known.
-            LimiterEnabled(int uid, @Nullable String pkg, @Nullable ManifestMemoryBudgets budgets) {
+            LimiterEnabled(int uid, @Nullable String pkg, boolean uidLimiter,
+                    @Nullable ManifestMemoryBudgets manifest, @Nullable LimiterEnabled orig) {
                 mUid = uid;
                 mPkg = pkg;
-                mBudgets = budgets;
+                mIsUidLimiter = uidLimiter;
+                mPid = mIsUidLimiter ? 0 : INVALID_PID;
+                mBaseline = baselineLimits();
+                mManifest = manifestLimits(manifest, mBaseline);
+                if (orig != null) {
+                    // Copy the state of the original limiter.  This is necessary when the UID
+                    // limiter is upgraded with manifest information.  The state must be assigned
+                    // before maybeStart() tries to set the first limit.
+                    mBucket = orig.mBucket;
+                    mDynamic = orig.mDynamic;
+                }
+                maybeStart();
             }
 
-            // A constructor that sets all identification fields.
-            LimiterEnabled(int pid, int uid, @Nullable String pkg, boolean uidLimiter) {
-                mUid = uid;
-                mPkg = pkg;
-                mPid = pid;
-                mIsUidLimiter = uidLimiter;
-                maybeStart();
+            LimiterEnabled(int uid, @Nullable String pkg, boolean uidLimiter,
+                    @Nullable ManifestMemoryBudgets manifest) {
+                this(uid, pkg, uidLimiter, manifest, null);
+            }
+
+            /**
+             * Compute the baseline limits.  The core identification fields (mUid, mIsUidLimiter,
+             * and mPkg) must be set.
+             */
+            @NonNull
+            private ProcessLimits baselineLimits() {
+                // Select the baseline limits.  Null limits means "do nothing".
+                if (mUid < FIRST_APPLICATION_UID || isExempt(mPkg)) {
+                    return mSystemAppLimits;
+                } else if (mIsUidLimiter && !mInjector.limitUids()) {
+                    // This is a UID limiter but we are not limiting UIDs.  This condition can
+                    // only in test code, since if the flag is disabled, the feature does not even
+                    // create UID limiters.
+                    return mSystemAppLimits;
+                } else {
+                    // This is the right flavor of limiter (UID or PID).
+                    return mUserAppLimits;
+                }
+            }
+
+            /**
+             * Compute the manifest limits.  This returns null if there are no manifest budgets or
+             * if budgets are not supported.
+             */
+            @Nullable
+            private ProcessLimits manifestLimits(@Nullable ManifestMemoryBudgets manifest,
+                                                 @NonNull ProcessLimits baseline) {
+                if (!Flags.memoryLimiterSetsMemoryBudget()) {
+                    return null;
+                }
+                if (manifest == null) {
+                    return null;
+                }
+                MemoryBudget fb;
+                MemoryBudget pb;
+                MemoryBudget bb;
+
+                if (mIsUidLimiter) {
+                    fb = manifest.getPackageBudget(MemoryBudget.STATE_FOREGROUND);
+                    pb = manifest.getPackageBudget(MemoryBudget.STATE_PERCEPTIBLE);
+                    bb = manifest.getPackageBudget(MemoryBudget.STATE_BACKGROUND);
+                } else {
+                    fb = manifest.getProcessBudget(MemoryBudget.STATE_FOREGROUND);
+                    pb = manifest.getProcessBudget(MemoryBudget.STATE_PERCEPTIBLE);
+                    bb = manifest.getProcessBudget(MemoryBudget.STATE_BACKGROUND);
+                }
+                if (fb == null && pb == null && bb == null) {
+                    return null;
+                }
+                // This is piecewise construction of the manifest limits.
+                Limits fl = budgetLimit(fb, baseline.foreground());
+                Limits pl = budgetLimit(pb, baseline.perceptible());
+                Limits bl = budgetLimit(bb, baseline.background());
+                return new ProcessLimits(fl, pl, bl);
+            }
+
+            /**
+             * Given a MemoryBudget and a ceiling, return a suitable limits.  A null memory budget
+             * picks the ceiling limits.  A budget that exceeds the ceiling is silently replaced
+             * by the ceiling.
+             */
+            @NonNull
+            private static Limits budgetLimit(@Nullable MemoryBudget b, @NonNull Limits base) {
+                if (b == null) {
+                    return base;
+                }
+                long budget = b.calculateBudgetInBytes(null);
+                if (!base.contains(budget)) {
+                    return base;
+                } else {
+                    return new Limits(budget);
+                }
             }
 
             /**
@@ -1448,7 +1590,7 @@ class MemoryLimiter implements AutoCloseable {
              * budgets change.  Return the final state of the flag.
              */
             private boolean updateIsReady() {
-                mIsReady = (mPid != INVALID_PID && mUid != INVALID_UID);
+                mIsReady = (mIsUidLimiter || (mPid != INVALID_PID)) && (mUid != INVALID_UID);
                 return mIsReady;
             }
 
@@ -1459,18 +1601,6 @@ class MemoryLimiter implements AutoCloseable {
             private void maybeStart() {
                 if (!updateIsReady()) return;
                 mLimit = null;
-                // Select the baseline limits.  Null limits means "do nothing".
-                if (mUid < FIRST_APPLICATION_UID || isExempt(mPkg)) {
-                    mBaseline = mSystemAppLimits;
-                } else if (mIsUidLimiter && !mInjector.limitUids()) {
-                    // This is a UID limiter but we are not limiting UIDs.  This condition can
-                    // only in test code, since if the flag is disabled, the feature does not even
-                    // create UID limiters.
-                    mBaseline = mSystemAppLimits;
-                } else {
-                    // This is the right flavor of limiter (UID or PID).
-                    mBaseline = mUserAppLimits;
-                }
                 ControllerEnabled.this.setPidUid(mPid, mUid);
                 synchronized (this) {
                     refreshLimitsLocked();
@@ -1507,6 +1637,8 @@ class MemoryLimiter implements AutoCloseable {
                     return ProcessLimits.sDisabled.limitForBucket(bucket);
                 } else if (mDynamic != null) {
                     return mDynamic.limitForBucket(bucket);
+                } else if (mManifest != null) {
+                    return mManifest.limitForBucket(bucket);
                 } else if (mBaseline != null) {
                     return mBaseline.limitForBucket(bucket);
                 } else {
@@ -1610,8 +1742,13 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public Limiter newLimiter(int uid, @Nullable String pkg,
-                @Nullable ManifestMemoryBudgets budgets) {
-            return new LimiterEnabled(uid, pkg, budgets);
+                @Nullable ManifestMemoryBudgets manifest) {
+            // This is constructing a PID limiter.  Forward the manifest information to the UID
+            // limiters.
+            if (mInjector.limitUids()) {
+                mUidObserver.setManifest(uid, manifest);
+            }
+            return new LimiterEnabled(uid, pkg, false, manifest);
         }
     }
 
@@ -1968,6 +2105,16 @@ class MemoryLimiter implements AutoCloseable {
     private static native boolean writeCgroupFile(String attr, int uid, int pid, String value);
 
     /**
+     * Read the contents of a cgroup file.
+     *
+     * @param attr The attr_name of the file to be read.
+     * @param uid The UID of the cgroup file.
+     * @param pid The PID of the cgroup file. A zero means read at the group level.
+     * @return The contents of the file, or null if the read fails.
+     */
+    private static native @Nullable String readCgroupFile(String attr, int uid, int pid);
+
+    /**
      * A utility function to parse a string like "100MB", "512", or "3GB" into a long
      * representing bytes.  No unit means bytes. MB = 1024*1024, GB = 1024*1024*1024.
      *
@@ -2151,17 +2298,38 @@ class MemoryLimiter implements AutoCloseable {
                         return -1;
                     }
 
-                    int uid = Integer.parseInt(shell.getNextArgRequired());
-                    if (uid < 0) {
-                        epw.println("Error: invalid uid");
+                    int uid;
+                    String uidStr = shell.getNextArgRequired();
+                    try {
+                        uid = Integer.parseInt(uidStr);
+                        if (uid < 0) {
+                            epw.println("Error: invalid uid");
+                            return -1;
+                        }
+                    } catch (NumberFormatException e) {
+                        epw.println("Error: invalid uid: " + uidStr);
                         return -1;
                     }
-                    int pid = Integer.parseInt(shell.getNextArgRequired());
-                    if (pid < 0) {
-                        epw.println("Error: invalid pid");
-                        return -1;
+
+                    int pid = 0;
+                    String arg3 = shell.getNextArgRequired();
+                    String value;
+                    if (shell.peekNextArg() != null) {
+                        try {
+                            pid = Integer.parseInt(arg3);
+                            if (pid < 0) {
+                                epw.println("Error: invalid pid");
+                                return -1;
+                            }
+                        } catch (NumberFormatException e) {
+                            epw.println("Error: invalid pid: " + arg3);
+                            return -1;
+                        }
+                        value = shell.getNextArgRequired();
+                    } else {
+                        value = arg3;
                     }
-                    String value = shell.getNextArgRequired();
+
                     if (value.isEmpty()) {
                         epw.println("Error: empty value");
                         return -1;
@@ -2170,6 +2338,57 @@ class MemoryLimiter implements AutoCloseable {
                         epw.println("Error: write failed");
                         return -1;
                     }
+                    return 0;
+                }
+
+                case "read-cgroup-file" -> {
+                    enforcePermission(service, "memory-limiter read-cgroup-file");
+
+                    String attr = shell.getNextArgRequired();
+                    if (attr.isEmpty()) {
+                        epw.println("Error: empty attr");
+                        return -1;
+                    }
+                    String[] permitted = { "MemCurrent", "MemHigh" };
+                    if (!Arrays.asList(permitted).contains(attr)) {
+                        epw.println("Error: invalid attr");
+                        return -1;
+                    }
+
+                    int uid;
+                    String uidStr = shell.getNextArgRequired();
+                    try {
+                        uid = Integer.parseInt(uidStr);
+                        if (uid < 0) {
+                            epw.println("Error: invalid uid");
+                            return -1;
+                        }
+                    } catch (NumberFormatException e) {
+                        epw.println("Error: invalid uid: " + uidStr);
+                        return -1;
+                    }
+
+                    int pid = 0;
+                    String pidStr = shell.getNextArg();
+                    if (pidStr != null) {
+                        try {
+                            pid = Integer.parseInt(pidStr);
+                            if (pid < 0) {
+                                epw.println("Error: invalid pid");
+                                return -1;
+                            }
+                        } catch (NumberFormatException e) {
+                            epw.println("Error: invalid pid: " + pidStr);
+                            return -1;
+                        }
+                    }
+
+                    String result = readCgroupFile(attr, uid, pid);
+                    if (result == null) {
+                        epw.println("Error: read failed");
+                        return -1;
+                    }
+                    pw.println(result);
                     return 0;
                 }
 

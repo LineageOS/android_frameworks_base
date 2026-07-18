@@ -84,6 +84,7 @@ import static com.android.media.audio.Flags.audioStreamBtScoCleanup;
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.cameraShutterSound;
 import static com.android.media.audio.Flags.disablePrescaleAbsoluteVolume;
+import static com.android.media.audio.Flags.dropExtVolumeOnModeSwitch;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
 import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.muteNotAliasedPc;
@@ -345,6 +346,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Collector;
@@ -853,6 +855,34 @@ public class AudioService extends IAudioService.Stub
 
     // If absolute volume is supported in AVRCP device
     private volatile boolean mAvrcpAbsVolSupported = false;
+
+    /**
+     * Total number of audio mode transitions that have occurred.
+     * Incremented when the audio mode changes (e.g., setMode). Used in conjunction with
+     * {@link #mAbsVolumeAppliedCount} and {@link #mLastModeChangeNs} to track active
+     * absolute volume stream transitions during mode changes.
+     */
+    private final AtomicInteger mModeChangeCount = new AtomicInteger(0);
+
+    /**
+     * Tracks the last value of {@link #mModeChangeCount} for which absolute volume settings
+     * were successfully applied. If this value does not match {@link #mModeChangeCount}, it
+     * indicates a volume update is pending following a mode transition.
+     */
+    private final AtomicInteger mAbsVolumeAppliedCount = new AtomicInteger(0);
+
+    /**
+     * Timestamp (in {@link SystemClock#elapsedRealtimeNanos()}) when the last audio mode
+     * change occurred. Used to evaluate transition timeouts.
+     */
+    private final AtomicLong mLastModeChangeNs = new AtomicLong(0);
+
+    /**
+     * Timeout duration in nanoseconds (1 second) for absolute volume updates to be applied
+     * during a mode transition. After this duration, the transition is timed out to prevent
+     * locking up volume adjustments indefinitely if an update does not complete.
+     */
+    private static final long MODE_TRANSITION_TIMEOUT_NS = 1_000_000_000L; // 1s
 
     private final Object mCachedAbsVolDrivingStreamsLock = new Object();
     // Contains for all the device types which support absolute volume the current streams that
@@ -4437,6 +4467,18 @@ public class AudioService extends IAudioService.Stub
                     "adjustStreamVolume with abs vol flag for non abs vol device: " + deviceAttr);
             return;
         }
+        if (dropExtVolumeOnModeSwitch()
+                && flagsContainsAbsoluteDevices(flags)
+                && isDrivingStreamMismatch(deviceType)
+                && isTransitionActive()) {
+            sVolumeLogger.enqueueAndSlog(
+                    "adjustStreamVolume: ignoring external volume event during absolute"
+                            + " volume stream transition for device: " + deviceAttr
+                            + " Mode count: " + mModeChangeCount.get()
+                            + " Vol count: " + mAbsVolumeAppliedCount.get(),
+                    ALOGW, TAG);
+            return;
+        }
 
         // If we are being called by the system (e.g. hardware keys) check for current user
         // so we handle user restrictions correctly.
@@ -5291,6 +5333,17 @@ public class AudioService extends IAudioService.Stub
                     + " is not registered as an absolute volume device");
             return;
         }
+        if (dropExtVolumeOnModeSwitch()
+                && isDrivingStreamMismatch(ada.getInternalType())
+                && isTransitionActive()) {
+            sVolumeLogger.enqueueAndSlog(
+                    "notifyAbsoluteVolumeChanged: ignoring external volume event during absolute"
+                            + " volume stream transition for device: " + ada
+                            + " Mode count: " + mModeChangeCount.get()
+                            + " Vol count: " + mAbsVolumeAppliedCount.get(),
+                    ALOGW, TAG);
+            return;
+        }
 
         int streamType = vi.getStreamType();
         if (vi.hasStreamType() && streamType == AudioManager.USE_DEFAULT_STREAM_TYPE) {
@@ -5625,6 +5678,53 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
+    private int adjustAbsoluteVolumeStream(int streamType, int deviceType, int targetMode) {
+        // on SCO in assistant mode we allow a different stream than voice call to drive
+        // the absolute volume
+        // TODO(b/430617085): Handle SCO stream type outside of lambda and remove following
+        //   check since it might be obsolete
+        if ((deviceType == AudioSystem.DEVICE_OUT_BLUETOOTH_SCO
+                || deviceType == AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_HEADSET)
+                && targetMode != MODE_ASSISTANT_CONVERSATION) {
+            return AudioManager.STREAM_VOICE_CALL;
+        }
+        return streamType;
+    }
+
+    private boolean isDrivingStreamMismatch(int deviceType) {
+        int cachedDrivingStream;
+        synchronized (mCachedAbsVolDrivingStreamsLock) {
+            cachedDrivingStream = mCachedAbsVolDrivingStreams.getOrDefault(
+                    deviceType, AudioSystem.STREAM_DEFAULT);
+        }
+        if (cachedDrivingStream == AudioSystem.STREAM_DEFAULT) {
+            return false;
+        }
+        int targetMode = mMode.get();
+        int targetDrivingStream = adjustAbsoluteVolumeStream(
+                getBluetoothContextualVolumeStream(targetMode), deviceType, targetMode);
+        return cachedDrivingStream != targetDrivingStream;
+    }
+
+    private boolean isTransitionActive() {
+        int modeCount = mModeChangeCount.get();
+        int volCount = mAbsVolumeAppliedCount.get();
+        if (modeCount == volCount) {
+            return false;
+        }
+        long lastModeChange = mLastModeChangeNs.get();
+        long now = SystemClock.elapsedRealtimeNanos();
+        if ((now - lastModeChange) >= MODE_TRANSITION_TIMEOUT_NS) {
+            mAbsVolumeAppliedCount.accumulateAndGet(modeCount, Math::max);
+            sVolumeLogger.enqueueAndSlog(
+                    "Transition timeout expired, unblocking volume. Mode count: "
+                    + modeCount + ", Vol count: " + volCount,
+                    ALOGW, TAG);
+            return false;
+        }
+        return true;
+    }
+
     /** only public for mocking/spying, do not call outside of AudioService */
     @VisibleForTesting
     public int getBluetoothContextualVolumeStream() {
@@ -5898,12 +5998,15 @@ public class AudioService extends IAudioService.Stub
                 + blePeripheralDevices());
         pw.println("\tcom.android.media.audio.Flags.bleHearingAidDeviceImpl:"
                 + bleHearingAidDeviceImpl());
+        pw.println("\tcom.android.media.audio.Flags.dropExtVolumeOnModeSwitch:"
+                + dropExtVolumeOnModeSwitch());
     }
 
     private void dumpAudioMode(PrintWriter pw) {
         pw.println("## Audio mode: ");
         pw.println("- Requested mode = " + AudioSystem.modeToString(getMode()));
         pw.println("- Actual mode = " + AudioSystem.modeToString(mMode.get()));
+        pw.println("- Mode change count = " + mModeChangeCount.get());
         pw.println("- Mode owner: ");
         SetModeDeathHandler hdlr = getAudioModeOwnerHandler();
         if (hdlr != null) {
@@ -5955,92 +6058,88 @@ public class AudioService extends IAudioService.Stub
     }
 
     private void onUpdateContextualVolumes() {
-        final int streamType = getBluetoothContextualVolumeStream();
+        try {
+            final int targetMode = mMode.get();
+            final int streamType = getBluetoothContextualVolumeStream(targetMode);
 
-        Slog.i(TAG,
-                "onUpdateContextualVolumes: absolute volume driving streams " + streamType
-                + " avrcp supported: " + mAvrcpAbsVolSupported);
-        synchronized (mCachedAbsVolDrivingStreamsLock) {
-            mCachedAbsVolDrivingStreams.replaceAll((absDev, stream) -> {
-                boolean enabled = true;
-                if (absDev == AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP) {
-                    enabled = mAvrcpAbsVolSupported;
-                    if (!enabled) {
-                        Slog.w(TAG, "Updating avrcp not supported in onUpdateContextualVolumes");
+            Slog.i(TAG,
+                    "onUpdateContextualVolumes: absolute volume driving streams " + streamType
+                    + " avrcp supported: " + mAvrcpAbsVolSupported);
+            synchronized (mCachedAbsVolDrivingStreamsLock) {
+                mCachedAbsVolDrivingStreams.replaceAll((absDev, stream) -> {
+                    boolean enabled = true;
+                    if (absDev == AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP) {
+                        enabled = mAvrcpAbsVolSupported;
+                        if (!enabled) {
+                            Slog.w(TAG,
+                                    "Updating avrcp not supported in onUpdateContextualVolumes");
+                        }
                     }
-                }
-                int newStreamType = streamType;
-                // on SCO in assistant mode we allow a different stream than voice call to drive
-                // the absolute volume
-                // TODO(b/430617085): Handle SCO stream type outside of lambda and remove following
-                //   check since it might be obsolete
-                if ((absDev == AudioSystem.DEVICE_OUT_BLUETOOTH_SCO
-                        || absDev == AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_HEADSET)
-                        && mMode.get() != MODE_ASSISTANT_CONVERSATION) {
-                    newStreamType = AudioManager.STREAM_VOICE_CALL;
-                }
-                if (stream != newStreamType) {
-                    final int result = mAudioSystem.setDeviceAbsoluteVolumeEnabled(absDev,
-                            /*address=*/"", enabled, newStreamType);
-                    if (result != AudioSystem.AUDIO_STATUS_OK) {
-                        sVolumeLogger.enqueueAndSlog(
-                                new VolumeEvent(VolumeEvent.VOL_ABS_DEVICE_ENABLED_ERROR,
-                                        result, absDev, enabled, newStreamType).eventToString(),
-                                ALOGE, TAG);
+                    int newStreamType = adjustAbsoluteVolumeStream(streamType, absDev, targetMode);
+                    if (stream != newStreamType) {
+                        final int result = mAudioSystem.setDeviceAbsoluteVolumeEnabled(absDev,
+                                /*address=*/"", enabled, newStreamType);
+                        if (result != AudioSystem.AUDIO_STATUS_OK) {
+                            sVolumeLogger.enqueueAndSlog(
+                                    new VolumeEvent(VolumeEvent.VOL_ABS_DEVICE_ENABLED_ERROR,
+                                            result, absDev, enabled, newStreamType).eventToString(),
+                                    ALOGE, TAG);
+                        }
                     }
-                }
-                return newStreamType;
-            });
-        }
+                    return newStreamType;
+                });
+            }
 
-        final Set<AudioDeviceAttributes> devices = getDeviceSetForStreamDirect(
-                streamType);
-        Set<Integer> absVolumeDeviceTypes = new ArraySet<>(
-                AudioSystem.DEVICE_OUT_ALL_A2DP_SET);
-        absVolumeDeviceTypes.addAll(mAbsVolumeMultiModeCaseDevices);
-        absVolumeDeviceTypes.add(AudioSystem.DEVICE_OUT_BLE_BROADCAST);
-        absVolumeDeviceTypes.addAll(AudioSystem.DEVICE_OUT_ALL_SCO_SET);
+            final Set<AudioDeviceAttributes> devices = getDeviceSetForStreamDirect(
+                    streamType);
+            Set<Integer> absVolumeDeviceTypes = new ArraySet<>(
+                    AudioSystem.DEVICE_OUT_ALL_A2DP_SET);
+            absVolumeDeviceTypes.addAll(mAbsVolumeMultiModeCaseDevices);
+            absVolumeDeviceTypes.add(AudioSystem.DEVICE_OUT_BLE_BROADCAST);
+            absVolumeDeviceTypes.addAll(AudioSystem.DEVICE_OUT_ALL_SCO_SET);
 
-        final Set<AudioDeviceAttributes> absVolumeDevices =
-                AudioSystem.intersectionAudioDeviceTypes(absVolumeDeviceTypes, devices);
-        if (absVolumeDevices.isEmpty()) {
-            Slog.v(TAG, "No absolute volume devices");
-            return;
-        }
-        if (absVolumeDevices.size() > 1) {
-            Slog.w(TAG, "onUpdateContextualVolumes too many active devices: "
-                    + absVolumeDevices.stream().map(AudioDeviceAttributes::toString)
-                    .collect(Collectors.joining(",")) + ", for stream: " + streamType);
-            return;
-        }
+            final Set<AudioDeviceAttributes> absVolumeDevices =
+                    AudioSystem.intersectionAudioDeviceTypes(absVolumeDeviceTypes, devices);
+            if (absVolumeDevices.isEmpty()) {
+                Slog.v(TAG, "No absolute volume devices");
+                return;
+            }
+            if (absVolumeDevices.size() > 1) {
+                Slog.w(TAG, "onUpdateContextualVolumes too many active devices: "
+                        + TextUtils.join(",", absVolumeDevices) + ", for stream: " + streamType);
+                return;
+            }
 
-        final AudioDeviceAttributes device = absVolumeDevices.toArray(
-                new AudioDeviceAttributes[0])[0];
-        final Pair<Integer, Boolean> volumePair = getVolumeForDevice(streamType,
-                device.getInternalType());
-        int index = (volumePair.first + 5) / 10;
-        final boolean muted = volumePair.second;
+            final AudioDeviceAttributes device = absVolumeDevices.toArray(
+                    new AudioDeviceAttributes[0])[0];
+            final Pair<Integer, Boolean> volumePair = getVolumeForDevice(streamType,
+                    device.getInternalType());
+            int index = (volumePair.first + 5) / 10;
+            final boolean muted = volumePair.second;
 
-        final int streamTypeAlias = sStreamVolumeAlias.get(streamType, /*valueIfKeyNotFound*/
-                streamType);
-        if (streamType != streamTypeAlias) {
-            index = rescaleIndex(index, streamType, streamTypeAlias);
-        }
-        if (DEBUG_VOL) {
-            Slog.i(TAG, "onUpdateContextualVolumes streamType: " + streamType
-                    + ", streamTypeAlias: " + streamTypeAlias
-                    + ", device: " + device
-                    + ", index: " + index);
-        }
+            final int streamTypeAlias = sStreamVolumeAlias.get(streamType, /*valueIfKeyNotFound*/
+                    streamType);
+            if (streamType != streamTypeAlias) {
+                index = rescaleIndex(index, streamType, streamTypeAlias);
+            }
+            if (DEBUG_VOL) {
+                Slog.i(TAG, "onUpdateContextualVolumes streamType: " + streamType
+                        + ", streamTypeAlias: " + streamTypeAlias
+                        + ", device: " + device
+                        + ", index: " + index);
+            }
 
-        if (!handleAbsoluteVolume(streamType, streamTypeAlias, device, index * 10, muted, /*flags=*/
-                0, /*hasModifyAudioSettings=*/true)) {
-            return;
-        }
+            if (!handleAbsoluteVolume(streamType, streamTypeAlias, device, index * 10, muted,
+                    /*flags=*/0, /*hasModifyAudioSettings=*/true)) {
+                return;
+            }
 
-        sVolumeLogger.enqueue(new VolumeEvent(VolumeEvent.VOL_VOICE_ACTIVITY_CONTEXTUAL_VOLUME,
-                mVoicePlaybackActive.get() | mAssistantPlaybackActive.get(), streamType, index,
-                device.getInternalType()));
+            sVolumeLogger.enqueue(new VolumeEvent(VolumeEvent.VOL_VOICE_ACTIVITY_CONTEXTUAL_VOLUME,
+                    mVoicePlaybackActive.get() || mAssistantPlaybackActive.get(), streamType, index,
+                    device.getInternalType()));
+        } finally {
+            mAbsVolumeAppliedCount.accumulateAndGet(mModeChangeCount.get(), Math::max);
+        }
     }
 
     private void setStreamVolume(int streamType, int index, int flags,
@@ -6091,6 +6190,18 @@ public class AudioService extends IAudioService.Stub
         if (!isAbsoluteVolumeDevice && flagsContainsAbsoluteDevices(flags)) {
             Slog.w(TAG,
                     "setStreamVolume with abs vol flag for non abs vol device: " + deviceAttr);
+            return;
+        }
+        if (dropExtVolumeOnModeSwitch()
+                && flagsContainsAbsoluteDevices(flags)
+                && isDrivingStreamMismatch(deviceType)
+                && isTransitionActive()) {
+            sVolumeLogger.enqueueAndSlog(
+                    "setStreamVolume: ignoring external volume event during absolute"
+                            + " volume stream transition for device: " + deviceAttr
+                            + " Mode count: " + mModeChangeCount.get()
+                            + " Vol count: " + mAbsVolumeAppliedCount.get(),
+                    ALOGW, TAG);
             return;
         }
 
@@ -7803,6 +7914,12 @@ public class AudioService extends IAudioService.Stub
                 }
                 sendMsg(mAudioHandler, MSG_DISPATCH_AUDIO_MODE, SENDMSG_REPLACE, mode, 0,
                         /*obj*/ null, /*delay*/ 0);
+                int currentMode = mMode.get();
+                boolean modeChanged = currentMode != mode;
+                if (modeChanged) {
+                    mModeChangeCount.incrementAndGet();
+                    mLastModeChangeNs.set(SystemClock.elapsedRealtimeNanos());
+                }
                 int previousMode = mMode.getAndSet(mode);
                 // Note: newModeOwnerPid is always 0 when actualMode is MODE_NORMAL
                 mModeLogger.enqueue(new PhoneStateEvent(requesterPackage, requesterPid,

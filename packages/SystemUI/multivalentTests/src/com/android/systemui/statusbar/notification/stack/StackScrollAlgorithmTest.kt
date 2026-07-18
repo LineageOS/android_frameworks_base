@@ -9,8 +9,8 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.test.filters.SmallTest
 import com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress
-import com.android.systemui.Flags.FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX
 import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
+import com.android.systemui.Flags.FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ShadeInterpolation.getContentAlpha
 import com.android.systemui.dump.DumpManager
@@ -1217,7 +1217,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    @EnableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
     fun resetViewStates_noSpaceForFooterDuringExpansion_footerHidden_withSceneContainer() {
         ambientState.isShadeExpanded = true
         ambientState.isExpansionChanging = true
@@ -1233,7 +1233,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    @DisableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    @DisableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
     fun resetViewStates_noSpaceForFooterDuringExpansion_footerShown_flagDisabled_withSceneContainer() {
         ambientState.isShadeExpanded = true
         ambientState.isExpansionChanging = true
@@ -1249,7 +1249,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    @EnableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
     fun resetViewStates_spaceForFooterDuringExpansion_footerShown_withSceneContainer() {
         ambientState.isShadeExpanded = true
         ambientState.isExpansionChanging = true

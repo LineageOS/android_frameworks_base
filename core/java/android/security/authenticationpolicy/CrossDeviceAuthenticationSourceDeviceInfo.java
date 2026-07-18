@@ -56,6 +56,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private final List<Signature> mPastSignatures;
     private final int mSignatureSchemeVersion;
     private final List<String> mCallingPackageAliases;
+    private final List<String> mRoles;
     private final boolean mWasCallingPackageInForeground;
     private final Instant mTimestamp;
     private final boolean mIsPc;
@@ -72,6 +73,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             @NonNull List<Signature> pastSignatures,
             int signatureSchemeVersion,
             @NonNull List<String> callingPackageAliases,
+            @NonNull List<String> roles,
             boolean wasCallingPackageInForeground,
             @NonNull Instant timestamp,
             boolean isPc,
@@ -86,6 +88,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mPastSignatures = List.copyOf(pastSignatures);
         mSignatureSchemeVersion = signatureSchemeVersion;
         mCallingPackageAliases = List.copyOf(callingPackageAliases);
+        mRoles = List.copyOf(roles);
         mWasCallingPackageInForeground = wasCallingPackageInForeground;
         mTimestamp = Objects.requireNonNull(timestamp);
         mIsPc = isPc;
@@ -103,6 +106,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mPastSignatures = in.createTypedArrayList(Signature.CREATOR);
         mSignatureSchemeVersion = in.readInt();
         mCallingPackageAliases = in.createStringArrayList();
+        mRoles = in.createStringArrayList();
         mWasCallingPackageInForeground = in.readBoolean();
         mTimestamp = Instant.ofEpochMilli(in.readLong());
         mIsPc = in.readBoolean();
@@ -177,6 +181,11 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         return mCallingPackageAliases;
     }
 
+    @NonNull
+    public List<String> getRoles() {
+        return mRoles;
+    }
+
     public boolean wasCallingPackageInForeground() {
         return mWasCallingPackageInForeground;
     }
@@ -223,6 +232,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         dest.writeTypedList(mPastSignatures);
         dest.writeInt(mSignatureSchemeVersion);
         dest.writeStringList(mCallingPackageAliases);
+        dest.writeStringList(mRoles);
         dest.writeBoolean(mWasCallingPackageInForeground);
         dest.writeLong(mTimestamp.toEpochMilli());
         dest.writeBoolean(mIsPc);
@@ -256,6 +266,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         private List<Signature> mPastSignatures = List.of();
         private int mSignatureSchemeVersion = 0;
         private List<String> mCallingPackageAliases = List.of();
+        private List<String> mRoles = List.of();
         private boolean mWasCallingPackageInForeground = false;
         private Instant mTimestamp = Instant.now();
         private boolean mIsPc = false;
@@ -300,6 +311,12 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         @NonNull
         public Builder setCallingPackageAliases(@NonNull List<String> callingPackageAliases) {
             mCallingPackageAliases = callingPackageAliases;
+            return this;
+        }
+
+        @NonNull
+        public Builder setRoles(@NonNull List<String> roles) {
+            mRoles = roles;
             return this;
         }
 
@@ -363,6 +380,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
                     mPastSignatures,
                     mSignatureSchemeVersion,
                     mCallingPackageAliases,
+                    mRoles,
                     mWasCallingPackageInForeground,
                     mTimestamp,
                     mIsPc,

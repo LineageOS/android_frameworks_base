@@ -24,6 +24,7 @@ import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.deviceentry.domain.interactor.activeUnlockInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryFaceAuthInteractor
+import com.android.systemui.deviceentry.domain.interactor.deviceEntryHapticsInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.runCurrent
@@ -60,6 +61,7 @@ val Kosmos.bouncerInteractor by Fixture {
         userLockedInteractor = userLockedInteractor,
         deviceProvisioningInteractor = deviceProvisioningInteractor,
         selectedUserInteractor = selectedUserInteractor,
+        deviceEntryHapticsInteractor = deviceEntryHapticsInteractor,
     )
 }
 

@@ -42,6 +42,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.ActiveUnlockInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryHapticsInteractor
 import com.android.systemui.log.SessionTracker
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -91,6 +92,7 @@ constructor(
     private val userLockedInteractor: UserLockedInteractor,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
+    private val deviceEntryHapticsInteractor: DeviceEntryHapticsInteractor,
 ) {
     private val _onIncorrectBouncerInput = MutableSharedFlow<Unit>()
     val onIncorrectBouncerInput: SharedFlow<Unit> = _onIncorrectBouncerInput
@@ -382,6 +384,8 @@ constructor(
     suspend fun onImeHiddenByUser() {
         _onImeHiddenByUser.emit(Unit)
     }
+
+    suspend fun shouldPlayUnlockSound() = deviceEntryHapticsInteractor.isEntrySoundEnabled()
 
     private fun mapBackEventProgressToScale(progress: Float): Float {
         // TODO(b/263819310): Update the interpolator to match spec.

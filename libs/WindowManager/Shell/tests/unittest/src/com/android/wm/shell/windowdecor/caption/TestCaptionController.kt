@@ -70,11 +70,11 @@ class TestCaptionController(
         return TestWindowDecorationViewHolder()
     }
 
-    override fun getCaptionHeight(): Int {
+    public override fun getCaptionHeight(): Int {
         return TEST_CAPTION_HEIGHT
     }
 
-    override fun getCaptionWidth(): Int {
+    public override fun getCaptionWidth(): Int {
         return TEST_CAPTION_WIDTH
     }
 

@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -226,5 +227,40 @@ class LayoutMenuTests : ShellTestCase() {
         assertThat(immersiveButton.isFocusable).isTrue()
         assertThat(snapLeftButton.isFocusable).isTrue()
         assertThat(snapRightButton.isFocusable).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONSOLIDATED_WINDOW_OPTIONS)
+    fun testLayoutMenuView_bind_updatesSnapButtonBackgrounds() {
+        val layoutMenuView =
+            LayoutMenuView(
+                context = mContext,
+                windowDecorationActions = mockWindowDecorationActions,
+                desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
+                sizeToggleDirection = LayoutMenuView.SizeToggleDirection.MAXIMIZE,
+                immersiveConfig = LayoutMenuView.ImmersiveConfig.Hidden,
+                showSnapOptions = true,
+                showSizeToggleOption = true,
+                splitScreenController = mockSplitScreenController,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+                bubbleFeatureConfig = mockBubbleFeatureConfig,
+            )
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                taskId = 1
+                displayId = 0
+                configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+            }
+        layoutMenuView.bind(taskInfo)
+
+        val snapLeftButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_snap_left_button)
+        val snapRightButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_snap_right_button)
+
+        // Verify that the backgrounds are StateListDrawable to ensure focus rings are supported
+        assertThat(snapLeftButton.background).isInstanceOf(StateListDrawable::class.java)
+        assertThat(snapRightButton.background).isInstanceOf(StateListDrawable::class.java)
     }
 }

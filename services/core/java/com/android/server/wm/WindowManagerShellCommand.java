@@ -38,7 +38,9 @@ import android.content.res.Resources.NotFoundException;
 import android.graphics.Color;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.os.Binder;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.ShellCommand;
 import android.os.UserHandle;
@@ -49,6 +51,7 @@ import android.util.TypedValue;
 import android.view.Display;
 import android.view.IWindow;
 import android.view.IWindowManager;
+import android.view.View;
 import android.view.ViewDebug;
 
 import com.android.internal.os.ByteTransferPipe;
@@ -168,6 +171,8 @@ public class WindowManagerShellCommand extends ShellCommand {
                     return runGetDisplayEngagementMode(pw);
                 case "shell":
                     return runWmShellCommand(pw);
+                case "traverse-focus-group":
+                    return runTraverseFocusGroup(pw);
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -1556,6 +1561,42 @@ public class WindowManagerShellCommand extends ShellCommand {
         return 0;
     }
 
+    private int runTraverseFocusGroup(PrintWriter pw) {
+        // Restrict execution exclusively to root (UID 0) or adb shell (UID 2000)
+        final int callingUid = Binder.getCallingUid();
+        if (callingUid != Process.ROOT_UID && callingUid != Process.SHELL_UID) {
+            throw new SecurityException(
+                    "Shell command traverse-focus-group must be run as root or shell UID.");
+        }
+        String dirArg = getNextArgRequired();
+        int direction;
+        switch (dirArg.toUpperCase()) {
+            case "UP":
+                direction = View.FOCUS_UP;
+                break;
+            case "DOWN":
+                direction = View.FOCUS_DOWN;
+                break;
+            case "LEFT":
+                direction = View.FOCUS_LEFT;
+                break;
+            case "RIGHT":
+                direction = View.FOCUS_RIGHT;
+                break;
+            default:
+                try {
+                    direction = Integer.parseInt(dirArg);
+                } catch (NumberFormatException e) {
+                    pw.println("Error: Invalid focus direction '" + dirArg
+                            + "'. Expected UP, DOWN, LEFT, RIGHT, or an integer.");
+                    return -1;
+                }
+                break;
+        }
+        mInternal.mFocusNavigator.traverseFocusGroup(direction);
+        return 0;
+    }
+
     private int runReset(PrintWriter pw) throws RemoteException {
         int displayId = getDisplayId(getNextArg());
 
@@ -1606,6 +1647,9 @@ public class WindowManagerShellCommand extends ShellCommand {
         pw.println("Window manager (window) commands:");
         pw.println("  help");
         pw.println("      Print this help text.");
+        pw.println("  traverse-focus-group DIRECTION");
+        pw.println("    Traverses task focus in the given direction "
+                + "(UP, DOWN, LEFT, RIGHT, or int).");
         pw.println("  size [reset|WxH|WdpxHdp] [-d DISPLAY_ID]");
         pw.println("    Return or override display size.");
         pw.println("    width and height in pixels unless suffixed with 'dp'.");

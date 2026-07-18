@@ -36,7 +36,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -45,8 +45,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,7 +54,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -400,20 +399,19 @@ fun StatusBarRoot(
                                         LinearLayout.LayoutParams.MATCH_PARENT,
                                     )
                                 setContent {
-                                    LaunchedEffect(headlineViewModel) {
-                                        snapshotFlow { headlineViewModel.format }
-                                            .collect {
-                                                visibility =
-                                                    if (it == HeadlineFormat.EXPANDED) {
-                                                        View.VISIBLE
-                                                    } else {
-                                                        View.GONE
-                                                    }
+                                    val isExpanded =
+                                        headlineViewModel.format == HeadlineFormat.EXPANDED
+                                    SideEffect {
+                                        visibility =
+                                            if (isExpanded) {
+                                                View.VISIBLE
+                                            } else {
+                                                View.GONE
                                             }
                                     }
                                     // TODO(b/487716357): Fix the icons jumping horizontally when
                                     // opening app
-                                    if (headlineViewModel.format == HeadlineFormat.EXPANDED) {
+                                    if (isExpanded) {
                                         headlineComposer.ExpandedContent(
                                             headlineViewModel,
                                             modifier = Modifier,
@@ -503,9 +501,7 @@ fun StatusBarRoot(
                                 statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
                             }
                     }
-                    .thenIf(headlineViewModel?.format == HeadlineFormat.CAROUSEL) {
-                        Modifier.drawWithHeadlineScrim(headlineViewModel!!)
-                    },
+                    .drawWithHeadlineScrim(headlineViewModel),
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
         )
 
@@ -555,8 +551,8 @@ fun StatusBarRoot(
             }
         }
 
-        if (StatusBarHeadline.isEnabled && headlineViewModel?.format == HeadlineFormat.CAROUSEL) {
-            headlineComposer.Content(headlineViewModel, modifier = Modifier)
+        if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
+            CarouselHeadlineContent(headlineComposer, headlineViewModel)
         }
     }
 }
@@ -582,11 +578,15 @@ private fun addStartSideComposable(
     val composeView =
         ComposeView(context).apply {
             layoutParams =
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    if (ClockModernization.isEnabled) {
-                        gravity = android.view.Gravity.CENTER_VERTICAL
+                LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                    )
+                    .apply {
+                        if (ClockModernization.isEnabled) {
+                            gravity = android.view.Gravity.CENTER_VERTICAL
+                        }
                     }
-                }
 
             setContent {
                 val statusBarBoundsViewModel =
@@ -637,7 +637,7 @@ private fun addStartSideComposable(
 
                 if (showClock || showNotificationIcons) {
                     Row(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxHeight(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showClock) {
@@ -703,18 +703,8 @@ private fun addStartSideComposable(
                                         tint = tint,
                                         modifier = Modifier.sysUiResTagContainer(),
                                     )
-                                    if (
-                                        StatusBarHeadline.isEnabled &&
-                                            headlineViewModel?.format == HeadlineFormat.EXPANDED
-                                    ) {
-                                        val paddingStart =
-                                            with(LocalDensity.current) { 8.sp.toDp() }
-                                        headlineComposer.ExpandedContent(
-                                            headlineViewModel,
-                                            modifier =
-                                                Modifier.animateHorizontalPlacement()
-                                                    .padding(start = paddingStart),
-                                        )
+                                    if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
+                                        ExpandedHeadlineContent(headlineComposer, headlineViewModel)
                                     }
                                 }
                             }
@@ -734,6 +724,30 @@ private fun addStartSideComposable(
             startSideExceptHeadsUp.findViewById(R.id.notification_icon_area)
         )
     startSideExceptHeadsUp.addView(composeView, notificationIconAreaIndex)
+}
+
+@Composable
+private fun CarouselHeadlineContent(
+    headlineComposer: Headline,
+    headlineViewModel: HeadlineViewModel,
+) {
+    if (headlineViewModel.format == HeadlineFormat.CAROUSEL) {
+        headlineComposer.Content(headlineViewModel, modifier = Modifier)
+    }
+}
+
+@Composable
+private fun ExpandedHeadlineContent(
+    headlineComposer: Headline,
+    headlineViewModel: HeadlineViewModel,
+) {
+    if (headlineViewModel.format == HeadlineFormat.EXPANDED) {
+        val paddingStart = with(LocalDensity.current) { 8.sp.toDp() }
+        headlineComposer.ExpandedContent(
+            headlineViewModel,
+            modifier = Modifier.animateHorizontalPlacement().padding(start = paddingStart),
+        )
+    }
 }
 
 @VisibleForTesting

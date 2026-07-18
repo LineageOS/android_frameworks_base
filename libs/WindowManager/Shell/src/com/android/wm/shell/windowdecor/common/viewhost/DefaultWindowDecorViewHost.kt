@@ -17,6 +17,7 @@ package com.android.wm.shell.windowdecor.common.viewhost
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Matrix
 import android.graphics.Region
 import android.view.Display
 import android.view.SurfaceControl
@@ -102,6 +103,10 @@ class DefaultWindowDecorViewHost(
 
     override fun reset() {
         // No-op.
+    }
+
+    override fun setWindowMatrix(matrix: Matrix) {
+        viewHostAdapter.setWindowMatrix(matrix)
     }
 
     override fun release(t: SurfaceControl.Transaction) {

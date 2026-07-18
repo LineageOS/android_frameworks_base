@@ -35,6 +35,7 @@ import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
 import android.content.Context;
+import android.content.pm.MemoryBudget;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -51,6 +52,7 @@ import androidx.test.filters.LargeTest;
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
+import com.android.server.am.PmgdConfigReader.WatchedProcess;
 
 import org.junit.After;
 import org.junit.Before;
@@ -63,6 +65,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -176,6 +179,11 @@ public class MemoryLimiterTest {
         }
 
         @Override
+        List<WatchedProcess> readPmgdProcesses() {
+            return List.of();
+        }
+
+        @Override
         String getPackageNameForPid(int pid) {
             // By default return the helper package name, regardless of the pid.
             return TestApp.HELPER;
@@ -229,6 +237,11 @@ public class MemoryLimiterTest {
         TestController() {
             super(new TestInjector("config-does-not-exist.xml"));
             mLatch = new CountDownLatch(0);
+        }
+
+        TestController(int expected, MemoryLimiter.Injector injector) {
+            super(injector);
+            mLatch = new CountDownLatch(expected);
         }
 
         void reset(int expected) {
@@ -350,6 +363,7 @@ public class MemoryLimiterTest {
         mUid = TestApp.getHelperUid();
         TestApp.ignore(mUid, true);
         TestUtils.resetCgroupFull(mUid);
+        ManifestMemoryBudgets.initialize(MemoryBudget.FEATURE_UNSPECIFIED);
     }
 
     @After
@@ -467,6 +481,125 @@ public class MemoryLimiterTest {
 
                 extra.exit();
                 helper.exit();
+            }
+        }
+    }
+
+    /**
+     * Test manifest process budgets in which the fg and bg budgets are below the system ceilings.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testLimiterBudgets() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long memFg = budgetFg * MB;
+                final long unused = 81;
+                final long budgetBg = 45;
+                final long memBg = budgetBg * MB;
+
+                final MemoryBudget[] pkg = {
+                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
+                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
+                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
+
+                // Initialize by setting the first process state.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(memFg, MEM_MAX);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_FG, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+
+                // Switch to the background bucket.
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(memBg, MEM_MAX);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_BG, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+
+                // Switch back to the foreground bucket.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(memFg, MEM_MAX);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_FG, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+            }
+        }
+    }
+
+    /**
+     * Test manifest process budgets in which the fg budget is below the system ceiling and the bg
+     * budget is above the ceiling.  The bg limit will be capped.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testLimiterBudgetsCapped() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long memFg = budgetFg * MB;
+                final long unused = 81;
+                final long budgetBg = 77;
+
+                final MemoryBudget[] pkg = {
+                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
+                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
+                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
+
+                // Initialize by setting the first process state
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(memFg, MEM_MAX);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_FG, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+
+                // Switch to the background bucket.  The budget exceeded the ceiling, so the
+                // ceiling is still in place.
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(MEM_BG, SWAP_FG);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_BG, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+
+                // Switch back to the foreground bucket.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(memFg, MEM_MAX);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_FG, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
             }
         }
     }
@@ -1181,6 +1314,28 @@ public class MemoryLimiterTest {
                 helper.expectLimits(MEM_FG, SWAP_FG);
 
                 helper.exit();
+            }
+        }
+    }
+
+    @Test
+    public void testPmgdConfigParsing() throws Exception {
+        MemoryLimiter.Injector injector = new TestInjector("config-testapp.xml") {
+            @Override
+            List<WatchedProcess> readPmgdProcesses() {
+                return PmgdConfigReader.readPmgdProcesses(dataFile("pmgd-config-test.json"));
+            }
+        };
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                String[] exempt = new String[0];
+                exempt = controller.mExemptList.toArray(exempt);
+
+                assertThat(exempt).asList()
+                        .containsAtLeast("com.android.systemui", "system_server");
             }
         }
     }

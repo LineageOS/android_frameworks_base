@@ -206,22 +206,27 @@ final class FillUi {
         }
 
         // Send unhandled keyevent to app window.
-        decor.addOnUnhandledKeyEventListener((View view, KeyEvent event) -> {
-            switch (event.getKeyCode() ) {
-                case KeyEvent.KEYCODE_BACK:
-                case KeyEvent.KEYCODE_ESCAPE:
-                case KeyEvent.KEYCODE_ENTER:
-                case KeyEvent.KEYCODE_DPAD_CENTER:
-                case KeyEvent.KEYCODE_DPAD_LEFT:
-                case KeyEvent.KEYCODE_DPAD_UP:
-                case KeyEvent.KEYCODE_DPAD_RIGHT:
-                case KeyEvent.KEYCODE_DPAD_DOWN:
-                    return false;
-                default:
-                    mCallback.dispatchUnhandledKey(event);
-                    return true;
-            }
-        });
+        decor.addOnUnhandledKeyEventListener(
+                (View view, KeyEvent event) -> {
+                    switch (event.getKeyCode()) {
+                        case KeyEvent.KEYCODE_ESCAPE:
+                            if (event.getAction() == KeyEvent.ACTION_UP) {
+                                mCallback.requestHideFillUi();
+                            }
+                            return true;
+                        case KeyEvent.KEYCODE_BACK:
+                        case KeyEvent.KEYCODE_ENTER:
+                        case KeyEvent.KEYCODE_DPAD_CENTER:
+                        case KeyEvent.KEYCODE_DPAD_LEFT:
+                        case KeyEvent.KEYCODE_DPAD_UP:
+                        case KeyEvent.KEYCODE_DPAD_RIGHT:
+                        case KeyEvent.KEYCODE_DPAD_DOWN:
+                            return false;
+                        default:
+                            mCallback.dispatchUnhandledKey(event);
+                            return true;
+                    }
+                });
 
         if (AutofillManagerService.getVisibleDatasetsMaxCount() > 0) {
             mVisibleDatasetsMaxCount = AutofillManagerService.getVisibleDatasetsMaxCount();

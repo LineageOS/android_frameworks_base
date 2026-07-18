@@ -23,6 +23,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.hardware.HardwareBuffer;
+import android.os.Parcel;
 import android.platform.test.annotations.DisabledOnRavenwood;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -523,6 +524,35 @@ public class BitmapTest {
         Bitmap bm2 = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565);
         bm2.copyPixelsFromBuffer(heapBuffer);
         assertTrue(bm2.sameAs(bm1));
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "Bitmap parceling not supported on Ravenwood")
+    public void testParceling() {
+        // Verifies correct behavior for parceling and unparceling a Bitmap
+        Bitmap bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.RED);
+
+        Parcel parcel = Parcel.obtain();
+        try {
+            bitmap.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            Bitmap unparceled = Bitmap.CREATOR.createFromParcel(parcel);
+
+            assertTrue("Parceled bitmap should be the same as the original",
+                    bitmap.sameAs(unparceled));
+            assertEquals("Config should match", bitmap.getConfig(), unparceled.getConfig());
+            assertEquals("Premultiplied state should match", bitmap.isPremultiplied(),
+                    unparceled.isPremultiplied());
+            assertEquals("Alpha state should match", bitmap.hasAlpha(), unparceled.hasAlpha());
+            assertEquals("ColorSpace should match", bitmap.getColorSpace(),
+                    unparceled.getColorSpace());
+            assertEquals("SharedId/SourceId should match original mId",
+                    bitmap.getSharedId(), unparceled.getSharedId());
+        } finally {
+            parcel.recycle();
+        }
     }
 
     @Test

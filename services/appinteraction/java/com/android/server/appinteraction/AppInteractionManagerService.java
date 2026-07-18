@@ -17,13 +17,14 @@
 package com.android.server.appinteraction;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
+import android.app.AppInteractionAccessInfo;
 import android.app.AppInteractionAccessServiceInterface;
 import android.app.AppInteractionException;
 import android.app.AppInteractionManager;
 import android.app.IAppInteractionManager;
-import android.app.IAppInteractionSession;
 import android.app.IAppInteractionSessionCreateCallback;
 import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Context;
@@ -32,9 +33,8 @@ import android.os.Binder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.util.ArraySet;
-
 import android.util.Slog;
+
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
@@ -138,16 +138,25 @@ public class AppInteractionManagerService extends SystemService {
 
         @Override
         @PermissionManuallyEnforced
-        public Map<String, Integer> getAgentAccessFlags(String packageName, int userId)
+        public @Nullable Map<String, Integer> getAgentAccessFlags(String packageName, int userId)
                 throws RemoteException {
             return mAppInteractionAccessService.getAgentAccessFlags(packageName, userId);
         }
 
         @Override
         @PermissionManuallyEnforced
-        public Map<String, Integer> getTargetAccessFlags(String packageName, int userId)
+        public @Nullable Map<String, Integer> getTargetAccessFlags(String packageName, int userId)
                 throws RemoteException {
             return mAppInteractionAccessService.getTargetAccessFlags(packageName, userId);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        @Nullable
+        public AppInteractionAccessInfo getAccessInfo(String interactorPackageName,
+                String targetPackageName, int userId) throws RemoteException {
+            return mAppInteractionAccessService.getAccessInfo(interactorPackageName,
+                    targetPackageName, userId);
         }
 
         @Override

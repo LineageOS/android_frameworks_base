@@ -145,7 +145,7 @@ import java.util.Set;
  * </ul>
  */
 class SyntheticPasswordManager {
-    private static final String SP_BLOB_NAME = "spblob";
+    @VisibleForTesting static final String SP_BLOB_NAME = "spblob";
     private static final String SP_E0_NAME = "e0";
     private static final String SP_P1_NAME = "p1";
     private static final String SP_HANDLE_NAME = "handle";
@@ -335,7 +335,11 @@ class SyntheticPasswordManager {
             return result;
         }
 
+        @Nullable
         public static SyntheticPasswordBlob fromBytes(byte[] data) {
+            if (data == null || data.length < 2) {
+                return null;
+            }
             SyntheticPasswordBlob result = new SyntheticPasswordBlob();
             result.mVersion = data[0];
             result.mProtectorType = data[1];
@@ -1547,6 +1551,16 @@ class SyntheticPasswordManager {
             return result;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
+        if (blob == null) {
+            AuthenticationResult result = new AuthenticationResult();
+            result.response = VerifyCredentialResponse.OTHER_ERROR;
+            Slogf.e(
+                    TAG,
+                    "Invalid synthetic password blob for protector %016x, user %d",
+                    protectorId,
+                    userId);
+            return result;
+        }
         return unlockTokenBasedProtectorInternal(gatekeeper, protectorId, blob.mProtectorType,
                 token, userId);
     }
@@ -1620,21 +1634,51 @@ class SyntheticPasswordManager {
         return result;
     }
 
-    private SyntheticPassword unwrapSyntheticPasswordBlob(long protectorId,
-            byte expectedProtectorType, byte[] protectorSecret, long sid, int userId) {
+    /**
+     * Unwraps the spblob file of the specified protector to recover the synthetic password.
+     *
+     * @return the decrypted synthetic password, or null on failure. Callers don't gracefully handle
+     *     exceptions, so avoid throwing exceptions from within this; instead, log and return null.
+     */
+    @Nullable
+    private SyntheticPassword unwrapSyntheticPasswordBlob(
+            long protectorId,
+            byte expectedProtectorType,
+            byte[] protectorSecret,
+            long sid,
+            int userId) {
         byte[] data = loadState(SP_BLOB_NAME, protectorId, userId);
         if (data == null) {
+            Slogf.e(
+                    TAG,
+                    "spblob file is missing for protector %016x, user %d",
+                    protectorId,
+                    userId);
             return null;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
+        if (blob == null) {
+            Slogf.e(
+                    TAG,
+                    "Invalid synthetic password blob for protector %016x, user %d",
+                    protectorId,
+                    userId);
+            return null;
+        }
         if (blob.mVersion != SyntheticPassword.VERSION_4
                 && blob.mVersion != SyntheticPassword.VERSION_3
                 && blob.mVersion != SyntheticPassword.VERSION_2
                 && blob.mVersion != SyntheticPassword.VERSION_1) {
-            throw new IllegalArgumentException("Unknown blob version: " + blob.mVersion);
+            Slogf.e(TAG, "Unknown synthetic password blob version: %d", blob.mVersion);
+            return null;
         }
         if (blob.mProtectorType != expectedProtectorType) {
-            throw new IllegalArgumentException("Invalid protector type: " + blob.mProtectorType);
+            Slogf.e(
+                    TAG,
+                    "Unexpected synthetic password protector type: %d (expected %d)",
+                    blob.mProtectorType,
+                    expectedProtectorType);
+            return null;
         }
         SyntheticPassword result = new SyntheticPassword(blob.mVersion);
         final byte[] spSecret;
@@ -1651,7 +1695,14 @@ class SyntheticPasswordManager {
         }
         try {
             if (spSecret == null) {
-                Slog.e(TAG, "Fail to decrypt SP for user " + userId);
+                Slogf.e(
+                        TAG,
+                        "Failed to decrypt synthetic password for protector %016x, user %d, version"
+                                + " %d, type %d",
+                        protectorId,
+                        userId,
+                        blob.mVersion,
+                        blob.mProtectorType);
                 return null;
             }
             if (blob.mProtectorType == PROTECTOR_TYPE_STRONG_TOKEN_BASED
@@ -1748,8 +1799,17 @@ class SyntheticPasswordManager {
         Slogf.i(TAG, "Destroying token-based protector %016x for user %d", protectorId, userId);
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(loadState(SP_BLOB_NAME,
                     protectorId, userId));
+
+        // Always try to clean up associated resources even if the blob itself is corrupt/missing
         destroyProtectorCommon(protectorId, userId);
-        if (blob.mProtectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
+
+        if (blob == null) {
+            Slogf.e(
+                    TAG,
+                    "Invalid or missing spblob file for protector %016x, user %d",
+                    protectorId,
+                    userId);
+        } else if (blob.mProtectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
             notifyWeakEscrowTokenRemovedListeners(protectorId, userId);
         }
     }
@@ -1761,6 +1821,14 @@ class SyntheticPasswordManager {
         for (long protectorId : protectorIds) {
             SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(loadState(SP_BLOB_NAME,
                     protectorId, userId));
+            if (blob == null) {
+                Slogf.e(
+                        TAG,
+                        "Invalid or missing spblob file for protector %016x, user %d",
+                        protectorId,
+                        userId);
+                continue;
+            }
             if (blob.mProtectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
                 destroyTokenBasedProtector(protectorId, userId);
             }
@@ -1929,6 +1997,7 @@ class SyntheticPasswordManager {
         mStorage.deleteSyntheticPasswordState(userId, protectorId, stateName);
     }
 
+    @Nullable
     private byte[] decryptSpBlob(String protectorKeyAlias, byte[] blob, byte[] protectorSecret) {
         return SyntheticPasswordCrypto.decryptBlob(
                 mKeyStore, protectorKeyAlias, blob, protectorSecret);
@@ -1958,7 +2027,8 @@ class SyntheticPasswordManager {
         return 100000 + userId;
     }
 
-    private String getProtectorKeyAlias(long protectorId) {
+    @VisibleForTesting
+    String getProtectorKeyAlias(long protectorId) {
         // Note, this arguably has a bug: %x should be %016x so that the protector ID is left-padded
         // with zeroes, like how the synthetic password state files are named.  It's too late to fix
         // this, though, and it doesn't actually matter.

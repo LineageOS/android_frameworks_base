@@ -28,6 +28,7 @@ import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
+import android.app.role.RoleManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
@@ -141,6 +142,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             final KeyguardManager keyguardManager =
                 Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class));
             final PackageManager packageManager = mContext.getPackageManager();
+            final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
             start(Objects.requireNonNull(LocalServices.getService(LockSettingsInternal.class)),
                     packageManager,
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
@@ -149,7 +151,14 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                             ? mContext.getSystemService(CompanionDeviceManager.class)
                             : null,
                     new CrossDeviceAuthenticatedMessageParser(
-                            packageManager, keyguardManager, mClock),
+                            packageManager, keyguardManager,
+                            (role, user) -> {
+                                if (roleManager != null && roleManager.isRoleAvailable(role)) {
+                                    return roleManager.getRoleHoldersAsUser(role, user);
+                                }
+                                return null;
+                            },
+                            mClock),
                     LocalServices.getService(
                             AuthenticationPolicySettingsInternal.class),
                     ActivityManager.getCurrentUser());

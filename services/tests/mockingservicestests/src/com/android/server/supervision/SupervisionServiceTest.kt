@@ -2368,14 +2368,22 @@ class SupervisionServiceTest {
         return listenerCaptor.firstValue
     }
 
-    private fun verifyAppUsageLimitAdded(userId: Int, timeLimit: Duration) {
+    private fun verifyAppUsageLimitAdded(
+        userId: Int,
+        timeLimit: Duration,
+        thresholds: LongArray =
+            longArrayOf(
+                SupervisionService.LIMIT_REACHED_MS,
+                SupervisionService.WARNING_THRESHOLD_MS,
+            ),
+    ) {
         verify(mockUsageStatsManagerInternal)
             .addAppUsageLimit(
                 eq(userId),
                 eq(PACKAGE_NAME),
                 eq(timeLimit.toMillis()),
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
-                eq(SupervisionService.APP_USAGE_LIMIT_THRESHOLD_MILLIS),
+                eq(thresholds),
             )
     }
 
@@ -2952,6 +2960,57 @@ class SupervisionServiceTest {
 
         verify(mockToken).unlinkToDeath(any(), eq(0))
         verify(spyServiceThreadHandler).removeCallbacks(eq(capturedRunnable))
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun setPolicy_timeLimitLessThanWarningThreshold_registersLimitWithoutWarningThreshold() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val timeLimit = Duration.ofMinutes(2)
+        val policy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(timeLimit)
+                .build()
+
+        setAndVerifyPackagePolicy(policy, expectedSuspended = false, expectedHidden = false)
+
+        verifyAppUsageLimitAdded(
+            USER_ID,
+            timeLimit,
+            longArrayOf(SupervisionService.LIMIT_REACHED_MS),
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun setPolicy_addAppUsageLimitThrowsException_doesNotCrash() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val timeLimit = Duration.ofMinutes(2)
+        val policy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(timeLimit)
+                .build()
+
+        whenever(mockUsageStatsManagerInternal.addAppUsageLimit(any(), any(), any(), any(), any()))
+            .thenThrow(IllegalArgumentException("Invalid threshold"))
+
+        service.setPolicy(USER_ID, policy)
+        awaitServiceThreadIdle()
+
+        verify(mockUsageStatsManagerInternal)
+            .addAppUsageLimit(
+                eq(USER_ID),
+                eq(PACKAGE_NAME),
+                eq(timeLimit.toMillis()),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(longArrayOf(SupervisionService.LIMIT_REACHED_MS)),
+            )
     }
 
     private companion object {

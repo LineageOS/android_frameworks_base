@@ -113,9 +113,7 @@ constructor(
                 selectedUserInteractor.getSelectedUserId(),
             )
 
-        if (com.android.internal.camera.flags.Flags.cameraWarmUp()) {
-            cameraNotifyWarmUpInteractor.notifyCameraWarmUp()
-        }
+        cameraNotifyWarmUpInteractor.notifyCameraWarmUp()
         if (CameraIntents.isSecureCameraIntent(intent) && !wouldLaunchResolverActivity) {
             uiExecutor.execute {
                 // Normally an activity will set its requested rotation animation on its window.

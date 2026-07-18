@@ -35,7 +35,6 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabD
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 @Preview
@@ -53,7 +52,6 @@ fun EditLayoutTabScreen(
             fakeShadeComponentsViewModelFactory,
             UiEventLoggerFake(),
             fakeHapticsViewModel,
-            hideMedia = MutableStateFlow(false),
             isDualShade = false,
         )
     },

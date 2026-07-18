@@ -1501,14 +1501,8 @@ public class InputManagerService extends IInputManager.Stub
         mNative.setInputDispatchMode(enabled, frozen);
     }
 
-    /**
-     * Sets whether System UI is in "lights out" mode on the specified display.
-     *
-     * @param displayId The ID of the display
-     * @param lightsOut True if lights out mode is active, false otherwise.
-     */
-    public void setSystemUiLightsOut(int displayId, boolean lightsOut) {
-        mNative.setSystemUiLightsOut(displayId, lightsOut);
+    public void setSystemUiLightsOut(boolean lightsOut) {
+        mNative.setSystemUiLightsOut(lightsOut);
     }
 
     /**

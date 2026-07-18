@@ -41,6 +41,7 @@ import static android.view.KeyEvent.ACTION_DOWN;
 import static android.view.KeyEvent.KEYCODE_VOLUME_UP;
 
 import static com.android.media.audio.Flags.FLAG_DISABLE_PRESCALE_ABSOLUTE_VOLUME;
+import static com.android.media.audio.Flags.FLAG_DROP_EXT_VOLUME_ON_MODE_SWITCH;
 import static com.android.media.audio.Flags.FLAG_RING_MY_CAR;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -312,7 +313,8 @@ public class VolumeHelperTest {
                 .adoptShellPermissionIdentity(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED,
                         Manifest.permission.MODIFY_AUDIO_ROUTING,
                         Manifest.permission.MODIFY_PHONE_STATE,
-                        android.Manifest.permission.STATUS_BAR_SERVICE);
+                        Manifest.permission.STATUS_BAR_SERVICE,
+                        Manifest.permission.MANAGE_ASSISTANT_AUDIO);
     }
 
     private void prepareAudioServiceState() throws Exception {
@@ -967,5 +969,72 @@ public class VolumeHelperTest {
 
         assertEquals("Ringer mode should remain unchanged on regular multi-volume device",
                 AudioManager.RINGER_MODE_NORMAL, mAudioService.getRingerModeInternal());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DROP_EXT_VOLUME_ON_MODE_SWITCH)
+    public void externalVolumeEvents_duringDrivingStreamTransition_areIgnored() throws Exception {
+        assumeFalse("Skipping test on automotive", mIsAutomotive);
+
+        final AudioDeviceAttributes a2dpDevice = new AudioDeviceAttributes(
+                AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP, "a2dp_addr");
+        mAudioService.setDeviceForStream(STREAM_MUSIC, AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP);
+        mAudioService.setDeviceForStream(AudioManager.STREAM_ASSISTANT,
+                AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP);
+        mAudioService.setAvrcpAbsoluteVolumeSupported(true);
+        mAudioService.setMode(AudioManager.MODE_ASSISTANT_CONVERSATION, new Binder(),
+                mContext.getOpPackageName());
+        mTestLooper.dispatchAll();
+
+        int originalMusicVol = mAudioService.getStreamVolume(STREAM_MUSIC);
+
+        // Change mode to NORMAL, but do not dispatch looper yet so driving stream transition
+        // is pending
+        mAudioService.setMode(AudioManager.MODE_NORMAL, new Binder(), mContext.getOpPackageName());
+
+        // 1. Try setStreamVolume with abs volume flag -> should be ignored
+        int externalNewVol = originalMusicVol + 2;
+        mAudioService.setStreamVolume(STREAM_MUSIC, externalNewVol, FLAG_BLUETOOTH_ABS_VOLUME,
+                mContext.getOpPackageName());
+        assertEquals(originalMusicVol, mAudioService.getStreamVolume(STREAM_MUSIC));
+
+        // 2. Try notifyAbsoluteVolumeChanged -> should be ignored
+        VolumeInfo volInfo = new VolumeInfo.Builder(STREAM_MUSIC)
+                .setVolumeIndex(externalNewVol)
+                .build();
+        mAudioService.notifyAbsoluteVolumeChanged(volInfo, a2dpDevice, mContext.getOpPackageName());
+        assertEquals(originalMusicVol, mAudioService.getStreamVolume(STREAM_MUSIC));
+
+        // 3. Try adjustStreamVolume with abs volume flag -> should be ignored
+        mAudioService.adjustStreamVolume(STREAM_MUSIC, ADJUST_RAISE, FLAG_BLUETOOTH_ABS_VOLUME,
+                mContext.getOpPackageName());
+        assertEquals(originalMusicVol, mAudioService.getStreamVolume(STREAM_MUSIC));
+
+        // Dispatch looper to complete driving stream transition
+        mTestLooper.dispatchAll();
+
+        // After transition completes, external volume events should be accepted
+
+        // 1. setStreamVolume should work
+        mAudioService.setStreamVolume(STREAM_MUSIC, externalNewVol, FLAG_BLUETOOTH_ABS_VOLUME,
+                mContext.getOpPackageName());
+        mTestLooper.dispatchAll();
+        assertEquals(externalNewVol, mAudioService.getStreamVolume(STREAM_MUSIC));
+
+        // 2. notifyAbsoluteVolumeChanged should work
+        int externalNewVol2 = externalNewVol + 2;
+        VolumeInfo volInfo2 = new VolumeInfo.Builder(STREAM_MUSIC)
+                .setVolumeIndex(externalNewVol2)
+                .build();
+        mAudioService.notifyAbsoluteVolumeChanged(
+                volInfo2, a2dpDevice, mContext.getOpPackageName());
+        mTestLooper.dispatchAll();
+        assertEquals(externalNewVol2, mAudioService.getStreamVolume(STREAM_MUSIC));
+
+        // 3. adjustStreamVolume should work
+        mAudioService.adjustStreamVolume(STREAM_MUSIC, ADJUST_RAISE, FLAG_BLUETOOTH_ABS_VOLUME,
+                mContext.getOpPackageName());
+        mTestLooper.dispatchAll();
+        assertTrue(mAudioService.getStreamVolume(STREAM_MUSIC) > externalNewVol2);
     }
 }

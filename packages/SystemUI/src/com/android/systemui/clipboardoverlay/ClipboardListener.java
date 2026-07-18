@@ -43,6 +43,7 @@ import com.android.internal.logging.UiEventLogger;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.res.R;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.user.utils.UserScopedService;
 
@@ -123,6 +124,9 @@ public class ClipboardListener implements
 
     @Override
     public void start() {
+        if (!mContext.getResources().getBoolean(R.bool.config_showClipboardConfirmation)) {
+            return;
+        }
         if (clipboardOverlayMultiuser()) {
             mUserTracker.addCallback(mCallback, mMainExecutor);
         }

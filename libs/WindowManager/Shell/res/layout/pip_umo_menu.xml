@@ -67,7 +67,7 @@
             android:layout_gravity="bottom"
             android:layout_marginBottom="0dp"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:gravity="bottom"
             android:alpha="0">
 
             <!-- Other actions group -->
@@ -86,6 +86,8 @@
                 android:layout_height="56dp"
                 android:minWidth="56dp"
                 android:paddingHorizontal="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
                 android:layout_marginEnd="@dimen/pip_action_padding"
                 android:background="@drawable/pip_primary_action_bg"
                 android:backgroundTint="?android:attr/colorAccent">

@@ -6904,6 +6904,9 @@
          split screen. -->
     <bool name="config_isWindowManagerCameraCompatTreatmentEnabled">false</bool>
 
+    <!-- On desktop devices, whether launcher can force the device into landscape mode. -->
+    <bool name="config_desktopForceLauncherLandscape">false</bool>
+
     <!-- Whether should use split screen aspect ratio for the activity when camera compat treatment
          is enabled and activity is connected to the camera in fullscreen. -->
     <bool name="config_isWindowManagerCameraCompatSplitScreenAspectRatioEnabled">false</bool>

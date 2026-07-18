@@ -267,6 +267,7 @@ fun DefaultEditTileGrid(
     scrollState: ScrollState = rememberScrollState(),
     onStopEditing: () -> Unit = {},
     useSingleLineTopBar: Boolean,
+    isLayoutModeEnabled: Boolean = QsLayoutMode.isEnabled,
     layoutTabViewModel: EditModeLayoutTabViewModel,
     layoutTabComposer: EditModeLayoutTab,
     editModeTabsComposer: EditModeTabs,
@@ -274,9 +275,9 @@ fun DefaultEditTileGrid(
     topBarModifier: Modifier = Modifier,
     onEditAction: (EditAction) -> Unit = {},
 ) {
-    // tabsViewModel is null only if the QSLayoutMode flag is off
+    // tabsViewModel is null only if the QSLayoutMode flag is off or disabled
     val tabsViewModel: EditModeTabsViewModel? =
-        if (QsLayoutMode.isEnabled) {
+        if (isLayoutModeEnabled) {
             remember { EditModeTabsViewModel() }
         } else {
             null
@@ -454,7 +455,7 @@ fun DefaultEditTileGrid(
         }
     }
 
-    if (QsLayoutMode.isEnabled) {
+    if (isLayoutModeEnabled) {
         // Wrap the scaffold in a box so that the drag shadow shows over the content
         Box(modifier) {
             scaffold(Modifier)

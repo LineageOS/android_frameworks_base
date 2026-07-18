@@ -258,16 +258,15 @@ private constructor(
                     this.onOutsideTouchListener = onOutsideTouchListener
                     this.onHandleMenuClicked = onHandleMenuClicked
                 }
-        loadAppInfoJob =
-            mainScope.launch {
-                if (!isActive) return@launch
-                val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
-                handleMenuView.setAppName(name)
-                handleMenuView.setAppIcon(icon)
-            }
+        loadAppInfoJob = mainScope.launch {
+            if (!isActive) return@launch
+            val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
+            handleMenuView.setAppName(name)
+            handleMenuView.setAppIcon(icon)
+        }
         val x = handleMenuPosition.x.toInt()
         val y = handleMenuPosition.y.toInt()
-        val lpFlags = LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        val lpFlags = LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or LayoutParams.FLAG_NOT_TOUCH_MODAL
         handleMenuViewContainer =
             if (
                 (!taskInfo.isFreeform && DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue()) ||

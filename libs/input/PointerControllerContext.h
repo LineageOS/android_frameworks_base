@@ -53,8 +53,8 @@ struct PointerAnimation {
 };
 
 enum class InactivityTimeout {
-    SHORT = 0,
-    OFF = 1,
+    NORMAL = 0,
+    SHORT = 1,
 };
 
 /*

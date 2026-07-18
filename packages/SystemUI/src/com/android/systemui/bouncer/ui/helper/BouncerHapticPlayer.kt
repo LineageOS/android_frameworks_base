@@ -18,8 +18,10 @@ package com.android.systemui.bouncer.ui.helper
 
 //noinspection CleanArchitectureDependencyViolation: Data layer only referenced for this enum class
 
+import android.os.VibrationAttributes
 import com.android.keyguard.AuthInteractionProperties
 import com.google.android.msdl.data.model.MSDLToken
+import com.google.android.msdl.domain.InteractionProperties
 import com.google.android.msdl.domain.MSDLPlayer
 import javax.inject.Inject
 
@@ -33,19 +35,35 @@ class BouncerHapticPlayer @Inject constructor(private val msdlPlayer: dagger.Laz
     private val authInteractionProperties by
         lazy(LazyThreadSafetyMode.NONE) { AuthInteractionProperties() }
 
+    private val hardwareVibrationProperties by
+        lazy(LazyThreadSafetyMode.NONE) {
+            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
+        }
+
     /**
      * Deliver MSDL feedback as a result of authenticating through a bouncer.
      *
      * @param[authenticationSucceeded] Whether the authentication was successful or not.
      */
     fun playAuthenticationFeedback(authenticationSucceeded: Boolean) {
-        val token =
-            if (authenticationSucceeded) {
-                MSDLToken.UNLOCK
-            } else {
-                MSDLToken.FAILURE
-            }
+        val token = authenticationSucceeded.asMultisensoryAuthenticationToken()
         msdlPlayer.get().playToken(token, authInteractionProperties)
+    }
+
+    fun playMultisensoryAuthenticationFeedback(
+        authenticationSucceeded: Boolean,
+        playAudio: Boolean,
+    ) {
+        val token = authenticationSucceeded.asMultisensoryAuthenticationToken()
+        msdlPlayer
+            .get()
+            .playToken(
+                token,
+                InteractionProperties.SoundControlProperties(
+                    playAudio,
+                    vibrationAttributes = hardwareVibrationProperties,
+                ),
+            )
     }
 
     /**
@@ -67,4 +85,11 @@ class BouncerHapticPlayer @Inject constructor(private val msdlPlayer: dagger.Laz
 
     /** Deliver MSDL feedback when clicking on the emergency button */
     fun playEmergencyButtonClickFeedback() = msdlPlayer.get().playToken(MSDLToken.KEYPRESS_RETURN)
+
+    private fun Boolean.asMultisensoryAuthenticationToken(): MSDLToken =
+        if (this) {
+            MSDLToken.UNLOCK
+        } else {
+            MSDLToken.FAILURE
+        }
 }

@@ -130,12 +130,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
     static final List<String> SYSTEM_ENTITIES =
             List.of(SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
 
-    private static final long LIMIT_REACHED_MS = 0;
-    private static final long WARNING_THRESHOLD_MS = Duration.ofMinutes(5).toMillis();
+    @VisibleForTesting static final long LIMIT_REACHED_MS = 0;
+    @VisibleForTesting static final long WARNING_THRESHOLD_MS = Duration.ofMinutes(5).toMillis();
     private static final long SESSION_TIMEOUT_MS = Duration.ofMinutes(10).toMillis();
-
-    public static final long[] APP_USAGE_LIMIT_THRESHOLD_MILLIS =
-            new long[] {LIMIT_REACHED_MS, WARNING_THRESHOLD_MS};
 
     @SystemServerLock(LockGuard.INDEX_SUPERVISION)
     private final Object mLockDoNoUseDirectly =
@@ -727,24 +724,31 @@ public class SupervisionService extends ISupervisionManager.Stub {
             return;
         }
 
+        long timeLimitMillis = timeLimit.toMillis();
         long dailyUsageMillis = mUsageStatsManagerInternal.getDailyUsageMillis(userId, packageName);
-        long remainingMillis = timeLimit.toMillis() - dailyUsageMillis;
+        long remainingMillis = timeLimitMillis - dailyUsageMillis;
 
         boolean limitReached = remainingMillis <= LIMIT_REACHED_MS;
         boolean warningReached = !limitReached && remainingMillis <= WARNING_THRESHOLD_MS;
 
         setPackageSuspendedForUser(userId, packageName, limitReached);
 
-        if (limitReached) {
-            mUsageStatsManagerInternal.removeAppUsageLimit(
-                    userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
-        } else {
-            mUsageStatsManagerInternal.addAppUsageLimit(
-                    userId,
-                    packageName,
-                    timeLimit.toMillis(),
-                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
-                    APP_USAGE_LIMIT_THRESHOLD_MILLIS);
+        try {
+            if (limitReached) {
+                mUsageStatsManagerInternal.removeAppUsageLimit(
+                        userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
+            } else {
+                mUsageStatsManagerInternal.addAppUsageLimit(
+                        userId,
+                        packageName,
+                        timeLimitMillis,
+                        SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                        timeLimitMillis > WARNING_THRESHOLD_MS
+                                ? new long[] {LIMIT_REACHED_MS, WARNING_THRESHOLD_MS}
+                                : new long[] {LIMIT_REACHED_MS});
+            }
+        } catch (IllegalArgumentException e) {
+            Slogf.e(SupervisionLog.TAG, "Failed to apply app usage limit", e);
         }
 
         if (warningReached) {

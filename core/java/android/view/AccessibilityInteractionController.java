@@ -1065,6 +1065,10 @@ public final class AccessibilityInteractionController {
     }
 
     private boolean shouldBypassApplyWindowMatrix() {
+        if (mViewRootImpl.mAttachInfo.mEmbeddingHostWindowId
+                == android.view.accessibility.AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
+            return true;
+        }
         final Matrix windowMatrix = mViewRootImpl.mAttachInfo.mWindowMatrixInEmbeddedHierarchy;
         return windowMatrix == null || windowMatrix.isIdentity();
     }

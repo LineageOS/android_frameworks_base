@@ -372,4 +372,9 @@ public class StubTransaction extends SurfaceControl.Transaction {
             int compositionFilterFlag) {
         return this;
     }
+
+    @Override
+    public SurfaceControl.Transaction setFocusGroup(SurfaceControl sc, int focusGroup) {
+        return this;
+    }
 }

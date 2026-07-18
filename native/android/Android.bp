@@ -60,7 +60,6 @@ cc_defaults {
         "input.cpp",
         "input_transfer_token.cpp",
         "looper.cpp",
-        "memory_budget_manager.cpp",
         "native_activity.cpp",
         "native_service.cpp",
         "native_window_jni.cpp",
@@ -109,6 +108,7 @@ cc_defaults {
     static_libs: [
         "libstorage",
         "libarect",
+        "libprocessgroup_rust_bridge",
     ],
 
     header_libs: [
@@ -119,6 +119,7 @@ cc_defaults {
     whole_static_libs: [
         "libandroid_com.android.npumanager",
         "libnativewindow",
+        "libmemorybudgetmanager_rust",
     ],
 
     export_static_lib_headers: [

@@ -19,6 +19,7 @@
 package com.android.server.permission.access.appinteraction
 
 import android.Manifest
+import android.app.AppInteractionAccessInfo
 import android.app.AppInteractionAccessServiceInterface
 import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
 import android.app.IOnAppInteractionAccessChangeListener
@@ -194,6 +195,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun getAgentPackageNames(userId: Int): List<String> {
+        if (!appInteractionAccessControlEnabled()) {
+            return emptyList()
+        }
+
         val methodName = "getAgentPackageNames"
         if (!userExists(methodName, userId)) {
             return emptyList()
@@ -210,6 +215,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun getAgentAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
+        if (!appInteractionAccessControlEnabled()) {
+            return null
+        }
+
         val methodName = "getAgentAccessFlags"
         if (!userExists(methodName, userId)) {
             return null
@@ -250,6 +259,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun getTargetAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
+        if (!appInteractionAccessControlEnabled()) {
+            return null
+        }
+
         val methodName = "getTargetAccessFlags"
         if (!userExists(methodName, userId)) {
             return null
@@ -285,6 +298,50 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override fun getAccessInfo(
+        interactorPackageName: String,
+        targetPackageName: String,
+        userId: Int,
+    ): AppInteractionAccessInfo? {
+        if (!appInteractionAccessControlEnabled()) {
+            return null
+        }
+
+        val methodName = "getAccessInfo"
+        if (!userExists(methodName, userId)) {
+            return null
+        }
+        enforceCallingOrSelfCrossUserPermission(methodName, userId)
+        permissionEnforcer.enforceCallingOrSelfAnyPermission(
+            methodName,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
+        )
+
+        // TODO(b/527071556): check the AF and CC allowlists
+
+        val interactorPackageState =
+            getFilteredPackageState(interactorPackageName, userId, methodName) ?: return null
+        val targetPackageState =
+            getFilteredPackageState(targetPackageName, userId, methodName) ?: return null
+
+        return service.getState {
+            with(policy) {
+                AppInteractionAccessInfo(
+                    interactorPackageName,
+                    targetPackageName,
+                    true, // isAppFunctionSupported
+                    true, // isComputerControlSupported
+                    getAccessFlags(
+                        interactorPackageState.appId,
+                        userId,
+                        targetPackageState.appId,
+                        userId,
+                    ),
+                )
             }
         }
     }

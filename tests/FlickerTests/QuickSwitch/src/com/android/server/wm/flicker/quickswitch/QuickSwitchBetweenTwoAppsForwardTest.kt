@@ -24,7 +24,6 @@ import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
 import android.tools.traces.component.ComponentNameMatcher
-import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.BaseTest
 import com.android.server.wm.flicker.helpers.NonResizeableAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
@@ -93,7 +92,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that the transition starts with [testApp1]'s windows filling/covering exactly the
      * entirety of the display.
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun startsWithApp1WindowsCoverFullScreen() {
         flicker.assertWmStart {
@@ -106,7 +104,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that the transition starts with [testApp1]'s layers filling/covering exactly the
      * entirety of the display.
      */
-    @FlakyTest(bugId = 250522691)
     @Test
     fun startsWithApp1LayersCoverFullScreen() {
         flicker.assertLayersStart { this.visibleRegion(testApp1).coversExactly(startDisplayBounds) }
@@ -122,7 +119,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that [testApp2] windows fill the entire screen (i.e. is "fullscreen") at the end of
      * the transition once we have fully quick switched from [testApp1] back to the [testApp2].
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun endsWithApp2WindowsCoveringFullScreen() {
         flicker.assertWmEnd { this.visibleRegion(testApp2).coversExactly(startDisplayBounds) }
@@ -132,7 +128,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that [testApp2] layers fill the entire screen (i.e. is "fullscreen") at the end of the
      * transition once we have fully quick switched from [testApp1] back to the [testApp2].
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun endsWithApp2LayersCoveringFullScreen() {
         flicker.assertLayersEnd {
@@ -145,7 +140,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that [testApp2] is the top window at the end of the transition once we have fully
      * quick switched from [testApp1] back to the [testApp2].
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun endsWithApp2BeingOnTop() {
         flicker.assertWmEnd { this.isAppWindowOnTop(testApp2) }
@@ -170,7 +164,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that [testApp2]'s layer starts off invisible and becomes visible at some point before
      * the end of the transition and then stays visible until the end of the transition.
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun app2LayerBecomesAndStaysVisible() {
         flicker.assertLayers { this.isInvisible(testApp2).then().isVisible(testApp2) }
@@ -180,7 +173,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Checks that [testApp1]'s window starts off visible and becomes invisible at some point before
      * the end of the transition and then stays invisible until the end of the transition.
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun app1WindowBecomesAndStaysInvisible() {
         flicker.assertWm { this.isAppWindowVisible(testApp1).then().isAppWindowInvisible(testApp1) }
@@ -200,7 +192,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Ensures that at any point, either [testApp2] or [testApp1]'s windows are at least partially
      * visible.
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun app2WindowIsVisibleOnceApp1WindowIsInvisible() {
         flicker.assertWm {
@@ -219,7 +210,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
      * Ensures that at any point, either [testApp2] or [testApp1]'s windows are at least partially
      * visible.
      */
-    @FlakyTest(bugId = 298544839)
     @Test
     fun app2LayerIsVisibleOnceApp1LayerIsInvisible() {
         flicker.assertLayers {
@@ -234,7 +224,6 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
     }
 
     /** {@inheritDoc} */
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun taskBarLayerIsVisibleAtStartAndEnd() = super.taskBarLayerIsVisibleAtStartAndEnd()
 
@@ -243,45 +232,35 @@ class QuickSwitchBetweenTwoAppsForwardTest(flicker: FlickerTest) : BaseTest(flic
     @Test
     override fun navBarWindowIsAlwaysVisible() = super.navBarWindowIsAlwaysVisible()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun visibleLayersShownMoreThanOneConsecutiveEntry() =
         super.visibleLayersShownMoreThanOneConsecutiveEntry()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun navBarLayerPositionAtStartAndEnd() = super.navBarLayerPositionAtStartAndEnd()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun entireScreenCovered() = super.entireScreenCovered()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun navBarLayerIsVisibleAtStartAndEnd() = super.navBarLayerIsVisibleAtStartAndEnd()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun navBarWindowIsVisibleAtStartAndEnd() = super.navBarWindowIsVisibleAtStartAndEnd()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun statusBarLayerIsVisibleAtStartAndEnd() =
         super.statusBarLayerIsVisibleAtStartAndEnd()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun statusBarLayerPositionAtStartAndEnd() = super.statusBarLayerPositionAtStartAndEnd()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun statusBarWindowIsAlwaysVisible() = super.statusBarWindowIsAlwaysVisible()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun taskBarWindowIsAlwaysVisible() = super.taskBarWindowIsAlwaysVisible()
 
-    @FlakyTest(bugId = 298544839)
     @Test
     override fun visibleWindowsShownMoreThanOneConsecutiveEntry() =
         super.visibleWindowsShownMoreThanOneConsecutiveEntry()

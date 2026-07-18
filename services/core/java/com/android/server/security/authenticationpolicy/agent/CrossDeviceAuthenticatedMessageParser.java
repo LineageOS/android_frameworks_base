@@ -18,8 +18,10 @@ package com.android.server.security.authenticationpolicy.agent;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
+import android.app.role.RoleManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.companion.DeviceId;
@@ -28,9 +30,11 @@ import android.content.pm.SigningDetails;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.util.ArraySet;
 import android.util.Slog;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
@@ -58,16 +62,26 @@ import java.util.UUID;
 public class CrossDeviceAuthenticatedMessageParser {
     private static final String TAG = "CrossDeviceAuthenticatedMessageParser";
 
+    @FunctionalInterface
+    public interface RoleSupplier {
+        /** Returns list of package names holding the role for the given user. */
+        @Nullable
+        List<String> getRoleHolders(@NonNull String role, @NonNull UserHandle userHandle);
+    }
+
     private final PackageManager mPackageManager;
     private final KeyguardManager mKeyguardManager;
+    private final RoleSupplier mRoleSupplier;
     private final Clock mClock;
 
     public CrossDeviceAuthenticatedMessageParser(
             @NonNull PackageManager packageManager,
             @NonNull KeyguardManager keyguardManager,
+            @NonNull RoleSupplier roleSupplier,
             @NonNull Clock clock) {
         mPackageManager = Objects.requireNonNull(packageManager);
         mKeyguardManager = Objects.requireNonNull(keyguardManager);
+        mRoleSupplier = Objects.requireNonNull(roleSupplier);
         mClock = Objects.requireNonNull(clock);
     }
 
@@ -114,6 +128,19 @@ public class CrossDeviceAuthenticatedMessageParser {
                 Slog.w(TAG, "Aliases property could not be parsed", e);
             }
 
+            final List<String> roles = new ArrayList<>();
+            for (String role : CallingPackage.SUPPORTED_ROLES) {
+                try {
+                    List<String> holders = mRoleSupplier.getRoleHolders(role, userHandle);
+                    if (holders != null && holders.contains(requestingPackageName)) {
+                        roles.add(role);
+                    }
+                } catch (Throwable t) {
+                    Slog.w(TAG, "Failed to check role " + role + " for "
+                            + requestingPackageName, t);
+                }
+            }
+
             final int userId = userHandle.getIdentifier();
             final boolean isSecure = mKeyguardManager.isDeviceSecure(userId);
             final boolean isLocked = mKeyguardManager.isDeviceLocked(userId);
@@ -143,6 +170,9 @@ public class CrossDeviceAuthenticatedMessageParser {
                     isCallingPackageInForeground(requestingPackageName));
             for (String alias : aliases) {
                 proto.write(CallingPackageProto.PACKAGE_NAME_ALIASES, alias);
+            }
+            for (String role : roles) {
+                proto.write(CallingPackageProto.ROLES, role);
             }
             proto.end(callingPackageToken);
 
@@ -218,6 +248,13 @@ public class CrossDeviceAuthenticatedMessageParser {
                             alias);
                 }
             }
+            if (deviceProps.getRoles() != null) {
+                for (String role : deviceProps.getRoles()) {
+                    proto.write(
+                            CallingPackageProto.ROLES,
+                            role);
+                }
+            }
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -262,6 +299,7 @@ public class CrossDeviceAuthenticatedMessageParser {
         List<Signature> pastSignatures = new ArrayList<>();
         int signatureSchemeVersion = SigningDetails.SignatureSchemeVersion.UNKNOWN;
         List<String> aliases = new ArrayList<>();
+        List<String> roles = new ArrayList<>();
         boolean wasCallingPackageInForeground = false;
         boolean isDeviceSecure = false;
         boolean isDeviceLocked = false;
@@ -311,6 +349,10 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 case (int) CallingPackageProto.PACKAGE_NAME_ALIASES:
                                     aliases.add(proto.readString(
                                             CallingPackageProto.PACKAGE_NAME_ALIASES));
+                                    break;
+                                case (int) CallingPackageProto.ROLES:
+                                    roles.add(proto.readString(
+                                            CallingPackageProto.ROLES));
                                     break;
                             }
                         }
@@ -370,6 +412,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 .setPastSignatures(pastSignatures)
                                 .setSignatureSchemeVersion(signatureSchemeVersion)
                                 .setCallingPackageAliases(aliases)
+                                .setRoles(roles)
                                 .setWasCallingPackageInForeground(wasCallingPackageInForeground)
                                 .setTimestamp(timestamp)
                                 .setDevicePc(isPc)
@@ -397,7 +440,9 @@ public class CrossDeviceAuthenticatedMessageParser {
                 .setDeviceLocked(internalPayload.isDeviceLocked())
                 .setTimestamp(internalPayload.getTimestamp())
                 .setCallingPackage(new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        internalPayload.getPackageName(), internalPayload.getSigningDetails()))
+                        internalPayload.getPackageName(),
+                        internalPayload.getSigningDetails(),
+                        new ArraySet<>(internalPayload.getRoles())))
                 .setWasCallingPackageInForeground(internalPayload.wasCallingPackageInForeground())
                 .build();
     }

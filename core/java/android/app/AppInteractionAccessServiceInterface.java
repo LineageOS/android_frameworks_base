@@ -60,6 +60,11 @@ public interface AppInteractionAccessServiceInterface {
     @Nullable
     Map<String, Integer> getTargetAccessFlags(@NonNull String packageName, int userId);
 
+    /** @see AppInteractionManager#getAccessInfo(String, String) */
+    @Nullable
+    AppInteractionAccessInfo getAccessInfo(@NonNull String interactorPackageName,
+            @NonNull String targetPackageName, int userId);
+
     /** Should be called whenever a user starts */
     void onUserStarting(int userId);
 

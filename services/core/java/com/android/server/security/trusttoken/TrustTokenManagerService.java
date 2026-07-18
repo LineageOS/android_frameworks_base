@@ -703,8 +703,7 @@ public class TrustTokenManagerService extends SystemService {
             mNumRootKey = rootKeys.size();
             TrustAnchor newAnchor =
                     new TrustAnchor(
-                            rootKeys.stream().map(key -> key.array()).collect(Collectors.toList()),
-                            configuration.getIntermediateCertificates());
+                            rootKeys.stream().map(key -> key.array()).collect(Collectors.toList()));
             mTrustAnchorLock.writeLock().lock();
             TrustAnchor oldAnchor = mTrustAnchor;
             mTrustAnchor = newAnchor;

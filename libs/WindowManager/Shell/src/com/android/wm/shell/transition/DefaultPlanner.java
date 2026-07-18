@@ -22,6 +22,7 @@ import static android.app.admin.DevicePolicyManager.EXTRA_RESOURCE_TYPE_DRAWABLE
 import static android.app.admin.DevicePolicyResources.Drawables.Source.PROFILE_SWITCH_ANIMATION;
 import static android.app.admin.DevicePolicyResources.Drawables.Style.OUTLINE;
 import static android.app.admin.DevicePolicyResources.Drawables.WORK_PROFILE_ICON;
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_CLOSE;
@@ -42,9 +43,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.IBinder;
+import android.util.Log;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.view.animation.Animation;
@@ -65,6 +68,7 @@ import java.util.Optional;
  * final fallback planner for the Mixpatcher architecture.
  */
 public class DefaultPlanner implements ITransitionPlanner {
+    private static final String TAG = "DefaultPlanner";
     private final Context mContext;
     private final TransactionPool mTransactionPool;
     private final DisplayController mDisplayController;
@@ -130,6 +134,7 @@ public class DefaultPlanner implements ITransitionPlanner {
         }
 
         TransitionWindowAnimation transitionWindowAnimation = null;
+        NoAnimation noAnimation = null;
 
         final boolean isDreamTransition = TransitionUtil.isDreamTransition(fullInfo);
         final int wallpaperTransit = getWallpaperTransitType(fullInfo);
@@ -146,7 +151,10 @@ public class DefaultPlanner implements ITransitionPlanner {
 
             if (change.hasFlags(TransitionInfo.FLAGS_IS_NON_APP_WINDOW)
                     || !TransitionInfo.isIndependent(change, plannableInfo)) {
-                plan.setAnimation(change.getContainer(), new NoAnimation());
+                if (noAnimation == null) {
+                    noAnimation = new NoAnimation();
+                }
+                plan.setAnimation(change.getContainer(), noAnimation);
                 continue;
             }
 
@@ -167,32 +175,62 @@ public class DefaultPlanner implements ITransitionPlanner {
                 }
             }
 
-            if (winAnim != null) {
-                if (transitionWindowAnimation == null) {
-                    transitionWindowAnimation = new TransitionWindowAnimation(mMainExecutor,
-                            mAnimExecutor, mTransactionPool);
-                }
-                transitionWindowAnimation.addWindowAnimation(winAnim);
+            if (winAnim == null) {
+                Log.wtf(TAG, "Jumpcut. Failed to plan animation for unhandled change: " + change);
+                final int mode = change.getMode();
+                SurfaceControl leash = change.getLeash();
+                if (TransitionUtil.isOpeningMode(mode)) {
+                    startTransaction.show(leash);
+                    startTransaction.setAlpha(leash, 1.0f);
+                } else if (TransitionUtil.isClosingMode(mode)) {
+                    startTransaction.hide(leash);
+                } else if (mode == TRANSIT_CHANGE) {
+                    if (change.getParent() == null) {
+                        final int rootIdx = TransitionUtil.rootIndexFor(change, plannableInfo);
+                        final Point rootOffset = plannableInfo.getRoot(rootIdx).getOffset();
+                        startTransaction.setPosition(leash,
+                                change.getEndAbsBounds().left - rootOffset.x,
+                                change.getEndAbsBounds().top - rootOffset.y);
+                    } else {
+                        startTransaction.setPosition(leash,
+                                change.getEndRelOffset().x, change.getEndRelOffset().y);
+                    }
 
-                final TransitionInfo.AnimationOptions options = change.getAnimationOptions();
-                if (options != null) {
-                    TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds =
-                            change.getEndDisplayId() == android.view.Display.INVALID_DISPLAY
-                                    ? null
-                                    : mRoundedContentBounds.forDisplay(change.getEndDisplayId());
-                    Optional<WindowAnimation> thumbAnim = DefaultTransitionHandler.attachThumbnail(
-                            (wAnim) -> {},
-                            change, options, winAnim.getCornerRadius(), mTransitionAnimation,
-                            mContext, mEnterpriseThumbnailDrawable, mInsets, mTransactionPool,
-                            mMainExecutor, mTransitionAnimationScaleSetting, roundedBounds);
-                    thumbAnim.ifPresent(transitionWindowAnimation::addWindowAnimation);
+                    if (change.getTaskInfo() != null) {
+                        startTransaction.setWindowCrop(leash,
+                                change.getEndAbsBounds().width(),
+                                change.getEndAbsBounds().height());
+                    }
                 }
-
-                plan.setAnimation(change.getContainer(), transitionWindowAnimation);
-            } else {
-                throw new IllegalStateException(
-                        "DefaultPlanner failed to plan animation for unhandled change: " + change);
+                if (noAnimation == null) {
+                    noAnimation = new NoAnimation();
+                }
+                plan.setAnimation(change.getContainer(), noAnimation);
+                continue;
             }
+
+            if (transitionWindowAnimation == null) {
+                transitionWindowAnimation = new TransitionWindowAnimation(mMainExecutor,
+                        mAnimExecutor, mTransactionPool);
+            }
+            transitionWindowAnimation.addWindowAnimation(winAnim);
+
+            final TransitionInfo.AnimationOptions options = change.getAnimationOptions();
+            if (options != null) {
+                TransitionAnimationHelper.RoundedContentPerDisplay roundedBounds =
+                        change.getEndDisplayId() == android.view.Display.INVALID_DISPLAY
+                                ? null
+                                : mRoundedContentBounds.forDisplay(change.getEndDisplayId());
+                Optional<WindowAnimation> thumbAnim = DefaultTransitionHandler.attachThumbnail(
+                        (wAnim) -> {
+                        },
+                        change, options, winAnim.getCornerRadius(), mTransitionAnimation,
+                        mContext, mEnterpriseThumbnailDrawable, mInsets, mTransactionPool,
+                        mMainExecutor, mTransitionAnimationScaleSetting, roundedBounds);
+                thumbAnim.ifPresent(transitionWindowAnimation::addWindowAnimation);
+            }
+
+            plan.setAnimation(change.getContainer(), transitionWindowAnimation);
         }
 
         if (backgroundColorForTransition != 0) {

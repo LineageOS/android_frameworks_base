@@ -26,7 +26,6 @@ import android.app.ActivityManager.ProcessState;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.util.Log;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -65,6 +64,12 @@ public class TestApp extends LimiterTarget {
 
     // The Limiter assigned to this process.
     MemoryLimiter.Limiter mLimiter;
+
+    // Some test configuration parameters.
+
+    // The manifest budgets information for the test app.  This must be set before the app is
+    // attached to the controller to be effective.
+    private ManifestMemoryBudgets mManifest = null;
 
     private TestApp(int uid, int pid, String name) {
         super(uid, pid);
@@ -144,18 +149,28 @@ public class TestApp extends LimiterTarget {
         return TestUtils.findUid(HELPER);
     }
 
+    // Set the manifest information for the test app.  This throws an error if the limiter has
+    // already been created, because that is when the manifest information is consumed.
+    void setManifest(ManifestMemoryBudgets manifest) {
+        if (mLimiter != null) {
+            throw new IllegalStateException("manifest cannot be set after attach");
+        } else if (mManifest != null) {
+            throw new IllegalStateException("manifest cannot be changed once set");
+        } else {
+            mManifest = manifest;
+        }
+    }
+
     // Attach to the MemoryLimiter.
     MemoryLimiter.Limiter attach(MemoryLimiter.Controller controller) {
-        mLimiter = controller.newLimiter(mUid, HELPER,
-                new ManifestMemoryBudgets(new ApplicationInfo(), null));
+        mLimiter = controller.newLimiter(mUid, HELPER, mManifest);
         mLimiter.setPid(mPid);
         return mLimiter;
     }
 
     // Attach to the MemoryLimiter.
     MemoryLimiter.Limiter attach(MemoryLimiter controller) {
-        mLimiter = controller.newLimiter(mUid, HELPER,
-                new ManifestMemoryBudgets(new ApplicationInfo(), null));
+        mLimiter = controller.newLimiter(mUid, HELPER, mManifest);
         mLimiter.setPid(mPid);
         return mLimiter;
     }

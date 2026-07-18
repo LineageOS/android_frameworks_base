@@ -19,6 +19,7 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_system_performance",
 }
 
 android_test {
@@ -164,6 +165,32 @@ python_binary_host {
     libs: [
         "simpleperf_pprof_proto_generator_lib",
     ],
+}
+
+rust_test_host {
+    name: "cow_estimator_test",
+    crate_name: "cow_estimator_test",
+    srcs: ["tools/cow_estimator.rs"],
+    rustlibs: [
+        "libclap",
+        "libitertools",
+        "liblibc",
+        "libregex",
+    ],
+    test_suites: ["general-tests"],
+}
+
+python_test_host {
+    name: "generate_cow_profiles_test",
+    main: "tools/generate_cow_profiles_test.py",
+    srcs: [
+        "tools/generate_cow_profiles_test.py",
+        "tools/generate_cow_profiles.py",
+    ],
+    libs: [
+        "simpleperf_pprof_proto_generator_lib",
+    ],
+    test_suites: ["general-tests"],
 }
 
 java_test_host {

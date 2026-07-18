@@ -16,6 +16,7 @@
 package com.android.wm.shell.windowdecor.common.viewhost
 
 import android.content.res.Configuration
+import android.graphics.Matrix
 import android.graphics.Region
 import android.view.SurfaceControl
 import android.view.View
@@ -57,6 +58,9 @@ interface WindowDecorViewHost {
 
     /** Synchronously reset the view hierarchy of this view host. */
     fun reset()
+
+    /** Updates the window matrix for accessibility coordinate transformation. */
+    fun setWindowMatrix(matrix: Matrix) {}
 
     /** Releases the underlying [View] hierarchy and removes the backing [SurfaceControl]. */
     fun release(t: SurfaceControl.Transaction)

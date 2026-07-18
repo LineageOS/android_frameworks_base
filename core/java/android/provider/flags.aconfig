@@ -170,3 +170,12 @@ flag {
     bug: "522075975"
     is_exported: true
 }
+
+# OWNER=grantmenke
+flag {
+    name: "prefix_phone_number_blocking"
+    namespace: "telecom"
+    description: "Gating prefix phone number blocking"
+    bug: "495861185"
+    is_exported: true
+}

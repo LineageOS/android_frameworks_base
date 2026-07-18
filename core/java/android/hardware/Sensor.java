@@ -422,8 +422,9 @@ public final class Sensor {
      * <p>
      * This sensor requires permission {@code android.permission.BODY_SENSORS} for SDK < 36 and
      * {@code android.permission.health.READ_HEART_RATE} for SDK >= 36.
-     * It will not be returned by {@code SensorManager.getSensorsList} nor
-     * {@code SensorManager.getDefaultSensor} if the application doesn't have this permission.
+     * The sensor will be returned by {@code SensorManager.getSensorList} and
+     * {@code SensorManager.getDefaultSensor}, but the application must hold this
+     * permission in order to successfully register a listener and receive data.
      */
     public static final int TYPE_HEART_RATE = 21;
 
@@ -809,8 +810,9 @@ public final class Sensor {
      * See {@link android.hardware.SensorEvent#values SensorEvent.values} for more details.
      *
      * This sensor requires permission {@code android.permission.READ_MOISTURE_INTRUSION}.
-     * It will not be returned by {@code SensorManager.getSensorsList} nor
-     * {@code SensorManager.getDefaultSensor} if the application doesn't have this permission.
+     * The sensor will be returned by {@code SensorManager.getSensorList} and
+     * {@code SensorManager.getDefaultSensor}, but the application must hold this
+     * permission in order to successfully register a listener and receive data.
      */
     @Hide
     @FlaggedApi(Flags.FLAG_TRADE_IN_MODE_2025Q4)

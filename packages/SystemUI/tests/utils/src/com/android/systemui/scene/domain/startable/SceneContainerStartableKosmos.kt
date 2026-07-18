@@ -27,7 +27,6 @@ import com.android.systemui.deviceentry.domain.interactor.deviceEntryHapticsInte
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.haptics.msdl.msdlPlayer
-import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.keyguard.domain.interactor.keyguardEnabledInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardOcclusionInteractor
@@ -94,7 +93,6 @@ val Kosmos.sceneContainerStartable by Fixture {
         surfaceBehindInteractor = keyguardSurfaceBehindInteractor,
         sysuiStateInteractor = sysuiStateInteractor,
         tableLogBuffer = logcatTableLogBuffer(this, "sceneFrameworkTableLogBuffer"),
-        vibratorHelper = vibratorHelper,
         windowController = notificationShadeWindowController,
         // go/keep-sorted end
     )

@@ -74,7 +74,10 @@ class ScrollViewFields {
     /** Whether the NSSL should use accordion expansion during shade gesture. */
     @JvmField var useAccordionExpansion = true
 
-    /** Which child view types should draw unclipped, e.g. during dual shade expansion. */
+    /**
+     * Set of logical child view types that should bypass the legacy NotificationStackScrollLayout
+     * clipping bounds.
+     */
     @JvmField var unclippedChildTypes: Set<NotificationShadeChildType> = emptySet()
 
     /**
@@ -139,7 +142,6 @@ class ScrollViewFields {
             pw.println("baseSidePadding", baseSidePadding)
             pw.println("alignToInnerQqsTiles", alignToInnerQqsTiles)
             pw.println("useAccordionExpansion", useAccordionExpansion)
-            pw.println("unclippedChildTypes", unclippedChildTypes)
         }
     }
 }

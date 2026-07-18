@@ -304,4 +304,89 @@ class TypedValueTest {
             .isWithin(0.05f)
             .of(actualDimenValue)
     }
+
+    @SmallTest
+    @Test
+    fun testComplexToFraction() {
+        // Verifies correct fraction calculation for a standard fraction (e.g., 25%)
+        val fractionData = TypedValue.floatToComplex(0.25f) or TypedValue.COMPLEX_UNIT_FRACTION
+        assertEquals(2.5f, TypedValue.complexToFraction(fractionData, 10f, 100f), 0.001f)
+
+        // Verifies correct fraction calculation for a parent fraction (e.g., 25%p)
+        val fractionParentData = (TypedValue.floatToComplex(0.25f)
+                or TypedValue.COMPLEX_UNIT_FRACTION_PARENT)
+        assertEquals(25f, TypedValue.complexToFraction(fractionParentData, 10f, 100f), 0.001f)
+    }
+
+    @SmallTest
+    @Test
+    fun testGetFraction() {
+        val tv = TypedValue()
+        tv.type = TypedValue.TYPE_FRACTION
+
+        // Verifies getFraction for a standard fraction
+        tv.data = TypedValue.floatToComplex(0.5f) or TypedValue.COMPLEX_UNIT_FRACTION
+        assertEquals(5f, tv.getFraction(10f, 100f), 0.001f)
+
+        // Verifies getFraction for a parent fraction
+        tv.data = TypedValue.floatToComplex(0.5f) or TypedValue.COMPLEX_UNIT_FRACTION_PARENT
+        assertEquals(50f, tv.getFraction(10f, 100f), 0.001f)
+    }
+
+    @SmallTest
+    @Test
+    fun testComplexToDimensionPixelOffset() {
+        val metrics = mock(DisplayMetrics::class.java)
+        metrics.density = 2.0f
+
+        // Verifies that the pixel offset truncates the floating point value to an integer
+        // 10.6 dp * 2.0 density = 21.2 px -> truncates to 21
+        val data = TypedValue.createComplexDimension(10.6f, TypedValue.COMPLEX_UNIT_DIP)
+        assertEquals(21, TypedValue.complexToDimensionPixelOffset(data, metrics))
+    }
+
+    @SmallTest
+    @Test
+    fun testComplexToDimensionPixelSize() {
+        val metrics = mock(DisplayMetrics::class.java)
+        metrics.density = 2.0f
+
+        // Verifies that the pixel size rounds the floating point value to the nearest integer
+        // 10.6 dp * 2.0 density = 21.2 px -> rounds to 21
+        val data1 = TypedValue.createComplexDimension(10.6f, TypedValue.COMPLEX_UNIT_DIP)
+        assertEquals(21, TypedValue.complexToDimensionPixelSize(data1, metrics))
+
+        // 10.8 dp * 2.0 density = 21.6 px -> rounds to 22
+        val data2 = TypedValue.createComplexDimension(10.8f, TypedValue.COMPLEX_UNIT_DIP)
+        assertEquals(22, TypedValue.complexToDimensionPixelSize(data2, metrics))
+
+        // Verifies that a non-zero base value is at least 1 pixel in size
+        // 0.1 dp * 2.0 density = 0.2 px -> rounds to 0, but minimum is 1
+        val data3 = TypedValue.createComplexDimension(0.1f, TypedValue.COMPLEX_UNIT_DIP)
+        assertEquals(1, TypedValue.complexToDimensionPixelSize(data3, metrics))
+
+        // Verifies that a 0 base value returns 0
+        val data4 = TypedValue.createComplexDimension(0f, TypedValue.COMPLEX_UNIT_DIP)
+        assertEquals(0, TypedValue.complexToDimensionPixelSize(data4, metrics))
+    }
+
+    @SmallTest
+    @Test
+    fun testCoerceToString() {
+        // Verifies string coercion for various TypedValue types
+        assertEquals("12.5", TypedValue.coerceToString(TypedValue.TYPE_FLOAT,
+                java.lang.Float.floatToIntBits(12.5f)))
+
+        val dimenData = TypedValue.createComplexDimension(10.5f, TypedValue.COMPLEX_UNIT_DIP)
+        assertEquals("10.5dip", TypedValue.coerceToString(TypedValue.TYPE_DIMENSION, dimenData))
+
+        val fractionData = TypedValue.floatToComplex(0.25f) or TypedValue.COMPLEX_UNIT_FRACTION
+        assertEquals("25.0%", TypedValue.coerceToString(TypedValue.TYPE_FRACTION, fractionData))
+
+        assertEquals("0x1a", TypedValue.coerceToString(TypedValue.TYPE_INT_HEX, 0x1a))
+        assertEquals("true", TypedValue.coerceToString(TypedValue.TYPE_INT_BOOLEAN, 1))
+        assertEquals("false", TypedValue.coerceToString(TypedValue.TYPE_INT_BOOLEAN, 0))
+        assertEquals("#ff00ff", TypedValue.coerceToString(TypedValue.TYPE_INT_COLOR_RGB8, 0xff00ff))
+        assertEquals("12345", TypedValue.coerceToString(TypedValue.TYPE_INT_DEC, 12345))
+    }
 }

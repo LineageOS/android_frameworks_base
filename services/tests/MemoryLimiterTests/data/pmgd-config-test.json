@@ -1,0 +1,15 @@
+{
+  "targets": [
+    {
+      "target_cmd": "com.android.systemui",
+      "mem_limit_profile": "SystemUIProfile",
+      "anon_limit_in_mb": 150
+    },
+    {
+      "target_cmd": "system_server",
+      "uid": 1000,
+      "mem_limit_profile": "SystemServerLimit",
+      "anon_limit_in_mb": 100
+    }
+  ]
+}

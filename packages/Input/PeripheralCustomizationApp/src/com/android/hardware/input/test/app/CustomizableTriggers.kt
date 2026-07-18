@@ -20,6 +20,7 @@ import android.content.Context
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SimpleCustomizationAction
 import android.view.KeyEvent
+import com.android.hardware.input.Flags.enablePoemInputCustomizationApiV2
 import android.view.MotionEvent
 import com.android.hardware.input.test.app.model.ActionOption
 import com.android.hardware.input.test.app.model.InputDeviceInfo
@@ -147,7 +148,7 @@ object CustomizableTriggers {
     }
 
     fun getAllActionOptions(context: Context): List<ActionOption> {
-        return listOf(
+        val actions = mutableListOf(
             ActionOption.System(
                 SimpleCustomizationAction.TYPE_SHOW_DESKTOP,
                 context.getString(R.string.action_show_desktop),
@@ -242,6 +243,33 @@ object CustomizableTriggers {
             ),
             ActionOption.CustomApp(context.getString(R.string.action_custom_app)),
         )
+        if (enablePoemInputCustomizationApiV2()) {
+            actions.add(
+                ActionOption.System(
+                    SimpleCustomizationAction.TYPE_COPY,
+                    context.getString(R.string.action_copy),
+                )
+            )
+            actions.add(
+                ActionOption.System(
+                    SimpleCustomizationAction.TYPE_PASTE,
+                    context.getString(R.string.action_paste),
+                )
+            )
+            actions.add(
+                ActionOption.System(
+                    SimpleCustomizationAction.TYPE_CUT,
+                    context.getString(R.string.action_cut),
+                )
+            )
+            actions.add(
+                ActionOption.System(
+                    SimpleCustomizationAction.TYPE_SWITCH_INPUT_LANGUAGE,
+                    context.getString(R.string.action_switch_input_language),
+                )
+            )
+        }
+        return actions
     }
 
     fun getKeyCodeName(context: Context, keyCode: Int): String =

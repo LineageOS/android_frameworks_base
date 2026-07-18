@@ -20,7 +20,6 @@ import androidx.test.filters.RequiresDevice
 import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
-import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.launch.common.OpenAppFromIconTransition
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -56,127 +55,106 @@ import org.junit.runners.Parameterized
 open class OpenAppFromIconColdTest(flicker: FlickerTest) :
     OpenAppFromIconTransition(flicker) {
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun focusChanges() {
         super.focusChanges()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appWindowReplacesLauncherAsTopWindow() {
         super.appWindowReplacesLauncherAsTopWindow()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appWindowAsTopWindowAtEnd() {
         super.appWindowAsTopWindowAtEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appWindowBecomesTopWindow() {
         super.appWindowBecomesTopWindow()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appWindowBecomesVisible() {
         super.appWindowBecomesVisible()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appWindowIsTopWindowAtEnd() {
         super.appWindowIsTopWindowAtEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appLayerBecomesVisible() {
         super.appLayerBecomesVisible()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun appLayerReplacesLauncher() {
         super.appLayerReplacesLauncher()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun cujCompleted() {
         super.cujCompleted()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun entireScreenCovered() {
         super.entireScreenCovered()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun navBarLayerIsVisibleAtStartAndEnd() {
         super.navBarLayerIsVisibleAtStartAndEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun navBarLayerPositionAtStartAndEnd() {
         super.navBarLayerPositionAtStartAndEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun navBarWindowIsAlwaysVisible() {
         super.navBarWindowIsAlwaysVisible()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun navBarWindowIsVisibleAtStartAndEnd() {
         super.navBarWindowIsVisibleAtStartAndEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun statusBarLayerIsVisibleAtStartAndEnd() {
         super.statusBarLayerIsVisibleAtStartAndEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun statusBarLayerPositionAtStartAndEnd() {
         super.statusBarLayerPositionAtStartAndEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun statusBarWindowIsAlwaysVisible() {
         super.statusBarWindowIsAlwaysVisible()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun taskBarLayerIsVisibleAtStartAndEnd() {
         super.taskBarLayerIsVisibleAtStartAndEnd()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun taskBarWindowIsAlwaysVisible() {
         super.taskBarWindowIsAlwaysVisible()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun visibleLayersShownMoreThanOneConsecutiveEntry() {
         super.visibleLayersShownMoreThanOneConsecutiveEntry()
     }
 
-    @FlakyTest(bugId = 240916028)
     @Test
     override fun visibleWindowsShownMoreThanOneConsecutiveEntry() {
         super.visibleWindowsShownMoreThanOneConsecutiveEntry()

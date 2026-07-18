@@ -15,6 +15,7 @@
  */
 package android.provider;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.WorkerThread;
@@ -226,6 +227,33 @@ public class BlockedNumberContract {
          * <p>TYPE: String</p>
          */
         public static final String COLUMN_E164_NUMBER = "e164_number";
+
+        /**
+         * The match type for the blocked number.
+         * <p>TYPE: Integer</p>
+         * <p>Allowed values: {@link #MATCH_TYPE_EXACT} (default), {@link #MATCH_TYPE_PREFIX}</p>
+         */
+        @FlaggedApi(Flags.FLAG_PREFIX_PHONE_NUMBER_BLOCKING)
+        public static final String COLUMN_MATCH_TYPE = "match_type";
+
+        /**
+         * Match type value: exact match.
+         */
+        @FlaggedApi(Flags.FLAG_PREFIX_PHONE_NUMBER_BLOCKING)
+        public static final int MATCH_TYPE_EXACT = 0;
+
+        /**
+         * Match type value: prefix match.
+         */
+        @FlaggedApi(Flags.FLAG_PREFIX_PHONE_NUMBER_BLOCKING)
+        public static final int MATCH_TYPE_PREFIX = 1;
+
+        @Hide
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(
+                prefix = { "MATCH_TYPE_" },
+                value = {MATCH_TYPE_EXACT, MATCH_TYPE_PREFIX})
+        public @interface MatchType {}
     }
 
     @Hide

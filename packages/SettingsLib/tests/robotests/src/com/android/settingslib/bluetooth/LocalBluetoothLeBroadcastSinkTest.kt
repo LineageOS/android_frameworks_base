@@ -79,9 +79,31 @@ class LocalBluetoothLeBroadcastSinkTest {
     }
 
     @Test
-    fun onServiceDisconnected_profileNotReady() {
+    fun onServiceDisconnected_profileNotReadyAndCacheCleared() {
+        profile.registerCallback(executor, callback)
+        verify(service).registerCallback(executor, callback)
+
         serviceListener.onServiceDisconnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK)
         assertThat(profile.isProfileReady).isFalse()
+        verify(profileManager).callServiceDisconnectedListeners()
+
+        // Reconnect should NOT register callback again because cache was cleared
+        Mockito.clearInvocations(service)
+        serviceListener.onServiceConnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK, service)
+        verify(service, never()).registerCallback(executor, callback)
+    }
+
+    @Test
+    fun onServiceDisconnected_calledTwice_onlyNotifiesOnce() {
+        // First disconnect
+        serviceListener.onServiceDisconnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK)
+        verify(profileManager).callServiceDisconnectedListeners()
+
+        Mockito.clearInvocations(profileManager)
+
+        // Second disconnect
+        serviceListener.onServiceDisconnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK)
+        verify(profileManager, never()).callServiceDisconnectedListeners()
     }
 
     @Test
@@ -231,5 +253,67 @@ class LocalBluetoothLeBroadcastSinkTest {
             .thenReturn(BluetoothProfile.STATE_CONNECTED)
         assertThat(profile.getSummaryResourceForDevice(device))
             .isEqualTo(BluetoothUtils.getConnectionStateSummary(BluetoothProfile.STATE_CONNECTED))
+    }
+
+    @Test
+    fun onServiceConnected_secondConnectedEventWithSameProxy_doesNotRegisterAgain() {
+        profile.registerCallback(executor, callback)
+        verify(service).registerCallback(executor, callback)
+
+        Mockito.clearInvocations(service)
+
+        // Trigger onServiceConnected again with the same proxy instance
+        serviceListener.onServiceConnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK, service)
+        verify(service, never()).registerCallback(executor, callback)
+    }
+
+    @Test
+    fun onServiceConnected_secondConnectedEventWithDifferentProxy_registersAgain() {
+        profile.registerCallback(executor, callback)
+        verify(service).registerCallback(executor, callback)
+
+        Mockito.clearInvocations(service)
+
+        val newService = mock(BluetoothLeBroadcastSink::class.java)
+        // Trigger onServiceConnected again with a different proxy instance
+        serviceListener.onServiceConnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK, newService)
+        verify(newService).registerCallback(executor, callback)
+    }
+
+    @Test
+    fun onServiceConnected_registrationThrowsIllegalArgumentException_logsAndDoesNotCrash() {
+        // Disconnect first to reset connection state
+        serviceListener.onServiceDisconnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK)
+
+        profile.registerCallback(executor, callback)
+
+        Mockito.`when`(service.registerCallback(executor, callback))
+            .thenThrow(IllegalArgumentException("Callback already registered"))
+
+        // Trigger connection, which should catch the exception and log instead of crashing
+        serviceListener.onServiceConnected(BluetoothProfile.LE_AUDIO_BROADCAST_SINK, service)
+        verify(service).registerCallback(executor, callback)
+    }
+
+    @Test
+    fun registerCallback_registrationThrowsIllegalArgumentException_logsAndDoesNotCrash() {
+        Mockito.`when`(service.registerCallback(executor, callback))
+            .thenThrow(IllegalArgumentException("Callback already registered"))
+
+        // Call should catch the exception and log instead of crashing
+        profile.registerCallback(executor, callback)
+        verify(service).registerCallback(executor, callback)
+    }
+
+    @Test
+    fun unregisterCallback_unregistrationThrowsIllegalArgumentException_logsAndDoesNotCrash() {
+        profile.registerCallback(executor, callback)
+
+        Mockito.`when`(service.unregisterCallback(callback))
+            .thenThrow(IllegalArgumentException("Callback not registered"))
+
+        // Call should catch the exception and log instead of crashing
+        profile.unregisterCallback(callback)
+        verify(service).unregisterCallback(callback)
     }
 }

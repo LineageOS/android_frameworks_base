@@ -59,6 +59,12 @@ public final class ManifestMemoryBudgets {
         }
     }
 
+    // Allow a test to force the local feature to the desired value.
+    @VisibleForTesting
+    static void initialize(@MemoryBudget.Feature int feature) {
+        sFeature = feature;
+    }
+
     // The list of application budgets from the manifest.
     @NonNull
     private final List<MemoryBudget> mAppBudgets;

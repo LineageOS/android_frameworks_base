@@ -140,9 +140,6 @@ public class OutboundHandoffRequestHandler {
             int associationId, HandoffRequestResultMessage handoffRequestResultMessage) {
 
         Cookie cookie = new Cookie(associationId, handoffRequestResultMessage.taskId());
-        if (!isCallbackRegisteredForCookie(cookie)) {
-            return;
-        }
 
         int statusCode = handoffRequestResultMessage.statusCode();
 
