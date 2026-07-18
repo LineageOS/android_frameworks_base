@@ -24,5 +24,6 @@ android_test {
         "androidx.compose.ui_ui",
         "androidx.compose.material_material-icons-extended",
         "androidx.lifecycle_lifecycle-viewmodel-compose",
+        "com.android.hardware.input-aconfig-java",
     ],
 }
