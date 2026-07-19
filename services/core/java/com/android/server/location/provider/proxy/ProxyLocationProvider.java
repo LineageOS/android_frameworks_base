@@ -16,6 +16,8 @@
 
 package com.android.server.location.provider.proxy;
 
+import static android.Manifest.permission.INSTALL_LOCATION_PROVIDER;
+
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 import static com.android.server.location.LocationManagerService.TAG;
 
@@ -120,7 +122,8 @@ public class ProxyLocationProvider extends AbstractLocationProvider implements
         mContext = context;
         mServiceWatcher = ServiceWatcher.create(context, provider,
                 CurrentUserServiceSupplier.createFromConfig(context, action, enableOverlayResId,
-                        nonOverlayPackageResId), this);
+                        nonOverlayPackageResId, /* callerPermission= */ null,
+                        INSTALL_LOCATION_PROVIDER), this);
         mName = provider;
 
         mProxy = null;
@@ -138,7 +141,8 @@ public class ProxyLocationProvider extends AbstractLocationProvider implements
             context.getResources().getBoolean(unstableOverlayFallbackResId);
         mServiceWatcher = ServiceWatcher.create(context, provider, unstableFallbackEnabled,
                 CurrentUserServiceSupplier.createFromConfig(context, action, enableOverlayResId,
-                        nonOverlayPackageResId), this);
+                        nonOverlayPackageResId, /* callerPermission= */ null,
+                        INSTALL_LOCATION_PROVIDER), this);
         mName = provider;
 
         mProxy = null;
