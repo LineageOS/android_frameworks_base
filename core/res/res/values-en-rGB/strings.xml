@@ -1319,10 +1319,8 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"Back"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"Switch input method"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"Open input method picker"</string>
-    <!-- no translation found for low_internal_storage_view_title (7505905627564357615) -->
-    <skip />
-    <!-- no translation found for low_internal_storage_view_text (7103471019175367818) -->
-    <skip />
+    <string name="low_internal_storage_view_title" msgid="7505905627564357615">"Storage almost full"</string>
+    <string name="low_internal_storage_view_text" msgid="7103471019175367818">"Tap to manage storage and delete unused apps or files"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"Not enough storage for the system. Make sure that you have 250 MB of free space and restart."</string>
     <string name="app_running_notification_title" msgid="8985999749231486569">"<xliff:g id="APP_NAME">%1$s</xliff:g> is running"</string>
     <string name="app_running_notification_text" msgid="5120815883400228566">"Tap for more information or to stop the app."</string>
@@ -1894,7 +1892,8 @@
     <string name="accessibility_dialog_button_deny" msgid="4129575637812472671">"Deny"</string>
     <string name="accessibility_dialog_button_uninstall" msgid="2952465517671708108">"Uninstall"</string>
     <string name="accessibility_dialog_touch_filtered_warning" msgid="3741940116597822451">"An app is obscuring the permission request so your response cannot be verified."</string>
-    <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"Tap a feature to start using it:"</string>
+    <!-- no translation found for accessibility_select_shortcut_menu_title (4586794159698060268) -->
+    <skip />
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Choose features to use with the Accessibility button"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Choose features to use with the volume keys shortcut"</string>
     <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"accessibility button"</string>
