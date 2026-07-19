@@ -17,8 +17,8 @@
 package com.android.systemui.agenticon.ui.viewmodel
 
 import com.android.systemui.agenticon.domain.interactor.agentEgressInteractor
+import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
-import com.android.systemui.agenticon.domain.interactor.realAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.graphics.imageLoader
@@ -58,7 +58,7 @@ val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by Kosmos.Fixtu
     object : AgentIconViewModel.Factory {
         override fun create(): AgentIconViewModel {
             return AgentIconViewModelImpl(
-                interactor = realAgentIconInteractor,
+                interactor = agentIconInteractor,
                 iconSceneViewModelFactory = iconSceneViewModelFactory,
                 shortWhisperSceneViewModel = shortWhisperSceneViewModelImpl,
             )
