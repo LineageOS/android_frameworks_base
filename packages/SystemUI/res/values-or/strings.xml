@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ଅଟୋ-ରୋଟେଟ"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ଏକ୍ସଟର୍ନାଲ ଡିସପ୍ଲେ"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"ଆପଣଙ୍କ ସ୍କ୍ରିନକୁ ବିସ୍ତାର କରିବା ପାଇଁ ଏକ ଡିସପ୍ଲେ ବାଛନ୍ତୁ"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"ହୋଇଗଲା"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"ସେଟିଂସ"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"ପ୍ରସ୍ତାବିତ"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ଡିସପ୍ଲେ"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"ଏକ୍ସଟେଣ୍ଡ କରାଯାଉଛି"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ସେଟିଂସ ବଟନ"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"ଥମ୍ବସ ଅପ ମତାମତ ବଟନ"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"ଥମ୍ବସ ଡାଉନ ମତାମତ ବଟନ"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"ବ୍ୟକ୍ତିଗତ ସହାୟତା ଆକ୍ସେସ ଅନୁରୋଧ"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"ବ୍ୟକ୍ତିଗତ ପ୍ରସଙ୍ଗକୁ ଆକ୍ସେସ କରିବା ପାଇଁ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;କୁ ଅନୁମତି ଦେବେ?"</string>
 </resources>

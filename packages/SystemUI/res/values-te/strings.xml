@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ఆటో-రొటేట్‌"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ఎక్స్‌టర్నల్ డిస్‌ప్లేలు"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"మీ స్క్రీన్‌ను విస్తరించడానికి ఒక డిస్‌ప్లేను ఎంచుకోండి"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"పూర్తయింది"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"సెట్టింగ్‌లు"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"సూచించబడినవి"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"డిస్‌ప్లేలు"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"ఎక్స్‌టెండ్ అవుతోంది"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"సెట్టింగ్‌లు బటన్"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"బాగుంది అనే ఫీడ్‌బ్యాక్ తెలియజేసే బటన్"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"బాలేదు అనే ఫీడ్‌బ్యాక్ తెలియజేసే బటన్"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"వ్యక్తిగత సహాయం యాక్సెస్ రిక్వెస్ట్"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"పర్సనల్ కాంటెక్స్ట్‌ను యాక్సెస్ చేయడానికి &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;‌ను అనుమతించాలా?"</string>
 </resources>

@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ऑटोमॅटिक रोटेट"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"बाह्य डिस्प्ले"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"तुमची स्क्रीन विस्तारित करण्यासाठी डिस्प्ले निवडा"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"पूर्ण झाले"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"सेटिंग्ज"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"सुचवलेले"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"डिस्प्ले"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"विस्तारित आहे"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"सेटिंग्ज बटण"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"थंब्स अप फीडबॅक बटण"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"थंब्स डाउन फीडबॅक बटण"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"वैयक्तिक असिस्टंटकरिता अ‍ॅक्सेसची विनंती"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ला वैयक्तिक संदर्भाचा ॲक्सेस देऊ का?"</string>
 </resources>
