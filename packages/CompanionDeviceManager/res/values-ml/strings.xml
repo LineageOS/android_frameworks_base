@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"സ്ക്രീൻ ലോക്ക് ചെയ്തിട്ടുണ്ടെങ്കിൽ പോലും, ടാസ്‌ക്കുകൾ പൂർത്തിയാക്കാൻ നിങ്ങളെ സഹായിക്കുന്നതിന്, നിങ്ങൾ അനുവദിച്ചിട്ടുള്ള ആപ്പുകളുടെ സ്ക്രീൻ ഉള്ളടക്കം കാണാനും അവയുമായി ഇടപഴകാനും കഴിയും."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"സ്മാർട്ട് അസിസ്റ്റൻസ്"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"നിങ്ങൾക്ക് നിർദ്ദേശങ്ങൾ കാണാനാകുന്നതിന് ആപ്പിന്റെ സ്ക്രീൻ ഉള്ളടക്കം ഉപയോഗിക്കുന്നു."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ക്രോസ്-ഡിവൈസ് ഒഥെന്റിക്കേഷൻ"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ഈ ഉപകരണം പരിശോധിച്ചുറപ്പിക്കാനും അൺലോക്ക് ചെയ്യാനും വിശ്വസ്തമായൊരു ഉപകരണത്തെ അനുവദിക്കുക."</string>
 </resources>

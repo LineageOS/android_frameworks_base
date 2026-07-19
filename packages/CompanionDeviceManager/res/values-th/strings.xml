@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"ดูและโต้ตอบกับเนื้อหาบนหน้าจอของแอปที่คุณอนุญาตเพื่อช่วยคุณทำงานให้เสร็จ แม้ว่าหน้าจอจะล็อกอยู่ก็ตาม"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"การให้ความช่วยเหลือเชิงรุก"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ใช้เนื้อหาบนหน้าจอของแอปเพื่อให้คุณเห็นคำแนะนำ"</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"การตรวจสอบสิทธิ์ข้ามอุปกรณ์"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"อนุญาตให้อุปกรณ์ที่เชื่อถือได้ตรวจสอบสิทธิ์และปลดล็อกอุปกรณ์นี้"</string>
 </resources>
