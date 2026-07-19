@@ -55,24 +55,15 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> 사용 중지됨"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> 설치되지 않음"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"문제 발생"</string>
-    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
-    <skip />
-    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
-    <skip />
-    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
-    <skip />
-    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
-    <skip />
-    <!-- no translation found for store_information (4195243014491461386) -->
-    <skip />
-    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
-    <skip />
-    <!-- no translation found for learn_more (6186130161634565700) -->
-    <skip />
-    <!-- no translation found for title_store_installed (381818133713397157) -->
-    <skip />
-    <!-- no translation found for title_store_updated (5988721477410113270) -->
-    <skip />
+    <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"이 앱 스토어를 설치하시겠습니까?"</string>
+    <string name="registered_app_store_registered" msgid="8421438933011653044">"이 앱 스토어는 Android에 등록되어 있습니다"</string>
+    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"이 스토어를 설치하면 스토어에서 기기에 앱을 설치하고 관리할 수 있습니다"</string>
+    <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"앱 리뷰, 다운로드, 업데이트는 개발자(<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>)가 관리합니다"</string>
+    <string name="store_information" msgid="4195243014491461386">"스토어 정보"</string>
+    <string name="store_terms_policies_support" msgid="6499697841109746496">"스토어 약관, 정책 및 지원"</string>
+    <string name="learn_more" msgid="6186130161634565700">"자세히 알아보기"</string>
+    <string name="title_store_installed" msgid="381818133713397157">"스토어 설치됨"</string>
+    <string name="title_store_updated" msgid="5988721477410113270">"스토어 업데이트됨"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"이 앱은 보통 &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;에서 업데이트를 받습니다. 다른 출처를 사용해 앱을 업데이트하면 향후 태블릿에서 어떤 출처에서든지 업데이트를 받게 될 수 있습니다. 앱 기능은 변경될 수도 있습니다."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"이 앱은 보통 &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;에서 업데이트를 받습니다. 다른 출처를 사용해 앱을 업데이트하면 향후 TV에서 어떤 출처에서든지 업데이트를 받게 될 수 있습니다. 앱 기능은 변경될 수도 있습니다."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"이 앱은 보통 &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;에서 업데이트를 받습니다. 다른 출처를 사용해 앱을 업데이트하면 향후 휴대전화의 어떤 출처에서든지 업데이트를 받게 될 수 있습니다. 앱 기능은 변경될 수도 있습니다."</string>

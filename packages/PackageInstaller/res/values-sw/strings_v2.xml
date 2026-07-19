@@ -55,24 +55,15 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> imezimwa"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> halijawekwa"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Hitilafu fulani imetokea"</string>
-    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
-    <skip />
-    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
-    <skip />
-    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
-    <skip />
-    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
-    <skip />
-    <!-- no translation found for store_information (4195243014491461386) -->
-    <skip />
-    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
-    <skip />
-    <!-- no translation found for learn_more (6186130161634565700) -->
-    <skip />
-    <!-- no translation found for title_store_installed (381818133713397157) -->
-    <skip />
-    <!-- no translation found for title_store_updated (5988721477410113270) -->
-    <skip />
+    <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Ungependa kuweka duka hili la programu kwenye kifaa?"</string>
+    <string name="registered_app_store_registered" msgid="8421438933011653044">"Duka hili la programu limesajiliwa kwenye Android"</string>
+    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Kuweka duka hili kutaliruhusu liweke na kudhibiti programu kwenye kifaa chako"</string>
+    <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Maoni, upakuaji na masasisho yoyote ya programu yanadhibitiwa na msanidi programu, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
+    <string name="store_information" msgid="4195243014491461386">"Maelezo ya duka"</string>
+    <string name="store_terms_policies_support" msgid="6499697841109746496">"Sheria na masharti, sera na usaidizi wa duka"</string>
+    <string name="learn_more" msgid="6186130161634565700">"Pata maelezo zaidi"</string>
+    <string name="title_store_installed" msgid="381818133713397157">"Duka limewekwa"</string>
+    <string name="title_store_updated" msgid="5988721477410113270">"Duka limesasishwa"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Programu hii kwa kawaida hupokea masasisho kutoka &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Kwa kusasisha ukitumia chanzo tofauti, unaweza kupokea masasisho ya baadaye kutoka chanzo chochote kwenye kishikwambi chako. Utendaji wa programu unaweza kubadilika."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Programu hii kwa kawaida hupokea masasisho kutoka &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Kwa kusasisha ukitumia chanzo tofauti, unaweza kupokea masasisho ya baadaye kutoka chanzo chochote kwenye TV yako. Utendaji wa programu unaweza kubadilika."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Programu hii kwa kawaida hupokea masasisho kutoka &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Kwa kusasisha ukitumia chanzo tofauti, unaweza kupokea masasisho ya baadaye kutoka chanzo chochote kwenye simu yako. Utendaji wa programu unaweza kubadilika."</string>
