@@ -18,6 +18,7 @@ package com.android.server.privatecompute;
 
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
+import android.app.privatecompute.AuditLogDataEntry;
 import android.os.PersistableBundle;
 
 /**
@@ -68,10 +69,10 @@ abstract class EgressEvent {
     }
 
     /**
-     * Returns the feature name associated with this egress event.
+     * Returns the feature associated with this egress event.
      */
-    @NonNull
-    protected abstract String getFeatureName();
+    @AuditLogDataEntry.AuditFeature
+    protected abstract int getFeature();
 
     /**
      * Writes the event details to the provided bundle.
