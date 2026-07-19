@@ -468,7 +468,7 @@
     <string name="local_backup_password_toast_success" msgid="4891666204428091604">"Жаңа сақтық кілтсөзі тағайындалды"</string>
     <string name="local_backup_password_toast_confirmation_mismatch" msgid="2994718182129097733">"Жаңа кілтсөз және растау сәйкес емес"</string>
     <string name="local_backup_password_toast_validation_failure" msgid="714669442363647122">"Сақтық кілтсөзі тағайындалмады"</string>
-    <string name="loading_injected_setting_summary" msgid="8394446285689070348">"Жүктелуде…"</string>
+    <string name="loading_injected_setting_summary" msgid="8394446285689070348">"Жүктеліп жатыр…"</string>
   <string-array name="color_mode_names">
     <item msgid="3836559907767149216">"Жарқын (әдепкі)"</item>
     <item msgid="9112200311983078311">"Табиғи"</item>
