@@ -37,24 +37,27 @@ object ShadeCarrierBinderKairos {
         scope: CoroutineScope,
     ): Pair<ShadeCarrierBinding, Job> {
         carrierTextView.isVisible = true
-        val job =
-            scope.launch {
-                carrierTextView.repeatWhenWindowIsVisible {
-                    kairosNetwork.activateSpec(
-                        nameTag { "ShadeCarrierBinderKairos(subId=$subId).bind" }
+        val job = scope.launch {
+            carrierTextView.repeatWhenWindowIsVisible {
+                kairosNetwork.activateSpec(
+                    nameTag { "ShadeCarrierBinderKairos(subId=$subId).bind" }
+                ) {
+                    viewModel.applySpec().carrierName.observe(
+                        name = nameTag { "ShadeCarrierBinderKairos(subId=$subId).carrierName" }
                     ) {
-                        viewModel.applySpec().carrierName.observe(
-                            name = nameTag { "ShadeCarrierBinderKairos(subId=$subId).carrierName" }
-                        ) {
-                            carrierTextView.text = it
-                        }
+                        carrierTextView.text = it
                     }
                 }
             }
+        }
         val binding =
             object : ShadeCarrierBinding {
                 override fun setTextAppearance(resId: Int) {
                     carrierTextView.setTextAppearance(resId)
+                }
+
+                override fun dispose() {
+                    carrierTextView.isSelected = false
                 }
             }
         return binding to job
