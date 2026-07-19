@@ -34,7 +34,9 @@ import com.android.internal.R;
 public class NotificationCollapsedMetricContainer extends LinearLayout {
 
     private View mMetricView0;
+    private View mDivider1;
     private View mMetricView1;
+    private View mDivider2;
     private View mMetricView2;
 
     public NotificationCollapsedMetricContainer(Context context) {
@@ -61,7 +63,9 @@ public class NotificationCollapsedMetricContainer extends LinearLayout {
     protected void onFinishInflate() {
         super.onFinishInflate();
         mMetricView0 = requireViewById(R.id.metric_view_0);
+        mDivider1 = requireViewById(R.id.metric_divider_1);
         mMetricView1 = requireViewById(R.id.metric_view_1);
+        mDivider2 = requireViewById(R.id.metric_divider_2);
         mMetricView2 = requireViewById(R.id.metric_view_2);
     }
 
@@ -87,9 +91,14 @@ public class NotificationCollapsedMetricContainer extends LinearLayout {
         super.onMeasure(measureSpecForWidth, heightMeasureSpec);
         final int horizontalPaddings = mPaddingLeft + mPaddingRight;
         final int verticalPaddings = mPaddingTop + mPaddingBottom;
+        mDivider1.setVisibility(mMetricView1.getVisibility());
+        mDivider2.setVisibility(mMetricView2.getVisibility());
+
         int usedWidth = horizontalPaddings;
         final int viewWidth0 = getChildUsedWidth(mMetricView0);
+        final int div1Width = getChildUsedWidth(mDivider1);
         final int viewWidth1 = getChildUsedWidth(mMetricView1);
+        final int div2Width = getChildUsedWidth(mDivider2);
         final int viewWidth2 = getChildUsedWidth(mMetricView2);
 
         usedWidth += viewWidth0;
@@ -97,45 +106,54 @@ public class NotificationCollapsedMetricContainer extends LinearLayout {
         if (usedWidth > availableWidth) {
             measureChildWithMargins(mMetricView0, widthMeasureSpec,
                     horizontalPaddings, heightMeasureSpec, verticalPaddings);
-            updateShowing(mMetricView1, false);
-            updateShowing(mMetricView2, false);
+            updateShowing(mDivider1, mMetricView1, false);
+            updateShowing(mDivider2, mMetricView2, false);
             setMeasuredDimension(horizontalPaddings + getChildUsedWidth(mMetricView0),
                     getMeasuredHeight());
             return;
         }
-        if (usedWidth + viewWidth1 > availableWidth) {
-            updateShowing(mMetricView1, false);
-            updateShowing(mMetricView2,false);
+        if (usedWidth + div1Width + viewWidth1 > availableWidth) {
+            updateShowing(mDivider1, mMetricView1, false);
+            updateShowing(mDivider2, mMetricView2, false);
             setMeasuredDimension(usedWidth, getMeasuredHeight());
             return;
         }
 
-        updateShowing(mMetricView1, true);
-        usedWidth += viewWidth1;
+        usedWidth += div1Width + viewWidth1;
+        updateShowing(mDivider1, mMetricView1, true);
 
-        if (usedWidth + viewWidth2 > availableWidth) {
-            updateShowing(mMetricView2, false);
+        if (usedWidth + div2Width + viewWidth2 > availableWidth) {
+            updateShowing(mDivider2, mMetricView2, false);
         } else {
-            usedWidth += viewWidth2;
-            updateShowing(mMetricView2, true);
+            usedWidth += div2Width + viewWidth2;
+            updateShowing(mDivider2, mMetricView2, true);
         }
         setMeasuredDimension(usedWidth, getMeasuredHeight());
     }
 
     private static int getChildUsedWidth(View child) {
+        if (child.getVisibility() == GONE) {
+            return 0;
+        }
         final MarginLayoutParams layoutParams = (MarginLayoutParams) child.getLayoutParams();
         return child.getMeasuredWidth()
                 + layoutParams.getMarginStart() + layoutParams.getMarginEnd();
     }
 
-    void updateShowing(View view, boolean showing) {
+    void updateShowing(View divider, View metricView, boolean showing) {
         if (showing) {
-            if (view.getVisibility() == INVISIBLE) {
-                view.setVisibility(VISIBLE);
+            if (divider.getVisibility() == INVISIBLE) {
+                divider.setVisibility(VISIBLE);
+            }
+            if (metricView.getVisibility() == INVISIBLE) {
+                metricView.setVisibility(VISIBLE);
             }
         } else {
-            if (view.getVisibility() == VISIBLE) {
-                view.setVisibility(INVISIBLE);
+            if (divider.getVisibility() == VISIBLE) {
+                divider.setVisibility(INVISIBLE);
+            }
+            if (metricView.getVisibility() == VISIBLE) {
+                metricView.setVisibility(INVISIBLE);
             }
         }
     }

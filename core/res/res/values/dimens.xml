@@ -384,6 +384,9 @@
     <!-- The margin before and after each of the items in the notification header. -->
     <dimen name="notification_header_separating_margin">2dp</dimen>
 
+    <!-- The margin left and right of the separator in a collapsed MetricStyle notification -->
+    <dimen name="notification_collapsed_metric_separating_margin">4dp</dimen>
+
     <!-- Margin to allow space for the expand button when showing the right icon. -->
     <!-- The notification_extra_space_for_expander should be used in addition to this -->
     <!-- to ensure the spacing adjusts with the font size accordingly -->

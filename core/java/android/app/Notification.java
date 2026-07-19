@@ -12466,6 +12466,21 @@ public class Notification implements Parcelable
             return contentView;
         }
 
+        /**
+         * Adjusts the layout direction of the collapsed metric container to match the text
+         * direction of the metric label.
+         */
+        private void adjustCollapsedMetricsLayoutDirection(
+                RemoteViews contentView, MetricView metricView, Metric metric,
+                boolean isExpandedView) {
+            if (!isExpandedView) {
+                final BidiFormatter bidi = BidiFormatter.getInstance();
+                boolean isMetricRtl = bidi.isRtl(metric.getLabel().toString());
+                contentView.setInt(metricView.containerId(), "setLayoutDirection",
+                        isMetricRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            }
+        }
+
         private RemoteViews bindMetricStyleMetrics(
                 RemoteViews contentView, StandardTemplateParams p,
                 List<Metric> metrics, boolean isExpandedView) {
@@ -12473,7 +12488,12 @@ public class Notification implements Parcelable
                 final MetricView metricView = MetricView.VIEWS.get(i);
                 if (i < metrics.size()) {
                     contentView.setViewVisibility(metricView.containerId(), View.VISIBLE);
+                    if (metricView.dividerId() != 0) {
+                        contentView.setViewVisibility(metricView.dividerId(), View.VISIBLE);
+                    }
                     final Metric metric = metrics.get(i);
+                    adjustCollapsedMetricsLayoutDirection(contentView, metricView, metric,
+                            isExpandedView);
                     final Metric.MetricValue metricValue = metric.getValue();
                     final Metric.MetricValue.ValueString valueString = metricValue.toValueString(
                             mBuilder.mContext);
@@ -12534,6 +12554,9 @@ public class Notification implements Parcelable
                     }
                 } else {
                     contentView.setViewVisibility(metricView.containerId(), View.GONE);
+                    if (metricView.dividerId() != 0) {
+                        contentView.setViewVisibility(metricView.dividerId(), View.GONE);
+                    }
                 }
             }
             return contentView;
@@ -12564,11 +12587,19 @@ public class Notification implements Parcelable
                 }
             } else {
                 // No unit shown in collapsed view.
-                metricLabel = mBuilder.mContext.getString(
-                        R.string.notification_metric_label_separator,
-                        metric.getLabel());
+                metricLabel = formatBidiMetricLabel(mBuilder.mContext, metric.getLabel());
             }
             return metricLabel;
+        }
+
+        private CharSequence formatBidiMetricLabel(
+                @NonNull Context context,
+                @NonNull CharSequence label) {
+            final BidiFormatter bidi = BidiFormatter.getInstance();
+
+            return bidi.unicodeWrap(context.getString(
+                            R.string.notification_metric_label_separator,
+                            label), FIRSTSTRONG_LTR);
         }
 
         // Individually wrap parameters to isolate their directionality from the template's
@@ -12589,24 +12620,28 @@ public class Notification implements Parcelable
         private record MetricView(int containerId,
                            int labelId,
                            int textValueId,
-                           int chronometerId
+                           int chronometerId,
+                           int dividerId
         ) {
             private static final List<MetricView> VIEWS = List.of(
                     new MetricView(
                             /* containerId = */R.id.metric_view_0,
                             /* labelId = */R.id.metric_label_0,
                             /* textValueId = */R.id.metric_value_0,
-                            /* chronometerId = */R.id.metric_chronometer_0),
+                            /* chronometerId = */R.id.metric_chronometer_0,
+                            /* dividerId = */0),
                     new MetricView(
                             /* containerId = */R.id.metric_view_1,
                             /* labelId = */R.id.metric_label_1,
                             /* textValueId = */R.id.metric_value_1,
-                            /* chronometerId = */R.id.metric_chronometer_1),
+                            /* chronometerId = */R.id.metric_chronometer_1,
+                            /* dividerId = */R.id.metric_divider_1),
                     new MetricView(
                             /* containerId = */R.id.metric_view_2,
                             /* labelId = */R.id.metric_label_2,
                             /* textValueId = */R.id.metric_value_2,
-                            /* chronometerId = */R.id.metric_chronometer_2)
+                            /* chronometerId = */R.id.metric_chronometer_2,
+                            /* dividerId = */R.id.metric_divider_2)
             );
         }
     }
