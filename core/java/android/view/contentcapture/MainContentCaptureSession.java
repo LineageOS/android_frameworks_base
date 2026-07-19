@@ -980,9 +980,14 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         // Skip scheduling a commit frame request if we are already finalizing a frame currently.
         if (mRunningBatchUpdate) return;
 
+        long lastFrameTimeNanos = mFrameScheduler.getLastFrameTimeNanos();
+        if (lastFrameTimeNanos == -1) {
+            return;
+        }
+
         // Instead of the more expensive getCurrentTime functions, we can rely on the last frame
         // timing since events that happen in the same frame are not semantically differentiated.
-        long now = mFrameScheduler.getLastFrameTimeNanos() / TimeUtils.NANOS_PER_MS;
+        long now = lastFrameTimeNanos / TimeUtils.NANOS_PER_MS;
         mLastEventTime = now;
 
         if (mFirstRescheduledTime == 0) {
@@ -1043,6 +1048,9 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         // it is safe to call getFrameTime now because `commitFrame` is only called from a
         // Choreographer callback.
         long now = mFrameScheduler.getFrameTime();
+        if (now == -1) {
+            return;
+        }
 
         // this value can even be negative
         long timeSinceLastEvent = now - mLastEventTime;
