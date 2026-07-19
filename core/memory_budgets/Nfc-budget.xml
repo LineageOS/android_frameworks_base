@@ -16,15 +16,15 @@
   -->
 <!-- Memory budget for NFC Service (AOSP & Google).
      - Telemetry (Dogfood): AOSP P99 = 60MB, Google P99 = 61MB.
-     - Proposed Budget: 80MB (Flat ceiling, unified for both AOSP and Google versions).
-     - Headroom: ~33% over P99.
+     - Proposed Budget: 55MB (Flat ceiling).
+     - Headroom: ~160% over estimated Google P99 cgroup footprint (~21MB).
      - Note: Telemetry anon RSS includes shared zygote memory (typically ~40MB) which is not
-       charged to the app's cgroup. An 80MB limit is safe and allows active card
-       emulation and peer-to-peer sharing. -->
+       charged to the app's cgroup. A 55MB limit is safe and allows active card
+       emulation and peer-to-peer sharing while containing leaks during study. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.nfc">
     <application>
         <memory-budget
-            android:maxMb="80" />
+            android:maxMb="55" />
     </application>
 </manifest>
