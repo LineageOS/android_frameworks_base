@@ -29,9 +29,11 @@ import android.os.PersistableBundle;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -51,38 +53,6 @@ public class ClipDataEncoderTest {
     @Before
     public void setUp() {
         mEncoder = new ClipDataEncoder();
-    }
-
-    @Test
-    public void testEncode() {
-        ClipData.Item item =
-                new ClipData.Item.Builder()
-                        .setText(TEXT)
-                        .setHtmlText(HTML_TEXT)
-                        .setUri(URI)
-                        .build();
-
-        ClipDescription description =
-                new ClipDescription("label", new String[] {ClipDescription.MIMETYPE_TEXT_HTML});
-        description.setTimestamp(TIMESTAMP);
-        PersistableBundle extras = new PersistableBundle();
-        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
-        description.setExtras(extras);
-
-        ClipData clipData = new ClipData(description, item);
-
-        EncodedClipData encoded = mEncoder.encode(clipData);
-
-        assertNotNull(encoded);
-        assertNotNull(encoded.description());
-        assertTrue(encoded.description().isSensitive());
-        assertEquals(TIMESTAMP, encoded.description().timestampMs());
-        assertEquals(1, encoded.items().size());
-
-        EncodedClipDataItem encodedItem = encoded.items().get(0);
-        assertEquals(TEXT, encodedItem.text());
-        assertEquals(HTML_TEXT, encodedItem.htmlText());
-        assertEquals(URI, encodedItem.uri());
     }
 
     @Test
@@ -121,22 +91,18 @@ public class ClipDataEncoderTest {
 
     @Test
     public void testDecode_hasItem_willDecode() {
-        EncodedClipData encoded =
-                new EncodedClipData.Builder()
-                        .setDescription(
-                                new EncodedClipDescription.Builder()
-                                        .setIsSensitive(true)
-                                        .setTimestampMs(TIMESTAMP)
-                                        .build())
-                        .addItem(
-                                new EncodedClipDataItem.Builder()
-                                        .setText(TEXT)
-                                        .setHtmlText(HTML_TEXT)
-                                        .build())
-                        .addItem(new EncodedClipDataItem.Builder().setUri(URI).build())
+        EncodedClipDescription description =
+                new EncodedClipDescription.Builder()
+                        .setLabel("label")
+                        .setIsSensitive(true)
+                        .setTimestampMs(TIMESTAMP)
                         .build();
 
-        ClipData decoded = mEncoder.decode(encoded.description(), encoded.items());
+        List<EncodedClipDataItem> items = new ArrayList<>();
+        items.add(new EncodedClipDataItem.Builder().setText(TEXT).setHtmlText(HTML_TEXT).build());
+        items.add(new EncodedClipDataItem.Builder().setUri(URI).build());
+
+        ClipData decoded = mEncoder.decode(description, items);
 
         assertNotNull(decoded);
         assertEquals(2, decoded.getItemCount());
@@ -148,29 +114,27 @@ public class ClipDataEncoderTest {
         ClipData.Item decodedItem2 = decoded.getItemAt(1);
         assertEquals(URI, decodedItem2.getUri());
 
-        ClipDescription description = decoded.getDescription();
-        assertNotNull(description);
-        assertEquals(TIMESTAMP, description.getTimestamp());
-        assertTrue(description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
-        assertTrue(description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN));
-        assertTrue(description.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST));
+        ClipDescription decodedDescription = decoded.getDescription();
+        assertNotNull(decodedDescription);
+        assertEquals("label", decodedDescription.getLabel().toString());
+        assertEquals(TIMESTAMP, decodedDescription.getTimestamp());
+        assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
+        assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN));
+        assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST));
 
-        PersistableBundle extras = description.getExtras();
+        PersistableBundle extras = decodedDescription.getExtras();
         assertNotNull(extras);
         assertTrue(extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE));
     }
 
     @Test
     public void testDecode_noItems_returnsNull() {
-        EncodedClipData encoded =
-                new EncodedClipData.Builder()
-                        .setDescription(
-                                new EncodedClipDescription.Builder()
-                                        .setIsSensitive(false)
-                                        .setTimestampMs(TIMESTAMP)
-                                        .build())
+        EncodedClipDescription description =
+                new EncodedClipDescription.Builder()
+                        .setIsSensitive(false)
+                        .setTimestampMs(TIMESTAMP)
                         .build();
 
-        assertNull(mEncoder.decode(encoded.description(), encoded.items()));
+        assertNull(mEncoder.decode(description, new ArrayList<>()));
     }
 }

@@ -22,14 +22,14 @@ option java_multiple_files = true;
 
 // Next index: 2
 message TaskContinuityMessage {
+  // Reserved for universal_clipboard_clip_transfer_start and
+  // universal_clipboard_clip_transfer_chunk
+  reserved 4, 5;
+
   oneof data {
     TaskStackBroadcastMessage task_stack_broadcast = 1;
     HandoffRequestMessage handoff_request = 2;
     HandoffRequestResultMessage handoff_request_result = 3;
-    UniversalClipboardClipTransferStartMessage
-        universal_clipboard_clip_transfer_start = 4;
-    UniversalClipboardClipTransferChunkMessage
-        universal_clipboard_clip_transfer_chunk = 5;
     UniversalClipboardClipChangedMessage universal_clipboard_clip_changed = 6;
     UniversalClipboardClipItemRequestResponseMessage
         universal_clipboard_clip_item_request_response = 7;
@@ -73,19 +73,6 @@ message HandoffActivityDataMessage {
   repeated bytes signature_digests = 4;
 }
 
-message UniversalClipboardClipTransferStartMessage {
-  string transfer_id = 1;
-  string device_id = 2;
-  string device_name = 3;
-  int32 expected_chunk_count = 4;
-}
-
-message UniversalClipboardClipTransferChunkMessage {
-  string transfer_id = 1;
-  int32 chunk_id = 2;
-  bytes chunk_content = 3;
-}
-
 message UniversalClipboardClipChangedMessage {
   EncodedClipDescription description = 1;
   int32 item_count = 2;
@@ -101,11 +88,6 @@ message EncodedClipDataItem {
   string text = 1;
   string html_text = 2;
   string raw_uri = 3;
-}
-
-message EncodedClipData {
-  EncodedClipDescription description = 1;
-  repeated EncodedClipDataItem items = 2;
 }
 
 message UniversalClipboardClipItemRequestResponseMessage {
