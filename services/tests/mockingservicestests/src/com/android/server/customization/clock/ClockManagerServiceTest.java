@@ -324,16 +324,22 @@ public class ClockManagerServiceTest {
                         /* assetNames= */ assetNames,
                         /* content= */ null);
 
+        TestCallback completionCallback1 = new TestCallback();
         Map<String, ParcelFileDescriptor> pipes =
                 mService.setClockWithAssets(
                         /* description= */ description,
                         /* extras= */ null,
-                        /* completion= */ null,
+                        /* completion= */ completionCallback1,
                         /* userId= */ USER_ID);
 
         assertNotNull(pipes);
         byte[] oldData = "old_data".getBytes();
         writeToPfdAndClose(pipes.get("asset1.png"), oldData);
+
+        // Wait for background thread to finish writing first clock
+        assertTrue(
+                "First clock setup timed out",
+                completionCallback1.waitForCallback(CALLBACK_TIMEOUT_MS));
 
         File clockDir = new File(mTestSystemDeDir, "clock");
         File file1 = new File(clockDir, "asset1.png");
@@ -351,11 +357,12 @@ public class ClockManagerServiceTest {
                         /* assetNames= */ newAssetNames,
                         /* content= */ null);
 
+        TestCallback completionCallback2 = new TestCallback();
         Map<String, ParcelFileDescriptor> newPipes =
                 mService.setClockWithAssets(
                         /* description= */ newDescription,
                         /* extras= */ null,
-                        /* completion= */ null,
+                        /* completion= */ completionCallback2,
                         /* userId= */ USER_ID);
 
         assertNotNull(newPipes);
@@ -363,6 +370,9 @@ public class ClockManagerServiceTest {
         byte[] newData = "new_data".getBytes();
         writeToPfdAndClose(newPipes.get("asset2.png"), newData);
 
+        assertTrue(
+                "Second clock setup timed out",
+                completionCallback2.waitForCallback(CALLBACK_TIMEOUT_MS));
         File file2 = new File(clockDir, "asset2.png");
         waitForFile(file2, newData.length);
 
@@ -390,16 +400,20 @@ public class ClockManagerServiceTest {
                         /* assetNames= */ assetNames,
                         /* content= */ null);
 
+        TestCallback completionCallback1 = new TestCallback();
         Map<String, ParcelFileDescriptor> pipes =
                 mService.setClockWithAssets(
                         /* description= */ description,
                         /* extras= */ null,
-                        /* completion= */ null,
+                        /* completion= */ completionCallback1,
                         /* userId= */ USER_ID);
 
         assertNotNull(pipes);
         byte[] oldData = "old_data".getBytes();
         writeToPfdAndClose(pipes.get("asset1.png"), oldData);
+        assertTrue(
+                "First clock setup timed out",
+                completionCallback1.waitForCallback(CALLBACK_TIMEOUT_MS));
 
         File clockDir = new File(mTestSystemDeDir, "clock");
         File file1 = new File(clockDir, "asset1.png");
@@ -416,15 +430,19 @@ public class ClockManagerServiceTest {
                         /* assetNames= */ null,
                         /* content= */ null);
 
+        TestCallback completionCallback2 = new TestCallback();
         Map<String, ParcelFileDescriptor> newPipes =
                 mService.setClockWithAssets(
                         /* description= */ newDescription,
                         /* extras= */ null,
-                        /* completion= */ null,
+                        /* completion= */ completionCallback2,
                         /* userId= */ USER_ID);
 
         assertNotNull(newPipes);
         assertTrue(newPipes.isEmpty());
+        assertTrue(
+                "Empty clock setup timed out",
+                completionCallback2.waitForCallback(CALLBACK_TIMEOUT_MS));
         assertFalse("Old asset file must be deleted", file1.exists());
 
         ClockInstance instance = mService.getClockInstance(USER_ID);
@@ -433,6 +451,111 @@ public class ClockManagerServiceTest {
         assertTrue(instance.getAssets() == null || instance.getAssets().isEmpty());
 
         closeClockInstance(instance);
+    }
+
+    @Test
+    public void testSetClockWithAssets_cleanupIgnoresActiveTempFiles() throws Exception {
+        File clockDir = new File(mTestSystemDeDir, "clock");
+        clockDir.mkdirs();
+
+        // Create a fake "active download" temp file to simulate another thread
+        File activeTempFile = new File(clockDir, "clock_assets_12345.tmp");
+        try (FileOutputStream out = new FileOutputStream(activeTempFile)) {
+            out.write("downloading...".getBytes());
+        }
+        assertTrue(activeTempFile.exists());
+
+        // Set a new clock with no assets
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_safe",
+                        /* title= */ "Safe Clock",
+                        /* description= */ "",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        TestCallback completionCallback = new TestCallback();
+        mService.setClockWithAssets(
+                /* description= */ description,
+                /* extras= */ null,
+                /* completion= */ completionCallback,
+                /* userId= */ USER_ID);
+
+        assertTrue(completionCallback.waitForCallback(CALLBACK_TIMEOUT_MS));
+        // Verify that the .tmp file was not deleted
+        assertTrue("Active .tmp file was incorrectly deleted!", activeTempFile.exists());
+    }
+
+    @Test
+    public void testSetClockWithAssets_rapidConsecutiveRequests_abortsOldRequest()
+            throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        // Setup Clock 1
+        ClockDescription clockDescription1 =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock1",
+                        /* title= */ "Clock 1",
+                        /* description= */ "",
+                        /* seedColor= */ null,
+                        /* assetNames= */ Arrays.asList("asset1.png"),
+                        /* content= */ null);
+        TestCallback completionCallback1 = new TestCallback();
+        // Setup Clock 2
+        ClockDescription clockDescription2 =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock2",
+                        /* title= */ "Clock 2",
+                        /* description= */ "",
+                        /* seedColor= */ null,
+                        /* assetNames= */ Arrays.asList("asset2.png"),
+                        /* content= */ null);
+        TestCallback completionCallback2 = new TestCallback();
+
+        // Trigger Request 1
+        Map<String, ParcelFileDescriptor> pipesA =
+                mService.setClockWithAssets(
+                        /* description= */ clockDescription1,
+                        /* extras= */ null,
+                        /* completion= */ completionCallback1,
+                        /* userId= */ USER_ID);
+        // Trigger Request 2
+        Map<String, ParcelFileDescriptor> pipesB =
+                mService.setClockWithAssets(
+                        /* description= */ clockDescription2,
+                        /* extras= */ null,
+                        /* completion= */ completionCallback2,
+                        /* userId= */ USER_ID);
+
+        // Simulate Clock 2 finishing
+        writeToPfdAndClose(pipesB.get("asset2.png"), "data_2".getBytes());
+        // 2 committed
+        assertTrue(
+                "Clock 2 setup timed out",
+                completionCallback2.waitForCallback(CALLBACK_TIMEOUT_MS));
+
+        // Verify system state is Clock 2
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertEquals("clock2", instance.getClockDescription().getId());
+        closeClockInstance(instance);
+
+        // Simulate Clock 1 finishing
+        writeToPfdAndClose(pipesA.get("asset1.png"), "data_1".getBytes());
+        // Callback 1 should not fire because it was aborted
+        assertFalse(
+                "Clock 1 callback incorrectly fired! Token abort failed.",
+                completionCallback1.waitForCallback(1000));
+        // The final system state should be Clock 2, and asset1 should not exist
+        ClockInstance finalInstance = mService.getClockInstance(USER_ID);
+        assertEquals("clock2", finalInstance.getClockDescription().getId());
+        File clockDir = new File(mTestSystemDeDir, "clock");
+        File file1 = new File(clockDir, "asset1.png");
+        assertFalse("Obsolete file 1 was incorrectly committed!", file1.exists());
+        closeClockInstance(finalInstance);
     }
 
     private void deleteRecursively(File file) {
