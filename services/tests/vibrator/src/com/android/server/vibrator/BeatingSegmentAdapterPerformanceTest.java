@@ -27,7 +27,8 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.google.testing.junit.testparameterinjector.TestParameter;
+import com.google.testing.junit.testparameterinjector.TestParameterInjector;
 import androidx.test.filters.LargeTest;
 
 import org.junit.Before;
@@ -58,24 +59,40 @@ import java.util.List;
  * <p>Run with: atest FrameworksVibratorServicesTests:\
  * com.android.server.vibrator.BeatingSegmentAdapterPerformanceTest
  */
-@RunWith(AndroidJUnit4.class)
+@RunWith(TestParameterInjector.class)
 @LargeTest
 @EnableFlags({Flags.FLAG_BEATING_EFFECT_API, Flags.FLAG_COMPOSITION_API})
 public class BeatingSegmentAdapterPerformanceTest {
     private static final String TAG = "BeatingSegmentAdapterPerformanceTest";
 
     // 40-minute beating effect, truncated to default ~35-minute fallback limit (2,097,024 ms).
-    // Forces the RDP sampling loop to generate ~2M samples and the JND loop to iterate ~2M steps.
+    // Note: BeatingSegmentAdapter hard-caps the RDP algorithm at MAX_NUM_SAMPLES = 1,000,000.
+    // At SAMPLE_RATE = 1000 Hz, this corresponds to ~16.7 minutes of beating effect.
+    // Thus, this test will actually generate at most ~1M samples.
     private static final long WORST_CASE_DURATION_MS = 2_400_000;
+    // Medium 10-second beating effect.
+    private static final long MEDIUM_DURATION_MS = 10_000;
     // Typical 2-second beating effect.
     private static final long TYPICAL_DURATION_MS = 2000;
-    private static final float TYPICAL_BPS = 10f;
+    private static final float TYPICAL_BPS_SMALL = 10f;
+    private static final float TYPICAL_BPS_BIG = 25f;
     private static final float TYPICAL_SHARPNESS = 0.7f;
 
     // Frequency profile values matching BeatingSegmentAdapterTest golden test configuration.
     private static final float F_MIN = 50f;
     private static final float F_RES = 137f;
     private static final float F_MAX = 174f;
+
+    private enum BpsCase {
+        SMALL(TYPICAL_BPS_SMALL),
+        BIG(TYPICAL_BPS_BIG);
+
+        final float value;
+
+        BpsCase(float value) {
+            this.value = value;
+        }
+    }
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -88,7 +105,8 @@ public class BeatingSegmentAdapterPerformanceTest {
 
     // --- Worst-case performance tests ---
     // These exercise the RDP algorithm with a 40-minute effect that is truncated to the default
-    // ~35-minute fallback limit. Strict gating assertions are commented out to avoid failures on
+    // ~35-minute fallback limit (Note: Adapter caps this at ~16.7 minutes in practice).
+    // Strict gating assertions are commented out to avoid failures on
     // older hardware and cold JIT runs; the tests remain active to execute the full algorithm and
     // emit performance telemetry via Log.i.
 
@@ -97,11 +115,11 @@ public class BeatingSegmentAdapterPerformanceTest {
      * (empty VibratorInfo). This isolates RDP performance since OnOff has minimal post-RDP work.
      */
     @Test
-    public void testWorstCaseRdpOnOff_remainsFast() {
+    public void testWorstCaseRdpOnOff_remainsFast(@TestParameter BpsCase bpsCase) {
         VibratorInfo info = createOnOffInfo();
-        List<VibrationEffectSegment> segments = createBeatingSegments(WORST_CASE_DURATION_MS);
-
-        runAndLogPerformance(info, segments, 1, "Worst-case RDP (OnOff)");
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(WORST_CASE_DURATION_MS, bps);
+        runAndLogPerformance(info, segments, 1, "Worst-case RDP (OnOff, BPS " + (int) bps + ")");
     }
 
     /**
@@ -109,11 +127,15 @@ public class BeatingSegmentAdapterPerformanceTest {
      * heaviest path since it runs both the ~2M-sample RDP loop and the ~2M-step JND detection loop.
      */
     @Test
-    public void testWorstCaseAmplitudeFallback_remainsFast() {
+    public void testWorstCaseAmplitudeFallback_remainsFast(@TestParameter BpsCase bpsCase) {
         VibratorInfo info = createAmplitudeFallbackInfo();
-        List<VibrationEffectSegment> segments = createBeatingSegments(WORST_CASE_DURATION_MS);
-
-        runAndLogPerformance(info, segments, 1, "Worst-case amplitude fallback (RDP + JND)");
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(WORST_CASE_DURATION_MS, bps);
+        runAndLogPerformance(
+                info,
+                segments,
+                1,
+                "Worst-case amplitude fallback (RDP + JND, BPS " + (int) bps + ")");
     }
 
     /**
@@ -122,11 +144,52 @@ public class BeatingSegmentAdapterPerformanceTest {
      * without excessive memory or time.
      */
     @Test
-    public void testWorstCaseAdvancedPwle_remainsFast() {
+    public void testWorstCaseAdvancedPwle_remainsFast(@TestParameter BpsCase bpsCase) {
         VibratorInfo info = createAdvancedPwleInfo();
-        List<VibrationEffectSegment> segments = createBeatingSegments(WORST_CASE_DURATION_MS);
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(WORST_CASE_DURATION_MS, bps);
+        runAndLogPerformance(
+                info,
+                segments,
+                1,
+                "Worst-case advanced PWLE (RDP + conversion, BPS " + (int) bps + ")");
+    }
 
-        runAndLogPerformance(info, segments, 1, "Worst-case advanced PWLE (RDP + conversion)");
+    // --- Medium performance tests (10-second beating effect) ---
+
+    /** Verifies performance for the advanced PWLE path with a 10-second beating effect. */
+    @Test
+    public void testMediumAdvancedPwle_remainsFast(@TestParameter BpsCase bpsCase) {
+        VibratorInfo info = createAdvancedPwleInfo();
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(MEDIUM_DURATION_MS, bps);
+        long durationMs =
+                runAndLogPerformance(
+                        info, segments, 3, "Medium advanced PWLE (BPS " + (int) bps + ")");
+        assertThat(durationMs).isAtMost(70L);
+    }
+
+    /** Verifies performance for the amplitude fallback path with a 10-second beating effect. */
+    @Test
+    public void testMediumAmplitudeFallback_remainsFast(@TestParameter BpsCase bpsCase) {
+        VibratorInfo info = createAmplitudeFallbackInfo();
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(MEDIUM_DURATION_MS, bps);
+        long durationMs =
+                runAndLogPerformance(
+                        info, segments, 3, "Medium amplitude fallback (BPS " + (int) bps + ")");
+        assertThat(durationMs).isAtMost(70L);
+    }
+
+    /** Verifies performance for the OnOff fallback path with a 10-second beating effect. */
+    @Test
+    public void testMediumOnOff_remainsFast(@TestParameter BpsCase bpsCase) {
+        VibratorInfo info = createOnOffInfo();
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(MEDIUM_DURATION_MS, bps);
+        long durationMs =
+                runAndLogPerformance(info, segments, 3, "Medium OnOff (BPS " + (int) bps + ")");
+        assertThat(durationMs).isAtMost(70L);
     }
 
     // --- Typical performance tests ---
@@ -135,35 +198,37 @@ public class BeatingSegmentAdapterPerformanceTest {
 
     /** Verifies typical performance for the advanced PWLE path (2-second beating effect). */
     @Test
-    public void testTypicalAdvancedPwle_remainsFast() {
+    public void testTypicalAdvancedPwle_remainsFast(@TestParameter BpsCase bpsCase) {
         VibratorInfo info = createAdvancedPwleInfo();
-        List<VibrationEffectSegment> segments = createBeatingSegments(TYPICAL_DURATION_MS);
-
-        long durationMs = runAndLogPerformance(info, segments, 3, "Typical advanced PWLE");
-
-        assertThat(durationMs).isLessThan(50L);
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(TYPICAL_DURATION_MS, bps);
+        long durationMs =
+                runAndLogPerformance(
+                        info, segments, 3, "Typical advanced PWLE (BPS " + (int) bps + ")");
+        assertThat(durationMs).isAtMost(30L);
     }
 
     /** Verifies typical performance for the amplitude fallback path (2-second beating effect). */
     @Test
-    public void testTypicalAmplitudeFallback_remainsFast() {
+    public void testTypicalAmplitudeFallback_remainsFast(@TestParameter BpsCase bpsCase) {
         VibratorInfo info = createAmplitudeFallbackInfo();
-        List<VibrationEffectSegment> segments = createBeatingSegments(TYPICAL_DURATION_MS);
-
-        long durationMs = runAndLogPerformance(info, segments, 3, "Typical amplitude fallback");
-
-        assertThat(durationMs).isLessThan(50L);
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(TYPICAL_DURATION_MS, bps);
+        long durationMs =
+                runAndLogPerformance(
+                        info, segments, 3, "Typical amplitude fallback (BPS " + (int) bps + ")");
+        assertThat(durationMs).isAtMost(30L);
     }
 
     /** Verifies typical performance for the OnOff fallback path (2-second beating effect). */
     @Test
-    public void testTypicalOnOff_remainsFast() {
+    public void testTypicalOnOff_remainsFast(@TestParameter BpsCase bpsCase) {
         VibratorInfo info = createOnOffInfo();
-        List<VibrationEffectSegment> segments = createBeatingSegments(TYPICAL_DURATION_MS);
-
-        long durationMs = runAndLogPerformance(info, segments, 3, "Typical OnOff");
-
-        assertThat(durationMs).isLessThan(50L);
+        float bps = bpsCase.value;
+        List<VibrationEffectSegment> segments = createBeatingSegments(TYPICAL_DURATION_MS, bps);
+        long durationMs =
+                runAndLogPerformance(info, segments, 3, "Typical OnOff (BPS " + (int) bps + ")");
+        assertThat(durationMs).isAtMost(30L);
     }
 
     // --- High beats-per-second stress test ---
@@ -182,18 +247,18 @@ public class BeatingSegmentAdapterPerformanceTest {
         long durationMs =
                 runAndLogPerformance(info, segments, 3, "High BPS (100 Hz) amplitude fallback");
 
-        assertThat(durationMs).isLessThan(50L);
+        assertThat(durationMs).isAtMost(30L);
     }
 
     // --- Helpers ---
 
     /**
-     * Creates a single {@link BeatingSegment} with typical parameters and the given duration. Uses
-     * a linear amplitude ramp from 0 to 1.
+     * Creates a single {@link BeatingSegment} with typical parameters, given duration, and given
+     * beats-per-second. Uses a linear amplitude ramp from 0 to 1.
      */
-    private List<VibrationEffectSegment> createBeatingSegments(long durationMs) {
+    private List<VibrationEffectSegment> createBeatingSegments(long durationMs, float bps) {
         List<VibrationEffectSegment> segments = new ArrayList<>();
-        segments.add(new BeatingSegment(0f, 1f, durationMs, TYPICAL_BPS, TYPICAL_SHARPNESS, 0));
+        segments.add(new BeatingSegment(0f, 1f, durationMs, bps, TYPICAL_SHARPNESS, 0));
         return segments;
     }
 
