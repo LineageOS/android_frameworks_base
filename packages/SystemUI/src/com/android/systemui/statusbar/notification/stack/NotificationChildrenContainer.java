@@ -1268,6 +1268,13 @@ public class NotificationChildrenContainer extends ViewGroup
         return null;
     }
 
+    public void updateBundleHeaderCornerRadii(float topRadius, float bottomRadius) {
+        if (mBundleHeaderViewModel != null) {
+            mBundleHeaderViewModel.setTopRadius(topRadius);
+            mBundleHeaderViewModel.setBottomRadius(bottomRadius);
+        }
+    }
+
     public void setChildrenExpanded(boolean childrenExpanded) {
         mChildrenExpanded = childrenExpanded;
         updateExpansionStates();
