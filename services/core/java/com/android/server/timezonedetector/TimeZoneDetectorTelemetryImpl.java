@@ -143,7 +143,7 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
             return;
         }
         mLocationAlgorithmEventTimeMillis = mEnvironment.currentTimeMillis();
-        handleSuggestionChange(currentlyAgree, suggestion.getZoneIds().getFirst());
+        handleSuggestionChange(currentlyAgree, getFirstZoneId(suggestion));
     }
 
     @Override
@@ -294,11 +294,7 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                         }
                         String geoLocationTimeZoneId =
                                 getCanonicalTimeZoneName(
-                                        mLastGeolocationTimeZoneSuggestion == null
-                                                ? null
-                                                : mLastGeolocationTimeZoneSuggestion
-                                                        .getZoneIds()
-                                                        .getFirst());
+                                        getFirstZoneId(mLastGeolocationTimeZoneSuggestion));
                         logTimeZoneDiscrepancy(
                                 geoLocationTimeZoneId, mLastTelephonyTimeZoneSuggestion);
                     }
@@ -321,10 +317,7 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
                 mLastTelephonyTimeZoneSuggestion == null
                         ? null
                         : mLastTelephonyTimeZoneSuggestion.getZoneId();
-        String zoneIdString2 =
-                mLastGeolocationTimeZoneSuggestion == null
-                        ? null
-                        : mLastGeolocationTimeZoneSuggestion.getZoneIds().getFirst();
+        String zoneIdString2 = getFirstZoneId(mLastGeolocationTimeZoneSuggestion);
         return doTimeZonesAgree(zoneIdString1, zoneIdString2);
     }
 
@@ -546,5 +539,15 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
             return "";
         }
         return canonicalTimeZoneId;
+    }
+
+    @Nullable
+    private static String getFirstZoneId(@Nullable GeolocationTimeZoneSuggestion suggestion) {
+        if (suggestion == null
+                || suggestion.getZoneIds() == null
+                || suggestion.getZoneIds().isEmpty()) {
+            return null;
+        }
+        return suggestion.getZoneIds().getFirst();
     }
 }
