@@ -696,7 +696,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
 
         @Override
-        public void writeFailureCounter(LskfIdentifier id, int count) {
+        public void writeFailureCounter(LskfIdentifier id, int count) throws IOException {
             mSpManager.writeFailureCounter(id, count);
         }
 
@@ -1822,11 +1822,8 @@ public class LockSettingsService extends ILockSettings.Stub {
      * profile_pwd file and synchronizing the filesystem. Skipped if the profile_pwd already exists
      * and is decryptable, indicating that migration has already been performed.
      *
-     * <p>Invariant: if the migration completes without throwing an error, there will be no legacy
-     * child profile lock files, nor keystore profile decrypt keys with legacy aliases.
-     *
      * @return true if the migration was performed, false if it was skipped due to the profile_pwd
-     *     already existing.
+     *     already existing or an I/O error occurring.
      */
     @VisibleForTesting
     boolean migrateChildProfileLockPasswordToProfileProtectorPwd(
@@ -1872,8 +1869,14 @@ public class LockSettingsService extends ILockSettings.Stub {
                     "Migrating child profile lock for profile %d to profile protector lock",
                     profileId);
             // Commit
-            mSpManager.encryptAndSaveProfilePassword(profileId, protectorId, parentSid, password);
-            mStorage.syncSyntheticPasswordState(profileId);
+            try {
+                mSpManager.encryptAndSaveProfilePassword(
+                        profileId, protectorId, parentSid, password);
+                mStorage.syncSyntheticPasswordState(profileId);
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to write profile password file", e);
+                return false;
+            }
         }
 
         // Only clean up AFTER successful commit
@@ -2517,13 +2520,20 @@ public class LockSettingsService extends ILockSettings.Stub {
                 if (piUserId != USER_ALL && piUserDecryptedPassword != null) {
                     long protectorId = getCurrentLskfBasedProtectorId(piUserId);
                     if (protectorId != SyntheticPasswordManager.NULL_PROTECTOR_ID) {
-                        mSpManager.tieProtectorToParent(
-                                mGateKeeperService,
-                                piUserId,
-                                protectorId,
-                                userId,
-                                piUserDecryptedPassword);
-                        mStorage.syncSyntheticPasswordState(piUserId);
+                        try {
+                            mSpManager.tieProtectorToParent(
+                                    mGateKeeperService,
+                                    piUserId,
+                                    protectorId,
+                                    userId,
+                                    piUserDecryptedPassword);
+                            mStorage.syncSyntheticPasswordState(piUserId);
+                        } catch (IOException e) {
+                            Slog.e(TAG, "Failed to tie protector to parent", e);
+                            // We couldn't re-tie the profile. Fortunately, this code seems to be
+                            // unnecessary now anyway, due to the profile Keystore keys now being in
+                            // their own namespace that isn't cleared above.
+                        }
                     }
                 }
                 if (piUserDecryptedPassword != null) {
@@ -3191,6 +3201,9 @@ public class LockSettingsService extends ILockSettings.Stub {
      * so that when future users are created they can also unlock it.
      *
      * <p>Called whenever the SP of a user is available, except in GSI.
+     *
+     * @throws IllegalStateException if the vendor auth secret failed to be stored. This is possible
+     *     only when justCreated=true and the device uses headless system user mode.
      */
     private void callToAuthSecretIfNeeded(
             @UserIdInt int userId, SyntheticPassword sp, boolean justCreated) {
@@ -3242,7 +3255,11 @@ public class LockSettingsService extends ILockSettings.Stub {
                 }
             }
             // Store the auth secret encrypted using the user's SP (which was just created).
-            mSpManager.writeVendorAuthSecret(authSecret, sp, userId);
+            try {
+                mSpManager.writeVendorAuthSecret(authSecret, sp, userId);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to write vendor auth secret file", e);
+            }
         } else {
             // The user already exists, so the auth secret should be stored encrypted
             // with that user's SP.
@@ -3267,10 +3284,13 @@ public class LockSettingsService extends ILockSettings.Stub {
     /**
      * Creates the synthetic password (SP) for the given user, protects it with an empty LSKF, and
      * protects the user's CE storage key and Keystore super keys with keys derived from the SP.
+     * Also initializes the vendor auth secret for the user.
      *
      * <p>This is called just once in the lifetime of the user: at user creation time (possibly
      * delayed until the time when Weaver is guaranteed to be available), or when upgrading from
      * Android 13 or earlier where users with no LSKF didn't necessarily have an SP.
+     *
+     * @throws RuntimeException if any part of the initialization fails
      */
     @VisibleForTesting
     SyntheticPassword initializeSyntheticPassword(int userId) {

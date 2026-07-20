@@ -1273,7 +1273,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    public void testTieProtectorToParent_gatekeeperFailure() {
+    public void testTieProtectorToParent_gatekeeperFailure() throws Exception {
         mService.initializeSyntheticPassword(PRIMARY_USER_ID);
         mService.initializeSyntheticPassword(MANAGED_PROFILE_USER_ID);
 
@@ -1292,7 +1292,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    public void testDestroyLskfBasedProtector() {
+    public void testDestroyLskfBasedProtector() throws Exception {
         mService.initializeSyntheticPassword(PRIMARY_USER_ID);
         mService.initializeSyntheticPassword(MANAGED_PROFILE_USER_ID);
 

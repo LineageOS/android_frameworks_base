@@ -80,6 +80,7 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.File;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -501,8 +502,12 @@ public abstract class BaseLockSettingsServiceTests {
                         BaseLockSettingsServiceTests.MANAGED_PROFILE_USER_ID,
                         parentSid,
                         password);
-        mStorage.writeChildProfileLock(
-                BaseLockSettingsServiceTests.MANAGED_PROFILE_USER_ID, encryptedPasswordData);
+        try {
+            mStorage.writeChildProfileLock(
+                    BaseLockSettingsServiceTests.MANAGED_PROFILE_USER_ID, encryptedPasswordData);
+        } catch (IOException e) {
+            throw new RuntimeException("writeChildProfileLock failed", e);
+        }
     }
 
     protected void setUpSpProtectorPasswordIfNeeded(
@@ -528,12 +533,16 @@ public abstract class BaseLockSettingsServiceTests {
         if (hasSpProtectorPasswordBefore) {
             if (unifiedProfilePassword != null
                     && !hasSpProtectorPassword(MANAGED_PROFILE_USER_ID)) {
-                mSpManager.tieProtectorToParent(
-                        mGateKeeperService,
-                        MANAGED_PROFILE_USER_ID,
-                        mService.getCurrentLskfBasedProtectorId(MANAGED_PROFILE_USER_ID),
-                        PRIMARY_USER_ID,
-                        unifiedProfilePassword);
+                try {
+                    mSpManager.tieProtectorToParent(
+                            mGateKeeperService,
+                            MANAGED_PROFILE_USER_ID,
+                            mService.getCurrentLskfBasedProtectorId(MANAGED_PROFILE_USER_ID),
+                            PRIMARY_USER_ID,
+                            unifiedProfilePassword);
+                } catch (IOException e) {
+                    throw new RuntimeException("tieProtectorToParent failed", e);
+                }
             }
         } else if (removeExisting) {
             mSpManager.removeProfilePassword(

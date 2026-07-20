@@ -67,6 +67,7 @@ import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 import com.android.server.utils.Slogf;
 
+import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.nio.ByteBuffer;
@@ -699,27 +700,35 @@ class SyntheticPasswordManager {
 
     /**
      * Creates a new synthetic password (SP) for the given user.
-     * <p>
-     * Any existing SID for the user is cleared.
-     * <p>
-     * Also saves the escrow information necessary to re-generate the synthetic password under
-     * an escrow scheme. This information can be removed with {@link #destroyEscrowData} if
-     * password escrow should be disabled completely on the given user.
-     * <p>
-     * {@link syncState()} is not called yet; the caller should create a protector afterwards, which
-     * handles this.  This makes it so that all the user's initial SP state files, including the
-     * initial LSKF-based protector, are efficiently created with only a single {@link syncState()}.
+     *
+     * <p>Any existing SID for the user is cleared.
+     *
+     * <p>Also saves the escrow information necessary to re-generate the synthetic password under an
+     * escrow scheme. This information can be removed with {@link #destroyEscrowData} if password
+     * escrow should be disabled completely on the given user.
+     *
+     * <p>{@link #syncState} is not called yet; the caller should create a protector afterwards,
+     * which handles this. This makes it so that all the user's initial SP state files, including
+     * the initial LSKF-based protector, are efficiently created with only a single {@link
+     * #syncState}.
      */
     SyntheticPassword newSyntheticPassword(int userId) {
         clearSidForUser(userId);
         SyntheticPassword result = SyntheticPassword.create();
-        saveEscrowData(result, userId);
+        try {
+            saveEscrowData(result, userId);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to save escrow data", e);
+        }
         return result;
     }
 
     /**
      * Enroll a new password handle and SID for the given synthetic password and persist it on disk.
      * Used when the LSKF is changed from empty to nonempty.
+     *
+     * @throws IllegalStateException if Gatekeeper enrollment failed or the password handle failed
+     *     to be persisted to disk
      */
     public void newSidForUser(IGateKeeperService gatekeeper, SyntheticPassword sp, int userId) {
         GateKeeperResponse response;
@@ -732,7 +741,11 @@ class SyntheticPasswordManager {
             throw new IllegalStateException("Fail to create new SID for user " + userId
                     + " response: " + response.getResponseCode());
         }
-        saveSyntheticPasswordHandle(response.getPayload(), userId);
+        try {
+            saveSyntheticPasswordHandle(response.getPayload(), userId);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to write synthetic password handle file", e);
+        }
     }
 
     // Nuke the SP handle (and as a result, its SID) for the given user.
@@ -750,7 +763,7 @@ class SyntheticPasswordManager {
         return loadState(SP_HANDLE_NAME, NULL_PROTECTOR_ID, userId);
     }
 
-    private void saveSyntheticPasswordHandle(byte[] spHandle, int userId) {
+    private void saveSyntheticPasswordHandle(byte[] spHandle, int userId) throws IOException {
         saveState(SP_HANDLE_NAME, spHandle, NULL_PROTECTOR_ID, userId);
         syncState(userId);
     }
@@ -763,11 +776,11 @@ class SyntheticPasswordManager {
     }
 
     /**
-     * Saves the escrow data for the synthetic password.  The caller is responsible for calling
-     * {@link syncState()} afterwards, once the user's other initial synthetic password state files
+     * Saves the escrow data for the synthetic password. The caller is responsible for calling
+     * {@link #syncState} afterwards, once the user's other initial synthetic password state files
      * have been created.
      */
-    private void saveEscrowData(SyntheticPassword sp, int userId) {
+    private void saveEscrowData(SyntheticPassword sp, int userId) throws IOException {
         saveState(SP_E0_NAME, sp.getEncryptedEscrowSplit0(), NULL_PROTECTOR_ID, userId);
         saveState(SP_P1_NAME, sp.getEscrowSplit1(), NULL_PROTECTOR_ID, userId);
     }
@@ -804,10 +817,10 @@ class SyntheticPasswordManager {
     }
 
     /**
-     * Creates a file that stores the Weaver slot the protector is using.  The caller is responsible
-     * for calling {@link syncState()} afterwards, once all the protector's files have been created.
+     * Creates a file that stores the Weaver slot the protector is using. The caller is responsible
+     * for calling {@link #syncState} afterwards, once all the protector's files have been created.
      */
-    private void saveWeaverSlot(int slot, long protectorId, int userId) {
+    private void saveWeaverSlot(int slot, long protectorId, int userId) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(Byte.BYTES + Integer.BYTES);
         buffer.put(WEAVER_VERSION);
         buffer.putInt(slot);
@@ -919,7 +932,12 @@ class SyntheticPasswordManager {
                 throw new IllegalStateException(
                         "Fail to enroll user password under weaver " + userId);
             }
-            saveWeaverSlot(weaverSlot, protectorId, userId);
+            try {
+                saveWeaverSlot(weaverSlot, protectorId, userId);
+            } catch (IOException e) {
+                weaverEnroll(weaver, weaverSlot, null, null);
+                throw new IllegalStateException("Failed to write Weaver slot file", e);
+            }
             mPasswordSlotManager.markSlotInUse(weaverSlot);
             // No need to pass in quality since the credential type already encodes sufficient info
             synchronizeWeaverFrpPassword(pwd, 0, userId, weaverSlot);
@@ -958,25 +976,50 @@ class SyntheticPasswordManager {
                 pwd.passwordHandle = response.getPayload();
                 sid = sidFromPasswordHandle(pwd.passwordHandle);
             }
-            protectorSecret = transformUnderSecdiscardable(stretchedLskf,
-                    createSecdiscardable(protectorId, userId));
+            final byte[] secdiscardable;
+            try {
+                secdiscardable = createSecdiscardable(protectorId, userId);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to write secdiscardable file", e);
+            }
+            protectorSecret = transformUnderSecdiscardable(stretchedLskf, secdiscardable);
             // No need to pass in quality since the credential type already encodes sufficient info
             synchronizeGatekeeperFrpPassword(pwd, 0, userId);
         }
         if (!credential.isNone()) {
-            saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
-            savePasswordMetrics(credential, sp, protectorId, userId);
+            try {
+                saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to write password data file", e);
+            }
+            try {
+                savePasswordMetrics(credential, sp, protectorId, userId);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to write password metrics file", e);
+            }
         }
-        createSyntheticPasswordBlob(
-                protectorId, PROTECTOR_TYPE_LSKF_BASED, sp, protectorSecret, sid, userId);
+        try {
+            createSyntheticPasswordBlob(
+                    protectorId, PROTECTOR_TYPE_LSKF_BASED, sp, protectorSecret, sid, userId);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to write spblob file", e);
+        }
         if (credential.isUnifiedProfilePassword()) {
             final UserInfo parent = mUserManager.getProfileParent(userId);
             if (parent == null) {
                 throw new IllegalStateException("User has no parent user");
             }
-            tieProtectorToParent(gatekeeper, userId, protectorId, parent.id, credential);
+            try {
+                tieProtectorToParent(gatekeeper, userId, protectorId, parent.id, credential);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to tie protector to parent user", e);
+            }
         }
-        syncState(userId); // ensure the new files are really saved to disk
+        try {
+            syncState(userId); // ensure the new files are really saved to disk
+        } catch (IOException e) {
+            throw new IllegalStateException("Error syncing files to storage", e);
+        }
         return protectorId;
     }
 
@@ -990,7 +1033,8 @@ class SyntheticPasswordManager {
             int profileUserId,
             long protectorId,
             int parentUserId,
-            LockscreenCredential password) {
+            LockscreenCredential password)
+            throws IOException {
         Slogf.i(
                 TAG,
                 "Tying protector %016x of profile user %d to parent user %d",
@@ -1007,7 +1051,8 @@ class SyntheticPasswordManager {
     }
 
     void encryptAndSaveProfilePassword(
-            int userId, long protectorId, long parentSid, LockscreenCredential password) {
+            int userId, long protectorId, long parentSid, LockscreenCredential password)
+            throws IOException {
         byte[] encryptedPassword =
                 encryptProfilePassword(mKeyStore, userId, protectorId, parentSid, password);
         saveProfilePassword(userId, protectorId, encryptedPassword);
@@ -1060,9 +1105,8 @@ class SyntheticPasswordManager {
         }
     }
 
-
-    public void migrateFrpPasswordLocked(long protectorId, UserInfo userInfo,
-            int requestedQuality) {
+    public void migrateFrpPasswordLocked(
+            long protectorId, UserInfo userInfo, int requestedQuality) {
         if (mStorage.getPersistentDataBlockManager() != null
                 && LockPatternUtils.userOwnsFrpCredential(mContext, userInfo)
                 && getCredentialType(protectorId, userInfo.id) !=
@@ -1156,14 +1200,19 @@ class SyntheticPasswordManager {
         }
         Slogf.d(TAG, "Writing repair mode credential tied to user %d", userId);
         final int weaverSlot = loadWeaverSlot(protectorId, userId);
-        if (weaverSlot != INVALID_WEAVER_SLOT) {
-            // write weaver password
-            mStorage.writeRepairModePersistentData(
-                    PersistentData.TYPE_SP_WEAVER, weaverSlot, pwd.toBytes());
-        } else {
-            // write gatekeeper password
-            mStorage.writeRepairModePersistentData(
-                    PersistentData.TYPE_SP_GATEKEEPER, userId, pwd.toBytes());
+        try {
+            if (weaverSlot != INVALID_WEAVER_SLOT) {
+                // write weaver password
+                mStorage.writeRepairModePersistentData(
+                        PersistentData.TYPE_SP_WEAVER, weaverSlot, pwd.toBytes());
+            } else {
+                // write gatekeeper password
+                mStorage.writeRepairModePersistentData(
+                        PersistentData.TYPE_SP_GATEKEEPER, userId, pwd.toBytes());
+            }
+        } catch (IOException e) {
+            Slog.e(TAG, "Failed to write repair mode persistent data", e);
+            return false;
         }
         return true;
     }
@@ -1235,6 +1284,7 @@ class SyntheticPasswordManager {
         return tokenMap.get(userId).remove(tokenHandle) != null;
     }
 
+    // TODO(b/537343745): callers of this method should check the return value.
     public boolean createTokenBasedProtector(long tokenHandle, SyntheticPassword sp, int userId) {
         if (!tokenMap.containsKey(userId)) {
             return false;
@@ -1256,13 +1306,39 @@ class SyntheticPasswordManager {
                 Slog.e(TAG, "Failed to enroll weaver secret when activating token");
                 return false;
             }
-            saveWeaverSlot(slot, tokenHandle, userId);
+            try {
+                saveWeaverSlot(slot, tokenHandle, userId);
+            } catch (IOException e) {
+                weaverEnroll(weaver, slot, null, null);
+                Slog.e(TAG, "Failed to write Weaver slot file", e);
+                return false;
+            }
             mPasswordSlotManager.markSlotInUse(slot);
         }
-        saveSecdiscardable(tokenHandle, tokenData.secdiscardableOnDisk, userId);
-        createSyntheticPasswordBlob(tokenHandle, getTokenBasedProtectorType(tokenData.mType), sp,
-                tokenData.aggregatedSecret, 0L, userId);
-        syncState(userId); // ensure the new files are really saved to disk
+        try {
+            saveSecdiscardable(tokenHandle, tokenData.secdiscardableOnDisk, userId);
+        } catch (IOException e) {
+            Slog.e(TAG, "Failed to write secdiscardable file", e);
+            return false;
+        }
+        try {
+            createSyntheticPasswordBlob(
+                    tokenHandle,
+                    getTokenBasedProtectorType(tokenData.mType),
+                    sp,
+                    tokenData.aggregatedSecret,
+                    0L,
+                    userId);
+        } catch (IOException e) {
+            Slog.e(TAG, "Failed to write spblob file", e);
+            return false;
+        }
+        try {
+            syncState(userId); // ensure the new files are really saved to disk
+        } catch (IOException e) {
+            Slog.e(TAG, "Error syncing files to storage", e);
+            return false;
+        }
         tokenMap.get(userId).remove(tokenHandle);
         if (tokenData.mCallback != null) {
             tokenData.mCallback.onEscrowTokenActivated(tokenHandle, userId);
@@ -1272,11 +1348,17 @@ class SyntheticPasswordManager {
 
     /**
      * Creates a synthetic password blob, i.e. the file that stores the encrypted synthetic password
-     * (or encrypted escrow secret) for a protector.  The caller is responsible for calling
-     * {@link syncState()} afterwards, once all the protector's files have been created.
+     * (or encrypted escrow secret) for a protector. The caller is responsible for calling {@link
+     * #syncState()} afterwards, once all the protector's files have been created.
      */
-    private void createSyntheticPasswordBlob(long protectorId, byte protectorType,
-            SyntheticPassword sp, byte[] protectorSecret, long sid, int userId) {
+    private void createSyntheticPasswordBlob(
+            long protectorId,
+            byte protectorType,
+            SyntheticPassword sp,
+            byte[] protectorSecret,
+            long sid,
+            int userId)
+            throws IOException {
         final byte[] spSecret;
         if (protectorType == PROTECTOR_TYPE_STRONG_TOKEN_BASED
                 || protectorType == PROTECTOR_TYPE_WEAK_TOKEN_BASED) {
@@ -1439,8 +1521,21 @@ class SyntheticPasswordManager {
                                 // Use the reenrollment opportunity to update credential type
                                 // (getting rid of CREDENTIAL_TYPE_PASSWORD_OR_PIN)
                                 pwd.credentialType = credential.getType();
-                                saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
-                                syncState(userId);
+                                try {
+                                    saveState(
+                                            PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
+                                    syncState(userId);
+                                } catch (IOException e) {
+                                    Slog.e(
+                                            TAG,
+                                            "Failed to write password data file (when re-enrolling"
+                                                    + " Gatekeeper password)",
+                                            e);
+                                    // This is a bad state. We've lost track of the current
+                                    // Gatekeeper password handle. Continue anyway, just in case the
+                                    // Gatekeeper implementation allows the old handle to continue
+                                    // to be used.
+                                }
                                 synchronizeGatekeeperFrpPassword(pwd, 0, userId);
                             } else {
                                 Slog.w(TAG, "Fail to re-enroll user password for user " + userId);
@@ -1496,9 +1591,17 @@ class SyntheticPasswordManager {
             // should only happen once on old protectors.
             if (result.syntheticPassword != null && !credential.isNone()
                     && !hasPasswordMetrics(protectorId, userId)) {
-                savePasswordMetrics(credential, result.syntheticPassword, protectorId, userId);
-                // Not strictly needed as the upgrade can be re-done, but be safe.
-                syncState(userId);
+                try {
+                    savePasswordMetrics(credential, result.syntheticPassword, protectorId, userId);
+                    // Not strictly needed as the upgrade can be re-attempted, but be safe.
+                    syncState(userId);
+                } catch (IOException e) {
+                    Slog.e(
+                            TAG,
+                            "Failed to write password metrics file (when upgrading old protector)",
+                            e);
+                    // Continue anyway, since the upgrade can be re-attempted.
+                }
             }
         } finally {
             ArrayUtils.zeroize(stretchedLskf);
@@ -1529,8 +1632,13 @@ class SyntheticPasswordManager {
                 passwordMetrics.credType == CREDENTIAL_TYPE_PIN, userId);
         if (pwd.pinLength != pinLength) {
             pwd.pinLength = pinLength;
-            saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
-            syncState(userId);
+            try {
+                saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
+                syncState(userId);
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to write password data file", e);
+                return false;
+            }
         }
         return true;
     }
@@ -1720,9 +1828,17 @@ class SyntheticPasswordManager {
         if (blob.mVersion == SyntheticPassword.VERSION_1) {
             Slog.i(TAG, "Upgrading v1 SP blob for user " + userId + ", protectorType = "
                     + blob.mProtectorType);
-            createSyntheticPasswordBlob(protectorId, blob.mProtectorType, result, protectorSecret,
-                    sid, userId);
-            syncState(userId); // Not strictly needed as the upgrade can be re-done, but be safe.
+            try {
+                createSyntheticPasswordBlob(
+                        protectorId, blob.mProtectorType, result, protectorSecret, sid, userId);
+                // Since the Keystore key was changed, the new spblob file *must* be persisted.
+                syncState(userId);
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to upgrade spblob file", e);
+                // This is a bad state. We've replaced the original Keystore key, then failed to
+                // update the spblob file. Continue anyway just in case, but probably the spblob
+                // file won't be able to be decrypted anymore.
+            }
         }
         return result;
     }
@@ -1770,7 +1886,14 @@ class SyntheticPasswordManager {
                 }
                 if (response.getResponseCode() == GateKeeperResponse.RESPONSE_OK) {
                     spHandle = response.getPayload();
-                    saveSyntheticPasswordHandle(spHandle, userId);
+                    try {
+                        saveSyntheticPasswordHandle(spHandle, userId);
+                    } catch (IOException e) {
+                        Slog.e(TAG, "Failed to write synthetic password handle file", e);
+                        // This is a bad state. We've lost track of the current Gatekeeper password
+                        // handle. Continue anyway just in case the Gatekeeper implementation allows
+                        // the old handle to continue to be used.
+                    }
                     // Call self again to re-verify with updated handle
                     return verifyChallengeInternal(gatekeeper, gatekeeperPassword, challenge,
                             userId);
@@ -1884,21 +2007,22 @@ class SyntheticPasswordManager {
     }
 
     /**
-     * Generates and writes the secdiscardable file for the given protector.  The caller is
-     * responsible for calling {@link syncState()} afterwards, once all the protector's files have
+     * Generates and writes the secdiscardable file for the given protector. The caller is
+     * responsible for calling {@link #syncState} afterwards, once all the protector's files have
      * been created.
      */
-    private byte[] createSecdiscardable(long protectorId, int userId) {
+    private byte[] createSecdiscardable(long protectorId, int userId) throws IOException {
         byte[] data = SecureRandomUtils.randomBytes(SECDISCARDABLE_LENGTH);
         saveSecdiscardable(protectorId, data, userId);
         return data;
     }
 
     /**
-     * Writes the secdiscardable file for the given protector.  The caller is responsible for
-     * calling {@link syncState()} afterwards, once all the protector's files have been created.
+     * Writes the secdiscardable file for the given protector. The caller is responsible for calling
+     * {@link #syncState} afterwards, once all the protector's files have been created.
      */
-    private void saveSecdiscardable(long protectorId, byte[] secdiscardable, int userId) {
+    private void saveSecdiscardable(long protectorId, byte[] secdiscardable, int userId)
+            throws IOException {
         saveState(SECDISCARDABLE_NAME, secdiscardable, protectorId, userId);
     }
 
@@ -1948,11 +2072,12 @@ class SyntheticPasswordManager {
 
     /**
      * Creates the password metrics file: the file associated with the LSKF-based protector that
-     * contains the encrypted metrics about the LSKF.  The caller is responsible for calling
-     * {@link syncState()} afterwards if needed.
+     * contains the encrypted metrics about the LSKF. The caller is responsible for calling {@link
+     * #syncState()} afterwards if needed.
      */
-    private void savePasswordMetrics(LockscreenCredential credential, SyntheticPassword sp,
-            long protectorId, int userId) {
+    private void savePasswordMetrics(
+            LockscreenCredential credential, SyntheticPassword sp, long protectorId, int userId)
+            throws IOException {
         final byte[] metricsKey = sp.deriveMetricsKey();
         try {
             final byte[] encrypted = SyntheticPasswordCrypto.encrypt(metricsKey,
@@ -1979,16 +2104,17 @@ class SyntheticPasswordManager {
 
     /**
      * Persists the given synthetic password state for the given user ID and protector ID.
-     * <p>
-     * For performance reasons, this doesn't sync the user's synthetic password state directory.  As
-     * a result, it doesn't guarantee that the file will really be present after a crash.  If that
-     * is needed, call {@link syncState()} afterwards, preferably after batching up related updates.
+     *
+     * <p>For performance reasons, this doesn't sync the user's synthetic password state directory.
+     * As a result, it doesn't guarantee the file will really be present after a crash. If that is
+     * needed, call {@link #syncState} afterwards, preferably after batching up related updates.
      */
-    private void saveState(String stateName, byte[] data, long protectorId, int userId) {
+    private void saveState(String stateName, byte[] data, long protectorId, int userId)
+            throws IOException {
         mStorage.writeSyntheticPasswordState(userId, protectorId, stateName, data);
     }
 
-    private void syncState(int userId) {
+    private void syncState(int userId) throws IOException {
         mStorage.syncSyntheticPasswordState(userId);
     }
 
@@ -2133,7 +2259,8 @@ class SyntheticPasswordManager {
     public void writeVendorAuthSecret(
             @NonNull final byte[] vendorAuthSecret,
             @NonNull final SyntheticPassword sp,
-            @UserIdInt final int userId) {
+            @UserIdInt final int userId)
+            throws IOException {
         final byte[] key = sp.deriveVendorAuthSecretEncryptionKey();
         try {
             final byte[] encrypted = SyntheticPasswordCrypto.encrypt(key, new byte[0],
@@ -2196,7 +2323,7 @@ class SyntheticPasswordManager {
     }
 
     /** Synchronously writes a failure counter. */
-    public void writeFailureCounter(LskfIdentifier id, int count) {
+    public void writeFailureCounter(LskfIdentifier id, int count) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(FAILURE_COUNTER_FILE_SIZE);
         buffer.putInt(count);
         // Add redundancy by also storing a hash of the counter. This makes it possible to
@@ -2284,8 +2411,8 @@ class SyntheticPasswordManager {
      * Writes the profile_pwd file for the given protector. {@link #syncState(int)} must be called
      * afterward.
      */
-    private void saveProfilePassword(
-            int profileUserId, long protectorId, byte[] encryptedPassword) {
+    private void saveProfilePassword(int profileUserId, long protectorId, byte[] encryptedPassword)
+            throws IOException {
         saveState(PROFILE_PASSWORD_NAME, encryptedPassword, protectorId, profileUserId);
     }
 
