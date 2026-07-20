@@ -230,7 +230,9 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
                 any(ConfigurationController.ConfigurationListener.class));
         verify(mJavaAdapter).alwaysCollectFlow(eq(mIsLargeScreenFlow), any());
     }
+
     @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
     public void testAttach_viewAttachedAfterInit() {
         initController(/* viewIsAttached= */ false);
         verify(mConfigurationController, never()).addCallback(
