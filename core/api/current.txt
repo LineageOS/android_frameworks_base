@@ -10816,7 +10816,7 @@ package android.app.privatecompute {
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressReceiverService extends android.app.Service {
     ctor public EgressReceiverService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public void onQueryReceived(@NonNull android.app.privatecompute.AssistantQueryRequest, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AssistantQueryResponse, android.app.privatecompute.PccEgressException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") @MainThread public void onQueryReceived(@NonNull android.app.privatecompute.AssistantQueryRequest, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AssistantQueryResponse, android.app.privatecompute.PccEgressException>);
     field public static final String SERVICE_INTERFACE = "android.app.privatecompute.EgressReceiverService";
   }
 
