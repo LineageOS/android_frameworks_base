@@ -25,7 +25,8 @@ import android.view.Choreographer;
 @Hide
 public interface ContentCaptureFrameScheduler {
     /**
-     * Posts a callback to be run after a delay.
+     * Posts a callback to be run after a delay. If no frame scheduler or main-thread
+     * Choreographer is available, this is a no-op.
      *
      * @param action The callback to run.
      * @param delayMillis The delay in milliseconds.
@@ -33,7 +34,8 @@ public interface ContentCaptureFrameScheduler {
     void postCallbackDelayed(Runnable action, long delayMillis);
 
     /**
-     * Removes a pending callback.
+     * Removes a pending callback. If no frame scheduler or main-thread
+     * Choreographer is available, this is a no-op.
      *
      * @param action The callback to remove.
      */
@@ -42,14 +44,16 @@ public interface ContentCaptureFrameScheduler {
     /**
      * Returns the time in milliseconds when the current frame started.
      *
-     * @return The frame time in milliseconds.
+     * @return The frame time in milliseconds, or {@code -1} if no frame callback is in progress
+     *         or no frame scheduler is available.
      */
     long getFrameTime();
 
     /**
      * Returns the time in nanoseconds when the last frame started.
      *
-     * @return The last frame time in nanoseconds.
+     * @return The last frame time in nanoseconds, or {@code -1} if no frame scheduler is
+     *         available.
      */
     long getLastFrameTimeNanos();
 }

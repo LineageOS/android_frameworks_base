@@ -20,29 +20,43 @@ import android.view.Choreographer;
 
 /**
  * Default implementation of {@link ContentCaptureFrameScheduler} that delegates to
- * {@link Choreographer}.
+ * the Main UI Thread's {@link Choreographer}.
  */
 class ChoreographerFrameScheduler implements ContentCaptureFrameScheduler {
-    private final Choreographer mChoreographer = Choreographer.getInstance();
 
     @Override
     public void postCallbackDelayed(Runnable action, long delayMillis) {
-        mChoreographer.postCallbackDelayed(
-                Choreographer.CALLBACK_COMMIT, action, null, delayMillis);
+        Choreographer choreographer = Choreographer.getMainThreadInstance();
+        if (choreographer != null) {
+            choreographer.postCallbackDelayed(
+                    Choreographer.CALLBACK_COMMIT, action, null, delayMillis);
+        }
     }
 
     @Override
     public void removeCallbacks(Runnable action) {
-        mChoreographer.removeCallbacks(Choreographer.CALLBACK_COMMIT, action, null);
+        Choreographer choreographer = Choreographer.getMainThreadInstance();
+        if (choreographer != null) {
+            choreographer.removeCallbacks(Choreographer.CALLBACK_COMMIT, action, null);
+        }
     }
 
     @Override
     public long getFrameTime() {
-        return mChoreographer.getFrameTime();
+        Choreographer choreographer = Choreographer.getMainThreadInstance();
+        if (choreographer != null) {
+            try {
+                return choreographer.getFrameTime();
+            } catch (IllegalStateException ignored) {
+                // Not in an active frame callback
+            }
+        }
+        return -1;
     }
 
     @Override
     public long getLastFrameTimeNanos() {
-        return mChoreographer.getLastFrameTimeNanos();
+        Choreographer choreographer = Choreographer.getMainThreadInstance();
+        return choreographer != null ? choreographer.getLastFrameTimeNanos() : -1;
     }
 }
