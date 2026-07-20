@@ -32,7 +32,6 @@ import static android.app.ActivityManager.isStartResultSuccessful;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
 import static android.app.PendingIntent.FLAG_ONE_SHOT;
-import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP;
 import static android.content.Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT;
@@ -1926,24 +1925,6 @@ class ActivityStarter {
             nonCreateByOrganizerRootTask.setAlwaysOnTop(true);
         }
 
-        final Task activityTask = mLastStartActivityRecord.getTask();
-        // Sets the launch-next-to-bubble policy if requested
-        if (options != null && options.getLaunchNextToBubble()) {
-            activityTask.mLaunchNextToBubble = true;
-        }
-
-        // Propagate the launch-next-to-bubble policy from the source Task if any
-        if (mSourceRecord != null && mSourceRecord.getTask().mLaunchNextToBubble) {
-            activityTask.mLaunchNextToBubble = true;
-
-            // Also propagate the windowingMode and bounds if not set.
-            if (options == null || (options.getLaunchWindowingMode() == WINDOWING_MODE_UNDEFINED
-                    && options.getLaunchBounds() == null)) {
-                final Task sourceTask = mSourceRecord.getTask();
-                activityTask.setWindowingMode(sourceTask.getWindowingMode());
-                activityTask.setBounds(sourceTask.getBounds());
-            }
-        }
 
         if (isIndependentLaunch && !mDoResume && avoidMoveToFront() && !mTransientLaunch
                 && !started.shouldBeVisible(true /* ignoringKeyguard */)) {

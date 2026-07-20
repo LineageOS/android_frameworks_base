@@ -300,11 +300,6 @@ class Task extends TaskFragment {
      */
     boolean mIsEffectivelySystemApp;
 
-    /**
-     * Whether the new Tasks that are started from this Task should be a Bubble.
-     * Note: this should be migrated to a more hierarchical approach in the long-term.
-     */
-    boolean mLaunchNextToBubble;
 
     int mCurrentUser;
 
@@ -6276,9 +6271,6 @@ class Task extends TaskFragment {
                 pw.println(prefix + "  mOffsetXForInsets=" + mOffsetXForInsets
                         + " mOffsetYForInsets=" + mOffsetYForInsets);
             }
-        }
-        if (mLaunchNextToBubble) {
-            pw.println(prefix + "  mLaunchNextToBubble=true");
         }
         if (mDisablePip) {
             pw.println(prefix + "  mDisablePip=true");

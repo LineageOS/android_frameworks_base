@@ -266,18 +266,6 @@ public final class WindowContainerTransaction implements Parcelable {
         return this;
     }
 
-    /**
-     * Sets whether the container should launch next as Bubble
-     */
-    @Hide
-    @NonNull
-    public WindowContainerTransaction setLaunchNextToBubble(
-            @NonNull WindowContainerToken container, boolean launchNextToBubble) {
-        final Change chg = getOrCreateChange(container.asBinder());
-        chg.mLaunchNextToBubble = launchNextToBubble;
-        chg.mChangeMask |= Change.CHANGE_LAUNCH_NEXT_TO_BUBBLE;
-        return this;
-    }
 
     /**
      * Sets whether a container or any of its children can be focusable. When {@code false}, no
@@ -1843,7 +1831,6 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int CHANGE_DRAG_RESIZING = 1 << 7;
         public static final int CHANGE_RELATIVE_BOUNDS = 1 << 8;
         public static final int CHANGE_FORCE_EXCLUDED_FROM_RECENTS = 1 << 9;
-        public static final int CHANGE_LAUNCH_NEXT_TO_BUBBLE = 1 << 10;
         public static final int CHANGE_DISABLE_PIP = 1 << 11;
         public static final int CHANGE_DISABLE_LAUNCH_ADJACENT = 1 << 12;
         public static final int CHANGE_IS_TASK_MOVE_ALLOWED = 1 << 13;
@@ -1866,7 +1853,6 @@ public final class WindowContainerTransaction implements Parcelable {
                 CHANGE_DRAG_RESIZING,
                 CHANGE_RELATIVE_BOUNDS,
                 CHANGE_FORCE_EXCLUDED_FROM_RECENTS,
-                CHANGE_LAUNCH_NEXT_TO_BUBBLE,
                 CHANGE_DISABLE_PIP,
                 CHANGE_DISABLE_LAUNCH_ADJACENT,
                 CHANGE_IS_TASK_MOVE_ALLOWED,
@@ -1925,7 +1911,6 @@ public final class WindowContainerTransaction implements Parcelable {
             mForceTranslucent = in.readBoolean();
             mDragResizing = in.readBoolean();
             mForceExcludedFromRecents = in.readBoolean();
-            mLaunchNextToBubble = in.readBoolean();
             mDisablePip = in.readBoolean();
             mDisableLaunchAdjacent = in.readBoolean();
             mIsTaskMoveAllowed = in.readBoolean();
@@ -1988,9 +1973,6 @@ public final class WindowContainerTransaction implements Parcelable {
             if ((other.mChangeMask & CHANGE_FORCE_EXCLUDED_FROM_RECENTS) != 0) {
                 mFocusable = other.mForceExcludedFromRecents;
                 mForceExcludedFromRecents = other.mForceExcludedFromRecents;
-            }
-            if ((other.mChangeMask & CHANGE_LAUNCH_NEXT_TO_BUBBLE) != 0) {
-                mLaunchNextToBubble = other.mLaunchNextToBubble;
             }
             if ((other.mChangeMask & CHANGE_DISABLE_PIP) != 0) {
                 mDisablePip = other.mDisablePip;
@@ -2057,14 +2039,6 @@ public final class WindowContainerTransaction implements Parcelable {
             return mConfiguration;
         }
 
-        /** Gets the requested mLaunchNextToBubble state */
-        public boolean getLaunchNextToBubble() {
-            if ((mChangeMask & CHANGE_LAUNCH_NEXT_TO_BUBBLE) == 0) {
-                throw new RuntimeException(
-                        "mLaunchNextToBubble not set. check CHANGE_LAUNCH_NEXT_TO_BUBBLE first");
-            }
-            return mLaunchNextToBubble;
-        }
 
         /** Gets the requested focusable state */
         public boolean getFocusable() {
@@ -2328,9 +2302,6 @@ public final class WindowContainerTransaction implements Parcelable {
             if ((mChangeMask & CHANGE_RELATIVE_BOUNDS) != 0) {
                 sb.append("relativeBounds:").append(mRelativeBounds).append(",");
             }
-            if ((mChangeMask & CHANGE_LAUNCH_NEXT_TO_BUBBLE) != 0) {
-                sb.append("launchNextToBubble:").append(mLaunchNextToBubble).append(",");
-            }
             if (mConfigAtTransitionEnd) {
                 sb.append("configAtTransitionEnd").append(",");
             }
@@ -2347,7 +2318,6 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeBoolean(mForceTranslucent);
             dest.writeBoolean(mDragResizing);
             dest.writeBoolean(mForceExcludedFromRecents);
-            dest.writeBoolean(mLaunchNextToBubble);
             dest.writeBoolean(mDisablePip);
             dest.writeBoolean(mDisableLaunchAdjacent);
             dest.writeBoolean(mIsTaskMoveAllowed);

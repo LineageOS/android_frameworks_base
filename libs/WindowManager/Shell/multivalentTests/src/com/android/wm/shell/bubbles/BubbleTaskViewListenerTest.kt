@@ -351,7 +351,6 @@ class BubbleTaskViewListenerTest() {
         verify(taskViewController)
             .startActivity(any(), any(), intentCaptor.capture(), optionsCaptor.capture(), any())
         assertThat(optionsCaptor.lastValue.launchRootTask).isNull()
-        assertThat(optionsCaptor.lastValue.launchNextToBubble).isFalse()
     }
 
     @DisableFlags(Flags.FLAG_FIX_NOTES_BUBBLE_NEW_TASK)

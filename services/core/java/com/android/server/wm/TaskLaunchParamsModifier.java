@@ -482,12 +482,6 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return false;
         }
 
-        // Bubble task can only inherit from the fullscreen source task.
-        // TODO(b/407669465): Replace mLaunchNextToBubble with property check in root task approach.
-        if (sourceWindowingMode == WINDOWING_MODE_FREEFORM && targetTask != null
-                && targetTask.mLaunchNextToBubble) {
-            return false;
-        }
 
         // Skip inheriting if target root task preserves leaf task and windowing modes differ.
         final Task targetRootTask =

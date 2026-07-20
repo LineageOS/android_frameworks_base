@@ -640,7 +640,6 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
                 // Switch the expanded Bubble Task (Case 3/6)
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Animating a mixed transition"
                         + " for switching the expanded bubble");
-                // TODO(b/407669465): Handle bubble switching
                 bubbleTransitions.startExpandAndSelectBubbleForExistingTransition(
                         transition, enterBubbleTask.getTaskInfo(), onInflatedCallback);
                 return true;
