@@ -1866,6 +1866,55 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_INVISIBLE_TASK)
+    public void testDispatchTransaction_deferIfTaskInvisibleForSystemOrganizer() {
+        mController.unregisterOrganizer(mIOrganizer);
+        registerTaskFragmentOrganizer(mIOrganizer, true /* isSystemOrganizer */);
+
+        setupMockParent(mTaskFragment, mTask);
+        // Make the task invisible
+        doReturn(false).when(mTask).isVisibleRequested();
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(
+                mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should STILL defer transition because it is a system organizer.
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_INVISIBLE_TASK)
+    public void testDispatchTransaction_doNotCancelDeferIfTaskInvisibleSysOrganizer() {
+        mController.unregisterOrganizer(mIOrganizer);
+        registerTaskFragmentOrganizer(mIOrganizer, true /* isSystemOrganizer */);
+
+        setupMockParent(mTaskFragment, mTask);
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(
+                mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should defer transition because the task is initially visible.
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+
+        // Make the task invisible requested
+        doReturn(false).when(mTask).isVisibleRequested();
+
+        // Notify the controller
+        mController.onTaskInvisibleRequested(mIOrganizer, mTask);
+
+        // Should NOT cancel defer for system organizer (condition remains unmet).
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
     public void testWindowOrganizerApplyTransaction_throwException() {
         // Not allow to use #applyTransaction(WindowContainerTransaction).
         assertThrows(RuntimeException.class, () -> mOrganizer.applyTransaction(mTransaction));

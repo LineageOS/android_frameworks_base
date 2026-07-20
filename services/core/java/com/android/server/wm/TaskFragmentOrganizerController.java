@@ -591,7 +591,12 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             final TransitionController controller =
                     mWindowOrganizerController.getTransitionController();
             final boolean isCollecting = controller.isCollecting();
-            final boolean shouldWait = Flags.skipTfTransitionDeferForInvisibleTask()
+            // System organizers can request transitions with a RemoteTransition, which will
+            // still run even if the Task is invisible. We must defer here to prevent creating
+            // two separate transitions, which is bad for performance.
+            final boolean skipDeferForInvisible =
+                    Flags.skipTfTransitionDeferForInvisibleTask() && !mIsSystemOrganizer;
+            final boolean shouldWait = skipDeferForInvisible
                     ? shouldWaitForTransaction(transaction)
                     : isCollecting;
             if (!shouldWait) {
@@ -919,7 +924,10 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
         }
         final TaskFragmentOrganizerState state =
                 mTaskFragmentOrganizerState.get(organizer.asBinder());
-        if (state != null) {
+        // System organizers can attach RemoteTransitions that execute even when tasks are
+        // invisible. Prevent cancelling their in-flight transaction deferrals early to avoid
+        // creating two separate transitions.
+        if (state != null && !state.mIsSystemOrganizer) {
             state.onTaskInvisibleRequested(task);
         }
     }
