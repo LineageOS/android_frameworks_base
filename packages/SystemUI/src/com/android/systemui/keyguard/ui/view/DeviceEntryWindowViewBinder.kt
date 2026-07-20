@@ -28,8 +28,8 @@ import com.android.systemui.compose.ComposeInitializer
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.dagger.AlternateBouncerUiHandler
-import com.android.systemui.keyguard.ui.composable.AlternateBouncer
-import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerDependencies
+import com.android.systemui.keyguard.ui.composable.AlternateBouncerOverlay
+import com.android.systemui.keyguard.ui.composable.Overlay
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import javax.inject.Inject
 import kotlin.coroutines.EmptyCoroutineContext
@@ -49,7 +49,7 @@ class DeviceEntryWindowViewBinder
 constructor(
     @param:Application private val applicationScope: CoroutineScope,
     @param:Application private val context: Context,
-    private val alternateBouncerDependencies: AlternateBouncerDependencies,
+    private val alternateBouncerOverlay: AlternateBouncerOverlay,
     private val windowManager: WindowManager,
     @param:AlternateBouncerUiHandler private val uiHandler: Handler,
 ) : CoreStartable {
@@ -60,9 +60,9 @@ constructor(
         }
 
         applicationScope.launch {
-            alternateBouncerDependencies.viewModel.isVisible.distinctUntilChanged().collect {
-                isVisible ->
-                if (isVisible) {
+            alternateBouncerOverlay.shouldAddWindow.distinctUntilChanged().collect { shouldAddWindow
+                ->
+                if (shouldAddWindow) {
                     uiHandler.post {
                         windowManager.addView(
                             createView(),
@@ -79,9 +79,8 @@ constructor(
         val composeView =
             ComposeView(context).apply {
                 setContent {
-                    AlternateBouncer(
-                        alternateBouncerDependencies = alternateBouncerDependencies,
-                        onHideAnimationFinished = {
+                    alternateBouncerOverlay.Overlay(
+                        onHideOverlayFinished = {
                             uiHandler.post {
                                 if (root.isAttachedToWindow) {
                                     windowManager.removeView(root)
