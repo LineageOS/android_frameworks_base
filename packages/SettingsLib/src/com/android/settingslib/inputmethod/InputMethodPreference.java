@@ -25,6 +25,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -45,8 +46,10 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.PrimarySwitchPreference;
 import com.android.settingslib.R;
 import com.android.settingslib.RestrictedLockUtilsInternal;
+import com.android.settingslib.flags.Flags;
 
 import java.text.Collator;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -167,6 +170,11 @@ public class InputMethodPreference extends PrimarySwitchPreference
     public boolean onPreferenceChange(final Preference preference, final Object newValue) {
         if (isChecked()) {
             setCheckedInternal(false);
+        } else if (Flags.warnDialogsForUnsupportedImes()) {
+            maybeShowSecurityWarnDialog(
+                    () -> maybeShowUnsupportedWarnDialog(
+                            () -> maybeShowDirectBootWarnDialog(
+                                    () -> setCheckedInternal(true))));
         } else {
             maybeShowSecurityWarnDialog(
                     /* skipOrOkayAction= */ () -> maybeShowDirectBootWarnDialog(
@@ -259,6 +267,39 @@ public class InputMethodPreference extends PrimarySwitchPreference
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> skipOrOkayAction.run())
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> {})
                 .create();
+        mDialog.show();
+    }
+
+    private void maybeShowUnsupportedWarnDialog(Runnable skipOrOkayAction) {
+        Context context = getContext();
+        Resources resources = context.getResources();
+
+        boolean shouldSkip =
+                !resources.getBoolean(R.bool.config_enableUnsupportedImeWarnDialog)
+                        || Arrays.stream(
+                                        resources.getStringArray(
+                                                R.array.config_supportedImePackageNames))
+                                .anyMatch(item -> TextUtils.equals(item, mImi.getPackageName()));
+        if (shouldSkip) {
+            skipOrOkayAction.run();
+            return;
+        }
+
+        if (mDialog != null && mDialog.isShowing()) {
+            mDialog.dismiss();
+        }
+        mDialog =
+                new AlertDialog.Builder(context)
+                        .setCancelable(true)
+                        .setTitle(
+                                context.getString(
+                                        R.string.ime_unsupported_warning_dialog_title, getTitle()))
+                        .setMessage(R.string.ime_unsupported_warning_dialog_message)
+                        .setPositiveButton(
+                                R.string.ime_unsupported_warning_dialog_turn_on_anyway_button_label,
+                                (dialog, which) -> skipOrOkayAction.run())
+                        .setNegativeButton(android.R.string.cancel, (dialog, which) -> {})
+                        .create();
         mDialog.show();
     }
 
