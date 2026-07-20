@@ -3040,11 +3040,31 @@ final class ActivityRecord extends WindowToken {
         return false;
     }
 
+    @VisibleForTesting
+    boolean isDefaultHome() {
+        if (mRootWindowContainer == null || mActivityComponent == null) {
+            return false;
+        }
+        return mRootWindowContainer.isDefaultHome(mActivityComponent, mUserId);
+    }
+
+    private boolean shouldSetHomeActivityType(boolean componentSpecified, int launchedFromUid,
+            Intent intent, ActivityRecord sourceRecord) {
+        if (isResolverOrDelegateActivity()) {
+            return false;
+        }
+        if (com.android.window.flags.Flags.defaultHomeActivityTypeClassification()
+                && isDefaultHome()) {
+            return true;
+        }
+        return isHomeIntent(intent)
+                && (!componentSpecified || canLaunchHomeActivity(launchedFromUid, sourceRecord));
+    }
+
     private void setActivityType(boolean componentSpecified, int launchedFromUid, Intent intent,
             ActivityOptions options, ActivityRecord sourceRecord) {
         int activityType = ACTIVITY_TYPE_UNDEFINED;
-        if ((!componentSpecified || canLaunchHomeActivity(launchedFromUid, sourceRecord))
-                && isHomeIntent(intent) && !isResolverOrDelegateActivity()) {
+        if (shouldSetHomeActivityType(componentSpecified, launchedFromUid, intent, sourceRecord)) {
             // This sure looks like a home activity!
             activityType = ACTIVITY_TYPE_HOME;
 

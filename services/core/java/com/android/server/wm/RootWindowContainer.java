@@ -241,6 +241,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     private final SparseArray<IntArray> mDisplayAccessUIDs = new SparseArray<>();
     private final SparseArray<SurfaceControl.Transaction> mDisplayTransactions =
             new SparseArray<>();
+    /** Cached default home ComponentNames (primary and secondary) indexed by userId. */
+    private static class DefaultHomeComponents {
+        @Nullable ComponentName mPrimaryHome;
+        @Nullable ComponentName mSecondaryHome;
+    }
+    private final SparseArray<DefaultHomeComponents> mCachedDefaultHomeComponents =
+            new SparseArray<>();
 
     /** The current user */
     int mCurrentUser;
@@ -1536,7 +1543,78 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         aInfo = new ActivityInfo(aInfo);
         aInfo.applicationInfo = mService.getAppInfoForUser(aInfo.applicationInfo, userId);
+        if (homeIntent.getComponent() == null && userId != UserHandle.USER_ALL
+                && !mService.getUserManager().isProfile(userId)) {
+            DefaultHomeComponents cached = mCachedDefaultHomeComponents.get(userId);
+            if (cached == null) {
+                cached = new DefaultHomeComponents();
+                mCachedDefaultHomeComponents.put(userId, cached);
+                Slog.d(TAG, "Cache the default home component for user " + userId);
+            }
+            if (homeIntent.hasCategory(Intent.CATEGORY_SECONDARY_HOME)) {
+                cached.mSecondaryHome = aInfo.getComponentName();
+            } else {
+                cached.mPrimaryHome = aInfo.getComponentName();
+            }
+        }
         return aInfo;
+    }
+
+    /**
+     * Return the cached default primary or secondary home component for the given user,
+     * or resolves, caches and returns it if the cache is empty.
+     */
+    @Nullable
+    private ComponentName getDefaultHomeComponent(int userId, boolean secondary) {
+        if (userId == UserHandle.USER_ALL || mService.getUserManager().isProfile(userId)) {
+            return null;
+        }
+
+        DefaultHomeComponents cached = mCachedDefaultHomeComponents.get(userId);
+        if (cached != null) {
+            final ComponentName comp = secondary ? cached.mSecondaryHome : cached.mPrimaryHome;
+            if (comp != null) {
+                return comp;
+            }
+        }
+
+        final Intent homeIntent = secondary
+                ? mService.getSecondaryHomeIntent(null)
+                : mService.getHomeIntent();
+        final ActivityInfo aInfo = resolveHomeActivity(userId, homeIntent);
+        return aInfo != null ? aInfo.getComponentName() : null;
+    }
+
+    /**
+     * Returns true if the given component name matches either the primary home or secondary
+     * default home component for the specified user.
+     */
+    boolean isDefaultHome(@Nullable ComponentName componentName, int userId) {
+        if (componentName == null || userId == UserHandle.USER_ALL
+                || mService.getUserManager().isProfile(userId)) {
+            return false;
+        }
+        final ComponentName primary = getDefaultHomeComponent(userId, false /* secondary */);
+        if (componentName.equals(primary)) {
+            return true;
+        }
+        final ComponentName secondary = getDefaultHomeComponent(userId, true /* secondary */);
+        return componentName.equals(secondary);
+    }
+
+    /**
+     * Clears the cached default home components for the specified user, or all users if USER_ALL.
+     */
+    void clearCachedDefaultHomeComponent(int userId) {
+        if (userId != UserHandle.USER_ALL && mService.getUserManager().isProfile(userId)) {
+            return;
+        }
+        if (userId == UserHandle.USER_ALL) {
+            mCachedDefaultHomeComponents.clear();
+        } else {
+            mCachedDefaultHomeComponents.remove(userId);
+        }
+        Slog.d(TAG, "Clear cached default home component for user " + userId);
     }
 
     @VisibleForTesting

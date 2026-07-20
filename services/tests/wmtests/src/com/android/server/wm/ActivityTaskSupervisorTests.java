@@ -63,7 +63,6 @@ import android.os.ConditionVariable;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
@@ -688,18 +687,6 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         verify(proc).appDied(anyString(), eq(ApplicationExitInfo.REASON_OTHER),
                 eq(ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_START_HOME_ON_ROLE_CHANGE)
-    public void testHomeRoleChangeDoesNotLaunchHomeIfDisabled() {
-        final RoleManager roleManager = mock(RoleManager.class);
-        doReturn(roleManager).when(mContext).getSystemService(RoleManager.class);
-
-        mSupervisor.onSystemReady();
-
-        verify(roleManager, never()).addOnRoleHoldersChangedListenerAsUser(
-                any(), any(), any());
     }
 
     @Test

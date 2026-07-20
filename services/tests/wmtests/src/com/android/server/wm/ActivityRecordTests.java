@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.OP_PICTURE_IN_PICTURE;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -1087,6 +1088,19 @@ public class ActivityRecordTests extends WindowTestsBase {
         ActivityRecord chooserActivity = new ActivityBuilder(mAtm).setComponent(
                 chooserComponent).build();
         assertThat(chooserActivity.canLaunchHomeActivity(NOBODY_UID, chooserActivity)).isTrue();
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DEFAULT_HOME_ACTIVITY_TYPE_CLASSIFICATION)
+    @Test
+    public void testIsDefaultHome() {
+        final ComponentName homeComponent = new ComponentName("com.test.home",
+                "com.test.home.HomeActivity");
+        doReturn(true).when(mRootWindowContainer).isDefaultHome(eq(homeComponent), anyInt());
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setComponent(
+                homeComponent).build();
+        assertTrue(activity.isDefaultHome());
+        assertEquals(ACTIVITY_TYPE_HOME, activity.getActivityType());
     }
 
     /**

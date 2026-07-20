@@ -79,6 +79,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.clearInvocations;
@@ -2213,8 +2214,11 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         switcherActivityInfo.applicationInfo.packageName = "android";
         switcherActivityInfo.applicationInfo.uid = SYSTEM_UID;
         switcherResolveInfo.activityInfo = switcherActivityInfo;
-        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(any(), any(), anyInt(),
-                anyInt(), anyInt(), anyInt());
+        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(
+                argThat(intent -> intent != null && intent.getComponent() != null
+                        && HeavyWeightSwitcherActivity.class.getName().equals(
+                                intent.getComponent().getClassName())),
+                any(), anyInt(), anyInt(), anyInt(), anyInt());
         mAtm.mAmInternal = mock(ActivityManagerInternal.class);
         doAnswer(invocation -> invocation.getArgument(0))
                 .when(mAtm.mAmInternal).getActivityInfoForUser(any(), anyInt());
@@ -2288,8 +2292,11 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         switcherActivityInfo.applicationInfo.packageName = "android";
         switcherActivityInfo.applicationInfo.uid = SYSTEM_UID;
         switcherResolveInfo.activityInfo = switcherActivityInfo;
-        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(any(), any(), anyInt(),
-                anyInt(), anyInt(), anyInt());
+        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(
+                argThat(intent -> intent != null && intent.getComponent() != null
+                        && HeavyWeightSwitcherActivity.class.getName().equals(
+                                intent.getComponent().getClassName())),
+                any(), anyInt(), anyInt(), anyInt(), anyInt());
         mAtm.mAmInternal = mock(ActivityManagerInternal.class);
         doAnswer(invocation -> invocation.getArgument(0))
                 .when(mAtm.mAmInternal).getActivityInfoForUser(any(), anyInt());

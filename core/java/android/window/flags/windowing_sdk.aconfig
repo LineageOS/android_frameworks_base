@@ -259,3 +259,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "default_home_activity_type_classification"
+    description: "Support direct intent launch matching and ACTIVITY_TYPE_HOME classification for default home components"
+    bug: "496874465"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -1420,6 +1420,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         aInfo.applicationInfo = new ApplicationInfo();
         aInfo.applicationInfo.packageName =
                 primaryHome ? "fakeHomePackage" : "fakeSecondaryHomePackage";
+        aInfo.packageName = aInfo.applicationInfo.packageName;
         return  aInfo;
     }
 }

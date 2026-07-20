@@ -1509,6 +1509,53 @@ public class RootWindowContainerTests extends WindowTestsBase {
         verify(controller, never()).notifyTaskProfileLocked(any(), anyInt());
     }
 
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DEFAULT_HOME_ACTIVITY_TYPE_CLASSIFICATION)
+    @Test
+    public void testIsDefaultHome_cachedAndCleared() {
+        final ComponentName homeComponent = new ComponentName("com.test.home",
+                "com.test.home.HomeActivity");
+        final ActivityInfo aInfo = new ActivityInfo();
+        aInfo.packageName = homeComponent.getPackageName();
+        aInfo.name = homeComponent.getClassName();
+        aInfo.applicationInfo = new ApplicationInfo();
+        aInfo.applicationInfo.packageName = homeComponent.getPackageName();
+
+        spyOn(mWm.mRoot);
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = aInfo;
+        doReturn(resolveInfo).when(mSupervisor).resolveIntent(any(), any(), anyInt(),
+                anyInt(), anyInt(), anyInt());
+
+        final int userId = 0;
+        assertTrue(mWm.mRoot.isDefaultHome(homeComponent, userId));
+        verify(mWm.mRoot, times(1)).resolveHomeActivity(eq(userId), any());
+
+        // Subsequent call should hit cache without calling resolveHomeActivity again
+        assertTrue(mWm.mRoot.isDefaultHome(homeComponent, userId));
+        verify(mWm.mRoot, times(1)).resolveHomeActivity(eq(userId), any());
+
+        // Clear cache and verify re-resolution
+        mWm.mRoot.clearCachedDefaultHomeComponent(userId);
+        assertTrue(mWm.mRoot.isDefaultHome(homeComponent, userId));
+        verify(mWm.mRoot, times(2)).resolveHomeActivity(eq(userId), any());
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DEFAULT_HOME_ACTIVITY_TYPE_CLASSIFICATION)
+    @Test
+    public void testIsDefaultHome_profileUser_notCached() {
+        final int profileUserId = 10;
+        final var ums = mWm.mAtmService.getUserManager();
+        doReturn(true).when(ums).isProfile(eq(profileUserId));
+
+        spyOn(mWm.mRoot);
+        final ComponentName homeComponent = new ComponentName("com.test.home",
+                "com.test.home.HomeActivity");
+        assertFalse(mWm.mRoot.isDefaultHome(homeComponent, profileUserId));
+        verify(mWm.mRoot, never()).resolveHomeActivity(anyInt(), any());
+
+        mWm.mRoot.clearCachedDefaultHomeComponent(profileUserId);
+    }
+
     @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     @Test
     public void testOnDisplayBelongToTopologyChanged() {
@@ -1946,6 +1993,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
         aInfo.applicationInfo = new ApplicationInfo();
         aInfo.applicationInfo.packageName =
                 primaryHome ? "fakeHomePackage" : "fakeSecondaryHomePackage";
+        aInfo.packageName = aInfo.applicationInfo.packageName;
         return  aInfo;
     }
 
