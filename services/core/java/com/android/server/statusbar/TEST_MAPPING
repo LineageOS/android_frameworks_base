@@ -5,6 +5,9 @@
     },
     {
       "name": "CtsAppTestCases_cts_requesttileserviceaddtest"
+    },
+    {
+      "name": "CtsAgentTaskTestCases"
     }
   ]
 }
