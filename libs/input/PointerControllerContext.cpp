@@ -20,6 +20,7 @@
 
 namespace {
 // Time to wait before starting the fade when the pointer is inactive.
+const nsecs_t INACTIVITY_TIMEOUT_DELAY_TIME_NORMAL = 15 * 1000 * 1000000LL; // 15 seconds
 const nsecs_t INACTIVITY_TIMEOUT_DELAY_TIME_SHORT = 3 * 1000 * 1000000LL;   // 3 seconds
 
 // The number of events to be read at once for DisplayEventReceiver.
@@ -41,7 +42,7 @@ PointerControllerContext::PointerControllerContext(
         mController(controller),
         mAnimator(*this) {
     std::scoped_lock lock(mLock);
-    mLocked.inactivityTimeout = InactivityTimeout::OFF;
+    mLocked.inactivityTimeout = InactivityTimeout::NORMAL;
 }
 
 PointerControllerContext::~PointerControllerContext() {
@@ -65,12 +66,10 @@ void PointerControllerContext::resetInactivityTimeout() {
 void PointerControllerContext::resetInactivityTimeoutLocked() REQUIRES(mLock) {
     mLooper->removeMessages(mHandler, MessageHandler::MSG_INACTIVITY_TIMEOUT);
 
-    if (mLocked.inactivityTimeout == InactivityTimeout::OFF) {
-        return;
-    }
-
-    mLooper->sendMessageDelayed(INACTIVITY_TIMEOUT_DELAY_TIME_SHORT, mHandler,
-                                MessageHandler::MSG_INACTIVITY_TIMEOUT);
+    nsecs_t timeout = mLocked.inactivityTimeout == InactivityTimeout::SHORT
+            ? INACTIVITY_TIMEOUT_DELAY_TIME_SHORT
+            : INACTIVITY_TIMEOUT_DELAY_TIME_NORMAL;
+    mLooper->sendMessageDelayed(timeout, mHandler, MessageHandler::MSG_INACTIVITY_TIMEOUT);
 }
 
 void PointerControllerContext::removeInactivityTimeout() {
