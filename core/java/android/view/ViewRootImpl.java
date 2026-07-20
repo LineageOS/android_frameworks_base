@@ -990,7 +990,6 @@ public final class ViewRootImpl implements ViewParent,
 
     private int mRelayoutSeq;
     private final Rect mWinFrameInScreen = new Rect();
-    private final InsetsState mTempInsets = new InsetsState();
     private final WindowConfiguration mTempWinConfig = new WindowConfiguration();
     private float mInvCompatScale = 1f;
     final ViewTreeObserver.InternalInsetsInfo mLastGivenInsets
@@ -1343,7 +1342,8 @@ public final class ViewRootImpl implements ViewParent,
      * integer back over relayout.
      */
     private final WindowRelayoutResult mRelayoutResult = new WindowRelayoutResult(
-            mTmpFrames, mPendingMergedConfiguration, mTempInsets, new InsetsSourceControl.Array());
+            mTmpFrames, mPendingMergedConfiguration, new InsetsState(),
+            new InsetsSourceControl.Array());
 
     private static volatile boolean sAnrReported = false;
     static ITransactionHangCallback sTransactionHangCallback =
@@ -1824,7 +1824,6 @@ public final class ViewRootImpl implements ViewParent,
                     }
                     inputChannel = addResult.inputChannel;
                     final WindowRelayoutResult relayoutResult = addResult.relayoutResult;
-                    mTempInsets.set(relayoutResult.insetsState);
                     mUsesSyncedInsetsAnimationByDefault = relayoutResult.usesSyncedInsetsAnimation;
                     if (mTranslator != null) {
                         mTranslator.translateRectInScreenToAppWindow(
@@ -1866,7 +1865,7 @@ public final class ViewRootImpl implements ViewParent,
                     }
                 }
                 if (!com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
-                    handleInsetsControlChanged(mTempInsets,
+                    handleInsetsControlChanged(addResult.relayoutResult.insetsState,
                             addResult.relayoutResult.activeControls);
                     final InsetsState state = mInsetsController.getState();
                     final Rect displayCutoutSafe = mTempRect;
@@ -1942,8 +1941,8 @@ public final class ViewRootImpl implements ViewParent,
                 }
 
                 if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
-                    handleInsetsControlChanged(
-                            mTempInsets, addResult.relayoutResult.activeControls);
+                    handleInsetsControlChanged(addResult.relayoutResult.insetsState,
+                            addResult.relayoutResult.activeControls);
                     final InsetsState state = mInsetsController.getState();
                     final Rect displayCutoutSafe = mTempRect;
                     state.getDisplayCutoutSafe(displayCutoutSafe);
@@ -10563,7 +10562,7 @@ public final class ViewRootImpl implements ViewParent,
             }
             mInvCompatScale = 1f / mTmpFrames.compatScale;
             CompatibilityInfo.applyOverrideIfNeeded(mPendingMergedConfiguration, getDisplayId());
-            handleInsetsControlChanged(mTempInsets, mRelayoutResult.activeControls);
+            handleInsetsControlChanged(mRelayoutResult.insetsState, mRelayoutResult.activeControls);
         }
 
         final int transformHint = SurfaceControl.rotationToBufferTransform(
