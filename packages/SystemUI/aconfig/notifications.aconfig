@@ -199,6 +199,13 @@ flag {
 }
 
 flag {
+    name: "sync_hun_height"
+    namespace: "notifications"
+    description: "Sync HUN height logic between ExpandableNotificationRow and NotificationStackSizeCalculator."
+    bug: "494083370"
+}
+
+flag {
     name: "umo_heads_up"
     namespace: "notifications"
     description: "Shows UMO in the heads-up space when the headline media chip is tapped."
