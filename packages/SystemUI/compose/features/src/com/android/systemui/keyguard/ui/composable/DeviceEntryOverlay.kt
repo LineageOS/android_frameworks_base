@@ -22,7 +22,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,17 +37,15 @@ import kotlinx.coroutines.flow.Flow
  * Represents a full screen device entry overlay that can be added by DeviceEntryWindowViewBinder.
  */
 interface DeviceEntryOverlay {
-    /**
-     * Whether the window should be added for this overlay. This is used by
-     * DeviceEntryWindowViewBinder to determine whether to add the DeviceEntryWindowView. When this
-     * is true, the window should show immediately. When this is false, the window should only be
-     * removed after all overlay exit animations have finished (see the onHideOverlayFinished
-     * callback in [Overlay]).
-     */
-    val shouldAddWindow: Flow<Boolean>
+    /** See [OverlayWindowState]. */
+    val windowState: Flow<OverlayWindowState>
 
-    /** View-model that drives the UI [Content]. */
-    val viewModelFactory: DeviceEntryOverlayViewModel.Factory
+    /**
+     * Priority order for stacking inside the window container. Overlays with lower values are
+     * rendered underneath overlays with higher values.
+     */
+    val order: Int
+        get() = 0
 
     /**
      * Optional enter transition for the entire [Overlay] when
@@ -63,6 +60,9 @@ interface DeviceEntryOverlay {
      */
     val exit: ExitTransition
         get() = ExitTransition.None
+
+    /** View-model that drives the UI [Content]. */
+    val viewModelFactory: DeviceEntryOverlayViewModel.Factory
 
     /** Content rendered inside the overlay's animated container (see [Overlay]). */
     @Composable
@@ -144,3 +144,19 @@ fun <T> Flow<T>.collectAsStateHelper(
         collectAsStateWithLifecycle(initialValue = initial)
     }
 }
+
+/** Window requirements and configuration for a specific [DeviceEntryOverlay]. */
+data class OverlayWindowState(
+    /**
+     * Whether the window should be added for this overlay. When true, the window should show
+     * immediately. When false, the window should only be removed after all overlay exit animations
+     * have finished.
+     */
+    val shouldAddWindow: Boolean = false,
+    /**
+     * Whether this overlay requires touch interception. When true, the window will intercept
+     * touches. When false, the window will allow touches to pass through to underlying windows.
+     * Should only be used if [shouldAddWindow] is true.
+     */
+    val shouldConsumeTouches: Boolean = false,
+)

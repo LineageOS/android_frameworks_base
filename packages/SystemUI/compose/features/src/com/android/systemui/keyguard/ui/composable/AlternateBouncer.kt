@@ -66,6 +66,7 @@ import dagger.Lazy
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 class AlternateBouncerOverlay
@@ -74,18 +75,21 @@ constructor(
     private val alternateBouncerDependencies: AlternateBouncerDependencies,
     alternateBouncerInteractor: Lazy<AlternateBouncerInteractor>,
 ) : DeviceEntryOverlay {
-    override val shouldAddWindow: Flow<Boolean> = alternateBouncerInteractor.get().isVisible
 
-    override val viewModelFactory: DeviceEntryOverlayViewModel.Factory
-        get() = alternateBouncerDependencies.viewModelFactory
-
+    override val windowState: Flow<OverlayWindowState> =
+        alternateBouncerInteractor.get().isVisible.map { isVisible ->
+            OverlayWindowState(shouldAddWindow = isVisible, shouldConsumeTouches = true)
+        }
+    override val order: Int = Int.MIN_VALUE
     override val enter: EnterTransition = fadeIn()
-
     // TODO(b/517111816): Currently, when the alternateBouncerHandlerThread flag is enabled,
     //   the alternate bouncer does not fade out. This is to avoid a flicker during the
     //   transition to the primary bouncer. b/517111816 tracks bringing the fade out animation back.
     override val exit: ExitTransition
         get() = if (Flags.alternateBouncerHandlerThread()) ExitTransition.None else fadeOut()
+
+    override val viewModelFactory: DeviceEntryOverlayViewModel.Factory
+        get() = alternateBouncerDependencies.viewModelFactory
 
     @Composable
     override fun Content(
