@@ -172,6 +172,17 @@ public class SecurityEventTest extends DpmTestBase {
         assertThat(event.redact(11)).isNull();
     }
 
+    @Test
+    public void testSecurityEventUserLogoutInvalid() throws Exception {
+        SecurityEvent event = createEvent(() -> {
+            EventLog.writeEvent(TAG_USER_LOGOUT, -5);
+        }, TAG_USER_LOGOUT);
+
+        assertThat(event.getData()).isEqualTo(UserHandle.of(UserHandle.USER_NULL));
+        assertThat(event.redact(UserHandle.USER_NULL)).isNotNull();
+        assertThat(event.redact(10)).isNotNull();
+    }
+
     /**
      * Creates an Event object. Only the native code has the serialization and deserialization logic
      * so need to actually emit a real log in order to generate the object.
