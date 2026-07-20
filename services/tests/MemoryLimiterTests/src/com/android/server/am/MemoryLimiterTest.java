@@ -209,6 +209,11 @@ public class MemoryLimiterTest {
         MemoryLimiter.Limiter limiterForPid(int pid) {
             return TestApp.limiterForPid(pid);
         }
+
+        @Override
+        long memTotal() {
+            return 32 * GB;
+        }
     }
 
     // An instrumented ControllerEnabled that can capture over-limit events.
@@ -728,7 +733,7 @@ public class MemoryLimiterTest {
     /**
      * Test the APIs to set and clear a budget.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
+    @RequiresFlagsEnabled({Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK, Flags.FLAG_MEMORY_LIMITER_UID})
     @Test
     public void testBudgets() throws Exception {
         try (TestController controller = new TestController(0)) {
@@ -774,7 +779,7 @@ public class MemoryLimiterTest {
     /**
      * Test the APIs to set and clear a budget, when the memory limiter has no system limits.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
+    @RequiresFlagsEnabled({Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK, Flags.FLAG_MEMORY_LIMITER_UID})
     @Test
     public void testBudgetsNoConfig() throws Exception {
         try (TestController controller = new TestController()) {
