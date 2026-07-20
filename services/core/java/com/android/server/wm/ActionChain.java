@@ -199,7 +199,6 @@ public class ActionChain {
      * nothing if the chain isn't associated with a collecting transition.
      */
     void collect(@NonNull WindowContainer wc) {
-        if (!wc.mTransitionController.isShellTransitionsEnabled()) return;
         final Transition transition = expectCollecting();
         if (transition == null) return;
         transition.collect(wc);
@@ -209,7 +208,6 @@ public class ActionChain {
      * Collects a window container which will be removed or invisible.
      */
     void collectClose(@NonNull WindowContainer<?> wc) {
-        if (!wc.mTransitionController.isShellTransitionsEnabled()) return;
         final Transition transition = expectCollecting();
         if (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested()) {
             if (transition == null) return;

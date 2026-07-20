@@ -128,10 +128,8 @@ class AsyncRotationController extends FadeAnimationController implements Consume
             } else {
                 mTransitionOp = OP_CHANGE;
             }
-        } else if (displayContent.mTransitionController.isShellTransitionsEnabled()) {
-            mTransitionOp = OP_APP_SWITCH;
         } else {
-            mTransitionOp = OP_LEGACY;
+            mTransitionOp = OP_APP_SWITCH;
         }
 
         // Although OP_CHANGE_MAY_SEAMLESS may still play screen rotation animation because shell

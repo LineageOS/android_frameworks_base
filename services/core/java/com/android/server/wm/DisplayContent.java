@@ -2066,7 +2066,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 : null;
         if (displayConfig != null) {
             mTransitionController.waitFor(displayConfig);
-        } else if (mTransitionController.isShellTransitionsEnabled() && mLastHasContent) {
+        } else if (mLastHasContent) {
             Slog.d(TAG, "Direct invocation of sendNewConfiguration: " + this);
         }
         final boolean configUpdated = updateDisplayOverrideConfigurationLocked();
@@ -6887,7 +6887,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             Slog.i(TAG, "Override config changes=" + Integer.toHexString(changes) + " "
                     + mTempConfig + " for displayId=" + mDisplayId);
             final ActionChain chain = mAtmService.mChainTracker.startTransit("dispOverCfg");
-            if (isReady() && mTransitionController.isShellTransitionsEnabled() && mLastHasContent) {
+            if (isReady() && mLastHasContent) {
                 if (chain.isCollecting()) {
                     collectDisplayChange(chain.getTransition());
                 } else {
@@ -7153,7 +7153,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         setIsSleeping(false);
 
         // Prepare transition before resume top activity, so it can be collected.
-        if (mTransitionController.isShellTransitionsEnabled() && !chain.isCollecting()) {
+        if (!chain.isCollecting()) {
             Task startTask = null;
             int flags = 0;
             if (isKeyguardOccluded()) {
@@ -7633,10 +7633,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
          */
         boolean shouldDeferRotation() {
             ActivityRecord source = null;
-            if (mTransitionController.isShellTransitionsEnabled()) {
-                if (hasFixedRotationTransientLaunch()) {
-                    source = mFixedRotationLaunchingApp;
-                }
+            if (hasFixedRotationTransientLaunch()) {
+                source = mFixedRotationLaunchingApp;
             }
             if (source == null || source.getRequestedConfigurationOrientation(
                     true /* forDisplay */) == ORIENTATION_UNDEFINED) {

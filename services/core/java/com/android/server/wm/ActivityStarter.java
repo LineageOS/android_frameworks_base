@@ -1893,8 +1893,7 @@ class ActivityStarter {
                     && !startedActivityRootTask.mCreatedByOrganizer) {
                 startedActivityRootTask.removeIfPossible("handleStartResult");
             }
-            if (isIndependentLaunch
-                    && mService.getTransitionController().isShellTransitionsEnabled()) {
+            if (isIndependentLaunch) {
                 transition.abort();
             }
             return null;
@@ -2979,8 +2978,7 @@ class ActivityStarter {
             final int displayId = mPreferredTaskDisplayArea.getDisplayId();
             mDisplayLockAndOccluded = kc.isKeyguardOccluded(displayId);
             // Recents animation on lock screen, do not resume & move launcher to top.
-            if (mTransientLaunch && mDisplayLockAndOccluded
-                    && mService.getTransitionController().isShellTransitionsEnabled()) {
+            if (mTransientLaunch && mDisplayLockAndOccluded) {
                 mDoResume = false;
                 mCanMoveToFrontCode = MOVE_TO_FRONT_AVOID_LEGACY;
             }

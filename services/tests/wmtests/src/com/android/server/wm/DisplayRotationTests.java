@@ -929,7 +929,6 @@ public class DisplayRotationTests {
                 .getDeclaredField("mTransitionController");
         transitionControllerField.setAccessible(true);
         transitionControllerField.set(mMockDisplayContent, mockTransitionController);
-        when(mockTransitionController.isShellTransitionsEnabled()).thenReturn(true);
         when(mMockDisplayContent.getLastHasContent()).thenReturn(true);
         when(mMockDisplayContent.inTransition()).thenReturn(false);
         when(mMockDisplayPolicy.isScreenOnFully()).thenReturn(true);

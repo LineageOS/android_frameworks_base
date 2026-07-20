@@ -270,8 +270,7 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             final ActionChain chain = wasVisible
                     ? mAtmService.mChainTracker.startTransit("TF.dispose") : null;
             final TransitionController transitionController = mAtmService.getTransitionController();
-            if (chain != null && transitionController.isShellTransitionsEnabled()
-                    && !chain.isCollecting()) {
+            if (chain != null && !chain.isCollecting()) {
                 final Task task = mOrganizedTaskFragments.get(0).getTask();
                 final boolean containsNonEmbeddedActivity =
                         task != null && task.getActivity(a -> !a.isEmbedded()) != null;

@@ -499,7 +499,7 @@ class KeyguardController {
         final ActionChain chain = mService.mChainTracker.startTransit("kgOccludeChg");
         mService.deferWindowLayout();
         try {
-            if (visibleChange && tc.isShellTransitionsEnabled()) {
+            if (visibleChange) {
                 final Task trigger = (state.mOccluded && topActivity != null)
                         ? topActivity.getTask() : null;
                 tc.requestTransitionIfNeeded(transitType, transitFlags, trigger, dc, chain);
@@ -520,9 +520,7 @@ class KeyguardController {
                 }
             }
             updateKeyguardSleepToken(dc);
-            if (!tc.isShellTransitionsEnabled()) {
-                dc.executeAppTransition();
-            }
+
         } finally {
             mService.continueWindowLayout();
             mService.mChainTracker.endPartial();
