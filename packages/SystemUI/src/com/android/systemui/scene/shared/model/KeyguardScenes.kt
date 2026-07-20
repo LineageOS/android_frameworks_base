@@ -37,7 +37,7 @@ fun SceneKey.isKeyguardScene(): Boolean {
  * still needs to be dismissed.
  */
 private val keyguardScenes: Set<SceneKey> =
-    setOf(Scenes.Lockscreen, Scenes.Communal, Scenes.Dream, Scenes.Occluded)
+    setOf(Scenes.Lockscreen, Scenes.Communal, Scenes.Dream, Scenes.Occluded, Scenes.Supervision)
 
 /**
  * Scenes that are not considered part of keyguard. The UserSelection scene is not considered part

@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.Flags.lockscreenGoneVisibilityRaceFix
+import com.android.systemui.Flags.supervisionLockscreenScene
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -141,6 +142,11 @@ constructor(
                     when {
                         state.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Gone) ||
                             state.isTransitioning(from = Scenes.Communal, to = Scenes.Gone) ||
+                            (supervisionLockscreenScene() &&
+                                state.isTransitioning(
+                                    from = Scenes.Supervision,
+                                    to = Scenes.Gone,
+                                )) ||
                             state.isTransitioning(from = Scenes.Shade, to = Scenes.Gone) ->
                             isDeviceEntered
                         state.isTransitioning(from = Overlays.Bouncer, to = Scenes.Gone) ->

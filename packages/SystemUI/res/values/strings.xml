@@ -5348,6 +5348,10 @@
     <!-- Accessibility label for the thumbs down button on attribution dialog. [CHAR_LIMIT=NONE] -->
     <string name="ace_attribution_thumbs_down_button_accessibility_description">Thumbs down feedback button</string>
 
+    <!-- Supervision Lockscreen Scene -->
+    <!-- Label for the supervision scene bonus time button. [CHAR LIMIT=NONE] -->
+    <string name="supervision_bonus_time_button" translatable="false">Ask for more time</string>
+
     <!-- START PERSONAL CONTEXT CONSENT DIALOG -->
     <!-- Label for the title of personal context consent request dialog. -->
     <string name="personal_context_consent_title">Personal Assistance Access Request</string>

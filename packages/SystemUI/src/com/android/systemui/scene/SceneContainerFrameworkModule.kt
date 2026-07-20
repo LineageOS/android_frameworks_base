@@ -62,6 +62,7 @@ import dagger.multibindings.IntoMap
             NotificationsShadeOverlayModule::class,
             NotificationsShadeSessionModule::class,
             SceneDomainModule::class,
+            SupervisionSceneModule::class,
             UserSelectionSceneModule::class,
 
             // List SceneResolver modules for supported SceneFamilies.
@@ -131,6 +132,7 @@ interface SceneContainerFrameworkModule {
                     context.resources.getBoolean(R.bool.config_includeQSAndShadeScenes)
 
             val includeUserSelectionScene = Flags.enableHsumLoginScreenInSysui()
+            val includeSupervisionScene = Flags.supervisionLockscreenScene()
 
             return SceneContainerConfig(
                 // Note that this list is in z-order. The first one is the bottom-most and the last
@@ -138,6 +140,7 @@ interface SceneContainerFrameworkModule {
                 sceneKeys =
                     listOfNotNull(
                         Scenes.Gone,
+                        Scenes.Supervision.takeIf { includeSupervisionScene },
                         Scenes.Communal,
                         Scenes.UserSelection.takeIf { includeUserSelectionScene },
                         Scenes.Dream,
@@ -165,6 +168,10 @@ interface SceneContainerFrameworkModule {
                                 Scenes.Occluded to 3,
                             )
                         )
+
+                        if (includeSupervisionScene) {
+                            put(Scenes.Supervision, 1)
+                        }
 
                         if (includeUserSelectionScene) {
                             put(Scenes.UserSelection, 0)
