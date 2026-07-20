@@ -661,7 +661,6 @@ public class RemoteViewsTest {
         return createRemoteViewsWithClobberedCheckedListener(R.layout.radiogroup_checkedchild);
     }
 
-    @Ignore("b/529138788")
     @Test
     public void setCompoundButtonChecked_doesNotFireListenerWhenClobbered() throws Exception {
         RemoteViews views = createRemoteViewsWithClobberedCheckedListener();
@@ -678,7 +677,6 @@ public class RemoteViewsTest {
         assertFalse("Interaction should not have been fired!", interactionFired[0]);
     }
 
-    @Ignore("b/529138788")
     @Test
     public void setRadioGroupChecked_doesNotFireListenerWhenClobbered() throws Exception {
         RemoteViews views = createRemoteViewsWithClobberedCheckedListener();
