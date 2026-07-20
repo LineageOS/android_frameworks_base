@@ -1112,6 +1112,10 @@ aidl_interface {
     srcs: [
         "android/hardware/hid/*.aidl",
     ],
+    imports: [
+        "android.hardware.common-V2",
+        "android.hardware.common.fmq-V1",
+    ],
     backend: {
         java: {
             // java code is generated through framework-core-sources.

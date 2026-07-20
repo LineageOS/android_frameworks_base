@@ -16,6 +16,7 @@
 
 package android.hardware.hid;
 
+import static com.android.hardware.input.Flags.FLAG_ENABLE_HID_API_INPUT_REPORTS;
 import static com.android.hardware.input.Flags.FLAG_HID_API;
 
 import android.Manifest;
@@ -26,6 +27,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.content.Context;
+import android.hardware.common.fmq.MQDescriptor;
 import android.os.Binder;
 import android.os.DeadObjectException;
 import android.os.IBinder;
@@ -36,16 +38,23 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Pair;
 
+import com.android.hardware.input.Flags;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 
+import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 
 /**
@@ -57,6 +66,8 @@ import java.util.concurrent.Executor;
 @FlaggedApi(FLAG_HID_API)
 public final class HidDevice implements AutoCloseable {
     private static final String TAG = "HidDevice";
+    private static final int MAX_REPORT_PAYLOAD_SIZE_BYTES = 16384;
+    private static final long READER_THREAD_JOIN_TIMEOUT_MS = 2000L;
 
     /** Transport type is unknown. */
     public static final int TRANSPORT_UNKNOWN = HidTransport.UNKNOWN;
@@ -116,13 +127,47 @@ public final class HidDevice implements AutoCloseable {
      */
     @GuardedBy("mDeviceLock")
     private int mOpenGeneration = 0;
+    @GuardedBy("mDeviceLock")
+    private boolean mBinderLinked = false;
+    @GuardedBy("mDeviceLock")
+    private boolean mServiceDied = false;
+    @GuardedBy("mDeviceLock")
+    private final List<Pair<Executor, HidEventListener>> mEventListeners =
+            new CopyOnWriteArrayList<>();
+    @GuardedBy("mDeviceLock")
+    private HidFmqSession mFmqReader = null;
+    @GuardedBy("mDeviceLock")
+    private Thread mReaderThread = null;
     private @NonNull IHidManager mService;
+    private final @NonNull HidFmqSessionFactory mSessionFactory;
+
+    private final IBinder.DeathRecipient mDeathRecipient = new IBinder.DeathRecipient() {
+        @Override
+        public void binderDied() {
+            Log.w(TAG, "HID service died, closing device");
+            synchronized (mDeviceLock) {
+                mServiceDied = true;
+            }
+            try {
+                BackgroundThread.getExecutor().execute(HidDevice.this::close);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Failed to queue close on service death", e);
+            }
+        }
+    };
 
     @Hide
     public HidDevice(@NonNull Context context, HidDeviceInfo info, @NonNull IHidManager manager) {
+        this(context, info, manager, HidFmqSession::new);
+    }
+
+    @Hide
+    public HidDevice(@NonNull Context context, HidDeviceInfo info, @NonNull IHidManager manager,
+            @NonNull HidFmqSessionFactory factory) {
         mContext = Objects.requireNonNull(context);
         mInfo = Objects.requireNonNull(info);
         mService = Objects.requireNonNull(manager);
+        mSessionFactory = Objects.requireNonNull(factory);
 
         // Validate transport.
         int transport = mInfo.transport;
@@ -308,14 +353,17 @@ public final class HidDevice implements AutoCloseable {
                 Exception error = null;
                 boolean superseded = false;
                 try {
-                    // TODO(b/508113295): Update the service to include IBinder to detect the crash
-                    // and cleanly close.
                     String callingPackage = mContext.getOpPackageName();
                     mService.open(mInfo, TextUtils.emptyIfNull(callingPackage), mToken);
 
                     synchronized (mDeviceLock) {
                         if (generation != mOpenGeneration) {
                             superseded = true;
+                        } else {
+                            if (Flags.enableHidApiInputReports()) {
+                                mService.asBinder().linkToDeath(mDeathRecipient, 0);
+                                mBinderLinked = true;
+                            }
                         }
                     }
                 } catch (ServiceSpecificException e) {
@@ -549,11 +597,26 @@ public final class HidDevice implements AutoCloseable {
     @Override
     @RequiresPermission(Manifest.permission.ACCESS_HID)
     public void close() {
-        List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacksToNotify = null;
+        List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacksToNotify =
+                Collections.emptyList();
+        List<Pair<Executor, HidEventListener>> listenersToNotify = Collections.emptyList();
         boolean shouldCloseService = false;
+        boolean shouldUnlink = false;
+        boolean serviceDied = false;
+        boolean shouldTeardownFmq = false;
 
         synchronized (mDeviceLock) {
-            if (mState == State.CLOSED) return;
+            if (mState == State.CLOSED) {
+                return;
+            }
+
+            if (Flags.enableHidApiInputReports()) {
+                if (!mEventListeners.isEmpty()) {
+                    listenersToNotify = new ArrayList<>(mEventListeners);
+                    mEventListeners.clear();
+                }
+                shouldTeardownFmq = true;
+            }
 
             if (mState == State.OPENING) {
                 mState = State.CLOSED;
@@ -564,37 +627,67 @@ public final class HidDevice implements AutoCloseable {
                 callbacksToNotify = new ArrayList<>(mPendingOpenCallbacks);
                 mPendingOpenCallbacks.clear();
             }
+            if (mBinderLinked) {
+                shouldUnlink = true;
+                mBinderLinked = false;
+            }
+            serviceDied = mServiceDied;
             shouldCloseService = true;
         }
 
-        if (callbacksToNotify != null) {
-            notifyCallbacksOfError(callbacksToNotify,
-                    new IOException("Device closed while open was pending"));
+        if (Flags.enableHidApiInputReports()) {
+            for (Pair<Executor, HidEventListener> p : listenersToNotify) {
+                try {
+                    p.first.execute(() -> p.second.onDisconnected());
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Executor failed to deliver disconnect event", e);
+                }
+            }
+
+            if (shouldTeardownFmq) {
+                teardownFmqSession();
+            }
+        }
+
+        notifyCallbacksOfError(callbacksToNotify,
+                new IOException("Device closed while open was pending"));
+
+        if (shouldUnlink) {
+            try {
+                mService.asBinder().unlinkToDeath(mDeathRecipient, 0);
+            } catch (NoSuchElementException e) {
+                // Ignore. The binder may have already died, in which case the system
+                // automatically unlinks the recipient.
+            }
         }
 
         if (shouldCloseService) {
-            try {
-                // TODO(b/508113295): Update the service to include IBinder to detect the crash
-                // and cleanly close.
-                mService.close(mInfo);
+            if (Flags.enableHidApiInputReports() && serviceDied) {
                 synchronized (mDeviceLock) {
                     mState = State.CLOSED;
                 }
-            } catch (DeadObjectException e) {
-                synchronized (mDeviceLock) {
-                    // If service process has crashed, the connection is effectively dead.
-                    // We transition to CLOSED to allow the local handle to be cleaned up.
-                    mState = State.CLOSED;
+            } else {
+                try {
+                    mService.close(mInfo);
+                    synchronized (mDeviceLock) {
+                        mState = State.CLOSED;
+                    }
+                } catch (DeadObjectException e) {
+                    synchronized (mDeviceLock) {
+                        // If service process has crashed, the connection is effectively dead.
+                        // We transition to CLOSED to allow the local handle to be cleaned up.
+                        mState = State.CLOSED;
+                    }
+                    throw e.rethrowAsRuntimeException();
+                } catch (RemoteException e) {
+                    // Maintains OPENED state if test relies on exceptions preventing closure.
+                    throw e.rethrowAsRuntimeException();
+                } catch (SecurityException e) {
+                    synchronized (mDeviceLock) {
+                        mState = State.CLOSED;
+                    }
+                    throw e;
                 }
-                throw e.rethrowAsRuntimeException();
-            } catch (RemoteException e) {
-                // Maintains OPENED state if test relies on exceptions preventing closure.
-                throw e.rethrowAsRuntimeException();
-            } catch (SecurityException e) {
-                synchronized (mDeviceLock) {
-                    mState = State.CLOSED;
-                }
-                throw e;
             }
         }
     }
@@ -698,6 +791,50 @@ public final class HidDevice implements AutoCloseable {
     }
 
     /**
+     * Safely notifies all registered listeners of a new input report under lock.
+     *
+     * @param report The input report received from the HID device.
+     */
+    private void notifyListenersOfInputReport(@NonNull Report report) {
+        List<Pair<Executor, HidEventListener>> listenersSnapshot;
+        synchronized (mDeviceLock) {
+            if (mEventListeners.isEmpty()) {
+                return;
+            }
+            listenersSnapshot = new ArrayList<>(mEventListeners);
+        }
+        for (Pair<Executor, HidEventListener> p : listenersSnapshot) {
+            try {
+                p.first.execute(() -> p.second.onInputReport(report));
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Executor failed to deliver input report", e);
+            }
+        }
+    }
+
+    /**
+     * Safely notifies all registered listeners of an error under lock.
+     *
+     * @param error The exception to deliver to the listeners.
+     */
+    private void notifyListenersOfError(@NonNull Exception error) {
+        List<Pair<Executor, HidEventListener>> listenersSnapshot;
+        synchronized (mDeviceLock) {
+            if (mEventListeners.isEmpty()) {
+                return;
+            }
+            listenersSnapshot = new ArrayList<>(mEventListeners);
+        }
+        for (Pair<Executor, HidEventListener> p : listenersSnapshot) {
+            try {
+                p.first.execute(() -> p.second.onError(error));
+            } catch (RuntimeException ex) {
+                Log.e(TAG, "Executor failed to deliver error", ex);
+            }
+        }
+    }
+
+    /**
      * Returns a string identifier for this device suitable for logging.
      *
      * <p>The identifier includes the Vendor ID and Product ID formatted as a
@@ -709,5 +846,258 @@ public final class HidDevice implements AutoCloseable {
     private String getDeviceLogId() {
         return TextUtils.formatSimple("%04x:%04x", mInfo.vendorId, mInfo.productId)
                 + " (UniqueID: " + mInfo.uniqueId + ")";
+    }
+
+    /**
+     * Registers a listener to receive real-time input reports and hotplug events
+     * for this HID device. If the listener is already registered, this call does nothing.
+     *
+     * @param executor The executor on which callback events will be executed.
+     * @param listener The callback listener to register.
+     * @throws IllegalStateException If the device is not open or FMQ session establishment fails.
+     */
+    @FlaggedApi(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    @RequiresPermission(Manifest.permission.ACCESS_HID)
+    public void registerEventListener(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull HidEventListener listener) {
+        if (!Flags.enableHidApiInputReports()) {
+            return;
+        }
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        boolean isFirstListener = false;
+        synchronized (mDeviceLock) {
+            if (!isOpen()) {
+                throw new IllegalStateException("Device is not open");
+            }
+            for (Pair<Executor, HidEventListener> p : mEventListeners) {
+                if (p.second.equals(listener)) {
+                    return;
+                }
+            }
+            mEventListeners.add(Pair.create(executor, listener));
+            isFirstListener = (mEventListeners.size() == 1);
+        }
+
+        if (isFirstListener) {
+            MQDescriptor<HidReportPacket, Byte> desc;
+            try {
+                // Execute Binder IPC outside lock to avoid deadlocks
+                desc = mService.getInputReportQueue(mInfo);
+            } catch (RemoteException | SecurityException e) {
+                IllegalStateException cause = new IllegalStateException(
+                        "Failed to request FMQ descriptor", e);
+                cleanupAndNotifyStrandedListeners(listener, cause);
+                throw cause;
+            }
+
+            synchronized (mDeviceLock) {
+                if (mEventListeners.isEmpty() || !isOpen()) {
+                    try {
+                        mService.releaseInputReportQueue(mInfo);
+                    } catch (RemoteException | SecurityException re) {
+                        Log.w(TAG, "Failed to release input report queue on setup abort", re);
+                    }
+                    return;
+                }
+                try {
+                    mFmqReader = mSessionFactory.create(desc);
+                    mReaderThread = new Thread(this::eventLoop, "HidFmqReader-" + mInfo.uniqueId);
+                    mReaderThread.start();
+                } catch (Exception e) {
+                    mEventListeners.clear();
+                    if (mFmqReader != null) {
+                        mFmqReader.close();
+                        mFmqReader = null;
+                    }
+                    try {
+                        mService.releaseInputReportQueue(mInfo);
+                    } catch (RemoteException | SecurityException re) {
+                        Log.w(TAG, "Failed to release input report queue on setup abort", re);
+                    }
+                    mReaderThread = null;
+                    throw new IllegalStateException("Failed to start FMQ reader thread", e);
+                }
+            }
+        }
+    }
+
+    /**
+     * Gets the count of registered listeners.
+     */
+    @Hide
+    @VisibleForTesting
+    public int getRegisteredListenerCount() {
+        synchronized (mDeviceLock) {
+            return mEventListeners.size();
+        }
+    }
+
+    /**
+     * Unregisters an active listener from receiving input reports.
+     *
+     * @param listener The callback listener to unregister.
+     */
+    // Unregistration cleanup APIs omit @RequiresPermission so applications whose runtime permissions
+    // are revoked can cleanly release callbacks inside onStop() or onDestroy() without encountering
+    // SecurityException crashes.
+    @FlaggedApi(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void unregisterEventListener(@NonNull HidEventListener listener) {
+        if (!Flags.enableHidApiInputReports()) {
+            return;
+        }
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        boolean shouldTeardown = false;
+        synchronized (mDeviceLock) {
+            boolean removed = mEventListeners.removeIf(p -> p.second.equals(listener));
+            shouldTeardown = removed && mEventListeners.isEmpty();
+        }
+        if (shouldTeardown) {
+            teardownFmqSession();
+        }
+    }
+
+    private void teardownFmqSession() {
+        Thread readerThread;
+        HidFmqSession fmqReader;
+        synchronized (mDeviceLock) {
+            if (mFmqReader == null && mReaderThread == null) {
+                return;
+            }
+            readerThread = mReaderThread;
+            fmqReader = mFmqReader;
+            mReaderThread = null;
+            mFmqReader = null;
+        }
+        if (fmqReader != null) {
+            fmqReader.close();
+            try {
+                mService.releaseInputReportQueue(mInfo);
+            } catch (RemoteException | SecurityException e) {
+                Log.w(TAG, "Failed to release input report queue on teardown", e);
+            }
+        }
+        if (readerThread != null && Thread.currentThread() != readerThread) {
+            readerThread.interrupt();
+            try {
+                readerThread.join(READER_THREAD_JOIN_TIMEOUT_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private void cleanupAndNotifyStrandedListeners(
+            @NonNull HidEventListener skipListener,
+            @NonNull RuntimeException cause) {
+        List<Pair<Executor, HidEventListener>> strandedListeners;
+        synchronized (mDeviceLock) {
+            // Extract all currently registered listeners, including those that may
+            // have been added concurrently while the lock was dropped for IPC.
+            strandedListeners = new ArrayList<>(mEventListeners);
+            // It is critical to clear the list. Leaving stranded listeners would cause
+            // future register() calls to bypass IPC (since size > 1), permanently
+            // breaking input reports for this device instance.
+            mEventListeners.clear();
+        }
+
+        for (Pair<Executor, HidEventListener> p : strandedListeners) {
+            // The caller of this specific request receives the synchronous exception
+            // directly, so we skip it in asynchronous notifications.
+            if (p.second.equals(skipListener)) {
+                continue;
+            }
+            // For concurrently added listeners whose register() call already returned
+            // successfully, we must dispatch an error and a disconnect event.
+            try {
+                p.first.execute(() -> {
+                    p.second.onError(cause);
+                    p.second.onDisconnected();
+                });
+            } catch (RuntimeException ex) {
+                Log.e(TAG, "Executor failed to deliver abort events", ex);
+            }
+        }
+    }
+
+    private void eventLoop() {
+        HidFmqSession reader;
+        synchronized (mDeviceLock) {
+            reader = mFmqReader;
+        }
+        if (reader == null) {
+            return;
+        }
+
+        ByteArrayOutputStream reportAccumulator = new ByteArrayOutputStream();
+        int expectedChunk = 0;
+
+        HidReportPacket packet = new HidReportPacket();
+        packet.payload = new byte[64];
+        while (!Thread.currentThread().isInterrupted()) {
+            try {
+                if (!reader.readBlocking(packet)) {
+                    break;
+                }
+                if (packet.currentChunk != expectedChunk) {
+                    Log.e(TAG, "Packet chunk out of order: expected " + expectedChunk
+                            + ", got " + packet.currentChunk);
+                    notifyListenersOfError(new IllegalStateException("Packet chunk out of order"));
+                    reportAccumulator.reset();
+                    expectedChunk = 0;
+                    if (packet.currentChunk != 0) {
+                        continue;
+                    }
+                }
+
+                if (packet.payload != null) {
+                    int size = Math.min(packet.payload.length, Math.max(0, packet.payloadSize));
+                    if (reportAccumulator.size() + size > MAX_REPORT_PAYLOAD_SIZE_BYTES) {
+                        Log.e(TAG, "Input report payload exceeded 16KB maximum limit");
+                        notifyListenersOfError(new IllegalStateException("Input report payload exceeded 16KB maximum limit"));
+                        reportAccumulator.reset();
+                        expectedChunk = 0;
+                        continue;
+                    }
+                    reportAccumulator.write(packet.payload, 0, size);
+                }
+
+                if (packet.currentChunk >= packet.totalChunks - 1) {
+                    expectedChunk = 0;
+                    byte[] assembled = reportAccumulator.toByteArray();
+                    reportAccumulator.reset();
+
+                    if (assembled.length > 0) {
+                        int reportId = assembled[0] & 0xFF;
+                        ByteBuffer buf = ByteBuffer.wrap(assembled, 1, assembled.length - 1);
+                        Report report = new Report(reportId, buf);
+
+                        notifyListenersOfInputReport(report);
+                    }
+                } else {
+                    expectedChunk++;
+                }
+            } catch (IllegalArgumentException | NullPointerException
+                    | IndexOutOfBoundsException e) {
+                if (!Thread.currentThread().isInterrupted()) {
+                    // Notify the error, and continue the read loop.
+                    Log.w(TAG, "Recoverable error reading FMQ input report queue", e);
+                    notifyListenersOfError(e);
+                    reportAccumulator.reset();
+                    expectedChunk = 0;
+                }
+            } catch (Exception e) {
+                if (!Thread.currentThread().isInterrupted()) {
+                    // Notify the error, close device and abort the read loop.
+                    Log.e(TAG, "Fatal error reading FMQ input report queue", e);
+                    notifyListenersOfError(e);
+                    BackgroundThread.getExecutor().execute(HidDevice.this::close);
+                }
+                break;
+            }
+        }
     }
 }
