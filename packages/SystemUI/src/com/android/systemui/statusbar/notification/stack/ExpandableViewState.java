@@ -101,7 +101,6 @@ public class ExpandableViewState extends ViewState {
 
     public int height;
     public boolean hideSensitive;
-    public boolean belowSpeedBump;
     public boolean inShelf;
 
     /**
@@ -140,7 +139,6 @@ public class ExpandableViewState extends ViewState {
             ExpandableViewState svs = (ExpandableViewState) viewState;
             height = svs.height;
             hideSensitive = svs.hideSensitive;
-            belowSpeedBump = svs.belowSpeedBump;
             clipTopAmount = svs.clipTopAmount;
             notGoneIndex = svs.notGoneIndex;
             location = svs.location;

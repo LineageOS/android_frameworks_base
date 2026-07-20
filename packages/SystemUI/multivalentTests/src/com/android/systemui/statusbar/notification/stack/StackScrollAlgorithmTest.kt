@@ -497,7 +497,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         val stackScrollTop = 100f
         ambientState.stackScrollTop = stackScrollTop
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(stackScrollTop)
     }
@@ -523,7 +523,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         whenever(notificationRow.isPinned).thenReturn(true)
         whenever(notificationRow.isHeadsUp).thenReturn(true)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.zTranslation).isGreaterThan(baseZ)
     }
@@ -572,7 +572,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // When
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: HUN is at the headsUpTop
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(headsUpTop)
@@ -598,7 +598,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // When
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: HUN is translated to the headsUpTop
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(headsUpTop)
@@ -635,7 +635,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.isDozing = true
 
         // When
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: New HUN (index 0) should be above old HUN (index 1)
         // Logic: The algorithm iterates backwards (from index 1 to 0).
@@ -660,7 +660,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         // When
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: HUN is translated to the headsUpTop
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(headsUpTop)
@@ -687,7 +687,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         whenever(notificationRow.isAboveShelf).thenReturn(true)
 
         // When
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: HUN is translated to the headsUpTop
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(headsUpTop)
@@ -713,7 +713,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         whenever(notificationRow.isAboveShelf).thenReturn(true)
 
         // When
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: HUN Z translation is higher than the base Z
         assertThat(notificationRow.viewState.zTranslation).isGreaterThan(baseZ)
@@ -890,7 +890,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun resetViewStates_hunAnimatingAway_bottomNotClipped() {
         whenever(notificationRow.isHeadsUpAnimatingAway).thenReturn(true)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.clipBottomAmount).isEqualTo(0)
     }
@@ -946,7 +946,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.stackScrollTop = stackTop
         ambientState.stackBounds = YSpace(top = stackTop, bottom = stackBottom)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         val centeredY = stackTop + stackHeight / 2f - emptyShadeView.height / 2f
         assertThat(emptyShadeView.viewState.yTranslation).isEqualTo(centeredY)
@@ -961,7 +961,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.addView(emptyShadeView)
         ambientState.layoutMaxHeight = maxPanelHeight.toInt()
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         val marginBottom =
             context.resources.getDimensionPixelSize(R.dimen.notification_panel_margin_bottom)
@@ -977,7 +977,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.trackedHeadsUpRow = notificationRow
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(1f)
     }
@@ -1046,7 +1046,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.expansionFraction = 0.6f
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         verify(notificationShelf)
             .updateState(/* algorithmState= */ any(), /* ambientState= */ eq(ambientState))
@@ -1060,7 +1060,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(1f - ambientState.hideAmount)
     }
@@ -1073,7 +1073,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.removeAllViews()
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(footerView.viewState.alpha).isEqualTo(0f)
     }
@@ -1088,7 +1088,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.removeAllViews()
         hostView.addView(emptyShadeView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         val expected = getContentAlpha(ambientState.fractionToShade)
         assertThat(emptyShadeView.viewState.alpha).isEqualTo(expected)
@@ -1103,7 +1103,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.removeAllViews()
         hostView.addView(emptyShadeView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(emptyShadeView.viewState.alpha).isEqualTo(0f)
     }
@@ -1118,7 +1118,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.removeAllViews()
         hostView.addView(emptyShadeView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         val expected = getContentAlpha(ambientState.fractionToShade)
         assertThat(emptyShadeView.viewState.alpha).isEqualTo(expected)
@@ -1144,7 +1144,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.shelf = notificationShelf
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(row1.viewState.alpha).isEqualTo(1f - ambientState.hideAmount)
         assertThat(row2.viewState.alpha).isEqualTo(1f - ambientState.dozeAmount)
@@ -1157,7 +1157,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.shelf = notificationShelf
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationShelf.viewState.alpha).isEqualTo(expected)
     }
@@ -1170,7 +1170,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.shelf = notificationShelf
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(0f)
     }
@@ -1184,7 +1184,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.shelf = notificationShelf
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(expected)
     }
@@ -1196,7 +1196,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.stackEndHeight = 0f // no space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat((footerView.viewState as FooterViewState).hideContent).isTrue()
     }
@@ -1210,7 +1210,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         val footerView = mockFooterView(height = 200) // no space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat((footerView.viewState as FooterViewState).hideContent).isTrue()
     }
@@ -1226,7 +1226,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         val footerView = mockFooterView(height = 200) // no space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat((footerView.viewState as FooterViewState).hideContent).isTrue()
     }
@@ -1242,7 +1242,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         val footerView = mockFooterView(height = 200) // no space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat((footerView.viewState as FooterViewState).hideContent).isFalse()
     }
@@ -1259,7 +1259,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         val footerView = mockFooterView(height = 200) // plenty of space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat((footerView.viewState as FooterViewState).hideContent).isFalse()
     }
@@ -1272,7 +1272,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.stackEndHeight = maxPanelHeight // plenty space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(footerView.viewState.hidden).isFalse()
         assertThat((footerView.viewState as FooterViewState).hideContent).isFalse()
@@ -1286,7 +1286,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.stackEndHeight = maxPanelHeight // plenty space for the footer in the stack
         hostView.addView(footerView)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat((footerView.viewState as FooterViewState).hideContent).isTrue()
     }
@@ -1302,14 +1302,14 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         ambientState.qsExpansionFraction = 1.0f
         ambientState.headsUpTop = 200f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Step 2: Transition towards Shade (expansion 0.5)
         // The new source for headsUpTop jumps down to 500f (larger Y)
         stackScrollAlgorithm.setIsExpanded(true)
         ambientState.qsExpansionFraction = 0.5f
         ambientState.headsUpTop = 500f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: The HUN's Y Translation should be clamped to the saved QS position (200f),
         // preventing a visual jump downwards.
@@ -1327,14 +1327,14 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         ambientState.qsExpansionFraction = 1.0f
         ambientState.headsUpTop = 200f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Step 2: Transition towards Shade (expansion 0.5)
         // The new source for headsUpTop moves up to 100f (smaller Y, higher on screen)
         stackScrollAlgorithm.setIsExpanded(true)
         ambientState.qsExpansionFraction = 0.5f
         ambientState.headsUpTop = 100f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: The HUN should be at the new, higher position (100f) because clamping
         // only prevents downward jumps (larger Y).
@@ -1352,18 +1352,18 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         ambientState.qsExpansionFraction = 1.0f
         ambientState.headsUpTop = 200f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Step 2: Close QS completely (expansion 0.0)
         // This should reset the clamped value inside the algorithm
         stackScrollAlgorithm.setIsExpanded(true)
         ambientState.qsExpansionFraction = 0.0f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Step 3: Start a new transition where headsUpTop is 500f
         ambientState.qsExpansionFraction = 0.5f
         ambientState.headsUpTop = 500f
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: HUN should have updated from 200f to 500f
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(500f)
@@ -1901,7 +1901,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
             algorithmState,
             fraction = 0.5f,
         )
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // Then: pulsingNotificationView should show at full height
         assertThat(pulsingNotificationView.viewState.height)
@@ -2050,7 +2050,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.trackedHeadsUpRow = null
 
         // WHEN the view states are reset
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // THEN the HUN's yTranslation is exactly headsUpTop
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(headsUpTop)
@@ -2072,7 +2072,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.addView(notificationRow)
 
         // WHEN we reset for this frame
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // THEN the HUN is NOT skipped and gets the correct yTranslation
         val expectedY = headsUpCyclingPadding + ambientState.headsUpTop
@@ -2089,7 +2089,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(1f - ambientState.dozeAmount)
     }
@@ -2106,7 +2106,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha)
             .isEqualTo(ambientState.lockscreenStackFadeInProgress)
@@ -2123,7 +2123,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(0f)
     }
@@ -2141,7 +2141,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(expectedAlpha)
     }
@@ -2156,7 +2156,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.alpha).isEqualTo(0f)
     }
@@ -2232,7 +2232,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         stackScrollAlgorithm.setIsExpanded(true)
 
         // RUN algorithm
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         if (!EmptyShadeInCompose.isEnabled) {
             // VERIFY EmptyShadeView is not in shelf
@@ -2291,7 +2291,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     private fun resetViewStates_hunYTranslationIs(expected: Float) {
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(expected)
     }
@@ -2305,7 +2305,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // split shade case with top margin introduced by shade's status bar
         ambientState.stackTopMargin = stackTopMargin
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // heads up translation should be decreased by the top margin
         assertThat(notificationRow.viewState.yTranslation).isEqualTo(headsUpTranslationY)
@@ -2330,7 +2330,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         hostView.addView(topHun)
         hostView.addView(bottomHun)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // the height shouldn't change
         assertThat(topHun.viewState.height).isEqualTo(topHunHeight)
@@ -2365,7 +2365,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         stackScrollAlgorithm.setIsExpanded(true)
 
         // RUN algorithm
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // VERIFY notif2 is first view in shelf
         val stateCaptor = argumentCaptor<StackScrollAlgorithm.StackScrollAlgorithmState>()
@@ -2395,7 +2395,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         stackScrollAlgorithm.setIsExpanded(true)
 
         // RUN algorithm
-        stackScrollAlgorithm.resetViewStates(ambientState, 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         // VERIFY EmptyShadeView is not in shelf
         val stateCaptor = argumentCaptor<StackScrollAlgorithm.StackScrollAlgorithmState>()
@@ -2411,7 +2411,7 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         ambientState.expansionFraction = expansionFraction
         stackScrollAlgorithm.initView(context)
 
-        stackScrollAlgorithm.resetViewStates(ambientState, /* speedBumpIndex= */ 0)
+        stackScrollAlgorithm.resetViewStates(ambientState)
 
         expect.that(notificationRow.viewState.alpha).isEqualTo(expectedAlpha)
     }

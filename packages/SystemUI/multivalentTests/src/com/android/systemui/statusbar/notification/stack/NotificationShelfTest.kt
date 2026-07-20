@@ -1276,7 +1276,6 @@ open class NotificationShelfTest(flags: FlagsParameterization) : SysuiTestCase()
         whenever(ambientState.lastVisibleBackgroundChild).thenReturn(row)
         whenever(ambientState.isExpansionChanging).thenReturn(true)
         whenever(ambientState.expansionFraction).thenReturn(expansionFraction)
-        whenever(hostLayoutController.speedBumpIndex).thenReturn(0)
 
         shelf.updateState(StackScrollAlgorithmState(), ambientState)
 

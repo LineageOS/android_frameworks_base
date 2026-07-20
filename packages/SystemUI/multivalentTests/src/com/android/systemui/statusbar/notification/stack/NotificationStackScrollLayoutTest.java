@@ -849,60 +849,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         verify(mNotificationRoundnessManager, never()).setClearAllInProgress(anyBoolean());
     }
 
-    @Test
-    public void testAddNotificationUpdatesSpeedBumpIndex() {
-        // initial state calculated == 0
-        assertEquals(0, mStackScroller.getSpeedBumpIndex());
-
-        // add notification that's before the speed bump
-        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
-        EntryAdapter entryAdapter = mock(EntryAdapter.class);
-        when(entryAdapter.isAmbient()).thenReturn(false);
-        when(row.getEntryAdapter()).thenReturn(entryAdapter);
-
-        mStackScroller.addContainerView(row);
-        // speed bump = 1
-        assertEquals(1, mStackScroller.getSpeedBumpIndex());
-    }
-
-    @Test
-    public void testAddAmbientNotificationNoSpeedBumpUpdate() {
-        // initial state calculated  == 0
-        assertEquals(0, mStackScroller.getSpeedBumpIndex());
-
-        // add notification that's after the speed bump
-        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
-        EntryAdapter entryAdapter = mock(EntryAdapter.class);
-        when(entryAdapter.isAmbient()).thenReturn(true);
-        when(row.getEntryAdapter()).thenReturn(entryAdapter);
-
-        mStackScroller.addContainerView(row);
-
-        // speed bump is set to 0
-        assertEquals(0, mStackScroller.getSpeedBumpIndex());
-    }
-
-    @Test
-    public void testRemoveNotificationUpdatesSpeedBump() {
-        // initial state calculated == 0
-        assertEquals(0, mStackScroller.getSpeedBumpIndex());
-
-        // add 3 notification that are after the speed bump
-        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
-        EntryAdapter entryAdapter = mock(EntryAdapter.class);
-        when(entryAdapter.isAmbient()).thenReturn(false);
-        when(row.getEntryAdapter()).thenReturn(entryAdapter);
-        mStackScroller.addContainerView(row);
-
-        // speed bump is 1
-        assertEquals(1, mStackScroller.getSpeedBumpIndex());
-
-        // remove the notification that was before the speed bump
-        mStackScroller.removeContainerView(row);
-
-        // speed bump is now 0
-        assertEquals(0, mStackScroller.getSpeedBumpIndex());
-    }
 
     @Test
     @DisableSceneContainer
