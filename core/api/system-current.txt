@@ -12386,17 +12386,6 @@ package android.net.wifi.nl80211 {
     field @Deprecated public final int txPacketSucceeded;
   }
 
-  @FlaggedApi("android.net.wifi.flags.wifi_scan_result_interceptor") public class WifiScanResultInterceptor {
-    method @NonNull public static java.util.List<android.net.wifi.nl80211.NativeScanResult> interceptPnoScanResults(@NonNull java.util.List<android.net.wifi.nl80211.NativeScanResult>, @NonNull android.os.Bundle);
-    method @NonNull public static java.util.List<android.net.wifi.nl80211.NativeScanResult> interceptScanResults(@NonNull java.util.List<android.net.wifi.nl80211.NativeScanResult>, @NonNull android.os.Bundle);
-    field public static final String EXTRA_PNO_SETTINGS = "android.net.wifi.nl80211.extra.PNO_SETTINGS";
-    field public static final String EXTRA_SCANNING_PARAM_ENABLE_6GHZ_RNR = "android.net.wifi.nl80211.extra.SCANNING_PARAM_ENABLE_6GHZ_RNR";
-    field public static final String EXTRA_SCANNING_PARAM_FREQUENCIES = "android.net.wifi.nl80211.extra.SCANNING_PARAM_FREQUENCIES";
-    field public static final String EXTRA_SCANNING_PARAM_HIDDEN_SSIDS = "android.net.wifi.nl80211.extra.SCANNING_PARAM_HIDDEN_SSIDS";
-    field public static final String EXTRA_SCANNING_PARAM_SCAN_TYPE = "android.net.wifi.nl80211.extra.SCANNING_PARAM_SCAN_TYPE";
-    field public static final String EXTRA_SCANNING_PARAM_VENDOR_IES = "android.net.wifi.nl80211.extra.SCANNING_PARAM_VENDOR_IES";
-  }
-
 }
 
 package android.net.wifi.sharedconnectivity.app {
