@@ -32,6 +32,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.UserHandle;
 import android.util.LruCache;
 
@@ -329,6 +330,20 @@ public final class DataLeakPreventionService {
                 @NonNull String targetPackage) {
             return checkClipboardReadInternal(
                     sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ false);
+        }
+
+        @Override
+        public DataLeakPreventionVerdict checkContentUriPermissionGrant(
+                @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
+            // TODO: b/519368323 - Implement check content uri permission grant.
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        @Override
+        public DataLeakPreventionVerdict checkContentUriPermissionCheck(
+                @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
+            // TODO: b/519368323 - Implement check content uri permission check.
+            return new DataLeakPreventionVerdictAllow();
         }
     }
 
