@@ -1038,10 +1038,6 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
                 writeDisabledPrintServicesLocked(mDisabledServices);
             }
         }
-
-        // Remove unnecessary entries from persistent state "approved services"
-        mSpooler.pruneApprovedPrintServices(installedComponents);
-
     }
 
     private void onConfigurationChangedLocked() {

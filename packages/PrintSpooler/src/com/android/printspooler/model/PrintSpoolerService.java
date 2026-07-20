@@ -1572,11 +1572,6 @@ public final class PrintSpoolerService extends Service {
         }
 
         @Override
-        public void pruneApprovedPrintServices(List<ComponentName> servicesToKeep) {
-            // TODO(b/519558903): Remove this stub when IPrintSpooler drops support.
-        }
-
-        @Override
         public void setProgress(@NonNull PrintJobId printJobId,
                 @FloatRange(from=0.0, to=1.0) float progress) throws RemoteException {
             PrintSpoolerService.this.setProgress(printJobId, progress);
