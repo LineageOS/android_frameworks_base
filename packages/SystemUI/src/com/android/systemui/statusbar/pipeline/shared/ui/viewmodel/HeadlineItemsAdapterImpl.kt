@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
@@ -27,6 +28,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedC
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
+import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.buildSpec
@@ -82,14 +84,18 @@ constructor(
                 .map { ongoingActivityChip(it, notifCollection, activityStarter) }
         }
 
-    private val mediaChips: Flow<Collection<HeadlineChipItemViewModel>> =
+    private val mediaChips: Flow<List<HeadlineChipItemViewModel>> =
         buildSpec {
-                mediaChipsInteractor.chipsById
-                    // Show only if not heads-up alerting.
-                    .filterIncrementally { (_, chip) -> chip.map { !it.headsUpShowing } }
-                    .mapValues { (_, chip) -> mediaChip(chip) }
-                    .flattenStateIncrementally()
-                    .map { it.values }
+                val chipsById: Incremental<InstanceId, HeadlineChipItemViewModel> =
+                    mediaChipsInteractor.chipsById
+                        // Show only if not heads-up alerting.
+                        .filterIncrementally { (_, chip) -> chip.map { !it.headsUpShowing } }
+                        .mapValues { (_, chip) -> mediaChip(chip) }
+                        .flattenStateIncrementally()
+                // use ordering provided by the interactor
+                combine(mediaChipsInteractor.orderedChipIds, chipsById) { ids, chips ->
+                    ids.mapNotNull { chips[it] }
+                }
             }
             .toColdConflatedFlow(kairosNetwork)
             .dumpWhileCollecting("mediaChips")
