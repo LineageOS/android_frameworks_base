@@ -40,6 +40,6 @@ oneway interface IMediaRouter2Manager {
     void notifyDeviceSuggestionRequested();
     void notifyRoutesUpdated(in List<MediaRoute2Info> routes, in List<String> missingPermissions);
     void notifyRequestFailed(int requestId, int reason);
-    void notifySystemSessionOverridesChanged(in List<AppId> appsWithOverrides);
+    void notifyGlobalSessionOverridesChanged(in List<AppId> appsWithOverrides);
     void invalidateInstance();
 }

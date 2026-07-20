@@ -22,11 +22,21 @@ import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.content.ClipData;
+import android.net.Uri;
+import android.os.Bundle;
 
 import java.util.List;
 
 /** Local system service interface for {@link DataLeakPreventionService}. */
 public abstract class DataLeakPreventionManagerInternal {
+
+    /** Mode flags for content URI access. */
+    public static final String EXTRA_CONTENT_URI_MODE_FLAGS =
+            "android.app.admin.dataleakprevention.EXTRA_CONTENT_URI_MODE_FLAGS";
+
+    /** Target package name for content URI access. */
+    public static final String EXTRA_CONTENT_URI_TARGET_PACKAGE_NAME =
+            "android.app.admin.dataleakprevention.EXTRA_CONTENT_URI_TARGET_PACKAGE_NAME";
 
     /**
      * Called when the Data Leak Prevention policy changes for a user.
@@ -38,14 +48,15 @@ public abstract class DataLeakPreventionManagerInternal {
             @UserIdInt int userId, @NonNull DataLeakPrevention policy);
 
     /**
-     * Checks if a drag and drop operation is allowed.
+     * Checks drag and drop action against Data Leak Prevention policies. Returns true if the action
+     * is allowed.
      *
      * @param sourceUid the UID of the calling application that started the drag and drop operation
      * @param targetUid the UID of the package that the operation is targeting to drop onto
      * @param clipData the ClipData being transferred in the drag and drop operation
      * @return true if the drag and drop operation is allowed, false otherwise
      */
-    public abstract boolean isDragAndDropAllowed(
+    public abstract boolean checkDragAndDropAction(
             int sourceUid, int targetUid, @Nullable ClipData clipData);
 
     /**
@@ -179,4 +190,32 @@ public abstract class DataLeakPreventionManagerInternal {
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage);
+
+    /**
+     * Evaluates whether a specific app (UID) can be granted access to the given content URI.
+     *
+     * <p>This method is invoked during the URI permission grant flow to further evaluate whether
+     * Data Leak Prevention allows the target UID to be granted access to the URI.
+     *
+     * @param uri the content URI to check
+     * @param targetUid the UID of the application checking for access to the content URI
+     * @param extras a bundle containing additional information about the content URI access
+     * @return the {@link DataLeakPreventionVerdict} indicating if the content URI access is allowed
+     */
+    public abstract DataLeakPreventionVerdict checkContentUriPermissionGrant(
+            @NonNull Uri uri, int targetUid, @Nullable Bundle extras);
+
+    /**
+     * Evaluates whether a specific app (UID) can access the given content URI.
+     *
+     * <p>This method is invoked during the URI permission check flow to further evaluate whether
+     * Data Leak Prevention allows the target UID to access the URI.
+     *
+     * @param uri the content URI to check
+     * @param targetUid the UID of the application checking for access to the content URI
+     * @param extras a bundle containing additional information about the content URI access
+     * @return the {@link DataLeakPreventionVerdict} indicating if the content URI access is allowed
+     */
+    public abstract DataLeakPreventionVerdict checkContentUriPermissionCheck(
+            @NonNull Uri uri, int targetUid, @Nullable Bundle extras);
 }

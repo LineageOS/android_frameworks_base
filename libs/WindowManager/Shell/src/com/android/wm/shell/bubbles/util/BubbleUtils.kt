@@ -77,12 +77,6 @@ object BubbleUtils {
             if (!isAppBubble) {
                 wct.setAlwaysOnTop(token, toBubble /* alwaysOnTop */)
             }
-            if (!toBubble || isAppBubble) {
-                // We only set launch next to Bubble for App Bubble, since new Task opened from Chat
-                // Bubble should be launched in fullscreen.
-                // Always reset everything when exit bubble.
-                wct.setLaunchNextToBubble(token, toBubble /* launchNextToBubble */)
-            }
             wct.setDisableLaunchAdjacent(token, toBubble /* disableLaunchAdjacent */)
         }
         if (!toBubble && bounds != null) {

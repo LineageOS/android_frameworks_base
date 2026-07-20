@@ -27,6 +27,7 @@ import android.view.Display;
 import android.view.contentcapture.ContentCaptureManager;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.window.flags.Flags;
 
 import java.lang.ref.WeakReference;
 
@@ -138,5 +139,27 @@ public class DecorContext extends ContextThemeWrapper {
             return context.isConfigurationContext();
         }
         return false;
+    }
+
+    @Override
+    public Display getDisplayNoVerify() {
+        if (Flags.decorContextUseOverriddenDisplay()) {
+            Context context = mContext.get();
+            if (context != null) {
+                return context.getDisplayNoVerify();
+            }
+        }
+        return super.getDisplayNoVerify();
+    }
+
+    @Override
+    public Display getDisplay() {
+        if (Flags.decorContextUseOverriddenDisplay()) {
+            Context context = mContext.get();
+            if (context != null) {
+                return context.getDisplay();
+            }
+        }
+        return super.getDisplay();
     }
 }

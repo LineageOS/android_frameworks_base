@@ -19,6 +19,7 @@ package com.android.internal.policy;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -40,6 +41,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.rule.ActivityTestRule;
 
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import com.android.window.flags.Flags;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -55,6 +61,9 @@ import org.mockito.Mockito;
 public final class DecorContextTest {
     private Context mContext;
     private static final int EXTERNAL_DISPLAY = DEFAULT_DISPLAY + 1;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public ActivityTestRule<EmptyActivity> mActivityRule =
@@ -120,6 +129,35 @@ public final class DecorContextTest {
             final DecorContext decorContext = new DecorContext(mContext.getApplicationContext(),
                     (PhoneWindow) activity.getWindow());
             assertTrue(decorContext.isUiContext());
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DECOR_CONTEXT_USE_OVERRIDDEN_DISPLAY)
+    public void testGetDisplayFromVisualDecorContext() throws Throwable {
+        mActivityRule.runOnUiThread(() -> {
+            Activity activity = mActivityRule.getActivity();
+            final DecorContext decorContext = new DecorContext(mContext.getApplicationContext(),
+                    (PhoneWindow) activity.getWindow());
+
+            // The decorContext should delegate getDisplay() to the activity context
+            assertEquals(activity.getDisplay(), decorContext.getDisplay());
+            assertEquals(activity.getDisplayNoVerify(), decorContext.getDisplayNoVerify());
+        });
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DECOR_CONTEXT_USE_OVERRIDDEN_DISPLAY)
+    public void testGetDisplayFromVisualDecorContext_flagDisabled() throws Throwable {
+        mActivityRule.runOnUiThread(() -> {
+            Activity activity = mActivityRule.getActivity();
+            final DecorContext decorContext = new DecorContext(mContext.getApplicationContext(),
+                    (PhoneWindow) activity.getWindow());
+
+            // When flag is disabled, it should not delegate.
+            // We verify that they return different Display instances.
+            assertNotSame(activity.getDisplay(), decorContext.getDisplay());
+            assertNotSame(activity.getDisplayNoVerify(), decorContext.getDisplayNoVerify());
         });
     }
 }

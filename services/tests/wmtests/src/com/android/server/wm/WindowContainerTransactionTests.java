@@ -471,23 +471,6 @@ public class WindowContainerTransactionTests extends WindowTestsBase {
         assertSame(asBinder, appCompatOp.getContainer());
     }
 
-    @Test
-    public void testSetLaunchNextToBubble() {
-        final Task task = createTask(mDisplayContent);
-
-        WindowContainerTransaction wct = new WindowContainerTransaction();
-        WindowContainerToken token = task.getTaskInfo().token;
-        wct.setLaunchNextToBubble(token, true /* launchNextToBubble */);
-        applyTransaction(wct);
-
-        assertTrue(task.mLaunchNextToBubble);
-
-        wct = new WindowContainerTransaction();
-        wct.setLaunchNextToBubble(token, false /* launchNextToBubble */);
-        applyTransaction(wct);
-
-        assertFalse(task.mLaunchNextToBubble);
-    }
 
     @Test
     public void testSetPreserveLeafTaskIfRelaunch() {

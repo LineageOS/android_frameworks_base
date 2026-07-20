@@ -577,8 +577,7 @@ class WindowToken extends WindowContainer<WindowState> {
             // The window may be detached or detaching.
             return;
         }
-        if (mTransitionController.isShellTransitionsEnabled()
-                && asActivityRecord() != null && isVisible()) {
+        if (asActivityRecord() != null && isVisible()) {
             // Trigger an activity level rotation transition.
             final ActionChain chain =
                     mWmService.mAtmService.mChainTracker.startTransit("cancelFixedRot");
@@ -606,7 +605,6 @@ class WindowToken extends WindowContainer<WindowState> {
      */
     @Nullable
     SurfaceControl getOrCreateFixedRotationLeash(@NonNull SurfaceControl.Transaction t) {
-        if (!mTransitionController.isShellTransitionsEnabled()) return null;
         final int rotation = getRelativeDisplayRotation();
         if (rotation == Surface.ROTATION_0) return mFixedRotationTransformLeash;
         if (mFixedRotationTransformLeash != null) return mFixedRotationTransformLeash;

@@ -300,11 +300,6 @@ class Task extends TaskFragment {
      */
     boolean mIsEffectivelySystemApp;
 
-    /**
-     * Whether the new Tasks that are started from this Task should be a Bubble.
-     * Note: this should be migrated to a more hierarchical approach in the long-term.
-     */
-    boolean mLaunchNextToBubble;
 
     int mCurrentUser;
 
@@ -2280,17 +2275,7 @@ class Task extends TaskFragment {
             }
         }
 
-        if (pipChanging && wasInPictureInPicture
-                && !mTransitionController.isShellTransitionsEnabled()) {
-            // If the top activity is changing from PiP to fullscreen with fixed rotation,
-            // clear the crop and rotation matrix of task because fixed rotation will handle
-            // the transformation on activity level. This also avoids flickering caused by the
-            // latency of fullscreen task organizer configuring the surface.
-            final ActivityRecord r = topRunningActivity();
-            if (r != null && mDisplayContent.isFixedRotationLaunchingApp(r)) {
-                resetSurfaceControlTransforms();
-            }
-        }
+
 
         saveLaunchingStateIfNeeded();
         final boolean taskOrgChanged = updateTaskOrganizerState();
@@ -6143,42 +6128,38 @@ class Task extends TaskFragment {
         if (DEBUG_TRANSITION) Slog.v(TAG_TRANSITION, "Prepare to back transition: task="
                 + tr.mTaskId);
 
-        if (mTransitionController.isShellTransitionsEnabled()) {
-            // TODO(b/277838915): Consider to make it concurrent to eliminate the special case.
-            final Transition collecting = mTransitionController.getCollectingTransition();
-            if (collecting != null && collecting.mType == TRANSIT_OPEN) {
-                final ActionChain chain = mAtmService.mChainTracker.startDefault("taskToBack");
-                // It can be a CLOSING participate of an OPEN transition. This avoids the deferred
-                // transition from moving task to back after the task was moved to front.
-                chain.collect(tr);
-                moveTaskToBackInner(tr, collecting);
-                mAtmService.mChainTracker.endPartial();
-                return true;
-            }
-            final Transition transition = new Transition(TRANSIT_TO_BACK, 0 /* flags */,
-                    mTransitionController, mWmService.mSyncEngine);
-            // Guarantee that this gets its own transition by queueing on SyncEngine
-            mTransitionController.startCollectOrQueue(transition,
-                    (deferred) -> {
-                        // Need to check again if deferred since the system might
-                        // be in a different state.
-                        if (!tr.isAttached() || (deferred && !canMoveTaskToBack(tr))) {
-                            Slog.e(TAG, "Failed to move task to back after saying we could: "
-                                    + tr.mTaskId);
-                            transition.abort();
-                            return;
-                        }
-                        final ActionChain chain = mAtmService.mChainTracker.start(
-                                "taskToBack", transition);
-                        mTransitionController.requestStartTransition(transition, tr,
-                                null /* remoteTransition */, null /* displayChange */);
-                        chain.collect(tr);
-                        moveTaskToBackInner(tr, transition);
-                        mAtmService.mChainTracker.endPartial();
-                    });
-        } else {
-            moveTaskToBackInner(tr, null /* transition */);
+        // TODO(b/277838915): Consider to make it concurrent to eliminate the special case.
+        final Transition collecting = mTransitionController.getCollectingTransition();
+        if (collecting != null && collecting.mType == TRANSIT_OPEN) {
+            final ActionChain chain = mAtmService.mChainTracker.startDefault("taskToBack");
+            // It can be a CLOSING participate of an OPEN transition. This avoids the deferred
+            // transition from moving task to back after the task was moved to front.
+            chain.collect(tr);
+            moveTaskToBackInner(tr, collecting);
+            mAtmService.mChainTracker.endPartial();
+            return true;
         }
+        final Transition transition = new Transition(TRANSIT_TO_BACK, 0 /* flags */,
+                mTransitionController, mWmService.mSyncEngine);
+        // Guarantee that this gets its own transition by queueing on SyncEngine
+        mTransitionController.startCollectOrQueue(transition,
+                (deferred) -> {
+                    // Need to check again if deferred since the system might
+                    // be in a different state.
+                    if (!tr.isAttached() || (deferred && !canMoveTaskToBack(tr))) {
+                        Slog.e(TAG, "Failed to move task to back after saying we could: "
+                                + tr.mTaskId);
+                        transition.abort();
+                        return;
+                    }
+                    final ActionChain chain = mAtmService.mChainTracker.start(
+                            "taskToBack", transition);
+                    mTransitionController.requestStartTransition(transition, tr,
+                            null /* remoteTransition */, null /* displayChange */);
+                    chain.collect(tr);
+                    moveTaskToBackInner(tr, transition);
+                    mAtmService.mChainTracker.endPartial();
+                });
         return true;
     }
 
@@ -6203,9 +6184,7 @@ class Task extends TaskFragment {
             mRootWindowContainer.ensureVisibilityAndConfig(null /* starting */,
                     mDisplayContent, false /* deferResume */);
         } finally {
-            if (mTransitionController.isShellTransitionsEnabled()) {
-                mAtmService.continueWindowLayout();
-            }
+            mAtmService.continueWindowLayout();
             if (transition != null) {
                 movedToBack.meet();
             }
@@ -6292,9 +6271,6 @@ class Task extends TaskFragment {
                 pw.println(prefix + "  mOffsetXForInsets=" + mOffsetXForInsets
                         + " mOffsetYForInsets=" + mOffsetYForInsets);
             }
-        }
-        if (mLaunchNextToBubble) {
-            pw.println(prefix + "  mLaunchNextToBubble=true");
         }
         if (mDisablePip) {
             pw.println(prefix + "  mDisablePip=true");

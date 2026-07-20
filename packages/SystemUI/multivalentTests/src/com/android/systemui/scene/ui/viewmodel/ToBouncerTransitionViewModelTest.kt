@@ -43,80 +43,89 @@ class ToBouncerTransitionViewModelTest : SysuiTestCase() {
     private val underTest = kosmos.toBouncerTransitionViewModel
 
     @Test
-    fun shouldDelayBouncerContent_default_false() =
-        kosmos.runTest { assertThat(underTest.shouldDelayBouncerContent()).isFalse() }
+    fun shouldDelayBouncerContent_default_false() = kosmos.runTest {
+        assertThat(underTest.shouldDelayBouncerContent()).isFalse()
+    }
 
     @Test
-    fun shouldDelayBouncerContent_withPassiveAuth_true() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-            fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = true
+    fun shouldDelayBouncerContent_withPassiveAuth_true() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = true
 
-            assertThat(underTest.shouldDelayBouncerContent()).isTrue()
-        }
-
-    @Test
-    fun shouldDelayBouncerContent_withUserSwitch_true() =
-        kosmos.runTest {
-            fakeUserRepository.setMainUserIsUserSwitching()
-            runCurrent()
-
-            assertThat(underTest.shouldDelayBouncerContent()).isTrue()
-        }
+        assertThat(underTest.shouldDelayBouncerContent()).isTrue()
+    }
 
     @Test
-    fun awaitShowBouncerContents_noDelay_completesImmediately() =
-        kosmos.runTest {
-            val job = testScope.launch { underTest.awaitShowBouncerContents() }
+    fun shouldDelayBouncerContent_withUserSwitch_true() = kosmos.runTest {
+        fakeUserRepository.setMainUserIsUserSwitching()
+        runCurrent()
 
-            runCurrent()
-            assertThat(job.isCompleted).isTrue()
-            job.cancel()
-        }
+        assertThat(underTest.shouldDelayBouncerContent()).isTrue()
+    }
 
     @Test
-    fun awaitShowBouncerContents_withPassiveAuth_delaysCompletion() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-            fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = true
-
-            val job = testScope.launch { underTest.awaitShowBouncerContents() }
-
-            // Face auth delays bouncer content by 500ms.
-            runCurrent()
-            assertThat(job.isCompleted).isFalse()
-
-            testScope.advanceTimeBy(400)
-            runCurrent()
-            assertThat(job.isCompleted).isFalse()
-
-            testScope.advanceTimeBy(100)
-            runCurrent()
-            assertThat(job.isCompleted).isTrue()
-
-            job.cancel()
-        }
+    fun shouldDelayBouncerContainerWithContent_default_true() = kosmos.runTest {
+        assertThat(underTest.shouldDelayBouncerContainerWithContent()).isTrue()
+    }
 
     @Test
-    fun awaitShowBouncerContents_withUserSwitch_waitsForSwitchToComplete() =
-        kosmos.runTest {
-            fakeUserRepository.setMainUserIsUserSwitching()
-            runCurrent()
+    fun shouldDelayBouncerContainerWithContent_withUserSwitch_false() = kosmos.runTest {
+        fakeUserRepository.setMainUserIsUserSwitching()
+        runCurrent()
 
-            val job = testScope.launch { underTest.awaitShowBouncerContents() }
+        assertThat(underTest.shouldDelayBouncerContainerWithContent()).isFalse()
+    }
 
-            // User switching delays bouncer content until it's finished.
-            runCurrent()
-            assertThat(job.isCompleted).isFalse()
+    @Test
+    fun awaitShowBouncerContents_noDelay_completesImmediately() = kosmos.runTest {
+        val job = testScope.launch { underTest.awaitShowBouncerContents() }
 
-            testScope.advanceTimeBy(1000)
-            runCurrent()
-            assertThat(job.isCompleted).isFalse()
+        runCurrent()
+        assertThat(job.isCompleted).isTrue()
+        job.cancel()
+    }
 
-            fakeUserRepository.completeUserSwitch()
-            runCurrent()
-            assertThat(job.isCompleted).isTrue()
+    @Test
+    fun awaitShowBouncerContents_withPassiveAuth_delaysCompletion() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = true
 
-            job.cancel()
-        }
+        val job = testScope.launch { underTest.awaitShowBouncerContents() }
+
+        // Face auth delays bouncer content by 500ms.
+        runCurrent()
+        assertThat(job.isCompleted).isFalse()
+
+        testScope.advanceTimeBy(400)
+        runCurrent()
+        assertThat(job.isCompleted).isFalse()
+
+        testScope.advanceTimeBy(100)
+        runCurrent()
+        assertThat(job.isCompleted).isTrue()
+
+        job.cancel()
+    }
+
+    @Test
+    fun awaitShowBouncerContents_withUserSwitch_waitsForSwitchToComplete() = kosmos.runTest {
+        fakeUserRepository.setMainUserIsUserSwitching()
+        runCurrent()
+
+        val job = testScope.launch { underTest.awaitShowBouncerContents() }
+
+        // User switching delays bouncer content until it's finished.
+        runCurrent()
+        assertThat(job.isCompleted).isFalse()
+
+        testScope.advanceTimeBy(1000)
+        runCurrent()
+        assertThat(job.isCompleted).isFalse()
+
+        fakeUserRepository.completeUserSwitch()
+        runCurrent()
+        assertThat(job.isCompleted).isTrue()
+
+        job.cancel()
+    }
 }

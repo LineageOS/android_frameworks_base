@@ -115,6 +115,7 @@ class ActivityStartInterceptor {
     private @Nullable String mCallingFeatureId;
     private int mSourceDisplayId;
     private int mRequestCode;
+    private int mOriginalCallerUid;
 
     /*
      * Per-intent states that were load from ActivityStarter and are subject to modifications
@@ -163,7 +164,7 @@ class ActivityStartInterceptor {
      */
     void setStates(int userId, int realCallingPid, int realCallingUid, int startFlags,
             String callingPackage, @Nullable String callingFeatureId, int sourceDisplayId,
-            int requestCode) {
+            int requestCode, int originalCallerUid) {
         mRealCallingPid = realCallingPid;
         mRealCallingUid = realCallingUid;
         mUserId = userId;
@@ -172,6 +173,7 @@ class ActivityStartInterceptor {
         mCallingFeatureId = callingFeatureId;
         mSourceDisplayId = sourceDisplayId;
         mRequestCode = requestCode;
+        mOriginalCallerUid = originalCallerUid;
     }
 
     private IntentSender createIntentSenderForOriginalIntent(int callingUid, int flags) {
@@ -552,6 +554,24 @@ class ActivityStartInterceptor {
 
         // Clear split screen flag to force full screen when launched from speedbump.
         mIntent.setFlags(mIntent.getFlags() & ~Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+
+        final int startSource;
+        if (mService.mHomeProcess != null
+                && mService.mHomeProcess.mUid == mOriginalCallerUid) {
+            startSource = Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_LAUNCHER;
+        } else if (mActivityOptions != null && mActivityOptions.getSourceInfo() != null) {
+            final int sourceType = mActivityOptions.getSourceInfo().type;
+            if (sourceType == ActivityOptions.SourceInfo.TYPE_NOTIFICATION) {
+                startSource = Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_NOTIFICATION;
+            } else if (sourceType == ActivityOptions.SourceInfo.TYPE_LOCKSCREEN) {
+                startSource = Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_LOCK_SCREEN;
+            } else {
+                startSource = Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN;
+            }
+        } else {
+            startSource = Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE_UNKNOWN;
+        }
+        newIntent.putExtra(Intent.EXTRA_WELLBEING_SPEEDBUMP_ACTIVITY_START_SOURCE, startSource);
 
         final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
                 targetFlags);

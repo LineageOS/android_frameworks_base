@@ -55,7 +55,6 @@ import static android.window.WindowContainerTransaction.Change.CHANGE_FORCE_TRAN
 import static android.window.WindowContainerTransaction.Change.CHANGE_HANDLE_PACKAGE_UPDATE;
 import static android.window.WindowContainerTransaction.Change.CHANGE_HIDDEN;
 import static android.window.WindowContainerTransaction.Change.CHANGE_INTERCEPT_BACK_PRESSED;
-import static android.window.WindowContainerTransaction.Change.CHANGE_LAUNCH_NEXT_TO_BUBBLE;
 import static android.window.WindowContainerTransaction.Change.CHANGE_RELATIVE_BOUNDS;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_ADD_INSETS_FRAME_PROVIDER;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_ADD_TASK_FRAGMENT_OPERATION;
@@ -291,33 +290,12 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                  */
                 final BLASTSyncEngine.SyncGroup syncGroup = prepareSyncWithOrganizer(callback);
                 final int syncId = syncGroup.mSyncId;
-                if (mTransitionController.isShellTransitionsEnabled()) {
-                    mTransitionController.startLegacySyncOrQueue(syncGroup, (deferred) -> {
-                        applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
-                                "applySyncLegacy"), caller, deferred);
-                        mService.mChainTracker.end();
-                        setSyncReady(syncId);
-                    });
-                } else {
-                    if (!mService.mWindowManager.mSyncEngine.hasActiveSync()) {
-                        mService.mWindowManager.mSyncEngine.startSyncSet(syncGroup);
-                        applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
-                                "applySyncLegacy"), caller);
-                        mService.mChainTracker.end();
-                        setSyncReady(syncId);
-                    } else {
-                        // Because the BLAST engine only supports one sync at a time, queue the
-                        // transaction.
-                        mService.mWindowManager.mSyncEngine.queueSyncSet(
-                                () -> mService.mWindowManager.mSyncEngine.startSyncSet(syncGroup),
-                                () -> {
-                                    applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
-                                            "applySyncLegacy"), caller);
-                                    mService.mChainTracker.end();
-                                    setSyncReady(syncId);
-                                });
-                    }
-                }
+                mTransitionController.startLegacySyncOrQueue(syncGroup, (deferred) -> {
+                    applyTransaction(t, syncId, mService.mChainTracker.startLegacy(
+                            "applySyncLegacy"), caller, deferred);
+                    mService.mChainTracker.end();
+                    setSyncReady(syncId);
+                });
                 return syncId;
             }
         } finally {
@@ -564,14 +542,6 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
         final CallerInfo caller = new CallerInfo();
         final long ident = Binder.clearCallingIdentity();
         try {
-            if (!mTransitionController.isShellTransitionsEnabled()) {
-                // No need to worry about transition when Shell transition is not enabled.
-                applyTransaction(wct, -1 /* syncId */,
-                        mService.mChainTracker.startLegacy("legacyTFTransact"), caller);
-                mService.mChainTracker.end();
-                return;
-            }
-
             // Currently, application of wct can span multiple looper loops (ie. waitAsyncStart),
             // so need a condition to ensure that it finishes applying.
             final Transition.ReadyCondition wctApplied = new Transition.ReadyCondition(
@@ -1063,9 +1033,6 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
             }
         }
 
-        if ((c.getChangeMask() & CHANGE_LAUNCH_NEXT_TO_BUBBLE) != 0) {
-            tr.mLaunchNextToBubble = c.getLaunchNextToBubble();
-        }
 
         if ((c.getChangeMask() & WindowContainerTransaction.Change.CHANGE_DRAG_RESIZING) != 0) {
             tr.setDragResizing(c.getDragResizing());

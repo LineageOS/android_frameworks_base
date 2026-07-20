@@ -16,6 +16,7 @@
 
 package com.android.systemui.plugins;
 
+import android.content.res.Configuration;
 import android.graphics.Point;
 import android.view.MotionEvent;
 import android.view.WindowManager;
@@ -44,6 +45,13 @@ public interface NavigationEdgeBackPlugin extends Plugin {
 
     /** Sets the base LayoutParams for the UI. */
     void setLayoutParams(WindowManager.LayoutParams layoutParams);
+
+    /**
+     * Called when a new configuration is received.
+     *
+     * @param newConfig the new configuration.
+     */
+    void onConfigurationChanged(Configuration newConfig);
 
     /** Updates the UI based on the motion events passed in device coordinates. */
     void onMotionEvent(MotionEvent motionEvent);

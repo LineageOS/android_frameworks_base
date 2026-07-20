@@ -163,8 +163,6 @@ public class BubbleTaskViewListener implements TaskView.Listener {
                     if (!shouldSkipLaunchInNewBubble) {
                         if (rootToken != null) {
                             options.setLaunchRootTask(rootToken);
-                        } else {
-                            options.setLaunchNextToBubble(true /* launchNextToBubble */);
                         }
                     }
 
@@ -176,8 +174,6 @@ public class BubbleTaskViewListener implements TaskView.Listener {
                     } else {
                         if (rootToken != null) {
                             options.setLaunchRootTask(rootToken);
-                        } else {
-                            options.setLaunchNextToBubble(true /* launchNextToBubble */);
                         }
                         options.setApplyMultipleTaskFlagForShortcut(true);
                     }

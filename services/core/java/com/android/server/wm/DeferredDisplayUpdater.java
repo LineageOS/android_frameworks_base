@@ -182,8 +182,7 @@ class DeferredDisplayUpdater {
         // * the display doesn't have visible content
         // * shell transitions are disabled or temporary unavailable
         if (displayInfoDiff == DIFF_EVERYTHING
-                || !mDisplayContent.getLastHasContent()
-                || !mDisplayContent.mTransitionController.isShellTransitionsEnabled()) {
+                || !mDisplayContent.getLastHasContent()) {
             ProtoLog.d(WM_DEBUG_WINDOW_TRANSITIONS_MIN,
                     "DeferredDisplayUpdater: applying DisplayInfo(%d x %d) immediately",
                     displayInfo.logicalWidth, displayInfo.logicalHeight);

@@ -742,7 +742,8 @@ public class SecurityLog {
             final Object data = mEvent.getData();
             if (getTag() == TAG_USER_LOGOUT) {
                 if (data instanceof Integer) {
-                    return UserHandle.of((Integer) data);
+                    final int userId = (Integer) data;
+                    return userId >= 0 ? UserHandle.of(userId) : UserHandle.of(UserHandle.USER_NULL);
                 }
             }
             return data;

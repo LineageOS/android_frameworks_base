@@ -1876,6 +1876,14 @@ public final class SurfaceControl implements Parcelable {
     }
 
     /**
+     * Returns a hash code consistent with {@link #isSameSurface(SurfaceControl)}.
+     */
+    @Hide
+    public int getSurfaceHashCode() {
+        return Long.hashCode(mNativeProperties.nativeHandle);
+    }
+
+    /**
      * When called for the first time a new instance of the {@link Choreographer} is created
      * with a {@link android.os.Looper} of the current thread. Every subsequent call will return
      * the same instance of the Choreographer.

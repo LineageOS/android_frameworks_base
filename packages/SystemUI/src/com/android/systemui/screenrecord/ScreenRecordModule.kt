@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenrecord
 
+import android.app.Service
 import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
@@ -47,6 +48,7 @@ import com.android.systemui.screencapture.record.domain.interactor.ScreenCapture
 import com.android.systemui.screenrecord.data.repository.ScreenRecordRepository
 import com.android.systemui.screenrecord.data.repository.ScreenRecordRepositoryImpl
 import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
+import com.android.systemui.screenrecord.service.ScreenRecordingControlService
 import com.android.systemui.settings.UserTracker
 import dagger.Binds
 import dagger.Lazy
@@ -83,6 +85,11 @@ interface ScreenRecordModule {
     fun bindScreenCaptureDeviceStateRepository(
         impl: ScreenCaptureDeviceStateRepositoryImpl
     ): ScreenCaptureDeviceStateRepository
+
+    @Binds
+    @IntoMap
+    @ClassKey(ScreenRecordingControlService::class)
+    fun bindScreenRecordingControlService(service: ScreenRecordingControlService): Service
 
     companion object {
         private const val SCREEN_RECORD_TILE_SPEC = "screenrecord"

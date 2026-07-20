@@ -68,7 +68,7 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
         }
 
     private val proxyRouters = mutableMapOf<AppId, ProxyMediaRouter2Record>()
-    private val systemSessionOverridesListener = this::onSystemSessionOverridesChanged
+    private val globalSessionOverridesListener = this::onGlobalSessionOverridesChanged
 
     private val mRemoteSessionCallback: MediaSessionManager.RemoteSessionCallback =
         object : MediaSessionManager.RemoteSessionCallback {
@@ -117,10 +117,10 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
         mMgr.registerRemoteSessionCallback(mHandlerExecutor, mRemoteSessionCallback)
 
         mediaRouter2?.let {
-            mHandler.post { onSystemSessionOverridesChanged(it.systemSessionOverridesAppIds) }
-            it.registerSystemSessionOverridesListener(
+            mHandler.post { onGlobalSessionOverridesChanged(it.globalSessionOverridesAppIds) }
+            it.registerGlobalSessionOverridesListener(
                 mHandlerExecutor,
-                systemSessionOverridesListener,
+                globalSessionOverridesListener,
             )
         }
     }
@@ -130,7 +130,7 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
         if (D.BUG) {
             Log.d(TAG, "destroy")
         }
-        mediaRouter2?.unregisterSystemSessionOverridesListener(systemSessionOverridesListener)
+        mediaRouter2?.unregisterGlobalSessionOverridesListener(globalSessionOverridesListener)
         mInit = false
         mMgr.removeOnActiveSessionsChangedListener(mSessionsListener)
         mMgr.unregisterRemoteSessionCallback(mRemoteSessionCallback)
@@ -141,16 +141,16 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
         when (sessionId) {
             is SessionId.Media -> setMediaSessionVolume(sessionId.token, volumeLevel)
             is SessionId.Routing ->
-                setRoutingSessionVolume(sessionId.appWithSystemSessionOverride, volumeLevel)
+                setRoutingSessionVolume(sessionId.appWithGlobalSessionOverride, volumeLevel)
         }
     }
 
-    private fun setRoutingSessionVolume(appWithSystemSessionOverride: AppId, volumeLevel: Int) {
-        val record = synchronized(proxyRouters) { proxyRouters[appWithSystemSessionOverride] }
+    private fun setRoutingSessionVolume(appWithGlobalSessionOverride: AppId, volumeLevel: Int) {
+        val record = synchronized(proxyRouters) { proxyRouters[appWithGlobalSessionOverride] }
         if (record == null) {
             Log.w(
                 TAG,
-                "setVolume: No routing session record found for $appWithSystemSessionOverride",
+                "setVolume: No routing session record found for $appWithGlobalSessionOverride",
             )
             return
         }
@@ -173,38 +173,38 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
     }
 
     @SuppressLint("MissingPermission")
-    private fun onSystemSessionOverridesChanged(appsWithSessionOverrides: Set<AppId>) {
+    private fun onGlobalSessionOverridesChanged(appsWithGlobalSessionOverrides: Set<AppId>) {
         val newRecords = mutableListOf<ProxyMediaRouter2Record>()
         var removedApps: Set<AppId>
         synchronized(proxyRouters) {
-            appsWithSessionOverrides
+            appsWithGlobalSessionOverrides
                 .filter { it !in proxyRouters }
-                .forEach { appWithOverride ->
+                .forEach { appWithGlobalSessionOverride ->
                     val proxyRouter =
                         MediaRouter2.getInstance(
                             mContext,
-                            appWithOverride.mPackageName,
-                            appWithOverride.mUserHandle,
+                            appWithGlobalSessionOverride.mPackageName,
+                            appWithGlobalSessionOverride.mUserHandle,
                         )
-                    val record = ProxyMediaRouter2Record(proxyRouter, appWithOverride)
-                    proxyRouters.put(appWithOverride, record)
+                    val record = ProxyMediaRouter2Record(proxyRouter, appWithGlobalSessionOverride)
+                    proxyRouters.put(appWithGlobalSessionOverride, record)
                     record.register()
                     newRecords.add(record)
                 }
 
-            removedApps = proxyRouters.keys - appsWithSessionOverrides
+            removedApps = proxyRouters.keys - appsWithGlobalSessionOverrides
             removedApps.forEach { appToRemove ->
                 proxyRouters.remove(appToRemove)?.let {
                     it.release()
                     if (D.BUG) {
-                        Log.d(TAG, "Removing proxy record for ${it.mAppWithSystemSessionOverride}")
+                        Log.d(TAG, "Removing proxy record for ${it.mAppWithGlobalSessionOverride}")
                     }
                 }
             }
         }
         newRecords.forEach {
             updateRemoteH(
-                it.mAppWithSystemSessionOverride,
+                it.mAppWithGlobalSessionOverride,
                 it.mProxyMr2.systemController.routingSessionInfo,
             )
         }
@@ -318,18 +318,18 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
     ) = mCallbacks.onRemoteUpdate(SessionId.from(token), name, VolumeInfo.from(playbackInfo))
 
     private fun updateRemoteH(
-        appWithSystemSessionOverride: AppId,
+        appWithGlobalSessionOverride: AppId,
         routingSessionInfo: RoutingSessionInfo,
     ) =
         mCallbacks.onRemoteUpdate(
-            SessionId.from(appWithSystemSessionOverride),
+            SessionId.from(appWithGlobalSessionOverride),
             routingSessionInfo.name.toString(),
             VolumeInfo.from(routingSessionInfo),
         )
 
     private inner class ProxyMediaRouter2Record(
         val mProxyMr2: MediaRouter2,
-        val mAppWithSystemSessionOverride: AppId,
+        val mAppWithGlobalSessionOverride: AppId,
     ) : MediaRouter2.ControllerCallback() {
         fun register() {
             mProxyMr2.registerControllerCallback(mHandlerExecutor, this)
@@ -344,11 +344,11 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
             shouldShowVolumeUi: Boolean,
         ) {
             updateRemoteH(
-                mAppWithSystemSessionOverride,
+                mAppWithGlobalSessionOverride,
                 mProxyMr2.systemController.routingSessionInfo,
             )
             mCallbacks.onRemoteVolumeChanged(
-                SessionId.from(mAppWithSystemSessionOverride),
+                SessionId.from(mAppWithGlobalSessionOverride),
                 if (shouldShowVolumeUi) {
                     AudioManager.FLAG_SHOW_UI
                 } else {
@@ -449,12 +449,12 @@ class MediaSessions(context: Context, looper: Looper, callbacks: Callbacks) {
         companion object {
             fun from(token: MediaSession.Token) = Media(token)
 
-            fun from(appWithSystemSessionOverride: AppId) = Routing(appWithSystemSessionOverride)
+            fun from(appWithGlobalSessionOverride: AppId) = Routing(appWithGlobalSessionOverride)
         }
 
         data class Media(val token: MediaSession.Token) : SessionId
 
-        data class Routing(val appWithSystemSessionOverride: AppId) : SessionId
+        data class Routing(val appWithGlobalSessionOverride: AppId) : SessionId
     }
 
     /** Holds session volume information. */

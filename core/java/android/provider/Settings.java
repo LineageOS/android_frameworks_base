@@ -15183,7 +15183,6 @@ public final class Settings {
          * <p>0 = disabled
          */
         @Hide
-        @Readable
         public static final String USAGE_AND_DIAGNOSTICS_ENABLED = "multi_cb";
 
         /**

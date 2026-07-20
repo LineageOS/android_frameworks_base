@@ -3644,10 +3644,8 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         // since the previous buffer was already synced and is still held in a transaction.
         // Resetting syncState violates the policies outlined in BlastSyncEngine.md so for now
         // disable this when shell transitions is disabled.
-        if (mTransitionController.isShellTransitionsEnabled()) {
-            mSyncState = SYNC_STATE_NONE;
-            mSyncMethodOverride = BLASTSyncEngine.METHOD_UNDEFINED;
-        }
+        mSyncState = SYNC_STATE_NONE;
+        mSyncMethodOverride = BLASTSyncEngine.METHOD_UNDEFINED;
         prepareSync();
     }
 

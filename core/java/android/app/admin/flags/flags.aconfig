@@ -1021,6 +1021,7 @@ flag {
 
 flag {
   name: "multi_user_management_reporting"
+  is_exported: true
   namespace: "enterprise"
   description: "Enable the reporting for multi user management mode. When enable, this would also shift DO/COPE/BYOD to use the new flow."
   bug: "489599556"

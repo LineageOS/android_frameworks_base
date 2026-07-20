@@ -788,7 +788,6 @@ public class SizeCompatTests extends WindowTestsBase {
         setUseOverrideInsetsForConfig(mActivity, true);
 
         // Set up activity task to be in app bubble.
-        mTask.mLaunchNextToBubble = true;
         mTask.setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW);
         prepareUnresizable(mActivity, SCREEN_ORIENTATION_PORTRAIT);
 

@@ -165,6 +165,18 @@ class PreferencesApiScreenAdapterTest {
         assertThat(bundle.getString("fake_extra_key")).isEqualTo("fake_extra_val")
     }
 
+    @Test
+    fun testWrapper_CustomLaunchIntentOverridesFragmentClass() {
+        val fakeV1Screen = FakeV1ScreenWithFragmentAndCustomLaunchIntent()
+        val wrapper = PreferencesApiScreenAdapter.create(context, fakeV1Screen)
+
+        assertThat(wrapper.fragmentClass()).isNull()
+        val intent = wrapper.getLaunchIntent(context, null)
+
+        assertThat(intent).isNotNull()
+        assertThat(intent?.action).isEqualTo("fake_custom_action")
+    }
+
     class FakeV1Screen : PreferenceScreenMetadata,
         com.android.settingslib.preference.PreferenceScreenProvider,
         HighlightMenuKeyProvider {
@@ -296,6 +308,25 @@ class PreferencesApiScreenAdapterTest {
 
         override fun getLaunchScreenExtra(context: Context): Bundle {
             return Bundle().apply { putString("fake_extra_key", "fake_extra_val") }
+        }
+
+        override fun getPreferenceHierarchy(
+            context: Context,
+            coroutineScope: CoroutineScope
+        ): PreferenceHierarchy =
+            preferenceHierarchy(context) {}
+    }
+
+    class FakeV1ScreenWithFragmentAndCustomLaunchIntent : PreferenceScreenMetadata,
+        HighlightMenuKeyProvider {
+        override val key = "fake_v1_screen_fragment_custom_launch"
+        override val purpose = 0
+        override val title = 0
+        override val highlightMenuKey = 0
+        override fun fragmentClass(): Class<out Fragment> = Fragment::class.java
+
+        override fun getLaunchIntent(context: Context, metadata: PreferenceMetadata?): Intent {
+            return Intent("fake_custom_action")
         }
 
         override fun getPreferenceHierarchy(

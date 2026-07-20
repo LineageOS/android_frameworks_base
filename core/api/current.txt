@@ -8831,7 +8831,7 @@ package android.app.admin {
     method @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL, conditional=true) public java.util.List<String> getUserControlDisabledPackages(@Nullable android.content.ComponentName);
     method @NonNull public android.os.Bundle getUserRestrictions(@NonNull android.content.ComponentName);
     method @NonNull public android.os.Bundle getUserRestrictionsGlobally();
-    method @Nullable public String getWifiMacAddress(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.multi_user_management_reporting") @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS, conditional=true) public String getWifiMacAddress(@Nullable android.content.ComponentName);
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI, conditional=true) public android.app.admin.WifiSsidPolicy getWifiSsidPolicy();
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToApp(@NonNull String, @NonNull String, int);
@@ -22720,8 +22720,10 @@ package android.hardware.hid {
     method public int getVendorId();
     method public boolean isOpen();
     method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void open(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.hardware.hid.HidDevice, Exception>);
+    method @FlaggedApi("com.android.hardware.input.enable_hid_api_input_reports") @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void registerEventListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.hid.HidEventListener);
     method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void sendFeatureReport(@NonNull android.hardware.hid.Report, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, Exception>);
     method @RequiresPermission(android.Manifest.permission.ACCESS_HID) public void sendOutputReport(@NonNull android.hardware.hid.Report, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, Exception>);
+    method @FlaggedApi("com.android.hardware.input.enable_hid_api_input_reports") public void unregisterEventListener(@NonNull android.hardware.hid.HidEventListener);
     field public static final int TRANSPORT_BLUETOOTH = 5; // 0x5
     field public static final int TRANSPORT_I2C = 24; // 0x18
     field public static final int TRANSPORT_SPI = 28; // 0x1c
@@ -22733,6 +22735,12 @@ package android.hardware.hid {
   @FlaggedApi("com.android.hardware.input.hid_api") public interface HidDeviceListener {
     method public void onHidDeviceAdded(@NonNull android.hardware.hid.HidDevice);
     method public void onHidDeviceRemoved(@NonNull android.hardware.hid.HidDevice);
+  }
+
+  @FlaggedApi("com.android.hardware.input.enable_hid_api_input_reports") public interface HidEventListener {
+    method public void onDisconnected();
+    method public void onError(@NonNull Exception);
+    method public void onInputReport(@NonNull android.hardware.hid.Report);
   }
 
   @FlaggedApi("com.android.hardware.input.hid_api") public final class HidManager {

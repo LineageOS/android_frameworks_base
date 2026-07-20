@@ -32,6 +32,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.UserHandle;
 import android.util.LruCache;
 
@@ -64,6 +65,12 @@ public final class DataLeakPreventionService {
      */
     private static final int DATA_TRANSFER_THRESHOLD_BYTES = 200;
 
+    /**
+     * The maximum time window in milliseconds for a clipboard read to be considered as a synthetic
+     * read.
+     */
+    private static final long SYNTHETIC_READ_THRESHOLD_MS = 200;
+
     @SuppressWarnings("UnusedVariable")
     private final Context mContext;
 
@@ -90,7 +97,8 @@ public final class DataLeakPreventionService {
 
     /** The clipboard write event that has been pre-evaluated. */
     @GuardedBy("getLockObject()")
-    private ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
+    @VisibleForTesting
+    ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
 
     @VisibleForTesting
     final DataLeakPreventionManagerInternal mLocalService =
@@ -126,7 +134,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean isDragAndDropAllowed(
+        public boolean checkDragAndDropAction(
                 int sourceUid, int targetUid, @Nullable ClipData clipData) {
             // 1. Skips DLP check if there is no clip data.
             if (clipData == null) {
@@ -184,7 +192,13 @@ public final class DataLeakPreventionService {
             }
 
             handleClipboardEvent(
-                    sourceUserId, eventTime, rule, sourcePackage, targetPackage, clipData);
+                    sourceUserId,
+                    eventTime,
+                    rule,
+                    sourcePackage,
+                    targetPackage,
+                    clipData,
+                    /* isSyntheticRead= */ false);
 
             return rule.getEnforcementAction().getAccessControl()
                     != EnforcementAction.ACCESS_CONTROL_BLOCKED;
@@ -278,6 +292,7 @@ public final class DataLeakPreventionService {
         @Override
         public boolean isCheckOnClipboardReadRequired(
                 @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData) {
+            Instant eventTime = Instant.now();
             if (isClipDataExemptedFromDataLeakPrevention(clipData)) {
                 return false;
             }
@@ -289,7 +304,8 @@ public final class DataLeakPreventionService {
                 if (userId == mCurrentUserId) {
                     mPreEvaluatedClipboardWriteEvent =
                             rules != null
-                                    ? new ClipboardWriteEvent(userId, sourcePackage, rules)
+                                    ? new ClipboardWriteEvent(
+                                            userId, eventTime, sourcePackage, rules, clipData)
                                     : null;
                 } else {
                     rules = null;
@@ -315,6 +331,20 @@ public final class DataLeakPreventionService {
             return checkClipboardReadInternal(
                     sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ false);
         }
+
+        @Override
+        public DataLeakPreventionVerdict checkContentUriPermissionGrant(
+                @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
+            // TODO: b/519368323 - Implement check content uri permission grant.
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        @Override
+        public DataLeakPreventionVerdict checkContentUriPermissionCheck(
+                @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
+            // TODO: b/519368323 - Implement check content uri permission check.
+            return new DataLeakPreventionVerdictAllow();
+        }
     }
 
     private boolean checkClipboardReadInternal(
@@ -322,43 +352,43 @@ public final class DataLeakPreventionService {
             @UserIdInt int targetUserId,
             @NonNull String targetPackage,
             boolean isPreCheck) {
-        // Looks up the cached pre-evaluation results.
-        int sourceUserId = -1;
-        List<FastRule> rules = null;
         Instant eventTime = Instant.now();
+        ClipboardWriteEvent writeEvent;
+        int currentUserId;
         synchronized (getLockObject()) {
-            if (mPreEvaluatedClipboardWriteEvent != null
-                    && mPreEvaluatedClipboardWriteEvent.mSourcePackage.equals(sourcePackage)) {
-                sourceUserId = mPreEvaluatedClipboardWriteEvent.mUserId;
-                rules = mPreEvaluatedClipboardWriteEvent.mRules;
-            }
-            if (sourceUserId != mCurrentUserId) {
-                // The user is no longer managed, or no pre-cached rules are found, fall back to
-                // allow the action to proceed.
-                return true;
-            }
+            writeEvent = mPreEvaluatedClipboardWriteEvent;
+            currentUserId = mCurrentUserId;
         }
-
-        if (sourceUserId == targetUserId && sourcePackage.equals(targetPackage)) {
+        if (writeEvent == null) {
+            return true;
+        }
+        if (writeEvent.mUserId != currentUserId
+                || !writeEvent.mSourcePackage.equals(sourcePackage)) {
+            return true;
+        }
+        if (currentUserId == targetUserId && sourcePackage.equals(targetPackage)) {
             return true;
         }
 
         DataLeakPreventionRule rule =
                 evaluateDataLeakPreventionAgainstPreEvaluatedRules(
-                        sourceUserId, targetUserId, targetPackage, rules);
-
+                        currentUserId, targetUserId, targetPackage, writeEvent.mRules);
         if (rule == null) {
             return true;
         }
 
         if (!isPreCheck) {
+            boolean isSyntheticRead =
+                    eventTime.isBefore(
+                            writeEvent.mEventTime.plusMillis(SYNTHETIC_READ_THRESHOLD_MS));
             handleClipboardEvent(
-                    sourceUserId,
+                    currentUserId,
                     eventTime,
                     rule,
                     sourcePackage,
                     targetPackage,
-                    /* clipData= */ null);
+                    writeEvent.mClipData,
+                    isSyntheticRead);
         }
 
         return rule.getEnforcementAction().getAccessControl()
@@ -498,15 +528,17 @@ public final class DataLeakPreventionService {
             @NonNull DataLeakPreventionRule rule,
             @NonNull String sourcePackage,
             @NonNull String targetPackage,
-            ClipData clipData) {
+            @NonNull ClipData clipData,
+            boolean isSyntheticRead) {
         if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
             mEventReporter.buildAndReportEvent(
                     DataLeakPreventionEventReporter.createClipboardEventBuilder(
                             userId, eventTime, rule, sourcePackage, targetPackage, clipData));
         }
 
-        if (rule.getEnforcementAction().getAccessControl()
-                == EnforcementAction.ACCESS_CONTROL_BLOCKED) {
+        if (!isSyntheticRead
+                && rule.getEnforcementAction().getAccessControl()
+                        == EnforcementAction.ACCESS_CONTROL_BLOCKED) {
             // TODO: implement intent to show UX dialog.
         }
     }
@@ -535,10 +567,12 @@ public final class DataLeakPreventionService {
     }
 
     /** Represents a clipboard write event and its pre-evaluation result. */
-    private static record ClipboardWriteEvent(
+    static record ClipboardWriteEvent(
             @UserIdInt int mUserId,
+            Instant mEventTime,
             @NonNull String mSourcePackage,
-            @NonNull List<FastRule> mRules) {}
+            @NonNull List<FastRule> mRules,
+            @NonNull ClipData mClipData) {}
 
     /**
      * Returns true if the clip data is exempted from data leak prevention.
@@ -546,7 +580,7 @@ public final class DataLeakPreventionService {
      * <p>Clip data consisting of only plain text data under the size threshold is exempted from
      * data leak prevention.
      */
-    private static boolean isClipDataExemptedFromDataLeakPrevention(ClipData clipData) {
+    private static boolean isClipDataExemptedFromDataLeakPrevention(@NonNull ClipData clipData) {
         long totalTextSize = 0;
         for (int i = 0; i < clipData.getItemCount(); i++) {
             ClipData.Item item = clipData.getItemAt(i);

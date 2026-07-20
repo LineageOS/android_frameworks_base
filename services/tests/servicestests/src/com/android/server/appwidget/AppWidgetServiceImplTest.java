@@ -17,7 +17,6 @@
 package com.android.server.appwidget;
 
 import static com.google.common.truth.Truth.assertThat;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -29,11 +28,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -42,8 +41,8 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.AppOpsManagerInternal;
 import android.app.AppGlobals;
+import android.app.AppOpsManagerInternal;
 import android.app.UiAutomation;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.appwidget.AppWidgetManager;
@@ -51,6 +50,7 @@ import android.appwidget.AppWidgetManagerInternal;
 import android.appwidget.AppWidgetProviderInfo;
 import android.appwidget.PendingHostUpdate;
 import android.appwidget.flags.Flags;
+import android.compat.testing.PlatformCompatChangeRule;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContextWrapper;
@@ -68,16 +68,13 @@ import android.graphics.Point;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.compat.testing.PlatformCompatChangeRule;
-import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
-import org.junit.rules.TestRule;
 import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.SizeF;
@@ -85,33 +82,21 @@ import android.util.SparseArray;
 import android.util.Xml;
 import android.view.Display;
 import android.widget.RemoteViews;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
-
 import com.android.frameworks.servicestests.R;
 import com.android.internal.appwidget.IAppWidgetHost;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.os.BackgroundThread;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
-import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.appwidget.AppWidgetServiceImpl.Host;
 import com.android.server.appwidget.AppWidgetServiceImpl.Provider;
 import com.android.server.appwidget.AppWidgetServiceImpl.Widget;
-
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.AdditionalAnswers;
-import org.mockito.ArgumentCaptor;
-import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserException;
-
+import com.android.server.uri.UriGrantsManagerInternal;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -127,6 +112,19 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TestRule;
+import org.junit.runner.RunWith;
+import org.mockito.AdditionalAnswers;
+import org.mockito.ArgumentCaptor;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
 
 /**
  * Tests for {@link AppWidgetManager} and {@link AppWidgetServiceImpl}.
@@ -148,6 +146,7 @@ public class AppWidgetServiceImplTest {
     private String mPkgName;
     private AppWidgetServiceImpl mService;
     private PackageManager mSpiedPackageManager;
+    private IPackageManager mMockIPm;
     private AppWidgetManager mManager;
 
     private ShortcutServiceInternal mMockShortcutService;
@@ -172,6 +171,8 @@ public class AppWidgetServiceImplTest {
         mSpiedPackageManager = spy(realPackageManager);
         mTestContext.setPackageManager(mSpiedPackageManager);
 
+        doNothing().when(mSpiedPackageManager).registerPackageMonitorCallback(any(), anyInt());
+
         mService = new AppWidgetServiceImpl(mTestContext);
         mManager = new AppWidgetManager(mTestContext, mService);
 
@@ -187,30 +188,61 @@ public class AppWidgetServiceImplTest {
         when(mMockPackageManager.isSameApp(anyString(), anyInt(), anyInt()))
                 .thenReturn(true);
         mService.onStart();
+
+        // Inject mock IPackageManager to avoid race conditions with background tasks
+        mMockIPm = injectMockIPackageManager(AppGlobals.getPackageManager());
+
         mService.systemServicesReady();
+
+        // Flush threads to process any pending broadcasts from startup
+        flushServiceThread();
+        flushBackgroundThread();
+
+        // Clear providers and loaded state to avoid flakiness from broadcast noise
+        mService.resetStateForTest();
 
         mUiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
         mUiAutomation.dropShellPermissionIdentity();
+        if (mService != null && mService.getServiceThread() != null) {
+            mService.getServiceThread().quitSafely();
+        }
+        flushBackgroundThread();
+
+        // Clean up files to avoid cross-test pollution
+        int userId = mTestContext.getUserId();
+        File systemDir = Environment.getUserSystemDirectory(userId);
+        new File(systemDir, "appwidgets.xml").delete();
+        new File(systemDir, "appwidgets.xml.bak").delete();
+
+        File ceDir = Environment.getDataSystemCeDirectory(userId);
+        File previewsDir = new File(ceDir, "appwidget/previews");
+        if (previewsDir.exists()) {
+            File[] files = previewsDir.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    file.delete();
+                }
+            }
+            previewsDir.delete();
+        }
+
+        LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
+        LocalServices.removeServiceForTest(AppOpsManagerInternal.class);
+        LocalServices.removeServiceForTest(DevicePolicyManagerInternal.class);
+        LocalServices.removeServiceForTest(AppWidgetManagerInternal.class);
     }
 
     @Test
     public void testQueryIntentReceivers_errorOnFirstCall_successOnSecondCall() throws Exception {
         IPackageManager realIPm = AppGlobals.getPackageManager();
-        IPackageManager mockIPm =
-                mock(IPackageManager.class, AdditionalAnswers.delegatesTo(realIPm));
-        Field pmField = AppWidgetServiceImpl.class.getDeclaredField("mPackageManager");
-        pmField.setAccessible(true);
-        pmField.set(mService, mockIPm);
 
         doThrow(new RemoteException("Simulated error"))
-                .doAnswer(
-                        invocation ->
-                                invocation.getMethod().invoke(realIPm, invocation.getArguments()))
-                .when(mockIPm)
+                .when(mMockIPm)
                 .queryIntentReceivers(any(), any(), anyLong(), anyInt());
 
         // The first call will hit the simulated error in queryIntentReceivers
@@ -220,6 +252,12 @@ public class AppWidgetServiceImplTest {
         assertTrue(
                 "Providers should be empty on first call due to simulated error",
                 providers1.isEmpty());
+
+        // Override stubbing to succeed on subsequent calls
+        doAnswer(invocation ->
+                    invocation.getMethod().invoke(realIPm, invocation.getArguments()))
+                .when(mMockIPm)
+                .queryIntentReceivers(any(), any(), anyLong(), anyInt());
 
         // The second call will succeed, load the providers and populate the widgets.
         List<AppWidgetProviderInfo> providers2 =
@@ -235,6 +273,7 @@ public class AppWidgetServiceImplTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_APP_LOCK_WIDGET_REMOVAL)
     public void testAppLockEnabledProvidersIsNull() throws Exception {
         final int userId = mTestContext.getUserId();
 
@@ -251,13 +290,13 @@ public class AppWidgetServiceImplTest {
         userIdField.set(packageMonitor, userId);
 
         // 1. Initial State: Provider should be available.
-        doReturn(false).when(mSpiedPackageManager).isPackageAppLockEnabled(eq(mPkgName));
+        doReturn(false).when(mMockIPm).isPackageAppLockEnabled(eq(mPkgName), anyInt());
         List<AppWidgetProviderInfo> providers = mManager.getInstalledProvidersForPackage(
                 mPkgName, null);
         assertFalse("Providers should be available initially", providers.isEmpty());
 
         // 2. Simulate App Lock
-        doReturn(true).when(mSpiedPackageManager).isPackageAppLockEnabled(eq(mPkgName));
+        doReturn(true).when(mMockIPm).isPackageAppLockEnabled(eq(mPkgName), anyInt());
         final CountDownLatch lockLatch = new CountDownLatch(1);
         handler.post(() -> {
             packageMonitor.onPackageAppLockEnabled(mPkgName);
@@ -271,7 +310,7 @@ public class AppWidgetServiceImplTest {
         assertTrue("Providers should be gone when app is locked", providers.isEmpty());
 
         // 4. Simulate App Unlock
-        doReturn(false).when(mSpiedPackageManager).isPackageAppLockEnabled(eq(mPkgName));
+        doReturn(false).when(mMockIPm).isPackageAppLockEnabled(eq(mPkgName), anyInt());
         final CountDownLatch unlockLatch = new CountDownLatch(1);
         handler.post(() -> {
             packageMonitor.onPackageAppLockDisabled(mPkgName);
@@ -315,9 +354,10 @@ public class AppWidgetServiceImplTest {
                 break;
             }
         }
-        if (otherProvider == null) {
-            // No other provider found. Ignore this test.
-        }
+        assumeNotNull(otherProvider);
+        when(mMockPackageManager.isSameApp(
+                    eq(otherProvider.getPackageName()), anyInt(), anyInt()))
+                .thenReturn(false);
         assertFalse(mManager.requestPinAppWidget(otherProvider, null, null));
     }
 
@@ -338,6 +378,8 @@ public class AppWidgetServiceImplTest {
                 eq(null), eq(null), anyInt())).thenReturn(true);
         when(mMockPackageManager.getPackageUid(eq(otherProvider.getPackageName()), anyLong(),
                 anyInt())).thenReturn(uid);
+        when(mMockPackageManager.isSameApp(eq(otherProvider.getPackageName()), anyInt(), anyInt()))
+                .thenReturn(false);
         assertTrue(mManager.requestPinAppWidget(otherProvider, null, null));
     }
 
@@ -1028,11 +1070,15 @@ public class AppWidgetServiceImplTest {
         CountDownLatch latch = new CountDownLatch(1);
         // Wait for main thread
         new Handler(mTestContext.getMainLooper()).post(latch::countDown);
-        latch.await();
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new TimeoutException("MainThread timed out");
+        }
         // Wait for service thread
         latch = new CountDownLatch(1);
         mService.getServiceThread().getThreadHandler().post(latch::countDown);
-        latch.await();
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new TimeoutException("ServiceThread timed out");
+        }
     }
 
     private int getDimensionResource(int resId) {
@@ -1114,6 +1160,35 @@ public class AppWidgetServiceImplTest {
             return null;
         }
     }
+
+    private IPackageManager injectMockIPackageManager(IPackageManager delegate) throws Exception {
+        IPackageManager mockIPm =
+                mock(IPackageManager.class, AdditionalAnswers.delegatesTo(delegate));
+        Field pmField = AppWidgetServiceImpl.class.getDeclaredField("mPackageManager");
+        pmField.setAccessible(true);
+        pmField.set(mService, mockIPm);
+        return mockIPm;
+    }
+
+    private void flushBackgroundThread() throws Exception {
+        final CountDownLatch latch = new CountDownLatch(1);
+        Handler handler = new Handler(BackgroundThread.get().getLooper());
+        handler.post(latch::countDown);
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new TimeoutException("BackgroundThread timed out");
+        }
+    }
+
+    private void flushServiceThread() throws Exception {
+        final CountDownLatch latch = new CountDownLatch(1);
+        Handler handler = mService.getServiceThread().getThreadHandler();
+        handler.post(latch::countDown);
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new TimeoutException("ServiceThread timed out");
+        }
+    }
+
+
 
     private class TestContext extends ContextWrapper {
         private PackageManager mPackageManager;

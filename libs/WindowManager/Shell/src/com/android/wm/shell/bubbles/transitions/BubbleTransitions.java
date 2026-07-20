@@ -1234,10 +1234,6 @@ public class BubbleTransitions {
                         mBubbleHelper.getAppBubbleRootTaskToken();
                 if (rootTaskToken != null) {
                     opts.setLaunchRootTask(rootTaskToken);
-                } else {
-                    opts.setTaskAlwaysOnTop(true);
-                    opts.setLaunchNextToBubble(true);
-                    opts.setLaunchWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
                 }
                 opts.setLaunchBounds(launchBounds);
                 // TODO(b/437451940): start the pending intent or shortcut via WCT

@@ -46,13 +46,14 @@ import com.android.systemui.statusbar.phone.create
 import com.android.systemui.util.Assert
 import com.android.systemui.util.dimens.dpToPx
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
 /** Large-screen implementation of the IME Switcher Menu UI. */
 class LargeScreenImeSwitcherMenuDialogDelegate
 constructor(
     private val context: Context,
     @param:IMPickerEntryPoint private val entryPoint: Int,
-    private val buttonGravity: Int,
+    private val buttonGravity: StateFlow<Int>,
     private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
     private val navigationModeController: NavigationModeController,
@@ -190,17 +191,34 @@ constructor(
 
     private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int): Int {
         val gravity =
-            if (isTopEndAligned(entryPoint)) {
-                Gravity.TOP or Gravity.END
+            if (Flags.imeSwitcherMenuPosition()) {
+                when (entryPoint) {
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS -> {
+                        Gravity.TOP or Gravity.END
+                    }
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR -> {
+                        buttonGravity.value
+                    }
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR -> {
+                        Gravity.BOTTOM or Gravity.END
+                    }
+                    else -> {
+                        Gravity.CENTER
+                    }
+                }
             } else {
-                // TODO(522174847): Remove direct access to NavigationModeController. Instead
-                // consider
-                // adding more IMPickerEntryPoint enum options.
-                val mode = navigationModeController.navigationMode
-                if (mode == WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON) {
-                    Gravity.BOTTOM or Gravity.START
+                if (isTopEndAligned(entryPoint)) {
+                    Gravity.TOP or Gravity.END
                 } else {
-                    Gravity.BOTTOM or Gravity.END
+                    // TODO(532875500): delete NavigationModeController.getNavigationMode after flag
+                    // imeSwitcherMenuPosition is rolled out.
+                    val mode = navigationModeController.navigationMode
+                    if (mode == WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON) {
+                        Gravity.BOTTOM or Gravity.START
+                    } else {
+                        Gravity.BOTTOM or Gravity.END
+                    }
                 }
             }
         return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
@@ -235,7 +253,7 @@ constructor(
         override fun create(
             context: Context,
             @IMPickerEntryPoint entryPoint: Int,
-            buttonGravity: Int,
+            buttonGravity: StateFlow<Int>,
             viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuUi {
             val useLargeScreenLayout =

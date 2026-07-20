@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.systemui.res.R
@@ -126,7 +128,7 @@ fun CommunalFloatingMenu(
         modifier =
             modifier
                 .wrapContentWidth()
-                .height(CommunalFloatingMenuDimens.Height)
+                .heightIn(min = CommunalFloatingMenuDimens.Height)
                 .background(
                     color = menuBackgroundColor,
                     shape = RoundedCornerShape(CommunalFloatingMenuDimens.CornerRadius),
@@ -264,7 +266,7 @@ fun CommunalFloatingMenu(
                         horizontal = CommunalFloatingMenuDimens.ActionButtonHorizontalPadding,
                         vertical = CommunalFloatingMenuDimens.ActionButtonVerticalPadding,
                     ),
-                modifier = Modifier.height(CommunalFloatingMenuDimens.ButtonSize),
+                modifier = Modifier.heightIn(min = CommunalFloatingMenuDimens.ButtonSize),
             ) {
                 Row(
                     horizontalArrangement =
@@ -272,7 +274,11 @@ fun CommunalFloatingMenu(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(imageVector = Icons.Default.Settings, contentDescription = null)
-                    Text(text = stringResource(R.string.input_method_switcher_settings_button))
+                    Text(
+                        text = stringResource(R.string.input_method_switcher_settings_button),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -299,7 +305,7 @@ fun CommunalFloatingMenu(
                     horizontal = CommunalFloatingMenuDimens.ActionButtonHorizontalPadding,
                     vertical = CommunalFloatingMenuDimens.ActionButtonVerticalPadding,
                 ),
-            modifier = Modifier.height(CommunalFloatingMenuDimens.ButtonSize),
+            modifier = Modifier.heightIn(min = CommunalFloatingMenuDimens.ButtonSize),
         ) {
             Row(
                 horizontalArrangement =
@@ -307,7 +313,11 @@ fun CommunalFloatingMenu(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(imageVector = Icons.Default.Close, contentDescription = null)
-                Text(text = stringResource(R.string.button_to_remove_widget))
+                Text(
+                    text = stringResource(R.string.button_to_remove_widget),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

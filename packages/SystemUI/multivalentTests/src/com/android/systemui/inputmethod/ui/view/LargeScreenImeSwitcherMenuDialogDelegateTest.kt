@@ -45,6 +45,8 @@ import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,7 +87,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
                 dialogFactory.create(
                     context,
                     InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
-                    buttonGravity = 0,
+                    buttonGravity = MutableStateFlow(0),
                     viewModelFactory,
                 )
 
@@ -106,7 +108,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
                 dialogFactory.create(
                     context,
                     InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
-                    buttonGravity = 0,
+                    buttonGravity = MutableStateFlow(0),
                     viewModelFactory,
                 )
 
@@ -138,7 +140,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
     @Test
     fun dialog_hasBottomEndGravity_forDefaultEntryPoint_inGestureMode() {
         verifyDialogGravity(
-            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR,
             expectedBaseGravity = Gravity.BOTTOM or Gravity.END,
             navigationMode = WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL,
         )
@@ -151,7 +153,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
     @Test
     fun dialog_hasBottomStartGravity_forDefaultEntryPoint_in3ButtonMode() {
         verifyDialogGravity(
-            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR,
             expectedBaseGravity = Gravity.BOTTOM or Gravity.START,
             navigationMode = WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON,
         )
@@ -171,12 +173,14 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
         expectedBaseGravity: Int,
         navigationMode: Int? = null,
     ) {
+        // TODO(532875500): remove navigationMode after flag imeSwitcherMenuPosition is rolled out.
         runTestAndDismiss {
             if (navigationMode != null) {
                 whenever(kosmos.navigationModeController.navigationMode).thenReturn(navigationMode)
             }
             composeTestRule.runOnUiThread {
-                val dialog = createDelegate(entryPoint, expectedBaseGravity).createDialog()
+                val dialog =
+                    createDelegate(entryPoint, MutableStateFlow(expectedBaseGravity)).createDialog()
                 toDismiss = dialog
 
                 val expectedGravity =
@@ -191,7 +195,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
 
     private fun createDelegate(
         entryPoint: Int = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
-        buttonGravity: Int = 0,
+        buttonGravity: StateFlow<Int> = MutableStateFlow(0),
     ) =
         LargeScreenImeSwitcherMenuDialogDelegate(
             context = kosmos.applicationContext,

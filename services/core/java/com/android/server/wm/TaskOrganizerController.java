@@ -462,16 +462,14 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                         TaskOrganizerController.this.onTaskVanishedInternal(this, t);
                     }
                 }
-                if (mService.getTransitionController().isShellTransitionsEnabled()) {
-                    // dispose is only called outside of transitions (eg during unregister). Since
-                    // we "migrate" surfaces when replacing organizers, visibility gets delegated
-                    // to transitions; however, since there is no transition at this point, we have
-                    // to manually show the surface here.
-                    if (t.mTaskOrganizer != null && t.getSurfaceControl() != null) {
-                        t.getSyncTransaction().show(t.getSurfaceControl());
-                    } else {
-                        mService.mWindowManager.mAnimator.addSurfaceVisibilityUpdate(t);
-                    }
+                // dispose is only called outside of transitions (eg during unregister). Since
+                // we "migrate" surfaces when replacing organizers, visibility gets delegated
+                // to transitions; however, since there is no transition at this point, we have
+                // to manually show the surface here.
+                if (t.mTaskOrganizer != null && t.getSurfaceControl() != null) {
+                    t.getSyncTransaction().show(t.getSurfaceControl());
+                } else {
+                    mService.mWindowManager.mAnimator.addSurfaceVisibilityUpdate(t);
                 }
                 t.clearExcludeLayersFromTaskSnapshot();
             }
@@ -582,13 +580,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                             mAsTransitionPlayer, wpc);
                 }
             };
-            if (mService.getTransitionController().isShellTransitionsEnabled()) {
-                mService.getTransitionController().mRunningLock.runWhenIdle(1000, withGlobalLock);
-            } else {
-                synchronized (mGlobalLock) {
-                    withGlobalLock.run();
-                }
-            }
+            mService.getTransitionController().mRunningLock.runWhenIdle(1000, withGlobalLock);
             return new ParceledListSlice<>(taskInfos);
         } finally {
             Binder.restoreCallingIdentity(origId);
@@ -615,13 +607,7 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                 state.unlinkDeath();
                 state.dispose();
             };
-            if (mService.getTransitionController().isShellTransitionsEnabled()) {
-                mService.getTransitionController().mRunningLock.runWhenIdle(1000, withGlobalLock);
-            } else {
-                synchronized (mGlobalLock) {
-                    withGlobalLock.run();
-                }
-            }
+            mService.getTransitionController().mRunningLock.runWhenIdle(1000, withGlobalLock);
         } finally {
             Binder.restoreCallingIdentity(origId);
         }

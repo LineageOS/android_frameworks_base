@@ -2268,8 +2268,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             return;
         }
         final ActionChain chain = mChainTracker.startTransit("setFocusedTask");
-        final Transition transition = (!chain.isCollecting()
-                && getTransitionController().isShellTransitionsEnabled())
+        final Transition transition = !chain.isCollecting()
                 ? getTransitionController().createTransition(TRANSIT_TO_FRONT) : null;
         if (transition != null) {
             chain.attachTransition(transition);
@@ -2835,38 +2834,33 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 if (task == null) {
                     return;
                 }
-                if (getTransitionController().isShellTransitionsEnabled()) {
-                    if (!canEnterLockTaskMode(task)) {
-                        Slog.w(TAG, "startLockTaskMode: Can't lock due to auth");
-                        return;
-                    }
-                    final Transition transition = new Transition(TRANSIT_START_LOCK_TASK_MODE,
-                            0 /* flags */,
-                            getTransitionController(), mWindowManager.mSyncEngine);
-                    getTransitionController().startCollectOrQueue(transition,
-                            (deferred) -> {
-                                if (deferred && !task.isAttached()) {
-                                    Slog.w(TAG, "startLockTaskMode aborted: the task is removed.");
-                                    transition.abort();
-                                    return;
-                                }
-                                final ActionChain chain = mChainTracker.start(
-                                        "startSystemLockTaskMOde",
-                                        transition);
-                                getTransitionController().requestStartTransition(transition, task,
-                                        null /* remoteTransition */, null /* displayChange */);
-                                chain.collect(task);
-                                // When starting lock task mode the root task must be in front
-                                // and focused
-                                task.getRootTask().moveToFront("startSystemLockTaskMode");
-                                startLockTaskMode(task, true /* isSystemCaller */);
-                                transition.setReady(task, true);
-                                mChainTracker.end();
-                            });
-                } else {
-                    task.getRootTask().moveToFront("startSystemLockTaskMode");
-                    startLockTaskMode(task, true /* isSystemCaller */);
+                if (!canEnterLockTaskMode(task)) {
+                    Slog.w(TAG, "startLockTaskMode: Can't lock due to auth");
+                    return;
                 }
+                final Transition transition = new Transition(TRANSIT_START_LOCK_TASK_MODE,
+                        0 /* flags */,
+                        getTransitionController(), mWindowManager.mSyncEngine);
+                getTransitionController().startCollectOrQueue(transition,
+                        (deferred) -> {
+                            if (deferred && !task.isAttached()) {
+                                Slog.w(TAG, "startLockTaskMode aborted: the task is removed.");
+                                transition.abort();
+                                return;
+                            }
+                            final ActionChain chain = mChainTracker.start(
+                                    "startSystemLockTaskMOde",
+                                    transition);
+                            getTransitionController().requestStartTransition(transition, task,
+                                    null /* remoteTransition */, null /* displayChange */);
+                            chain.collect(task);
+                            // When starting lock task mode the root task must be in front
+                            // and focused
+                            task.getRootTask().moveToFront("startSystemLockTaskMode");
+                            startLockTaskMode(task, true /* isSystemCaller */);
+                            transition.setReady(task, true);
+                            mChainTracker.end();
+                        });
             }
         } finally {
             Binder.restoreCallingIdentity(ident);
@@ -3327,14 +3321,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
                 // Reparent the task to the right root task if necessary
                 boolean preserveWindow = (resizeMode & RESIZE_MODE_PRESERVE_WINDOW) != 0;
-
-                if (!getTransitionController().isShellTransitionsEnabled()) {
-                    // After reparenting (which only resizes the task to the root task bounds),
-                    // resize the task to the actual bounds provided
-                    task.resize(bounds, resizeMode, preserveWindow);
-                    return;
-                }
-
                 final Transition transition = new Transition(TRANSIT_CHANGE, 0 /* flags */,
                         getTransitionController(), mWindowManager.mSyncEngine);
                 getTransitionController().startCollectOrQueue(transition,
@@ -4485,8 +4471,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         // Create a transition only for this pip entry if it is coming from the app without the
         // system requesting that the app enter-pip. If the system requested it, that means it
         // should be part of that transition if possible.
-        final Transition transition =
-                (getTransitionController().isShellTransitionsEnabled() && originallyFromClient)
+        final Transition transition = originallyFromClient
                 ? new Transition(TRANSIT_PIP, 0 /* flags */,
                         getTransitionController(), mWindowManager.mSyncEngine)
                 : null;
@@ -4514,8 +4499,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     mChainTracker.start("enterPip1", transition);
                     mRootWindowContainer.moveActivityToPinnedRootTaskAndRequestStart(r,
                             "enterPictureInPictureMode");
-                } else if (getTransitionController().isCollecting()
-                        || !getTransitionController().isShellTransitionsEnabled()) {
+                } else if (getTransitionController().isCollecting()) {
                     mRootWindowContainer.moveActivityToPinnedRootTask(r,
                             null /* launchIntoPipHostActivity */, "enterPictureInPictureMode",
                             null /* bounds */);
@@ -5331,24 +5315,22 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
         ActionChain chain = null;
         final TransitionController tc = mRootWindowContainer.mTransitionController;
-        if (tc.isShellTransitionsEnabled()) {
-            chain = mChainTracker.startTransit("updateGlobalConfig");
-            Transition transition = chain.getTransition();
-            if (transition == null || !transition.isCollecting()) {
-                transition = tc.createTransition(TRANSIT_CHANGE);
-                chain.attachTransition(tc.requestStartTransition(transition, null /* startTask */,
-                        null /* remoteTransition */, null /* displayChange */));
-            }
-            for (int i = mRootWindowContainer.getChildCount() - 1; i >= 0; i--) {
-                final DisplayContent dc = mRootWindowContainer.getChildAt(i);
-                if (dc.getTopMostActivity() == null) {
-                    continue;
-                }
-                dc.collectDisplayChange(transition);
-                transition.setKnownConfigChanges(dc, changes);
-            }
-            startPowerMode(POWER_MODE_REASON_CHANGE_DISPLAY);
+        chain = mChainTracker.startTransit("updateGlobalConfig");
+        Transition transition = chain.getTransition();
+        if (transition == null || !transition.isCollecting()) {
+            transition = tc.createTransition(TRANSIT_CHANGE);
+            chain.attachTransition(tc.requestStartTransition(transition, null /* startTask */,
+                    null /* remoteTransition */, null /* displayChange */));
         }
+        for (int i = mRootWindowContainer.getChildCount() - 1; i >= 0; i--) {
+            final DisplayContent dc = mRootWindowContainer.getChildAt(i);
+            if (dc.getTopMostActivity() == null) {
+                continue;
+            }
+            dc.collectDisplayChange(transition);
+            transition.setKnownConfigChanges(dc, changes);
+        }
+        startPowerMode(POWER_MODE_REASON_CHANGE_DISPLAY);
         updateGlobalConfigurationLocked(values, initLocale, persistent, userId);
         if (chain != null) {
             mChainTracker.endPartial();
@@ -6887,10 +6869,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                             + " not allowed on display " + displayId);
                 }
 
-                if (!getTransitionController().isShellTransitionsEnabled()) {
-                    task.reparent(dc.getDefaultTaskDisplayArea(), true /* onTop */);
-                    return;
-                }
                 final Transition transition = new Transition(TRANSIT_TO_FRONT, 0 /* flags */,
                         getTransitionController(), mWindowManager.mSyncEngine);
                 getTransitionController().startCollectOrQueue(transition, (deferred) -> {

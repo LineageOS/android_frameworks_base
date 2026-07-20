@@ -46,6 +46,15 @@ constructor(private val bouncerInteractor: BouncerInteractor) {
     }
 
     /**
+     * Returns `true` if the Bouncer container background should be delayed together with the
+     * Bouncer content. The container should not animate together with the content for flows where
+     * the user transitions from one surface with a container to another surface with a container.
+     */
+    fun shouldDelayBouncerContainerWithContent(): Boolean {
+        return !bouncerInteractor.isUserSwitching.value
+    }
+
+    /**
      * Delay to be introduced when transitioning to bouncer when passive auth (face/active unlock)
      * can run.
      */

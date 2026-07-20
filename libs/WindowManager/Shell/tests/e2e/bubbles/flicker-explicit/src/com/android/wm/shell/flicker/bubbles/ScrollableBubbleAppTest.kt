@@ -66,7 +66,6 @@ import org.junit.runners.Parameterized.Parameters
  * - [BubbleFlickerTestBase]
  * - [DismissSingleExpandedBubbleTestCases]
  */
-@FlakyTest(bugId = 468919756)
 // TODO(b/479182156) Remove FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING when bubbling is
 //  supported in desktop mode.
 // TODO(b/502625345) Migrate tests to execute with pinning enabled.

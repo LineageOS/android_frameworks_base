@@ -549,6 +549,54 @@ public class VibrationEffectXmlSerializationTest {
         assertParseElementFails(xml);
     }
 
+    @EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API
+    })
+    @Test
+    public void testParseElement_hapticPattern_succeeds() throws Exception {
+        VibrationEffect expectedEffect =
+                new VibrationEffect.Builder()
+                        .addPreset(
+                                0,
+                                VibrationEffect.Preset.create(
+                                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                        .build();
+
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <preset presetEnum="click" scale="0.8" />
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+
+        TypedXmlPullParser parser = createXmlPullParser(xml);
+        assertParseElementSucceeds(parser, expectedEffect);
+    }
+
+    @DisableFlags(Flags.FLAG_VIBRATION_XML_APIS_V2)
+    @Test
+    public void testParseElement_hapticPattern_flagDisabled_fails() throws Exception {
+        String xml =
+                """
+                <hapticPattern version="2.0">
+                    <hapticEffect>
+                        <event startTimeMillis="0">
+                            <preset presetEnum="click" scale="0.8" />
+                        </event>
+                    </hapticEffect>
+                </hapticPattern>
+                """
+                        .trim();
+        assertParseElementFails(xml);
+    }
+
     @Test
     public void testParseElement_badXml_throwsException() {
         // No "vibration-select" tag.
@@ -2210,7 +2258,8 @@ public class VibrationEffectXmlSerializationTest {
     private void assertParseElementSucceeds(
             TypedXmlPullParser parser, int flags, VibrationEffect... effects) throws Exception {
         String tagName = parser.getName();
-        assertThat(Set.of("vibration-effect", "vibration-select")).contains(tagName);
+        assertThat(Set.of("vibration-effect", "vibration-select", "hapticPattern"))
+                .contains(tagName);
 
         assertThat(parseElement(parser, flags))
                 .isEqualTo(new ParsedVibration(Arrays.asList(effects)));
