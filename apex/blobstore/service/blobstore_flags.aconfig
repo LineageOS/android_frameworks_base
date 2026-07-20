@@ -1,0 +1,12 @@
+package: "android.app.blob"
+container: "system"
+
+flag {
+    name: "throw_on_past_lease_expiry"
+    namespace: "backstage_power"
+    description: "Guard past lease expiry throwing IllegalArgumentException"
+    bug: "308774744"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

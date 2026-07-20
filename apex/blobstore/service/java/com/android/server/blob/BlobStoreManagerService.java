@@ -59,6 +59,7 @@ import android.app.ActivityManagerInternal;
 import android.app.StatsManager;
 import android.app.blob.BlobHandle;
 import android.app.blob.BlobInfo;
+import android.app.blob.Flags;
 import android.app.blob.IBlobStoreManager;
 import android.app.blob.IBlobStoreSession;
 import android.app.blob.LeaseInfo;
@@ -461,6 +462,15 @@ public class BlobStoreManagerService extends SystemService {
                         FrameworkStatsLog.BLOB_LEASED__RESULT__COUNT_LIMIT_EXCEEDED);
                 throw new LimitExceededException("Too many leased blobs for the caller: "
                         + leasesCount);
+            }
+            if (Flags.throwOnPastLeaseExpiry()
+                    && leaseExpiryTimeMillis != 0
+                    && leaseExpiryTimeMillis < System.currentTimeMillis()) {
+                FrameworkStatsLog.write(FrameworkStatsLog.BLOB_LEASED, callingUid,
+                        INVALID_BLOB_ID, INVALID_BLOB_SIZE,
+                        FrameworkStatsLog.BLOB_LEASED__RESULT__LEASE_EXPIRY_INVALID);
+                throw new IllegalArgumentException(
+                        "Lease expiry cannot be in the past");
             }
             if (leaseExpiryTimeMillis != 0 && blobHandle.expiryTimeMillis != 0
                     && leaseExpiryTimeMillis > blobHandle.expiryTimeMillis) {
