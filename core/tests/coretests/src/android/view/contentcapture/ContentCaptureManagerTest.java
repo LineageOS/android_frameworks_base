@@ -51,6 +51,7 @@ import org.mockito.junit.MockitoRule;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Unit test for {@link ContentCaptureManager}.
@@ -272,5 +273,25 @@ public class ContentCaptureManagerTest {
                 contentProtectionOptions,
                 /* whitelistedComponents= */ null,
                 /* componentNameVersionMapping= */ new ArrayMap<>());
+    }
+
+    @Test
+    public void testGetMainContentCaptureSession_onBackgroundThreadWithoutLooper_doesNotThrow()
+            throws Exception {
+        ContentCaptureManager manager =
+                new ContentCaptureManager(mMockContext, mMockContentCaptureManager, EMPTY_OPTIONS);
+
+        AtomicReference<Throwable> errorRef = new AtomicReference<>();
+        Thread workerThread = new Thread(() -> {
+            try {
+                manager.getMainContentCaptureSession();
+            } catch (Throwable t) {
+                errorRef.set(t);
+            }
+        });
+        workerThread.start();
+        workerThread.join();
+
+        assertThat(errorRef.get()).isNull();
     }
 }
