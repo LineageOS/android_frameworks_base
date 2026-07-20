@@ -547,19 +547,6 @@ public final class AppInteractionManager {
         }
     }
 
-    /**
-     * Listener for changes to app interaction access for an agent.
-     */
-    @SystemApi
-    public interface OnAppInteractionAccessChangedListener {
-        /**
-         * Called when the app interaction access for an agent UID changes.
-         *
-         * @param agentUid The agent UID
-         */
-        void onAppInteractionAccessChanged(int agentUid);
-    }
-
     private static final class OnAppInteractionAccessChangeListenerDelegate
             extends IOnAppInteractionAccessChangeListener.Stub {
 
