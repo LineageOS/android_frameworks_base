@@ -48,14 +48,19 @@ public final class AssociationUtils {
         if (association == null) {
             return null;
         }
-        if (association.getDeviceMacAddress() != null) {
-            return association.getDeviceMacAddress();
-        }
         final DeviceId deviceId = association.getDeviceId();
-        if (deviceId != null && deviceId.getMacAddress() != null) {
-            return deviceId.getMacAddress();
+        final MacAddress deviceIdAddress = deviceId != null ? deviceId.getMacAddress() : null;
+        final MacAddress associationAddress = association.getDeviceMacAddress();
+        if (association.isSelfManaged()) {
+            if (deviceIdAddress != null) {
+                return deviceIdAddress;
+            }
+            return associationAddress;
         }
-        return null;
+        if (associationAddress != null) {
+            return associationAddress;
+        }
+        return deviceIdAddress;
     }
 
     /**
