@@ -16,7 +16,9 @@
 
 package com.android.settingslib.inputmethod
 
+import android.app.AlertDialog
 import android.content.Context
+import android.content.DialogInterface
 import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
@@ -39,8 +41,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.robolectric.RobolectricTestParameterInjector
+import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestParameterInjector::class)
 class InputMethodPreferenceTest {
@@ -96,7 +101,159 @@ class InputMethodPreferenceTest {
         verify(onSaveListener).onSaveInputMethodPreference(pref)
     }
 
+    @Test
+    fun onPreferenceChange_remainsDisabledAfterDirectBootWarnCancelled() {
+        context.uiModeType = deriveUiModeType(isTv = false)
+        val imi = createInputMethodInfo(isSystem = true, isDirectBootAware = false)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickCancel(assertDirectBootWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isFalse()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
+    @Test
+    fun onPreferenceChange_remainsDisabledAfterDirectBootWarnDismissed() {
+        context.uiModeType = deriveUiModeType(isTv = false)
+        val imi = createInputMethodInfo(isSystem = true, isDirectBootAware = false)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        dismiss(assertDirectBootWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isFalse()
+        verifyNoMoreInteractions(onSaveListener)
+    }
+
+    @Test
+    fun onPreferenceChange_enablesAfterDirectBootWarnOkayed() {
+        context.uiModeType = deriveUiModeType(isTv = false)
+        val imi = createInputMethodInfo(isSystem = true, isDirectBootAware = false)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickOk(assertDirectBootWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isTrue()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
+    @Test
+    fun onPreferenceChange_remainsDisabledAfterSecurityWarnCancelled(
+        @TestParameter isDirectBootAware: Boolean,
+        @TestParameter isTv: Boolean,
+    ) {
+        context.uiModeType = deriveUiModeType(isTv)
+        val imi = createInputMethodInfo(isSystem = false, isDirectBootAware = isDirectBootAware)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickCancel(assertSecurityWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isFalse()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
+    @Test
+    fun onPreferenceChange_remainsDisabledAfterSecurityWarnDismissed(
+        @TestParameter isDirectBootAware: Boolean,
+        @TestParameter isTv: Boolean,
+    ) {
+        context.uiModeType = deriveUiModeType(isTv)
+        val imi = createInputMethodInfo(isSystem = false, isDirectBootAware = isDirectBootAware)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        dismiss(assertSecurityWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isFalse()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
+    @Test
+    @TestParameters("{isDirectBootAware: true, isTv: false}")
+    @TestParameters("{isDirectBootAware: true, isTv: true}")
+    @TestParameters("{isDirectBootAware: false, isTv: true}")
+    fun onPreferenceChange_enablesAfterSecurityWarnOkayed(
+        isDirectBootAware: Boolean,
+        isTv: Boolean,
+    ) {
+        context.uiModeType = deriveUiModeType(isTv)
+        val imi = createInputMethodInfo(isSystem = false, isDirectBootAware = isDirectBootAware)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickOk(assertSecurityWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isTrue()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
+    @Test
+    fun onPreferenceChange_remainsDisabledAfterSecurityWarnOkayedDirectBootWarnCancelled() {
+        context.uiModeType = deriveUiModeType(isTv = false)
+        val imi = createInputMethodInfo(isSystem = false, isDirectBootAware = false)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickOk(assertSecurityWarnDialogShown(context))
+        clickCancel(assertDirectBootWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isFalse()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
+    @Test
+    fun onPreferenceChange_remainsDisabledAfterSecurityWarnOkayedDirectBootWarnDismissed() {
+        context.uiModeType = deriveUiModeType(isTv = false)
+        val imi = createInputMethodInfo(isSystem = false, isDirectBootAware = false)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickOk(assertSecurityWarnDialogShown(context))
+        dismiss(assertDirectBootWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isFalse()
+        verifyNoMoreInteractions(onSaveListener)
+    }
+
+    @Test
+    fun onPreferenceChange_enablesAfterSecurityAndDirectBootWarnsOkayed() {
+        context.uiModeType = deriveUiModeType(isTv = false)
+        val imi = createInputMethodInfo(isSystem = false, isDirectBootAware = false)
+        val pref = createPref(imi, context, onSaveListener)
+        pref.isChecked = false
+
+        assertThat(pref.onPreferenceChange(pref, true)).isFalse()
+        clickOk(assertSecurityWarnDialogShown(context))
+        clickOk(assertDirectBootWarnDialogShown(context))
+
+        assertNoDialogsShown()
+        assertThat(pref.isChecked).isTrue()
+        verify(onSaveListener).onSaveInputMethodPreference(pref)
+    }
+
     companion object {
+        private const val APP_PACKAGE_NAME = "com.android.test.ime"
+        private const val SERVICE_PACKAGE_NAME = "com.android.test.ime.service"
 
         private var Context.uiModeType: Int
             get() = this.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
@@ -119,11 +276,12 @@ class InputMethodPreferenceTest {
                 ResolveInfo().apply {
                     serviceInfo =
                         ServiceInfo().apply {
-                            packageName = "com.android.test.ime"
+                            packageName = SERVICE_PACKAGE_NAME
                             name = "TestIme"
                             directBootAware = isDirectBootAware
                             applicationInfo =
                                 ApplicationInfo().apply {
+                                    packageName = APP_PACKAGE_NAME
                                     enabled = true
                                     flags = flags.let {
                                         if (isSystem) it or ApplicationInfo.FLAG_SYSTEM
@@ -185,11 +343,60 @@ class InputMethodPreferenceTest {
             pref.onBindViewHolder(holder)
         }
 
+        private fun clickOk(dialog: AlertDialog) {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            ShadowLooper.idleMainLooper()
+        }
+
+        private fun clickCancel(dialog: AlertDialog) {
+            dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+            ShadowLooper.idleMainLooper()
+        }
+
+        private fun dismiss(dialog: AlertDialog) {
+            dialog.cancel()
+            ShadowLooper.idleMainLooper()
+        }
+
         private fun assertNoDialogsShown() {
             val latestDialog = ShadowAlertDialog.getLatestAlertDialog()
             assertWithMessage("Expected no dialogs to be shown")
                 .that(latestDialog == null || !latestDialog.isShowing)
                 .isTrue()
+        }
+
+        private fun assertSecurityWarnDialogShown(context: Context): AlertDialog {
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            assertThat(dialog).isNotNull()
+            assertThat(dialog.isShowing).isTrue()
+
+            val shadowDialog = Shadows.shadowOf(dialog)
+            assertThat(shadowDialog.title.toString())
+                .isEqualTo(context.getString(android.R.string.dialog_alert_title))
+            assertThat(shadowDialog.message.toString())
+                .isEqualTo(context.getString(R.string.ime_security_warning, APP_PACKAGE_NAME))
+            assertThat(dialog.getButton(DialogInterface.BUTTON_POSITIVE).text.toString())
+                .isEqualTo(context.getString(android.R.string.ok))
+            assertThat(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).text.toString())
+                .isEqualTo(context.getString(android.R.string.cancel))
+
+            return dialog
+        }
+
+        private fun assertDirectBootWarnDialogShown(context: Context): AlertDialog {
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            assertThat(dialog).isNotNull()
+            assertThat(dialog.isShowing).isTrue()
+
+            val shadowDialog = Shadows.shadowOf(dialog)
+            assertThat(shadowDialog.message.toString())
+                .isEqualTo(context.getString(R.string.direct_boot_unaware_dialog_message))
+            assertThat(dialog.getButton(DialogInterface.BUTTON_POSITIVE).text.toString())
+                .isEqualTo(context.getString(android.R.string.ok))
+            assertThat(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).text.toString())
+                .isEqualTo(context.getString(android.R.string.cancel))
+
+            return dialog
         }
     }
 }
