@@ -681,7 +681,7 @@ class ActivityMetricsLogger {
         mLastLogTimeSecs = SystemClock.elapsedRealtime() / 1000;
         mSupervisor = supervisor;
         mLaunchObserver = new LaunchObserverRegistryImpl(looper);
-        mTaskTrampolineDetector = new TaskTrampolineDetector();
+        mTaskTrampolineDetector = new TaskTrampolineDetector(supervisor);
     }
 
     private void logWindowState(String state, int durationSecs) {

@@ -2774,7 +2774,9 @@ package android.os {
 
   public final class StrictMode {
     method public static void conditionallyCheckInstanceCounts();
+    method @FlaggedApi("com.android.window.flags.strict_mode_task_trampoline") public static void onTaskTrampolineDetected(@Nullable String);
     method public static void setViolationLogger(android.os.StrictMode.ViolationLogger);
+    method @FlaggedApi("com.android.window.flags.strict_mode_task_trampoline") public static boolean vmTaskTrampolineEnabled();
   }
 
   public static final class StrictMode.ViolationInfo implements android.os.Parcelable {

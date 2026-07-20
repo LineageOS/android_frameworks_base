@@ -37443,6 +37443,7 @@ package android.os {
     method @NonNull public android.os.StrictMode.VmPolicy.Builder detectLeakedRegistrationObjects();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder detectLeakedSqlLiteObjects();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder detectNonSdkApiUsage();
+    method @FlaggedApi("com.android.window.flags.strict_mode_task_trampoline") @NonNull public android.os.StrictMode.VmPolicy.Builder detectTaskTrampoline();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder detectUnsafeIntentLaunch();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder detectUntaggedSockets();
     method @FlaggedApi("com.android.window.flags.bal_strict_mode_ro") @NonNull public android.os.StrictMode.VmPolicy.Builder ignoreBlockedBackgroundActivityLaunch();
@@ -37454,6 +37455,7 @@ package android.os {
     method @NonNull public android.os.StrictMode.VmPolicy.Builder penaltyLog();
     method @FlaggedApi("android.security.strict_mode_violation_for_implicit_uri_grants_enabled") @NonNull public android.os.StrictMode.VmPolicy.Builder permitImplicitUriPermissionGrant();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder permitNonSdkApiUsage();
+    method @FlaggedApi("com.android.window.flags.strict_mode_task_trampoline") @NonNull public android.os.StrictMode.VmPolicy.Builder permitTaskTrampoline();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder permitUnsafeIntentLaunch();
     method @NonNull public android.os.StrictMode.VmPolicy.Builder setClassInstanceLimit(Class, int);
   }
@@ -38266,6 +38268,10 @@ package android.os.strictmode {
   }
 
   public final class SqliteObjectLeakedViolation extends android.os.strictmode.Violation {
+  }
+
+  @FlaggedApi("com.android.window.flags.strict_mode_task_trampoline") public final class TaskTrampolineViolation extends android.os.strictmode.Violation {
+    ctor public TaskTrampolineViolation(@NonNull String);
   }
 
   public final class UnbufferedIoViolation extends android.os.strictmode.Violation {

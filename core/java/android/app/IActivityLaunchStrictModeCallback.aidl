@@ -23,4 +23,5 @@ package android.app;
 oneway interface IActivityLaunchStrictModeCallback
 {
     void onBackgroundActivityLaunchViolation(in String message);
+    void onTaskTrampolineViolation(in String message);
 }

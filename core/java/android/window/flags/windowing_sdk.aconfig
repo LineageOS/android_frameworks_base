@@ -260,6 +260,14 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "strict_mode_task_trampoline"
+    is_exported: true
+    description: "Guards StrictMode API for detecting task trampolines."
+    bug: "487857417"
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "decor_context_use_overridden_display"
     description: "Use the overridden display of the wrapped context in DecorContext"
     bug: "523845703"
