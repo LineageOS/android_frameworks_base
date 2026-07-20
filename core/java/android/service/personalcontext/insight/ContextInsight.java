@@ -94,6 +94,7 @@ public abstract class ContextInsight {
                 INSIGHT_TYPE_LIST,
                 INSIGHT_TYPE_MAP,
                 INSIGHT_TYPE_NO_RESULT,
+                INSIGHT_TYPE_PROMPT,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface InsightType {}
@@ -128,6 +129,9 @@ public abstract class ContextInsight {
 
     /** Type identifier for {@link NoResultInsight}. */
     static final int INSIGHT_TYPE_NO_RESULT = 8;
+
+    /** Type identifier for {@link PromptInsight}. */
+    static final int INSIGHT_TYPE_PROMPT = 9;
 
     /**
      * Object returned when there is an unparcelling error.
@@ -231,7 +235,9 @@ public abstract class ContextInsight {
      * @param visitor The visitor to accept.
      */
     @Hide
-    public abstract void accept(@NonNull InsightVisitor visitor, int index);
+    public void accept(@NonNull InsightVisitor visitor, int index) {
+        visitor.visitUnknown(this, index);
+    }
 
     /**
      * Returns the children of this insight.
@@ -387,6 +393,7 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_LIST -> new ListInsight(constructorParams, src);
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, src);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, src);
+                case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, src);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
@@ -479,6 +486,7 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_LIST -> new ListInsight(constructorParams, data);
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, data);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, data);
+                case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, data);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
