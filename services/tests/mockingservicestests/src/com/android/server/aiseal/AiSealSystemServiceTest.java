@@ -35,6 +35,8 @@ import org.mockito.MockitoAnnotations;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class AiSealSystemServiceTest {
+    private static final int MOCK_USER_ID = 10;
+
     @Mock private Context mContext;
     @Mock private IAiSealInternalService mAiSealInternalService;
     @Mock private TargetUser mMockUser;
@@ -44,8 +46,10 @@ public class AiSealSystemServiceTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        when(mAiSealInternalService.asBinder()).thenReturn(mock(IBinder.class));
         mService = new TestAiSealSystemService(mContext);
-        when(mMockUser.getUserIdentifier()).thenReturn(10);
+        mService.registerAiSealInternalService(mAiSealInternalService);
+        when(mMockUser.getUserIdentifier()).thenReturn(MOCK_USER_ID);
     }
 
     @Test
@@ -123,6 +127,17 @@ public class AiSealSystemServiceTest {
         verify(mAiSealInternalService).onUserRemoved(eq(userId));
     }
 
+    @Test
+    public void testUserUnlockingBeforeRegistration_NotifiesOnRegistration() throws Exception {
+        TestAiSealSystemService service = new TestAiSealSystemService(mContext);
+        synchronized (AiSealSystemService.sLock) {
+            service.onUserUnlocking(mMockUser);
+            verify(mAiSealInternalService, never()).onUserUnlocking(eq(MOCK_USER_ID), anyString());
+            service.registerAiSealInternalService(mAiSealInternalService);
+        }
+        verify(mAiSealInternalService).onUserUnlocking(eq(MOCK_USER_ID), anyString());
+    }
+
     // Test subclass to inject mocks
     private class TestAiSealSystemService extends AiSealSystemService {
         TestAiSealSystemService(Context context) {
@@ -130,8 +145,8 @@ public class AiSealSystemServiceTest {
         }
 
         @Override
-        protected IAiSealInternalService getAiSealInternalService() {
-            return mAiSealInternalService;
+        protected void publishService(String name, IBinder service) {
+            // Don't call real ServiceManager from tests
         }
 
         @Override
