@@ -45,3 +45,22 @@ rust_ffi_static {
     // as this static library will be linked into libandroid.so which
     // provides the ALooper symbols.
 }
+
+rust_test {
+    name: "libmemorybudgetmanager_rust_test",
+    team: "trendy_team_system_performance",
+    crate_name: "memorybudgetmanager_test",
+    srcs: ["src/lib.rs"],
+    edition: "2024",
+    rustlibs: [
+        "liblibc",
+        "libprocessgroup_rust",
+        "libbinder_rs",
+        "memory_budget_service_aidl-rust",
+        "libmemorybudgetmanager_bindgen",
+    ],
+    shared_libs: [
+        "libandroid",
+    ],
+    test_suites: ["general-tests"],
+}
