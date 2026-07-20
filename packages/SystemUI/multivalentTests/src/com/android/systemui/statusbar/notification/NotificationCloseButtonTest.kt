@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
+import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.view.MotionEvent
 import android.view.View
@@ -50,15 +51,15 @@ private fun getCloseButton(row: ExpandableNotificationRow): View {
     }
 }
 
-private fun getMotionEventFor(action: Int) =
-    MotionEvent.obtain(
-        /*downTime=*/ 0,
-        /*eventTime=*/ 0,
-        action,
-        /*x=*/ 0f,
-        /*y=*/ 0f,
-        /*metaState=*/ 0,
-    )!!
+private fun getMotionEventFor(action: Int, x: Float = 0f, y: Float = 0f) =
+    MotionEvent.obtain(/* downTime= */ 0, /* eventTime= */ 0, action, x, y, /* metaState= */ 0)!!
+
+private fun expectedHiddenVisibility(): Int =
+    if (NotificationXButtonClipFix.isEnabled) {
+        View.INVISIBLE
+    } else {
+        View.GONE
+    }
 
 @SmallTest
 @RunWithLooper
@@ -78,13 +79,13 @@ class NotificationCloseButtonTest : SysuiTestCase() {
         val row = kosmos.createInitializedRow()
         val closeButton = getCloseButton(row)
         assertThat(closeButton).isNotNull()
-        assertThat(closeButton.visibility).isEqualTo(View.GONE)
+        assertThat(closeButton.visibility).isEqualTo(expectedHiddenVisibility())
 
         val hoverEnterEvent = getMotionEventFor(MotionEvent.ACTION_HOVER_ENTER)
 
         // The close button should not show if the feature is disabled.
         row.onInterceptHoverEvent(hoverEnterEvent)
-        assertThat(closeButton.visibility).isEqualTo(View.GONE)
+        assertThat(closeButton.visibility).isEqualTo(expectedHiddenVisibility())
     }
 }
 
@@ -110,21 +111,32 @@ class NotificationCloseButtonParameterizedTest(flags: FlagsParameterization) : S
             .thenReturn(true)
         // By default, the close button should be gone.
         val row = kosmos.createInitializedRow()
+
+        // Lay out the row with a non-zero size to ensure hover events are dispatched within its
+        // bounds.
+        row.layout(0, 0, 100, 100)
+        row.setActualHeight(100, false)
+
         val closeButton = getCloseButton(row)
         assertThat(closeButton).isNotNull()
-        assertThat(closeButton.visibility).isEqualTo(View.GONE)
+        assertThat(closeButton.visibility).isEqualTo(expectedHiddenVisibility())
 
-        val hoverEnterEvent = getMotionEventFor(MotionEvent.ACTION_HOVER_ENTER)
+        val hoverEnterEvent = getMotionEventFor(MotionEvent.ACTION_HOVER_ENTER, 50f, 50f)
 
         // When the row is hovered, the close button should show.
         row.onInterceptHoverEvent(hoverEnterEvent)
+        row.onHoverEvent(hoverEnterEvent)
         assertThat(closeButton.visibility).isEqualTo(View.VISIBLE)
 
-        val hoverExitEvent = getMotionEventFor(MotionEvent.ACTION_HOVER_EXIT)
+        val hoverExitEvent = getMotionEventFor(MotionEvent.ACTION_HOVER_EXIT, 50f, 50f)
 
-        // When hover exits the row, the close button should be gone again.
+        // Hover exit should hide it on intercept.
         row.onInterceptHoverEvent(hoverExitEvent)
-        assertThat(closeButton.visibility).isEqualTo(View.GONE)
+
+        // Advance the looper time to trigger the deferred runnable that hides the close button.
+        TestableLooper.get(this).moveTimeForward(100)
+        TestableLooper.get(this).processAllMessages()
+        assertThat(closeButton.visibility).isEqualTo(expectedHiddenVisibility())
     }
 
     @Test
@@ -136,13 +148,13 @@ class NotificationCloseButtonParameterizedTest(flags: FlagsParameterization) : S
         val row = kosmos.createInitializedRow()
         val closeButton = getCloseButton(row)
         assertThat(closeButton).isNotNull()
-        assertThat(closeButton.visibility).isEqualTo(View.GONE)
+        assertThat(closeButton.visibility).isEqualTo(expectedHiddenVisibility())
 
         val hoverEnterEvent = getMotionEventFor(MotionEvent.ACTION_HOVER_ENTER)
 
         // Because the host notification cannot be dismissed, the close button should not show.
         row.onInterceptHoverEvent(hoverEnterEvent)
-        assertThat(closeButton.visibility).isEqualTo(View.GONE)
+        assertThat(closeButton.visibility).isEqualTo(expectedHiddenVisibility())
     }
 
     private companion object {
