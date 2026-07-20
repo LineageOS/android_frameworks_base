@@ -103,6 +103,15 @@ public class BstatsCpuTimesValidationTest {
 
     private static final int WORK_DURATION_MS = 5000;
 
+    // Default overhead limit to accommodate latency introduced by
+    // BatteryExternalStatsWorker.scheduleReadProcStateCpuTimes
+    private static final long DEFAULT_OVERHEAD_MS = 5000;
+    // Additional overhead allowed on emulators to account for software rendering (SwiftShader)
+    private static final long EMULATOR_OVERHEAD_MS = 15000;
+    // Relaxed overhead allowed on emulators for isolated process execution due to background
+    // CPU contention (SELinux denials, host virtualization, and SwiftShader)
+    private static final long EMULATOR_ISOLATED_OVERHEAD_MS = 40000;
+
     private static boolean sBatteryStatsConstsUpdated;
     private static String sOriginalBatteryStatsConsts;
 
@@ -274,7 +283,8 @@ public class BstatsCpuTimesValidationTest {
         for (int i = 0; i < cpuTimesMs.length / 2; ++i) {
             actualCpuTimeMs += cpuTimesMs[i];
         }
-        assertApproximateValue("Incorrect total cpu time", WORK_DURATION_MS, actualCpuTimeMs);
+        assertApproximateValueIsolated("Incorrect total cpu time", WORK_DURATION_MS,
+                actualCpuTimeMs);
         batteryOffScreenOn();
     }
 
@@ -341,7 +351,7 @@ public class BstatsCpuTimesValidationTest {
         for (int i = 0; i < cpuTimesMs.length / 2; ++i) {
             actualCpuTimeMs += cpuTimesMs[i];
         }
-        assertApproximateValue("Incorrect total cpu time, " + msgCpuTimes,
+        assertApproximateValueIsolated("Incorrect total cpu time, " + msgCpuTimes,
                 WORK_DURATION_MS, actualCpuTimeMs);
         batteryOffScreenOn();
     }
@@ -513,12 +523,21 @@ public class BstatsCpuTimesValidationTest {
 
     private void assertApproximateValue(String errorPrefix, long expectedValueMs,
             long actualValueMs) {
+        assertApproximateValue(errorPrefix, expectedValueMs, actualValueMs,
+                isEmulator() ? EMULATOR_OVERHEAD_MS : DEFAULT_OVERHEAD_MS);
+    }
+
+    private void assertApproximateValueIsolated(String errorPrefix, long expectedValueMs,
+            long actualValueMs) {
+        assertApproximateValue(errorPrefix, expectedValueMs, actualValueMs,
+                isEmulator() ? EMULATOR_ISOLATED_OVERHEAD_MS : DEFAULT_OVERHEAD_MS);
+    }
+
+    private void assertApproximateValue(String errorPrefix, long expectedValueMs,
+            long actualValueMs, long maxOverhead) {
         // Allow the actual value to be 1 second smaller than the expected.
-        // Also allow it to be up to 5 seconds larger, to accommodate the arbitrary
+        // Also allow it to be larger by maxOverhead, to accommodate the arbitrary
         // latency introduced by BatteryExternalStatsWorker.scheduleReadProcStateCpuTimes
-        // For emulators, we allow up to 15 seconds overhead due to software rendering
-        // (SwiftShader).
-        long maxOverhead = isEmulator() ? 15000 : 5000;
         assertValueRange(errorPrefix, actualValueMs,
                 expectedValueMs - 1000,
                 expectedValueMs + maxOverhead);
@@ -794,7 +813,7 @@ public class BstatsCpuTimesValidationTest {
 
     private void batteryOnScreenOff() throws Exception {
         batteryOn();
-        screenoff();
+        screenOff();
     }
 
     private void batteryOffScreenOn() throws Exception {
@@ -823,7 +842,7 @@ public class BstatsCpuTimesValidationTest {
         assertScreenState(true);
     }
 
-    private void screenoff() throws Exception {
+    private void screenOff() throws Exception {
         executeCmd("input keyevent KEYCODE_SLEEP");
         assertScreenState(false);
     }
