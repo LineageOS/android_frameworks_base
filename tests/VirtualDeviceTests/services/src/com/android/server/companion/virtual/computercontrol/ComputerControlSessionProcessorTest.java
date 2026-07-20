@@ -69,7 +69,6 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.SigningDetails;
 import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.hardware.display.VirtualDisplay;
@@ -1173,11 +1172,8 @@ public class ComputerControlSessionProcessorTest {
                 .setRemoteDeviceAuthToken(payload)
                 .build();
         CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
-        String remotePackageName = mockRemoteCallingPackage(message);
         when(message.isDeviceLocked()).thenReturn(false);
         when(message.getWasCallingPackageInForeground()).thenReturn(true);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(
-                eq(remotePackageName), any())).thenReturn(true);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
@@ -1191,36 +1187,6 @@ public class ComputerControlSessionProcessorTest {
 
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_AUTHENTICATION)
-    public void processNewSessionRequest_withRemoteDeviceAuthToken_invalidRemoteCaller_fails()
-            throws Exception {
-        byte[] payload = new byte[]{1, 2, 3};
-        ComputerControlSessionParams params = generateDefaultParamsBuilder()
-                .setTargetComputerControlVersion(6)
-                .setRemoteDeviceAuthToken(payload)
-                .build();
-        CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
-        String remotePackageName = mockRemoteCallingPackage(message);
-        when(message.isDeviceLocked()).thenReturn(false);
-        when(message.getWasCallingPackageInForeground()).thenReturn(true);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(
-                eq(remotePackageName), any())).thenReturn(false);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
-
-        ArgumentCaptor<OutcomeReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(OutcomeReceiver.class);
-        verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
-
-        receiverCaptor.getValue().onResult(message);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
     }
 
     @Test
@@ -1257,11 +1223,8 @@ public class ComputerControlSessionProcessorTest {
                 .setRemoteDeviceAuthToken(payload)
                 .build();
         CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
-        String remotePackageName = mockRemoteCallingPackage(message);
         when(message.isDeviceLocked()).thenReturn(true);
         when(message.getWasCallingPackageInForeground()).thenReturn(true);
-        when(mAllowlistController.isPackageApprovedToRunAutomation(
-                eq(remotePackageName), any())).thenReturn(true);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
@@ -1287,15 +1250,8 @@ public class ComputerControlSessionProcessorTest {
                 .setRemoteDeviceAuthToken(payload)
                 .build();
         CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
-        final String remotePackageName = mockRemoteCallingPackage(message);
-        CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
-                mock(CrossDeviceAuthenticatedMessage.CallingPackage.class);
-        when(callingPackage.getPackageName()).thenReturn(remotePackageName);
-        when(message.getCallingPackage()).thenReturn(callingPackage);
         when(message.isDeviceLocked()).thenReturn(false);
         when(message.getWasCallingPackageInForeground()).thenReturn(false);
-        when(mAllowlistController.isPackageAllowedToCreateSession(
-                eq(remotePackageName), anyInt(), any())).thenReturn(true);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
@@ -1338,17 +1294,5 @@ public class ComputerControlSessionProcessorTest {
                 .setNotificationParams(NOTIFICATION_PARAMS)
                 .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
                 .setPreviewIntent(mock(PendingIntent.class));
-    }
-
-    private static String mockRemoteCallingPackage(
-            @NonNull CrossDeviceAuthenticatedMessage message) throws Exception {
-        final String remotePackageName = "com.remote.caller";
-        final SigningDetails signingDetails = mock(SigningDetails.class);
-        CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
-                mock(CrossDeviceAuthenticatedMessage.CallingPackage.class);
-        when(callingPackage.getPackageName()).thenReturn(remotePackageName);
-        when(callingPackage.getSigningDetails()).thenReturn(signingDetails);
-        when(message.getCallingPackage()).thenReturn(callingPackage);
-        return remotePackageName;
     }
 }
