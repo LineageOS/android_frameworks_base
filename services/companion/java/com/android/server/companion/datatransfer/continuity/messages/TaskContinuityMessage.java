@@ -22,14 +22,14 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
+
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
+
 import java.io.IOException;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -67,10 +67,6 @@ public record TaskContinuityMessage(@Nullable Data data) implements Proto {
                     HandoffRequestMessage.Builder::new,
                     android.companion.TaskContinuityMessage.HANDOFF_REQUEST_RESULT,
                     HandoffRequestResultMessage.Builder::new,
-                    android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_START,
-                    UniversalClipboardClipTransferStartMessage.Builder::new,
-                    android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_CHUNK,
-                    UniversalClipboardClipTransferChunkMessage.Builder::new,
                     android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_CHANGED,
                     UniversalClipboardClipChangedMessage.Builder::new,
                     android.companion.TaskContinuityMessage
