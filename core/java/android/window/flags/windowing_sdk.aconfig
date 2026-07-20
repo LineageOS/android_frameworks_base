@@ -249,3 +249,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "decor_context_use_overridden_display"
+    description: "Use the overridden display of the wrapped context in DecorContext"
+    bug: "523845703"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
