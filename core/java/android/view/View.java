@@ -34123,6 +34123,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     private boolean showLongClickTooltip(int x, int y) {
+        if (mTooltipInfo == null) {
+            return false;
+        }
         removeCallbacks(mTooltipInfo.mShowTooltipRunnable);
         removeCallbacks(mTooltipInfo.mHideTooltipRunnable);
         return showTooltip(x, y, true);
