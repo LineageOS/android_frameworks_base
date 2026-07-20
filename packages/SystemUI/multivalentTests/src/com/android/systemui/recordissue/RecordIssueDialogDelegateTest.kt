@@ -32,6 +32,8 @@ import com.android.systemui.mediaprojection.devicepolicy.ScreenCaptureDisabledDi
 import com.android.systemui.recordissue.IssueRecordingState.Companion.ISSUE_TYPE_NOT_SET
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.shade.domain.interactor.FakeShadeDialogContextInteractor
+import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
 import com.android.systemui.testKosmos
@@ -72,6 +74,7 @@ class RecordIssueDialogDelegateTest : SysuiTestCase() {
     private val bgExecutor = FakeExecutor(systemClock)
     private val mainExecutor = FakeExecutor(systemClock)
 
+    private lateinit var shadeDialogContextInteractor: ShadeDialogContextInteractor
     private lateinit var dialog: SystemUIDialog
     private lateinit var latch: CountDownLatch
 
@@ -82,6 +85,8 @@ class RecordIssueDialogDelegateTest : SysuiTestCase() {
         whenever(screenCaptureDisabledDialogDelegate.createDialog())
             .thenReturn(screenCaptureDisabledDialog)
         whenever(state.issueTypeRes).thenReturn(ISSUE_TYPE_NOT_SET)
+
+        shadeDialogContextInteractor = FakeShadeDialogContextInteractor(context)
 
         latch = CountDownLatch(1)
         dialog =
@@ -94,6 +99,7 @@ class RecordIssueDialogDelegateTest : SysuiTestCase() {
                     dprLazy,
                     mediaProjectionMetricsLogger,
                     screenCaptureDisabledDialogDelegate,
+                    shadeDialogContextInteractor,
                     state,
                     context,
                 ) {
