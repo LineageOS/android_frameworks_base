@@ -113,4 +113,57 @@ public class SettingsPreferenceGroupAdapterTest {
         // We expect positions 1 and 2 to have been notified as changed.
         assertThat(changedPositions).containsAtLeast(1, 2);
     }
+
+    @Test
+    public void removePreference_withoutStableIds_notifiesChangedItems() {
+        Preference prefA = new Preference(mContext);
+        prefA.setKey("A");
+        prefA.setOrder(1);
+
+        Preference prefB = new Preference(mContext);
+        prefB.setKey("B");
+        prefB.setOrder(2);
+
+        Preference prefC = new Preference(mContext);
+        prefC.setKey("C");
+        prefC.setOrder(3);
+
+        mScreen.addPreference(prefA);
+        mScreen.addPreference(prefB);
+        mScreen.addPreference(prefC);
+
+        // Initialize adapter without stable IDs.
+        SettingsPreferenceGroupAdapter adapter = new SettingsPreferenceGroupAdapter(mScreen);
+        adapter.setHasStableIds(false);
+
+        // Idle looper to complete initial sync
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        // Register observer
+        RecyclerView.AdapterDataObserver observer = mock(RecyclerView.AdapterDataObserver.class);
+        adapter.registerAdapterDataObserver(observer);
+
+        // Remove prefC (last preference in group)
+        mScreen.removePreference(prefC);
+
+        // Idle looper to trigger sync
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        // We expect notifyItemChanged to be called for prefB
+        // (now at pos 1, state changed from middle to last)
+        ArgumentCaptor<Integer> positionCaptor = ArgumentCaptor.forClass(Integer.class);
+        ArgumentCaptor<Integer> itemCountCaptor = ArgumentCaptor.forClass(Integer.class);
+
+        verify(observer, atLeastOnce()).onItemRangeChanged(
+                positionCaptor.capture(),
+                itemCountCaptor.capture(),
+                any()
+        );
+
+        List<Integer> changedPositions = positionCaptor.getAllValues();
+
+        // Position 1 (prefB) should have been notified as changed because its background state
+        // changed from middle to last.
+        assertThat(changedPositions).contains(1);
+    }
 }

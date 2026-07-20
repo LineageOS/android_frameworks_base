@@ -52,7 +52,7 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
 
     private val mPreferenceGroup = preferenceGroup
     private var mItemPositionStates = intArrayOf()
-    private var mPreferenceIdToStateMap = emptyMap<Long, Int>()
+    private var mPreferenceToStateMap = emptyMap<Preference, Int>()
     private var mNormalPaddingStart = 0
     private var mGroupPaddingStart = 0
     private var mNormalPaddingEnd = 0
@@ -120,22 +120,22 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
             return
         }
 
-        val oldMap = mPreferenceIdToStateMap
+        val oldMap = mPreferenceToStateMap
         mItemPositionStates = buildItemPositionStates()
 
-        val newMap = mutableMapOf<Long, Int>()
+        val newMap = mutableMapOf<Preference, Int>()
         for (position in 0 until itemCount) {
-            val itemId = getItemId(position)
+            val preference = getItem(position) ?: continue
             val state = mItemPositionStates[position]
-            newMap[itemId] = state
+            newMap[preference] = state
         }
-        mPreferenceIdToStateMap = newMap
+        mPreferenceToStateMap = newMap
 
         /** Notify any registered observers if the new list's items changed. */
         for (position in 0 until itemCount) {
-            val itemId = getItemId(position)
-            val newState = newMap[itemId]
-            val oldState = oldMap[itemId]
+            val preference = getItem(position) ?: continue
+            val newState = newMap[preference]
+            val oldState = oldMap[preference]
 
             if (oldState != null && oldState != newState) {
                 notifyItemChanged(position)
