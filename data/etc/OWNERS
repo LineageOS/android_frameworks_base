@@ -4,7 +4,7 @@ hackbod@android.com
 hackbod@google.com
 jeffv@google.com
 lorenzo@google.com
-yamasani@google.com
+yamasani@google.com #{LAST_RESORT_SUGGESTION}
 
 per-file app-lock-exempt.xml = file:/core/java/android/content/pm/APP_LOCK_OWNERS
 per-file preinstalled-packages* = file:/MULTIUSER_OWNERS
