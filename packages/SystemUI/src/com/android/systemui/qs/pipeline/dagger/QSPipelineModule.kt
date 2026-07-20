@@ -16,7 +16,6 @@
 
 package com.android.systemui.qs.pipeline.dagger
 
-import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
@@ -31,10 +30,8 @@ import com.android.systemui.qs.pipeline.data.repository.QSSettingsRestoredBroadc
 import com.android.systemui.qs.pipeline.data.repository.QSSettingsRestoredRepository
 import com.android.systemui.qs.pipeline.data.repository.TileSpecRepository
 import com.android.systemui.qs.pipeline.data.repository.TileSpecSettingsRepository
-import com.android.systemui.qs.pipeline.data.startable.PackageUninstalledCoreStartable
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractorImpl
-import com.android.systemui.qs.pipeline.domain.startable.QSPipelineCoreStartable
 import com.android.systemui.qs.pipeline.domain.upgrade.CustomTileAddedUpgrade
 import com.android.systemui.qs.pipeline.domain.upgrade.RemoveAlreadyRemovedTiles
 import com.android.systemui.qs.pipeline.shared.logging.QSPipelineLogger
@@ -43,8 +40,6 @@ import com.android.systemui.qs.tiles.base.domain.interactor.DisabledByPolicyInte
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
-import dagger.multibindings.ClassKey
-import dagger.multibindings.IntoMap
 import dagger.multibindings.IntoSet
 import dagger.multibindings.Multibinds
 
@@ -76,18 +71,6 @@ abstract class QSPipelineModule {
     abstract fun provideDisabledByPolicyInteractor(
         impl: DisabledByPolicyInteractorImpl
     ): DisabledByPolicyInteractor
-
-    @Binds
-    @IntoMap
-    @ClassKey(QSPipelineCoreStartable::class)
-    abstract fun provideCoreStartable(startable: QSPipelineCoreStartable): CoreStartable
-
-    @Binds
-    @IntoMap
-    @ClassKey(PackageUninstalledCoreStartable::class)
-    abstract fun providePackageUninstalledCoreStartable(
-        startable: PackageUninstalledCoreStartable
-    ): CoreStartable
 
     @Binds
     abstract fun provideQSSettingsRestoredRepository(
