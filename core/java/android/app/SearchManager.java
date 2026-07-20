@@ -17,11 +17,13 @@
 package android.app;
 
 import android.Manifest;
+import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
@@ -50,6 +52,7 @@ import android.permission.flags.Flags;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.KeyEvent;
 
 import java.util.List;
@@ -556,8 +559,9 @@ public class SearchManager
     private final ISearchManager mService;
 
     private final Object mLock = new Object();
-    private final ArrayMap<Consumer<UserHandle>, IOnSearchEngineRoleAvailabilityChangedListener>
-            mSearchEngineRoleListeners = new ArrayMap<>();
+    private final SparseArray<ArrayMap<Consumer<UserHandle>,
+            IOnSearchEngineRoleAvailabilityChangedListener>>
+            mSearchEngineRoleListeners = new SparseArray<>();
 
     private final Context mContext;
 
@@ -1077,21 +1081,35 @@ public class SearchManager
     /**
      * Add a listener for changes in search engine role availability.
      *
+     * @param user the user to add the listener for, or {@link UserHandle#USER_ALL} to listen to
+     *             changes for all the users
      * @param executor the {@code Executor} to call the listener on.
      * @param listener the listener to be added
      */
-    @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ROLE_HOLDERS)
-    @UserHandleAware
+    @SuppressLint("UserHandle")
+    @SystemApi
     @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
-    public void addOnSearchEngineRoleAvailabilityChangedListener(@NonNull Executor executor,
+    public void addOnSearchEngineRoleAvailabilityChangedListenerAsUser(
+            @NonNull UserHandle user,
+            @CallbackExecutor @NonNull Executor executor,
             @NonNull Consumer<UserHandle> listener) {
+        Objects.requireNonNull(user, "user cannot be null");
         Objects.requireNonNull(executor, "executor cannot be null");
         Objects.requireNonNull(listener, "listener cannot be null");
 
+        int userId = user.getIdentifier();
         synchronized (mLock) {
-            if (mSearchEngineRoleListeners.containsKey(listener)) {
-                return;
+            ArrayMap<Consumer<UserHandle>,
+                    IOnSearchEngineRoleAvailabilityChangedListener> listeners =
+                    mSearchEngineRoleListeners.get(userId);
+            if (listeners == null) {
+                listeners = new ArrayMap<>();
+                mSearchEngineRoleListeners.put(userId, listeners);
+            } else {
+                if (listeners.containsKey(listener)) {
+                    return;
+                }
             }
             IOnSearchEngineRoleAvailabilityChangedListener.Stub listenerDelegate =
                     new IOnSearchEngineRoleAvailabilityChangedListener.Stub() {
@@ -1109,41 +1127,54 @@ public class SearchManager
 
             try {
                 mService.addOnSearchEngineRoleAvailabilityChangedListener(listenerDelegate,
-                        mContext.getUserId());
+                        userId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
-            mSearchEngineRoleListeners.put(listener, listenerDelegate);
+            listeners.put(listener, listenerDelegate);
         }
     }
 
     /**
      * Remove a listener for changes in search engine role availability.
      *
+     * @param user the user to remove the listener for
      * @param listener listener to remove
      */
-    @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ROLE_HOLDERS)
-    @UserHandleAware
+    @SuppressLint("UserHandle")
+    @SystemApi
     @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
-    public void removeOnSearchEngineRoleAvailabilityChangedListener(
+    public void removeOnSearchEngineRoleAvailabilityChangedListenerAsUser(
+            @NonNull UserHandle user,
             @NonNull Consumer<UserHandle> listener) {
+        Objects.requireNonNull(user, "user cannot be null");
         Objects.requireNonNull(listener, "listener cannot be null");
 
+        int userId = user.getIdentifier();
         synchronized (mLock) {
+            ArrayMap<Consumer<UserHandle>,
+                    IOnSearchEngineRoleAvailabilityChangedListener> listeners =
+                    mSearchEngineRoleListeners.get(userId);
+            if (listeners == null) {
+                return;
+            }
             IOnSearchEngineRoleAvailabilityChangedListener listenerDelegate =
-                    mSearchEngineRoleListeners.get(listener);
+                    listeners.get(listener);
             if (listenerDelegate == null) {
                 return;
             }
 
             try {
                 mService.removeOnSearchEngineRoleAvailabilityChangedListener(listenerDelegate,
-                        mContext.getUserId());
+                        userId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
-            mSearchEngineRoleListeners.remove(listener);
+            listeners.remove(listener);
+            if (listeners.isEmpty()) {
+                mSearchEngineRoleListeners.remove(userId);
+            }
         }
     }
 }
