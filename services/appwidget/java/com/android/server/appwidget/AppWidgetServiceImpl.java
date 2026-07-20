@@ -4237,6 +4237,18 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         onWidgetsClearedLocked();
     }
 
+    @VisibleForTesting
+    void resetStateForTest() {
+        synchronized (mLock) {
+            mProviders.clear();
+            mWidgets.clear();
+            mHosts.clear();
+            mPackagesWithBindWidgetPermission.clear();
+            mLoadedUserIds.clear();
+            onWidgetsClearedLocked();
+        }
+    }
+
     private void onWidgetsClearedLocked() {
         synchronized (mWidgetPackagesLock) {
             mWidgetPackages.clear();
