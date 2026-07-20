@@ -250,7 +250,7 @@ Usage:
   ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 
 Options:
-  --sharding NUMBER           Number of parallel shards (threads) to use. Default is 1.
+  --sharding NUMBER           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 50).
   --show-log-path             Append the log file path to each class summary line.
   --color, --colors           Force enable colored output (even when redirected).
   --no-color, --no-colors     Force disable colored output.
