@@ -270,8 +270,8 @@ private class NestedDraggableNode(
     CompositionLocalConsumerModifierNode,
     OrientationAware {
     private val nestedScrollDispatcher = NestedScrollDispatcher()
-    private val trackWheelScroll =
-        delegate(SuspendingPointerInputModifierNode { trackWheelScroll() })
+    private val trackNonDragScroll =
+        delegate(SuspendingPointerInputModifierNode { trackNonDragScroll() })
     private val trackDownPositionDelegate =
         delegate(SuspendingPointerInputModifierNode { trackDownPosition() })
     private val detectDragsDelegate = delegate(SuspendingPointerInputModifierNode { detectDrags() })
@@ -313,7 +313,7 @@ private class NestedDraggableNode(
         this.overscrollEffect = overscrollEffect
         this.nestedDragsEnabled = nestedDragsEnabled
 
-        trackWheelScroll.resetPointerInputHandler()
+        trackNonDragScroll.resetPointerInputHandler()
         trackDownPositionDelegate.resetPointerInputHandler()
         detectDragsDelegate.resetPointerInputHandler()
 
@@ -326,13 +326,13 @@ private class NestedDraggableNode(
         pass: PointerEventPass,
         bounds: IntSize,
     ) {
-        trackWheelScroll.onPointerEvent(pointerEvent, pass, bounds)
+        trackNonDragScroll.onPointerEvent(pointerEvent, pass, bounds)
         trackDownPositionDelegate.onPointerEvent(pointerEvent, pass, bounds)
         detectDragsDelegate.onPointerEvent(pointerEvent, pass, bounds)
     }
 
     override fun onCancelPointerInput() {
-        trackWheelScroll.onCancelPointerInput()
+        trackNonDragScroll.onCancelPointerInput()
         trackDownPositionDelegate.onCancelPointerInput()
         detectDragsDelegate.onCancelPointerInput()
     }
@@ -644,7 +644,7 @@ private class NestedDraggableNode(
      * ===============================
      */
 
-    private suspend fun PointerInputScope.trackWheelScroll() {
+    private suspend fun PointerInputScope.trackNonDragScroll() {
         awaitEachGesture {
             val event = awaitPointerEvent(pass = PointerEventPass.Initial)
             lastEventWasScrollWheel = event.type == PointerEventType.Scroll
