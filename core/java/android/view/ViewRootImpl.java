@@ -819,7 +819,7 @@ public final class ViewRootImpl implements ViewParent,
 
     int mContentCaptureEnabled = CONTENT_CAPTURE_ENABLED_NOT_CHECKED;
     boolean mPerformContentCapture;
-    boolean mRegisterContentCaptureCallback;
+    boolean mIsContentCaptureCallbackRegistered;
     final Runnable mContentCapture2CommitListener = this::dispatchContentCapture2Flush;
 
     boolean mReportNextDraw;
@@ -1492,7 +1492,7 @@ public final class ViewRootImpl implements ViewParent,
         mPreviousTransparentRegion = new Region();
         mFirst = true; // true for the first time the view is added
         mPerformContentCapture = true;
-        mRegisterContentCaptureCallback = true;
+        mIsContentCaptureCallbackRegistered = false;
         mAdded = false;
         mAttachInfo = new View.AttachInfo(mWindowSession, mWindow, display, this, mHandler, this,
                 context);
@@ -2126,12 +2126,12 @@ public final class ViewRootImpl implements ViewParent,
             logAndTrace("Unregistered listeners");
         }
 
-        if (!mRegisterContentCaptureCallback) {
+        if (mIsContentCaptureCallbackRegistered) {
             if (mAttachInfo.getContentCaptureManager(mContext) != null) {
                 ContentCaptureSession session =
                         mAttachInfo.mContentCaptureManager.getMainContentCaptureSession();
                 session.internalRemoveOnNodesCommitListener(mContentCapture2CommitListener);
-                mRegisterContentCaptureCallback = true;
+                mIsContentCaptureCallbackRegistered = false;
             }
         }
     }
@@ -5186,13 +5186,13 @@ public final class ViewRootImpl implements ViewParent,
             notifyContentCaptureEvents();
         }
 
-        if (mRegisterContentCaptureCallback && mAttachInfo.mContentCaptureManager != null) {
+        if (!mIsContentCaptureCallbackRegistered && mAttachInfo.mContentCaptureManager != null) {
             ContentCaptureSession session =
                     mAttachInfo.mContentCaptureManager.getMainContentCaptureSession();
             if (session.getContentCaptureVersion() == ContentCaptureSession.VERSION_2) {
                 session.internalAddOnNodesCommitListener(mContentCapture2CommitListener);
             }
-            mRegisterContentCaptureCallback = false;
+            mIsContentCaptureCallbackRegistered = true;
         }
 
         mIsInTraversal = false;
