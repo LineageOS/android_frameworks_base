@@ -385,6 +385,7 @@ public:
     void setMouseScrollingSpeed(int32_t speed);
     void setMouseSwapPrimaryButtonEnabled(bool enabled);
     void setMouseAccelerationEnabled(bool enabled);
+    void setSlateDeviceState(bool isSlate);
     void setTouchpadPointerSpeed(int32_t speed);
     void setTouchpadNaturalScrollingEnabled(bool enabled);
     void setTouchpadTapToClickEnabled(bool enabled);
@@ -572,6 +573,12 @@ private:
 
         // True if the mouse primary button is swapped (left/right buttons).
         bool mouseSwapPrimaryButtonEnabled{false};
+
+        // True if the device is currently in slate state.
+        // This value is reported by DeviceStateManager and in a general case is independent of the
+        // SW_TABLET_MODE switch value, however in practice DeviceStateManager can be configured to
+        // trigger the callback when the switch value changes.
+        bool isSlateDeviceState{false};
 
         // True if the mouse cursor will accelerate as the mouse moves faster.
         bool mousePointerAccelerationEnabled{true};
@@ -964,6 +971,7 @@ void NativeInputManager::getReaderConfiguration(InputReaderConfiguration* outCon
         outConfig->keyRemappingPerDevice = mLocked.keyRemappingPerDevice;
         outConfig->keyToAxisRemappingPerDevice = mLocked.keyToAxisRemappingPerDevice;
         outConfig->axisRemappingPerDevice = mLocked.axisRemappingPerDevice;
+        outConfig->isSlateDeviceState = mLocked.isSlateDeviceState;
     } // release lock
 }
 
@@ -3342,6 +3350,26 @@ static void nativeNotifyPortAssociationsChanged(JNIEnv* env, jobject nativeImplO
             InputReaderConfiguration::Change::DISPLAY_INFO);
 }
 
+void NativeInputManager::setSlateDeviceState(bool isSlate) {
+    { // acquire lock
+        std::scoped_lock _l(mLock);
+
+        if (mLocked.isSlateDeviceState == isSlate) {
+            return;
+        }
+
+        mLocked.isSlateDeviceState = isSlate;
+    } // release lock
+
+    mInputManager->getReader().requestRefreshConfiguration(
+            InputReaderConfiguration::Change::DEVICE_STATE);
+}
+
+static void nativeSetSlateDeviceState(JNIEnv* env, jobject nativeImplObj, jboolean isSlate) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    im->setSlateDeviceState(isSlate);
+}
+
 static void nativeSetDisplayEligibilityForPointerCapture(JNIEnv* env, jobject nativeImplObj,
                                                          jint displayId, jboolean isEligible) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
@@ -3765,6 +3793,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"setPointerIconVisibility", "(IZ)V", (void*)nativeSetPointerIconVisibility},
         {"canDispatchToDisplay", "(II)Z", (void*)nativeCanDispatchToDisplay},
         {"notifyPortAssociationsChanged", "()V", (void*)nativeNotifyPortAssociationsChanged},
+        {"setSlateDeviceState", "(Z)V", (void*)nativeSetSlateDeviceState},
         {"changeUniqueIdAssociation", "()V", (void*)nativeChangeUniqueIdAssociation},
         {"changeConfigurationOverrides", "()V", (void*)nativeChangeConfigurationOverrides},
         {"changeKeyboardLayoutAssociation", "()V", (void*)changeKeyboardLayoutAssociation},

@@ -249,6 +249,8 @@ interface NativeInputManagerService {
 
     void notifyPortAssociationsChanged();
 
+    void setSlateDeviceState(boolean isSlate);
+
     void changeUniqueIdAssociation();
 
     void changeConfigurationOverrides();
@@ -649,6 +651,9 @@ interface NativeInputManagerService {
 
         @Override
         public native void notifyPortAssociationsChanged();
+
+        @Override
+        public native void setSlateDeviceState(boolean isSlate);
 
         @Override
         public native void changeUniqueIdAssociation();
