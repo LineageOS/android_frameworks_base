@@ -182,13 +182,6 @@ flag {
 
 flag {
     namespace: "personal_context"
-    name: "surface_notification_renderer"
-    description: "Adds a surface-based notification renderer"
-    bug: "521210090"
-}
-
-flag {
-    namespace: "personal_context"
     name: "force_stop_client_unbind"
     description: "Force unbind on connection loss to prevent memory leaks"
     bug: "500877107"
