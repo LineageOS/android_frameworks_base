@@ -306,3 +306,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "warn_dialogs_for_unsupported_imes"
+    namespace: "input_method"
+    description: "Warning dialogs for unsupported IME apps"
+    bug: "508414010"
+}
