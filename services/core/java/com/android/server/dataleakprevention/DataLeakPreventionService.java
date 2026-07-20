@@ -126,7 +126,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean isDragAndDropAllowed(
+        public boolean checkDragAndDropAction(
                 int sourceUid, int targetUid, @Nullable ClipData clipData) {
             // 1. Skips DLP check if there is no clip data.
             if (clipData == null) {
