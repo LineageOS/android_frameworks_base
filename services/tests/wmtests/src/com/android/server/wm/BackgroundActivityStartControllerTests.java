@@ -127,6 +127,8 @@ public class BackgroundActivityStartControllerTests {
     @Mock
     ActivityTaskSupervisor mSupervisor;
     @Mock
+    ActivityLaunchStrictModeController mActivityLaunchStrictModeController;
+    @Mock
     RecentTasks /* mSupervisor. */ mRecentTasks;
 
     @Mock
@@ -227,6 +229,8 @@ public class BackgroundActivityStartControllerTests {
 
         //Mockito.when(mSupervisor.getBackgroundActivityLaunchController()).thenReturn(mController);
         setViaReflection(mSupervisor, "mRecentTasks", mRecentTasks);
+        Mockito.when(mSupervisor.getActivityLaunchStrictModeController())
+                .thenReturn(mActivityLaunchStrictModeController);
 
         mController = new TestableBackgroundActivityStartController(mService, mSupervisor);
 

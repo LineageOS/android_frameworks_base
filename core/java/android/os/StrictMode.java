@@ -33,9 +33,9 @@ import android.annotation.TestApi;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
 import android.app.ActivityThread;
+import android.app.IActivityLaunchStrictModeCallback;
 import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
-import android.app.IBackgroundActivityLaunchCallback;
 import android.app.IUnsafeIntentStrictModeCallback;
 import android.app.PendingIntent;
 import android.app.compat.CompatChanges;
@@ -2361,7 +2361,7 @@ public final class StrictMode {
             }
 
             if ((sVmPolicy.mask & DETECT_VM_BACKGROUND_ACTIVITY_LAUNCH_ABORTED) != 0) {
-                registerBackgroundActivityLaunchCallback();
+                registerActivityLaunchStrictModeCallback();
             }
 
             setBlockGuardVmPolicy(sVmPolicy.mask);
@@ -2369,28 +2369,28 @@ public final class StrictMode {
     }
 
     /** Each process should only have one singleton callback */
-    private static volatile BackgroundActivityLaunchCallback sBackgroundActivityLaunchCallback;
+    private static volatile ActivityLaunchStrictModeCallback sActivityLaunchStrictModeCallback;
 
-    private static void registerBackgroundActivityLaunchCallback() {
-        if (sBackgroundActivityLaunchCallback == null) {
+    private static void registerActivityLaunchStrictModeCallback() {
+        if (sActivityLaunchStrictModeCallback == null) {
             synchronized (StrictMode.class) {
-                if (sBackgroundActivityLaunchCallback != null) {
+                if (sActivityLaunchStrictModeCallback != null) {
                     return;
                 }
-                sBackgroundActivityLaunchCallback = new BackgroundActivityLaunchCallback();
+                sActivityLaunchStrictModeCallback = new ActivityLaunchStrictModeCallback();
             }
             // The remote call should not be part of the synchronized block
             try {
                 IActivityTaskManager service = ActivityTaskManager.getService();
                 if (service != null) {
-                    service.registerBackgroundActivityStartCallback(
-                            sBackgroundActivityLaunchCallback);
+                    service.registerActivityLaunchStrictModeCallback(
+                            sActivityLaunchStrictModeCallback);
                 }
             } catch (DeadObjectException e) {
-                sBackgroundActivityLaunchCallback = null;
+                sActivityLaunchStrictModeCallback = null;
                 // ignore
             } catch (RemoteException e) {
-                sBackgroundActivityLaunchCallback = null;
+                sActivityLaunchStrictModeCallback = null;
                 Log.e(TAG, "RemoteException handling StrictMode violation", e);
             }
         }
@@ -2420,10 +2420,9 @@ public final class StrictMode {
         }
     }
 
-    private static final class BackgroundActivityLaunchCallback
-            extends IBackgroundActivityLaunchCallback.Stub {
-        @Override
-        public void onBackgroundActivityLaunchAborted(String message) {
+    private static final class ActivityLaunchStrictModeCallback
+            extends IActivityLaunchStrictModeCallback.Stub {
+        public void onBackgroundActivityLaunchViolation(String message) {
             if (StrictMode.vmBackgroundActivityLaunchEnabled()) {
                 StrictMode.onBackgroundActivityLaunchAborted(message);
             }
