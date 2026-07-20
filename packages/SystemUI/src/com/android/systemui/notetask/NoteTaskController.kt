@@ -416,10 +416,12 @@ constructor(
                     // TODO(b/278729185): Replace fire and forget service with a bounded service.
                     val intent = NoteTaskControllerUpdateService.createIntent(context)
                     try {
-                        // If the user is stopped before 'startServiceAsUser' kicks-in, a
-                        // 'SecurityException' will be thrown.
+                        // If the user is stopped or locked before 'startServiceAsUser' kicks in, or
+                        // if background start restrictions apply during user transitions, catch
+                        // exceptions to prevent unhandled coroutine exceptions from crashing
+                        // SystemUI.
                         context.startServiceAsUser(intent, user)
-                    } catch (e: SecurityException) {
+                    } catch (e: Exception) {
                         debugLog(error = e) { "Unable to start 'NoteTaskControllerUpdateService'." }
                     }
                 }
@@ -430,23 +432,30 @@ constructor(
     @InternalNoteTaskApi
     fun launchUpdateNoteTaskAsUser(user: UserHandle) {
         applicationScope.launch("$TAG#launchUpdateNoteTaskAsUser", bgCoroutineContext) {
-            if (!userManager.isUserUnlocked(user)) {
-                debugLog { "updateNoteTaskAsUserInternal call but user locked: user=$user" }
-                return@launch
-            }
+            try {
+                if (!userManager.isUserUnlocked(user)) {
+                    debugLog { "updateNoteTaskAsUserInternal call but user locked: user=$user" }
+                    return@launch
+                }
 
-            val packageName = roleManager.getDefaultRoleHolderAsUser(ROLE_NOTES, user)
-            val hasNotesRoleHolder = isEnabled && !packageName.isNullOrEmpty()
+                val packageName = roleManager.getDefaultRoleHolderAsUser(ROLE_NOTES, user)
+                val hasNotesRoleHolder = isEnabled && !packageName.isNullOrEmpty()
 
-            setNoteTaskShortcutEnabled(hasNotesRoleHolder, user)
-            setNoteTaskSetConsentActivityEnabled(user, hasNotesRoleHolder)
+                setNoteTaskShortcutEnabled(hasNotesRoleHolder, user)
+                setNoteTaskSetConsentActivityEnabled(user, hasNotesRoleHolder)
 
-            if (hasNotesRoleHolder) {
-                shortcutManager.enableShortcuts(listOf(SHORTCUT_ID))
-                val updatedShortcut = roleManager.createNoteShortcutInfoAsUser(context, user)
-                shortcutManager.updateShortcuts(listOf(updatedShortcut))
-            } else {
-                shortcutManager.disableShortcuts(listOf(SHORTCUT_ID))
+                if (hasNotesRoleHolder) {
+                    shortcutManager.enableShortcuts(listOf(SHORTCUT_ID))
+                    val updatedShortcut = roleManager.createNoteShortcutInfoAsUser(context, user)
+                    shortcutManager.updateShortcuts(listOf(updatedShortcut))
+                } else {
+                    shortcutManager.disableShortcuts(listOf(SHORTCUT_ID))
+                }
+            } catch (e: Exception) {
+                // Catch Exception so transient race conditions during user transitions (e.g.
+                // IllegalStateException if the user becomes locked or stopped after the unlock
+                // check) do not crash the coroutine and process.
+                debugLog(error = e) { "Failed to update note task shortcuts for user $user" }
             }
         }
     }
