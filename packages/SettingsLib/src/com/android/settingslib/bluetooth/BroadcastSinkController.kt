@@ -130,7 +130,6 @@ constructor(
         get() = synchronized(lock) { syncedBroadcastId != null }
 
     private var syncedBroadcastId: Int? = null
-    private var isSyncInProgress = false
     private var syncingBroadcastId: Int? = null
 
     private var isRetryScheduled = false
@@ -224,7 +223,6 @@ constructor(
         targetSourceFound = false
         isSearchTimingOut = false
         isRetryScheduled = false
-        isSyncInProgress = false
         syncingBroadcastId = null
         mainHandler.removeCallbacks(searchTimeoutRunnable)
         mainHandler.removeCallbacks(retryReconcileRunnable)
@@ -444,11 +442,7 @@ constructor(
             override fun onSourceStreamSynced(broadcastId: Int, reason: Int) {
                 Log.d(TAG, "onSourceStreamSynced: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
-                    if (
-                        !synchronized(lock) {
-                            isSyncInProgress && syncingBroadcastId == broadcastId
-                        }
-                    ) {
+                    if (!synchronized(lock) { syncingBroadcastId == broadcastId }) {
                         Log.d(TAG, "onSourceStreamSynced: Sync not initiated by us, ignoring.")
                         return@post
                     }
@@ -460,16 +454,12 @@ constructor(
                             "onSourceStreamSynced: Sync completed but no longer needed or" +
                                 " ID mismatch. Unsyncing. streamingId=$streamingId",
                         )
-                        synchronized(lock) {
-                            isSyncInProgress = false
-                            syncingBroadcastId = null
-                        }
+                        synchronized(lock) { syncingBroadcastId = null }
                         executeLocalSinkUnsync(broadcastId)
                         return@post
                     }
                     synchronized(lock) {
                         syncedBroadcastId = broadcastId
-                        isSyncInProgress = false
                         syncingBroadcastId = null
                         isRetryScheduled = false
                     }
@@ -481,17 +471,12 @@ constructor(
             override fun onSourceStreamSyncFailed(broadcastId: Int, reason: Int) {
                 Log.e(TAG, "onSourceStreamSyncFailed: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
-                    if (
-                        !synchronized(lock) {
-                            isSyncInProgress && syncingBroadcastId == broadcastId
-                        }
-                    ) {
+                    if (!synchronized(lock) { syncingBroadcastId == broadcastId }) {
                         Log.d(TAG, "onSourceStreamSyncFailed: Sync not initiated by us, ignoring.")
                         return@post
                     }
                     synchronized(lock) {
                         syncedBroadcastId = null
-                        isSyncInProgress = false
                         syncingBroadcastId = null
                     }
                     val streamingId = getStreamingBroadcastId()
@@ -657,7 +642,7 @@ constructor(
 
         synchronized(lock) {
             if (
-                isLocalSinkSynced &&
+                syncedBroadcastId != null &&
                     syncedBroadcastId == streamingId &&
                     targetSession?.broadcastId == streamingId
             ) {
@@ -668,7 +653,7 @@ constructor(
 
         val oldSyncedId =
             synchronized(lock) {
-                syncedBroadcastId?.takeIf { isLocalSinkSynced && it != streamingId }
+                syncedBroadcastId?.takeIf { it != streamingId }
             }
         if (oldSyncedId != null) {
             Log.d(
@@ -715,7 +700,7 @@ constructor(
             // false).
             // So we must verify we are not currently searching to avoid restarting sync while a
             // search is active.
-            if (!isLocalSinkSynced && !isSearching && !isSyncInProgress) {
+            if (syncedBroadcastId == null && !isSearching && syncingBroadcastId == null) {
                 shouldExecuteSync = true
             }
         }
@@ -918,7 +903,7 @@ constructor(
         val targetId =
             synchronized(lock) {
                 isSearching = false
-                isSyncInProgress = false
+                syncingBroadcastId = null
                 targetSession?.broadcastId
             }
         mainHandler.removeCallbacks(searchTimeoutRunnable)
@@ -964,7 +949,6 @@ constructor(
             Log.d(TAG, "handleSyncResult: Already synced to broadcastId=$broadcastId")
             synchronized(lock) {
                 syncedBroadcastId = broadcastId
-                isSyncInProgress = false
                 syncingBroadcastId = null
             }
             callbacks.forEach { it.onSourceStreamSynced(broadcastId) }
@@ -986,10 +970,7 @@ constructor(
                     "starting fallback search",
             )
 
-            synchronized(lock) {
-                isSyncInProgress = false
-                syncingBroadcastId = null
-            }
+            synchronized(lock) { syncingBroadcastId = null }
             unregisterAudioPolicyIfNeeded()
             startSearchFallback(broadcastId, result)
             return
@@ -1003,10 +984,7 @@ constructor(
                     "Retriable error $result"
                 }
             Log.w(TAG, "handleSyncResult: $errorMsg, cleaning up and retrying in 5s...")
-            synchronized(lock) {
-                isSyncInProgress = false
-                syncingBroadcastId = null
-            }
+            synchronized(lock) { syncingBroadcastId = null }
             unregisterAudioPolicyIfNeeded()
             scheduleRetry(broadcastId, result)
             return
@@ -1059,10 +1037,7 @@ constructor(
             return
         }
 
-        synchronized(lock) {
-            isSyncInProgress = true
-            syncingBroadcastId = broadcastId
-        }
+        synchronized(lock) { syncingBroadcastId = broadcastId }
 
         postBinderCallToBackground {
             var setupSuccess = false
@@ -1074,8 +1049,7 @@ constructor(
 
             if (!setupSuccess) {
                 mainHandler.post {
-                    val isOurSync =
-                        synchronized(lock) { isSyncInProgress && syncingBroadcastId == broadcastId }
+                    val isOurSync = synchronized(lock) { syncingBroadcastId == broadcastId }
                     if (isOurSync) {
                         handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
                     }
@@ -1104,8 +1078,7 @@ constructor(
                     } ?: BluetoothStatusCodes.ERROR_UNKNOWN
 
                 mainHandler.post {
-                    val isOurSync =
-                        synchronized(lock) { isSyncInProgress && syncingBroadcastId == broadcastId }
+                    val isOurSync = synchronized(lock) { syncingBroadcastId == broadcastId }
                     if (isOurSync) {
                         handleSyncResult(broadcastId, result, fallbackToSearchOnFailure)
                     }
