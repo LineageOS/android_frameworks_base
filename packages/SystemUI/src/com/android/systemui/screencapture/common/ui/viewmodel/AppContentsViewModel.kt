@@ -22,15 +22,15 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureAppContentInteractor
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.lang.ref.WeakReference
 
 /**
- * Interface for view models concerned with app contents.
+ * Interface for view models concerned with app content items.
  *
  * Example usage in a [HydratedActivatable]:
  * ```
@@ -38,7 +38,7 @@ import java.lang.ref.WeakReference
  *     viewModelFactory: AppContentsViewModel.Factory,
  * ) : HydratedActivatable() {
  *
- *     private val viewModel = viewModelFactory.create(200, 100, 24)
+ *     private val viewModel = viewModelFactory.create("com.example.app", 200, 100, 24)
  *
  *     override suspend fun onActivated() {
  *         coroutineScope {
@@ -53,22 +53,22 @@ import java.lang.ref.WeakReference
  * ```
  * @Composable
  * fun Foo(viewModelFactory: AppContentsViewModel.Factory) {
- *     val viewModel = rememberViewModel("FooTraceName") {  viewModelFactory.create(200, 100, 24) }
+ *     val viewModel = rememberViewModel("FooTraceName") {  viewModelFactory.create("com.example.app", 200, 100, 24) }
  * }
  * ```
  */
-interface AppContentsViewModel : TargetsViewModel {
+interface AppContentsViewModel : CaptureCategoryViewModel {
 
-    override val targets: State<List<ScreenCaptureAppContent>?>
-    override val selectedTarget: State<AppContentViewModel?>
+    override val items: State<List<ScreenCaptureAppContent>?>
+    override val selectedItemViewModel: State<AppContentViewModel?>
 
     /**
-     * The projection callback for the currently selected app content target. This is a
+     * The projection callback for the currently selected app content item. This is a
      * [WeakReference] to avoid leaking the Binder.
      */
     val projectionCallback: State<WeakReference<IAppContentProjectionCallback>?>
 
-    override fun createViewModelFor(target: TargetModel): AppContentViewModel
+    override fun createViewModelFor(item: CaptureItem): AppContentViewModel
 
     interface Factory {
         fun create(
@@ -110,22 +110,22 @@ constructor(
 
     override val projectionCallback: State<WeakReference<IAppContentProjectionCallback>?> =
         derivedStateOf {
-            selectedTarget.value?.let { appContent.value?.getOrNull()?.projectionCallback }
+            selectedItemViewModel.value?.let { appContent.value?.getOrNull()?.projectionCallback }
         }
 
-    override val targets: State<List<ScreenCaptureAppContent>?> = derivedStateOf {
+    override val items: State<List<ScreenCaptureAppContent>?> = derivedStateOf {
         appContent.value?.getOrNull()?.contents
     }
 
-    private val _selectedTarget = mutableStateOf<AppContentViewModel?>(null)
-    override val selectedTarget: State<AppContentViewModel?> = _selectedTarget
+    private val _selectedItemViewModel = mutableStateOf<AppContentViewModel?>(null)
+    override val selectedItemViewModel: State<AppContentViewModel?> = _selectedItemViewModel
 
-    override fun setSelectedTarget(target: TargetViewModel?) {
-        _selectedTarget.value = target as AppContentViewModel?
+    override fun setSelectedItemViewModel(item: CaptureItemViewModel?) {
+        _selectedItemViewModel.value = item as AppContentViewModel?
     }
 
-    override fun createViewModelFor(target: TargetModel): AppContentViewModel =
-        appContentViewModelFactory.create(target as ScreenCaptureAppContent)
+    override fun createViewModelFor(item: CaptureItem): AppContentViewModel =
+        appContentViewModelFactory.create(item as ScreenCaptureAppContent)
 
     @AssistedFactory
     interface Factory : AppContentsViewModel.Factory {

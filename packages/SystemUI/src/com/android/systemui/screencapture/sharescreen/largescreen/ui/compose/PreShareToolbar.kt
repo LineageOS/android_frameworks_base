@@ -50,13 +50,13 @@ fun PreShareToolbar(
     modifier: Modifier = Modifier,
     shareButtonEnabled: Boolean,
 ) {
-    val currentTargetsModel = shareScreenViewModel.currentTargetsModel
+    val currentCategoryViewModel = shareScreenViewModel.currentCategoryViewModel
     val (tabSelected, appSelected, fullscreenSelected) =
-        remember(currentTargetsModel) {
+        remember(currentCategoryViewModel) {
             Triple(
-                currentTargetsModel is AppContentsViewModel,
-                currentTargetsModel is RecentTasksViewModel,
-                currentTargetsModel is DisplaysViewModel,
+                currentCategoryViewModel is AppContentsViewModel,
+                currentCategoryViewModel is RecentTasksViewModel,
+                currentCategoryViewModel is DisplaysViewModel,
             )
         }
 
@@ -86,7 +86,7 @@ fun PreShareToolbar(
                     modifier = Modifier.testTag("ShareTabOption"),
                     isSelected = tabSelected,
                     onClick = {
-                        shareScreenViewModel.setTargetViewModel(
+                        shareScreenViewModel.setCaptureCategoryViewModel(
                             ScreenCaptureTarget.AppContent(contentId = 0)
                         )
                     },
@@ -102,7 +102,7 @@ fun PreShareToolbar(
                     modifier = Modifier.testTag("ShareAppWindowOption"),
                     isSelected = appSelected,
                     onClick = {
-                        shareScreenViewModel.setTargetViewModel(
+                        shareScreenViewModel.setCaptureCategoryViewModel(
                             ScreenCaptureTarget.App(displayId = 0, taskId = 0)
                         )
                     },
@@ -119,7 +119,7 @@ fun PreShareToolbar(
                     modifier = Modifier.testTag("ShareEntireScreenOption"),
                     isSelected = fullscreenSelected,
                     onClick = {
-                        shareScreenViewModel.setTargetViewModel(
+                        shareScreenViewModel.setCaptureCategoryViewModel(
                             ScreenCaptureTarget.Fullscreen(displayId = 0)
                         )
                     },
@@ -143,9 +143,6 @@ fun PreShareToolbar(
                     resId = R.drawable.ic_present_to_all,
                     contentDescription = null,
                 )
-
-            val selectedItemLabel =
-                currentTargetsModel.selectedTarget.value?.label?.getOrNull() ?: "item"
 
             PrimaryButton(
                 icon = shareIcon,

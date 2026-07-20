@@ -46,68 +46,70 @@ class RecentTasksViewModelImplTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.viewModel by
-        Kosmos.Fixture {
-            RecentTasksViewModelImpl(
-                interactor = screenCaptureRecentTaskInteractor,
-                recentTaskViewModelFactory = recentTaskViewModelFactory,
-                drawableLoaderViewModel = drawableLoaderViewModel,
-                audioSwitchViewModel = audioSwitchViewModel,
-            )
-        }
-    private val Kosmos.fakeSystemRecentTask by
-        Kosmos.Fixture {
-            RecentTask(
-                taskId = 1,
-                displayId = 2,
-                userId = 3,
-                topActivityComponent = ComponentName("FakeTopPackage", "FakeTopClass"),
-                baseIntentComponent = ComponentName("FakeBasePackage", "FakeBaseClass"),
-                baseIntent = null,
-                colorBackground = 0x99123456.toInt(),
-                isForegroundTask = true,
-                userType = UserType.MAIN,
-                splitBounds = null,
-            )
-        }
-    private val Kosmos.fakeRecentTask by
-        Kosmos.Fixture { ScreenCaptureRecentTask(fakeSystemRecentTask) }
-    private val Kosmos.fakeRecentTaskViewModel by
-        Kosmos.Fixture { recentTaskViewModelFactory.create(fakeRecentTask) }
+    private val Kosmos.viewModel by Kosmos.Fixture {
+        RecentTasksViewModelImpl(
+            interactor = screenCaptureRecentTaskInteractor,
+            recentTaskViewModelFactory = recentTaskViewModelFactory,
+            drawableLoaderViewModel = drawableLoaderViewModel,
+            audioSwitchViewModel = audioSwitchViewModel,
+        )
+    }
+    private val Kosmos.fakeSystemRecentTask by Kosmos.Fixture {
+        RecentTask(
+            taskId = 1,
+            displayId = 2,
+            userId = 3,
+            topActivityComponent = ComponentName("FakeTopPackage", "FakeTopClass"),
+            baseIntentComponent = ComponentName("FakeBasePackage", "FakeBaseClass"),
+            baseIntent = null,
+            colorBackground = 0x99123456.toInt(),
+            isForegroundTask = true,
+            userType = UserType.MAIN,
+            splitBounds = null,
+        )
+    }
+    private val Kosmos.fakeRecentTask by Kosmos.Fixture {
+        ScreenCaptureRecentTask(fakeSystemRecentTask)
+    }
+    private val Kosmos.fakeRecentTaskViewModel by Kosmos.Fixture {
+        recentTaskViewModelFactory.create(fakeRecentTask)
+    }
     private val Kosmos.fakeIcon by Kosmos.Fixture { createBitmap(100, 100) }
     private val Kosmos.fakeThumbnail by Kosmos.Fixture { createBitmap(200, 200) }
 
     @Test
-    fun targets_returnsRecentTasksFromRepository() =
+    fun items_returnsRecentTasksFromRepository() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
 
             // Act
-            val result = viewModel.targets
+            val result = viewModel.items
             fakeScreenCaptureRecentTaskRepository.setRecentTasks(fakeSystemRecentTask)
 
             // Assert
             assertThat(result.value).containsExactly(fakeRecentTask)
         }
+    }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() =
+    fun selectedItemViewModel_returnsSelectedItem() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
-            val result by viewModel.selectedTarget
+            val result by viewModel.selectedItemViewModel
             assertThat(result).isNull()
 
             // Act
-            viewModel.setSelectedTarget(fakeRecentTaskViewModel)
+            viewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             // Assert
             assertThat(result).isSameInstanceAs(fakeRecentTaskViewModel)
         }
+    }
 
     @Test
-    fun createViewModelFor_returnsViewModelForRecentTask() =
+    fun createViewModelFor_returnsViewModelForRecentTask() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -122,11 +124,12 @@ class RecentTasksViewModelImplTest : SysuiTestCase() {
 
             // Assert
             with(result) {
-                assertThat(model).isSameInstanceAs(fakeRecentTask)
+                assertThat(captureItem).isSameInstanceAs(fakeRecentTask)
                 assertThat(icon?.getOrNull()?.sameAs(fakeIcon)).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))
             }
         }
+    }
 }

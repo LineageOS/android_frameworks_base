@@ -20,8 +20,8 @@ import android.media.projection.IAppContentProjectionCallback
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.awaitCancellation
 
@@ -38,22 +38,22 @@ class FakeAppContentsViewModel(
     val fakeProjectionCallbacks =
         mutableMapOf<String, WeakReference<IAppContentProjectionCallback>>()
 
-    override val targets: State<List<ScreenCaptureAppContent>?> = fakeAppContents
+    override val items: State<List<ScreenCaptureAppContent>?> = fakeAppContents
 
-    private val _selectedTarget = mutableStateOf<AppContentViewModel?>(null)
-    override val selectedTarget: State<AppContentViewModel?> = _selectedTarget
+    private val _selectedItemViewModel = mutableStateOf<AppContentViewModel?>(null)
+    override val selectedItemViewModel: State<AppContentViewModel?> = _selectedItemViewModel
 
     override val projectionCallback: State<WeakReference<IAppContentProjectionCallback>?> =
         derivedStateOf {
-            selectedTarget.value?.let { fakeProjectionCallbacks[it.model.packageName] }
+            selectedItemViewModel.value?.let { fakeProjectionCallbacks[it.captureItem.packageName] }
         }
 
-    override fun setSelectedTarget(target: TargetViewModel?) {
-        _selectedTarget.value = target as AppContentViewModel?
+    override fun setSelectedItemViewModel(item: CaptureItemViewModel?) {
+        _selectedItemViewModel.value = item as AppContentViewModel?
     }
 
-    override fun createViewModelFor(target: TargetModel): AppContentViewModel =
-        fakeViewModelFactory.create(target as ScreenCaptureAppContent)
+    override fun createViewModelFor(item: CaptureItem): AppContentViewModel =
+        fakeViewModelFactory.create(item as ScreenCaptureAppContent)
 
     fun setAppContents(appContents: List<ScreenCaptureAppContent>?) {
         fakeAppContents.value = appContents

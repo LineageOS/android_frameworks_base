@@ -20,13 +20,12 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureThumbnailInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
 
-var Kosmos.displayViewModelFactory: DisplayViewModel.Factory by
-    Kosmos.Fixture {
-        object : DisplayViewModel.Factory {
-            override fun create(model: ScreenCaptureDisplay): DisplayViewModel =
-                DisplayViewModel(
-                    initialModel = model,
-                    thumbnailInteractor = screenCaptureThumbnailInteractor,
-                )
-        }
+var Kosmos.displayViewModelFactory: DisplayViewModel.Factory by Kosmos.Fixture {
+    object : DisplayViewModel.Factory {
+        override fun create(captureItem: ScreenCaptureDisplay): DisplayViewModel =
+            DisplayViewModel(
+                initialCaptureItem = captureItem,
+                thumbnailInteractor = screenCaptureThumbnailInteractor,
+            )
     }
+}

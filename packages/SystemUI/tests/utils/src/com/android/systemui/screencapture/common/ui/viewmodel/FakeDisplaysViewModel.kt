@@ -18,8 +18,8 @@ package com.android.systemui.screencapture.common.ui.viewmodel
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import kotlinx.coroutines.awaitCancellation
 
 class FakeDisplaysViewModel(
@@ -30,21 +30,21 @@ class FakeDisplaysViewModel(
     DisplaysViewModel,
     DrawableLoaderViewModel by fakeDrawableLoaderViewModel,
     AudioSwitchViewModel by fakeAudioSwitchViewModel {
-    private val fakeDisplays = mutableStateOf<List<ScreenCaptureDisplay>?>(null)
-    override val targets: State<List<ScreenCaptureDisplay>?> = fakeDisplays
+    private val _items = mutableStateOf<List<ScreenCaptureDisplay>?>(null)
+    override val items: State<List<ScreenCaptureDisplay>?> = _items
 
-    private val _selectedTarget = mutableStateOf<DisplayViewModel?>(null)
-    override val selectedTarget: State<DisplayViewModel?> = _selectedTarget
+    private val _selectedItemViewModel = mutableStateOf<DisplayViewModel?>(null)
+    override val selectedItemViewModel: State<DisplayViewModel?> = _selectedItemViewModel
 
-    override fun setSelectedTarget(target: TargetViewModel?) {
-        _selectedTarget.value = target as DisplayViewModel?
+    override fun setSelectedItemViewModel(item: CaptureItemViewModel?) {
+        _selectedItemViewModel.value = item as DisplayViewModel?
     }
 
-    override fun createViewModelFor(target: TargetModel): DisplayViewModel =
-        fakeViewModelFactory.create(target as ScreenCaptureDisplay)
+    override fun createViewModelFor(item: CaptureItem): DisplayViewModel =
+        fakeViewModelFactory.create(item as ScreenCaptureDisplay)
 
     fun setDisplays(displays: List<ScreenCaptureDisplay>?) {
-        fakeDisplays.value = displays
+        _items.value = displays
     }
 
     fun setDisplays(vararg displays: ScreenCaptureDisplay) {

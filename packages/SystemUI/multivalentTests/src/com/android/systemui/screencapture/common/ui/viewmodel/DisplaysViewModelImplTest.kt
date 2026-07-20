@@ -54,50 +54,52 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             }
         }
 
-    private val Kosmos.viewModel by
-        Kosmos.Fixture {
-            DisplaysViewModelImpl(
-                interactor = screenCaptureDisplayInteractor,
-                displayViewModelFactory = displayViewModelFactory,
-                drawableLoaderViewModel = drawableLoaderViewModel,
-                audioSwitchViewModel = audioSwitchViewModel,
-            )
-        }
-    private val Kosmos.fakeDisplay by
-        Kosmos.Fixture { ScreenCaptureDisplay(displayId = 123, label = "FakeLabel") }
+    private val Kosmos.viewModel by Kosmos.Fixture {
+        DisplaysViewModelImpl(
+            interactor = screenCaptureDisplayInteractor,
+            displayViewModelFactory = displayViewModelFactory,
+            drawableLoaderViewModel = drawableLoaderViewModel,
+            audioSwitchViewModel = audioSwitchViewModel,
+        )
+    }
+    private val Kosmos.fakeDisplay by Kosmos.Fixture {
+        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel")
+    }
 
     @Test
-    fun targets_returnsDisplaysFromInteractor() =
+    fun items_returnsDisplaysFromInteractor() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
 
             // Act
-            val result by viewModel.targets
+            val result by viewModel.items
 
             // Assert
             assertThat(result).hasSize(1)
             assertThat(result?.first()?.displayId).isEqualTo(123)
         }
+    }
 
     @Test
-    fun selectedTarget_returnsSelectedTarget() =
+    fun selectedItemViewModel_returnsSelectedItem() {
         kosmos.runTest {
             // Arrange
             val fakeDisplayViewModel = displayViewModelFactory.create(fakeDisplay)
             viewModel.activateIn(testScope)
-            val result by viewModel.selectedTarget
+            val result by viewModel.selectedItemViewModel
             assertThat(result).isNull()
 
             // Act
-            viewModel.setSelectedTarget(fakeDisplayViewModel)
+            viewModel.setSelectedItemViewModel(fakeDisplayViewModel)
 
             // Assert
             assertThat(result).isSameInstanceAs(fakeDisplayViewModel)
         }
+    }
 
     @Test
-    fun createViewModelFor_returnsViewModelForDisplay() =
+    fun createViewModelFor_returnsViewModelForDisplay() {
         kosmos.runTest {
             // Arrange
             viewModel.activateIn(testScope)
@@ -106,6 +108,7 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
             val result = viewModel.createViewModelFor(fakeDisplay)
 
             // Assert
-            assertThat(result.model).isEqualTo(fakeDisplay)
+            assertThat(result.captureItem).isEqualTo(fakeDisplay)
         }
+    }
 }

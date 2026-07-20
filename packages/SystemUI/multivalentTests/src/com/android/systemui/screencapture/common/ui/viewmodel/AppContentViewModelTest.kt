@@ -44,7 +44,7 @@ class AppContentViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     @Test
-    fun constructor_usesFieldsFromModel() =
+    fun constructor_usesFieldsFromModel() {
         kosmos.runTest {
             // Arrange
             val fakeAppContent =
@@ -69,9 +69,10 @@ class AppContentViewModelTest : SysuiTestCase() {
                 assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
             }
         }
+    }
 
     @Test
-    fun onActivated_loadsIcon() =
+    fun onActivated_loadsIcon() {
         kosmos.runTest {
             // Arrange
             val fakeIconBitmap = createBitmap(10, 10)
@@ -92,9 +93,10 @@ class AppContentViewModelTest : SysuiTestCase() {
             assertThat(viewModel.icon?.isSuccess).isTrue()
             assertThat(viewModel.icon?.getOrNull()?.sameAs(fakeIconBitmap)).isTrue()
         }
+    }
 
     @Test
-    fun onActivated_noIcon_fallsBackToApplicationIcon() =
+    fun onActivated_noIcon_fallsBackToApplicationIcon() {
         kosmos.runTest {
             // Arrange
             val packageName = "FakePackage"
@@ -122,9 +124,10 @@ class AppContentViewModelTest : SysuiTestCase() {
             assertThat(viewModel.icon?.isSuccess).isTrue()
             assertThat(viewModel.icon?.getOrNull()?.sameAs(fakeAppIconBitmap)).isTrue()
         }
+    }
 
     @Test
-    fun onActivated_noIcon_noFallback_returnsFailure() =
+    fun onActivated_noIcon_noFallback_returnsFailure() {
         kosmos.runTest {
             // Arrange
             val fakeAppContent =
@@ -145,9 +148,10 @@ class AppContentViewModelTest : SysuiTestCase() {
             assertThat(viewModel.icon?.exceptionOrNull())
                 .isInstanceOf(IllegalStateException::class.java)
         }
+    }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldIconUntilNewOneLoads() =
+    fun updateCaptureItem_doesNotFlicker_preservesOldIconUntilNewOneLoads() {
         kosmos.runTest {
             // Arrange
             val initialIconBitmap = createBitmap(10, 10)
@@ -162,14 +166,13 @@ class AppContentViewModelTest : SysuiTestCase() {
 
             // Record all states the icon takes
             val iconStates = mutableListOf<Result<Bitmap>?>()
-            val job =
-                backgroundScope.launch {
-                    snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
-                }
+            val job = backgroundScope.launch {
+                snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
+            }
             iconStates.clear() // Clear the initial state from the list for cleaner assertion
 
             // Act
-            viewModel.updateModel(updatedAppContent)
+            viewModel.updateCaptureItem(updatedAppContent)
 
             // Assert
             // 1. The label updated
@@ -190,4 +193,5 @@ class AppContentViewModelTest : SysuiTestCase() {
 
             job.cancel()
         }
+    }
 }

@@ -69,9 +69,9 @@ import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.AppContentsViewModel
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureCategoryViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.DisplaysViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewModel
-import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 
 private val PREVIEW_MIN_HEIGHT = 140.dp
@@ -84,18 +84,18 @@ fun ShareContentSelector(
     previewWidth: Dp,
     showLabels: Boolean,
 ) {
-    val targetsViewModel = shareScreenViewModel.currentTargetsModel
+    val categoryViewModel = shareScreenViewModel.currentCategoryViewModel
 
     Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = RoundedCornerShape(20.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val selectedItem by targetsViewModel.selectedTarget
+            val selectedItem by categoryViewModel.selectedItemViewModel
             val requesterHint = shareScreenViewModel.requesterHint
             Text(
                 text =
-                    when (targetsViewModel) {
+                    when (categoryViewModel) {
                         is AppContentsViewModel ->
                             requesterHint?.let {
                                 stringResource(
@@ -117,7 +117,8 @@ fun ShareContentSelector(
                                     it,
                                 )
                             } ?: stringResource(R.string.screen_share_entire_screen_sharing_title)
-                        else -> throw IllegalArgumentException("Unknown TargetsViewModel type")
+                        else ->
+                            throw IllegalArgumentException("Unknown CaptureCategoryViewModel type")
                     },
                 modifier =
                     Modifier.padding(horizontal = 4.dp).fillMaxWidth().semantics { heading() },
@@ -126,7 +127,7 @@ fun ShareContentSelector(
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // The sharing content item list.
                 ShareContentList(
-                    viewModel = targetsViewModel,
+                    viewModel = categoryViewModel,
                     showLabels = showLabels,
                     modifier = Modifier.width(listWidth),
                 )
@@ -148,7 +149,7 @@ fun ShareContentSelector(
                     itemSelected = selectedItem != null,
                     text =
                         stringResource(
-                            when (targetsViewModel) {
+                            when (categoryViewModel) {
                                 is AppContentsViewModel ->
                                     R.string.screen_share_no_select_tab_thumbnail
                                 is RecentTasksViewModel ->
@@ -156,14 +157,18 @@ fun ShareContentSelector(
                                 is DisplaysViewModel ->
                                     R.string.screen_share_no_select_display_thumbnail
                                 else ->
-                                    throw IllegalArgumentException("Unknown TargetsViewModel type")
+                                    throw IllegalArgumentException(
+                                        "Unknown CaptureCategoryViewModel type"
+                                    )
                             }
                         ),
                 )
             }
-            DisclaimerText(targetsViewModel, shareScreenViewModel.requestingAppName)
-            if (targetsViewModel is AppContentsViewModel && shareScreenViewModel.isAudioRequested) {
-                AudioSwitch(targetsViewModel)
+            DisclaimerText(categoryViewModel, shareScreenViewModel.requestingAppName)
+            if (
+                categoryViewModel is AppContentsViewModel && shareScreenViewModel.isAudioRequested
+            ) {
+                AudioSwitch(categoryViewModel)
             }
         }
     }
@@ -205,15 +210,15 @@ private fun ItemPreview(
 }
 
 @Composable
-private fun DisclaimerText(targetsViewModel: TargetsViewModel, requestingAppName: String) {
+private fun DisclaimerText(categoryViewModel: CaptureCategoryViewModel, requestingAppName: String) {
     Text(
         text =
             stringResource(
-                when (targetsViewModel) {
+                when (categoryViewModel) {
                     is AppContentsViewModel -> R.string.screen_share_disclaimer_tab_sharing
                     is RecentTasksViewModel -> R.string.screen_share_disclaimer_app_sharing
                     is DisplaysViewModel -> R.string.screen_share_disclaimer_full_screen_sharing
-                    else -> throw IllegalArgumentException("Unknown TargetsViewModel type")
+                    else -> throw IllegalArgumentException("Unknown CaptureCategoryViewModel type")
                 },
                 requestingAppName,
             ),
@@ -223,8 +228,8 @@ private fun DisclaimerText(targetsViewModel: TargetsViewModel, requestingAppName
 }
 
 @Composable
-private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
-    val checked by targetsViewModel.captureAudio
+private fun AudioSwitch(categoryViewModel: CaptureCategoryViewModel) {
+    val checked by categoryViewModel.captureAudio
 
     val stateDescriptionText =
         stringResource(if (checked) R.string.switch_bar_on else R.string.switch_bar_off)
@@ -246,7 +251,7 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
                         ),
                 )
                 .clickable(interactionSource = interactionSource, indication = null) {
-                    targetsViewModel.setCaptureAudio(!checked)
+                    categoryViewModel.setCaptureAudio(!checked)
                 }
                 .padding(horizontal = 8.dp)
                 .semantics(mergeDescendants = true) {
@@ -258,7 +263,7 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
         LoadingIcon(
             icon =
                 loadIcon(
-                        viewModel = targetsViewModel,
+                        viewModel = categoryViewModel,
                         resId = R.drawable.ic_speaker_on,
                         contentDescription = null,
                     )
