@@ -315,6 +315,12 @@ public final class VibrationXmlParser {
                 return new ParsedVibration(parseVibrationEffectInternal(parser, flags));
             case XmlConstants.TAG_VIBRATION_SELECT:
                 return parseVibrationSelectInternal(parser, flags);
+            case com.android.internal.vibrator.persistencev2.XmlConstants.TAG_HAPTIC_PATTERN:
+                if (android.os.vibrator.Flags.vibrationXmlApisV2()) {
+                    return new ParsedVibration(
+                            com.android.internal.vibrator.persistencev2.VibrationEffectXmlParser
+                                    .parseTag(parser));
+                }
             default:
                 throw new ParseFailedException(
                         "Unexpected tag " + tagName + " when parsing a vibration");
