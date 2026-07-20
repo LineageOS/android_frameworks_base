@@ -23,7 +23,6 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
-import android.app.appfunctions.flags.Flags;
 import android.os.UserManager;
 
 import java.util.Objects;
@@ -176,7 +175,6 @@ public final class DevicePolicyIdentifiers {
     /**
      * String identifier for {@link DevicePolicyManager#setAppFunctionsPolicy(int)}.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final String APP_FUNCTIONS_POLICY = "appFunctions";
 
     /**

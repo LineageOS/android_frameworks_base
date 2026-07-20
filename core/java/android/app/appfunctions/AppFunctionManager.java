@@ -20,7 +20,6 @@ import static android.app.appfunctions.AppFunctionException.ERROR_DISABLED;
 import static android.app.appfunctions.AppFunctionException.ERROR_SYSTEM_ERROR;
 import static android.app.appfunctions.AppFunctionManagerHelper.buildCancellationSignal;
 import static android.app.appfunctions.AppFunctionManagerHelper.executionExceptionToErrorCode;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
 import android.app.AppInteractionSession;
@@ -66,7 +65,6 @@ import java.util.concurrent.Executor;
  *
  * <p>See {@link android.app.appfunctions} for a comprehensive overview of App Functions.
  */
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 @SystemService(Context.APP_FUNCTION_SERVICE)
 public final class AppFunctionManager {
     private static final String TAG = "AppFunctionManager";

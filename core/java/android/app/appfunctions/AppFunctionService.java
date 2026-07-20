@@ -19,20 +19,16 @@ package android.app.appfunctions;
 import static android.Manifest.permission.BIND_APP_FUNCTION_SERVICE;
 import static android.app.appfunctions.AppFunctionManagerHelper.buildCancellationSignal;
 import static android.app.appfunctions.AppFunctionManagerHelper.executionExceptionToErrorCode;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.app.Service;
-import android.app.appfunctions.flags.Flags;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.SigningDetails;
 import android.content.pm.SigningInfo;
 import android.os.Binder;
 import android.os.CancellationSignal;
@@ -85,7 +81,6 @@ import android.util.Log;
  * can be enabled in an app at a time, and having multiple implementations results in undefined
  * behavior.
  */
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public abstract class AppFunctionService extends Service {
     private static final String TAG = "AppFunctionService";
 

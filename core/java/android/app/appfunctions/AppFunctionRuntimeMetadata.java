@@ -19,9 +19,7 @@ package android.app.appfunctions;
 import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_DEFAULT;
 import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_DISABLED;
 import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_ENABLED;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,7 +40,6 @@ import java.util.Objects;
 @Hide
 // TODO(b/357551503): Link to canonical docs rather than duplicating once they
 // are available.
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public class AppFunctionRuntimeMetadata extends GenericDocument {
     public static final String RUNTIME_SCHEMA_TYPE = "AppFunctionRuntimeMetadata";
     public static final String APP_FUNCTION_INDEXER_PACKAGE = "android";

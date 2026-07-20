@@ -4763,10 +4763,8 @@
 
     <!-- Allows an application to manage policy related to AppFunctions.
         <p>Protection level: internal|role
-        @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     -->
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS"
-        android:featureFlag="android.app.appfunctions.flags.enable_app_function_manager"
         android:protectionLevel="internal|role" />
 
     <!-- Allows an application to set policy related to subscriptions downloaded by an admin.
@@ -9589,10 +9587,8 @@
 
     <!-- Must be required by an {@link android.app.appfunctions.AppFunctionService},
          to ensure that only the system can bind to it.
-         <p>Protection level: signature
-         @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager")  -->
+         <p>Protection level: signature -->
     <permission android:name="android.permission.BIND_APP_FUNCTION_SERVICE"
-        android:featureFlag="android.app.appfunctions.flags.enable_app_function_manager"
         android:protectionLevel="signature" />
 
      <!-- @SystemApi Allows recents component and SYSTEM_UI role to perform actions on behalf of
