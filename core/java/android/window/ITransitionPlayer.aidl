@@ -23,6 +23,8 @@ import android.window.TransitionRequestInfo;
 import android.window.IWindowingLayerChangeCallback;
 import android.window.StartingWindowRemovalInfo;
 
+import android.window.StartingWindowInfo;
+
 /**
  * Implemented by WMShell to initiate and play transition animations.
  * The flow (with {@link IWindowOrganizerController}) looks like this:
@@ -68,10 +70,35 @@ oneway interface ITransitionPlayer {
     void requestStartTransition(in IBinder transitionToken, in TransitionRequestInfo request);
 
     /**
-     * Allows us to send a remove starting windo request to the transition binder, ensuring this
-     * request is invoked after onTransitionReady.
+     * Called when a Task is starting and the system would like to show a UI to indicate that an
+     * application is starting. The client is responsible to add/remove the starting window if it
+     * has create a starting window for the Task.
+     *
+     * @param info The information about the Task that's available
+     */
+    void addStartingWindow(in StartingWindowInfo info);
+
+    /**
+     * Called when the Task want to remove the starting window.
+     * @param removalInfo The information used to remove the starting window.
      */
     void removeStartingWindow(in StartingWindowRemovalInfo removalInfo);
+
+    /**
+     * Called when the Task want to copy the splash screen.
+     */
+    void copySplashScreenView(int taskId);
+
+    /**
+     * Called when the Task removed the splash screen.
+     */
+    void onAppSplashScreenViewRemoved(int taskId);
+
+    /**
+     * Called when the IME window has finished drawing on a task.
+     * This triggers immediate removal of the snapshot starting window if its removal was deferred.
+     */
+    void onImeDrawnOnTask(int taskId);
 
     /**
      * Requests the Shell to calculate the necessary WindowContainerTransaction

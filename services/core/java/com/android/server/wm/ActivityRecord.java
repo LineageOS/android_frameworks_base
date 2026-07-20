@@ -2711,7 +2711,7 @@ final class ActivityRecord extends WindowToken {
 
     private void requestCopySplashScreen() {
         mTransferringSplashScreenState = TRANSFER_SPLASH_SCREEN_COPYING;
-        if (mStartingSurface == null || !mAtmService.mTaskOrganizerController.copySplashScreenView(
+        if (mStartingSurface == null || !mWmService.mStartingSurfaceController.copySplashScreenView(
                 getTask(), mStartingSurface.mTaskOrganizer)) {
             mTransferringSplashScreenState = TRANSFER_SPLASH_SCREEN_FINISH;
             removeStartingWindow();
@@ -2729,7 +2729,7 @@ final class ActivityRecord extends WindowToken {
                 || mTransferringSplashScreenState != TRANSFER_SPLASH_SCREEN_COPYING
                 || mStartingWindow == null || mStartingWindow.mRemoved
                 || finishing) ? null
-                : TaskOrganizerController.applyStartingWindowAnimation(mStartingWindow);
+                : StartingSurfaceController.applyStartingWindowAnimation(mStartingWindow);
         if (windowAnimationLeash == null) {
             // Unable to copy from shell, maybe it's not a splash screen, or something went wrong.
             // Either way, abort and reset the sequence.
@@ -2776,7 +2776,7 @@ final class ActivityRecord extends WindowToken {
             removeTransferSplashScreenTimeout();
             mHandleExitSplashScreen = false;
             mTransferringSplashScreenState = TRANSFER_SPLASH_SCREEN_FINISH;
-            mAtmService.mTaskOrganizerController.onAppSplashScreenViewRemoved(getTask(),
+            mWmService.mStartingSurfaceController.onAppSplashScreenViewRemoved(getTask(),
                     mStartingSurface != null ? mStartingSurface.mTaskOrganizer : null);
         }
     }
@@ -2965,9 +2965,9 @@ final class ActivityRecord extends WindowToken {
                 && mStartingWindow.isVisibleByPolicy();
         final boolean hasImeSurface = mStartingData.hasImeSurface();
         final boolean withTransition = mStartingData.mTransitionId != 0;
-        return mAtmService.mTaskOrganizerController.getStartingWindowRemovalInfo(
+        return mWmService.mStartingSurfaceController.getStartingWindowRemovalInfo(
                 Flags.useInitialTaskWhenRemoveStartingWindow() ? mStartingSurface.mTask
-                        : task, animate, hasImeSurface, withTransition);
+                : task, animate, hasImeSurface, withTransition);
     }
 
     void cleanUpStartingInfo() {

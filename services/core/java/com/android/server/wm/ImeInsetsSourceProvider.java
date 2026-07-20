@@ -571,7 +571,7 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
             return;
         }
         if (callerTask.isOrganized()) {
-            mWin.mWmService.mAtmService.mTaskOrganizerController.reportImeDrawnOnTask(callerTask);
+            mWin.mWmService.mStartingSurfaceController.onImeDrawnOnTask(callerTask);
         }
     }
 

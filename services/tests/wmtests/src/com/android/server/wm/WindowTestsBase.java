@@ -117,6 +117,7 @@ import android.view.inputmethod.ImeTracker;
 import android.window.ActivityWindowInfo;
 import android.window.ClientWindowFrames;
 import android.window.ITaskFragmentOrganizer;
+import android.window.ITaskOrganizer;
 import android.window.ITransitionPlayer;
 import android.window.IWindowingLayerChangeCallback;
 import android.window.StartingWindowInfo;
@@ -2391,8 +2392,51 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         }
 
         @Override
+        public void addStartingWindow(StartingWindowInfo info) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.addStartingWindow(info);
+            }
+        }
+
+        @Override
         public void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
-            // Temporary method, do nothing
+            delegateToStartingWindowOrganizer(removalInfo);
+        }
+
+        @Override
+        public void copySplashScreenView(int taskId) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.copySplashScreenView(taskId);
+            }
+        }
+
+        @Override
+        public void onAppSplashScreenViewRemoved(int taskId) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.onAppSplashScreenViewRemoved(taskId);
+            }
+        }
+
+        @Override
+        public void onImeDrawnOnTask(int taskId) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                try {
+                    testOrganizer.onImeDrawnOnTask(taskId);
+                } catch (RemoteException e) {
+                    // Ignore
+                }
+            }
+        }
+
+        private void delegateToStartingWindowOrganizer(StartingWindowRemovalInfo removalInfo) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.removeStartingWindow(removalInfo);
+            }
         }
 
         @Override

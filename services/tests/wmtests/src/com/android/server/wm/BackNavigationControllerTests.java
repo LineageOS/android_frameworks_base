@@ -1050,6 +1050,7 @@ public class BackNavigationControllerTests extends WindowTestsBase {
         final Resources resourcesSpy = Mockito.spy(contextSpy.getResources());
 
         spyOn(mAtm.mTaskOrganizerController);
+        spyOn(mWm.mStartingSurfaceController);
         when(contextSpy.getResources()).thenReturn(resourcesSpy);
 
         MockitoSession mockitoSession = mockitoSession().mockStatic(BackNavigationController.class)
@@ -1085,7 +1086,7 @@ public class BackNavigationControllerTests extends WindowTestsBase {
                         task);
         assertTrue(toHomeBuilder.mIsLaunchBehind);
         toHomeBuilder.build();
-        verify(mAtm.mTaskOrganizerController, never()).addWindowlessStartingSurface(
+        verify(mWm.mStartingSurfaceController, never()).addWindowlessStartingSurface(
                 any(), any(), any(), any(), any(), any());
         animationHandler.clearBackAnimateTarget(true);
         openActivities.clear();
@@ -1106,10 +1107,10 @@ public class BackNavigationControllerTests extends WindowTestsBase {
         assertFalse(toActivityBuilder.mIsLaunchBehind);
         toActivityBuilder.build();
         if (preferWindowlessSurface) {
-            verify(mAtm.mTaskOrganizerController).addWindowlessStartingSurface(
+            verify(mWm.mStartingSurfaceController).addWindowlessStartingSurface(
                     any(), any(), any(), any(), any(), any());
         } else {
-            verify(mAtm.mTaskOrganizerController, never()).addWindowlessStartingSurface(
+            verify(mWm.mStartingSurfaceController, never()).addWindowlessStartingSurface(
                     any(), any(), any(), any(), any(),  any());
         }
     }

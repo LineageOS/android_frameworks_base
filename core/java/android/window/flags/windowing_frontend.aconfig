@@ -709,6 +709,16 @@ flag {
 }
 
 flag {
+    name: "route_starting_window_via_transition_player"
+    namespace: "windowing_frontend"
+    description: "Route starting window methods via ITransitionPlayer instead of ITaskOrganizer"
+    bug: "535437073"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "inactive_desktop_reparent_transition_fix"
     namespace: "windowing_frontend"
     description: "Fixes an issue where the window is hidden after performing a cross display transition to a desk that was previously inactive."
