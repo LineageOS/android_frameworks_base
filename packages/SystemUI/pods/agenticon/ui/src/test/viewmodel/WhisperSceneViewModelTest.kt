@@ -1,0 +1,188 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.ui.viewmodel
+
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import android.graphics.drawable.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.createBitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.domain.interactor.fakeWhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.whisperSceneInteractor
+import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.WhisperBackground
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.res.R
+import com.android.systemui.testKosmosNew
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class WhisperSceneViewModelTest : SysuiTestCase() {
+    private val kosmos = testKosmosNew()
+
+    private val Kosmos.underTest by Kosmos.Fixture { whisperSceneViewModelImpl }
+
+    @Before
+    fun setUp() {
+        kosmos.whisperSceneInteractor = kosmos.fakeWhisperSceneInteractor
+    }
+
+    @Test
+    fun loadBackground_nullBackground_returnsDefault() = kosmos.runTest {
+        fakeWhisperSceneInteractor.background = null
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isEqualTo(WhisperBackground.Default)
+    }
+
+    @Test
+    fun loadBackground_invalidPackage_returnsDefault() = kosmos.runTest {
+        val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
+        fakeWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Test Background",
+                appPackageName = "",
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isEqualTo(WhisperBackground.Default)
+    }
+
+    @Test
+    fun loadBackground_bitmap_whiteBackground_returnsCustomWithBlackText() = kosmos.runTest {
+        val bitmap = createSolidBitmap(AndroidColor.WHITE)
+        val icon = Icon.createWithBitmap(bitmap)
+        fakeWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Light Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.textColor).isEqualTo(Color.Black)
+        assertThat(custom.backgroundDrawable).isNotNull()
+    }
+
+    @Test
+    fun loadBackground_bitmap_blackBackground_returnsCustomWithWhiteText() = kosmos.runTest {
+        val bitmap = createSolidBitmap(AndroidColor.BLACK)
+        val icon = Icon.createWithBitmap(bitmap)
+        fakeWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Dark Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.textColor).isEqualTo(Color.White)
+        assertThat(custom.backgroundDrawable).isNotNull()
+    }
+
+    @Test
+    fun loadBackground_bitmap_lightBlueBackground_returnsCustomWithBlackText() = kosmos.runTest {
+        val lightBlue = AndroidColor.rgb(200, 230, 255)
+        val bitmap = createSolidBitmap(lightBlue)
+        val icon = Icon.createWithBitmap(bitmap)
+        fakeWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Light Blue Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.textColor).isEqualTo(Color.Black)
+        assertThat(custom.backgroundDrawable).isNotNull()
+    }
+
+    @Test
+    fun loadBackground_bitmap_darkBlueBackground_returnsCustomWithWhiteText() = kosmos.runTest {
+        val darkBlue = AndroidColor.rgb(60, 70, 130)
+        val bitmap = createSolidBitmap(darkBlue)
+        val icon = Icon.createWithBitmap(bitmap)
+        fakeWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Dark Blue Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.textColor).isEqualTo(Color.White)
+        assertThat(custom.backgroundDrawable).isNotNull()
+    }
+
+    @Test
+    fun loadBackground_resource_lightBackground_returnsCustomWithBlackText() = kosmos.runTest {
+        // This drawable has a hard-coded color background (as opposed to being based on dynamic
+        // theme)
+        val icon =
+            Icon.createWithResource(
+                context,
+                R.drawable.accessibility_window_magnification_drag_handle_background,
+            )
+        fakeWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Resource Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.textColor).isEqualTo(Color.White)
+    }
+
+    private fun createSolidBitmap(color: Int): Bitmap {
+        val bitmap = createBitmap(100, 100)
+        bitmap.eraseColor(color)
+        return bitmap
+    }
+
+    companion object {
+        private val DIMENSIONS = ImageLoaderDimensions()
+    }
+}

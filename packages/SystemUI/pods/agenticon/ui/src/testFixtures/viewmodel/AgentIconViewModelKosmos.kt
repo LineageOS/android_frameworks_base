@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import com.android.systemui.agenticon.domain.interactor.agentIconLogger
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.realAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.whisperSceneInteractor
@@ -24,44 +25,41 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.plugins.activityStarter
 
-val Kosmos.iconSceneViewModelImpl by
-    Kosmos.Fixture {
-        IconSceneViewModelImpl(
-            interactor = iconSceneInteractor,
-            activityStarter = activityStarter,
-            imageLoader = imageLoader,
-            uiBackgroundCoroutineContext = backgroundCoroutineContext,
-        )
-    }
+val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
+    IconSceneViewModelImpl(
+        interactor = iconSceneInteractor,
+        activityStarter = activityStarter,
+        imageLoader = imageLoader,
+        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+    )
+}
 
-val Kosmos.iconSceneViewModelFactory by
-    Kosmos.Fixture {
-        object : IconSceneViewModel.Factory {
-            override fun create(): IconSceneViewModel {
-                return iconSceneViewModelImpl
-            }
+val Kosmos.iconSceneViewModelFactory by Kosmos.Fixture {
+    object : IconSceneViewModel.Factory {
+        override fun create(): IconSceneViewModel {
+            return iconSceneViewModelImpl
         }
     }
+}
 
-val Kosmos.whisperSceneViewModelImpl by
-    Kosmos.Fixture {
-        WhisperSceneViewModelImpl(
-            interactor = whisperSceneInteractor,
-            activityStarter = activityStarter,
-            imageLoader = imageLoader,
-            uiBackgroundCoroutineContext = backgroundCoroutineContext,
-        )
-    }
+val Kosmos.whisperSceneViewModelImpl by Kosmos.Fixture {
+    WhisperSceneViewModelImpl(
+        interactor = whisperSceneInteractor,
+        activityStarter = activityStarter,
+        imageLoader = imageLoader,
+        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+        logBuffer = agentIconLogger,
+    )
+}
 
-val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by
-    Kosmos.Fixture {
-        object : AgentIconViewModel.Factory {
-            override fun create(): AgentIconViewModel {
-                return AgentIconViewModelImpl(
-                    interactor = realAgentIconInteractor,
-                    iconSceneViewModelFactory = iconSceneViewModelFactory,
-                    whisperSceneViewModel = whisperSceneViewModelImpl,
-                )
-            }
+val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by Kosmos.Fixture {
+    object : AgentIconViewModel.Factory {
+        override fun create(): AgentIconViewModel {
+            return AgentIconViewModelImpl(
+                interactor = realAgentIconInteractor,
+                iconSceneViewModelFactory = iconSceneViewModelFactory,
+                whisperSceneViewModel = whisperSceneViewModelImpl,
+            )
         }
     }
+}
