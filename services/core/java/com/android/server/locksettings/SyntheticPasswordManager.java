@@ -921,50 +921,61 @@ class SyntheticPasswordManager {
         } else {
             weaver = getWeaverService();
         }
-        if (weaver != null) {
-            protectorSecret =
-                    setupWeaverSlotForLskf(weaver, stretchedLskf, protectorId, userId, pwd);
-        } else {
-            protectorSecret =
-                    setupGatekeeperAndSecdiscardableForLskf(
-                            gatekeeper, stretchedLskf, protectorId, userId, pwd);
-            if (pwd != null) {
-                sid = sidFromPasswordHandle(pwd.passwordHandle);
-            }
-        }
-        if (!credential.isNone()) {
-            try {
-                saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
-            } catch (IOException e) {
-                throw new IllegalStateException("Failed to write password data file", e);
-            }
-            try {
-                savePasswordMetrics(credential, sp, protectorId, userId);
-            } catch (IOException e) {
-                throw new IllegalStateException("Failed to write password metrics file", e);
-            }
-        }
+        boolean success = false;
         try {
-            createSyntheticPasswordBlob(
-                    protectorId, PROTECTOR_TYPE_LSKF_BASED, sp, protectorSecret, sid, userId);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to write spblob file", e);
-        }
-        if (credential.isUnifiedProfilePassword()) {
-            final UserInfo parent = mUserManager.getProfileParent(userId);
-            if (parent == null) {
-                throw new IllegalStateException("User has no parent user");
+            if (weaver != null) {
+                protectorSecret =
+                        setupWeaverSlotForLskf(weaver, stretchedLskf, protectorId, userId, pwd);
+            } else {
+                protectorSecret =
+                        setupGatekeeperAndSecdiscardableForLskf(
+                                gatekeeper, stretchedLskf, protectorId, userId, pwd);
+                if (pwd != null) {
+                    sid = sidFromPasswordHandle(pwd.passwordHandle);
+                }
+            }
+            if (!credential.isNone()) {
+                try {
+                    saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
+                } catch (IOException e) {
+                    throw new IllegalStateException("Failed to write password data file", e);
+                }
+                try {
+                    savePasswordMetrics(credential, sp, protectorId, userId);
+                } catch (IOException e) {
+                    throw new IllegalStateException("Failed to write password metrics file", e);
+                }
             }
             try {
-                tieProtectorToParent(gatekeeper, userId, protectorId, parent.id, credential);
+                createSyntheticPasswordBlob(
+                        protectorId, PROTECTOR_TYPE_LSKF_BASED, sp, protectorSecret, sid, userId);
             } catch (IOException e) {
-                throw new IllegalStateException("Failed to tie protector to parent user", e);
+                throw new IllegalStateException("Failed to write spblob file", e);
             }
-        }
-        try {
-            syncState(userId); // ensure the new files are really saved to disk
-        } catch (IOException e) {
-            throw new IllegalStateException("Error syncing files to storage", e);
+            if (credential.isUnifiedProfilePassword()) {
+                final UserInfo parent = mUserManager.getProfileParent(userId);
+                if (parent == null) {
+                    throw new IllegalStateException("User has no parent user");
+                }
+                try {
+                    tieProtectorToParent(gatekeeper, userId, protectorId, parent.id, credential);
+                } catch (IOException e) {
+                    throw new IllegalStateException("Failed to tie protector to parent user", e);
+                }
+            }
+            try {
+                syncState(userId); // ensure the new files are really saved to disk
+            } catch (IOException e) {
+                throw new IllegalStateException("Error syncing files to storage", e);
+            }
+            success = true;
+        } finally {
+            if (android.security.Flags.checkForWriteErrorsToLocksettingsFiles() && !success) {
+                // Destroy the incomplete protector to reduce the chance of leaking a Weaver slot or
+                // other resources.
+                Slog.e(TAG, "Destroying incomplete LSKF-based protector!");
+                destroyLskfBasedProtector(protectorId, userId);
+            }
         }
         return protectorId;
     }
@@ -1353,46 +1364,57 @@ class SyntheticPasswordManager {
             return false;
         }
         Slogf.i(TAG, "Creating token-based protector %016x for user %d", tokenHandle, userId);
-        final IWeaver weaver = getWeaverService();
-        if (weaver != null) {
-            int slot = getNextAvailableWeaverSlot();
-            Slogf.i(TAG, "Using Weaver slot %d for new token-based protector", slot);
-            if (weaverEnroll(weaver, slot, null, tokenData.weaverSecret) == null) {
-                Slog.e(TAG, "Failed to enroll weaver secret when activating token");
+        boolean success = false;
+        try {
+            final IWeaver weaver = getWeaverService();
+            if (weaver != null) {
+                int slot = getNextAvailableWeaverSlot();
+                Slogf.i(TAG, "Using Weaver slot %d for new token-based protector", slot);
+                if (weaverEnroll(weaver, slot, null, tokenData.weaverSecret) == null) {
+                    Slog.e(TAG, "Failed to enroll weaver secret when activating token");
+                    return false;
+                }
+                try {
+                    saveWeaverSlot(slot, tokenHandle, userId);
+                } catch (IOException e) {
+                    weaverEnroll(weaver, slot, null, null);
+                    Slog.e(TAG, "Failed to write Weaver slot file", e);
+                    return false;
+                }
+                mPasswordSlotManager.markSlotInUse(slot);
+            }
+            try {
+                saveSecdiscardable(tokenHandle, tokenData.secdiscardableOnDisk, userId);
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to write secdiscardable file", e);
                 return false;
             }
             try {
-                saveWeaverSlot(slot, tokenHandle, userId);
+                createSyntheticPasswordBlob(
+                        tokenHandle,
+                        getTokenBasedProtectorType(tokenData.mType),
+                        sp,
+                        tokenData.aggregatedSecret,
+                        0L,
+                        userId);
             } catch (IOException e) {
-                weaverEnroll(weaver, slot, null, null);
-                Slog.e(TAG, "Failed to write Weaver slot file", e);
+                Slog.e(TAG, "Failed to write spblob file", e);
                 return false;
             }
-            mPasswordSlotManager.markSlotInUse(slot);
-        }
-        try {
-            saveSecdiscardable(tokenHandle, tokenData.secdiscardableOnDisk, userId);
-        } catch (IOException e) {
-            Slog.e(TAG, "Failed to write secdiscardable file", e);
-            return false;
-        }
-        try {
-            createSyntheticPasswordBlob(
-                    tokenHandle,
-                    getTokenBasedProtectorType(tokenData.mType),
-                    sp,
-                    tokenData.aggregatedSecret,
-                    0L,
-                    userId);
-        } catch (IOException e) {
-            Slog.e(TAG, "Failed to write spblob file", e);
-            return false;
-        }
-        try {
-            syncState(userId); // ensure the new files are really saved to disk
-        } catch (IOException e) {
-            Slog.e(TAG, "Error syncing files to storage", e);
-            return false;
+            try {
+                syncState(userId); // ensure the new files are really saved to disk
+            } catch (IOException e) {
+                Slog.e(TAG, "Error syncing files to storage", e);
+                return false;
+            }
+            success = true;
+        } finally {
+            if (android.security.Flags.checkForWriteErrorsToLocksettingsFiles() && !success) {
+                // Destroy the incomplete protector to reduce the chance of leaking a Weaver slot or
+                // other resources.
+                Slog.e(TAG, "Destroying incomplete token-based protector!");
+                destroyTokenBasedProtector(tokenHandle, userId);
+            }
         }
         tokenMap.get(userId).remove(tokenHandle);
         if (tokenData.mCallback != null) {
