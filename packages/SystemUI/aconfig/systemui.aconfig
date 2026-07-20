@@ -2266,6 +2266,16 @@ flag {
 }
 
 flag {
+    name: "ui_dispatcher_for_sysui_lifecycle"
+    namespace: "systemui"
+    description: "Forces the use of AndroidUiDispatcher for all coroutines tied to the UI lifecycle, replacing hardcoded Dispatchers.Main and Dispatchers.Main.immediate usages."
+    bug: "505277472"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "updated_media_chip"
     namespace: "systemui"
     description: "Enables the new styling and layout updates for the status bar media control chip"
