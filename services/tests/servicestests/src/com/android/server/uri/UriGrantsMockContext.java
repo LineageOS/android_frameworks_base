@@ -36,6 +36,7 @@ import android.test.mock.MockContext;
 import android.test.mock.MockPackageManager;
 
 import com.android.server.LocalServices;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 
 import java.io.File;
 import java.io.IOException;
@@ -110,6 +111,7 @@ public class UriGrantsMockContext extends MockContext {
 
     final ActivityManagerInternal mAmInternal;
     final PackageManagerInternal mPmInternal;
+    final DataLeakPreventionManagerInternal mDlpmi;
 
     public UriGrantsMockContext() throws IOException {
         mDir = Files.createTempDirectory(TAG).toFile();
@@ -123,6 +125,10 @@ public class UriGrantsMockContext extends MockContext {
         mPmInternal = mock(PackageManagerInternal.class);
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPmInternal);
+
+        mDlpmi = mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, mDlpmi);
 
         for (int userId : new int[] { USER_PRIMARY, USER_SECONDARY }) {
             when(mPmInternal.getPackageUid(eq(PKG_SOCIAL), anyLong(), eq(userId)))
