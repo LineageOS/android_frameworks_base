@@ -606,6 +606,9 @@ public class PermissionChecker implements IPermissionChecker {
         PROFILE_OWNER_ON_USER_0_PERMISSIONS.addAll(
                 MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE_PERMISSIONS);
         PROFILE_OWNER_ON_USER_0_PERMISSIONS.addAll(ADDITIONAL_PROFILE_OWNER_ON_USER_0_PERMISSIONS);
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            PROFILE_OWNER_ON_USER_0_PERMISSIONS.remove(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+        }
         // Profile owners on users have all the permission of a profile owner plus
         // some extra permissions.
         UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
@@ -615,12 +618,20 @@ public class PermissionChecker implements IPermissionChecker {
         if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
             UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_MODIFY_USERS);
         }
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.remove(
+                    MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+        }
         // Profile owners on affiliated users have all the permission of a profile owner on a user
         // plus some extra permissions.
         AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
                 UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
         AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.addAll(
                 ADDITIONAL_AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
+        if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+            AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+        }
 
         if (Flags.policyStreamliningSecurityLoggingEnabled()) {
             DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
@@ -655,7 +666,6 @@ public class PermissionChecker implements IPermissionChecker {
                 UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
         DPC_PERMISSIONS.put(
                 AFFILIATED_FULL_USER_PROFILE_OWNER, AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
-
     }
 
     // Map of user restriction to permission.
