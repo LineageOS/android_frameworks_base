@@ -163,7 +163,7 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
      *
      * <p>To execute a globally-scoped function, the caller of {@link
      * AppFunctionManager#executeAppFunction} must not use {@link
-     * ExecuteAppFunctionRequest#setActivityId} (or set it to null), otherwise {@link
+     * ExecuteAppFunctionRequest.Builder#setActivityId} (or set it to null), otherwise {@link
      * AppFunctionException#ERROR_FUNCTION_NOT_FOUND} will be returned.
      *
      * <p>This is always the scope for {@link AppFunctionService}-based functions.
@@ -189,7 +189,7 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
      *
      * <p>To execute an activity-scoped function, the caller of {@link
      * AppFunctionManager#executeAppFunction} must use {@link
-     * ExecuteAppFunctionRequest#setActivityId}, otherwise {@link
+     * ExecuteAppFunctionRequest.Builder#setActivityId}, otherwise {@link
      * AppFunctionException#ERROR_FUNCTION_NOT_FOUND} will be returned.
      *
      * <p>To discover the specific activities where an activity-scoped function is currently
