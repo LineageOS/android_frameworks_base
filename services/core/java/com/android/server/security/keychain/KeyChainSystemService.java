@@ -1134,6 +1134,13 @@ public class KeyChainSystemService extends SystemService {
             throw new KeyChainException("Interrupted during KeyChain service operation.", e);
         } catch (RemoteException e) {
             throw new KeyChainException("Remote exception from KeyChain service.", e);
+        } catch (AssertionError e) {
+            // Under heavy load (e.g. during CTS), binding to KeyChainService can time out
+            // (default timeout is 30s). We catch this to prevent system_server crash.
+            // Long term, this will be mitigated by migrating all user key operations
+            // from the KeyChain app to the system server.
+            Slog.wtf(TAG, "Timeout binding to KeyChainService for user " + userId, e);
+            throw new IllegalStateException("Timeout binding to KeyChainService", e);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
