@@ -4687,7 +4687,9 @@ public class WindowManagerService extends IWindowManager.Stub
     }
 
     @Override
+    @EnforcePermission(android.Manifest.permission.READ_FRAME_BUFFER)
     public SurfaceControl mirrorWallpaperSurface(int displayId) {
+        mirrorWallpaperSurface_enforcePermission();
         synchronized (mGlobalLock) {
             final DisplayContent dc = mRoot.getDisplayContent(displayId);
             return dc.mWallpaperController.mirrorWallpaperSurface();

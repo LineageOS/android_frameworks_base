@@ -424,7 +424,11 @@ interface IWindowManager
      *
      * @param displayId ID of the display for the wallpaper.
      * @return A SurfaceControl for the parent of the mirrored wallpaper.
+     *
+     * Must be called from a process that has {@link android.Manifest.permission#READ_FRAME_BUFFER}
+     * permission.
      */
+    @EnforcePermission("READ_FRAME_BUFFER")
     SurfaceControl mirrorWallpaperSurface(int displayId);
 
     /**
