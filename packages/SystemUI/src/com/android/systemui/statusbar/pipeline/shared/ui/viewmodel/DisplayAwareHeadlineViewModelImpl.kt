@@ -21,8 +21,8 @@ import androidx.compose.runtime.getValue
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat

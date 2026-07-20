@@ -20,15 +20,15 @@ import android.graphics.Insets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsChangedListener
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import javax.inject.Inject
 
 /** A recommended architecture version of [StatusBarContentInsetsProvider]. */
-@SystemUIDisplaySubcomponent.PerDisplaySingleton
+@PerDisplaySingleton
 class StatusBarContentInsetsViewModel
 @Inject
 constructor(

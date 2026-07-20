@@ -17,7 +17,7 @@
 package com.android.systemui.statusbar.phone.fragment.dagger;
 
 import com.android.systemui.dagger.qualifiers.RootView;
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware;
+import com.android.systemui.display.dagger.DisplayAware;
 import com.android.systemui.plugins.DarkIconDispatcher;
 import com.android.systemui.statusbar.layout.StatusBarBoundsProvider;
 import com.android.systemui.statusbar.phone.HeadsUpAppearanceController;

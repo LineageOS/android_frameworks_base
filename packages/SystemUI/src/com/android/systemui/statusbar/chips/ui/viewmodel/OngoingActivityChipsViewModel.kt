@@ -18,8 +18,8 @@ package com.android.systemui.statusbar.chips.ui.viewmodel
 
 import android.graphics.RectF
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.StatusBarHeadline

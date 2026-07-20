@@ -142,7 +142,7 @@ constructor(
                     null,
                     DisplayManager.EVENT_TYPE_DISPLAY_ADDED or
                         DisplayManager.EVENT_TYPE_DISPLAY_REMOVED or
-                        DisplayManager.EVENT_TYPE_DISPLAY_CHANGED
+                        DisplayManager.EVENT_TYPE_DISPLAY_CHANGED,
                 )
                 awaitClose { displayManager.unregisterDisplayListener(listener) }
             }
@@ -193,8 +193,12 @@ constructor(
         displaysFlow
             .filterNotNull()
             .map { displays ->
-                val hasExternal = displays.any { it.type == Display.TYPE_EXTERNAL && it.state != Display.STATE_OFF }
-                val hasInternal = displays.any { it.type == Display.TYPE_INTERNAL && it.state != Display.STATE_OFF }
+                val hasExternal = displays.any {
+                    it.type == Display.TYPE_EXTERNAL && it.state != Display.STATE_OFF
+                }
+                val hasInternal = displays.any {
+                    it.type == Display.TYPE_INTERNAL && it.state != Display.STATE_OFF
+                }
                 hasExternal && !hasInternal
             }
             .stateIn(applicationScope, SharingStarted.WhileSubscribed(), false)
@@ -210,11 +214,9 @@ constructor(
     private sealed interface SetBrightnessMethod {
         val value: LinearBrightness
 
-        @JvmInline
-        value class Temporary(override val value: LinearBrightness) : SetBrightnessMethod
+        @JvmInline value class Temporary(override val value: LinearBrightness) : SetBrightnessMethod
 
-        @JvmInline
-        value class Permanent(override val value: LinearBrightness) : SetBrightnessMethod
+        @JvmInline value class Permanent(override val value: LinearBrightness) : SetBrightnessMethod
     }
 
     private fun logBrightnessChange(permanent: Boolean, value: Float) {

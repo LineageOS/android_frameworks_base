@@ -30,9 +30,8 @@ import javax.inject.Qualifier;
  *         com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor} to retrieve the
  *         current display id that the shade is on.
  *     <li>Within {@link com.android.systemui.display.dagger.SystemUIDisplaySubcomponent}: an
- *         integer with the {@link
- *         com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware} qualifier
- *         can be injected directly.
+ *         integer with the {@link com.android.systemui.display.dagger.DisplayAware} qualifier can
+ *         be injected directly.
  */
 @Deprecated
 @Qualifier

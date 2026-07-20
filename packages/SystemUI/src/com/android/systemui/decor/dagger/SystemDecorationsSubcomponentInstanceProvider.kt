@@ -16,8 +16,8 @@
 
 package com.android.systemui.decor.dagger
 
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.data.repository.PerDisplaySubcomponentInstanceProvider
 import javax.inject.Inject
 
