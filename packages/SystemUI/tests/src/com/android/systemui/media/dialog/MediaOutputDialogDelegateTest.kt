@@ -97,6 +97,7 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
             )
 
         assertThat(mediaMetadataSectionLayout.isClickable).isFalse()
+        assertThat(mediaMetadataSectionLayout.isFocusable).isFalse()
     }
 
     @Test
@@ -120,6 +121,28 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
             )
 
         assertThat(mediaMetadataSectionLayout.isClickable).isTrue()
+        assertThat(mediaMetadataSectionLayout.isFocusable).isTrue()
+    }
+
+    @Test
+    fun onCreate_withoutPlaybackAndAppMetadata_metadataSectionNotFocusable() {
+        mediaSwitchingController.stub { on { getAppLaunchIntent() } doReturn null }
+
+        mediaOutputDialogDelegate = createDelegate(includePlaybackAndAppMetadata = false)
+        val dialog = mediaOutputDialogDelegate.createDialog()
+        mediaOutputDialogDelegate.onCreate(dialog, Bundle())
+        val mediaMetadataSectionLayout =
+            mediaOutputDialogDelegate.mDialogView.requireViewById<LinearLayout>(
+                R.id.media_metadata_section
+            )
+        val headerTitle =
+            mediaOutputDialogDelegate.mDialogView.requireViewById<TextView>(R.id.header_title)
+
+        assertThat(mediaMetadataSectionLayout.isFocusable).isFalse()
+        assertThat(mediaMetadataSectionLayout.isClickable).isFalse()
+
+        mediaOutputDialogDelegate.refresh()
+        assertThat(headerTitle.visibility).isEqualTo(View.GONE)
     }
 
     @Test
@@ -488,11 +511,14 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
         assertThat(mediaOutputDialogDelegate.shouldStashTaskbar(dialog)).isFalse()
     }
 
-    private fun createDelegate(useSystemColors: Boolean = true): MediaOutputDialogDelegate =
+    private fun createDelegate(
+        useSystemColors: Boolean = true,
+        includePlaybackAndAppMetadata: Boolean = true,
+    ): MediaOutputDialogDelegate =
         MediaOutputDialogDelegate(
             false,
             mediaSwitchingController,
-            true,
+            includePlaybackAndAppMetadata,
             null,
             useSystemColors,
             InstanceId.fakeInstanceId(0),
