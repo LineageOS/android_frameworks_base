@@ -141,6 +141,7 @@ import com.android.systemui.util.composable.kairos.ActivatedKairosSpec
 import com.android.systemui.util.kotlin.toDp
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
@@ -988,10 +989,9 @@ private fun CarrierTextNoSubscriptionId(
     viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val view = LocalView.current
     Text(
         text = viewModel.carrierText.toString(),
-        modifier = Modifier.basicMarquee(),
+        modifier = modifier.basicMarquee(),
         color = ShadeHeader.Colors.textColor,
         style =
             TextStyle(
@@ -1143,9 +1143,13 @@ private fun CarrierTextWithSubscriptionIdKairos(
                     kairosNetwork = viewModel.kairosNetwork,
                 )
                 .first
-                .also {
-                    it.setOnClickListener {
-                        onClickWithSound(it, "carrier name", viewModel::onShadeCarrierGroupClicked)
+                .also { view ->
+                    view.setOnClickListener { clickedView ->
+                        onClickWithSound(
+                            clickedView,
+                            "carrier name",
+                            viewModel::onShadeCarrierGroupClicked,
+                        )
                     }
                 }
         },
@@ -1245,7 +1249,7 @@ private fun Modifier.bouncy(
                         ),
                 )
                 // Wait for a moment before repeating it.
-                delay(1000)
+                delay(1000.milliseconds)
             }
         } else {
             animatable.animateTo(targetValue = 0f, animationSpec = tween(durationMillis = 500))
