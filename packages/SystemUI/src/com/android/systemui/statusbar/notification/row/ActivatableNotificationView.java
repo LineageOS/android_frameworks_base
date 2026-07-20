@@ -104,7 +104,6 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private float mAppearAnimationTranslation;
     protected int mNormalColor;
     protected int mOpaqueColor;
-    private boolean mIsBelowSpeedBump;
     private long mLastActionUpTimeNs;
 
     private float mNormalBackgroundVisibilityAmount;

@@ -860,7 +860,6 @@ public class NotificationChildrenContainer extends ViewGroup
                 childState.setZTranslation(0);
             }
             childState.hideSensitive = parentState.hideSensitive;
-            childState.belowSpeedBump = parentState.belowSpeedBump;
             childState.clipTopAmount = 0;
             childState.setAlpha(0, "ncc updateState");
             if (i < firstOverflowIndex) {
