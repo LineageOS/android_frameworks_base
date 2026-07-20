@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -61,13 +63,13 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
+import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.util.jank.launchWithJankTrace
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 
 /** Renders the agent's whisper UI, with text and optional background. */
-// TODO: b/514310130 - Limit size to camera cutout.
-// TODO: b/514310130 - Add fade gradient at the end if text is too large.
+// TODO: b/514310130 - Limit number of trailing icons shown if they don't fit.
 @Composable
 fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifier = Modifier) {
     val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
@@ -77,6 +79,9 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
         modifier =
             modifier
                 .element(AgentIconStl.Elements.Whisper)
+                .limitWidthToCutout(LocalDisplayCutout.current)
+                // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
+                // center-aligned with the cutout.
                 .clickable(role = Role.Button) { viewModel.launchAgentIntent() }
                 .semantics {
                     if (!TextUtils.isEmpty(viewModel.contentDescription)) {
@@ -114,6 +119,9 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
                             text = text,
                             color = textColor,
                             style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
 
