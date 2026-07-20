@@ -110,6 +110,11 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          */
         void onAuthenticationFinished();
         /**
+         * Called from {@link BiometricPrompt} when authentication session is started.
+         * @param sessionId The session id for this authentication operation.
+         */
+        void onSessionStarted(long sessionId);
+        /**
          * Called from {@link BiometricPrompt} when authentication is successful.
          */
         void onAuthenticationSucceeded();
@@ -1136,7 +1141,11 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
         @Override
         public void onSessionStarted(long sessionId) {
+            mExistingAuthSessionId = sessionId;
             mExecutor.execute(() -> {
+                if (embeddedBpApi() && mEmbeddedPromptDelegate != null) {
+                    mEmbeddedPromptDelegate.onSessionStarted(sessionId);
+                }
                 if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
                     mEmbeddedPromptCallback.onSessionStarted(sessionId);
                 }

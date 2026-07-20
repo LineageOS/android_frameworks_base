@@ -19,6 +19,7 @@ package com.android.systemui.biometrics.ui.binder
 import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.os.IBinder
+import android.util.Log
 import android.view.Surface
 import android.view.SurfaceControlViewHost
 import android.view.SurfaceHolder
@@ -44,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 private const val RETRY_HOST_TOKEN_CHECK_DELAY_MS = 15L
+private const val TAG = "EmbeddedSurfaceViewBinder"
 
 object EmbeddedSurfaceViewBinder {
     /** Binds state for the new Embedded SurfaceView container. */
@@ -55,7 +57,9 @@ object EmbeddedSurfaceViewBinder {
         listener: HostTokenReadyListener,
     ) {
         var activeSurfacePackage: SurfaceControlViewHost.SurfacePackage? = null
+        var attachedPackage: SurfaceControlViewHost.SurfacePackage? = null
         var currentPosition = PromptPosition.Bottom
+        var currentPromptView = BiometricPromptView.BIOMETRIC
 
         surfaceView.setZOrderOnTop(true)
         surfaceView.holder.setFormat(PixelFormat.TRANSLUCENT)
@@ -104,17 +108,73 @@ object EmbeddedSurfaceViewBinder {
         surfaceView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         surfaceView.isAccessibilityHierarchyEmbeddingEnabled = true
 
+        fun tryAttachChildSurfacePackage(
+            surfacePackage: SurfaceControlViewHost.SurfacePackage?,
+            resolvedWidth: Int,
+            resolvedHeight: Int,
+        ) {
+            if (surfacePackage == null || currentPromptView != BiometricPromptView.BIOMETRIC) {
+                if (attachedPackage != null) {
+                    surfaceView.clearChildSurfacePackage()
+                    attachedPackage = null
+                }
+                return
+            }
+
+            if (attachedPackage === surfacePackage) {
+                return
+            }
+
+            val isSurfaceValid = surfaceView.holder.surface.isValid
+            val hasValidSize = surfaceView.width > 0 && surfaceView.height > 0
+            val isSizeMatching =
+                (resolvedWidth <= 0 || surfaceView.width == resolvedWidth) &&
+                    (resolvedHeight <= 0 || surfaceView.height == resolvedHeight)
+
+            if (isSurfaceValid && hasValidSize && isSizeMatching) {
+                surfaceView.setChildSurfacePackage(surfacePackage)
+                attachedPackage = surfacePackage
+            }
+        }
+
         surfaceView.holder.addCallback(
             object : SurfaceHolder.Callback {
                 override fun surfaceCreated(holder: SurfaceHolder) {
+                    Log.d(TAG, "surfaceCreated: surface is valid, currentPosition=$currentPosition")
                     updateSurfaceViewLayout(biometricView, surfaceView, currentPosition, viewModel)
 
-                    activeSurfacePackage?.let { surfaceView.setChildSurfacePackage(it) }
+                    val (width, height) = viewModel.surfaceViewLayoutParams.value
+                    val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
+                    val resolvedWidth =
+                        if (maxWidth > 0 && width > 0) minOf(width, maxWidth) else width
+                    val resolvedHeight =
+                        if (maxHeight > 0 && height > 0) minOf(height, maxHeight) else height
+                    tryAttachChildSurfacePackage(
+                        activeSurfacePackage,
+                        resolvedWidth,
+                        resolvedHeight,
+                    )
                 }
 
-                override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {}
+                override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {
+                    Log.d(TAG, "surfaceChanged: format=$format, w=$w, h=$h")
+                    val (width, height) = viewModel.surfaceViewLayoutParams.value
+                    val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
+                    val resolvedWidth =
+                        if (maxWidth > 0 && width > 0) minOf(width, maxWidth) else width
+                    val resolvedHeight =
+                        if (maxHeight > 0 && height > 0) minOf(height, maxHeight) else height
+                    tryAttachChildSurfacePackage(
+                        activeSurfacePackage,
+                        resolvedWidth,
+                        resolvedHeight,
+                    )
+                }
 
-                override fun surfaceDestroyed(holder: SurfaceHolder) {}
+                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                    Log.d(TAG, "surfaceDestroyed")
+                    attachedPackage = null
+                }
             }
         )
 
@@ -124,10 +184,67 @@ object EmbeddedSurfaceViewBinder {
             var lastSentRotation = -1
 
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { viewModel.position.collect { position -> currentPosition = position } }
+                launch {
+                    combine(
+                            viewModel.position,
+                            viewModel.currentView,
+                            viewModel.surfaceViewLayoutParams,
+                            viewModel.surfacePackage,
+                            ::EmbeddedLayoutInfo,
+                        )
+                        .collectLatest { layoutInfo ->
+                            val (position, currentView, layoutParams, surfacePackage) = layoutInfo
+                            currentPosition = position
+                            currentPromptView = currentView
+                            activeSurfacePackage = surfacePackage
+
+                            val (width, height) = layoutParams
+                            var resolvedWidth = 0
+                            var resolvedHeight = 0
+                            Log.d(
+                                TAG,
+                                "position=$position, currentView=$currentView, layoutParams=($width, $height), hasPackage=${surfacePackage != null}",
+                            )
+                            if (width > 0 && height > 0) {
+                                val (maxWidth, maxHeight) =
+                                    calculateAvailableDimensions(biometricView)
+                                resolvedWidth = if (maxWidth > 0) minOf(width, maxWidth) else 0
+                                resolvedHeight = if (maxHeight > 0) minOf(height, maxHeight) else 0
+
+                                if (resolvedWidth > 0 && resolvedHeight > 0) {
+                                    val lp = surfaceView.layoutParams
+                                    if (lp.width != resolvedWidth || lp.height != resolvedHeight) {
+                                        lp.width = resolvedWidth
+                                        lp.height = resolvedHeight
+                                        surfaceView.layoutParams = lp
+                                    }
+                                }
+                            }
+
+                            if (
+                                currentView == BiometricPromptView.BIOMETRIC &&
+                                    surfacePackage != null
+                            ) {
+                                surfaceView.visibility = View.VISIBLE
+                                surfaceView.alpha = 1.0f
+                                tryAttachChildSurfacePackage(
+                                    surfacePackage,
+                                    resolvedWidth,
+                                    resolvedHeight,
+                                )
+                            } else {
+                                surfaceView.visibility = View.INVISIBLE
+                                tryAttachChildSurfacePackage(null, 0, 0)
+                            }
+                        }
+                }
 
                 val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
                     val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
+                    Log.d(
+                        TAG,
+                        "globalLayoutListener: calculated (maxWidth, maxHeight)=($maxWidth, $maxHeight)",
+                    )
 
                     if (maxWidth <= 0 || maxHeight <= 0) {
                         return@OnGlobalLayoutListener
@@ -136,14 +253,29 @@ object EmbeddedSurfaceViewBinder {
                     // Securely update the SurfaceView layout params once layout dimensions are
                     // resolved
                     val (width, height) = viewModel.surfaceViewLayoutParams.value
+                    var resolvedWidth = 0
+                    var resolvedHeight = 0
                     if (width > 0 && height > 0) {
-                        val resolvedWidth = minOf(width, maxWidth)
-                        val resolvedHeight = minOf(height, maxHeight)
+                        resolvedWidth = minOf(width, maxWidth)
+                        resolvedHeight = minOf(height, maxHeight)
                         val lp = surfaceView.layoutParams
                         if (lp.width != resolvedWidth || lp.height != resolvedHeight) {
+                            Log.d(
+                                TAG,
+                                "globalLayoutListener: updating surfaceView layoutParams from (${lp.width}, ${lp.height}) to ($resolvedWidth, $resolvedHeight)",
+                            )
                             lp.width = resolvedWidth
                             lp.height = resolvedHeight
                             surfaceView.layoutParams = lp
+                        }
+                        if (currentPromptView == BiometricPromptView.BIOMETRIC) {
+                            surfaceView.visibility = View.VISIBLE
+                            surfaceView.alpha = 1.0f
+                            tryAttachChildSurfacePackage(
+                                activeSurfacePackage,
+                                resolvedWidth,
+                                resolvedHeight,
+                            )
                         }
                     }
 
@@ -175,49 +307,6 @@ object EmbeddedSurfaceViewBinder {
                             globalLayoutListener
                         )
                     }
-                }
-
-                // Receive SCVH package from SystemServer
-                launch {
-                    viewModel.surfacePackage.collect { surfacePackage ->
-                        activeSurfacePackage = surfacePackage
-                        if (surfacePackage != null) {
-                            if (surfaceView.holder.surface.isValid) {
-                                surfaceView.setChildSurfacePackage(surfacePackage)
-                            }
-                        } else {
-                            surfaceView.visibility = View.INVISIBLE
-                            surfaceView.clearChildSurfacePackage()
-                        }
-                    }
-                }
-
-                // Receive true calculated embedded bounds from SystemServer
-                launch {
-                    combine(viewModel.currentView, viewModel.surfaceViewLayoutParams, ::Pair)
-                        .collectLatest { (currentView, layoutParams) ->
-                            val (width, height) = layoutParams
-                            if (width <= 0 || height <= 0) return@collectLatest
-
-                            val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
-                            val resolvedWidth = if (maxWidth > 0) minOf(width, maxWidth) else 0
-                            val resolvedHeight = if (maxHeight > 0) minOf(height, maxHeight) else 0
-
-                            if (resolvedWidth > 0 && resolvedHeight > 0) {
-                                val lp = surfaceView.layoutParams
-                                if (lp.width != resolvedWidth || lp.height != resolvedHeight) {
-                                    lp.width = resolvedWidth
-                                    lp.height = resolvedHeight
-                                    surfaceView.layoutParams = lp
-                                }
-                            }
-
-                            if (currentView == BiometricPromptView.BIOMETRIC) {
-                                surfaceView.visibility = View.VISIBLE
-                            } else {
-                                surfaceView.visibility = View.GONE
-                            }
-                        }
                 }
             }
         }
@@ -297,6 +386,11 @@ object EmbeddedSurfaceViewBinder {
                 set.constrainWidth(R.id.surface_view, ConstraintSet.WRAP_CONTENT)
             }
         } else {
+            val topHeaderView =
+                biometricView.findViewById<View>(R.id.topHeaderGuideline)
+                    ?: biometricView.findViewById<View>(R.id.topGuideline)
+            val topTargetId = topHeaderView?.id ?: ConstraintSet.PARENT_ID
+
             set.connect(
                 R.id.surface_view,
                 ConstraintSet.START,
@@ -309,6 +403,7 @@ object EmbeddedSurfaceViewBinder {
                 ConstraintSet.PARENT_ID,
                 ConstraintSet.END,
             )
+            set.connect(R.id.surface_view, ConstraintSet.TOP, topTargetId, ConstraintSet.TOP)
             set.connect(R.id.surface_view, ConstraintSet.BOTTOM, R.id.topBarrier, ConstraintSet.TOP)
 
             if (resolvedWidth > 0 && resolvedHeight > 0) {
@@ -331,7 +426,9 @@ object EmbeddedSurfaceViewBinder {
     fun calculateAvailableDimensions(biometricView: View): Pair<Int, Int> {
         val rotation = biometricView.context.display?.rotation ?: Surface.ROTATION_0
 
-        val topHeaderGuideline = biometricView.findViewById<View>(R.id.topHeaderGuideline)
+        val topHeaderGuideline =
+            biometricView.findViewById<View>(R.id.topHeaderGuideline)
+                ?: biometricView.findViewById<View>(R.id.topGuideline)
         val topBarrier = biometricView.findViewById<View>(R.id.topBarrier)
         val leftGuideline = biometricView.findViewById<View>(R.id.leftGuideline)
         val rightGuideline = biometricView.findViewById<View>(R.id.rightGuideline)
@@ -412,3 +509,10 @@ object EmbeddedSurfaceViewBinder {
 interface HostTokenReadyListener {
     fun onHostTokenReady(hostToken: IBinder, width: Int, height: Int)
 }
+
+private data class EmbeddedLayoutInfo(
+    val position: PromptPosition,
+    val currentView: BiometricPromptView,
+    val layoutParams: Pair<Int, Int>,
+    val surfacePackage: SurfaceControlViewHost.SurfacePackage?,
+)
