@@ -256,6 +256,7 @@ public class OverlayPackagesProvider {
                 mPm.queryIntentActivitiesAsUser(
                         launcherIntent,
                         PackageManager.MATCH_UNINSTALLED_PACKAGES
+                                | PackageManager.MATCH_ANY_USER
                                 | PackageManager.MATCH_DISABLED_COMPONENTS
                                 | PackageManager.MATCH_DIRECT_BOOT_AWARE
                                 | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
