@@ -35,6 +35,7 @@ import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 import java.io.PrintWriter
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Binder for managing per-user IME Switcher Menu UI instances. */
 @SysUISingleton
@@ -72,7 +73,7 @@ constructor(
      * dialog may be positioned at the center of the display and jump to the correct position on its
      * own.
      */
-    private var buttonGravity: Int = Gravity.CENTER
+    private val buttonGravity: MutableStateFlow<Int> = MutableStateFlow(Gravity.CENTER)
 
     /**
      * The cached display-specific window context for the IME Switcher Menu dialog to receive
@@ -171,7 +172,7 @@ constructor(
      * @param buttonGravity the new button gravity to set.
      */
     fun updateButtonGravity(buttonGravity: Int) {
-        this.buttonGravity = buttonGravity
+        this.buttonGravity.value = buttonGravity
     }
 
     /**
