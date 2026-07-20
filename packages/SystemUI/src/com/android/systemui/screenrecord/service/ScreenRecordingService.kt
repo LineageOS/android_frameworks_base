@@ -25,7 +25,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
-import android.util.Log
+import android.util.Slog
 import android.widget.Toast
 import androidx.annotation.StringRes
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget
@@ -128,13 +128,13 @@ open class ScreenRecordingService : ComponentService() {
             screenRecordingPreferenceRepository.setShouldShowSeconds(shouldShowSeconds)
         }
         try {
-            Log.d(tag, "Starting screen recording user=$userId $this")
+            Slog.d(tag, "Starting screen recording user=$userId $this")
             val notification = notificationInteractor.createRecordingNotification(audioSource)
             startForeground(notificationId, notification)
             recorder.start()
         } catch (e: Exception) {
             screenRecordingPreferenceRepository.maybeRestoreSetting()
-            Log.e(tag, "Error starting screen recording", e)
+            Slog.e(tag, "Error starting screen recording", e)
             notificationInteractor.notifyErrorStarting(notificationId)
             showToast(R.string.screenrecord_start_error)
             stopForeground(STOP_FOREGROUND_DETACH)
@@ -145,7 +145,7 @@ open class ScreenRecordingService : ComponentService() {
     private suspend fun RecordingContext.saveRecording(uri: Uri) {
         try {
             callback?.onSavingRecording(uri, notificationId)
-            Log.d(tag, "Saving screen recording")
+            Slog.d(tag, "Saving screen recording")
             notificationInteractor.notifyProcessing(
                 notificationId = notificationId,
                 audioSource = audioSource,
@@ -161,7 +161,7 @@ open class ScreenRecordingService : ComponentService() {
         } catch (e: Exception) {
             launchCallbackAction { onRecordingSaveError(uri, notificationId) }
             notificationInteractor.notifyErrorSaving(notificationId)
-            Log.e(tag, "Error saving screen recording", e)
+            Slog.e(tag, "Error saving screen recording", e)
             showToast(R.string.screenrecord_save_error)
         } finally {
             recorder.release()
@@ -174,7 +174,7 @@ open class ScreenRecordingService : ComponentService() {
         var recordingUri: Uri? = null
         try {
             recordingUri = recorder.getRecordingUri()
-            Log.d(tag, "Stopping screen recording reason=$reason")
+            Slog.d(tag, "Stopping screen recording reason=$reason")
             recordingContext = null
             screenRecordingPreferenceRepository.maybeRestoreSetting()
             recorder.end(reason)
@@ -182,7 +182,7 @@ open class ScreenRecordingService : ComponentService() {
         } catch (e: Exception) {
             launchCallbackAction { onRecordingSaveError(recordingUri, notificationId) }
             notificationInteractor.notifyErrorSaving(notificationId)
-            Log.e(tag, "Error stopping screen recording", e)
+            Slog.e(tag, "Error stopping screen recording", e)
             showToast(R.string.screenrecord_save_error)
             recorder.release()
             stopForeground(STOP_FOREGROUND_DETACH)

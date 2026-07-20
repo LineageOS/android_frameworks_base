@@ -51,8 +51,8 @@ import android.os.ServiceManager;
 import android.provider.MediaStore;
 import android.text.format.DateUtils;
 import android.util.DisplayMetrics;
-import android.util.Log;
 import android.util.Size;
+import android.util.Slog;
 import android.view.Display;
 import android.view.Surface;
 
@@ -286,7 +286,7 @@ public class ScreenMediaRecorder {
                     /* mHeight= */ screenHeightAligned,
                     /* mRefreshRate= */ refreshRate
             );
-            Log.d(TAG, "Screen size supported with parameters: " + parameters);
+            Slog.d(TAG, "Screen size supported with parameters: " + parameters);
             return parameters;
         }
 
@@ -314,7 +314,7 @@ public class ScreenMediaRecorder {
                 /* mHeight= */ scaledHeight,
                 /* mRefreshRate= */ refreshRate
         );
-        Log.d(TAG, "Resized to parameters: " + parameters);
+        Slog.d(TAG, "Resized to parameters: " + parameters);
         return parameters;
     }
 
@@ -322,7 +322,7 @@ public class ScreenMediaRecorder {
      * Start screen recording
      */
     public void start() throws IOException, RemoteException, RuntimeException {
-        Log.d(TAG, "start recording");
+        Slog.d(TAG, "start recording");
         prepare();
         if (mAudioSource == MIC) {
             mAudioHelper.setupBtScoIfNeeded();
@@ -369,9 +369,9 @@ public class ScreenMediaRecorder {
             mMediaRecorder = null;
             mMediaProjection = null;
 
-            Log.d(TAG, "end recording");
+            Slog.d(TAG, "end recording");
         } else {
-            Log.d(TAG, "recording hasn't been started. Nothing to end");
+            Slog.d(TAG, "recording hasn't been started. Nothing to end");
         }
     }
 
@@ -419,14 +419,14 @@ public class ScreenMediaRecorder {
      */
     public SavedRecording save(Uri itemUri)
             throws IOException, IllegalStateException {
-        Log.d(TAG, itemUri.toString());
+        Slog.d(TAG, itemUri.toString());
         if (!ContentResolver.SCHEME_CONTENT.equals(itemUri.getScheme())) {
             throw new IllegalArgumentException("Only content URIs are allowed");
         }
         ContentResolver resolver = mContext.getContentResolver();
         if (mTempAudioFile != null) {
             try {
-                Log.d(TAG, "muxing recording");
+                Slog.d(TAG, "muxing recording");
                 File file = File.createTempFile("temp", ".mp4",
                         mContext.getCacheDir());
                 ScreenRecordingMuxer muxer;
@@ -448,8 +448,7 @@ public class ScreenMediaRecorder {
                 mTempVideoFile.delete();
                 mTempVideoFile = file;
             } catch (IOException e) {
-                Log.e(TAG, "muxing recording " + e.getMessage());
-                e.printStackTrace();
+                Slog.e(TAG, "muxing recording " + e.getMessage(), e);
             }
         }
 
@@ -539,13 +538,13 @@ public class ScreenMediaRecorder {
 
         @Override
         public void onStop() {
-            Log.d(TAG, "Projection stopped");
+            Slog.d(TAG, "Projection stopped");
             mListener.onStopped(mUserId, StopReason.STOP_TARGET_REMOVED);
         }
 
         @Override
         public void onCapturedContentVisibilityChanged(boolean isVisible) {
-            Log.d(TAG, "Content visibility changed: isVisible=" + isVisible);
+            Slog.d(TAG, "Content visibility changed: isVisible=" + isVisible);
             mHandler.removeCallbacks(mVisibilityChangeRunnable);
             mIsVisible = isVisible;
             mHandler.postDelayed(
@@ -554,7 +553,7 @@ public class ScreenMediaRecorder {
         }
 
         private void handleOnCapturedContentVisibilityChanged(boolean isVisible) {
-            Log.d(TAG, "Content visibility change handled: isVisible=" + isVisible);
+            Slog.d(TAG, "Content visibility change handled: isVisible=" + isVisible);
             if (!isVisible) {
                 mListener.onStopped(mUserId, StopReason.STOP_TARGET_REMOVED);
             }
@@ -601,7 +600,7 @@ public class ScreenMediaRecorder {
                         file, thumbnailSize, null);
                 thumbnailIcon = Icon.createWithBitmap(thumbnailBitmap);
             } catch (IOException e) {
-                Log.e(TAG, "Error creating thumbnail", e);
+                Slog.e(TAG, "Error creating thumbnail", e);
             }
             return thumbnailIcon;
         }
