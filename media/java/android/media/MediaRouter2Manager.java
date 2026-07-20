@@ -1184,7 +1184,7 @@ public final class MediaRouter2Manager {
         }
 
         @Override
-        public void notifySystemSessionOverridesChanged(List<AppId> apps) {
+        public void notifyGlobalSessionOverridesChanged(List<AppId> apps) {
             // Not supported by MR2Manager.
         }
     }

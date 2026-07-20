@@ -716,7 +716,7 @@ import java.util.stream.Stream;
             mSessionInfos.clear();
             mSessionInfos.add(builder.build());
             for (var sessionRecord : mSessionOriginalIdToSessionRecord.values()) {
-                if (!sessionRecord.mIsSystemSessionOverride()) {
+                if (!sessionRecord.mIsGlobalSessionOverride()) {
                     mSessionInfos.add(sessionRecord.mTranslatedSessionInfo);
                 }
             }
@@ -850,7 +850,7 @@ import java.util.stream.Stream;
                                 currentSessionInfo.getVolumeMax(),
                                 currentSessionInfo.getOwnerPackageName());
                 Log.i(TAG, logMessage);
-                onSessionOverrideUpdated(
+                onGlobalSessionOverrideUpdated(
                         volumeAdjustmentTargetSessionRecord.mTranslatedSessionInfo);
             }
             return true;
@@ -863,7 +863,7 @@ import java.util.stream.Stream;
         }
     }
 
-    private void onSessionOverrideUpdated(RoutingSessionInfo sessionInfo) {
+    private void onGlobalSessionOverrideUpdated(RoutingSessionInfo sessionInfo) {
         // TODO: b/362507305 - Consider adding routes from other provider services. This is not a
         // trivial change because a provider1-route to provider2-route transfer has seemingly two
         // possible approachies. Either we first release the current session and then create the new
@@ -1073,11 +1073,11 @@ import java.util.stream.Stream;
     }
 
     private RoutingSessionInfo asSystemProviderSessionOnHandler(
-            String originalId, RoutingSessionInfo session, boolean isSystemSessionOverride) {
+            String originalId, RoutingSessionInfo session, boolean isGlobalSessionOverride) {
         var builder =
                 new RoutingSessionInfo.Builder(session, originalId)
                         .setProviderId(mUniqueId)
-                        .setSystemSession(isSystemSessionOverride)
+                        .setSystemSession(isGlobalSessionOverride)
                         .clearSelectedRoutes()
                         .clearSelectableRoutes()
                         .clearDeselectableRoutes()
@@ -1110,26 +1110,26 @@ import java.util.stream.Stream;
                 isNewSession
                         ? asUniqueSystemId(sessionInfo.getProviderId(), sessionInfo.getOriginalId())
                         : sessionRecord.mOriginalId;
-        boolean isSystemSessionOverride =
+        boolean isGlobalSessionOverride =
                 routingType != MediaRoute2Info.ROUTING_TYPE_DISPLAY_EXTENSION;
         RoutingSessionInfo translatedSessionInfo =
-                asSystemProviderSessionOnHandler(originalId, sessionInfo, isSystemSessionOverride);
+                asSystemProviderSessionOnHandler(originalId, sessionInfo, isGlobalSessionOverride);
         PrivilegedRoutingSessionRecord newRecord =
                 new PrivilegedRoutingSessionRecord(
                         providerId,
                         originalId,
                         sessionInfo,
                         translatedSessionInfo,
-                        isSystemSessionOverride);
+                        isGlobalSessionOverride);
         synchronized (mLock) {
             mSessionOriginalIdToSessionRecord.put(originalId, newRecord);
-            if (newRecord.mIsSystemSessionOverride()) {
+            if (newRecord.mIsGlobalSessionOverride()) {
                 mPackageNameToSessionRecord.put(clientPackageName, newRecord);
             }
         }
         updateSessionInfo();
-        if (newRecord.mIsSystemSessionOverride()) {
-            onSessionOverrideUpdated(translatedSessionInfo);
+        if (newRecord.mIsGlobalSessionOverride()) {
+            onGlobalSessionOverrideUpdated(translatedSessionInfo);
         } else {
             if (isNewSession) {
                 notifySessionCreated(requestId, translatedSessionInfo);
@@ -1233,16 +1233,16 @@ import java.util.stream.Stream;
      * @param mOriginalId the unique session ID as exposed to the system
      * @param mSourceSessionInfo the original session info from the proxy provider
      * @param mTranslatedSessionInfo the translated session info exposed to clients
-     * @param mIsSystemSessionOverride whether this session is an override of the global system
-     *     session. For example, a {@link MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION} session
-     *     overrides the global system session (which may point to the built-in speakers).
+     * @param mIsGlobalSessionOverride whether this session is a global session override. For
+     *     example, a {@link MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION} session overrides the
+     *     global system session (which may point to the built-in speakers).
      */
     private record PrivilegedRoutingSessionRecord(
             String mProviderId,
             String mOriginalId,
             @NonNull RoutingSessionInfo mSourceSessionInfo,
             @NonNull RoutingSessionInfo mTranslatedSessionInfo,
-            boolean mIsSystemSessionOverride) {
+            boolean mIsGlobalSessionOverride) {
 
         /** Returns the session's original id, as published by the service. */
         public String getServiceSessionId() {
