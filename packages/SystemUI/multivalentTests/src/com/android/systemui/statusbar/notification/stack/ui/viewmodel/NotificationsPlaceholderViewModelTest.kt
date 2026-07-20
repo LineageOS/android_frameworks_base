@@ -335,8 +335,8 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
 
         // Setup Media HUN
         val session = kosmos.fakeMediaSessionModel
-        val umoAlert = AlertingMediaEntryImpl(session.key)
-        val mediaRow = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+        val mediaAlert = AlertingMediaEntryImpl(session.key)
+        val mediaRow = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
         kosmos.headsUpNotificationRepository.setNotifications(mediaRow)
 
         // Setup Transition Gone -> Shade
@@ -371,8 +371,8 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
 
         // Setup Media HUN
         val session = kosmos.fakeMediaSessionModel
-        val umoAlert = AlertingMediaEntryImpl(session.key)
-        val mediaRow = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+        val mediaAlert = AlertingMediaEntryImpl(session.key)
+        val mediaRow = FakeHeadsUpRowRepository(key = mediaAlert.key, elementKey = mediaAlert)
         kosmos.headsUpNotificationRepository.setNotifications(mediaRow)
 
         // Setup Transition Lockscreen -> Shade (NOT Gone -> Shade)
