@@ -922,69 +922,15 @@ class SyntheticPasswordManager {
             weaver = getWeaverService();
         }
         if (weaver != null) {
-            // Weaver is available, so make the protector use it to verify the LSKF.  Do this even
-            // if the LSKF is empty, as that gives us support for securely deleting the protector.
-            int weaverSlot = getNextAvailableWeaverSlot();
-            Slogf.i(TAG, "Enrolling LSKF for user %d into Weaver slot %d", userId, weaverSlot);
-            byte[] weaverSecret = weaverEnroll(weaver, weaverSlot,
-                    stretchedLskfToWeaverKey(stretchedLskf), null);
-            if (weaverSecret == null) {
-                throw new IllegalStateException(
-                        "Fail to enroll user password under weaver " + userId);
-            }
-            try {
-                saveWeaverSlot(weaverSlot, protectorId, userId);
-            } catch (IOException e) {
-                weaverEnroll(weaver, weaverSlot, null, null);
-                throw new IllegalStateException("Failed to write Weaver slot file", e);
-            }
-            mPasswordSlotManager.markSlotInUse(weaverSlot);
-            // No need to pass in quality since the credential type already encodes sufficient info
-            synchronizeWeaverFrpPassword(pwd, 0, userId, weaverSlot);
-
-            protectorSecret = transformUnderWeaverSecret(stretchedLskf, weaverSecret);
+            protectorSecret =
+                    setupWeaverSlotForLskf(weaver, stretchedLskf, protectorId, userId, pwd);
         } else {
-            // Weaver is unavailable, so make the protector use Gatekeeper (GK) to verify the LSKF.
-            //
-            // However, skip GK when the LSKF is empty.  There are two reasons for this, one
-            // performance and one correctness.  The performance reason is that GK wouldn't give any
-            // benefit with an empty LSKF anyway, since GK isn't expected to provide secure
-            // deletion.  The correctness reason is that it is unsafe to enroll a password in the
-            // 'fakeUserId' GK range on an FRP-protected device that is in the setup wizard with FRP
-            // not passed yet, as that may overwrite the enrollment used by the FRP credential.
-            if (!credential.isNone()) {
-                // In case GK enrollment leaves persistent state around (in RPMB), this will nuke
-                // them to prevent them from accumulating and causing problems.
-                try {
-                    gatekeeper.clearSecureUserId(fakeUserId(userId));
-                } catch (RemoteException ignore) {
-                    Slog.w(TAG, "Failed to clear SID from gatekeeper");
-                }
-                Slogf.i(TAG, "Enrolling LSKF for user %d into Gatekeeper", userId);
-                GateKeeperResponse response;
-                try {
-                    response = gatekeeper.enroll(fakeUserId(userId), null, null,
-                            stretchedLskfToGkPassword(stretchedLskf));
-                } catch (RemoteException e) {
-                    throw new IllegalStateException("Failed to enroll LSKF for new SP protector"
-                            + " for user " + userId, e);
-                }
-                if (response.getResponseCode() != GateKeeperResponse.RESPONSE_OK) {
-                    throw new IllegalStateException("Failed to enroll LSKF for new SP protector"
-                            + " for user " + userId);
-                }
-                pwd.passwordHandle = response.getPayload();
+            protectorSecret =
+                    setupGatekeeperAndSecdiscardableForLskf(
+                            gatekeeper, stretchedLskf, protectorId, userId, pwd);
+            if (pwd != null) {
                 sid = sidFromPasswordHandle(pwd.passwordHandle);
             }
-            final byte[] secdiscardable;
-            try {
-                secdiscardable = createSecdiscardable(protectorId, userId);
-            } catch (IOException e) {
-                throw new IllegalStateException("Failed to write secdiscardable file", e);
-            }
-            protectorSecret = transformUnderSecdiscardable(stretchedLskf, secdiscardable);
-            // No need to pass in quality since the credential type already encodes sufficient info
-            synchronizeGatekeeperFrpPassword(pwd, 0, userId);
         }
         if (!credential.isNone()) {
             try {
@@ -1021,6 +967,115 @@ class SyntheticPasswordManager {
             throw new IllegalStateException("Error syncing files to storage", e);
         }
         return protectorId;
+    }
+
+    /**
+     * Sets up a Weaver slot that maps a hash of the stretched LSKF to a randomly-generated, high
+     * entropy secret value.
+     *
+     * <p>This is done even if the credential is None (<code>pwd == null</code>), as it allows the
+     * protector to be securely deleted if/when a non-None credential is set later.
+     *
+     * <p>The returned <code>protectorSecret</code> is the concatenation of the stretched LSKF and a
+     * hash of the Weaver secret, ensuring that both must be known to unlock the protector.
+     *
+     * @throws IllegalStateException on failure
+     */
+    private byte[] setupWeaverSlotForLskf(
+            @NonNull IWeaver weaver,
+            byte[] stretchedLskf,
+            long protectorId,
+            int userId,
+            @Nullable PasswordData pwd) {
+        int weaverSlot = getNextAvailableWeaverSlot();
+        Slogf.i(TAG, "Enrolling LSKF for user %d into Weaver slot %d", userId, weaverSlot);
+        byte[] weaverSecret =
+                weaverEnroll(weaver, weaverSlot, stretchedLskfToWeaverKey(stretchedLskf), null);
+        if (weaverSecret == null) {
+            throw new IllegalStateException("Fail to enroll user password under weaver " + userId);
+        }
+        try {
+            saveWeaverSlot(weaverSlot, protectorId, userId);
+        } catch (IOException e) {
+            weaverEnroll(weaver, weaverSlot, null, null);
+            throw new IllegalStateException("Failed to write Weaver slot file", e);
+        }
+        mPasswordSlotManager.markSlotInUse(weaverSlot);
+        // No need to pass in quality since the credential type already encodes sufficient info
+        synchronizeWeaverFrpPassword(pwd, 0, userId, weaverSlot);
+
+        return transformUnderWeaverSecret(stretchedLskf, weaverSecret);
+    }
+
+    /**
+     * This implements the portions of LSKF-based SP protector creation that are a fallback for when
+     * Weaver is unavailable.
+     *
+     * <p>If the credential isn't None (<code>pwd != null</code>), this mainly includes enrolling a
+     * hash of the stretched LSKF into Gatekeeper under <code>100000 + userId</code>. The resulting
+     * password handle is saved in <code>pwd.passwordHandle</code>.
+     *
+     * <p>A new SID is also generated, since an "untrusted re-enroll" is used. The caller must
+     * retrieve the new SID from the password handle using {@link #sidFromPasswordHandle()}, then
+     * encrypt the synthetic password using a Keystore key that is auth-bound to that SID.
+     *
+     * <p>Since Gatekeeper implementations might not support secure deletion, as a best-effort
+     * workaround this also unconditionally creates a "secdiscardable" file containing random bytes.
+     *
+     * <p>The returned <code>protectorSecret</code> is the concatenation of the stretched LSKF and a
+     * hash of the secdiscardable file, ensuring that both must be known to unlock the protector.
+     *
+     * @throws IllegalStateException on failure
+     */
+    private byte[] setupGatekeeperAndSecdiscardableForLskf(
+            IGateKeeperService gatekeeper,
+            byte[] stretchedLskf,
+            long protectorId,
+            int userId,
+            @Nullable PasswordData pwd) {
+        // Skip GK when the LSKF is empty. There are two reasons for this, one performance and one
+        // correctness. The performance reason is that GK wouldn't give any benefit with an empty
+        // LSKF anyway, since GK isn't expected to provide secure deletion. The correctness reason
+        // is that it is unsafe to enroll a password in the 'fakeUserId' GK range on an
+        // FRP-protected device that is in the setup wizard with FRP not passed yet, as that may
+        // overwrite the enrollment used by the FRP credential.
+        if (pwd != null) {
+            // In case GK enrollment leaves persistent state around (in RPMB), this will nuke them
+            // to prevent them from accumulating and causing problems.
+            try {
+                gatekeeper.clearSecureUserId(fakeUserId(userId));
+            } catch (RemoteException ignore) {
+                Slog.w(TAG, "Failed to clear SID from gatekeeper");
+            }
+            Slogf.i(TAG, "Enrolling LSKF for user %d into Gatekeeper", userId);
+            GateKeeperResponse response;
+            try {
+                response =
+                        gatekeeper.enroll(
+                                fakeUserId(userId),
+                                null,
+                                null,
+                                stretchedLskfToGkPassword(stretchedLskf));
+            } catch (RemoteException e) {
+                throw new IllegalStateException(
+                        "Failed to enroll LSKF for new SP protector" + " for user " + userId, e);
+            }
+            if (response.getResponseCode() != GateKeeperResponse.RESPONSE_OK) {
+                throw new IllegalStateException(
+                        "Failed to enroll LSKF for new SP protector" + " for user " + userId);
+            }
+            pwd.passwordHandle = response.getPayload();
+        }
+        final byte[] secdiscardable;
+        try {
+            secdiscardable = createSecdiscardable(protectorId, userId);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to write secdiscardable file", e);
+        }
+        byte[] protectorSecret = transformUnderSecdiscardable(stretchedLskf, secdiscardable);
+        // No need to pass in quality since the credential type already encodes sufficient info
+        synchronizeGatekeeperFrpPassword(pwd, 0, userId);
+        return protectorSecret;
     }
 
     /**
