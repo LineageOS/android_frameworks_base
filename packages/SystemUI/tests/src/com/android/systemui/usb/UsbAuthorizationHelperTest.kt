@@ -22,6 +22,7 @@ import android.content.Intent
 import android.hardware.usb.IUsbManager
 import android.hardware.usb.UsbAuthorizationStatus
 import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.provider.Settings
 import android.testing.AndroidTestingRunner
@@ -34,6 +35,7 @@ import com.android.systemui.util.settings.FakeGlobalSettings
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +64,8 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
     @Mock private lateinit var parentActivity: Activity
     @Mock private lateinit var usbDevice1: UsbDevice
     @Mock private lateinit var usbDevice2: UsbDevice
+    @Mock private lateinit var usbInterface1: UsbInterface
+    @Mock private lateinit var usbInterface2: UsbInterface
 
     private val globalSettings = FakeGlobalSettings(StandardTestDispatcher())
     private lateinit var helper: UsbAuthorizationHelper
@@ -299,6 +303,109 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
                 usbDevice1.productId,
             )
         assertEquals(expected, name)
+    }
+
+    @Test
+    fun testNewDeviceIntent_savesKnownInterfaces() {
+        whenever(usbDevice1.interfaceCount).thenReturn(2)
+        whenever(usbDevice1.getInterface(0)).thenReturn(usbInterface1)
+        whenever(usbDevice1.getInterface(1)).thenReturn(usbInterface2)
+
+        // Mock Interface 1: Audio (01:*:*)
+        whenever(usbInterface1.interfaceClass).thenReturn(0x01)
+
+        // Mock Interface 2: HID Keyboard (03:*:01)
+        whenever(usbInterface2.interfaceClass).thenReturn(0x03)
+        whenever(usbInterface2.interfaceSubclass).thenReturn(0x01)
+        whenever(usbInterface2.interfaceProtocol).thenReturn(0x01)
+
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+
+        val knownInterfaces = helper.getKnownInterfacesForDevice(usbDevice1)
+        assertNotNull(knownInterfaces)
+        assertEquals(2, knownInterfaces?.size)
+        assertTrue(knownInterfaces?.contains(KnownInterfaceType.AUDIO) == true)
+        assertTrue(knownInterfaces?.contains(KnownInterfaceType.KEYBOARD) == true)
+    }
+
+    @Test
+    fun testGetDeviceDescription_mouse() {
+        whenever(usbDevice1.deviceClass).thenReturn(0)
+        whenever(usbDevice1.interfaceCount).thenReturn(1)
+        whenever(usbDevice1.getInterface(0)).thenReturn(usbInterface1)
+        whenever(usbInterface1.interfaceClass).thenReturn(3) // HID
+        whenever(usbInterface1.interfaceSubclass).thenReturn(1) // Boot Interface
+        whenever(usbInterface1.interfaceProtocol).thenReturn(2) // Mouse
+
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+
+        val description = helper.getDeviceDescription(usbDevice1)
+        assertEquals(UsbIconType.MOUSE, description.iconType)
+        assertEquals(R.string.usb_known_interface_mouse, description.supportingTextResId)
+    }
+
+    @Test
+    fun testGetDeviceDescription_keyboard() {
+        whenever(usbDevice1.deviceClass).thenReturn(0)
+        whenever(usbDevice1.interfaceCount).thenReturn(1)
+        whenever(usbDevice1.getInterface(0)).thenReturn(usbInterface1)
+        whenever(usbInterface1.interfaceClass).thenReturn(3) // HID
+        whenever(usbInterface1.interfaceSubclass).thenReturn(1) // Boot Interface
+        whenever(usbInterface1.interfaceProtocol).thenReturn(1) // Keyboard
+
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+
+        val description = helper.getDeviceDescription(usbDevice1)
+        assertEquals(UsbIconType.KEYBOARD, description.iconType)
+        assertEquals(R.string.usb_known_interface_keyboard, description.supportingTextResId)
+    }
+
+    @Test
+    fun testGetDeviceDescription_composite() {
+        whenever(usbDevice1.deviceClass).thenReturn(0)
+        whenever(usbDevice1.interfaceCount).thenReturn(2)
+        whenever(usbDevice1.getInterface(0)).thenReturn(usbInterface1)
+        whenever(usbDevice1.getInterface(1)).thenReturn(usbInterface2)
+
+        whenever(usbInterface1.interfaceClass).thenReturn(3) // HID
+        whenever(usbInterface1.interfaceSubclass).thenReturn(1)
+        whenever(usbInterface1.interfaceProtocol).thenReturn(2) // Mouse
+
+        whenever(usbInterface2.interfaceClass).thenReturn(3) // HID
+        whenever(usbInterface2.interfaceSubclass).thenReturn(1)
+        whenever(usbInterface2.interfaceProtocol).thenReturn(1) // Keyboard
+
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+
+        val description = helper.getDeviceDescription(usbDevice1)
+        assertEquals(UsbIconType.GENERIC_USB, description.iconType)
+        assertEquals(R.string.usb_known_interface_composite, description.supportingTextResId)
+    }
+
+    @Test
+    fun testGetDeviceDescription_deviceClassStorage() {
+        whenever(usbDevice1.deviceClass).thenReturn(0x08) // Storage
+        whenever(usbDevice1.interfaceCount).thenReturn(0)
+
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+
+        val description = helper.getDeviceDescription(usbDevice1)
+        assertEquals(UsbIconType.GENERIC_USB, description.iconType)
+        assertEquals(R.string.usb_known_interface_storage, description.supportingTextResId)
+    }
+
+    @Test
+    fun testGetDeviceDescription_interfaceClassStorage() {
+        whenever(usbDevice1.deviceClass).thenReturn(0)
+        whenever(usbDevice1.interfaceCount).thenReturn(1)
+        whenever(usbDevice1.getInterface(0)).thenReturn(usbInterface1)
+        whenever(usbInterface1.interfaceClass).thenReturn(0x08) // Storage
+
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+
+        val description = helper.getDeviceDescription(usbDevice1)
+        assertEquals(UsbIconType.STORAGE, description.iconType)
+        assertEquals(R.string.usb_known_interface_storage, description.supportingTextResId)
     }
 
     private fun createDeviceIntent(device: UsbDevice): Intent {

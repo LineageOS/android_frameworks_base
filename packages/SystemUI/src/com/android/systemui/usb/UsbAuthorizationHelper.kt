@@ -29,6 +29,7 @@ import android.hardware.usb.UsbManager
 import android.os.RemoteException
 import android.provider.Settings
 import android.util.ArrayMap
+import android.util.ArraySet
 import android.util.Log
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.qualifiers.Main
@@ -54,16 +55,24 @@ constructor(
         const val EXTRA_UNTRUSTED = "untrusted"
         const val EXTRA_DEVICE_DETACH = "detached"
         private val TAG = UsbAuthorizationHelper::class.java.simpleName
+
+        private const val HID_SUBCLASS_BOOT_INTERFACE = 0x01
+        private const val HID_PROTOCOL_KEYBOARD = 0x01
+        private const val HID_PROTOCOL_MOUSE = 0x02
     }
 
-    // Devices that need to be authorized
-    private val pendingDevices = ArrayMap<String, UsbDevice>()
+    // Devices that need to be authorized, along with their known interfaces
+    private val pendingDevices = ArrayMap<String, Pair<UsbDevice, ArraySet<KnownInterfaceType>>>()
 
     // Name of the current host (or model name as back-up)
     val hostDeviceName: String
 
     val devices: List<UsbDevice>
-        get() = pendingDevices.values.toList()
+        get() = pendingDevices.values.map { it.first }
+
+    fun getKnownInterfacesForDevice(device: UsbDevice): Set<KnownInterfaceType>? {
+        return pendingDevices[device.deviceName]?.second
+    }
 
     val isUntrusted: Boolean
         get() = untrusted
@@ -198,7 +207,7 @@ constructor(
             detachDeviceAndUpdate(device)
         } else {
             // Add new device to be authorized when we press allow.
-            pendingDevices.put(device.deviceName, device)
+            pendingDevices.put(device.deviceName, Pair(device, getKnownInterfaces(device)))
 
             if (detachReceiver == null) {
                 detachReceiver = UsbDetachReceiver()
@@ -224,7 +233,7 @@ constructor(
     }
 
     fun sendResponse(status: Int) {
-        pendingDevices.forEach { _, device -> setAuthorizationResponse(device, status) }
+        pendingDevices.forEach { _, pair -> setAuthorizationResponse(pair.first, status) }
         responseSent = true
     }
 
@@ -240,4 +249,131 @@ constructor(
             Log.e(TAG, "IUsbService connection failed", e)
         }
     }
+
+    private fun getKnownInterfaces(device: UsbDevice): ArraySet<KnownInterfaceType> {
+        val knownTypes = ArraySet<KnownInterfaceType>()
+        for (i in 0 until device.interfaceCount) {
+            val iface = device.getInterface(i)
+            val clazz = iface.interfaceClass
+            val subclass = iface.interfaceSubclass
+            val protocol = iface.interfaceProtocol
+
+            when (clazz) {
+                0x01 -> knownTypes.add(KnownInterfaceType.AUDIO)
+                0x03 -> {
+                    if (subclass == HID_SUBCLASS_BOOT_INTERFACE) {
+                        if (protocol == HID_PROTOCOL_KEYBOARD) {
+                            knownTypes.add(KnownInterfaceType.KEYBOARD)
+                        } else if (protocol == HID_PROTOCOL_MOUSE) {
+                            knownTypes.add(KnownInterfaceType.MOUSE)
+                        }
+                    }
+                }
+                0x07 -> knownTypes.add(KnownInterfaceType.PRINTER)
+                0x08 -> knownTypes.add(KnownInterfaceType.STORAGE)
+                0x0e -> knownTypes.add(KnownInterfaceType.WEBCAM)
+            }
+        }
+        return knownTypes
+    }
+
+    fun getDeviceDescription(device: UsbDevice): DeviceDescription {
+        val knownInterfaces = getKnownInterfacesForDevice(device) ?: emptySet()
+        val deviceClass = device.deviceClass
+
+        // When device class is 0, we generally depend on the interfaces to describe the device. If
+        // there is a single known interface or interface class, we use it directly. Otherwise, it
+        // is considered a composite device.
+        //
+        // If we have a non-zero device class, we prefer to use a single known interface type if one
+        // exists or use the class type for the device.
+        if (knownInterfaces.size == 1) {
+            val type = knownInterfaces.first()
+            return DeviceDescription(
+                getIconForKnownInterface(type),
+                getStringForKnownInterface(type),
+            )
+        } else if (deviceClass == 0 && device.interfaceCount == 1) {
+            val ifaceClass = device.getInterface(0).interfaceClass
+            return DeviceDescription(UsbIconType.GENERIC_USB, getUsbClassNameResId(ifaceClass))
+        } else if (deviceClass == 0 && device.interfaceCount > 1) {
+            return DeviceDescription(
+                UsbIconType.GENERIC_USB,
+                R.string.usb_known_interface_composite,
+            )
+        } else {
+            return DeviceDescription(UsbIconType.GENERIC_USB, getUsbClassNameResId(deviceClass))
+        }
+    }
+
+    private fun getIconForKnownInterface(type: KnownInterfaceType): UsbIconType {
+        return when (type) {
+            KnownInterfaceType.AUDIO -> UsbIconType.AUDIO
+            KnownInterfaceType.KEYBOARD -> UsbIconType.KEYBOARD
+            KnownInterfaceType.MOUSE -> UsbIconType.MOUSE
+            KnownInterfaceType.PRINTER -> UsbIconType.PRINTER
+            KnownInterfaceType.STORAGE -> UsbIconType.STORAGE
+            KnownInterfaceType.WEBCAM -> UsbIconType.WEBCAM
+        }
+    }
+
+    private fun getStringForKnownInterface(type: KnownInterfaceType): Int {
+        return when (type) {
+            KnownInterfaceType.AUDIO -> R.string.usb_known_interface_audio
+            KnownInterfaceType.KEYBOARD -> R.string.usb_known_interface_keyboard
+            KnownInterfaceType.MOUSE -> R.string.usb_known_interface_mouse
+            KnownInterfaceType.PRINTER -> R.string.usb_known_interface_printer
+            KnownInterfaceType.STORAGE -> R.string.usb_known_interface_storage
+            KnownInterfaceType.WEBCAM -> R.string.usb_known_interface_webcam
+        }
+    }
+
+    private fun getUsbClassNameResId(classId: Int): Int {
+        return when (classId) {
+            0x01 -> R.string.usb_known_interface_audio
+            0x02 -> R.string.usb_known_interface_communications
+            0x03 -> R.string.usb_known_interface_hid
+            0x05 -> R.string.usb_known_interface_physical
+            0x06 -> R.string.usb_known_interface_image
+            0x07 -> R.string.usb_known_interface_printer
+            0x08 -> R.string.usb_known_interface_storage
+            0x09 -> R.string.usb_known_interface_hub
+            0x0a -> R.string.usb_known_interface_cdc_data
+            0x0b -> R.string.usb_known_interface_smart_card
+            0x0d -> R.string.usb_known_interface_content_security
+            0x0e -> R.string.usb_known_interface_video
+            0x0f -> R.string.usb_known_interface_personal_healthcare
+            0x10 -> R.string.usb_known_interface_audio_video
+            0x11 -> R.string.usb_known_interface_billboard
+            0x12 -> R.string.usb_known_interface_type_c_bridge
+            0x3c -> R.string.usb_known_interface_i3c
+            0xdc -> R.string.usb_known_interface_diagnostic
+            0xe0 -> R.string.usb_known_interface_wireless_controller
+            0xef -> R.string.usb_known_interface_miscellaneous
+            0xfe -> R.string.usb_known_interface_application_specific
+            0xff -> R.string.usb_known_interface_vendor_specific
+            else -> R.string.usb_known_interface_generic
+        }
+    }
 }
+
+enum class KnownInterfaceType {
+    AUDIO,
+    KEYBOARD,
+    MOUSE,
+    PRINTER,
+    STORAGE,
+    WEBCAM,
+}
+
+enum class UsbIconType {
+    AUDIO,
+    KEYBOARD,
+    MOUSE,
+    PRINTER,
+    STORAGE,
+    WEBCAM,
+    GENERIC_USB,
+}
+
+data class DeviceDescription(val iconType: UsbIconType, val supportingTextResId: Int)

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,6 +38,7 @@ import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.SystemUIDialogManager
 import com.android.systemui.util.mockito.any
+import com.android.systemui.util.mockito.mock
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import kotlin.test.assertTrue
 import org.junit.After
@@ -106,6 +108,12 @@ class UsbAuthorizationActivityTest : SysuiTestCase() {
         whenever(usbDevice2.productName).thenReturn("Keyboard")
 
         whenever(mockHelper.devices).thenReturn(listOf(usbDevice1))
+        whenever(mockHelper.getDeviceDescription(usbDevice1))
+            .thenReturn(DeviceDescription(UsbIconType.MOUSE, R.string.usb_known_interface_mouse))
+        whenever(mockHelper.getDeviceDescription(usbDevice2))
+            .thenReturn(
+                DeviceDescription(UsbIconType.KEYBOARD, R.string.usb_known_interface_keyboard)
+            )
         whenever(mockHelper.getProductNameString(usbDevice1)).thenReturn("Mock Mouse")
         whenever(mockHelper.getProductNameString(usbDevice2)).thenReturn("Mock Keyboard")
         whenever(mockHelper.isUntrusted).thenReturn(false)
@@ -182,5 +190,30 @@ class UsbAuthorizationActivityTest : SysuiTestCase() {
         verify(mockHelper).sendResponse(UsbAuthorizationStatus.DENIED)
 
         scenario.onActivity { activity -> assertTrue(activity.isFinishing) }
+    }
+
+    @Test
+    fun testMultipleDevices_scrollingWorks() {
+        val devices =
+            (1..10).map { id ->
+                val dev = mock<UsbDevice>()
+                whenever(dev.deviceName).thenReturn("/dev/bus/usb/001/$id")
+                whenever(dev.productName).thenReturn("Device $id")
+                dev
+            }
+        whenever(mockHelper.devices).thenReturn(devices)
+        devices.forEachIndexed { index, dev ->
+            val id = index + 1
+            whenever(mockHelper.getDeviceDescription(dev))
+                .thenReturn(
+                    DeviceDescription(UsbIconType.GENERIC_USB, R.string.usb_known_interface_generic)
+                )
+            whenever(mockHelper.getProductNameString(dev)).thenReturn("Device $id")
+        }
+
+        startActivity()
+
+        composeTestRule.onNodeWithText("Device 1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Device 10").performScrollTo().assertIsDisplayed()
     }
 }
