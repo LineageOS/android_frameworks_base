@@ -76,7 +76,7 @@ public class PolicyHandlerFactory {
                         AdvancedSecurityOverrides.VERIFY_APPS,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.ENSURE_VERIFY_APPS),
-                        /* trueValue= */ AdvancedSecurityOverrides.VERIFY_APPS_ENFORCED,
+                        /* trueValue= */ AdvancedSecurityOverrides.VERIFY_APPS_ENABLED,
                         /* falseValue= */ AdvancedSecurityOverrides.VERIFY_APPS_USER_CHOICE));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(

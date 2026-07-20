@@ -43,7 +43,6 @@ import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.UnsupportedHardwareException;
-import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -131,9 +130,7 @@ public class AdvancedSecurityOverrides {
     public static final int CONTENT_PROTECTION_ENABLED =
             DevicePolicyManager.CONTENT_PROTECTION_ENABLED;
 
-    /**
-     * Possible values of {@link CONTENT_PROTECTION}
-     */
+    /** Possible values of {@link CONTENT_PROTECTION} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -315,7 +312,7 @@ public class AdvancedSecurityOverrides {
 
     /** Application verification is enforced and the user can not turn it off. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    public static final int VERIFY_APPS_ENFORCED = 1;
+    public static final int VERIFY_APPS_ENABLED = 1;
 
     /** Application verification is not enforced and the user can choose whether to enable it. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
@@ -327,7 +324,7 @@ public class AdvancedSecurityOverrides {
     @IntDef(
             prefix = {"VERIFY_APPS_"},
             value = {
-                VERIFY_APPS_ENFORCED,
+                VERIFY_APPS_ENABLED,
                 VERIFY_APPS_USER_CHOICE,
             })
     public @interface VerifyAppsValue {}
@@ -364,7 +361,7 @@ public class AdvancedSecurityOverrides {
             resolutionMechanism =
                     @EnumResolutionMechanism(
                             mostRestrictive = {
-                                VERIFY_APPS_ENFORCED,
+                                VERIFY_APPS_ENABLED,
                                 VERIFY_APPS_USER_CHOICE,
                             }))
     public static final PolicyIdentifier<Integer> VERIFY_APPS =
