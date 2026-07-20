@@ -150,6 +150,7 @@ constructor(
             background = model.background,
             appIconModel = model.appIconModel,
             state = model.state,
+            uid = model.uid,
         )
 
     private fun BuildScope.activeMediaSession(
@@ -207,6 +208,8 @@ constructor(
         val state: MediaSessionState
         /** Whether the heads-up alert is currently showing for this chip's media session. */
         val headsUpShowing: Boolean
+        /** @see MediaSessionModel.uid */
+        val uid: Int
 
         /** Shows a media heads-up alert. */
         fun showMediaAlert()
@@ -231,6 +234,9 @@ constructor(
 
         override val state: MediaSessionState
             get() = session.state
+
+        override val uid: Int
+            get() = session.uid
 
         override fun showMediaAlert() {
             hunEvents.emit(Unit)
@@ -266,4 +272,5 @@ private data class MediaSessionData(
     val background: Icon?,
     val appIconModel: MediaAppIconModel,
     val state: MediaSessionState,
+    val uid: Int,
 )

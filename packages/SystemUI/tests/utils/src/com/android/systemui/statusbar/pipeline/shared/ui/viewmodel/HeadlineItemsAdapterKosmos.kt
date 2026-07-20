@@ -16,10 +16,12 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import com.android.systemui.activity.data.repository.activityManagerRepository
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.statusbar.chips.media.domain.interactor.mediaChipInteractor
 import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
@@ -29,19 +31,21 @@ import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStat
 
 var Kosmos.headlineItemsAdapter: HeadlineItemsAdapter by Kosmos.Fixture { headlineItemsAdapterImpl }
 
-val Kosmos.fakeHeadlineItemsAdapter: FakeHeadlineItemsAdapter by
-    Kosmos.Fixture { FakeHeadlineItemsAdapter() }
+val Kosmos.fakeHeadlineItemsAdapter: FakeHeadlineItemsAdapter by Kosmos.Fixture {
+    FakeHeadlineItemsAdapter()
+}
 
-val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by
-    Kosmos.Fixture {
-        HeadlineItemsAdapterImpl(
-            homeStatusBarVisibilityInteractor,
-            ongoingActivityChipsViewModel,
-            mediaChipInteractor,
-            headsUpNotificationInteractor,
-            kairos,
-            commonNotifCollection,
-            activityStarter,
-            dumpManager,
-        )
-    }
+val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by Kosmos.Fixture {
+    HeadlineItemsAdapterImpl(
+        activityManagerRepo = activityManagerRepository,
+        homeStatusBarVisibilityInteractor = homeStatusBarVisibilityInteractor,
+        ongoingActivityChipsViewModel = ongoingActivityChipsViewModel,
+        mediaChipsInteractor = mediaChipInteractor,
+        headsUpNotificationInteractor = headsUpNotificationInteractor,
+        kairosNetwork = kairos,
+        notifCollection = commonNotifCollection,
+        activityStarter = activityStarter,
+        dumpManager = dumpManager,
+        logBuffer = logcatLogBuffer("HeadlineItemsAdapter"),
+    )
+}

@@ -49,119 +49,103 @@ class ActivityManagerRepositoryTest : SysuiTestCase() {
     private val Kosmos.underTest by Kosmos.Fixture { realActivityManagerRepository }
 
     @Test
-    fun createIsAppVisibleFlow_fetchesInitialValue_true() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_FOREGROUND)
+    fun createIsAppVisibleFlow_fetchesInitialValue_true() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_FOREGROUND)
 
-            val latest by
-                collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun createIsAppVisibleFlow_fetchesInitialValue_false() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
+    fun createIsAppVisibleFlow_fetchesInitialValue_false() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
 
-            val latest by
-                collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
 
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun createIsAppVisibleFlow_getsImportanceUpdates() =
-        kosmos.runTest {
-            val latest by
-                collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
+    fun createIsAppVisibleFlow_getsImportanceUpdates() = kosmos.runTest {
+        val latest by collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
 
-            val listenerCaptor = argumentCaptor<ActivityManager.OnUidImportanceListener>()
-            verify(activityManager).addOnUidImportanceListener(listenerCaptor.capture(), any())
-            val listener = listenerCaptor.firstValue
+        val listenerCaptor = argumentCaptor<ActivityManager.OnUidImportanceListener>()
+        verify(activityManager).addOnUidImportanceListener(listenerCaptor.capture(), any())
+        val listener = listenerCaptor.firstValue
 
-            listener.onUidImportance(THIS_UID, IMPORTANCE_GONE)
-            assertThat(latest).isFalse()
+        listener.onUidImportance(THIS_UID, IMPORTANCE_GONE)
+        assertThat(latest).isFalse()
 
-            listener.onUidImportance(THIS_UID, IMPORTANCE_FOREGROUND)
-            assertThat(latest).isTrue()
+        listener.onUidImportance(THIS_UID, IMPORTANCE_FOREGROUND)
+        assertThat(latest).isTrue()
 
-            listener.onUidImportance(THIS_UID, IMPORTANCE_TOP_SLEEPING)
-            assertThat(latest).isFalse()
-        }
+        listener.onUidImportance(THIS_UID, IMPORTANCE_TOP_SLEEPING)
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun createIsAppVisibleFlow_ignoresUpdatesForOtherUids() =
-        kosmos.runTest {
-            val latest by
-                collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
+    fun createIsAppVisibleFlow_ignoresUpdatesForOtherUids() = kosmos.runTest {
+        val latest by collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
 
-            val listenerCaptor = argumentCaptor<ActivityManager.OnUidImportanceListener>()
-            verify(activityManager).addOnUidImportanceListener(listenerCaptor.capture(), any())
-            val listener = listenerCaptor.firstValue
+        val listenerCaptor = argumentCaptor<ActivityManager.OnUidImportanceListener>()
+        verify(activityManager).addOnUidImportanceListener(listenerCaptor.capture(), any())
+        val listener = listenerCaptor.firstValue
 
-            listener.onUidImportance(THIS_UID, IMPORTANCE_GONE)
-            assertThat(latest).isFalse()
+        listener.onUidImportance(THIS_UID, IMPORTANCE_GONE)
+        assertThat(latest).isFalse()
 
-            // WHEN another UID becomes foreground
-            listener.onUidImportance(THIS_UID + 2, IMPORTANCE_FOREGROUND)
+        // WHEN another UID becomes foreground
+        listener.onUidImportance(THIS_UID + 2, IMPORTANCE_FOREGROUND)
 
-            // THEN this UID still stays not visible
-            assertThat(latest).isFalse()
-        }
+        // THEN this UID still stays not visible
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun createIsAppVisibleFlow_securityExceptionOnUidRegistration_ok() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
-            whenever(activityManager.addOnUidImportanceListener(any(), any()))
-                .thenThrow(SecurityException())
+    fun createIsAppVisibleFlow_securityExceptionOnUidRegistration_ok() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
+        whenever(activityManager.addOnUidImportanceListener(any(), any()))
+            .thenThrow(SecurityException())
 
-            val latest by
-                collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
 
-            // Verify no crash, and we get a value emitted
-            assertThat(latest).isFalse()
-        }
+        // Verify no crash, and we get a value emitted
+        assertThat(latest).isFalse()
+    }
 
     /** Regression test for b/216248574. */
     @Test
-    fun createIsAppVisibleFlow_getUidImportanceThrowsException_ok() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(any())).thenThrow(SecurityException())
+    fun createIsAppVisibleFlow_getUidImportanceThrowsException_ok() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(any())).thenThrow(SecurityException())
 
-            val latest by
-                collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createIsAppVisibleFlow(THIS_UID, logger, LOG_TAG))
 
-            // Verify no crash, and we get a value emitted
-            assertThat(latest).isFalse()
-        }
+        // Verify no crash, and we get a value emitted
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun createAppVisibilityFlow_fetchesInitialValue_trueWithLastVisibleTime() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_FOREGROUND)
-            fakeSystemClock.setCurrentTimeMillis(5000)
+    fun createAppVisibilityFlow_fetchesInitialValue_trueWithLastVisibleTime() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_FOREGROUND)
+        fakeSystemClock.setCurrentTimeMillis(5000)
 
-            val latest by
-                collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
 
-            assertThat(latest!!.isAppCurrentlyVisible).isTrue()
-            assertThat(latest!!.lastAppVisibleTime).isEqualTo(5000)
-        }
+        assertThat(latest!!.isAppCurrentlyVisible).isTrue()
+        assertThat(latest!!.lastAppVisibleTime).isEqualTo(5000)
+    }
 
     @Test
-    fun createAppVisibilityFlow_fetchesInitialValue_falseWithoutLastVisibleTime() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
-            fakeSystemClock.setCurrentTimeMillis(5000)
+    fun createAppVisibilityFlow_fetchesInitialValue_falseWithoutLastVisibleTime() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
+        fakeSystemClock.setCurrentTimeMillis(5000)
 
-            val latest by
-                collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
 
-            assertThat(latest!!.isAppCurrentlyVisible).isFalse()
-            assertThat(latest!!.lastAppVisibleTime).isNull()
-        }
+        assertThat(latest!!.isAppCurrentlyVisible).isFalse()
+        assertThat(latest!!.lastAppVisibleTime).isNull()
+    }
 
     @Test
     fun createAppVisibilityFlow_getsImportanceUpdates_updatesLastVisibleTimeOnlyWhenVisible() =
@@ -203,51 +187,57 @@ class ActivityManagerRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun createAppVisibilityFlow_ignoresUpdatesForOtherUids() =
-        kosmos.runTest {
-            val latest by
-                collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
+    fun createAppVisibilityFlow_ignoresUpdatesForOtherUids() = kosmos.runTest {
+        val latest by collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
 
-            val listenerCaptor = argumentCaptor<ActivityManager.OnUidImportanceListener>()
-            verify(activityManager).addOnUidImportanceListener(listenerCaptor.capture(), any())
-            val listener = listenerCaptor.firstValue
+        val listenerCaptor = argumentCaptor<ActivityManager.OnUidImportanceListener>()
+        verify(activityManager).addOnUidImportanceListener(listenerCaptor.capture(), any())
+        val listener = listenerCaptor.firstValue
 
-            listener.onUidImportance(THIS_UID, IMPORTANCE_GONE)
-            assertThat(latest!!.isAppCurrentlyVisible).isFalse()
+        listener.onUidImportance(THIS_UID, IMPORTANCE_GONE)
+        assertThat(latest!!.isAppCurrentlyVisible).isFalse()
 
-            // WHEN another UID becomes foreground
-            listener.onUidImportance(THIS_UID + 2, IMPORTANCE_FOREGROUND)
+        // WHEN another UID becomes foreground
+        listener.onUidImportance(THIS_UID + 2, IMPORTANCE_FOREGROUND)
 
-            // THEN this UID still stays not visible
-            assertThat(latest!!.isAppCurrentlyVisible).isFalse()
-        }
+        // THEN this UID still stays not visible
+        assertThat(latest!!.isAppCurrentlyVisible).isFalse()
+    }
 
     @Test
-    fun createAppVisibilityFlow_securityExceptionOnUidRegistration_ok() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
-            whenever(activityManager.addOnUidImportanceListener(any(), any()))
-                .thenThrow(SecurityException())
+    fun createAppVisibilityFlow_securityExceptionOnUidRegistration_ok() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
+        whenever(activityManager.addOnUidImportanceListener(any(), any()))
+            .thenThrow(SecurityException())
 
-            val latest by
-                collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
 
-            // Verify no crash, and we get a value emitted
-            assertThat(latest!!.isAppCurrentlyVisible).isFalse()
-        }
+        // Verify no crash, and we get a value emitted
+        assertThat(latest!!.isAppCurrentlyVisible).isFalse()
+    }
 
     /** Regression test for b/216248574. */
     @Test
-    fun createAppVisibilityFlow_getUidImportanceThrowsException_ok() =
-        kosmos.runTest {
-            whenever(activityManager.getUidImportance(any())).thenThrow(SecurityException())
+    fun createAppVisibilityFlow_getUidImportanceThrowsException_ok() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(any())).thenThrow(SecurityException())
 
-            val latest by
-                collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
+        val latest by collectLastValue(underTest.createAppVisibilityFlow(THIS_UID, logger, LOG_TAG))
 
-            // Verify no crash, and we get a value emitted
-            assertThat(latest!!.isAppCurrentlyVisible).isFalse()
-        }
+        // Verify no crash, and we get a value emitted
+        assertThat(latest!!.isAppCurrentlyVisible).isFalse()
+    }
+
+    @Test
+    fun isAppVisible_foreground_returnsTrue() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_FOREGROUND)
+        assertThat(underTest.isAppVisible(THIS_UID)).isTrue()
+    }
+
+    @Test
+    fun isAppVisible_gone_returnsFalse() = kosmos.runTest {
+        whenever(activityManager.getUidImportance(THIS_UID)).thenReturn(IMPORTANCE_GONE)
+        assertThat(underTest.isAppVisible(THIS_UID)).isFalse()
+    }
 
     companion object {
         private const val THIS_UID = 558
