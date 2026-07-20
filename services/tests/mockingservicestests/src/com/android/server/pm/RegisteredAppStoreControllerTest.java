@@ -919,6 +919,61 @@ public class RegisteredAppStoreControllerTest {
         verify(mConnector).onUserRemoved(10);
     }
 
+    @Test
+    public void testClearRegisteredAppStoreTransitionState() {
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+        verify(mConnector).addListener(listenerCaptor.capture(), any());
+
+        // Setup gained status for User 0
+        mockAddRoleHolderSuccess();
+
+        // Trigger allowlist gain
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+        assertThat(controller.isRegisteredAppStoreGainedStatus(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
+
+        // Clear the state
+        controller.clearRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier());
+
+        // Verify it is cleared
+        assertThat(controller.isRegisteredAppStoreGainedStatus(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+    }
+
+    @Test
+    public void testClearRegisteredAppStoreTransitionState_multiUser_doesNotClearOtherUser() {
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> listenerCaptor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        verify(mConnector).addListener(listenerCaptor.capture(), any());
+
+        mockAddRoleHolderSuccess();
+
+        // Trigger allowlist gain for both user 0 and user 10
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
+        listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
+
+        assertThat(controller.isRegisteredAppStoreGainedStatus(
+                ALLOWED_PACKAGE_NAME, 0)).isTrue();
+        assertThat(controller.isRegisteredAppStoreGainedStatus(
+                ALLOWED_PACKAGE_NAME, 10)).isTrue();
+
+        // Clear the state for User 0
+        controller.clearRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0);
+
+        // Verify it is cleared for User 0 but NOT for User 10
+        assertThat(controller.isRegisteredAppStoreGainedStatus(
+                ALLOWED_PACKAGE_NAME, 0)).isFalse();
+        assertThat(controller.isRegisteredAppStoreGainedStatus(
+                ALLOWED_PACKAGE_NAME, 10)).isTrue();
+    }
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
         return mockSigningDetails(pkg.getCertificateDigest());
     }
@@ -932,5 +987,13 @@ public class RegisteredAppStoreControllerTest {
                     .thenReturn(new Signature[]{signature});
         }
         return signingDetails;
+    }
+
+    private void mockAddRoleHolderSuccess() {
+        doAnswer(invocation -> {
+            Consumer<Boolean> consumer = invocation.getArgument(5);
+            consumer.accept(true);
+            return null;
+        }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
     }
 }
