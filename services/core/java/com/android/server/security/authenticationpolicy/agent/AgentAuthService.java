@@ -142,7 +142,6 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             final KeyguardManager keyguardManager =
                 Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class));
             final PackageManager packageManager = mContext.getPackageManager();
-            final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
             start(Objects.requireNonNull(LocalServices.getService(LockSettingsInternal.class)),
                     packageManager,
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
@@ -153,6 +152,8 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     new CrossDeviceAuthenticatedMessageParser(
                             packageManager, keyguardManager,
                             (role, user) -> {
+                                final RoleManager roleManager =
+                                        mContext.getSystemService(RoleManager.class);
                                 if (roleManager != null && roleManager.isRoleAvailable(role)) {
                                     return roleManager.getRoleHoldersAsUser(role, user);
                                 }
