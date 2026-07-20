@@ -34,4 +34,5 @@ per-file system_health.cpp = file:/ADPF_OWNERS
 per-file thermal.cpp = file:/ADPF_OWNERS
 
 # MemoryBudgetManager
-per-file memory_budget_manager*.cpp = file:/MEMORY_BUDGET_OWNERS
+per-file rust/* = file:/MEMORY_BUDGET_OWNERS
+per-file rust/src/* = file:/MEMORY_BUDGET_OWNERS
