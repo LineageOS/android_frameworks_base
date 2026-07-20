@@ -1,0 +1,137 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package android.service.personalcontext.insight;
+
+import static java.util.Objects.requireNonNull;
+
+import android.annotation.FlaggedApi;
+import android.annotation.NonNull;
+import android.annotation.SystemApi;
+import android.os.Bundle;
+import android.os.Parcel;
+import android.service.personalcontext.Flags;
+
+import java.util.Objects;
+
+/**
+ * An insight that provides information for Halo whispers. If the child insight is an
+ * {@link ActionableInsight}, then the action will be triggered on tap. If the child insight is a
+ * {@link PromptInsight}, then the understander will be asked to disambiguate the insight into
+ * an {@link ActionableInsight} on tap.
+ *
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ * context service and the role that insights play in it.
+ */
+@SystemApi
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+public final class HaloWhisperInsight extends ContextInsight {
+    private static final String KEY_INSIGHT = "insight";
+
+    private final ContextInsight mChildInsight;
+
+    /**
+     * Internal constructor only for use by {@link ContextInsight#createInsightFromBundle(Bundle)}
+     * and {@link Builder}.
+     */
+    HaloWhisperInsight(
+            @NonNull ConstructorParams baseParams,
+            @NonNull Bundle b) {
+        this(
+                baseParams,
+                b.getParcelable(KEY_INSIGHT, ContextInsightWrapper.class).getContextInsight());
+    }
+
+    private HaloWhisperInsight(
+            @NonNull ConstructorParams baseParams,
+            @NonNull ContextInsight childInsight) {
+        super(baseParams);
+        mChildInsight = childInsight;
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    HaloWhisperInsight(
+            @NonNull ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(baseParams, ContextInsight.readFromParcel(src));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        mChildInsight.writeToParcel(dest, flags, includeHints);
+    }
+
+    @Override
+    @InsightType
+    int getInsightType() {
+        return INSIGHT_TYPE_HALO_WHISPER;
+    }
+
+    /** Returns the child insight. */
+    @NonNull
+    public ContextInsight getChildInsight() {
+        return mChildInsight;
+    }
+
+    @Override
+    @NonNull
+    Bundle toBundleImpl(boolean includeHints) {
+        final Bundle result = new Bundle();
+        result.putParcelable(KEY_INSIGHT, new ContextInsightWrapper(mChildInsight));
+        return result;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof HaloWhisperInsight that)) return false;
+        if (!super.equals(o)) return false;
+        return mChildInsight.equals(that.mChildInsight);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), mChildInsight);
+    }
+
+    /** Builder for {@link HaloWhisperInsight}. */
+    public static final class Builder {
+        private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
+        private final ContextInsight mChildInsight;
+
+        /**
+         * Creates a builder for {@link HaloWhisperInsight} with an {@link ActionableInsight}
+         * child.
+         */
+        public Builder(@NonNull ActionableInsight actionableInsight) {
+            mChildInsight = requireNonNull(actionableInsight);
+        }
+
+        /**
+         * Creates a builder for {@link HaloWhisperInsight} with an {@link PromptInsight}
+         * child.
+         */
+        public Builder(@NonNull PromptInsight promptInsight) {
+            mChildInsight = requireNonNull(promptInsight);
+        }
+
+        /** Create and return a new {@link HaloWhisperInsight}. */
+        @NonNull
+        public HaloWhisperInsight build() {
+            return new HaloWhisperInsight(mBaseBuilder.build(), mChildInsight);
+        }
+    }
+}

@@ -16313,6 +16313,27 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.DisplayInsight build();
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class HaloAutofillInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getChildInsight();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class HaloAutofillInsight.Builder {
+    ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.ActionableInsight);
+    ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.DisplayInsight);
+    ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.PromptInsight);
+    method @NonNull public android.service.personalcontext.insight.HaloAutofillInsight build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class HaloWhisperInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getChildInsight();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class HaloWhisperInsight.Builder {
+    ctor public HaloWhisperInsight.Builder(@NonNull android.service.personalcontext.insight.ActionableInsight);
+    ctor public HaloWhisperInsight.Builder(@NonNull android.service.personalcontext.insight.PromptInsight);
+    method @NonNull public android.service.personalcontext.insight.HaloWhisperInsight build();
+  }
+
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class HintInvalidationInsight extends android.service.personalcontext.insight.ContextInsight {
     method @NonNull public java.util.UUID getInvalidatedHintId();
     method public boolean isHintInvalidated(@NonNull android.service.personalcontext.hint.PublishedContextHint);
@@ -16384,6 +16405,17 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.InsightFilter.Builder addInsightType(@NonNull Class<? extends android.service.personalcontext.insight.ContextInsight>);
     method @NonNull public android.service.personalcontext.insight.InsightFilter.Builder addInsightType(@NonNull String);
     method @NonNull public android.service.personalcontext.insight.InsightFilter build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public java.util.List<android.service.personalcontext.insight.ContextInsight> getChildInsights();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationInsight.Builder {
+    ctor public NotificationInsight.Builder();
+    method @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.service.personalcontext.insight.ActionableInsight);
+    method @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.service.personalcontext.insight.DisplayInsight);
+    method @NonNull public android.service.personalcontext.insight.NotificationInsight build();
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptInsight extends android.service.personalcontext.insight.ContextInsight {

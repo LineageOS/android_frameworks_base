@@ -82,21 +82,9 @@ public final class InsightCollection extends ContextInsight implements Iterable<
                 readInsightsFromParcel(src));
     }
 
-    private static List<ContextInsight> readInsightsFromParcel(Parcel src) {
-        final int count = src.readInt();
-        final List<ContextInsight> insights = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            insights.add(ContextInsight.readFromParcel(src));
-        }
-        return insights;
-    }
-
     @Override
     void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
-        dest.writeInt(mInsights.size());
-        for (ContextInsight insight : mInsights) {
-            insight.writeToParcel(dest, flags, includeHints);
-        }
+        writeInsightsToParcel(mInsights, dest, flags, includeHints);
     }
 
     @NonNull
