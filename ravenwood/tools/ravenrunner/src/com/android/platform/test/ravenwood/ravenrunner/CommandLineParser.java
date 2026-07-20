@@ -33,7 +33,9 @@ public class CommandLineParser {
     }
 
     private final List<TestTarget> mTargets = new ArrayList<>();
-    private int mSharding = 1;
+    // In testing mode, default to 1 shard for deterministic test output across machines.
+    private int mSharding = "1".equals(System.getenv("RAVENRUNNER_TESTING"))
+            ? 1 : Math.min(Runtime.getRuntime().availableProcessors(), 50);
     private boolean mShowLogPath = false;
     private ColorMode mColorMode = ColorMode.AUTO;
     private Boolean mProgressEnabled = null; // Nullable
@@ -261,7 +263,8 @@ public class CommandLineParser {
         System.out.println();
         System.out.println("Options:");
         System.out.println("  --sharding NUMBER           "
-                + "Number of parallel shards (threads) to use. Default is 1.");
+                + "Number of parallel shards (threads) to use. "
+                + "Default is min(Runtime.getRuntime().availableProcessors(), 50).");
         System.out.println("  --show-log-path             "
                 + "Append the log file path to each class summary line.");
         System.out.println("  --color, --colors           "

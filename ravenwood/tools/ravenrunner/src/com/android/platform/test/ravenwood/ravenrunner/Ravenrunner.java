@@ -70,7 +70,6 @@ public class Ravenrunner {
     private static ScheduledExecutorService sProgressExecutor = null;
     private static volatile boolean sMarginsReset = false;
     private static int sMaxProgressHeight = 50;
-    private static volatile int sSharding = 1;
     private static volatile int sTotalClasses = 0;
     private static int sCompletedClasses = 0;
     private static volatile int sClassTimeoutSeconds = DEFAULT_CLASS_TIMEOUT_SEC;
@@ -180,7 +179,6 @@ public class Ravenrunner {
         int sharding = parser.getSharding();
         sShowLogPath = parser.showLogPath();
         sColorMode = parser.getColorMode();
-        sSharding = sharding;
 
         int classTimeout = DEFAULT_CLASS_TIMEOUT_SEC;
         Integer cmdTimeout = parser.getClassTimeout();
