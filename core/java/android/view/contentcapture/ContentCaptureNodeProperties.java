@@ -153,13 +153,17 @@ public class ContentCaptureNodeProperties {
     }
 
     /**
-     * Copies the relative boundaries of this node into the provided {@link Rect}.
+     * Copies the relative boundaries of this node into the provided {@link Rect} if bounds
+     * were set. If {@link #hasBounds()} returns {@code false}, this method is a no-op and
+     * {@code outBounds} remains unchanged.
      *
      * @param outBounds The mutable {@link Rect} to receive the bounds. Must not be null.
      */
     public void getBounds(@NonNull Rect outBounds) {
         Objects.requireNonNull(outBounds, "outBounds cannot be null");
-        outBounds.set(mLeft, mTop, mRight, mBottom);
+        if (hasBounds()) {
+            outBounds.set(mLeft, mTop, mRight, mBottom);
+        }
     }
 
     /**
