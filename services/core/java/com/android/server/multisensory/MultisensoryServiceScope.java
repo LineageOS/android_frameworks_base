@@ -129,7 +129,6 @@ public class MultisensoryServiceScope {
             @NonNull Vibrator deviceVibrator,
             @NonNull ContentResolver contentResolver) {
         mRepository.initialize(deviceVibrator, contentResolver);
-        mDefaultPlayer.loadAudioResources(mRepository);
     }
 
     private void onRemotePlayerDropped(long droppedPlayerId) {
@@ -356,11 +355,15 @@ public class MultisensoryServiceScope {
             boolean withAudio) {
         VibrationEffect vibrationEffect =
                 mRepository.getHapticEffect(tokenConstant).createSingleVibrationEffect();
+        String audioEffect = withAudio ? mRepository.getSoundEffect(tokenConstant) : null;
         if (vibrationEffect != null) {
-            if (withAudio) {
-                mDefaultPlayer.play(tokenConstant, vibrationEffect, vibrationAttributes);
-            } else {
+            if (audioEffect == null) {
                 mDefaultPlayer.playHapticsOnly(tokenConstant, vibrationEffect, vibrationAttributes);
+            } else {
+                synchronized (mLock) {
+                    mDefaultPlayer.play(tokenConstant, vibrationEffect, vibrationAttributes,
+                            audioEffect);
+                }
             }
         }
     }
