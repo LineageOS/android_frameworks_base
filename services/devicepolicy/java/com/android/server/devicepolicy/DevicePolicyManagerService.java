@@ -2589,6 +2589,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return handler.getPolicyDefinition();
     }
 
+    /**
+     * Checks if a policy identifier is resolved to a specific expected value for a given user.
+     *
+     * <p>This method retrieves the resolved policy for the given policy identifier and user,
+     * and returns {@code true} if the resolved value is equal to the expected value.
+     *
+     * @param policyIdentifier the identifier of the policy to check.
+     * @param userId the user ID for which to check the policy.
+     * @param expectedValue the value the resolved policy is expected to match.
+     * @param <T> the type of the policy value.
+     * @return {@code true} if the policy is resolved to the expected value,
+     *         {@code false} otherwise.
+     */
+    <T> boolean isResolvedPolicy(
+            @NonNull PolicyIdentifier<T> policyIdentifier, int userId, T expectedValue) {
+        T policy = mDevicePolicyEngine.getResolvedPolicy(
+                getPolicyDefinitionForIdentifier(policyIdentifier),
+                userId);
+        return Objects.equals(policy, expectedValue);
+    }
+
+
     public PolicyDefinition<Boolean> getPolicyDefinitionForUserRestriction(
             @UserManager.UserRestrictionKey String restriction) {
        return mPolicyDefinitionMap.getPolicyDefinitionForUserRestriction(restriction);
@@ -16076,12 +16098,30 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             enforceLoggingPolicy(enabled, Boolean.TRUE.equals(auditLoggingEnabled));
         }
 
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
         @Override
         public void enforceAuditLoggingPolicy(boolean enabled) {
-            Boolean securityLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
-                    PolicyDefinition.SECURITY_LOGGING, UserHandle.USER_ALL);
-            enforceLoggingPolicy(Boolean.TRUE.equals(securityLoggingEnabled), enabled);
+            if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+                List<UserInfo> aliveUsers = mInjector.binderWithCleanCallingIdentity(
+                        () -> mUserManager.getAliveUsers());
+                aliveUsers.stream()
+                        .filter(this::userSupportsAuditLogging)
+                        .forEach(user -> {
+                            boolean userSecurityLoggingEnabled = isResolvedPolicy(
+                                    Reporting.USER_SECURITY_LOGGING, user.id,
+                                    Reporting.SECURITY_LOGGING_ENABLED);
+                            setSecurityLoggingParams(
+                                    user.id,
+                                    /* legacyLogEnabled= */ userSecurityLoggingEnabled,
+                                    /* auditLogEnabled= */ enabled);
+                        });
+            } else {
+                Boolean securityLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
+                        PolicyDefinition.SECURITY_LOGGING, UserHandle.USER_ALL);
+                enforceLoggingPolicy(Boolean.TRUE.equals(securityLoggingEnabled), enabled);
+            }
         }
+
 
         private void maybeEnableLoggingAndPauseDeviceWide(
                 boolean securityLoggingEnabled, boolean auditLoggingEnabled) {
@@ -16094,30 +16134,52 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
         }
 
+        private void setSecurityLoggingParams(
+                int userId, boolean legacyLogEnabled, boolean auditLogEnabled) {
+            // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
+            // changes are landed.
+            mSecurityLogMonitor.setLoggingParams(
+                    userId, legacyLogEnabled, auditLogEnabled);
+            maybeEnableLoggingAndPauseDeviceWide(legacyLogEnabled, auditLogEnabled);
+        }
+
+        // Audit logging is only supported for Device Owner (DO) and Organization-Owned
+        // Profile Owner (COPE PO).
+        private boolean userSupportsAuditLogging(UserInfo user) {
+            return (mDeviceAdmins.hasDeviceOwner()
+                                && mDeviceAdmins.getDeviceOwnerUserId() == user.id)
+                        || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(user.id);
+        }
+
         @Override
         public void enforceUserSecurityLoggingPolicy(int userId, boolean enabled) {
             Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
-            // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
-            // changes are landed.
-            mSecurityLogMonitor.setLoggingParams(
+            setSecurityLoggingParams(
                     userId,
                     /* legacyLogEnabled= */ enabled,
                     /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
-            maybeEnableLoggingAndPauseDeviceWide(enabled, Boolean.TRUE.equals(auditLoggingEnabled));
+        }
+
+        private int getDeviceWideOwnerUserId() {
+            if (mDeviceAdmins.hasDeviceOwner()) {
+                return mDeviceAdmins.getDeviceOwnerUserId();
+            }
+            ActiveAdmin copePo = mDeviceAdmins.getProfileOwnerOfOrganizationOwnedDevice();
+            if (copePo != null) {
+                return copePo.getUserHandle().getIdentifier();
+            }
+            return UserHandle.USER_SYSTEM;
         }
 
         @Override
         public void enforceDeviceSecurityLoggingPolicy(boolean enabled) {
             Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
                     PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
-            // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
-            // changes are landed.
-            mSecurityLogMonitor.setLoggingParams(
-                    UserHandle.USER_SYSTEM,
+            setSecurityLoggingParams(
+                    getDeviceWideOwnerUserId(),
                     /* legacyLogEnabled= */ enabled,
                     /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
-            maybeEnableLoggingAndPauseDeviceWide(enabled, Boolean.TRUE.equals(auditLoggingEnabled));
         }
 
         @Override
