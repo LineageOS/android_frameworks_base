@@ -209,9 +209,6 @@ public final class AppFunctionException extends Exception implements Parcelable 
      *
      * <p>This method returns {@code ERROR_CATEGORY_UNKNOWN} if the error code does not belong to
      * any error category.
-     *
-     * <p>See {@link ErrorCategory} for a complete list of error categories and their corresponding
-     * error code ranges.
      */
     @ErrorCategory
     public int getErrorCategory() {
