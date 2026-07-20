@@ -573,16 +573,9 @@ private fun ContentScope.SingleShade(
                                     val carouselExpansionTarget by
                                         remember(layoutState.transitionState) {
                                             derivedStateOf {
-                                                val state = layoutState.transitionState
-                                                val isUserSwiping =
-                                                    (state as? TransitionState.Transition)
-                                                        ?.isUserInputOngoing == true
-
-                                                when {
-                                                    isUserSwiping -> 0f
-                                                    state.currentScene == Scenes.Shade -> 1f
-                                                    else -> 0f
-                                                }
+                                                viewModel.carouselExpansionTarget(
+                                                    layoutState.transitionState
+                                                )
                                             }
                                         }
 
