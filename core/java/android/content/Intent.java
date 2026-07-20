@@ -12715,7 +12715,14 @@ public class Intent implements Parcelable, Cloneable {
 
     private void forEachNestedCreatorToken(Consumer<? super Intent> action,
             Consumer<? super Intent> postAction) {
+        forEachNestedCreatorToken(action, postAction, new ArraySet<>());
+    }
+
+    private void forEachNestedCreatorToken(Consumer<? super Intent> action,
+            Consumer<? super Intent> postAction, Set<Intent> visited) {
         if (mExtras == null && mClipData == null) return;
+        if (visited.contains(this)) return;
+        visited.add(this);
 
         if (mCreatorTokenInfo != null && mCreatorTokenInfo.mNestedIntentKeys != null) {
             int N = mCreatorTokenInfo.mNestedIntentKeys.size();
@@ -12724,10 +12731,12 @@ public class Intent implements Parcelable, Cloneable {
                 Intent extraIntent = extractIntentFromKey(key);
 
                 if (extraIntent != null) {
-                    action.accept(extraIntent);
-                    extraIntent.forEachNestedCreatorToken(action);
-                    if (postAction != null) {
-                        postAction.accept(extraIntent);
+                    if (!visited.contains(extraIntent)) {
+                        action.accept(extraIntent);
+                        extraIntent.forEachNestedCreatorToken(action, postAction, visited);
+                        if (postAction != null) {
+                            postAction.accept(extraIntent);
+                        }
                     }
                 } else {
                     Log.w(TAG, getLogMessageForKey(key));

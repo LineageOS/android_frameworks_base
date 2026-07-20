@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.platform.test.annotations.AsbSecurityTest;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -172,6 +173,46 @@ public class IntentTest {
         Intent.maybeMarkAsMissingCreatorToken(parsedNestedIntent2);
         assertEquals(0, parsedNestedIntent2.getExtendedFlags()
                 & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
+    @AsbSecurityTest(cveBugId = 525099538)
+    public void testCheckCreatorToken_nestedAtDepth3_armsContainer() {
+        Intent intent = new Intent(TEST_ACTION);
+        Intent level1 = new Intent("level1");
+        Intent level2 = new Intent("level2");
+        level1.putExtra("level2", level2);
+        intent.putExtra("level1", level1);
+
+        // 1. Collect keys BEFORE adding level3. This simulates an attacker
+        // hiding level3 from mNestedIntentKeys so it won't be marked trusted.
+        intent.collectExtraIntentKeys();
+
+        // 2. Sneak the payload in
+        Intent level3 = new Intent("level3");
+        level2.putExtra("level3", level3);
+
+        Parcel parcel = Parcel.obtain();
+        intent.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        Intent parsedIntent = new Intent();
+        parsedIntent.readFromParcel(parcel);
+        parcel.recycle();
+
+        // 3. Apply the fix: this should now arm level2's bundle with FLAG_VERIFY_TOKENS_PRESENT
+        parsedIntent.checkCreatorToken();
+
+        Intent parsedLevel1 = parsedIntent.getParcelableExtra("level1", Intent.class);
+        Intent parsedLevel2 = parsedLevel1.getParcelableExtra("level2", Intent.class);
+
+        // 4. Because level3 was omitted from keys, it is NOT trusted.
+        // If the fix works, level2's bundle is armed, and the getParcelableExtra
+        // extraction will automatically apply the missing token flag.
+        Intent parsedLevel3 = parsedLevel2.getParcelableExtra("level3", Intent.class);
+
+        assertTrue((parsedLevel3.getExtendedFlags()
+                       & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN) != 0);
     }
 
     @Test
@@ -521,5 +562,20 @@ public class IntentTest {
         assertThat(clipData).isNotNull();
         assertThat(clipData.getItemCount()).isEqualTo(1);
         assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
+    public void testCheckCreatorToken_cyclicIntents_noInfiniteLoop() {
+        Intent intent1 = new Intent("action1");
+        Intent intent2 = new Intent("action2");
+        intent1.putExtra("nested2", intent2);
+        intent2.putExtra("nested1", intent1);
+
+        // We need to collect keys first.
+        intent1.collectExtraIntentKeys();
+
+        // This should not infinite loop
+        intent1.checkCreatorToken();
     }
 }
