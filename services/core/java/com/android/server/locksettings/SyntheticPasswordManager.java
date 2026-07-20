@@ -431,7 +431,6 @@ class SyntheticPasswordManager {
             // robustness measure; it should not be relied on.  If this triggers, the root cause is
             // almost certainly a bug in the device's Weaver implementation, which must be fixed.
             Slog.wtf(TAG, "Weaver service has died");
-            mWeaver.asBinder().unlinkToDeath(this, 0);
             mWeaver = null;
         }
     }

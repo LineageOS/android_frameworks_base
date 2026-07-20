@@ -26,6 +26,8 @@ public class MockWeaverService implements IWeaver {
     }
 
     private final WeaverSlot[] mSlots = new WeaverSlot[MAX_SLOTS];
+    private final IBinder mBinder = mock(IBinder.class);
+    private RemoteException mInjectedGetConfigException;
     private WeaverReadResponse mInjectedReadResponse;
     private Duration mInjectedTimeout;
 
@@ -37,6 +39,11 @@ public class MockWeaverService implements IWeaver {
 
     @Override
     public WeaverConfig getConfig() throws RemoteException {
+        RemoteException e = mInjectedGetConfigException;
+        if (e != null) {
+            mInjectedGetConfigException = null;
+            throw e;
+        }
         WeaverConfig config = new WeaverConfig();
         config.keySize = KEY_LENGTH;
         config.valueSize = VALUE_LENGTH;
@@ -103,7 +110,7 @@ public class MockWeaverService implements IWeaver {
 
     @Override
     public IBinder asBinder() {
-        return mock(IBinder.class);
+        return mBinder;
     }
 
     public int getSumOfFailureCounters() {
@@ -113,6 +120,11 @@ public class MockWeaverService implements IWeaver {
     /** Returns an adapter object that implements the old (HIDL) Weaver interface. */
     public android.hardware.weaver.V1_0.IWeaver.Stub asHidl() {
         return new MockWeaverServiceHidlAdapter();
+    }
+
+    /** Injects an exception to be returned by the next {@link #getConfig()}. */
+    public void injectGetConfigException(RemoteException e) {
+        mInjectedGetConfigException = e;
     }
 
     /** Injects a response to be returned by the next {@link #read(int, byte[])}. */

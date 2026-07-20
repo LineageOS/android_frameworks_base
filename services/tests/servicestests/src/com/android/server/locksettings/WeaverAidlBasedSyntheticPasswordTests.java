@@ -15,13 +15,20 @@
  */
 package com.android.server.locksettings;
 
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+
+import android.os.IBinder;
+import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 
 @SmallTest
 @Presubmit
@@ -31,5 +38,25 @@ public class WeaverAidlBasedSyntheticPasswordTests extends WeaverBasedSyntheticP
     @Before
     public void setup() {
         mSpManager.enableWeaverAidl();
+    }
+
+    /**
+     * Tests that if the Weaver service fails to initialize due to getConfig() failing, the
+     * registered death recipient can be called without causing a NullPointerException.
+     */
+    @Test
+    public void testWeaverInitializationFailureAndDeath() throws Exception {
+        ArgumentCaptor<IBinder.DeathRecipient> recipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        mSpManager.injectWeaverGetConfigException(new RemoteException("injected exception"));
+
+        // This should encounter the Weaver exception, but it should still succeed due to the
+        // Gatekeeper fallback.
+        mService.initializeSyntheticPassword(SECONDARY_USER_ID);
+
+        // Verify that the Weaver death recipient was registered and that it can be called without
+        // throwing a NullPointerException.
+        verify(mSpManager.getWeaverMockBinder()).linkToDeath(recipientCaptor.capture(), eq(0));
+        recipientCaptor.getValue().binderDied();
     }
 }
