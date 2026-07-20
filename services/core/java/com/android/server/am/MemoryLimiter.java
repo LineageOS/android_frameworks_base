@@ -670,6 +670,11 @@ class MemoryLimiter implements AutoCloseable {
             return CONFIG_PATH;
         }
 
+        // Return the total memory in the system.
+        long memTotal() {
+            return MemoryLimiter.memTotal();
+        }
+
         @NonNull
         List<PmgdConfigReader.WatchedProcess> readPmgdProcesses() {
             return PmgdConfigReader.readPmgdProcesses();
@@ -1083,7 +1088,7 @@ class MemoryLimiter implements AutoCloseable {
             // Fetch the configuration and construct the correct ceiling limits. Note that
             // getConfiguration() accepts a null input.  The configuration is only used to
             // construct the ceiling ProcessLimits, but it is saved for later debug reporting.
-            Configuration config = getConfiguration(mInjector.configFile());
+            Configuration config = getConfiguration(mInjector.configFile(), mInjector.memTotal());
             mConfiguration = config;
             if (config != null) {
                 // If there is a matching configuration, convert to limits.
