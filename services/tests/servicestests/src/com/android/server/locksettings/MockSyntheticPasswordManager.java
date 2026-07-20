@@ -19,6 +19,7 @@ import static org.junit.Assert.assertNull;
 
 import android.content.Context;
 import android.hardware.weaver.IWeaver;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserManager;
 
@@ -99,8 +100,17 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
         return mWeaverService != null;
     }
 
+    public IBinder getWeaverMockBinder() {
+        return mWeaverService.asBinder();
+    }
+
     public int getSumOfWeaverFailureCounters() {
         return mWeaverService.getSumOfFailureCounters();
+    }
+
+    /** Injects an exception to be returned by the next getConfig call to Weaver. */
+    public void injectWeaverGetConfigException(RemoteException e) {
+        mWeaverService.injectGetConfigException(e);
     }
 
     /** Injects a response to be returned by the next read from Weaver. */
