@@ -19614,21 +19614,18 @@ public class TelephonyManager {
     /**
      * Sim Type: type is not known.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     @SystemApi
     public static final int SIM_TYPE_UNKNOWN = -1;
 
     /**
      * Sim Type: physical sim.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     @SystemApi
     public static final int SIM_TYPE_PHYSICAL = 1;
 
     /**
      * Sim Type: embedded sim.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     @SystemApi
     public static final int SIM_TYPE_EMBEDDED = 2;
 
