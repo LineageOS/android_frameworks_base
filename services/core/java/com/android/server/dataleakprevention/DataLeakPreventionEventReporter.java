@@ -75,7 +75,7 @@ final class DataLeakPreventionEventReporter {
             @NonNull DataLeakPreventionRule rule,
             @NonNull String sourcePackage,
             @NonNull String targetPackage,
-            ClipData clipData) {
+            @NonNull ClipData clipData) {
         // TODO: implement this method.
         return () -> null;
     }
