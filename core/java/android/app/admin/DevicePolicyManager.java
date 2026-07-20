@@ -37,6 +37,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
@@ -15303,7 +15304,8 @@ public class DevicePolicyManager {
      *         The address will be in the {@code XX:XX:XX:XX:XX:XX} format.
      * @throws SecurityException if {@code admin} is not permitted to get wifi mac addresses
      */
-//    @RequiresPermission(value = MANAGE_DEVICE_POLICY_WIFI, conditional = true)
+    @FlaggedApi(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS, conditional = true)
     public @Nullable String getWifiMacAddress(@Nullable ComponentName admin) {
         throwIfParentInstance("getWifiMacAddress");
         try {

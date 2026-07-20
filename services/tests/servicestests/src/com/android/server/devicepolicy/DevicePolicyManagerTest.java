@@ -3165,6 +3165,16 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    public void testGetMacAddressWithPermission() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS);
+
+        final String[] macAddresses = new String[]{"11:22:33:44:55:66"};
+        when(getServices().wifiManager.getFactoryMacAddresses()).thenReturn(macAddresses);
+        assertThat(dpm.getWifiMacAddress(null)).isEqualTo("11:22:33:44:55:66");
+    }
+
+    @Test
     public void testReboot() throws Exception {
         mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
         mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
