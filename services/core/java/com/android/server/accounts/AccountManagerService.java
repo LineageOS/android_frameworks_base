@@ -1759,11 +1759,13 @@ public class AccountManagerService
                     + " caller's uid " + callingUid
                     + ", pid " + Binder.getCallingPid());
         }
-        // Only allow the system process to read accounts of other users
-        if (isCrossUser(callingUid, userId)) {
+        // Only allow the system process and singleUser components holding IAU_SINGLETON permission
+        // to read accounts of other users
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException(
                     String.format(
-                            "User %s tying to get authenticator types for %s" ,
+                            "User %s is trying to get authenticator types for user %s"
+                                    + " without required cross-user permission",
                             UserHandle.getCallingUserId(),
                             userId));
         }
@@ -1795,12 +1797,47 @@ public class AccountManagerService
         return types.toArray(new AuthenticatorDescription[types.size()]);
     }
 
-    private boolean isCrossUser(int callingUid, int userId) {
-        return (userId != UserHandle.getCallingUserId()
-                && callingUid != Process.SYSTEM_UID
-                && mContext.checkCallingOrSelfPermission(
+    /**
+     * Checks whether a call to operate on {@code userId} by {@code callingUid} is unauthorized
+     * due to missing cross-user permissions.
+     *
+     * <p>Same-user calls, system process calls ({@link Process#SYSTEM_UID}), and callers holding
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} are authorized.
+     * Callers holding {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * may be authorized if {@code allowSingletonFallback} is {@code true}.
+     *
+     * @param callingUid the UID of the calling application
+     * @param userId the target user ID being operated on
+     * @param allowSingletonFallback whether callers holding INTERACT_ACROSS_USERS_SINGLETON
+     *                               permission should be permitted if feature flag is enabled
+     * @return {@code true} if the cross-user call is unauthorized, {@code false} otherwise
+     */
+    private boolean isUnauthorizedCrossUserCall(
+            int callingUid, int userId, boolean allowSingletonFallback) {
+        // Same-user calls do not require cross-user permission.
+        if (userId == UserHandle.getUserId(callingUid)) {
+            return false;
+        }
+        // System UID is always allowed to perform cross-user operations.
+        if (callingUid == Process.SYSTEM_UID) {
+            return false;
+        }
+        // Callers with INTERACT_ACROSS_USERS_FULL are authorized.
+        if (mContext.checkCallingOrSelfPermission(
                         android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-                                != PackageManager.PERMISSION_GRANTED);
+                == PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        // Callers with INTERACT_ACROSS_USERS_SINGLETON are authorized if the fallback is allowed.
+        if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+            if (allowSingletonFallback
+                    && mContext.checkCallingOrSelfPermission(
+                                    android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                            == PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -1814,7 +1851,13 @@ public class AccountManagerService
     public void copyAccountToUser(final IAccountManagerResponse response, final Account account,
             final int userFrom, int userTo) {
         int callingUid = Binder.getCallingUid();
-        if (isCrossUser(callingUid, UserHandle.USER_ALL)
+
+        // Copy accounts is a system level operation only allowed for DPM so allowSingletonFallback
+        // is false here to restrict privilege apps from calling this API.
+        // Passing USER_NULL ensures the target userId does not match callingUserId, thereby
+        // forcing cross-user permission validation.
+        if (isUnauthorizedCrossUserCall(
+                        callingUid, UserHandle.USER_NULL, false /* allowSingletonFallback */)
                 && !hasCopyAccountsPermission()) {
             throw new SecurityException("Calling copyAccountToUser requires "
                     + android.Manifest.permission.INTERACT_ACROSS_USERS_FULL
@@ -2167,11 +2210,9 @@ public class AccountManagerService
         Preconditions.checkArgument(response != null, "response cannot be null");
         Preconditions.checkArgument(features != null, "features cannot be null");
 
-        if (userId != UserHandle.getCallingUserId()
-                && callingUid != Process.SYSTEM_UID
-                && mContext.checkCallingOrSelfPermission(
-                android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-                != PackageManager.PERMISSION_GRANTED) {
+        // Only allow the system process and singleUser components holding IAU_SINGLETON permission
+        // to check account features for other users.
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException("User " + UserHandle.getCallingUserId()
                     + " trying to check account features for " + userId);
         }
@@ -2423,11 +2464,13 @@ public class AccountManagerService
         Preconditions.checkArgument(account != null, "account cannot be null");
         Preconditions.checkArgument(response != null, "response cannot be null");
 
-        // Only allow the system process to modify accounts of other users
-        if (isCrossUser(callingUid, userId)) {
+        // Only allow the system process and singleUser components holding IAU_SINGLETON
+        // permission to modify accounts of other users
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException(
                     String.format(
-                            "User %s tying remove account for %s" ,
+                            "User %s is trying to remove account for user %s"
+                                    + " without required cross-user permission",
                             UserHandle.getCallingUserId(),
                             userId));
         }
@@ -3551,8 +3594,9 @@ public class AccountManagerService
         }
         Preconditions.checkArgument(response != null, "response cannot be null");
         Preconditions.checkArgument(accountType != null, "accountType cannot be null");
-        // Only allow the system process to add accounts of other users
-        if (isCrossUser(callingUid, userId)) {
+        // Only allow the system process and singleUser components holding IAU_SINGLETON
+        // permission to add accounts of other users
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException(
                     String.format(
                             "User %s trying to add account for %s" ,
@@ -3869,8 +3913,9 @@ public class AccountManagerService
             throw new IllegalArgumentException("sessionBundle is empty");
         }
 
-        // Only allow the system process to finish session for other users.
-        if (isCrossUser(callingUid, userId)) {
+        // Only allow the system process and singleUser components holding IAU_SINGLETON permission
+        // to finish session for other users.
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException(
                     String.format(
                             "User %s trying to finish session for %s without cross user permission",
@@ -4026,8 +4071,9 @@ public class AccountManagerService
                     + ", caller's uid " + callingUid
                     + ", pid " + Binder.getCallingPid());
         }
-        // Only allow the system process to read accounts of other users
-        if (isCrossUser(callingUid, userId)) {
+        // Only allow the system process and singleUser components holding IAU_SINGLETON permission
+        // to confirm credentials of other users
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException(
                     String.format(
                             "User %s trying to confirm account credentials for %s" ,
@@ -4687,11 +4733,7 @@ public class AccountManagerService
             boolean includeUserManagedNotVisible) {
         int callingUid = Binder.getCallingUid();
         // Only allow the system process to read accounts of other users
-        if (userId != UserHandle.getCallingUserId()
-                && callingUid != Process.SYSTEM_UID
-                && mContext.checkCallingOrSelfPermission(
-                    android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-                    != PackageManager.PERMISSION_GRANTED) {
+        if (isUnauthorizedCrossUserCall(callingUid, userId, true /* allowSingletonFallback */)) {
             throw new SecurityException("User " + UserHandle.getCallingUserId()
                     + " trying to get account for " + userId);
         }

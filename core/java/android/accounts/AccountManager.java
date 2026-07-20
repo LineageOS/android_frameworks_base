@@ -627,8 +627,12 @@ public class AccountManager {
      *
      * <p>It is safe to call this method from the main thread.
      *
-     * <p>The caller has to be in the same user or have the permission
-     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
+     * <p>The system process, callers in the same user, or callers holding the permission
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when running in a singleton process and the
+     * {@code android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE} flag is enabled)
+     * are authorized to make this call.
      *
      * @return An array of {@link AuthenticatorDescription} for every
      *     authenticator known to the AccountManager service.  Empty (never
@@ -683,12 +687,22 @@ public class AccountManager {
      * <p>
      * It is safe to call this method from the main thread.
      *
+     * <p>The system process, callers in the same user, or callers holding the permission
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when running in a singleton process and the
+     * {@code android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE} flag is enabled)
+     * are authorized to make this call.
+     *
      * @return An array of {@link Account}, one for each account. Empty (never null) if no accounts
      *         have been added.
      */
     @Hide
     @NonNull
     public Account[] getAccountsAsUser(int userId) {
+        // TODO: b/532048789 This method is currently missing the @RequiresPermission annotation.
+        // After the flag rollout, fix this gap by adding the @RequiresPermission annotation
+        // to include both INTERACT_ACROSS_USERS_FULL and the new IAU_SINGLETON permissions.
         UserPackage userAndPackage = UserPackage.of(userId, mContext.getOpPackageName());
         return mAccountsForUserCache.query(userAndPackage);
     }
@@ -796,11 +810,21 @@ public class AccountManager {
 
     /**
      * Same as {@link #getAccountsByType(String)} but for a specific user.
+     *
+     * <p>The system process, callers in the same user, or callers holding the permission
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when running in a singleton process and the
+     * {@code android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE} flag is enabled)
+     * are authorized to make this call.
      */
     @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public Account[] getAccountsByTypeAsUser(String type, UserHandle userHandle) {
+        // TODO: b/532048789 This method is currently missing the @RequiresPermission annotation.
+        // After the flag rollout, fix this gap by adding the @RequiresPermission annotation
+        // to include both INTERACT_ACROSS_USERS_FULL and the new IAU_SINGLETON permissions.
         try {
             return mService.getAccountsAsUser(type, userHandle.getIdentifier(),
                     mContext.getOpPackageName());
@@ -886,6 +910,7 @@ public class AccountManager {
     public AccountManagerFuture<Boolean> hasFeatures(final Account account,
             final String[] features,
             AccountManagerCallback<Boolean> callback, Handler handler) {
+        // TODO: b/532048789 Update the annotation to include IAU_SINGLETON permission.
         return hasFeaturesAsUser(account, features, callback, handler, mContext.getUserId());
     }
 
@@ -1351,6 +1376,9 @@ public class AccountManager {
     public AccountManagerFuture<Boolean> removeAccountAsUser(final Account account,
             AccountManagerCallback<Boolean> callback, Handler handler,
             final UserHandle userHandle) {
+        // TODO: b/532048789 This method is currently missing the @RequiresPermission annotation.
+        // After the flag rollout, fix this gap by adding the @RequiresPermission annotation
+        // to include both INTERACT_ACROSS_USERS_FULL and the new IAU_SINGLETON permissions.
         if (account == null) throw new IllegalArgumentException("account is null");
         if (userHandle == null) throw new IllegalArgumentException("userHandle is null");
         return new Future2Task<Boolean>(handler, callback) {
@@ -1370,11 +1398,21 @@ public class AccountManager {
 
     /**
      * @see #removeAccount(Account, Activity, AccountManagerCallback, Handler)
+     *
+     * <p>The system process, callers in the same user, or callers holding the permission
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when running in a singleton process and the
+     * {@code android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE} flag is enabled)
+     * are authorized to make this call.
      */
     @Hide
     public AccountManagerFuture<Bundle> removeAccountAsUser(final Account account,
             final Activity activity, AccountManagerCallback<Bundle> callback, Handler handler,
             final UserHandle userHandle) {
+        // TODO: b/532048789 This method is currently missing the @RequiresPermission annotation.
+        // After the flag rollout, fix this gap by adding the @RequiresPermission annotation
+        // to include both INTERACT_ACROSS_USERS_FULL and the new IAU_SINGLETON permissions.
         if (account == null)
             throw new IllegalArgumentException("account is null");
         if (userHandle == null)
@@ -1955,12 +1993,22 @@ public class AccountManager {
 
     /**
      * @see #addAccount(String, String, String[], Bundle, Activity, AccountManagerCallback, Handler)
+     *
+     * <p>The system process, callers in the same user, or callers holding the permission
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when running in a singleton process and the
+     * {@code android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE} flag is enabled)
+     * are authorized to make this call.
      */
     @Hide
     public AccountManagerFuture<Bundle> addAccountAsUser(final String accountType,
             final String authTokenType, final String[] requiredFeatures,
             final Bundle addAccountOptions, final Activity activity,
             AccountManagerCallback<Bundle> callback, Handler handler, final UserHandle userHandle) {
+        // TODO: b/532048789 This method is currently missing the @RequiresPermission annotation.
+        // After the flag rollout, fix this gap by adding the @RequiresPermission annotation
+        // to include both INTERACT_ACROSS_USERS_FULL and the new IAU_SINGLETON permissions.
         if (accountType == null) throw new IllegalArgumentException("accountType is null");
         if (userHandle == null) throw new IllegalArgumentException("userHandle is null");
         final Bundle optionsIn = new Bundle();
@@ -2111,6 +2159,13 @@ public class AccountManager {
     /**
      * Same as {@link #confirmCredentials(Account, Bundle, Activity, AccountManagerCallback, Handler)}
      * but for the specified user.
+     *
+     * <p>The system process, callers in the same user, or callers holding the permission
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when running in a singleton process and the
+     * {@code android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE} flag is enabled)
+     * are authorized to make this call.
      */
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -2119,6 +2174,9 @@ public class AccountManager {
             final Activity activity,
             final AccountManagerCallback<Bundle> callback,
             final Handler handler, UserHandle userHandle) {
+        // TODO: b/532048789 This method is currently missing the @RequiresPermission annotation.
+        // After the flag rollout, fix this gap by adding the @RequiresPermission annotation
+        // to include both INTERACT_ACROSS_USERS_FULL and the new IAU_SINGLETON permissions.
         if (account == null) throw new IllegalArgumentException("account is null");
         final int userId = userHandle.getIdentifier();
         return new AmsTask(activity, handler, callback) {
@@ -3326,6 +3384,8 @@ public class AccountManager {
             final UserHandle userHandle,
             AccountManagerCallback<Bundle> callback,
             Handler handler) {
+        // TODO: b/532048789 Update the RequiresPermission annotation
+        // to include IAU_SINGLETON permission.
         if (sessionBundle == null) {
             throw new IllegalArgumentException("sessionBundle is null");
         }
