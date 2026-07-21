@@ -530,7 +530,9 @@ public final class AppInteractionManager {
                         @Override
                         public void onSessionCreated(IAppInteractionSession session) {
                             executor.execute(
-                                    () -> callback.onResult(new AppInteractionSession(session)));
+                                    () ->
+                                            callback.onResult(
+                                                    new AppInteractionSession(session)));
                         }
 
                         @Override

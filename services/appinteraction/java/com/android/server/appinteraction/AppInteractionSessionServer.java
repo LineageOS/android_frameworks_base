@@ -16,12 +16,15 @@
 
 package com.android.server.appinteraction;
 
+import android.app.AppInteractionException;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.app.AppInteractionSession;
 import android.app.IAppInteractionSession;
+import android.app.IAppInteractionSessionUpdateCallback;
 import android.app.IAppInteractionLifecycleListener;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteCallbackList;
@@ -29,6 +32,7 @@ import android.os.RemoteException;
 import android.util.Slog;
 import com.android.server.FgThread;
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -37,6 +41,9 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
     private static final String TAG = "AppInteractionSessionServer";
 
     private static final int CLOSED_REASON_UNSET = -1;
+
+    private final int mTargetUserId;
+    private final int mCallingUid;
 
     private final AtomicInteger mClosedReason = new AtomicInteger(CLOSED_REASON_UNSET);
 
@@ -54,7 +61,12 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             () -> closeSessionInternal(AppInteractionSession.CLOSE_REASON_TIMEOUT);
 
     private AppInteractionSessionServer(
-            @NonNull IBinder callerBinder, @NonNull ServiceConfig serviceConfig) {
+            int targetUserId,
+            int callingUid,
+            @NonNull IBinder callerBinder,
+            @NonNull ServiceConfig serviceConfig) {
+        mTargetUserId = targetUserId;
+        mCallingUid = callingUid;
         mCallerBinder = Objects.requireNonNull(callerBinder);
         mServiceConfig = Objects.requireNonNull(serviceConfig);
         mHandler = FgThread.getHandler();
@@ -120,6 +132,48 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         mLifecycleListeners.unregister(listener);
     }
 
+    @Override
+    @RequiresNoPermission
+    public void update(
+            @NonNull List<String> additionalTargetPackages,
+            @NonNull IAppInteractionSessionUpdateCallback callback) {
+        Objects.requireNonNull(additionalTargetPackages);
+        Objects.requireNonNull(callback);
+
+        if (mClosedReason.get() != CLOSED_REASON_UNSET) {
+            try {
+                callback.onError(
+                        AppInteractionException.ERROR_UNKNOWN,
+                        "Session is already closed. Failed to update session.");
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to send update callback", e);
+            }
+            return;
+        }
+
+        int callingUid = Binder.getCallingUid();
+        if (callingUid != mCallingUid) {
+            try {
+                callback.onError(
+                        AppInteractionException.ERROR_UNKNOWN,
+                        "Caller uid "
+                                + callingUid
+                                + " does not match the session caller uid "
+                                + mCallingUid);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to send update callback", e);
+            }
+            return;
+        }
+
+        // TODO(b/526928327): Implement actual update logic
+        try {
+            callback.onUpdated();
+        } catch (RemoteException e) {
+            Slog.w(TAG, "Failed to send update callback", e);
+        }
+    }
+
     /**
      * Starts an app interaction session server.
      *
@@ -129,9 +183,13 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
      */
     @Nullable
     public static AppInteractionSessionServer startSession(
-            @NonNull IBinder callerBinder, @NonNull ServiceConfig serviceConfig) {
+            int targetUserId,
+            int callingUid,
+            @NonNull IBinder callerBinder,
+            @NonNull ServiceConfig serviceConfig) {
         AppInteractionSessionServer session =
-                new AppInteractionSessionServer(callerBinder, serviceConfig);
+                new AppInteractionSessionServer(
+                        targetUserId, callingUid, callerBinder, serviceConfig);
         try {
             callerBinder.linkToDeath(session.mDeathRecipient, 0);
         } catch (RemoteException e) {
