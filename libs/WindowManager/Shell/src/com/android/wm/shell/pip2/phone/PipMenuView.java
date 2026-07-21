@@ -83,6 +83,10 @@ public abstract class PipMenuView extends FrameLayout {
     protected static final int POST_INTERACTION_DISMISS_DELAY = 2000;
     protected static final long MENU_SHOW_ON_EXPAND_START_DELAY = 30;
 
+    // For Trace purpose
+    protected static final String TRACE_SECTION_NAME_SHOW_MENU = "PipMenuView::showMenu";
+    protected static final int TRACE_COOKIE_SHOW_MENU = 1;
+
     protected int mMenuState;
     protected boolean mAllowMenuTimeout = true;
     protected boolean mAllowTouches = true;
