@@ -15942,6 +15942,11 @@ package android.service.personalcontext.embedded {
 
 package android.service.personalcontext.hint {
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AttributionHint extends android.service.personalcontext.hint.ContextHint {
+    ctor @FlaggedApi("android.service.personalcontext.public_apis") public AttributionHint(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
+  }
+
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public class AutofillInlineRequestHint extends android.service.personalcontext.hint.ContextHint {
     method @NonNull public android.content.ComponentName getActivityComponent();
     method @NonNull public android.view.autofill.AutofillValue getAutofillValue();

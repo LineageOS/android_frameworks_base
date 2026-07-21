@@ -82,7 +82,8 @@ public abstract class ContextHint {
                 HINT_TYPE_CALL,
                 HINT_TYPE_HINT_INVALIDATION,
                 HINT_TYPE_INSIGHT_REFERENCE,
-                HINT_TYPE_MESSAGE
+                HINT_TYPE_MESSAGE,
+                HINT_TYPE_ATTRIBUTION
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface HintType {}
@@ -127,6 +128,9 @@ public abstract class ContextHint {
 
     /** Hint type for {@link MessagesHint}. */
     static final int HINT_TYPE_MESSAGE = 11;
+
+    /** Hint type for {@link AttributionHint}. */
+    static final int HINT_TYPE_ATTRIBUTION = 12;
 
     /**
      * Object returned when there is an unparceling error.
@@ -437,6 +441,7 @@ public abstract class ContextHint {
                 case HINT_TYPE_INSIGHT_REFERENCE ->
                         new InsightReferenceHint(constructorParams, src);
                 case HINT_TYPE_MESSAGE -> new MessagesHint(constructorParams, src);
+                case HINT_TYPE_ATTRIBUTION -> new AttributionHint(constructorParams, src);
                 default -> ERROR_HINT;
             };
         } catch (Exception e) {
@@ -486,6 +491,7 @@ public abstract class ContextHint {
                 case HINT_TYPE_INSIGHT_REFERENCE ->
                         new InsightReferenceHint(constructorParams, data);
                 case HINT_TYPE_MESSAGE -> new MessagesHint(constructorParams, data);
+                case HINT_TYPE_ATTRIBUTION -> new AttributionHint(constructorParams, data);
                 default -> ERROR_HINT;
             };
         } catch (Exception e) {
