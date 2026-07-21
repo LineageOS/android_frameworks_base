@@ -17,6 +17,10 @@
 package com.android.systemui.screencapture.record.smallscreen.data.repository
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
 
-val Kosmos.recordDetailsStateRepository: RecordDetailsStateRepository by
-    Kosmos.Fixture { RecordDetailsStateRepository() }
+val Kosmos.recordDetailsStateRepository: RecordDetailsStateRepository by Kosmos.Fixture {
+    RecordDetailsStateRepository(
+        screenRecordingServiceRepository = screenRecordingServiceRepository
+    )
+}
