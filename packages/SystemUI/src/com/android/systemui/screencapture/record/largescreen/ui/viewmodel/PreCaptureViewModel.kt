@@ -211,13 +211,12 @@ constructor(
     }
 
     fun updateTaskSelectionFromHover(pointerPosition: Point) {
-        val task =
-            runningTasks.firstOrNull {
-                it.configuration.windowConfiguration.bounds.contains(
-                    pointerPosition.x,
-                    pointerPosition.y,
-                )
-            }
+        val task = runningTasks.firstOrNull {
+            it.configuration.windowConfiguration.bounds.contains(
+                pointerPosition.x,
+                pointerPosition.y,
+            )
+        }
         topTaskSource.value = task
 
         if (task != null) {
@@ -370,23 +369,17 @@ constructor(
     }
 
     private fun beginRecording(recordingTarget: MediaProjectionCaptureTarget?) {
-        // Hide the pre-capture UI before starting the recording.
-        // TODO(b/437970158): Show the countdown before starting recording.
+        screenRecordingServiceInteractor.startRecordingDelayed(
+            ScreenRecordingParameters(
+                captureTarget = recordingTarget,
+                audioSource = toolbarViewModel.recordParametersViewModel.audioSource,
+                displayId = displayId,
+                shouldShowTaps = toolbarViewModel.recordParametersViewModel.shouldShowTaps,
+                outputUri = toolbarViewModel.recordParametersViewModel.outputUri,
+            )
+        )
         hideUi()
         closeUi()
-
-        backgroundScope.launch {
-            screenRecordingServiceInteractor.startRecordingDelayed(
-                // TODO(b/437971334): Get options from the UI.
-                ScreenRecordingParameters(
-                    captureTarget = recordingTarget,
-                    audioSource = toolbarViewModel.recordParametersViewModel.audioSource,
-                    displayId = displayId,
-                    shouldShowTaps = toolbarViewModel.recordParametersViewModel.shouldShowTaps,
-                    outputUri = toolbarViewModel.recordParametersViewModel.outputUri,
-                )
-            )
-        }
     }
 
     /**

@@ -19,6 +19,6 @@ package com.android.systemui.screencapture.record.control;
 import com.android.systemui.screencapture.record.control.shared.model.Status;
 
 /** AIDL interface for Callback. */
-interface ICallback {
+oneway interface ICallback {
     void onStatusChanged(in Status status);
 }
