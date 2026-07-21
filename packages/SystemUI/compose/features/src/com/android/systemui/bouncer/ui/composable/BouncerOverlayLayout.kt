@@ -20,6 +20,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.layout.ContainerLayout
+import com.android.compose.layout.calculateContainerLayout as calculateDefaultContainerLayout
 import com.android.compose.windowsizeclass.AdditionalHeightBreakpoints
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.Flags
@@ -43,7 +44,7 @@ fun calculateContainerLayout(): ContainerLayout? {
     if (!Flags.containerizeBouncerOnLargeScreens() && !Flags.containerizeBouncerOnLargeScreens2()) {
         return null
     }
-    return calculateContainerLayoutInternal(LocalWindowSizeClass.current)
+    return calculateDefaultContainerLayout()
 }
 
 /** Enumerates all known adaptive layout configurations. */
@@ -120,26 +121,5 @@ fun calculateLayoutInternal(
             else -> BouncerOverlayLayout.SPLIT_BOUNCER
         }.takeIf { it != BouncerOverlayLayout.BESIDE_USER_SWITCHER || isOneHandedModeSupported }
             ?: BouncerOverlayLayout.STANDARD_BOUNCER
-    }
-}
-
-/**
- * Internal version of `calculateContainerLayout` in the System UI Compose library, extracted here
- * to allow for testing that's not dependent on Compose.
- *
- * See [calculateLayoutInternal] for the layout table.
- */
-@VisibleForTesting
-fun calculateContainerLayoutInternal(windowSizeClass: WindowSizeClass): ContainerLayout? {
-    return when {
-        windowSizeClass.isAtLeastBreakpoint(
-            WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND,
-            WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND,
-        ) -> ContainerLayout.HORIZONTAL
-        windowSizeClass.isAtLeastBreakpoint(
-            WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
-            AdditionalHeightBreakpoints.HEIGHT_DP_EXTRA_LARGE_LOWER_BOUND,
-        ) -> ContainerLayout.VERTICAL
-        else -> null
     }
 }
