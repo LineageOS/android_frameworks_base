@@ -6824,6 +6824,19 @@ package android.app {
     method public void showDialog();
   }
 
+  @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudgetManager {
+    method public long getPackageCurrentUsageBytes();
+    method public long getProcessCurrentUsageBytes();
+    method public void registerPackageOverBudgetListener(@Nullable android.os.Looper, @NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void registerProcessOverBudgetListener(@Nullable android.os.Looper, @NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void unregisterPackageOverBudgetListener(@NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void unregisterProcessOverBudgetListener(@NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+  }
+
+  @FlaggedApi("android.app.memory_budgets_enabled") public static interface MemoryBudgetManager.OnOverBudgetListener {
+    method public void onOverBudget(long);
+  }
+
   public final class MissingForegroundServiceTypeException extends android.app.ForegroundServiceTypeException implements android.os.Parcelable {
     ctor public MissingForegroundServiceTypeException(@NonNull String);
     method public int describeContents();
@@ -12720,6 +12733,7 @@ package android.content {
     field @FlaggedApi("android.media.tv.flags.media_quality_fw") public static final String MEDIA_QUALITY_SERVICE = "media_quality";
     field public static final String MEDIA_ROUTER_SERVICE = "media_router";
     field public static final String MEDIA_SESSION_SERVICE = "media_session";
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final String MEMORY_BUDGET_SERVICE = "memory_budget";
     field public static final String MIDI_SERVICE = "midi";
     field public static final int MODE_APPEND = 32768; // 0x8000
     field public static final int MODE_ENABLE_WRITE_AHEAD_LOGGING = 8; // 0x8

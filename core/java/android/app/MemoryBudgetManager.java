@@ -16,13 +16,27 @@
 
 package android.app;
 
+import static android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED;
+
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.annotation.SuppressLint;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
 import android.os.RemoteException;
+import android.system.OsConstants;
 
 import com.android.internal.annotations.VisibleForTesting;
+
+import java.lang.ref.WeakReference;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * This class is the client interface to memory budgets for applications and processes.  A memory
@@ -43,19 +57,43 @@ import com.android.internal.annotations.VisibleForTesting;
  * <p>
  * A budget must be positive; attempting to set a budget that is zero or negative will result in
  * an {@link IllegalArgumentException}.
-
  * <p>
  * A package (application) budget applies to all processes in the application, as a group.  A
  * process budget applies to a single process.  It is possible to set a large budget on a process
  * and a small budget on the package; the package budget dominates and the large process budget is
  * irrelevant.  This is not an error.
+ * <p>
+ * The primary interfaces provided by this class are:
+ * <ul>
+ * <li><b>Memory Usage Queries:</b>
+ * <ul>
+ * <li>{@link #getPackageCurrentUsageBytes()} - Returns the aggregate memory
+ * usage across all processes in the application package.</li>
+ * <li>{@link #getProcessCurrentUsageBytes()} - Returns the memory usage for the
+ * caller's specific process.</li>
+ * </ul>
+ * </li>
+ * <li><b>Over-Budget Event Monitoring:</b>
+ * <ul>
+ * <li>{@link OnOverBudgetListener} - Callback interface notified when memory usage
+ * exceeds a budget threshold.</li>
+ * <li>{@link #registerPackageOverBudgetListener(Looper, OnOverBudgetListener)} /
+ * {@link #unregisterPackageOverBudgetListener(OnOverBudgetListener)} - Registers or
+ * unregisters listeners for package-level budget breaches.</li>
+ * <li>{@link #registerProcessOverBudgetListener(Looper, OnOverBudgetListener)} /
+ * {@link #unregisterProcessOverBudgetListener(OnOverBudgetListener)} - Registers or
+ * unregisters listeners for process-level budget breaches.</li>
+ * </ul>
+ * </li>
+ * </ul>
  */
-@Hide
+@FlaggedApi(FLAG_MEMORY_BUDGETS_ENABLED)
 public final class MemoryBudgetManager {
 
     private final IMemoryBudgetService mService;
 
     @VisibleForTesting(visibility = PACKAGE)
+    @Hide
     public MemoryBudgetManager(IMemoryBudgetService service) {
         mService = service;
     }
@@ -65,6 +103,7 @@ public final class MemoryBudgetManager {
      * there is no memory limit associated with the application or process, respectively.  This
      * value may not be passed to a function that sets a budget: use the clear functions instead.
      */
+    @Hide
     public static final long LIMIT_IS_DISABLED = -1;
 
     /**
@@ -76,6 +115,7 @@ public final class MemoryBudgetManager {
      * @throws IllegalArgumentException if the budget is invalid.
      * @throws SecurityException if the caller does not have the required permission
      */
+    @Hide
     public void setPackageBudget(long budget) {
         int status;
         try {
@@ -107,6 +147,7 @@ public final class MemoryBudgetManager {
      * @throws IllegalArgumentException if the budget is invalid.
      * @throws SecurityException if the caller does not have the required permission
      */
+    @Hide
     public void setProcessBudget(long budget) {
         int status;
         try {
@@ -136,6 +177,7 @@ public final class MemoryBudgetManager {
      *
      * @throws SecurityException if the caller does not have the required permission
      */
+    @Hide
     public void clearPackageBudget() {
         int status;
         try {
@@ -159,6 +201,7 @@ public final class MemoryBudgetManager {
      *
      * @throws SecurityException if the caller does not have the required permission
      */
+    @Hide
     public void clearProcessBudget() {
         int status;
         try {
@@ -185,6 +228,7 @@ public final class MemoryBudgetManager {
      * @return memory limit for the caller's application; may return {@code LIMIT_IS_DISABLED}
      * @throws SecurityException if the caller does not have the required permission
      */
+    @Hide
     public long getPackageBudget() {
         return nativeGetPackageBudget();
     }
@@ -197,55 +241,317 @@ public final class MemoryBudgetManager {
      * @return memory limit for the caller's process; may return {@code LIMIT_IS_DISABLED}
      * @throws SecurityException if the caller does not have the required permission
      */
+    @Hide
     public long getProcessBudget() {
         return nativeGetProcessBudget();
     }
 
     /**
+     * Returns the current memory usage for the caller's application.
+     *
+     * @return the current memory usage in bytes.
+     *
+     * @throws SecurityException             if the caller is an isolated process
+     *                                       or access to the underlying memory
+     *                                       cgroup is unavailable.
+     * @throws NumberFormatException         if there is an error parsing the current usage
+     *                                       value from the underlying memory cgroup file.
+     * @throws UnsupportedOperationException if memory budgets are not supported.
+     */
+    public long getPackageCurrentUsageBytes() {
+        if (Process.isIsolated()) {
+            throw new SecurityException("Isolated processes cannot query package memory usage.");
+        }
+        long budgetBytes = nativeGetPackageCurrentUsageBytes();
+        if (budgetBytes >= 0) {
+            return budgetBytes;
+        } else {
+            int errno = (int) (-1 * budgetBytes);
+            if (errno == OsConstants.EINVAL) {
+                throw new NumberFormatException("Error parsing underlying memory cgroup file");
+            } else if (errno == OsConstants.EBADF) {
+                throw new SecurityException("Unable to access underlying memory cgroups.");
+            } else {
+                // catches -ENOTSUP
+                throw new UnsupportedOperationException(
+                        "Memory budgets are not supported on this device.");
+            }
+        }
+    }
+
+    /**
+     * Returns the current memory usage for the caller's process.
+     *
+     * @return the current memory usage in bytes.
+     *
+     * @throws SecurityException             if access to the underlying memory
+     *                                       cgroup is unavailable.
+     * @throws NumberFormatException         if there is an error parsing the current usage
+     *                                       value from the underlying memory cgroup file.
+     * @throws UnsupportedOperationException if memory budgets are not supported.
+     */
+    public long getProcessCurrentUsageBytes() {
+        long budgetBytes = nativeGetProcessCurrentUsageBytes();
+        if (budgetBytes >= 0) {
+            return budgetBytes;
+        } else {
+            int errno = (int) (-1 * budgetBytes);
+            if (errno == OsConstants.EINVAL) {
+                throw new NumberFormatException("Error parsing underlying memory cgroup file");
+            } else if (errno == OsConstants.EBADF) {
+                throw new SecurityException("Unable to access underlying memory cgroups.");
+            } else {
+                // catches -ENOTSUP
+                throw new UnsupportedOperationException(
+                        "Memory budgets are not supported on this device.");
+            }
+        }
+    }
+
+    /**
      * The callback that is notified when a budget is exceeded.
      */
-    public interface OverBudget {
+    public interface OnOverBudgetListener {
 
         /**
-         * This method is invoked when the application or process exceeds it budget.  This single
-         * parameter is the budget that was exceeded.
+         * Invoked when the application or process exceeds it budget.
          *
-         * @param budget The budget (in bytes) that was exceeded.
+         * @param budget budget (in bytes) that was exceeded.
          */
         void onOverBudget(long budget);
     }
 
-    /**
-     * Register to be notified if the caller's application exceeds its package budget.
-     *
-     * @param watcher The callback to be notified of an over-budget event.
-     * @throws SecurityException if the caller is an isolated process.
+    private final Map<OnOverBudgetListener, Long> mPackageWatchers = new HashMap<>();
+    private final Map<OnOverBudgetListener, Long> mProcessWatchers = new HashMap<>();
+    /*
+     * The following Maps help us avoid racing setup on a Looper with
+     * teardown from another thread.
      */
-    public void registerPackageBudgetWatcher(@NonNull OverBudget watcher) {}
+    private final Map<OnOverBudgetListener, WeakReference<Looper>> mPackageWatcherLooper =
+            new HashMap<>();
+    private final Map<OnOverBudgetListener, WeakReference<Looper>> mProcessWatcherLooper =
+            new HashMap<>();
+
+    private void registerPackageOverBudgetListenerUnchecked(OnOverBudgetListener listener) {
+        synchronized (mPackageWatchers) {
+            if (mPackageWatchers.containsKey(listener)) {
+                throw new IllegalStateException("Package listener is already registered.");
+            }
+            long ptr = nativeRegisterPackageBudgetWatcher(listener);
+            if (ptr == 0) {
+                throw new IllegalStateException("Failed to register package budget listener");
+            } else {
+                mPackageWatchers.put(listener, ptr);
+            }
+        }
+    }
 
     /**
-     * Register to notified if the caller's process exceeds its process budget.
+     * Registers to be notified if the caller's application exceeds its package
+     * budget. An OnOverBudgetListener callback can only be registered once.
      *
-     * @param watcher The callback to be notified of an over-budget event.
+     * @param looper   {@link OnOverBudgetListener} callbacks will be dispatched on
+     *                 this Looper's thread. If {@code null}, the looper from
+     *                 Looper.getMainLooper() will be used.
+     *
+     * @param listener callback to be notified of an over-budget event.
+     *
+     * @throws SecurityException        if the caller is an isolated process.
+     * @throws IllegalArgumentException if a looper is not provided and one can't
+     *                                  be found on the current thread.
+     * @throws IllegalStateException    if registration fails
      */
-    public void registerProcessBudgetWatcher(@NonNull OverBudget watcher) {}
+    // Looper is required to listen to FD events.
+    @SuppressLint("ExecutorRegistration")
+    public void registerPackageOverBudgetListener(@Nullable Looper looper,
+            @NonNull OnOverBudgetListener listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+        if (Process.isIsolated()) {
+            throw new SecurityException(
+                    "Isolated processes cannot receive package over-budget events.");
+        }
+        if (looper == null) {
+            looper = Looper.getMainLooper();
+        }
+        synchronized (mPackageWatcherLooper) {
+            mPackageWatcherLooper.put(listener, new WeakReference<>(looper));
+        }
+        if (looper.isCurrentThread()) {
+            try {
+                registerPackageOverBudgetListenerUnchecked(listener);
+            } catch (Throwable t) {
+                synchronized (mPackageWatcherLooper) {
+                    mPackageWatcherLooper.remove(listener);
+                }
+                throw t;
+            }
+        } else {
+            // Native registration captures the current thread's Looper,
+            // so we must post the work to another thread.
+            boolean posted = new Handler(looper).post(() -> {
+                try {
+                    registerPackageOverBudgetListenerUnchecked(listener);
+                } catch (Throwable t) {
+                    synchronized (mPackageWatcherLooper) {
+                        mPackageWatcherLooper.remove(listener);
+                    }
+                    throw t;
+                }
+            });
+            if (!posted) {
+                synchronized (mPackageWatcherLooper) {
+                    mPackageWatcherLooper.remove(listener);
+                }
+                throw new IllegalStateException(
+                        "Failed to post package budget listener registration to looper.");
+            }
+        }
+    }
+
+    private void registerProcessOverBudgetListenerUnchecked(OnOverBudgetListener listener) {
+        synchronized (mProcessWatchers) {
+            if (mProcessWatchers.containsKey(listener)) {
+                throw new IllegalStateException("Process listener is already registered.");
+            }
+            long ptr = nativeRegisterProcessBudgetWatcher(listener);
+            if (ptr == 0) {
+                throw new IllegalStateException("Failed to register process budget listener");
+            } else {
+                mProcessWatchers.put(listener, ptr);
+            }
+        }
+    }
 
     /**
-     * Unregister a package budget watcher.
+     * Registers to be notified if the caller's process exceeds its process budget.
+     * An OnOverBudgetListener callback can only be registered once.
      *
-     * @param watcher The callback to be notified of an over-budget event.
-     * @throws IllegalArgumentException if the callback is not registered.
-     * @throws SecurityException if the caller is an isolated process.
+     * @param looper   {@link OnOverBudgetListener} callbacks will be dispatched on
+     *                 this Looper's thread. If {@code null}, the looper from
+     *                 Looper.getMainLooper() will be used.
+     *
+     * @param listener callback to be notified of an over-budget event.
+     *
+     * @throws IllegalArgumentException if a looper is not provided and one can't
+     *                                  be found on the current thread.
+     * @throws IllegalStateException    if registration fails
      */
-    public void unregisterPackageBudgetWatcher(@NonNull OverBudget watcher) {}
+    // Looper is required to listen to FD events.
+    @SuppressLint("ExecutorRegistration")
+    public void registerProcessOverBudgetListener(@Nullable Looper looper,
+            @NonNull OnOverBudgetListener listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+        if (looper == null) {
+            looper = Looper.getMainLooper();
+        }
+        synchronized (mProcessWatcherLooper) {
+            mProcessWatcherLooper.put(listener, new WeakReference<>(looper));
+        }
+        if (looper.isCurrentThread()) {
+            try {
+                registerProcessOverBudgetListenerUnchecked(listener);
+            } catch (Throwable t) {
+                synchronized (mProcessWatcherLooper) {
+                    mProcessWatcherLooper.remove(listener);
+                }
+                throw t;
+            }
+        } else {
+            boolean posted = new Handler(looper).post(() -> {
+                try {
+                    registerProcessOverBudgetListenerUnchecked(listener);
+                } catch (Throwable t) {
+                    synchronized (mProcessWatcherLooper) {
+                        mProcessWatcherLooper.remove(listener);
+                    }
+                    throw t;
+                }
+            });
+            if (!posted) {
+                synchronized (mProcessWatcherLooper) {
+                    mProcessWatcherLooper.remove(listener);
+                }
+                throw new IllegalStateException(
+                        "Failed to post process budget listener registration to looper.");
+            }
+        }
+    }
+
+    private void unregisterPackageOverBudgetListenerUnchecked(OnOverBudgetListener listener) {
+        synchronized (mPackageWatchers) {
+            Long ptr = mPackageWatchers.remove(listener);
+            if (ptr != null) {
+                nativeUnregisterBudgetWatcher(ptr);
+            } else {
+                throw new IllegalStateException("Package listener was not registered.");
+            }
+        }
+    }
 
     /**
-     * Unregister a process budget watcher.
+     * Unregisters a package budget listener.
      *
-     * @param watcher The callback to be notified of an over-budget event.
-     * @throws IllegalArgumentException if the callback is not registered.
+     * @param listener The callback to be notified of an over-budget event.
+     *
+     * @throws IllegalStateException if the listener was not registered.
      */
-    public void unregisterProcessBudgetWatcher(@NonNull OverBudget watcher) {}
+    public void unregisterPackageOverBudgetListener(@NonNull OnOverBudgetListener listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        Looper looper;
+        synchronized (mPackageWatcherLooper) {
+            WeakReference<Looper> ref = mPackageWatcherLooper.remove(listener);
+            if (ref == null) {
+                throw new IllegalStateException("Package listener was not registered.");
+            }
+            looper = ref.get();
+
+            if (looper == null || looper.isCurrentThread()) {
+                unregisterPackageOverBudgetListenerUnchecked(listener);
+            } else {
+                new Handler(looper).post(
+                        () -> unregisterPackageOverBudgetListenerUnchecked(listener));
+            }
+        }
+    }
+
+    private void unregisterProcessOverBudgetListenerUnchecked(OnOverBudgetListener listener) {
+        synchronized (mProcessWatchers) {
+            Long ptr = mProcessWatchers.remove(listener);
+            if (ptr != null) {
+                nativeUnregisterBudgetWatcher(ptr);
+            } else {
+                throw new IllegalStateException("Process listener was not registered.");
+            }
+        }
+    }
+
+    /**
+     * Unregisters a process budget listener.
+     *
+     * @param listener The callback to be notified of an over-budget event.
+     *
+     * @throws IllegalStateException if the listener was not registered.
+     */
+    public void unregisterProcessOverBudgetListener(@NonNull OnOverBudgetListener listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        Looper looper;
+        synchronized (mProcessWatcherLooper) {
+            WeakReference<Looper> ref = mProcessWatcherLooper.remove(listener);
+            if (ref == null) {
+                throw new IllegalStateException("Process listener was not registered.");
+            }
+            looper = ref.get();
+
+            if (looper == null || looper.isCurrentThread()) {
+                unregisterProcessOverBudgetListenerUnchecked(listener);
+            } else {
+                new Handler(looper).post(
+                        () -> unregisterProcessOverBudgetListenerUnchecked(listener));
+            }
+        }
+    }
 
     // Native methods
 
@@ -254,4 +560,14 @@ public final class MemoryBudgetManager {
 
     // Return the budget for the current application.
     private static native long nativeGetPackageBudget();
+
+    private static native long nativeGetPackageCurrentUsageBytes();
+
+    private static native long nativeGetProcessCurrentUsageBytes();
+
+    private static native long nativeRegisterPackageBudgetWatcher(OnOverBudgetListener listener);
+
+    private static native long nativeRegisterProcessBudgetWatcher(OnOverBudgetListener listener);
+
+    private static native void nativeUnregisterBudgetWatcher(long ptr);
 }
