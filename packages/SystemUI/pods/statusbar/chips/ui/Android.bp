@@ -37,6 +37,7 @@ android_library {
         "androidx.lifecycle_lifecycle-runtime-compose",
         "com.android.systemui.common.shared.model_api",
         "com.android.systemui.flags_api",
+        "com.android.systemui.headline.shared_api",
         "com.android.systemui.util.time_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
@@ -67,6 +68,7 @@ android_library {
         "androidx.compose.ui_ui-unit",
         "com.android.systemui.common.shared.model_api",
         "com.android.systemui.flags_api",
+        "com.android.systemui.headline.shared_api",
         "com.android.systemui.statusbar.chips.ui_api",
         "com.android.systemui.util.time_api",
         "flag-junit",

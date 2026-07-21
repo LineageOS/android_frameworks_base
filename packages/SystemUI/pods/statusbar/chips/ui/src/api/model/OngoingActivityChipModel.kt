@@ -26,6 +26,7 @@ import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.res.R
 import com.android.systemui.util.time.SystemClock
 
@@ -105,7 +106,10 @@ sealed class OngoingActivityChipModel {
                 throw IllegalArgumentException("Cannot use Content.IconOnly with a null icon")
             }
             if (content is Content.Countdown) {
-                require(icon == null)
+                // Headline shows the icon on countdown
+                if (!StatusBarHeadline.isEnabled) {
+                    require(icon == null)
+                }
                 require(clickBehavior is ClickBehavior.None)
             }
         }

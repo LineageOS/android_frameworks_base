@@ -117,93 +117,102 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun chip_doingNothingState_isHidden() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_doingNothingState_isHidden() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.DoingNothing
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.DoingNothing
 
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
+    }
 
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
-    fun chip_startingState_isShownAsCountdownWithoutIconOrClickListener() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_startingState_isShownAsCountdownWithoutIconOrClickListener() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
 
-            assertThat((latest as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Countdown::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
-            assertThat((latest as OngoingActivityChipModel.Active).instanceId).isNotNull()
-            assertThat((latest as OngoingActivityChipModel.Active).icon).isNull()
-        }
+        assertThat((latest as OngoingActivityChipModel.Active).content)
+            .isInstanceOf(OngoingActivityChipModel.Content.Countdown::class.java)
+        assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
+        assertThat((latest as OngoingActivityChipModel.Active).instanceId).isNotNull()
+        assertThat((latest as OngoingActivityChipModel.Active).icon).isNull()
+    }
+
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    @Test
+    fun chip_withHeadline_startingState_isShownAsCountdownWithIcon() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
+
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
+
+        assertThat((latest as OngoingActivityChipModel.Active).content)
+            .isInstanceOf(OngoingActivityChipModel.Content.Countdown::class.java)
+        assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
+        assertThat((latest as OngoingActivityChipModel.Active).instanceId).isNotNull()
+        assertThat((latest as OngoingActivityChipModel.Active).icon).isNotNull()
+    }
 
     // The millis we typically get from [ScreenRecordRepository] are around 2995, 1995, and 995.
     @Test
-    fun chip_startingState_millis2995_is3() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_startingState_millis2995_is3() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2995)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2995)
 
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Countdown)
-                        .secondsUntilStarted
-                )
-                .isEqualTo(3)
-        }
-
-    @Test
-    fun chip_startingState_millis1995_is2() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(1995)
-
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Countdown)
-                        .secondsUntilStarted
-                )
-                .isEqualTo(2)
-        }
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Countdown)
+                    .secondsUntilStarted
+            )
+            .isEqualTo(3)
+    }
 
     @Test
-    fun chip_startingState_millis995_is1() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_startingState_millis1995_is2() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(995)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(1995)
 
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Countdown)
-                        .secondsUntilStarted
-                )
-                .isEqualTo(1)
-        }
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Countdown)
+                    .secondsUntilStarted
+            )
+            .isEqualTo(2)
+    }
 
     @Test
-    fun chip_recordingState_isShownAsTimerWithIcon() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_startingState_millis995_is1() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(995)
 
-            assertThat((latest as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
-            assertThat((latest as OngoingActivityChipModel.Active).instanceId).isNotNull()
-            val icon =
-                (((latest as OngoingActivityChipModel.Active).icon)
-                        as OngoingActivityChipModel.ChipIcon.SingleColorIcon)
-                    .impl as Icon.Resource
-            assertThat(icon.resId).isEqualTo(R.drawable.ic_screenrecord)
-            assertThat(icon.contentDescription).isNotNull()
-        }
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Countdown)
+                    .secondsUntilStarted
+            )
+            .isEqualTo(1)
+    }
+
+    @Test
+    fun chip_recordingState_isShownAsTimerWithIcon() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
+
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+        assertThat((latest as OngoingActivityChipModel.Active).content)
+            .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
+        assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
+        assertThat((latest as OngoingActivityChipModel.Active).instanceId).isNotNull()
+        val icon =
+            (((latest as OngoingActivityChipModel.Active).icon)
+                    as OngoingActivityChipModel.ChipIcon.SingleColorIcon)
+                .impl as Icon.Resource
+        assertThat(icon.resId).isEqualTo(R.drawable.ic_screenrecord)
+        assertThat(icon.contentDescription).isNotNull()
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
@@ -247,147 +256,137 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun chip_startingState_colorsAreRed() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_startingState_colorsAreRed() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2000L)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2000L)
 
-            assertThat((latest as OngoingActivityChipModel.Active).colors)
-                .isEqualTo(ColorsModel.Red)
-        }
+        assertThat((latest as OngoingActivityChipModel.Active).colors).isEqualTo(ColorsModel.Red)
+    }
 
     @Test
-    fun chip_recordingState_colorsAreRed() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_recordingState_colorsAreRed() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
 
-            assertThat((latest as OngoingActivityChipModel.Active).colors)
-                .isEqualTo(ColorsModel.Red)
-        }
+        assertThat((latest as OngoingActivityChipModel.Active).colors).isEqualTo(ColorsModel.Red)
+    }
 
     @Test
-    fun chip_startingState_nullNotificationKey() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_startingState_nullNotificationKey() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2000L)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2000L)
 
-            assertThat((latest as OngoingActivityChipModel.Active).notificationKey).isNull()
-        }
-
-    @Test
-    fun chip_recordingState_nullNotificationKey() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-
-            assertThat((latest as OngoingActivityChipModel.Active).notificationKey).isNull()
-        }
+        assertThat((latest as OngoingActivityChipModel.Active).notificationKey).isNull()
+    }
 
     @Test
-    fun chip_timeResetsOnEachNewRecording() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_recordingState_nullNotificationKey() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            systemClock.setElapsedRealtime(1234)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
 
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .value
-                )
-                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
+        assertThat((latest as OngoingActivityChipModel.Active).notificationKey).isNull()
+    }
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.DoingNothing
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
+    @Test
+    fun chip_timeResetsOnEachNewRecording() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            systemClock.setElapsedRealtime(5678)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        systemClock.setElapsedRealtime(1234)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
 
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .value
-                )
-                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(5678)))
-        }
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Timer)
+                    .value
+            )
+            .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
+
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.DoingNothing
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
+
+        systemClock.setElapsedRealtime(5678)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Timer)
+                    .value
+            )
+            .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(5678)))
+    }
 
     /** Regression test for b/349620526. */
     @Test
-    fun chip_recordingState_thenGetsTaskInfo_startTimeDoesNotChange() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_recordingState_thenGetsTaskInfo_startTimeDoesNotChange() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            // Start recording, but without any task info
-            systemClock.setElapsedRealtime(1234)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value = MediaProjectionState.NotProjecting
+        // Start recording, but without any task info
+        systemClock.setElapsedRealtime(1234)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        mediaProjectionRepo.mediaProjectionState.value = MediaProjectionState.NotProjecting
 
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .value
-                )
-                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Timer)
+                    .value
+            )
+            .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
 
-            // WHEN we receive the recording task info a few milliseconds later
-            systemClock.setElapsedRealtime(1240)
-            mediaProjectionRepo.mediaProjectionState.value =
-                MediaProjectionState.Projecting.SingleTask(
-                    "host.package",
-                    hostDeviceName = null,
-                    FakeActivityTaskManager.createTask(taskId = 1),
-                )
+        // WHEN we receive the recording task info a few milliseconds later
+        systemClock.setElapsedRealtime(1240)
+        mediaProjectionRepo.mediaProjectionState.value =
+            MediaProjectionState.Projecting.SingleTask(
+                "host.package",
+                hostDeviceName = null,
+                FakeActivityTaskManager.createTask(taskId = 1),
+            )
 
-            // THEN the start time is still the old start time
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .value
-                )
-                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
-        }
+        // THEN the start time is still the old start time
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
+        assertThat(
+                ((latest as OngoingActivityChipModel.Active).content
+                        as OngoingActivityChipModel.Content.Timer)
+                    .value
+            )
+            .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
+    }
 
     @Test
-    fun chip_recordingState_hasClickBehavior() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            assertThat((latest as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).clickBehavior)
-                .isInstanceOf(OngoingActivityChipModel.ClickBehavior.ExpandAction::class.java)
-        }
+    fun chip_recordingState_hasClickBehavior() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        assertThat((latest as OngoingActivityChipModel.Active).content)
+            .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
+        assertThat((latest as OngoingActivityChipModel.Active).clickBehavior)
+            .isInstanceOf(OngoingActivityChipModel.ClickBehavior.ExpandAction::class.java)
+    }
 
     @Test
     @DisableFlags(
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
-    fun chip_notProjecting_expandActionBehaviorShowsDialog() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value = MediaProjectionState.NotProjecting
+    fun chip_notProjecting_expandActionBehaviorShowsDialog() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        mediaProjectionRepo.mediaProjectionState.value = MediaProjectionState.NotProjecting
 
-            val expandAction =
-                ((latest as OngoingActivityChipModel.Active).clickBehavior
-                    as OngoingActivityChipModel.ClickBehavior.ExpandAction)
+        val expandAction =
+            ((latest as OngoingActivityChipModel.Active).clickBehavior
+                as OngoingActivityChipModel.ClickBehavior.ExpandAction)
 
-            expandAction.onClick(mockExpandable)
-            verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
-        }
+        expandAction.onClick(mockExpandable)
+        verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
@@ -412,18 +411,17 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
-    fun chip_projectingEntireScreen_expandActionBehaviorShowsDialog() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+    fun chip_projectingEntireScreen_expandActionBehaviorShowsDialog() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
 
-            val expandAction =
-                ((latest as OngoingActivityChipModel.Active).clickBehavior
-                    as OngoingActivityChipModel.ClickBehavior.ExpandAction)
+        val expandAction =
+            ((latest as OngoingActivityChipModel.Active).clickBehavior
+                as OngoingActivityChipModel.ClickBehavior.ExpandAction)
 
-            expandAction.onClick(mockExpandable)
-            verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
-        }
+        expandAction.onClick(mockExpandable)
+        verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
@@ -447,24 +445,23 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
-    fun chip_projectingSingleTask_expandActionBehaviorShowsDialog() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value =
-                MediaProjectionState.Projecting.SingleTask(
-                    "host.package",
-                    hostDeviceName = null,
-                    FakeActivityTaskManager.createTask(taskId = 1),
-                )
+    fun chip_projectingSingleTask_expandActionBehaviorShowsDialog() = testScope.runTest {
+        val latest by collectLastValue(underTest.chip)
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        mediaProjectionRepo.mediaProjectionState.value =
+            MediaProjectionState.Projecting.SingleTask(
+                "host.package",
+                hostDeviceName = null,
+                FakeActivityTaskManager.createTask(taskId = 1),
+            )
 
-            val expandAction =
-                ((latest as OngoingActivityChipModel.Active).clickBehavior
-                    as OngoingActivityChipModel.ClickBehavior.ExpandAction)
+        val expandAction =
+            ((latest as OngoingActivityChipModel.Active).clickBehavior
+                as OngoingActivityChipModel.ClickBehavior.ExpandAction)
 
-            expandAction.onClick(mockExpandable)
-            verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
-        }
+        expandAction.onClick(mockExpandable)
+        verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
@@ -491,84 +488,79 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR)
-    fun chip_recording_tapShowsScreenCaptureUi() =
-        kosmos.runTest {
-            whenever(
-                    activityStarter.executeRunnableDismissingKeyguard(
-                        any(),
-                        anyOrNull(),
-                        anyBoolean(),
-                        anyBoolean(),
-                        anyBoolean(),
-                    )
+    fun chip_recording_tapShowsScreenCaptureUi() = kosmos.runTest {
+        whenever(
+                activityStarter.executeRunnableDismissingKeyguard(
+                    any(),
+                    anyOrNull(),
+                    anyBoolean(),
+                    anyBoolean(),
+                    anyBoolean(),
                 )
-                .then { (it.arguments[0] as Runnable).run() }
-            val latest by collectLastValue(underTest.chip)
-            val screenCaptureUi by
-                collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+            )
+            .then { (it.arguments[0] as Runnable).run() }
+        val latest by collectLastValue(underTest.chip)
+        val screenCaptureUi by
+            collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
 
-            val expandAction =
-                (latest as OngoingActivityChipModel.Active).clickBehavior
-                    as OngoingActivityChipModel.ClickBehavior.ExpandAction
-            expandAction.onClick(mockExpandable)
+        val expandAction =
+            (latest as OngoingActivityChipModel.Active).clickBehavior
+                as OngoingActivityChipModel.ClickBehavior.ExpandAction
+        expandAction.onClick(mockExpandable)
 
-            assertThat(screenCaptureUi).isInstanceOf(ScreenCaptureUiState.Visible::class.java)
-        }
-
-    @Test
-    @EnableFlags(StatusBarHeadline.FLAG_NAME)
-    fun chip_starting_hasExpandable() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            val activeChip = latest as OngoingActivityChipModel.Active
-
-            assertThat(activeChip.expandable).isNotNull()
-        }
-
-    @Test
-    @DisableFlags(StatusBarHeadline.FLAG_NAME)
-    fun chip_starting_hasNoExpandable() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            val activeChip = latest as OngoingActivityChipModel.Active
-
-            assertThat(activeChip.expandable).isNull()
-        }
+        assertThat(screenCaptureUi).isInstanceOf(ScreenCaptureUiState.Visible::class.java)
+    }
 
     @Test
     @EnableFlags(StatusBarHeadline.FLAG_NAME)
-    fun chip_recording_hasExpandable() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_starting_hasExpandable() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
 
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            val activeChip = latest as OngoingActivityChipModel.Active
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        val activeChip = latest as OngoingActivityChipModel.Active
 
-            assertThat(activeChip.expandable).isNotNull()
-        }
+        assertThat(activeChip.expandable).isNotNull()
+    }
 
     @Test
     @DisableFlags(StatusBarHeadline.FLAG_NAME)
-    fun chip_recording_hasNoExpandable() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
+    fun chip_starting_hasNoExpandable() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chip)
 
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
 
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            val activeChip = latest as OngoingActivityChipModel.Active
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        val activeChip = latest as OngoingActivityChipModel.Active
 
-            assertThat(activeChip.expandable).isNull()
-        }
+        assertThat(activeChip.expandable).isNull()
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_recording_hasExpandable() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chip)
+
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        val activeChip = latest as OngoingActivityChipModel.Active
+
+        assertThat(activeChip.expandable).isNotNull()
+    }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_recording_hasNoExpandable() = kosmos.runTest {
+        val latest by collectLastValue(underTest.chip)
+
+        screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+        assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+        val activeChip = latest as OngoingActivityChipModel.Active
+
+        assertThat(activeChip.expandable).isNull()
+    }
 }
