@@ -2313,37 +2313,6 @@ java_aconfig_library {
     min_sdk_version: "30",
 }
 
-// Abel Safety
-aconfig_declarations {
-    name: "android.app.abelsafety.flags-aconfig",
-    package: "android.app.abelsafety.flags",
-    container: "system",
-    srcs: ["core/java/android/app/abelsafety/flags/flags.aconfig"],
-}
-
-java_aconfig_library {
-    name: "android.app.abelsafety.flags-aconfig-java",
-    aconfig_declarations: "android.app.abelsafety.flags-aconfig",
-    defaults: ["framework-minus-apex-aconfig-java-defaults"],
-}
-
-java_aconfig_library {
-    name: "android.app.abelsafety.flags-aconfig-java-host",
-    aconfig_declarations: "android.app.abelsafety.flags-aconfig",
-    defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    host_supported: true,
-}
-
-java_aconfig_library {
-    name: "android.app.abelsafety.exported-flags-aconfig-java",
-    aconfig_declarations: "android.app.abelsafety.flags-aconfig",
-    defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    apex_available: [
-        "//apex_available:platform",
-        "com.android.permission",
-    ],
-}
-
 // AppFunctions
 aconfig_declarations {
     name: "android.app.appfunctions.flags-aconfig",
