@@ -20,6 +20,7 @@ import static com.android.window.flags.Flags.FLAG_DIFFERENT_DISPLAY_LAUNCH_FOCUS
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_ALLOWLISTED_COMPONENT;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERMISSION;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_SDK_SANDBOX;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_BLOCK;
 
@@ -320,7 +321,7 @@ public class BackgroundActivityStartControllerTests {
         Mockito.when(mContext.getPackageManager()).thenReturn(mPackageManager);
         Mockito.when(mPackageManager.getAppUidForPrivateComputeCoreUid(pccUid))
                 .thenReturn(parentAppUid);
-        Mockito.when(mService.hasActiveVisibleWindow(parentAppUid)).thenReturn(true);
+        Mockito.when(mService.hasActiveVisibleNotPinnedWindow(parentAppUid)).thenReturn(true);
 
         int callingPid = REGULAR_PID_1;
         String callingPackage = "com.android.pcc";
@@ -345,6 +346,97 @@ public class BackgroundActivityStartControllerTests {
         assertThat(mBalAllowedLogs).containsExactly(
                 new BalAllowedLog("package.app3/someClass",
                         BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW));
+    }
+
+    @Test
+    public void testPccActivityStart_parentPinnedOnly_isBlocked() {
+        int parentAppUid = REGULAR_UID_1;
+        int pccUid = REGULAR_UID_1 + Process.FIRST_PCC_UID - Process.FIRST_APPLICATION_UID;
+        Mockito.when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        Mockito.when(mPackageManager.getAppUidForPrivateComputeCoreUid(pccUid))
+                .thenReturn(parentAppUid);
+        Mockito.when(mService.hasActiveVisibleWindow(parentAppUid)).thenReturn(true);
+        Mockito.when(mService.hasActiveVisibleNotPinnedWindow(parentAppUid)).thenReturn(false);
+
+        int callingPid = REGULAR_PID_1;
+        String callingPackage = "com.android.pcc";
+        PendingIntentRecord originatingPendingIntent = null;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = ActivityOptions.makeBasic();
+
+        BalVerdict verdict = mController.checkBackgroundActivityStart(
+                pccUid,
+                callingPid,
+                callingPackage,
+                pccUid, // realCallingUid
+                callingPid, // realCallingPid
+                mCallerApp,
+                originatingPendingIntent,
+                false, // allowBalExemptionForSystemProcess
+                mResultRecord,
+                intent,
+                checkedOptions);
+
+        assertThat(verdict.getCode()).isEqualTo(BAL_BLOCK);
+    }
+
+    @Test
+    public void testSdkSandboxActivityStart_appVisibleNotPinned_isAllowed() {
+        int parentAppUid = REGULAR_UID_1;
+        int sdkSandboxUid = Process.toSdkSandboxUid(parentAppUid);
+        Mockito.when(mService.hasActiveVisibleNotPinnedWindow(parentAppUid)).thenReturn(true);
+
+        int callingPid = REGULAR_PID_1;
+        String callingPackage = "com.android.sdksandbox";
+        PendingIntentRecord originatingPendingIntent = null;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = ActivityOptions.makeBasic();
+
+        BalVerdict verdict = mController.checkBackgroundActivityStart(
+                sdkSandboxUid,
+                callingPid,
+                callingPackage,
+                sdkSandboxUid, // realCallingUid
+                callingPid, // realCallingPid
+                mCallerApp,
+                originatingPendingIntent,
+                false, // allowBalExemptionForSystemProcess
+                mResultRecord,
+                intent,
+                checkedOptions);
+
+        assertThat(verdict.getCode()).isEqualTo(BAL_ALLOW_SDK_SANDBOX);
+        assertThat(mBalAllowedLogs).containsExactly(
+                new BalAllowedLog("package.app3/someClass", BAL_ALLOW_SDK_SANDBOX));
+    }
+
+    @Test
+    public void testSdkSandboxActivityStart_appPinnedOnly_isBlocked() {
+        int parentAppUid = REGULAR_UID_1;
+        int sdkSandboxUid = Process.toSdkSandboxUid(parentAppUid);
+        Mockito.when(mService.hasActiveVisibleWindow(parentAppUid)).thenReturn(true);
+        Mockito.when(mService.hasActiveVisibleNotPinnedWindow(parentAppUid)).thenReturn(false);
+
+        int callingPid = REGULAR_PID_1;
+        String callingPackage = "com.android.sdksandbox";
+        PendingIntentRecord originatingPendingIntent = null;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = ActivityOptions.makeBasic();
+
+        BalVerdict verdict = mController.checkBackgroundActivityStart(
+                sdkSandboxUid,
+                callingPid,
+                callingPackage,
+                sdkSandboxUid, // realCallingUid
+                callingPid, // realCallingPid
+                mCallerApp,
+                originatingPendingIntent,
+                false, // allowBalExemptionForSystemProcess
+                mResultRecord,
+                intent,
+                checkedOptions);
+
+        assertThat(verdict.getCode()).isEqualTo(BAL_BLOCK);
     }
 
     @Test
