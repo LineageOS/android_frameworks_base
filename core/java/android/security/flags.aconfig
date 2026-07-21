@@ -283,3 +283,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_previous_credential"
+    namespace: "security"
+    description: "Allow the previous credential to reset the lock credential "
+    bug: "537005877"
+}
