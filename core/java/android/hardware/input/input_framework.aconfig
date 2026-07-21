@@ -273,9 +273,9 @@ flag {
 }
 
 flag {
-    name: "enable_new_26q4_keycodes"
+    name: "enable_new_27q2_keycodes"
     namespace: "input"
-    description: "Enables new 26Q4 keycodes"
-    bug: "530306065"
+    description: "Enables new 27Q2 keycodes"
+    bug: "524332573"
     is_exported: true
 }
