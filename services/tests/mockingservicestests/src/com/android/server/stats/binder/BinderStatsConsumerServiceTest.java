@@ -194,7 +194,7 @@ public class BinderStatsConsumerServiceTest {
         builder.writeInt(jvmErr);
         builder.writeInt(reportFail);
         builder.writeFloat(scaledTimeMonitoredHrs);
-        return builder.usePooledBuffer().build();
+        return builder.build();
     }
 
     @Test
@@ -236,7 +236,7 @@ public class BinderStatsConsumerServiceTest {
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
 
         // 2. Execute CUJ
-        mService.reportSecondGranularityStats(stats, droppedStats);
+        mService.reportSecondGranularityStats(stats, droppedStats, 0);
         flushStats();
 
         // 3. Verify results
@@ -506,7 +506,7 @@ public class BinderStatsConsumerServiceTest {
     @Test
     public void testReportSingleSecondGranularityStats_timeBasedFlush() throws Exception {
         // 1. Setup inputs and expected values
-        long startTime = android.os.SystemClock.elapsedRealtime();
+        long startTime = 100_000L;
         SingleSecondBinderStats[] stats1 = new SingleSecondBinderStats[1];
         stats1[0] = new SingleSecondBinderStats();
         stats1[0].clientUid = 1000;
@@ -547,16 +547,17 @@ public class BinderStatsConsumerServiceTest {
             expectedHistogram1 = new int[0];
         }
 
-        StatsEvent expectedEvent1 =
-                buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram1);
-        StatsEvent expectedMetadataEvent = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                (float) startTime / (3_600_000L * SHARDING_FACTOR));
+        AtomsProto.Atom expectedEvent1Atom =
+                StatsEventTestUtils.convertToAtom(
+                        buildSingleSecondBinderCallsStats(stats1[0], 1, expectedHistogram1));
         AtomsProto.Atom expectedMetadataAtom =
-                StatsEventTestUtils.convertToAtom(expectedMetadataEvent);
-        StatsEvent expectedMetadataEvent1 = buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                0, (float) startTime / (3_600_000L * SHARDING_FACTOR));
-        StatsEvent expectedMetadataEvent2 = buildStatsMetadataEvent(
-                5, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61_000.0f / (3_600_000L * SHARDING_FACTOR));
+                StatsEventTestUtils.convertToAtom(
+                        buildStatsMetadataEvent(10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                (float) startTime / (3_600_000L * SHARDING_FACTOR)));
+        AtomsProto.Atom expectedMetadataEvent2Atom =
+                StatsEventTestUtils.convertToAtom(
+                        buildStatsMetadataEvent(5, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                61_000.0f / (3_600_000L * SHARDING_FACTOR)));
 
         // 2. Execute CUJ
         // First report: creates the bucket at startTime
@@ -564,9 +565,6 @@ public class BinderStatsConsumerServiceTest {
 
         // Verify only metadata reporting.
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
-        AtomsProto.Atom actualMetadataAtom =
-                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getAllValues().get(0));
-        assertEquals(expectedMetadataAtom, actualMetadataAtom);
 
         // Second report (different client) at startTime + 61s: should trigger flush of the
         // first bucket
@@ -576,10 +574,16 @@ public class BinderStatsConsumerServiceTest {
         // 3. Verify results
         // Verify that the everything was reported (plus metadata)
         verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(3));
+        List<StatsEvent> allCaptured = mStatsEventCaptor.getAllValues();
+        AtomsProto.Atom actualMetadataAtom = StatsEventTestUtils.convertToAtom(allCaptured.get(0));
+        List<AtomsProto.Atom> remainingActualAtoms = List.of(
+                StatsEventTestUtils.convertToAtom(allCaptured.get(2)),
+                StatsEventTestUtils.convertToAtom(allCaptured.get(3)));
+
+        assertEquals(expectedMetadataAtom, actualMetadataAtom);
         assertTrue("Missing expected atoms",
-                convertToAtoms(mStatsEventCaptor.getAllValues())
-                        .containsAll(convertToAtoms(
-                                expectedMetadataEvent1, expectedEvent1, expectedMetadataEvent2)));
+                remainingActualAtoms.containsAll(
+                        List.of(expectedEvent1Atom, expectedMetadataEvent2Atom)));
     }
 
     @Test
@@ -947,7 +951,7 @@ public class BinderStatsConsumerServiceTest {
         AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
 
         // 2. Execute CUJ
-        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
+        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats, 0);
         flushStats();
 
         // 3. Verify results
