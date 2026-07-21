@@ -119,36 +119,35 @@ class RemoteSelectionToolbar(
     // input to miss this embedded window. Then on the client popup window we need the same
     // touchable region again to avoid the input hitting the popup window after it misses
     // the embedded window.
-    private val insetsComputer =
-        ViewTreeObserver.OnComputeInternalInsetsListener { info ->
-            info.contentInsets.setEmpty()
-            info.visibleInsets.setEmpty()
-            val mainPanelSize = mainPanelSize ?: return@OnComputeInternalInsetsListener
-            val x = contentContainer.x.toInt()
-            val y = contentContainer.y.toInt()
-            if (isOverflowOpen && overflowPanelSize != null) {
-                info.touchableRegion.set(
-                    x,
-                    y,
-                    x + overflowPanelSize!!.width,
-                    y + overflowPanelSize!!.height,
-                )
-            } else {
-                val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
-                val bottomPanelY = y + topPanelSize.height + gapHeight
+    private val insetsComputer = ViewTreeObserver.OnComputeInternalInsetsListener { info ->
+        info.contentInsets.setEmpty()
+        info.visibleInsets.setEmpty()
+        val mainPanelSize = mainPanelSize ?: return@OnComputeInternalInsetsListener
+        val x = contentContainer.x.toInt()
+        val y = contentContainer.y.toInt()
+        if (isOverflowOpen && overflowPanelSize != null) {
+            info.touchableRegion.set(
+                x,
+                y,
+                x + overflowPanelSize!!.width,
+                y + overflowPanelSize!!.height,
+            )
+        } else {
+            val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
+            val bottomPanelY = y + topPanelSize.height + gapHeight
 
-                info.touchableRegion.set(x, y, x + topPanelSize.width, y + topPanelSize.height)
-                info.touchableRegion.union(
-                    Rect(
-                        x,
-                        bottomPanelY,
-                        x + bottomPanelSize.width,
-                        bottomPanelY + bottomPanelSize.height,
-                    )
+            info.touchableRegion.set(x, y, x + topPanelSize.width, y + topPanelSize.height)
+            info.touchableRegion.union(
+                Rect(
+                    x,
+                    bottomPanelY,
+                    x + bottomPanelSize.width,
+                    bottomPanelY + bottomPanelSize.height,
                 )
-            }
-            info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+            )
         }
+        info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+    }
     @VisibleForTesting
     val contentHolder =
         FrameLayout(context).apply {
@@ -258,41 +257,38 @@ class RemoteSelectionToolbar(
         )
 
     /* Menu items and click listeners */
-    private val menuItemButtonOnClickListener =
-        View.OnClickListener { v: View ->
-            // Post the callback to fg thread because the onPasteAction() callback
-            // needs to be synchronous but it shouldn't block the main thread.
-            handler.post {
-                val tag = v.tag
-                if (tag is ToolbarMenuItem) {
-                    if (
-                        tag.itemId == android.R.id.textAssist ||
-                            tag.groupId == android.R.id.textAssist
-                    ) {
-                        val intent = classificationResult?.pendingIntent
-                        if (intent != null) {
-                            try {
-                                val options = android.app.ActivityOptions.makeBasic()
-                                options.pendingIntentBackgroundActivityStartMode =
-                                    android.app.ActivityOptions
-                                        .MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                                intent.send(null, 0, null, null, null, null, options.toBundle())
-                            } catch (e: PendingIntent.CanceledException) {
-                                Log.e(TAG, "Failed to send pending intent", e)
-                            }
-                            dismiss(hostUid)
-                        } else {
-                            callback.onMenuItemClicked(tag.itemIndex)
+    private val menuItemButtonOnClickListener = View.OnClickListener { v: View ->
+        // Post the callback to fg thread because the onPasteAction() callback
+        // needs to be synchronous but it shouldn't block the main thread.
+        handler.post {
+            val tag = v.tag
+            if (tag is ToolbarMenuItem) {
+                if (
+                    tag.itemId == android.R.id.textAssist || tag.groupId == android.R.id.textAssist
+                ) {
+                    val intent = classificationResult?.pendingIntent
+                    if (intent != null) {
+                        try {
+                            val options = android.app.ActivityOptions.makeBasic()
+                            options.pendingIntentBackgroundActivityStartMode =
+                                android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                            intent.send(null, 0, null, null, null, null, options.toBundle())
+                        } catch (e: PendingIntent.CanceledException) {
+                            Log.e(TAG, "Failed to send pending intent", e)
                         }
-                        return@post
+                        dismiss(hostUid)
+                    } else {
+                        callback.onMenuItemClicked(tag.itemIndex)
                     }
-                    if (tag.itemId == R.id.paste || tag.itemId == R.id.pasteAsPlainText) {
-                        onPasteActionCallback.onPasteAction(hostUid)
-                    }
-                    callback.onMenuItemClicked(tag.itemIndex)
+                    return@post
                 }
+                if (tag.itemId == R.id.paste || tag.itemId == R.id.pasteAsPlainText) {
+                    onPasteActionCallback.onPasteAction(hostUid)
+                }
+                callback.onMenuItemClicked(tag.itemIndex)
             }
         }
+    }
 
     private val viewPortOnScreen = Rect() // portion of screen we can draw in.
 
@@ -314,6 +310,7 @@ class RemoteSelectionToolbar(
     @VisibleForTesting
     internal val assistMenuItem: ToolbarMenuItem?
         get() = menuItems?.firstOrNull { it.itemId == android.R.id.textAssist }
+
     private var surfacePackage: SurfacePackage? = null
 
     /** @see preparePopupContent */
@@ -1903,61 +1900,60 @@ internal class SelectionTextClassifier(
         activeFuture?.cancel(true)
         val currentRequestId = ++sequenceNumber
 
-        activeFuture =
-            executor.submit {
-                try {
-                    val userContext =
-                        context.createContextAsUser(
-                            android.os.UserHandle.getUserHandleForUid(hostUid),
-                            0,
-                        )
-                    val classificationManager =
-                        userContext.getSystemService(
-                            android.view.textclassifier.TextClassificationManager::class.java
-                        ) ?: return@submit
-                    val textClassifier = classificationManager.textClassifier ?: return@submit
+        activeFuture = executor.submit {
+            try {
+                val userContext =
+                    context.createContextAsUser(
+                        android.os.UserHandle.getUserHandleForUid(hostUid),
+                        0,
+                    )
+                val classificationManager =
+                    userContext.getSystemService(
+                        android.view.textclassifier.TextClassificationManager::class.java
+                    ) ?: return@submit
+                val textClassifier = classificationManager.textClassifier ?: return@submit
 
-                    val request =
-                        TextClassification.Request.Builder(text, start, end)
-                            .setDefaultLocales(locales)
-                            .build()
-                    val classification = textClassifier.classifyText(request)
+                val request =
+                    TextClassification.Request.Builder(text, start, end)
+                        .setDefaultLocales(locales)
+                        .build()
+                val classification = textClassifier.classifyText(request)
 
-                    var title: CharSequence? = null
-                    var icon: android.graphics.drawable.Icon? = null
-                    var pendingIntent: PendingIntent? = null
+                var title: CharSequence? = null
+                var icon: android.graphics.drawable.Icon? = null
+                var pendingIntent: PendingIntent? = null
 
-                    if (classification.actions.isNotEmpty()) {
-                        val action = classification.actions[0]
-                        title = action.title
-                        if (action.shouldShowIcon()) {
-                            icon = action.icon
-                        }
-                        pendingIntent = action.actionIntent
+                if (classification.actions.isNotEmpty()) {
+                    val action = classification.actions[0]
+                    title = action.title
+                    if (action.shouldShowIcon()) {
+                        icon = action.icon
                     }
-
-                    if (title != null) {
-                        val assistItem =
-                            ToolbarMenuItem().apply {
-                                this.itemId = android.R.id.textAssist
-                                this.groupId = android.R.id.textAssist
-                                this.priority = ToolbarMenuItem.PRIORITY_PRIMARY
-                                this.title = title
-                                this.icon = icon
-                                this.itemIndex = -1
-                            }
-                        val result = ClassificationResult(assistItem, pendingIntent)
-
-                        handler.post {
-                            if (currentRequestId == sequenceNumber) {
-                                onResult(result)
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e("RemoteSelectionToolbar", "Failed to classify text", e)
+                    pendingIntent = action.actionIntent
                 }
+
+                if (title != null) {
+                    val assistItem =
+                        ToolbarMenuItem().apply {
+                            this.itemId = android.R.id.textAssist
+                            this.groupId = android.R.id.textAssist
+                            this.priority = ToolbarMenuItem.PRIORITY_PRIMARY
+                            this.title = title
+                            this.icon = icon
+                            this.itemIndex = -1
+                        }
+                    val result = ClassificationResult(assistItem, pendingIntent)
+
+                    handler.post {
+                        if (currentRequestId == sequenceNumber) {
+                            onResult(result)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("RemoteSelectionToolbar", "Failed to classify text", e)
             }
+        }
     }
 
     fun cancel() {
