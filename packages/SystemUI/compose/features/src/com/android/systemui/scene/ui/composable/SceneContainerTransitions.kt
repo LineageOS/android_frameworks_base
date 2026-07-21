@@ -8,6 +8,7 @@ import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
 import com.android.compose.animation.scene.transitions
 import com.android.internal.jank.Cuj
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
+import com.android.systemui.Flags
 import com.android.systemui.keyguard.shared.model.KeyguardTransitionKeys
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.panels.ui.viewmodel.AnimateQsTilesViewModel
@@ -50,11 +51,13 @@ import com.android.systemui.scene.ui.composable.transitions.lockscreenToQuickSet
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToQuickSettingsSceneTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSingleShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToSplitShadeTransition
+import com.android.systemui.scene.ui.composable.transitions.lockscreenToSupervisionTransition
 import com.android.systemui.scene.ui.composable.transitions.quickSettingsToAlwaysOnDisplayTransition
 import com.android.systemui.scene.ui.composable.transitions.quickSettingsToShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.shadeToAlwaysOnDisplayTransition
 import com.android.systemui.scene.ui.composable.transitions.shadeToQuickSettingsTransition
 import com.android.systemui.scene.ui.composable.transitions.sharedBouncerTransitions
+import com.android.systemui.scene.ui.composable.transitions.supervisionToGoneTransition
 import com.android.systemui.scene.ui.composable.transitions.toBouncerTransition
 import com.android.systemui.scene.ui.composable.transitions.toGoneWithActivityLaunchTransition
 import com.android.systemui.scene.ui.composable.transitions.toNotificationsShadeTransition
@@ -249,6 +252,12 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 key = KeyguardTransitionKeys.AodToGoneTransition,
             ) {
                 aodToGoneTransition()
+            }
+            if (Flags.supervisionLockscreenScene()) {
+                from(Scenes.Lockscreen, to = Scenes.Supervision) {
+                    lockscreenToSupervisionTransition()
+                }
+                from(Scenes.Supervision, to = Scenes.Gone) { supervisionToGoneTransition() }
             }
             from(
                 Scenes.QuickSettings,
