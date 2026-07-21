@@ -1413,6 +1413,10 @@ public class MediaSessionService extends SystemService implements Monitor {
                 Log.w(TAG, "Failed to add listener", e);
                 mOnMediaKeyEventSessionChangedListeners.remove(cbBinder);
             }
+            if (com.android.media.mediasession.flags.Flags
+                    .pushMediaKeyEventSessionFromServiceOnAdd()) {
+                pushAddressedPlayerChangedLocked(listener);
+            }
         }
 
         public void removeOnMediaKeyEventSessionChangedListener(
