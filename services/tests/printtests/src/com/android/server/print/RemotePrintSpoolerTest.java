@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -46,6 +47,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -65,6 +67,7 @@ public class RemotePrintSpoolerTest {
 
     @Mock private IBinder mMockBinder;
 
+    private ServiceConnection mCapturedConnection;
     private RemotePrintSpooler mSpooler;
     private AutoCloseable mMockitoSession;
 
@@ -89,8 +92,8 @@ public class RemotePrintSpoolerTest {
 
         doAnswer(
                         invocation -> {
-                            ServiceConnection conn = invocation.getArgument(1);
-                            conn.onServiceConnected(
+                            mCapturedConnection = invocation.getArgument(1);
+                            mCapturedConnection.onServiceConnected(
                                     new ComponentName(
                                             "com.android.printspooler", "PrintSpoolerService"),
                                     mMockBinder);
@@ -132,6 +135,64 @@ public class RemotePrintSpoolerTest {
         mSpooler.destroy();
 
         assertThrows(IllegalStateException.class, () -> mSpooler.getPrintJobInfos(null, 0, 0));
+    }
+
+    @Test
+    public void testBindServiceAsUserReturnsFalse_unbindsConnectionAndResetsNeedsUnbind() {
+        doReturn(false).when(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        verify(mContext).unbindService(any());
+
+        mSpooler.destroy();
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    public void testOnBindingDied_unbindsDeadConnectionBeforeRebinding() {
+        InOrder inOrder = inOrder(mContext);
+
+        // Initial operation triggers first bindServiceAsUser call
+        mSpooler.getPrintJobInfos(null, 0, 0);
+        inOrder.verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Simulate binding death
+        mCapturedConnection.onBindingDied(
+                new ComponentName("com.android.printspooler", "PrintSpoolerService"));
+
+        // Subsequent operation MUST unbind dead connection FIRST, then trigger second
+        // bindServiceAsUser call
+        mSpooler.getPrintJobInfos(null, 0, 0);
+        inOrder.verify(mContext).unbindService(any());
+        inOrder.verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Destroy unbinds the second connection
+        mSpooler.destroy();
+        inOrder.verify(mContext).unbindService(any());
+    }
+
+    @Test
+    public void testOnNullBinding_unbindsDeadConnectionBeforeRebinding() {
+        InOrder inOrder = inOrder(mContext);
+
+        // Initial operation triggers first bindServiceAsUser call
+        mSpooler.getPrintJobInfos(null, 0, 0);
+        inOrder.verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Simulate null binding
+        mCapturedConnection.onNullBinding(
+                new ComponentName("com.android.printspooler", "PrintSpoolerService"));
+
+        // Subsequent operation MUST unbind dead connection FIRST, then trigger second
+        // bindServiceAsUser call
+        mSpooler.getPrintJobInfos(null, 0, 0);
+        inOrder.verify(mContext).unbindService(any());
+        inOrder.verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Destroy unbinds the second connection
+        mSpooler.destroy();
+        inOrder.verify(mContext).unbindService(any());
     }
 
     @Test
