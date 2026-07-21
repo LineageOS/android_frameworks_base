@@ -263,8 +263,9 @@ public class CreateUserDialogController {
                             KEY_ADD_USER_LONG_MESSAGE_DISPLAYED,
                             true).apply();
                 }
-                final int initialButtonResId =
-                        !mCanCreateAdminUser && !mCanEditUserInfo ? R.string.done : R.string.next;
+                final int initialButtonResId = !mCanCreateAdminUser && !mCanEditUserInfo
+                        ? R.string.user_add_user_button_done
+                        : R.string.user_add_user_button_next;
                 Drawable icon = mActivity.getDrawable(R.drawable.ic_person_add);
                 mCustomDialogHelper.setVisibility(mCustomDialogHelper.ICON, true)
                         .setVisibility(mCustomDialogHelper.MESSAGE, true)
