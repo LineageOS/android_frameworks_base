@@ -423,7 +423,7 @@ public class PersonalContextManagerService extends SystemService {
                             Executors.newSingleThreadExecutor());
             final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
                     componentManager, mLogger, mExecutor);
-            final ServiceInfo haloServiceInfo = Flags.enableHaloAceRendering()
+            final ServiceInfo haloServiceInfo = Flags.surfaceBasedWorkflows()
                     ? HaloRenderer.findHaloBridgeService(userContext, user.getUserHandle())
                     : null;
             final HaloRenderer haloRenderer = haloServiceInfo != null
