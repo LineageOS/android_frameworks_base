@@ -29,9 +29,11 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
 import com.android.systemui.notifications.ui.composable.Notifications.Elements
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 
@@ -52,6 +54,10 @@ internal fun ContentScope.StackPlaceholder(
     stackScrollView: NotificationScrollView,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val stackTopPadding =
+        context.resources.getDimensionPixelSize(R.dimen.notification_side_paddings_single).toFloat()
+
     Box(
         modifier =
             modifier
@@ -71,7 +77,7 @@ internal fun ContentScope.StackPlaceholder(
                             " position=$positionInWindow" +
                             " bounds=${coordinates.boundsInWindow()}"
                     }
-                    viewModel.setStackScrollTop(positionInWindow.y)
+                    viewModel.setStackScrollTop(positionInWindow.y, stackTopPadding)
                 }
                 .onUnplaced {
                     debugLog(viewModel) { "$tag.STACK onUnplaced" }
