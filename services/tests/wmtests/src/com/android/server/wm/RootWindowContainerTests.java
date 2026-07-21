@@ -99,6 +99,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.internal.app.ResolverActivity;
 import com.android.internal.os.BackgroundThread;
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -300,6 +301,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
     public void testTaskLayerRankFreeform() {
         final Task[] freeformTasks = new Task[3];
         final WindowProcessController[] processes = new WindowProcessController[3];
@@ -324,11 +326,11 @@ public class RootWindowContainerTests extends WindowTestsBase {
         assertEquals(2, freeformTasks[1].mLayerRank);
         assertEquals(3, freeformTasks[0].mLayerRank);
         assertFalse("Top doesn't need perceptible hint", (processes[2].getActivityStateFlags()
-                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
         assertTrue((processes[1].getActivityStateFlags()
-                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
         assertTrue((processes[0].getActivityStateFlags()
-                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
 
         // Make task2 occlude half of task0.
         clearInvocations(mAtm);
@@ -339,7 +341,69 @@ public class RootWindowContainerTests extends WindowTestsBase {
         assertTrue((stateFlags0
                 & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE) != 0);
         assertFalse((stateFlags0
-                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0);
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        verify(mAtm).updateOomAdj();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testTaskLayerRankFreeResize() {
+        final Task parentRootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        parentRootTask.setCanLeafTasksResizeFreely(true);
+
+        final Task[] freeResizeTasks = new Task[3];
+        final WindowProcessController[] processes = new WindowProcessController[3];
+        for (int i = 0; i < freeResizeTasks.length; i++) {
+            freeResizeTasks[i] = new TaskBuilder(mSupervisor)
+                    .setParentTask(parentRootTask)
+                    .setCreateActivity(true).build();
+            final ActivityRecord r = freeResizeTasks[i].getTopMostActivity();
+            r.setState(RESUMED, "test");
+            processes[i] = r.app;
+        }
+        resizeDisplay(mDisplayContent, 2400, 2000);
+        // ---------
+        // | 2 | 1 |
+        // ---------
+        // | 0 |   |
+        // ---------
+        freeResizeTasks[2].setBounds(0, 0, 1000, 1000);
+        freeResizeTasks[1].setBounds(1000, 0, 2000, 1000);
+        freeResizeTasks[0].setBounds(0, 1000, 1000, 2000);
+        mRootWindowContainer.rankTaskLayers();
+        assertTrue("freeformDeprecationEnabled flag must be enabled",
+                Flags.freeformDeprecationEnabled());
+        assertTrue("parentRootTask mCreatedByOrganizer must be true",
+                parentRootTask.mCreatedByOrganizer);
+        assertTrue("Task 2 canResizeFreely must be true",
+                freeResizeTasks[2].canResizeFreely());
+        assertTrue("Task 1 canResizeFreely must be true",
+                freeResizeTasks[1].canResizeFreely());
+        assertTrue("Task 0 canResizeFreely must be true",
+                freeResizeTasks[0].canResizeFreely());
+        assertEquals(1, freeResizeTasks[2].mLayerRank);
+        assertEquals(2, freeResizeTasks[1].mLayerRank);
+        assertEquals(3, freeResizeTasks[0].mLayerRank);
+        assertFalse("Top doesn't need perceptible hint", (processes[2].getActivityStateFlags()
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertTrue((processes[1].getActivityStateFlags()
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertTrue((processes[0].getActivityStateFlags()
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+
+        // Make task2 occlude half of task0.
+        clearInvocations(mAtm);
+        freeResizeTasks[2].setBounds(0, 0, 1000, 1500);
+        waitHandlerIdle(mWm.mH);
+        // The process of task0 will demote from perceptible to visible.
+        final int stateFlags0 = processes[0].getActivityStateFlags();
+        assertTrue((stateFlags0
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE) != 0);
+        assertFalse((stateFlags0
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
         verify(mAtm).updateOomAdj();
     }
 

@@ -426,8 +426,8 @@ class Task extends TaskFragment {
     // This number will be assigned when we evaluate OOM scores for all visible tasks.
     int mLayerRank = LAYER_RANK_INVISIBLE;
 
-    /** A 0~100 ratio to indicate the percentage of visible area on screen of a freeform task. */
-    int mNonOccludedFreeformAreaRatio;
+    /** A 0~100 ratio to indicate the percentage of visible area on screen of a free-resize task. */
+    int mFreeResizeVisibleAreaRatio;
 
     /* Unique identifier for this task. */
     final int mTaskId;
@@ -1355,21 +1355,22 @@ class Task extends TaskFragment {
     void onResize() {
         super.onResize();
         mLeafTaskBoundsFromOptions = false;
-        onTaskBoundsChangedForFreeform();
+        onFreeResizeTaskBoundsChanged();
     }
 
     @Override
     void onMovedByResize() {
         super.onMovedByResize();
         mLeafTaskBoundsFromOptions = false;
-        onTaskBoundsChangedForFreeform();
+        onFreeResizeTaskBoundsChanged();
     }
 
-    private void onTaskBoundsChangedForFreeform() {
-        if (!isVisibleRequested() || !inFreeformWindowingMode()) {
+    private void onFreeResizeTaskBoundsChanged() {
+        if (!isVisibleRequested() || !canResizeFreely()) {
             return;
         }
 
+        // TODO(b/410687864): Check persistTaskBounds() capability here.
         mAtmService.notifyTaskPersisterLocked(this, false /* flush */);
 
         mRootWindowContainer.invalidateTaskLayersAndUpdateOomAdjIfNeeded();
@@ -6434,9 +6435,9 @@ class Task extends TaskFragment {
             pw.print(prefix); pw.print("  mLastNonFullscreenBounds=");
             pw.println(mLastNonFullscreenBounds);
         }
-        if (mNonOccludedFreeformAreaRatio != 0) {
-            pw.print(prefix); pw.print("  mNonOccludedFreeformAreaRatio=");
-            pw.println(mNonOccludedFreeformAreaRatio);
+        if (mFreeResizeVisibleAreaRatio != 0) {
+            pw.print(prefix); pw.print("  mFreeResizeVisibleAreaRatio=");
+            pw.println(mFreeResizeVisibleAreaRatio);
         }
         if (isLeafTask()) {
             pw.println(prefix + "  isSleeping=" + shouldSleepActivities());

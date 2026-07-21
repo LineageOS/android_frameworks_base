@@ -73,12 +73,15 @@ import android.graphics.Rect;
 import android.os.LocaleList;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Display;
 import android.view.DisplayInfo;
 
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.wm.utils.StubOrganizer;
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -933,7 +936,143 @@ public class WindowProcessControllerTests extends WindowTestsBase {
         verify(tracker, never()).onAnyActivityVisible(mWpc);
     }
 
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeProcessActivityState_freeformTask_perceptible_flagDisabled() {
+        final Task task = createTask(mDisplayContent);
+        task.setWindowingMode(WINDOWING_MODE_FREEFORM);
 
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        task.mLayerRank = 2;
+        task.mFreeResizeVisibleAreaRatio = 100;
+
+        mWpc.computeProcessActivityState();
+
+        final int flags = mWpc.getActivityStateFlags();
+        assertTrue((flags & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertFalse((flags
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE) != 0);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeProcessActivityState_freeformTask_occluded_flagDisabled() {
+        final Task task = createTask(mDisplayContent);
+        task.setWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        task.mLayerRank = 2;
+        task.mFreeResizeVisibleAreaRatio = 0;
+
+        mWpc.computeProcessActivityState();
+
+        final int flags = mWpc.getActivityStateFlags();
+        assertFalse((flags & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertTrue((flags
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE) != 0);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeProcessActivityState_freeResizeTask_flagDisabled_ignored() {
+        final Task parentRootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        parentRootTask.setCanLeafTasksResizeFreely(true);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setParentTask(parentRootTask)
+                .build();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        task.mLayerRank = 2;
+        task.mFreeResizeVisibleAreaRatio = 100;
+
+        mWpc.computeProcessActivityState();
+
+        final int flags = mWpc.getActivityStateFlags();
+        assertFalse((flags & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertFalse((flags
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE) != 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeProcessActivityState_freeResizeTask_perceptible_flagEnabled() {
+        final Task parentRootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        parentRootTask.setCanLeafTasksResizeFreely(true);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setParentTask(parentRootTask)
+                .build();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        task.mLayerRank = 2;
+        task.mFreeResizeVisibleAreaRatio = 100;
+
+        mWpc.computeProcessActivityState();
+
+        final int flags = mWpc.getActivityStateFlags();
+        assertTrue((flags & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertFalse((flags
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE) != 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testComputeProcessActivityState_freeResizeTask_occluded_flagEnabled() {
+        final Task parentRootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        parentRootTask.setCanLeafTasksResizeFreely(true);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setParentTask(parentRootTask)
+                .build();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(mWpc)
+                .build();
+        activity.setVisibleRequested(true);
+        activity.setState(RESUMED, "test");
+
+        task.mLayerRank = 2;
+        task.mFreeResizeVisibleAreaRatio = 0;
+
+        mWpc.computeProcessActivityState();
+
+        final int flags = mWpc.getActivityStateFlags();
+        assertFalse((flags & ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0);
+        assertTrue((flags
+                & ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE) != 0);
+    }
 
     private TestDisplayContent createTestDisplayContentInContainer() {
         return new TestDisplayContent.Builder(mAtm, 1000, 1500).build();

@@ -18,9 +18,7 @@ package com.android.server.am;
 
 import static android.app.ActivityManager.PROCESS_CAPABILITY_ALL;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_BFSL;
-import static android.app.ActivityManager.PROCESS_CAPABILITY_CPU_TIME;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
-import static android.app.ActivityManager.PROCESS_CAPABILITY_IMPLICIT_CPU_TIME;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
@@ -105,10 +103,10 @@ import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PA
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -173,7 +171,6 @@ import com.android.server.am.psc.ProcessStateController;
 import com.android.server.am.psc.ProcessStateController.ProcessLruUpdater;
 import com.android.server.am.psc.ServiceRecordInternal;
 import com.android.server.am.psc.UidRecordInternal;
-import com.android.server.tests.assertutils.FlagAssert;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 import com.android.server.wm.ActivityTaskManagerService;
 import com.android.server.wm.WindowProcessController;
@@ -710,11 +707,11 @@ public class MockingOomAdjusterTests {
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM);
+                | ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_TOP_APP);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
-        assertEquals("perceptible-freeform-activity", app.getAdjType());
+        assertEquals("perceptible-free-resize-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
@@ -727,11 +724,11 @@ public class MockingOomAdjusterTests {
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM);
+                | ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_BACKGROUND);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
-        assertEquals("occluded-freeform-activity", app.getAdjType());
+        assertEquals("occluded-free-resize-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
     }
 

@@ -43,9 +43,17 @@ public final class ActivityStateFlags {
     public static final int ACTIVITY_STATE_FLAG_HAS_RESUMED = 1 << 21;
     public static final int ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK = 1 << 22;
     public static final int ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN = 1 << 23;
-    public static final int ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM = 1 << 24;
+    /**
+     * Activity state flag indicating that the process contains a resumed activity
+     * in a free-resizable task that is perceptible (visible and not fully occluded).
+     */
+    public static final int ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE = 1 << 24;
     public static final int ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE = 1 << 25;
-    public static final int ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM = 1 << 26;
+    /**
+     * Activity state flag indicating that the process contains a resumed activity
+     * in a free-resizable task that is visually occluded.
+     */
+    public static final int ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE = 1 << 26;
 
     public static final int ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER = 0x0000ffff;
 }
