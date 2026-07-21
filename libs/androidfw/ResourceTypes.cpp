@@ -672,7 +672,8 @@ status_t ResStringPool::setTo(incfs::map_ptr<void> data, size_t size, bool copyD
         const size_t styleOffsetsStart =
             mEntryStyles.convert<uint8_t>() - mHeader.convert<uint8_t>();
         // Check for integer overflow before calculating styleOffsetsSize.
-        if (mHeader->styleCount > SIZE_MAX / sizeof(uint32_t)) {
+        if (mHeader->styleCount >
+            std::numeric_limits<decltype(mHeader->styleCount)>::max() / sizeof(uint32_t)) {
             ALOGW("Bad string block: integer overflow calculating style offsets size\n");
             return (mError = BAD_TYPE);
         }
