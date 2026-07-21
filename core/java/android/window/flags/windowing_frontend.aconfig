@@ -727,3 +727,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_activity_embedding_vertical_animation"
+    namespace: "windowing_frontend"
+    description: "Enable vertical activity transition presets (slide-up and slide-down) between peer screens in Activity Embedding."
+    bug: "198444914"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
