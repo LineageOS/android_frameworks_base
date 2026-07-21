@@ -96,6 +96,9 @@ constructor(
     private val isOnLockscreen: Boolean by
         interactor.isOnLockscreen.hydratedStateOf(initialValue = true)
 
+    private val isAnimationAllowed: Boolean by
+        interactor.isAnimationAllowed.hydratedStateOf(initialValue = true)
+
     /** The current list of cards to show in the UI. */
     val cards: List<MediaCardViewModel> by derivedStateOf {
         interactor.sessions
@@ -168,7 +171,11 @@ constructor(
                                     left = session.leftAction.toSecondaryActionViewModel(session),
                                     right = session.rightAction.toSecondaryActionViewModel(session),
                                     isSquiggly =
-                                        session.state != MediaSessionState.Paused &&
+                                        // Only animate the seekbar squiggle while the device is
+                                        // awake. This prevents battery drain during AOD (see
+                                        // b/537328390).
+                                        isAnimationAllowed &&
+                                            session.state != MediaSessionState.Paused &&
                                             !isCurrentSessionAndScrubbing,
                                     isScrubbing = isCurrentSessionAndScrubbing,
                                     onScrubChange =

@@ -44,6 +44,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.Edge
+import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
 import com.android.systemui.keyguard.shared.model.KeyguardState.DOZING
 import com.android.systemui.keyguard.shared.model.KeyguardState.GLANCEABLE_HUB
 import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
@@ -111,6 +112,12 @@ interface MediaInteractor {
 
     /** Is the device on lockscreen? */
     val isOnLockscreen: Flow<Boolean>
+
+    /**
+     * Are animations allowed? There are states in which animations should be stopped, namely in AOD
+     * or when dozing where continuing to animate runs the risk of hurting battery life.
+     */
+    val isAnimationAllowed: Flow<Boolean>
 
     /** Seek to [to], in milliseconds on the media session with the given [sessionKey]. */
     fun seek(sessionKey: InstanceId, to: Long)
@@ -196,6 +203,15 @@ constructor(
                 !isGone || isGoingToDozing
             }
         }
+
+    override val isAnimationAllowed: Flow<Boolean> =
+        combine(
+                keyguardTransitionInteractor.isFinishedIn(AOD),
+                keyguardTransitionInteractor.isFinishedIn(DOZING),
+            ) { inAod, inDozing ->
+                !inAod && !inDozing
+            }
+            .distinctUntilChanged()
 
     private val isOnGlanceableHub: Flow<Boolean> =
         combine(
