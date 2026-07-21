@@ -189,7 +189,11 @@ public class AppInteractionManagerService extends SystemService {
             }
 
             AppInteractionSessionServer session =
-                    AppInteractionSessionServer.startSession(callback.asBinder(), mServiceConfig);
+                    AppInteractionSessionServer.startSession(
+                            targetUserId,
+                            Binder.getCallingUid(),
+                            callback.asBinder(),
+                            mServiceConfig);
             if (session == null) {
                 try {
                     callback.onError(
