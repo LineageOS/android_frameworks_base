@@ -82,6 +82,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.content.pm.ParceledListSlice;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
@@ -263,6 +264,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 com.android.internal.R.bool.config_intrusiveNotificationLed, true);
         mContext.getOrCreateTestableResources().addOverride(
                 com.android.internal.R.bool.config_enableNotificationAccessibilityEvents, true);
+
+        Settings.Global.putInt(mContext.getContentResolver(),
+                Settings.Global.DEVICE_PROVISIONED, 1);
 
         // TODO (b/291907312): remove feature flag
         // Disable feature flags by default. Tests should enable as needed.
@@ -735,7 +739,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BEEP);
         verifyBeepUnlooped();
         verifyNeverVibrate();
-        verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(1);
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
     }
@@ -748,7 +752,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         verifyBeepUnlooped();
-        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(0);
     }
 
     @Test
@@ -762,7 +766,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         verifyNeverBeep();
-        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(0);
     }
 
     @Test
@@ -955,7 +959,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         verifyBeepUnloopedPolite();
-        verify(mAccessibilityService, times(2)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(2);
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
     }
@@ -973,7 +977,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // update should not beep
         mAttentionHelper.buzzBeepBlinkLocked(s, DEFAULT_SIGNALS);
         verifyNeverBeep();
-        verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(1);
     }
 
     @Test
@@ -1588,14 +1592,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r = getQuietNotification();
         r.setSystemImportance(IMPORTANCE_MIN);
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(0);
     }
 
     @Test
     public void testA11yQuietInitialPost() throws Exception {
         NotificationRecord r = getQuietNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(1);
     }
 
     @Test
@@ -1604,7 +1608,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(1);
     }
 
     @Test
@@ -1619,7 +1623,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(0);
     }
 
     @Test
@@ -2420,7 +2424,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertThat(mAttentionHelper.shouldMuteNotificationLocked(r, DEFAULT_SIGNALS, true))
                 .isEqualTo(MUTE_REASON_COOLDOWN);
 
-        verify(mAccessibilityService, times(2)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(2);
         assertEquals(-1, r.getLastAudiblyAlertedMs());
     }
 
@@ -2459,7 +2463,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverBeep();
         assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_MUTED | MUTE_REASON_COOLDOWN);
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
         assertEquals(-1, r3.getLastAudiblyAlertedMs());
     }
 
@@ -2500,7 +2504,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyBeepVolume(DEFAULT_VOLUME);
         assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_BEEP);
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
     }
 
     @Test
@@ -2567,7 +2571,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r5, DEFAULT_SIGNALS);
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(5)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(5);
         assertNotEquals(-1, r5.getLastAudiblyAlertedMs());
     }
 
@@ -2628,7 +2632,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r3, DEFAULT_SIGNALS);
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(5)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(5);
         assertNotEquals(-1, r3.getLastAudiblyAlertedMs());
     }
 
@@ -2648,7 +2652,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         verifyBeepVolume(1.0f);
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
-        verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(1);
     }
 
     @Test
@@ -2683,7 +2687,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyBeepVolume(1.0f);
         assertNotEquals(-1, r3.getLastAudiblyAlertedMs());
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
     }
 
     @Test
@@ -2773,7 +2777,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
     }
 
     @Test
@@ -2802,7 +2806,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
     }
 
     @Test
@@ -2863,7 +2867,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(9)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(9);
     }
 
     @Test
@@ -2896,7 +2900,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverBeep();
         assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_MUTED | MUTE_REASON_COOLDOWN);
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
     }
 
     @Test
@@ -2927,7 +2931,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertNotEquals(-1, child.getLastAudiblyAlertedMs());
         verifyBeepVolume(POLITE_VOLUME);
 
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(3);
     }
 
     @Test
@@ -2969,7 +2973,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r3, DEFAULT_SIGNALS);
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(4)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(4);
         assertNotEquals(-1, r3.getLastAudiblyAlertedMs());
     }
 
@@ -3013,7 +3017,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r3, DEFAULT_SIGNALS);
         verifyBeepVolume(1.0f);
 
-        verify(mAccessibilityService, times(4)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(4);
         assertNotEquals(-1, r3.getLastAudiblyAlertedMs());
     }
 
@@ -3053,7 +3057,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertNotEquals(-1, summary.getLastAudiblyAlertedMs());
         verifyBeepVolume(POLITE_VOLUME);
 
-        verify(mAccessibilityService, times(4)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(4);
     }
 
     @Test
@@ -3092,7 +3096,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertTrue(child.isInterruptive());
         assertEquals(-1, child.getLastAudiblyAlertedMs());
 
-        verify(mAccessibilityService, times(4)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(4);
     }
 
     @Test
@@ -3125,7 +3129,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     public void testBuzzOnlyOnScreenUnlock_politeNotif() throws Exception {
         mSetFlagsRule.enableFlags(Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
-
         // When NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED setting is enabled
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED, 1);
@@ -3204,7 +3207,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverBeep();
         assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_MUTED | MUTE_REASON_COOLDOWN);
 
-        verify(mAccessibilityService, times(2)).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(2);
         assertEquals(-1, r.getLastAudiblyAlertedMs());
     }
 
@@ -3331,7 +3334,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mAccessibilityService).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(1);
     }
 
     @Test
@@ -3345,7 +3348,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+        verifyAccessibilityEvent(0);
     }
 
     @Test
@@ -3925,4 +3928,30 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             return "repeatIndex=" + mRepeatIndex;
         }
     }
+
+    private void verifyAccessibilityEvent(int times) {
+        try {
+            if (android.view.accessibility.Flags.batchAccessibilityEvents()) {
+                mAccessibilityManager.flushBatchedEvents();
+                if (times > 0) {
+                    ArgumentCaptor<ParceledListSlice> captor =
+                            ArgumentCaptor.forClass(ParceledListSlice.class);
+                    verify(mAccessibilityService, atLeastOnce())
+                            .sendAccessibilityEvents(captor.capture(), anyInt());
+                    int total = 0;
+                    for (ParceledListSlice slice : captor.getAllValues()) {
+                        total += slice.getList().size();
+                    }
+                    assertEquals(times, total);
+                } else {
+                    verify(mAccessibilityService, never()).sendAccessibilityEvents(any(), anyInt());
+                }
+            } else {
+                verify(mAccessibilityService, times(times)).sendAccessibilityEvent(any(), anyInt());
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }
