@@ -63,6 +63,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.whenever
+import platform.test.motion.compose.values.EnableMotionTestValueCollection
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -105,126 +106,135 @@ class QsLayoutModeTest : IntegrationTestBase() {
     }
 
     @Test
-    fun tabVisibilityAndSwitching() = kosmos.runTest {
-        setupQsContent()
+    fun tabVisibilityAndSwitching() =
+        kosmos.runTest {
+            setupQsContent()
 
-        // Enter Edit mode.
-        composeTestRule.onNodeWithTag(QS_EDIT_MODE_BUTTON_TAG).performClick()
-        runCurrentAndIdle()
+            // Enter Edit mode.
+            composeTestRule.onNodeWithTag(QS_EDIT_MODE_BUTTON_TAG).performClick()
+            runCurrentAndIdle()
 
-        // Verify "Edit" and "Layout" tabs are visible at the bottom.
-        composeTestRule.onNodeWithText(R.string.qs_edit_edit_tab).assertIsDisplayed()
-        composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).assertIsDisplayed()
+            // Verify "Edit" and "Layout" tabs are visible at the bottom.
+            composeTestRule.onNodeWithText(R.string.qs_edit_edit_tab).assertIsDisplayed()
+            composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).assertIsDisplayed()
 
-        // Click "Layout" and verify the content switches to the layout reorganization view.
-        composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
-        runCurrentAndIdle()
+            // Click "Layout" and verify the content switches to the layout reorganization view.
+            composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
+            runCurrentAndIdle()
 
-        // Verify layout tab content is visible
-        composeTestRule.onNodeWithTag(QS_LAYOUT_EDIT_MODE_ROOT_TAG).assertIsDisplayed()
-    }
-
-    @Test
-    fun dragAndDropReordering() = kosmos.runTest {
-        setupQsContent()
-
-        // Enter Edit mode.
-        composeTestRule.onNodeWithTag(QS_EDIT_MODE_BUTTON_TAG).performClick()
-        runCurrentAndIdle()
-
-        // Go to Layout tab.
-        composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
-        runCurrentAndIdle()
-
-        // Long-press the TILES_GRID element and drag it to the top position.
-        val tilesGridNode = composeTestRule.onNodeWithTag(COMPONENT_TILES_GRID_TAG)
-        val brightnessNode = composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG)
-
-        val brightnessTop = brightnessNode.fetchSemanticsNode().boundsInRoot.top
-        val tilesGridCenter = tilesGridNode.fetchSemanticsNode().boundsInRoot.center.y
-
-        tilesGridNode.performTouchInput {
-            startLongPress()
-            // Drag to brightness position (which is at the top).
-            val dy = brightnessTop - tilesGridCenter
-            moveBy(Offset(0f, dy))
-            advanceEventTime(SHORT_WAIT_TIME_MS)
-            up()
+            // Verify layout tab content is visible
+            composeTestRule.onNodeWithTag(QS_LAYOUT_EDIT_MODE_ROOT_TAG).assertIsDisplayed()
         }
-        runCurrentAndIdle()
-
-        // Verify the new order.
-        val newOrdering = qsShadeComponentsInteractor.qsSingleShadeComponents.value.elements
-        assertThat(newOrdering.first()).isEqualTo(TILES_GRID)
-
-        // Exit edit mode.
-        val backButtonDescription =
-            composeTestRule.activity.getString(
-                com.android.internal.R.string.action_bar_up_description
-            )
-        composeTestRule.onNodeWithContentDescription(backButtonDescription).performClick()
-        runCurrentAndIdle()
-
-        // Verify new order in UI (QS view).
-        val postTilesGridNode = composeTestRule.onNodeWithTag(QS_PAGER_TAG)
-        val postBrightnessNode = composeTestRule.onNodeWithText(R.string.accessibility_brightness)
-
-        val postTilesGridY = postTilesGridNode.fetchSemanticsNode().positionInRoot.y
-        val postBrightnessY = postBrightnessNode.fetchSemanticsNode().positionInRoot.y
-
-        // The order should be TILES_GRID, BRIGHTNESS, MEDIA.
-        assertThat(postTilesGridY).isLessThan(postBrightnessY)
-    }
 
     @Test
-    fun doubleTapReordering() = kosmos.runTest {
-        setupQsContent()
+    fun dragAndDropReordering() =
+        kosmos.runTest {
+            setupQsContent()
 
-        // Enter Edit mode.
-        composeTestRule.onNodeWithTag(QS_EDIT_MODE_BUTTON_TAG).performClick()
-        runCurrentAndIdle()
+            // Enter Edit mode.
+            composeTestRule.onNodeWithTag(QS_EDIT_MODE_BUTTON_TAG).performClick()
+            runCurrentAndIdle()
 
-        // Go to Layout tab.
-        composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
-        runCurrentAndIdle()
+            // Go to Layout tab.
+            composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
+            runCurrentAndIdle()
 
-        // Double-tap the 'Tiles Grid' component.
-        composeTestRule.onNodeWithTag(COMPONENT_TILES_GRID_TAG).performTouchInput { doubleClick() }
-        runCurrentAndIdle()
+            // Long-press the TILES_GRID element and drag it to the top position.
+            val tilesGridNode = composeTestRule.onNodeWithTag(COMPONENT_TILES_GRID_TAG)
+            val brightnessNode = composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG)
 
-        // Click a target position (e.g., top, which is "component_BRIGHTNESS").
-        composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG).performClick()
-        runCurrentAndIdle()
+            val brightnessTop = brightnessNode.fetchSemanticsNode().boundsInRoot.top
+            val tilesGridCenter = tilesGridNode.fetchSemanticsNode().boundsInRoot.center.y
 
-        // Verify the slider moves to the target location.
-        val newOrdering = qsShadeComponentsInteractor.qsSingleShadeComponents.value.elements
-        assertThat(newOrdering.first()).isEqualTo(TILES_GRID)
+            tilesGridNode.performTouchInput {
+                startLongPress()
+                // Drag to brightness position (which is at the top).
+                val dy = brightnessTop - tilesGridCenter
+                moveBy(Offset(0f, dy))
+                advanceEventTime(SHORT_WAIT_TIME_MS)
+                up()
+            }
+            runCurrentAndIdle()
 
-        // Exit edit mode.
-        val backButtonDescription =
-            composeTestRule.activity.getString(
-                com.android.internal.R.string.action_bar_up_description
-            )
-        composeTestRule.onNodeWithContentDescription(backButtonDescription).performClick()
-        runCurrentAndIdle()
+            // Verify the new order.
+            val newOrdering = qsShadeComponentsInteractor.qsSingleShadeComponents.value.elements
+            assertThat(newOrdering.first()).isEqualTo(TILES_GRID)
 
-        // Verify new order in QS view.
-        val postTilesGridNode = composeTestRule.onNodeWithTag(QS_PAGER_TAG)
-        val postBrightnessNode = composeTestRule.onNodeWithText(R.string.accessibility_brightness)
+            // Exit edit mode.
+            val backButtonDescription =
+                composeTestRule.activity.getString(
+                    com.android.internal.R.string.action_bar_up_description
+                )
+            composeTestRule.onNodeWithContentDescription(backButtonDescription).performClick()
+            runCurrentAndIdle()
 
-        val postBrightnessY = postBrightnessNode.fetchSemanticsNode().positionInRoot.y
-        val postTilesGridY = postTilesGridNode.fetchSemanticsNode().positionInRoot.y
+            // Verify new order in UI (QS view).
+            val postTilesGridNode = composeTestRule.onNodeWithTag(QS_PAGER_TAG)
+            val postBrightnessNode =
+                composeTestRule.onNodeWithText(R.string.accessibility_brightness)
 
-        // The order should be TILES_GRID, BRIGHTNESS, MEDIA.
-        assertThat(postTilesGridY).isLessThan(postBrightnessY)
-    }
+            val postTilesGridY = postTilesGridNode.fetchSemanticsNode().positionInRoot.y
+            val postBrightnessY = postBrightnessNode.fetchSemanticsNode().positionInRoot.y
+
+            // The order should be TILES_GRID, BRIGHTNESS, MEDIA.
+            assertThat(postTilesGridY).isLessThan(postBrightnessY)
+        }
+
+    @Test
+    fun doubleTapReordering() =
+        kosmos.runTest {
+            setupQsContent()
+
+            // Enter Edit mode.
+            composeTestRule.onNodeWithTag(QS_EDIT_MODE_BUTTON_TAG).performClick()
+            runCurrentAndIdle()
+
+            // Go to Layout tab.
+            composeTestRule.onNodeWithText(R.string.qs_edit_layout_tab).performClick()
+            runCurrentAndIdle()
+
+            // Double-tap the 'Tiles Grid' component.
+            composeTestRule.onNodeWithTag(COMPONENT_TILES_GRID_TAG).performTouchInput {
+                doubleClick()
+            }
+            runCurrentAndIdle()
+
+            // Click a target position (e.g., top, which is "component_BRIGHTNESS").
+            composeTestRule.onNodeWithTag(COMPONENT_BRIGHTNESS_TAG).performClick()
+            runCurrentAndIdle()
+
+            // Verify the slider moves to the target location.
+            val newOrdering = qsShadeComponentsInteractor.qsSingleShadeComponents.value.elements
+            assertThat(newOrdering.first()).isEqualTo(TILES_GRID)
+
+            // Exit edit mode.
+            val backButtonDescription =
+                composeTestRule.activity.getString(
+                    com.android.internal.R.string.action_bar_up_description
+                )
+            composeTestRule.onNodeWithContentDescription(backButtonDescription).performClick()
+            runCurrentAndIdle()
+
+            // Verify new order in QS view.
+            val postTilesGridNode = composeTestRule.onNodeWithTag(QS_PAGER_TAG)
+            val postBrightnessNode =
+                composeTestRule.onNodeWithText(R.string.accessibility_brightness)
+
+            val postBrightnessY = postBrightnessNode.fetchSemanticsNode().positionInRoot.y
+            val postTilesGridY = postTilesGridNode.fetchSemanticsNode().positionInRoot.y
+
+            // The order should be TILES_GRID, BRIGHTNESS, MEDIA.
+            assertThat(postTilesGridY).isLessThan(postBrightnessY)
+        }
 
     private fun setupQsContent() {
         composeTestRule.setContent {
             PlatformTheme {
-                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                    TestContentScope(currentScene = Scenes.QuickSettings) {
-                        with(kosmos.quickSettingsScene) { Content(Modifier) }
+                EnableMotionTestValueCollection {
+                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                        TestContentScope(currentScene = Scenes.QuickSettings) {
+                            with(kosmos.quickSettingsScene) { Content(Modifier) }
+                        }
                     }
                 }
             }
