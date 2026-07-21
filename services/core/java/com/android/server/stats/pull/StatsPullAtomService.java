@@ -5560,6 +5560,7 @@ public class StatsPullAtomService extends SystemService {
             if (snapshot == null) {
                 continue;
             }
+            int procStateProto = ActivityManager.processStateAmToProto(managedProcess.procState);
             pulledData.add(FrameworkStatsLog.buildStatsEvent(
                     atomTag,
                     managedProcess.uid,
@@ -5569,7 +5570,10 @@ public class StatsPullAtomService extends SystemService {
                     snapshot.totalKernelInKiloBytes,
                     snapshot.shmemInKiloBytes,
                     snapshot.fileMappedInKiloBytes,
-                    snapshot.memorySwapInKiloBytes
+                    snapshot.memorySwapInKiloBytes,
+                    procStateProto,
+                    snapshot.memoryHighCount,
+                    managedProcess.totalProcessDurationMs
             ));
         }
         return StatsManager.PULL_SUCCESS;
