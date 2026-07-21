@@ -19,9 +19,9 @@ public class MockWeaverService implements IWeaver {
     private static final int KEY_LENGTH = 256 / 8;
     private static final int VALUE_LENGTH = 256 / 8;
 
-    private static class WeaverSlot {
-        public byte[] key;
-        public byte[] value;
+    public static class WeaverSlot {
+        public byte[] key = new byte[KEY_LENGTH];
+        public byte[] value = new byte[VALUE_LENGTH];
         public int failureCounter;
     }
 
@@ -115,6 +115,11 @@ public class MockWeaverService implements IWeaver {
 
     public int getSumOfFailureCounters() {
         return Arrays.stream(mSlots).mapToInt(slot -> slot.failureCounter).sum();
+    }
+
+    /** Returns the Weaver slots. The caller should not modify them. */
+    public WeaverSlot[] getSlots() {
+        return mSlots;
     }
 
     /** Returns an adapter object that implements the old (HIDL) Weaver interface. */

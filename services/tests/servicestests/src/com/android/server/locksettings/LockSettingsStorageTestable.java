@@ -28,6 +28,7 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 
 public class LockSettingsStorageTestable extends LockSettingsStorage {
@@ -36,6 +37,11 @@ public class LockSettingsStorageTestable extends LockSettingsStorage {
     public PersistentDataBlockManagerInternal mPersistentDataBlockManager;
     private byte[] mPersistentData;
     private boolean mIsFactoryResetProtectionActive = false;
+
+    private record InjectedException(IOException exception, String stateName) {}
+
+    private InjectedException mInjectedException;
+    private long mLastWrittenProtectorId = SyntheticPasswordManager.NULL_PROTECTOR_ID;
 
     public LockSettingsStorageTestable(Context context, File storageDir) {
         super(context);
@@ -110,5 +116,39 @@ public class LockSettingsStorageTestable extends LockSettingsStorage {
     @Override
     public boolean isFactoryResetProtectionActive() {
         return mIsFactoryResetProtectionActive;
+    }
+
+    /**
+     * Injects an exception into the next attempt to write to a synthetic password state file with
+     * the given name.
+     */
+    public void injectWriteSpStateException(IOException e, String spStateName) {
+        mInjectedException = new InjectedException(e, spStateName);
+    }
+
+    public boolean isInjectedExceptionPending() {
+        return mInjectedException != null;
+    }
+
+    @Override
+    public void writeSyntheticPasswordState(int userId, long protectorId, String name, byte[] data)
+            throws IOException {
+        // Keep track of the ID of the last protector that was written to. This allows tests to
+        // verify that if it is destroyed due to a failure, then all its state was cleaned up.
+        // Ignore the special value NULL_PROTECTOR_ID which is used for files associated with the
+        // synthetic password itself rather than a specific protector.
+        if (protectorId != SyntheticPasswordManager.NULL_PROTECTOR_ID) {
+            mLastWrittenProtectorId = protectorId;
+        }
+        InjectedException injected = mInjectedException;
+        if (injected != null && injected.stateName().equals(name)) {
+            mInjectedException = null;
+            throw injected.exception();
+        }
+        super.writeSyntheticPasswordState(userId, protectorId, name, data);
+    }
+
+    public long getLastWrittenProtectorId() {
+        return mLastWrittenProtectorId;
     }
 }
