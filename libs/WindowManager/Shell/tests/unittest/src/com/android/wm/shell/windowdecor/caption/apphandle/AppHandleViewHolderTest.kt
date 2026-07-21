@@ -32,10 +32,6 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
-import com.android.wm.shell.desktopmode.DesktopTasksController
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
-import com.android.wm.shell.transition.FocusTransitionObserver
-import com.android.wm.shell.windowdecor.HandleMenuController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleAnimator.Companion.APP_HANDLE_ALPHA_FADE_IN_ANIMATION_DURATION_MS
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleAnimator.Companion.APP_HANDLE_ALPHA_FADE_OUT_ANIMATION_DURATION_MS
@@ -73,15 +69,10 @@ class AppHandleViewHolderTest : ShellTestCase() {
     private val mockView = mock<View>()
     private val mockImageButton = mock<ImageButton>()
     private val mockOnTouchListener = mock<View.OnTouchListener>()
-    private val mockOnClickListener = mock<View.OnClickListener>()
     private val mockWindowManagerWrapper = mock<WindowManagerWrapper>()
     private val mockHandler = mock<Handler>()
     private val mockTaskInfo = mock<RunningTaskInfo>()
     private val mockDesktopModeUiEventLogger = mock<DesktopModeUiEventLogger>()
-    private val mockHandleMenuController = mock<HandleMenuController>()
-    private val mockFocusTransitionObserver = mock<FocusTransitionObserver>()
-    private val mockPinnedLayerController = mock<PinnedLayerController>()
-    private val mockDesktopTasksController = mock<DesktopTasksController>()
     private val mockDecorThemeUtilFactory = DecorThemeUtil.Factory()
 
     @Before
@@ -283,10 +274,6 @@ class AppHandleViewHolderTest : ShellTestCase() {
                 mockWindowManagerWrapper,
                 mockHandler,
                 mockDesktopModeUiEventLogger,
-                mockHandleMenuController,
-                mockFocusTransitionObserver,
-                mockPinnedLayerController,
-                mockDesktopTasksController,
                 mockDecorThemeUtilFactory,
             )
             .apply {
