@@ -443,6 +443,7 @@ Options:
   --show-log-path             Append the log file path to each class summary line.
   --process-reuse             Reuse worker subprocesses across test classes (enabled by default).
   --no-process-reuse          Disable reusing worker subprocesses across test classes.
+  --summary-only              Print only the sorted final summary lines without real-time logs or formatting.
   --color, --colors           Force enable colored output (even when redirected).
   --no-color, --no-colors     Force disable colored output.
   --progress                  Force enable advanced terminal progress bar (only in terminal).
@@ -581,4 +582,14 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32m
 
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Exit status: 0
+
+=== SCENARIO: Summary Only Mode ===
+#RAVENRUNNER-UNSTABLE-START
+#RAVENRUNNER-UNSTABLE-END
+#RAVENRUNNER-UNSTABLE-START
+#RAVENRUNNER-UNSTABLE-END
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 PASSED: 3 FAILED: 0 SKIPPED: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A PASSED: 2 FAILED: 0 SKIPPED: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B PASSED: 1 FAILED: 2 SKIPPED: 0
+Exit status: 1
 

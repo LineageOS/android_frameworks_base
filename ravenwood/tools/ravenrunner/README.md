@@ -51,6 +51,7 @@ ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 *   `--sharding NUMBER`           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 20).
 *   `--process-reuse`             Reuse worker subprocesses across test classes within the same module (enabled by default).
 *   `--no-process-reuse`          Disable reusing worker subprocesses across test classes within the same module.
+*   `--summary-only`              Print only the sorted final summary lines without real-time logs, headers, footers, colors, or progress bar.
 *   `--class-timeout SECONDS`     Timeout for each test class in seconds. Default is 300 (5 minutes). Can also be set via `RAVENRUNNER_CLASS_TIMEOUT` environment variable.
 *   `--show-log-path`             Append the log file path to each class summary line.
 *   `--color`, `--colors`         Force enable colored output (even when redirected).
@@ -91,11 +92,16 @@ ravenrunner RavenwoodBivalentTest:com.android.ravenwoodtest.bivalenttest.Ravenwo
 `ravenrunner` includes a comprehensive integration and golden test suite located at `test/manual/ravenrunner-tests.sh`.
 
 > [!IMPORTANT]
-> **VERY IMPORTANT RULE**: Always run the integration test script after making *any* changes to `ravenrunner` to ensure no regressions are introduced!
+> **VERY IMPORTANT RULE**: Always run the integration test and "compare test" scripts after making *any* changes to `ravenrunner` to ensure no regressions are introduced!
 >
 > To run the integration tests:
 > ```bash
 > $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/manual/ravenrunner-tests.sh
+> ```
+>
+> To run the "compare test":
+> ```bash
+> $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/comparingtest/compare-test.sh
 > ```
 >
 > If your changes intentionally and correctly modify the output format of `ravenrunner`, you must update the golden reference file using the `-u` flag:

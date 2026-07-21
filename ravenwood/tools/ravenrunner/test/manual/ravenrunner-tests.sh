@@ -203,6 +203,14 @@ LINES=40 COLUMNS=80 AI_AGENT=1 run_scenario "Progress Bar Disabled by AI Agent (
     RavenRunnerRavenTest1 \
     -t --progress --colors --no-process-reuse
 
+# Scenario 13: Summary Only Mode
+echo "Preparing artifacts for Scenario 13..."
+quiet_build RavenRunnerRavenTest1 RavenRunnerRavenTest2
+run_scenario "Summary Only Mode" \
+    RavenRunnerRavenTest1 \
+    RavenRunnerRavenTest2 \
+    -t --summary-only --no-progress
+
 # Normalize the aggregated raw output
 python3 "${SCRIPT_DIR}/normalize_output.py" "${TEMP_RAW_OUT}" > "${TEMP_NORM_OUT}"
 

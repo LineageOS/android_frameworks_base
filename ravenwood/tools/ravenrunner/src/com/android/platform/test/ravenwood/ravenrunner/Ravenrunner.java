@@ -64,6 +64,7 @@ public class Ravenrunner {
     private static final List<String> sCrashedClasses =
             Collections.synchronizedList(new ArrayList<>());
     private static volatile boolean sShowLogPath = false;
+    private static volatile boolean sSummaryOnly = false;
     private static volatile boolean sProgressEnabled = TerminalUtils.isStdoutTerminal();
     private static volatile boolean sProgressOpsEnabled = false;
     private static final Map<String, ActiveClassStatus> sActiveClasses =
@@ -183,6 +184,10 @@ public class Ravenrunner {
         int sharding = parser.getSharding();
         sShowLogPath = parser.showLogPath();
         sColorMode = parser.getColorMode();
+        sSummaryOnly = parser.isSummaryOnly();
+        if (sSummaryOnly) {
+            sColorMode = CommandLineParser.ColorMode.NEVER;
+        }
 
         int classTimeout = DEFAULT_CLASS_TIMEOUT_SEC;
         Integer cmdTimeout = parser.getClassTimeout();
@@ -212,12 +217,10 @@ public class Ravenrunner {
         Boolean progressEnabled = parser.getProgressEnabled();
         sProgressEnabled = (progressEnabled != null)
                 ? progressEnabled : TerminalUtils.isStdoutTerminal();
-        if (sProgressEnabled) {
-            if (System.getenv("GEMINI_CLI") != null
-                    || System.getenv("ANTIGRAVITY_AGENT") != null
-                    || System.getenv("AI_AGENT") != null) {
-                sProgressEnabled = false;
-            }
+        if (sSummaryOnly || (sProgressEnabled && (System.getenv("GEMINI_CLI") != null
+                || System.getenv("ANTIGRAVITY_AGENT") != null
+                || System.getenv("AI_AGENT") != null))) {
+            sProgressEnabled = false;
         }
         log("Progress bar enabled: " + sProgressEnabled);
         sProgressOpsEnabled = sProgressEnabled && (TerminalUtils.isStdoutTerminal() || IS_TESTING);
@@ -330,7 +333,7 @@ public class Ravenrunner {
 
         // Scan phase
         TestScanner scanner = new TestScanner(
-                hostOutTestcasesDir, sLogDir, runtimeDir, sharding, IS_TESTING);
+                hostOutTestcasesDir, sLogDir, runtimeDir, sharding, IS_TESTING, sSummaryOnly);
         List<TestTask> tasks = scanner.scan(targets, allPassed);
 
         sTotalClasses = tasks.size();
@@ -949,6 +952,9 @@ public class Ravenrunner {
         synchronized (sSummaryLines) {
             Collections.sort(sSummaryLines);
             for (String line : sSummaryLines) {
+                if (sSummaryOnly) {
+                    System.out.println(line);
+                }
                 log(line);
             }
         }
@@ -1383,14 +1389,18 @@ public class Ravenrunner {
 
     private static void log(String message) {
         synchronized (sLogLock) {
-            System.out.println(message);
+            if (!sSummaryOnly) {
+                System.out.println(message);
+            }
             logToFile(message);
         }
     }
 
     private static void logErr(String message) {
         synchronized (sLogLock) {
-            System.err.println(message);
+            if (!sSummaryOnly) {
+                System.err.println(message);
+            }
             logToFile("ERROR: " + message);
         }
     }

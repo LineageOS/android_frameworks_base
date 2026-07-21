@@ -46,6 +46,7 @@ public class CommandLineParser {
     private boolean mShowHelp = false;
     private boolean mShowBashCompletion = false;
     private boolean mProcessReuse = true;
+    private boolean mSummaryOnly = false;
 
     // LINT.IfChange
     /**
@@ -94,6 +95,8 @@ public class CommandLineParser {
                 mProcessReuse = true;
             } else if ("--no-process-reuse".equals(arg)) {
                 mProcessReuse = false;
+            } else if ("--summary-only".equals(arg)) {
+                mSummaryOnly = true;
             } else if ("--color".equals(arg) || "--colors".equals(arg)) {
                 mColorMode = ColorMode.ALWAYS;
             } else if ("--no-color".equals(arg) || "--no-colors".equals(arg)) {
@@ -194,6 +197,15 @@ public class CommandLineParser {
     }
 
     /**
+     * Checks if only the final summary should be printed without real-time logs or formatting.
+     *
+     * @return True if summary only mode is enabled, false otherwise.
+     */
+    public boolean isSummaryOnly() {
+        return mSummaryOnly;
+    }
+
+    /**
      * Gets the color output mode.
      *
      * @return The color mode (AUTO, ALWAYS, NEVER).
@@ -285,6 +297,9 @@ public class CommandLineParser {
                 + "Reuse worker subprocesses across test classes (enabled by default).");
         System.out.println("  --no-process-reuse          "
                 + "Disable reusing worker subprocesses across test classes.");
+        System.out.println("  --summary-only              "
+                + "Print only the sorted final summary lines without real-time logs "
+                + "or formatting.");
         System.out.println("  --color, --colors           "
                 + "Force enable colored output (even when redirected).");
         System.out.println("  --no-color, --no-colors     "
