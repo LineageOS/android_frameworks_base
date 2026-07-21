@@ -20,10 +20,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ClipDescription;
-import android.content.Context;
-import android.content.IClipboard;
-import android.os.Binder;
 import android.util.Slog;
+
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
@@ -33,23 +31,20 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.m
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
+
 import java.util.Objects;
 
 public class UniversalClipboardController extends FeatureController {
-
-    private final Context mContext;
 
     private final IncomingClipDataTransferManager mIncomingClipDataTransferManager;
     private final OutgoingClipDataTransferManager mOutgoingClipDataTransferManager;
 
     public UniversalClipboardController(
-            @NonNull Context context,
             int userId,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             @NonNull IncomingClipDataTransferManager incomingClipDataTransferManager,
             @NonNull OutgoingClipDataTransferManager outgoingClipDataTransferManager) {
         super(userId, taskContinuityMessenger);
-        mContext = Objects.requireNonNull(context);
         mIncomingClipDataTransferManager = Objects.requireNonNull(incomingClipDataTransferManager);
         mOutgoingClipDataTransferManager = Objects.requireNonNull(outgoingClipDataTransferManager);
     }
@@ -117,44 +112,7 @@ public class UniversalClipboardController extends FeatureController {
     @Override
     protected void onUniversalClipboardClipItemRequestResponseMessageReceived(
             int associationId, @NonNull UniversalClipboardClipItemRequestResponseMessage message) {
-        ClipData newClipToSet =
-                mIncomingClipDataTransferManager.processClipItemResponse(associationId, message);
-
-        if (newClipToSet == null) {
-            return;
-        }
-
-        final long ident = Binder.clearCallingIdentity();
-        try {
-            IClipboard clipboard =
-                    (IClipboard) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
-            ClipDescription localClipDescription =
-                    clipboard.getPrimaryClipDescription(
-                            mContext.getOpPackageName(),
-                            mContext.getAttributionTag(),
-                            mUserId,
-                            mContext.getDeviceId());
-            if (localClipDescription != null
-                    && localClipDescription.getTimestamp()
-                            >= newClipToSet.getDescription().getTimestamp()) {
-                Slog.i(
-                        getTag(),
-                        "Received clip is copied later than local clip, ignore the new clip and"
-                                + " keep local clip");
-            } else {
-                clipboard.setPrimaryClip(
-                        newClipToSet,
-                        mContext.getOpPackageName(),
-                        mContext.getAttributionTag(),
-                        mUserId,
-                        mContext.getDeviceId());
-                Slog.i(getTag(), "Successfully set new remote clip");
-            }
-        } catch (Exception e) {
-            Slog.e(getTag(), "Error when trying to set primary clip", e);
-        } finally {
-            Binder.restoreCallingIdentity(ident);
-        }
+        mIncomingClipDataTransferManager.processClipItemResponse(associationId, message);
     }
 
     @NonNull
