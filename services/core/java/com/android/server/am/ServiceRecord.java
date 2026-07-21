@@ -1564,6 +1564,28 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
         return false;
     }
 
+    /**
+     * Returns the bitwise-OR combination of bind flags across all active connections currently
+     * bound to this service.
+     *
+     * Per-connection trace events (such as {@code service_binding} or
+     * {@code service_unbinding}) report the individual {@link ConnectionRecord}'s requested
+     * flags. But service-level lifecycle events (such as {@code service_start}, {@code fgs_start},
+     * {@code service_destroy}) operate on the top level {@link ServiceRecord} where multiple
+     * clients may be bound concurrently. Therefore, combining the flags gives the correct picture.
+     */
+    public @Context.BindServiceFlagsLongBits long getCombinedServiceBindFlags() {
+        long flags = 0;
+        for (int conni = connections.size() - 1; conni >= 0; conni--) {
+            ArrayList<ConnectionRecord> cr = connections.valueAt(conni);
+            for (int i = 0; i < cr.size(); i++) {
+                flags |= cr.get(i).getFlags();
+            }
+        }
+        return flags;
+    }
+
+
     public void updateAllowlistManager() {
         allowlistManager = false;
         for (int conni=connections.size()-1; conni>=0; conni--) {

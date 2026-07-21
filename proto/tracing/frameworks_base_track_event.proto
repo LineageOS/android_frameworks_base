@@ -537,7 +537,7 @@ enum BroadcastIntentFlag {
   BROADCAST_INTENT_FLAG_RECEIVER_OFFLOAD = -2147483648;                        // 1 << 31
 }
 
-// A bitmask (see the bind_flags field).
+// A bitmask of lower 32 bits of bind service flags (see the bind_flags_32 field and Context.BIND_* in android.content.Context).
 enum ServiceBindFlag {
   SERVICE_BIND_FLAG_UNKNOWN = 0;
   SERVICE_BIND_FLAG_AUTO_CREATE = 0x0001;                                      // 1 << 0
@@ -570,6 +570,16 @@ enum ServiceBindFlag {
   SERVICE_BIND_FLAG_SHOWING_UI = 0x20000000;                                   // 1 << 29
   SERVICE_BIND_FLAG_NOT_VISIBLE = 0x40000000;                                  // 1 << 30
   SERVICE_BIND_FLAG_EXTERNAL_SERVICE = -2147483648;                            // 1 << 31
+}
+
+// A bitmask for higher 32 bits (bits 32 to 64) of bind service flags (see the bind_flags_32_to_64 field and Context.BIND_* in android.content.Context).
+enum ServiceBindFlagLongBits {
+  SERVICE_BIND_FLAG_LONG_UNKNOWN = 0;
+  SERVICE_BIND_FLAG_LONG_BYPASS_USER_NETWORK_RESTRICTIONS = 0x0001;            // 1 << 0
+  SERVICE_BIND_FLAG_LONG_MATCH_QUARANTINED_COMPONENTS = 0x0002;                // 1 << 1
+  SERVICE_BIND_FLAG_LONG_ALLOW_FREEZE = 0x0004;                                // 1 << 2
+  SERVICE_BIND_FLAG_LONG_SIMULATE_ALLOW_FREEZE = 0x0008;                       // 1 << 3
+  SERVICE_BIND_FLAG_LONG_EXTERNAL_SERVICE_LONG = 0x40000000;                   // 1 << 30
 }
 
 // A bitmask (see the foreground_service_type field).
@@ -822,8 +832,10 @@ message AndroidServiceStateChangedEvent {
   // PID of the app accessing the service.
   optional int32 caller_pid = 8;
   optional ServiceRestartReason reason_enum = 9;
-  // Bitmask of flags used in the service binding.
-  optional int32 bind_flags = 10;
+  // Bitmask of lower 32 bits of flags used in the service binding (see Context.BIND_*).
+  optional int32 bind_flags_32 = 10;
+  // Bitmask of upper 32 bits (bits 32 to 64) of flags used in the service binding (see Context.BIND_*).
+  optional int32 bind_flags_32_to_64 = 11;
 }
 
 message AndroidProviderStateChangedEvent {
