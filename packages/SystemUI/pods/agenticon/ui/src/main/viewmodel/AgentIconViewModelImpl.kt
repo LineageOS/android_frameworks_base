@@ -27,7 +27,7 @@ class AgentIconViewModelImpl
 constructor(
     private val interactor: AgentIconInteractor,
     iconSceneViewModelFactory: IconSceneViewModel.Factory,
-    override val whisperSceneViewModel: WhisperSceneViewModel,
+    override val shortWhisperSceneViewModel: ShortWhisperSceneViewModel,
 ) : AgentIconViewModel {
     override val iconSceneViewModel: IconSceneViewModel = iconSceneViewModelFactory.create()
 

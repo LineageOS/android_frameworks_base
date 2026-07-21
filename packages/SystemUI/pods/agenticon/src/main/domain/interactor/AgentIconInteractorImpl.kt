@@ -23,7 +23,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
-import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
@@ -56,7 +56,7 @@ class AgentIconInteractorImpl
 constructor(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
-    private val whisperSceneRepository: WhisperSceneRepository,
+    private val shortWhisperSceneRepository: ShortWhisperSceneRepository,
     @Background private val backgroundScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @AgentIconLog logBuffer: LogBuffer,
@@ -217,7 +217,6 @@ constructor(
         event: EventModel<*>,
         state: AgentTaskStateModel?,
     ): SetAgentTaskResultModel {
-
         val isContextualEvent = event is AgentContextualEventModel
 
         if (isContextualEvent && !(whisperTimeoutJob?.isCompleted ?: true)) {
@@ -233,13 +232,7 @@ constructor(
             }
         val timeout = duration + 5.seconds
 
-        whisperSceneRepository.text = event.text
-        whisperSceneRepository.background = event.background
-        whisperSceneRepository.leadingIcons = event.leadingIcons
-        whisperSceneRepository.trailingIcons = event.trailingIcons
-        whisperSceneRepository.clickAction = event.clickAction
-        whisperSceneRepository.contentDescription = event.contentDescription
-        whisperSceneRepository.currentTimeout = timeout
+        shortWhisperSceneRepository.setToTaskEvent(event, timeout)
 
         // If there was a previous whisper showing, cancel it. But since the whisper showed for at
         // least some period of time, cancel it with wasEventShown=true.
@@ -251,7 +244,7 @@ constructor(
 
         whisperTimeoutJob =
             backgroundScope.async(mainDispatcher) {
-                transitionToScene(AgentIconStl.Scenes.Whisper)
+                transitionToScene(AgentIconStl.Scenes.ShortWhisper)
 
                 delay(duration)
 
@@ -323,9 +316,9 @@ constructor(
 
     private fun logSceneChange(newScene: SceneKey) {
         when (newScene) {
-            AgentIconStl.Scenes.Whisper -> {
-                logger.i({ "Transitioned to whisper: $str1" }) {
-                    str1 = whisperSceneRepository.text
+            AgentIconStl.Scenes.ShortWhisper -> {
+                logger.i({ "Transitioned to short whisper: $str1" }) {
+                    str1 = shortWhisperSceneRepository.mainContent?.text
                 }
             }
             AgentIconStl.Scenes.Icon -> {
@@ -353,13 +346,7 @@ constructor(
     }
 
     private fun clearTaskWhisper() {
-        whisperSceneRepository.text = null
-        whisperSceneRepository.background = null
-        whisperSceneRepository.leadingIcons = null
-        whisperSceneRepository.trailingIcons = null
-        whisperSceneRepository.contentDescription = null
-        whisperSceneRepository.clickAction = null
-        whisperSceneRepository.currentTimeout = null
+        shortWhisperSceneRepository.clearWhisper()
         whisperTimeoutJob?.cancel(
             WhisperCancellationException(
                 SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)

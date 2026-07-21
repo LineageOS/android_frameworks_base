@@ -22,9 +22,10 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
-import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
@@ -39,28 +40,22 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 
-class WhisperSceneViewModelImpl
+class ShortWhisperSceneViewModelImpl
 @Inject
 constructor(
-    private val interactor: WhisperSceneInteractor,
+    private val interactor: ShortWhisperSceneInteractor,
     private val activityStarter: ActivityStarter,
     private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
     @AgentIconLog logBuffer: LogBuffer,
-) : WhisperSceneViewModel {
+) : ShortWhisperSceneViewModel {
     private val logger = Logger(logBuffer, tag = "WhisperVM")
 
-    override val text: String?
-        get() = interactor.text
+    override val mainContent: EventMainContentModel?
+        get() = interactor.mainContent
 
     override val background: UntrustedIconModel?
         get() = interactor.background
-
-    override val leadingIcons: List<UntrustedIconModel>?
-        get() = interactor.leadingIcons
-
-    override val trailingIcons: List<UntrustedIconModel>?
-        get() = interactor.trailingIcons
 
     override val contentDescription: CharSequence?
         get() = interactor.contentDescription
