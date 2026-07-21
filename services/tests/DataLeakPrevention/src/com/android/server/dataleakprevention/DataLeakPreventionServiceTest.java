@@ -327,20 +327,68 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testIsScreenCaptureDataLeakPreventionEnabled_defaultFalse() {
+    public void testIsScreenCaptureDlpEnabled_defaultFalse() {
         assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(USER_ID_1)))
                 .isFalse();
     }
 
     @Test
-    public void testIsScreenCaptureDataLeakPreventionEnabled_aEPolicy_disallowedUser_returnsTrue() {
+    public void testIsScreenCaptureDlpEnabled_nullUserIds_returnsFalse() {
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(null)).isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_emptyUserIds_returnsFalse() {
+        assertThat(
+                        mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                                Collections.emptyList()))
+                .isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_dlpManagedUser_returnsTrue() {
+        setupDataTransferPolicy(true);
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(USER_ID_1)))
+                .isTrue();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_dlpUnmanagedUser_returnsFalse() {
+        setupDataTransferPolicy(true);
+        assertThat(
+                        mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                                List.of(USER_ID_UNTRUSTED)))
+                .isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_dlpPolicyAllUsers_returnsTrue() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        null,
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_DISABLED));
+        mInternalService.onDataLeakPreventionPolicyChanged(UserHandle.USER_ALL, policy);
+
+        assertThat(
+                        mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                                List.of(USER_ID_UNTRUSTED)))
+                .isTrue();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_aEPolicy_disallowed_returnsTrue() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(USER_ID_1)))
                 .isTrue();
     }
 
     @Test
-    public void testIsScreenCaptureDlpEnabled_aEPolicy_diffUser_returnsFalse() {
+    public void testIsScreenCaptureDlpEnabled_aEPolicy_disallowed_diffUser_returnsFalse() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         assertThat(
                         mInternalService.isScreenCaptureDataLeakPreventionEnabled(
