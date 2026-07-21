@@ -44,7 +44,9 @@ import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.IBiometricContextListener;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
+import android.hardware.biometrics.IBiometricService;
+import android.hardware.biometrics.IBiometricSysuiCallback;
+import android.hardware.biometrics.IBiometricSysuiEvents;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.display.DisplayManager;
 import android.hardware.face.FaceManager;
@@ -58,6 +60,7 @@ import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
@@ -118,16 +121,16 @@ import javax.inject.Provider;
  * Receives messages sent from {@link com.android.server.biometrics.BiometricService} and shows the
  * appropriate biometric UI (e.g. BiometricDialogView).
  *
- * Also coordinates biometric-related things, such as UDFPS, with
- * {@link com.android.keyguard.KeyguardUpdateMonitor}
+ * <p>Also coordinates biometric-related things, such as UDFPS, with {@link
+ * com.android.keyguard.KeyguardUpdateMonitor}
  */
 @SysUISingleton
-public class AuthController implements
-        CoreStartable,
-        ConfigurationController.ConfigurationListener,
-        CommandQueue.Callbacks,
-        AuthDialogCallback,
-        DozeReceiver {
+public class AuthController
+        implements CoreStartable,
+                ConfigurationController.ConfigurationListener,
+                CommandQueue.Callbacks,
+                AuthDialogCallback,
+                DozeReceiver {
 
     private static final String TAG = "AuthController";
     private static final boolean DEBUG = false;
@@ -155,13 +158,80 @@ public class AuthController implements
     // TODO: These should just be saved from onSaveState
     private SomeArgs mCurrentDialogArgs;
 
+    private final IBiometricSysuiEvents.Stub mSysUiEventsStub =
+            new IBiometricSysuiEvents.Stub() {
+                @Override
+                public void showAuthenticationDialog(PromptInfo promptInfo,
+                        IBiometricSysuiCallback callback, int[] sensorIds,
+                        boolean credentialAllowed, boolean requireConfirmation, int userId,
+                        long operationId, String opPackageName, long requestId) {
+                    mHandler.post(
+                            () -> AuthController.this.showAuthenticationDialog(promptInfo, callback,
+                                    sensorIds, credentialAllowed, requireConfirmation, userId,
+                                    operationId, opPackageName, requestId));
+                }
+
+                @Override
+                public void onBiometricAuthenticated(int modality) {
+                    mHandler.post(() -> AuthController.this.onBiometricAuthenticated(modality));
+                }
+
+                @Override
+                public void onBiometricHelp(int modality, String message) {
+                    mHandler.post(() -> AuthController.this.onBiometricHelp(modality, message));
+                }
+
+                @Override
+                public void onBiometricError(int modality, int error, int vendorCode) {
+                    mHandler.post(() -> AuthController.this.onBiometricError(modality, error,
+                            vendorCode));
+                }
+
+                @Override
+                public void hideAuthenticationDialog(long requestId) {
+                    mHandler.post(() -> AuthController.this.hideAuthenticationDialog(requestId));
+                }
+
+                @Override
+                public void onSurfacePackageAvailable(long requestId,
+                        SurfaceControlViewHost.SurfacePackage surfacePackage, int width,
+                        int height) {
+                    mHandler.post(() -> AuthController.this.onSurfacePackageAvailable(requestId,
+                            surfacePackage, width, height));
+                }
+
+                @Override
+                public void resumeAuthentication(long sessionId) {
+                    mHandler.post(() -> AuthController.this.resumeAuthentication(sessionId));
+                }
+
+                @Override
+                public void pauseAuthentication(long sessionId) {
+                    mHandler.post(() -> AuthController.this.pauseAuthentication(sessionId));
+                }
+
+                @Override
+                public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+                    mHandler.post(
+                            () -> AuthController.this.setIsAuthenticationDelayed(sessionId,
+                                    isDelayed));
+                }
+
+                @Override
+                public void onNextTranslationOffsetUpdated(long requestId, int offset) {
+                    mHandler.post(
+                            () -> AuthController.this.onNextTranslationOffsetUpdated(requestId,
+                                    offset));
+                }
+            };
+
     @NonNull private final WindowManager mWindowManager;
     @NonNull private final DisplayManager mDisplayManager;
     @Nullable private UdfpsController mUdfpsController;
     @Nullable private UdfpsOverlayParams mUdfpsOverlayParams;
     @Nullable private IUdfpsRefreshRateRequestCallback mUdfpsRefreshRateRequestCallback;
     @NonNull private Lazy<UdfpsLogger> mUdfpsLogger;
-    @VisibleForTesting IBiometricSysuiReceiver mReceiver;
+    @VisibleForTesting IBiometricSysuiCallback mReceiver;
     @VisibleForTesting @NonNull final BiometricDisplayListener mOrientationListener;
     @Nullable private List<FaceSensorPropertiesInternal> mFaceProps;
     @Nullable private List<FingerprintSensorPropertiesInternal> mFpProps;
@@ -407,7 +477,7 @@ public class AuthController implements
 
     @Override
     public void onTryAgainPressed(long requestId) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.w(TAG, "Skip onTryAgainPressed");
             return;
@@ -422,7 +492,7 @@ public class AuthController implements
 
     @Override
     public void onStyleUpdated(long requestId, BiometricPromptStyleSpec spec) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.w(TAG, "Skip onStyleUpdated");
             return;
@@ -437,7 +507,7 @@ public class AuthController implements
 
     @Override
     public void onDeviceCredentialPressed(long requestId) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.w(TAG, "Skip onDeviceCredentialPressed");
             return;
@@ -452,7 +522,7 @@ public class AuthController implements
 
     @Override
     public void onSystemEvent(int event, long requestId) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.w(TAG, "Skip onSystemEvent");
             return;
@@ -467,7 +537,7 @@ public class AuthController implements
 
     @Override
     public void onDialogAnimatedIn(long requestId, boolean startFingerprintNow) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.w(TAG, "Skip onDialogAnimatedIn");
             return;
@@ -482,7 +552,7 @@ public class AuthController implements
 
     @Override
     public void onStartFingerprintNow(long requestId) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.e(TAG, "onStartUdfpsNow: Receiver is null");
             return;
@@ -497,7 +567,7 @@ public class AuthController implements
 
     @Override
     public void onPauseAuthentication(long requestId) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.e(TAG, "onPauseAuthentication: Receiver is null");
             return;
@@ -512,7 +582,7 @@ public class AuthController implements
 
     @Override
     public void onResumeAuthentication(long requestId) {
-        final IBiometricSysuiReceiver receiver = getCurrentReceiver(requestId);
+        final IBiometricSysuiCallback receiver = getCurrentReceiver(requestId);
         if (receiver == null) {
             Log.e(TAG, "onResumeAuthentication: Receiver is null");
             return;
@@ -526,7 +596,7 @@ public class AuthController implements
     }
 
     @Nullable
-    private IBiometricSysuiReceiver getCurrentReceiver(long requestId) {
+    private IBiometricSysuiCallback getCurrentReceiver(long requestId) {
         if (!isRequestIdValid(requestId)) {
             return null;
         }
@@ -840,6 +910,20 @@ public class AuthController implements
     public void start() {
         mCommandQueue.addCallback(this);
 
+        IBiometricService biometricService =
+                IBiometricService.Stub.asInterface(
+                        ServiceManager.waitForService(Context.BIOMETRIC_SERVICE));
+        if (biometricService != null) {
+            try {
+                biometricService.registerSysuiEvents(mSysUiEventsStub);
+                Log.d(TAG, "Successfully registered SysUI events with BiometricService");
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to register SysUI with BiometricService", e);
+            }
+        } else {
+            Log.e(TAG, "IBiometricService was null during start()");
+        }
+
         if (mFingerprintManager != null) {
             mFingerprintManager.addAuthenticatorsRegisteredCallback(
                     new IFingerprintAuthenticatorsRegisteredCallback.Stub() {
@@ -923,10 +1007,17 @@ public class AuthController implements
         mUdfpsRefreshRateRequestCallback.onAuthenticationPossible(mContext.getDisplayId(), request);
     }
 
-    @Override
-    public void showAuthenticationDialog(PromptInfo promptInfo, IBiometricSysuiReceiver receiver,
-            int[] sensorIds, boolean credentialAllowed, boolean requireConfirmation,
-            int userId, long operationId, String opPackageName, long requestId) {
+    /** Shows the biometric prompt. */
+    public void showAuthenticationDialog(
+            PromptInfo promptInfo,
+            IBiometricSysuiCallback receiver,
+            int[] sensorIds,
+            boolean credentialAllowed,
+            boolean requireConfirmation,
+            int userId,
+            long operationId,
+            String opPackageName,
+            long requestId) {
         @Authenticators.Types final int authenticators = promptInfo.getAuthenticators();
 
         if (DEBUG) {
@@ -934,12 +1025,20 @@ public class AuthController implements
             for (int sensorId : sensorIds) {
                 ids.append(sensorId).append(" ");
             }
-            Log.d(TAG, "showAuthenticationDialog, authenticators: " + authenticators
-                    + ", sensorIds: " + ids.toString()
-                    + ", credentialAllowed: " + credentialAllowed
-                    + ", requireConfirmation: " + requireConfirmation
-                    + ", operationId: " + operationId
-                    + ", requestId: " + requestId);
+            Log.d(
+                    TAG,
+                    "showAuthenticationDialog, authenticators: "
+                            + authenticators
+                            + ", sensorIds: "
+                            + ids.toString()
+                            + ", credentialAllowed: "
+                            + credentialAllowed
+                            + ", requireConfirmation: "
+                            + requireConfirmation
+                            + ", operationId: "
+                            + operationId
+                            + ", requestId: "
+                            + requestId);
         }
         SomeArgs args = SomeArgs.obtain();
         args.arg1 = promptInfo;
@@ -968,7 +1067,6 @@ public class AuthController implements
      * authentication directly requested through FingerprintManager. For
      * example, KeyguardUpdateMonitor has its own {@link FingerprintManager.AuthenticationCallback}.
      */
-    @Override
     public void onBiometricAuthenticated(@Modality int modality) {
         if (DEBUG) Log.d(TAG, "onBiometricAuthenticated: ");
 
@@ -980,7 +1078,6 @@ public class AuthController implements
         }
     }
 
-    @Override
     public void onBiometricHelp(@Modality int modality, String message) {
         if (DEBUG) Log.d(TAG, "onBiometricHelp: " + message);
 
@@ -1100,47 +1197,57 @@ public class AuthController implements
      * authentication directly requested through FingerprintManager. For
      * example, KeyguardUpdateMonitor has its own {@link FingerprintManager.AuthenticationCallback}.
      */
-    @Override
     public void onBiometricError(@Modality int modality, int error, int vendorCode) {
         if (DEBUG) {
             Log.d(TAG, String.format("onBiometricError(%d, %d, %d)", modality, error, vendorCode));
         }
 
-        final boolean isLockout = (error == BiometricConstants.BIOMETRIC_ERROR_LOCKOUT)
-                || (error == BiometricConstants.BIOMETRIC_ERROR_LOCKOUT_PERMANENT);
+        final boolean isLockout =
+                (error == BiometricConstants.BIOMETRIC_ERROR_LOCKOUT)
+                        || (error == BiometricConstants.BIOMETRIC_ERROR_LOCKOUT_PERMANENT);
 
         boolean isCameraPrivacyEnabled = false;
         if (error == BiometricConstants.BIOMETRIC_ERROR_HW_UNAVAILABLE
                 && mSensorPrivacyManager.isSensorPrivacyEnabled(
-                SensorPrivacyManager.TOGGLE_TYPE_SOFTWARE, SensorPrivacyManager.Sensors.CAMERA)) {
+                        SensorPrivacyManager.TOGGLE_TYPE_SOFTWARE,
+                        SensorPrivacyManager.Sensors.CAMERA)) {
             isCameraPrivacyEnabled = true;
         }
 
-        final boolean isSoftError = (error == BiometricConstants.BIOMETRIC_PAUSED_REJECTED
-                || error == BiometricConstants.BIOMETRIC_ERROR_TIMEOUT
-                || error == BiometricConstants.BIOMETRIC_ERROR_RE_ENROLL
-                || error == BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS
-                || isCameraPrivacyEnabled);
+        final boolean isSoftError =
+                (error == BiometricConstants.BIOMETRIC_PAUSED_REJECTED
+                        || error == BiometricConstants.BIOMETRIC_ERROR_TIMEOUT
+                        || error == BiometricConstants.BIOMETRIC_ERROR_RE_ENROLL
+                        || error == BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS
+                        || isCameraPrivacyEnabled);
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (authControllerUi != null) {
             if (isLockout) {
                 if (DEBUG) Log.d(TAG, "onBiometricError, lockout");
                 authControllerUi.animateToCredentialUI(true /* isError */);
             } else if (isSoftError) {
-                final String errorMessage = (error == BiometricConstants.BIOMETRIC_PAUSED_REJECTED
-                        || error == BiometricConstants.BIOMETRIC_ERROR_TIMEOUT
-                        || error == BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS)
-                        ? getNotRecognizedString(modality)
-                        : getErrorString(modality, error, vendorCode);
+                final boolean isHelpError =
+                        error == BiometricConstants.BIOMETRIC_PAUSED_REJECTED
+                                || error == BiometricConstants.BIOMETRIC_ERROR_TIMEOUT
+                                || error == BiometricConstants.BIOMETRIC_ERROR_UNABLE_TO_PROCESS;
+                final String errorMessage =
+                        isHelpError
+                                ? getNotRecognizedString(modality)
+                                : getErrorString(modality, error, vendorCode);
                 if (DEBUG) Log.d(TAG, "onBiometricError, soft error: " + errorMessage);
-                // The camera privacy error can return before the prompt initializes its state,
-                // causing the prompt to appear to endlessly authenticate. Add a small delay
+                // The camera privacy error can return before the prompt initializes its
+                // state,
+                // causing the prompt to appear to endlessly authenticate. Add a small
+                // delay
                 // to stop this.
                 if (isCameraPrivacyEnabled) {
-                    mHandler.postDelayed(() -> {
-                        authControllerUi.onAuthenticationFailed(modality,
-                                mContext.getString(R.string.face_sensor_privacy_enabled));
-                    }, SENSOR_PRIVACY_DELAY);
+                    mHandler.postDelayed(
+                            () -> {
+                                authControllerUi.onAuthenticationFailed(
+                                        modality,
+                                        mContext.getString(R.string.face_sensor_privacy_enabled));
+                            },
+                            SENSOR_PRIVACY_DELAY);
                 } else {
                     authControllerUi.onAuthenticationFailed(modality, errorMessage);
                 }
@@ -1149,13 +1256,11 @@ public class AuthController implements
                 if (DEBUG) Log.d(TAG, "onBiometricError, hard error: " + errorMessage);
                 authControllerUi.onError(modality, errorMessage);
             }
-
         } else {
             Log.w(TAG, "onBiometricError callback but dialog is gone");
         }
     }
 
-    @Override
     public void hideAuthenticationDialog(long requestId) {
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (DEBUG) Log.d(TAG, "hideAuthenticationDialog: " + authControllerUi);
@@ -1163,30 +1268,36 @@ public class AuthController implements
         cancelSecondaryDisplayToast();
 
         if (authControllerUi == null) {
-            // Could be possible if the caller canceled authentication after credential success
+            // Could be possible if the caller canceled authentication after credential
+            // success
             // but before the client was notified.
             if (DEBUG) Log.d(TAG, "dialog already gone");
             return;
         }
         if (requestId != authControllerUi.getRequestId()) {
-            Log.w(TAG, "ignore - ids do not match: " + requestId + " current: "
-                    + authControllerUi.getRequestId());
+            Log.w(
+                    TAG,
+                    "ignore - ids do not match: "
+                            + requestId
+                            + " current: "
+                            + authControllerUi.getRequestId());
             return;
         }
 
         mAuthControllerUiManager.dismiss(true /* animate */);
 
         for (Callback cb : mCallbacks) {
-            cb.onBiometricPromptDismissed(BiometricPrompt.DISMISSED_REASON_SERVER_REQUESTED,
-                    getCredentialType());
+            cb.onBiometricPromptDismissed(
+                    BiometricPrompt.DISMISSED_REASON_SERVER_REQUESTED, getCredentialType());
         }
 
-        // BiometricService will have already sent the callback to the client in this case.
-        // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're done.
+        // BiometricService will have already sent the callback to the client in this
+        // case.
+        // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're
+        // done.
         mAuthControllerUiManager.reset();
     }
 
-    @Override
     public void resumeAuthentication(long sessionId) {
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
@@ -1194,7 +1305,6 @@ public class AuthController implements
         }
     }
 
-    @Override
     public void pauseAuthentication(long sessionId) {
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
@@ -1202,7 +1312,6 @@ public class AuthController implements
         }
     }
 
-    @Override
     public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
@@ -1210,7 +1319,6 @@ public class AuthController implements
         }
     }
 
-    @Override
     public void onSurfacePackageAvailable(long requestId,
             @Nullable SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
         final AuthControllerUi authControllerUi = getCurrentDialog();
@@ -1219,7 +1327,6 @@ public class AuthController implements
         }
     }
 
-    @Override
     public void onNextTranslationOffsetUpdated(long requestId, int offset) {
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (authControllerUi != null && authControllerUi.getRequestId() == requestId) {
@@ -1357,7 +1464,7 @@ public class AuthController implements
             oldDialog.dismiss(false /* animate */);
         }
 
-        mReceiver = (IBiometricSysuiReceiver) args.arg2;
+        mReceiver = (IBiometricSysuiCallback) args.arg2;
         for (Callback cb : mCallbacks) {
             cb.onBiometricPromptShown(promptInfo);
         }

@@ -33,10 +33,7 @@ import android.app.motioncues.MotionCuesSettings;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.drawable.Icon;
-import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.IBiometricContextListener;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
-import android.hardware.biometrics.PromptInfo;
 import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
 import android.inputmethodservice.InputMethodService.BackDispositionMode;
 import android.inputmethodservice.InputMethodService.ImeWindowVisibility;
@@ -58,8 +55,6 @@ import android.os.UserManager;
 import android.util.Pair;
 import android.util.SparseArray;
 import android.view.KeyEvent;
-import android.view.SurfaceControlViewHost;
-import android.view.SurfaceControlViewHost.SurfacePackage;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.Appearance;
 import android.view.WindowInsetsController.Behavior;
@@ -154,11 +149,6 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_SHOW_SHUTDOWN_UI                  = 36 << MSG_SHIFT;
     private static final int MSG_SET_TOP_APP_HIDES_STATUS_BAR      = 37 << MSG_SHIFT;
     private static final int MSG_ROTATION_PROPOSAL                 = 38 << MSG_SHIFT;
-    private static final int MSG_BIOMETRIC_SHOW                    = 39 << MSG_SHIFT;
-    private static final int MSG_BIOMETRIC_AUTHENTICATED           = 40 << MSG_SHIFT;
-    private static final int MSG_BIOMETRIC_HELP                    = 41 << MSG_SHIFT;
-    private static final int MSG_BIOMETRIC_ERROR                   = 42 << MSG_SHIFT;
-    private static final int MSG_BIOMETRIC_HIDE                    = 43 << MSG_SHIFT;
     private static final int MSG_SHOW_CHARGING_ANIMATION           = 44 << MSG_SHIFT;
     private static final int MSG_SHOW_PINNING_TOAST_ENTER_EXIT     = 45 << MSG_SHIFT;
     private static final int MSG_SHOW_PINNING_TOAST_ESCAPE         = 46 << MSG_SHIFT;
@@ -412,48 +402,6 @@ public class CommandQueue extends IStatusBar.Stub implements
         default void showWirelessChargingAnimation(int batteryLevel) {  }
 
         default void onRotationProposal(int rotation, boolean isValid) { }
-
-        default void showAuthenticationDialog(PromptInfo promptInfo,
-                IBiometricSysuiReceiver receiver,
-                int[] sensorIds, boolean credentialAllowed,
-                boolean requireConfirmation, int userId, long operationId, String opPackageName,
-                long requestId) {
-        }
-
-        /** @see IStatusBar#onBiometricAuthenticated(int) */
-        default void onBiometricAuthenticated(@Modality int modality) {
-        }
-
-        /** @see IStatusBar#onBiometricHelp(int, String) */
-        default void onBiometricHelp(@Modality int modality, String message) {
-        }
-
-        /** @see IStatusBar#onBiometricError(int, int, int) */
-        default void onBiometricError(@Modality int modality, int error, int vendorCode) {
-        }
-
-        default void hideAuthenticationDialog(long requestId) {
-        }
-
-        /** @see IStatusBar#onSurfacePackageAvailable(long, SurfacePackage, int, int) */
-        default void onSurfacePackageAvailable(long requestId,
-                @Nullable SurfaceControlViewHost.SurfacePackage surfacePackage, int width,
-                int height) {}
-
-        /** @see IStatusBar#resumeAuthentication(long) */
-        default void resumeAuthentication(long sessionId) {
-        }
-
-        /** @see IStatusBar#pauseAuthentication(long) */
-        default void pauseAuthentication(long sessionId) {
-
-        }
-
-        /** @see IStatusBar#setIsAuthenticationDelayed(long, boolean) */
-        default void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {}
-
-        /** @see IStatusBar#onNextTranslationOffsetUpdated(long, int) */
-        default void onNextTranslationOffsetUpdated(long requestId, int offset) {}
 
         /**
          * @see IStatusBar#setBiometicContextListener(IBiometricContextListener)
@@ -1210,26 +1158,6 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     @Override
-    public void showAuthenticationDialog(PromptInfo promptInfo, IBiometricSysuiReceiver receiver,
-            int[] sensorIds, boolean credentialAllowed, boolean requireConfirmation,
-            int userId, long operationId, String opPackageName, long requestId) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.arg1 = promptInfo;
-            args.arg2 = receiver;
-            args.arg3 = sensorIds;
-            args.arg4 = credentialAllowed;
-            args.arg5 = requireConfirmation;
-            args.argi1 = userId;
-            args.arg6 = opPackageName;
-            args.argl1 = operationId;
-            args.argl2 = requestId;
-            mHandler.obtainMessage(MSG_BIOMETRIC_SHOW, args)
-                    .sendToTarget();
-        }
-    }
-
-    @Override
     public void showToast(int uid, String packageName, IBinder token, CharSequence text,
             IBinder windowToken, int duration, @Nullable ITransientNotificationCallback callback,
             int displayId) {
@@ -1254,100 +1182,6 @@ public class CommandQueue extends IStatusBar.Stub implements
             args.arg1 = packageName;
             args.arg2 = token;
             mHandler.obtainMessage(MSG_HIDE_TOAST, args).sendToTarget();
-        }
-    }
-
-    @Override
-    public void onBiometricAuthenticated(@Modality int modality) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argi1 = modality;
-            mHandler.obtainMessage(MSG_BIOMETRIC_AUTHENTICATED, args).sendToTarget();
-        }
-    }
-
-    @Override
-    public void onBiometricHelp(@Modality int modality, String message) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argi1 = modality;
-            args.arg1 = message;
-            mHandler.obtainMessage(MSG_BIOMETRIC_HELP, args).sendToTarget();
-        }
-    }
-
-    @Override
-    public void onBiometricError(int modality, int error, int vendorCode) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argi1 = modality;
-            args.argi2 = error;
-            args.argi3 = vendorCode;
-            mHandler.obtainMessage(MSG_BIOMETRIC_ERROR, args).sendToTarget();
-        }
-    }
-
-    @Override
-    public void hideAuthenticationDialog(long requestId) {
-        synchronized (mLock) {
-            final SomeArgs args = SomeArgs.obtain();
-            args.argl1 = requestId;
-            mHandler.obtainMessage(MSG_BIOMETRIC_HIDE, args).sendToTarget();
-        }
-    }
-
-    @Override
-    public void onSurfacePackageAvailable(long requestId, @Nullable SurfacePackage surfacePackage,
-            int width, int height) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argl1 = requestId;
-            args.arg1 = surfacePackage;
-            args.argi1 = width;
-            args.argi2 = height;
-            mHandler.obtainMessage(MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE, args).sendToTarget();
-        }
-    }
-
-    @Override
-    public void onNextTranslationOffsetUpdated(long requestId, int offset) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argl1 = requestId;
-            args.argi1 = offset;
-            mHandler.obtainMessage(MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED, args)
-                    .sendToTarget();
-        }
-    }
-
-    @Override
-    public void resumeAuthentication(long sessionId) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argl1 = sessionId;
-            mHandler.obtainMessage(MSG_BIOMETRIC_RESUME_AUTHENTICATION, args)
-                    .sendToTarget();
-        }
-    }
-
-    @Override
-    public void pauseAuthentication(long sessionId) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argl1 = sessionId;
-            mHandler.obtainMessage(MSG_BIOMETRIC_PAUSE_AUTHENTICATION, args)
-                    .sendToTarget();
-        }
-    }
-
-    @Override
-    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
-        synchronized (mLock) {
-            SomeArgs args = SomeArgs.obtain();
-            args.argl1 = sessionId;
-            args.argi1 = isDelayed ? 1 : 0;
-            mHandler.obtainMessage(MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED, args)
-                    .sendToTarget();
         }
     }
 
@@ -1988,113 +1822,6 @@ public class CommandQueue extends IStatusBar.Stub implements
                         callback.onRotationProposal(msg.arg1, msg.arg2 != 0);
                     }
                     break;
-                case MSG_BIOMETRIC_SHOW: {
-                    mHandler.removeMessages(MSG_BIOMETRIC_ERROR);
-                    mHandler.removeMessages(MSG_BIOMETRIC_HELP);
-                    mHandler.removeMessages(MSG_BIOMETRIC_AUTHENTICATED);
-                    SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.showAuthenticationDialog(
-                                (PromptInfo) someArgs.arg1,
-                                (IBiometricSysuiReceiver) someArgs.arg2,
-                                (int[]) someArgs.arg3 /* sensorIds */,
-                                (boolean) someArgs.arg4 /* credentialAllowed */,
-                                (boolean) someArgs.arg5 /* requireConfirmation */,
-                                someArgs.argi1 /* userId */,
-                                someArgs.argl1 /* operationId */,
-                                (String) someArgs.arg6 /* opPackageName */,
-                                someArgs.argl2 /* requestId */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_AUTHENTICATED: {
-                    SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.onBiometricAuthenticated(someArgs.argi1 /* modality */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_HELP: {
-                    SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.onBiometricHelp(
-                                someArgs.argi1 /* modality */,
-                                (String) someArgs.arg1 /* message */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_ERROR: {
-                    SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.onBiometricError(
-                                someArgs.argi1 /* modality */,
-                                someArgs.argi2 /* error */,
-                                someArgs.argi3 /* vendorCode */
-                        );
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_HIDE: {
-                    final SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.hideAuthenticationDialog(someArgs.argl1 /* requestId */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_RESUME_AUTHENTICATION: {
-                    final SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.resumeAuthentication(someArgs.argl1 /* sessionId */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_PAUSE_AUTHENTICATION: {
-                    final SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.pauseAuthentication(
-                                someArgs.argl1 /* sessionId */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED: {
-                    final SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.setIsAuthenticationDelayed(
-                                someArgs.argl1 /* sessionId */,
-                                someArgs.argi1 == 1 /* isDelayed */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE: {
-                    final SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.onSurfacePackageAvailable(
-                                someArgs.argl1 /* requestId */,
-                                (SurfacePackage) someArgs.arg1 /* surfacePackage */,
-                                someArgs.argi1 /* width */,
-                                someArgs.argi2 /* height */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
-                case MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED: {
-                    final SomeArgs someArgs = (SomeArgs) msg.obj;
-                    for (Callbacks callback : mCallbacks) {
-                        callback.onNextTranslationOffsetUpdated(
-                                someArgs.argl1 /* requestId */,
-                                someArgs.argi1 /* offset */);
-                    }
-                    someArgs.recycle();
-                    break;
-                }
                 case MSG_SET_BIOMETRICS_LISTENER:
                     for (Callbacks callback : mCallbacks) {
                         callback.setBiometricContextListener(

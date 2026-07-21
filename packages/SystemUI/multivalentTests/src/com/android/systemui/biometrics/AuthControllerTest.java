@@ -33,7 +33,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -58,7 +57,7 @@ import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.ComponentInfoInternal;
 import android.hardware.biometrics.IBiometricContextListener;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
+import android.hardware.biometrics.IBiometricSysuiCallback;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorProperties;
 import android.hardware.display.DisplayManager;
@@ -82,6 +81,7 @@ import android.testing.TestableLooper.RunWithLooper;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.Surface;
+import android.view.SurfaceControlViewHost;
 import android.view.WindowManager;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -122,13 +122,11 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
-import org.mockito.stubbing.Answer;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
-import java.util.concurrent.atomic.AtomicReference;
 
 @RunWith(AndroidJUnit4.class)
 @RunWithLooper(setAsMainLooper = true)
@@ -149,7 +147,7 @@ public class AuthControllerTest extends SysuiTestCase {
 
     @Mock private PackageManager mPackageManager;
     @Mock private PromptFallbackViewModel.Factory mFallbackViewModelFactory;
-    @Mock private IBiometricSysuiReceiver mReceiver;
+    @Mock private IBiometricSysuiCallback mReceiver;
     @Mock private IBiometricContextListener mContextListener;
     @Mock private AuthControllerUi mDialog1;
     @Mock private AuthControllerUi mDialog2;
@@ -1350,6 +1348,88 @@ public class AuthControllerTest extends SysuiTestCase {
                     mWindowManagerProvider,
                     mFocusedDisplayRepository,
                     mAuthControllerUiManager);
+        }
+
+        @Override
+        public void showAuthenticationDialog(
+                PromptInfo promptInfo,
+                IBiometricSysuiCallback receiver,
+                int[] sensorIds,
+                boolean credentialAllowed,
+                boolean requireConfirmation,
+                int userId,
+                long operationId,
+                String opPackageName,
+                long requestId) {
+            super.showAuthenticationDialog(
+                    promptInfo,
+                    receiver,
+                    sensorIds,
+                    credentialAllowed,
+                    requireConfirmation,
+                    userId,
+                    operationId,
+                    opPackageName,
+                    requestId);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void onBiometricAuthenticated(int modality) {
+            super.onBiometricAuthenticated(modality);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void onBiometricHelp(int modality, String message) {
+            super.onBiometricHelp(modality, message);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void onBiometricError(int modality, int error, int vendorCode) {
+            super.onBiometricError(modality, error, vendorCode);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void hideAuthenticationDialog(long requestId) {
+            super.hideAuthenticationDialog(requestId);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void onSurfacePackageAvailable(
+                long requestId,
+                SurfaceControlViewHost.SurfacePackage surfacePackage,
+                int width,
+                int height) {
+            super.onSurfacePackageAvailable(requestId, surfacePackage, width, height);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void resumeAuthentication(long sessionId) {
+            super.resumeAuthentication(sessionId);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void pauseAuthentication(long sessionId) {
+            super.pauseAuthentication(sessionId);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+            super.setIsAuthenticationDelayed(sessionId, isDelayed);
+            waitForIdleSync();
+        }
+
+        @Override
+        public void onNextTranslationOffsetUpdated(long requestId, int offset) {
+            super.onNextTranslationOffsetUpdated(requestId, offset);
+            waitForIdleSync();
         }
     }
 

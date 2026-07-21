@@ -14,7 +14,6 @@
 
 package com.android.systemui.statusbar;
 
-import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_ADJUST_NOTHING;
 import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_DEFAULT;
 import static android.inputmethodservice.InputMethodService.IME_ACTIVE;
@@ -35,8 +34,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import android.agenticon.AgentTaskUpdate;
 import android.content.ComponentName;
 import android.graphics.Rect;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
-import android.hardware.biometrics.PromptInfo;
 import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
 import android.os.Bundle;
 import android.os.RemoteException;
@@ -497,62 +494,6 @@ public class CommandQueueTest extends SysuiTestCase {
         mCommandQueue.onRecentsAnimationStateChanged(displayId, true);
         waitForIdleSync();
         verify(mCallbacks).onRecentsAnimationStateChanged(eq(displayId), eq(true));
-    }
-
-    @Test
-    public void testShowAuthenticationDialog() {
-        PromptInfo promptInfo = new PromptInfo();
-        final IBiometricSysuiReceiver receiver = mock(IBiometricSysuiReceiver.class);
-        final int[] sensorIds = {1, 2};
-        final boolean credentialAllowed = true;
-        final boolean requireConfirmation = true;
-        final int userId = 10;
-        final long operationId = 1;
-        final String packageName = "test";
-        final long requestId = 10;
-
-        mCommandQueue.showAuthenticationDialog(promptInfo, receiver, sensorIds,
-                credentialAllowed, requireConfirmation, userId, operationId, packageName,
-                requestId);
-        waitForIdleSync();
-        verify(mCallbacks).showAuthenticationDialog(eq(promptInfo), eq(receiver), eq(sensorIds),
-                eq(credentialAllowed), eq(requireConfirmation), eq(userId), eq(operationId),
-                eq(packageName), eq(requestId));
-    }
-
-    @Test
-    public void testOnBiometricAuthenticated() {
-        final int id = 12;
-        mCommandQueue.onBiometricAuthenticated(id);
-        waitForIdleSync();
-        verify(mCallbacks).onBiometricAuthenticated(eq(id));
-    }
-
-    @Test
-    public void testOnBiometricHelp() {
-        final int modality = TYPE_FACE;
-        final String helpMessage = "test_help_message";
-        mCommandQueue.onBiometricHelp(modality, helpMessage);
-        waitForIdleSync();
-        verify(mCallbacks).onBiometricHelp(eq(modality), eq(helpMessage));
-    }
-
-    @Test
-    public void testOnBiometricError() {
-        final int modality = 1;
-        final int error = 2;
-        final int vendorCode = 3;
-        mCommandQueue.onBiometricError(modality, error, vendorCode);
-        waitForIdleSync();
-        verify(mCallbacks).onBiometricError(eq(modality), eq(error), eq(vendorCode));
-    }
-
-    @Test
-    public void testHideAuthenticationDialog() {
-        final long id = 4;
-        mCommandQueue.hideAuthenticationDialog(id);
-        waitForIdleSync();
-        verify(mCallbacks).hideAuthenticationDialog(eq(id));
     }
 
     @Test

@@ -27,8 +27,11 @@ import static android.hardware.biometrics.SensorProperties.STRENGTH_STRONG;
 
 import static com.android.server.biometrics.BiometricServiceStateProto.STATE_AUTH_IDLE;
 
+import android.Manifest;
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
@@ -53,7 +56,8 @@ import android.hardware.biometrics.IBiometricEnabledOnKeyguardCallback;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricService;
 import android.hardware.biometrics.IBiometricServiceReceiver;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
+import android.hardware.biometrics.IBiometricSysuiCallback;
+import android.hardware.biometrics.IBiometricSysuiEvents;
 import android.hardware.biometrics.IIdentityCheckStateListener;
 import android.hardware.biometrics.IInvalidationCallback;
 import android.hardware.biometrics.ITestSession;
@@ -98,7 +102,6 @@ import android.view.SurfaceControlViewHost;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.SomeArgs;
-import com.android.internal.statusbar.IStatusBarService;
 import com.android.internal.util.DumpUtils;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -139,8 +142,7 @@ public class BiometricService extends SystemService {
     private final UserManager mUserManager;
     private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
 
-    @VisibleForTesting
-    IStatusBarService mStatusBarService;
+    @VisibleForTesting volatile IBiometricSysuiEvents mBiometricSysui;
     @VisibleForTesting
     ITrustManager mTrustManager;
     @VisibleForTesting
@@ -879,57 +881,70 @@ public class BiometricService extends SystemService {
         };
     }
 
-    private IBiometricSysuiReceiver createSysuiReceiver(final long requestId) {
-        return new IBiometricSysuiReceiver.Stub() {
+    private IBiometricSysuiCallback createSysuiCallback(final long requestId) {
+        return new IBiometricSysuiCallback.Stub() {
             @Override
-            public void onDialogDismissed(@BiometricPrompt.DismissedReason int reason,
+            @RequiresNoPermission
+            public void onDialogDismissed(
+                    @BiometricPrompt.DismissedReason int reason,
                     @Nullable byte[] credentialAttestation) {
                 mHandler.post(() -> handleOnDismissed(requestId, reason, credentialAttestation));
             }
 
             @Override
+            @RequiresNoPermission
             public void onTryAgainPressed() {
                 mHandler.post(() -> handleOnTryAgainPressed(requestId));
             }
 
             @Override
+            @RequiresNoPermission
             public void onDeviceCredentialPressed() {
                 mHandler.post(() -> handleOnDeviceCredentialPressed(requestId));
             }
 
             @Override
+            @RequiresNoPermission
             public void onSystemEvent(int event) {
                 mHandler.post(() -> handleOnSystemEvent(requestId, event));
             }
 
             @Override
+            @RequiresNoPermission
             public void onDialogAnimatedIn(boolean startFingerprintNow) {
                 mHandler.post(() -> handleOnDialogAnimatedIn(requestId, startFingerprintNow));
             }
 
             @Override
+            @RequiresNoPermission
             public void onStartFingerprintNow() {
                 mHandler.post(() -> handleOnStartFingerprintNow(requestId));
             }
 
             @Override
+            @RequiresNoPermission
             public void onPauseAuthentication() {
                 mHandler.post(() -> handleOnPauseAuthentication(requestId));
             }
 
             @Override
+            @RequiresNoPermission
             public void onResumeAuthentication() {
                 mHandler.post(() -> handleOnResumeAuthentication(requestId));
             }
 
             @Override
-            public void onHostTokenAvailable(int hostDisplayId, IBinder hostToken,
-                    int maxWidth, int maxHeight) {
-                mHandler.post(() -> handleOnHostTokenAvailable(requestId, hostDisplayId, hostToken,
-                        maxWidth, maxHeight));
+            @RequiresNoPermission
+            public void onHostTokenAvailable(
+                    int hostDisplayId, IBinder hostToken, int maxWidth, int maxHeight) {
+                mHandler.post(
+                        () ->
+                                handleOnHostTokenAvailable(
+                                        requestId, hostDisplayId, hostToken, maxWidth, maxHeight));
             }
 
             @Override
+            @RequiresNoPermission
             public void onStyleUpdated(BiometricPromptStyleSpec spec) {
                 mHandler.post(() -> handleOnStyleUpdated(requestId, spec));
             }
@@ -945,10 +960,11 @@ public class BiometricService extends SystemService {
      * sensor arbitration, threading, etc.
      */
     private final class BiometricServiceWrapper extends IBiometricService.Stub {
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public ITestSession createTestSession(int sensorId, @NonNull ITestSessionCallback callback,
-                @NonNull String opPackageName) throws RemoteException {
+        public ITestSession createTestSession(
+                int sensorId, @NonNull ITestSessionCallback callback, @NonNull String opPackageName)
+                throws RemoteException {
 
             super.createTestSession_enforcePermission();
 
@@ -962,10 +978,8 @@ public class BiometricService extends SystemService {
             return null;
         }
 
-        /**
-         * Sets the status of Identity Check. For testing purpose only.
-         */
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        /** Sets the status of Identity Check. For testing purpose only. */
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override
         public void setIdentityCheckTestStatus(IdentityCheckStatus identityCheckStatus) {
             super.setIdentityCheckTestStatus_enforcePermission();
@@ -973,7 +987,7 @@ public class BiometricService extends SystemService {
             mSettingObserver.setIdentityCheckValuesForTest(identityCheckStatus);
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public List<SensorPropertiesInternal> getSensorProperties(String opPackageName)
                 throws RemoteException {
@@ -997,7 +1011,7 @@ public class BiometricService extends SystemService {
             return sensors;
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void onReadyForAuthentication(long requestId, int cookie) {
 
@@ -1006,10 +1020,15 @@ public class BiometricService extends SystemService {
             mHandler.post(() -> handleOnReadyForAuthentication(requestId, cookie));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public long authenticate(IBinder token, long operationId, int userId,
-                IBiometricServiceReceiver receiver, String opPackageName, PromptInfo promptInfo) {
+        public long authenticate(
+                IBinder token,
+                long operationId,
+                int userId,
+                IBiometricServiceReceiver receiver,
+                String opPackageName,
+                PromptInfo promptInfo) {
 
             super.authenticate_enforcePermission();
 
@@ -1031,7 +1050,7 @@ public class BiometricService extends SystemService {
             return requestId;
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void cancelAuthentication(IBinder token, String opPackageName, long requestId) {
             super.cancelAuthentication_enforcePermission();
@@ -1044,19 +1063,23 @@ public class BiometricService extends SystemService {
             mHandler.post(() -> handleCancelAuthentication(requestId));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public void onSurfacePackageAvailable(IBinder token, long requestId,
-                SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+        public void onSurfacePackageAvailable(
+                IBinder token,
+                long requestId,
+                SurfaceControlViewHost.SurfacePackage surfacePackage,
+                int width,
+                int height) {
             super.onSurfacePackageAvailable_enforcePermission();
             mHandler.post(() -> handleOnSurfacePackageAvailable(token, requestId, surfacePackage,
                     width, height));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public void updateClientReceiver(IBinder token, IBiometricServiceReceiver receiver,
-                long requestId) {
+        public void updateClientReceiver(
+                IBinder token, IBiometricServiceReceiver receiver, long requestId) {
             super.updateClientReceiver_enforcePermission();
             mHandler.post(() -> {
                 final AuthSession session = getAuthSessionIfCurrent(requestId);
@@ -1068,7 +1091,7 @@ public class BiometricService extends SystemService {
             });
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public long getCurrentAuthenticationRequestId() {
             super.getCurrentAuthenticationRequestId_enforcePermission();
@@ -1080,7 +1103,7 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void setEmbeddedContentState(long requestId, Bundle state) {
             super.setEmbeddedContentState_enforcePermission();
@@ -1091,7 +1114,7 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public Bundle getEmbeddedContentState(long requestId) {
             super.getEmbeddedContentState_enforcePermission();
@@ -1103,38 +1126,42 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
             super.setIsAuthenticationDelayed_enforcePermission();
             mHandler.post(() -> handleSetIsAuthenticationDelayed(sessionId, isDelayed));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void resumeAuthentication(long sessionId) {
             super.resumeAuthentication_enforcePermission();
             mHandler.post(() -> handleResumeAuthentication(sessionId));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void pauseAuthentication(long sessionId) {
             super.pauseAuthentication_enforcePermission();
             mHandler.post(() -> handlePauseAuthentication(sessionId));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void updateNextTranslationOffset(long requestId, int offset) {
             super.updateNextTranslationOffset_enforcePermission();
             mHandler.post(() -> handleUpdateNextTranslationOffset(requestId, offset));
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public int canAuthenticate(String opPackageName, int userId, int callingUserId,
-                @Authenticators.Types int authenticators, int displayId) {
+        public int canAuthenticate(
+                String opPackageName,
+                int userId,
+                int callingUserId,
+                @Authenticators.Types int authenticators,
+                int displayId) {
 
             super.canAuthenticate_enforcePermission();
 
@@ -1156,7 +1183,7 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public long getLastAuthenticationTime(
                 int userId, @Authenticators.Types int authenticators) {
@@ -1198,7 +1225,7 @@ public class BiometricService extends SystemService {
             return mKeyStoreAuthorization.getLastAuthTime(secureUserId, authTypesArray);
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override
         public boolean hasEnrolledBiometrics(int userId, String opPackageName) {
 
@@ -1217,9 +1244,11 @@ public class BiometricService extends SystemService {
             return false;
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override
-        public void registerAuthenticator(int id, int modality,
+        public void registerAuthenticator(
+                int id,
+                int modality,
                 @Authenticators.Types int strength,
                 @NonNull IBiometricAuthenticator authenticator) {
 
@@ -1266,7 +1295,7 @@ public class BiometricService extends SystemService {
             mBiometricStrengthController.updateStrengths();
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void registerEnabledOnKeyguardCallback(
                 IBiometricEnabledOnKeyguardCallback callback) {
@@ -1294,31 +1323,31 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override
         public void registerIdentityCheckStateListener(IIdentityCheckStateListener listener) {
             super.registerIdentityCheckStateListener_enforcePermission();
             mIdentityCheckStateListeners.add(listener);
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override
         public void unregisterIdentityCheckStateListener(IIdentityCheckStateListener listener) {
             super.unregisterIdentityCheckStateListener_enforcePermission();
             mIdentityCheckStateListeners.remove(listener);
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public void invalidateAuthenticatorIds(int userId, int fromSensorId,
-                IInvalidationCallback callback) {
+        public void invalidateAuthenticatorIds(
+                int userId, int fromSensorId, IInvalidationCallback callback) {
 
             super.invalidateAuthenticatorIds_enforcePermission();
 
             InvalidationTracker.start(getContext(), mSensors, userId, fromSensorId, callback);
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public long[] getAuthenticatorIds(int callingUserId) {
 
@@ -1350,10 +1379,14 @@ public class BiometricService extends SystemService {
             return result;
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public void resetLockoutTimeBound(IBinder token, String opPackageName, int fromSensorId,
-                int userId, byte[] hardwareAuthToken) {
+        public void resetLockoutTimeBound(
+                IBinder token,
+                String opPackageName,
+                int fromSensorId,
+                int userId,
+                byte[] hardwareAuthToken) {
 
             // Check originating strength
             super.resetLockoutTimeBound_enforcePermission();
@@ -1391,10 +1424,9 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
-        public void resetLockout(
-                int userId, byte[] hardwareAuthToken) {
+        public void resetLockout(int userId, byte[] hardwareAuthToken) {
             super.resetLockout_enforcePermission();
 
             Slog.d(TAG, "resetLockout(userId=" + userId
@@ -1405,7 +1437,7 @@ public class BiometricService extends SystemService {
             });
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public int getCurrentStrength(int sensorId) {
 
@@ -1420,7 +1452,7 @@ public class BiometricService extends SystemService {
             return Authenticators.EMPTY_SET;
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public int getCurrentModality(
                 String opPackageName,
@@ -1428,7 +1460,6 @@ public class BiometricService extends SystemService {
                 int callingUserId,
                 @Authenticators.Types int authenticators,
                 int displayId) {
-
 
             super.getCurrentModality_enforcePermission();
 
@@ -1450,7 +1481,7 @@ public class BiometricService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public int getSupportedModalities(@Authenticators.Types int authenticators) {
 
@@ -1481,6 +1512,45 @@ public class BiometricService extends SystemService {
             }
 
             return modality;
+        }
+
+        @EnforcePermission(Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
+        @Override
+        public void registerSysuiEvents(IBiometricSysuiEvents sysui) {
+            super.registerSysuiEvents_enforcePermission();
+            if (sysui == null) {
+                Slog.w(TAG, "registerSysuiEvents: passed sysui is null");
+                return;
+            }
+            mBiometricSysui = sysui;
+            final IBinder binder = sysui.asBinder();
+            try {
+                binder.linkToDeath(
+                        () -> {
+                            mHandler.post(
+                                    () -> {
+                                        if (mBiometricSysui != null
+                                                && mBiometricSysui.asBinder() == binder) {
+                                            Slog.w(TAG, "SystemUI died, clearing mBiometricSysui");
+                                            mBiometricSysui = null;
+                                        }
+                                        if (mAuthSession != null
+                                                && mAuthSession.getBiometricSysui().asBinder()
+                                                        == binder) {
+                                            Slog.w(
+                                                    TAG,
+                                                    "SystemUI died, cancelling active"
+                                                            + " mAuthSession");
+                                            mAuthSession.onCancelAuthSession(true /* force */);
+                                            mAuthSession = null;
+                                        }
+                                    });
+                        },
+                        0);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to link to death", e);
+            }
         }
 
         @Override
@@ -1557,11 +1627,6 @@ public class BiometricService extends SystemService {
 
         public ITrustManager getTrustManager() {
             return ITrustManager.Stub.asInterface(ServiceManager.getService(Context.TRUST_SERVICE));
-        }
-
-        public IStatusBarService getStatusBarService() {
-            return IStatusBarService.Stub.asInterface(
-                    ServiceManager.getService(Context.STATUS_BAR_SERVICE));
         }
 
         /**
@@ -1711,7 +1776,6 @@ public class BiometricService extends SystemService {
 
     @Override
     public void onStart() {
-        mStatusBarService = mInjector.getStatusBarService();
         mTrustManager = mInjector.getTrustManager();
         mInjector.publishBinderService(this, mImpl);
         mBiometricStrengthController = mInjector.getBiometricStrengthController(this);
@@ -2006,8 +2070,12 @@ public class BiometricService extends SystemService {
         }
 
         try {
-            mStatusBarService.onSurfacePackageAvailable(requestId, surfacePackage, width,
-                    height);
+            final IBiometricSysuiEvents sysui = mBiometricSysui;
+            if (sysui != null) {
+                sysui.onSurfacePackageAvailable(requestId, surfacePackage, width, height);
+            } else {
+                Slog.w(TAG, "handleOnSurfacePackageAvailable: mBiometricSysui is null");
+            }
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException handleOnSurfacePackageAvailable", e);
         }
@@ -2181,15 +2249,46 @@ public class BiometricService extends SystemService {
             }
         }
 
+        final IBiometricSysuiEvents sysui = mBiometricSysui;
+        if (sysui == null) {
+            Slog.e(TAG, "authenticateInternal: mBiometricSysui is null, aborting authentication");
+            try {
+                receiver.onError(
+                        preAuthInfo.getEligibleModalities(),
+                        BiometricConstants.BIOMETRIC_ERROR_HW_UNAVAILABLE,
+                        0 /* vendorCode */);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException", e);
+            }
+            return;
+        }
+
         final boolean debugEnabled = mInjector.isDebugEnabled(getContext(), userId);
-        mAuthSession = new AuthSession(getContext(), mBiometricContext, mStatusBarService,
-                createSysuiReceiver(requestId), mKeyStoreAuthorization, mRandom,
-                createClientDeathReceiver(requestId), preAuthInfo, token, requestId,
-                operationId, userId, createBiometricSensorReceiver(requestId), receiver,
-                opPackageName, promptInfo, debugEnabled,
-                mInjector.getFingerprintSensorProperties(getContext()), new WatchRangingHelper(
-                requestId, mAuthenticationPolicyManager, mHandler,
-                this::onWatchRangingStateChange));
+        mAuthSession =
+                new AuthSession(
+                        getContext(),
+                        mBiometricContext,
+                        sysui,
+                        createSysuiCallback(requestId),
+                        mKeyStoreAuthorization,
+                        mRandom,
+                        createClientDeathReceiver(requestId),
+                        preAuthInfo,
+                        token,
+                        requestId,
+                        operationId,
+                        userId,
+                        createBiometricSensorReceiver(requestId),
+                        receiver,
+                        opPackageName,
+                        promptInfo,
+                        debugEnabled,
+                        mInjector.getFingerprintSensorProperties(getContext()),
+                        new WatchRangingHelper(
+                                requestId,
+                                mAuthenticationPolicyManager,
+                                mHandler,
+                                this::onWatchRangingStateChange));
 
         try {
             mAuthSession.goToInitialState();
