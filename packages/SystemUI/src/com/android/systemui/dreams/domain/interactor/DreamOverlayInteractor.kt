@@ -16,6 +16,7 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import android.app.WindowConfiguration
 import androidx.lifecycle.Lifecycle
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.SysUISingleton
@@ -23,15 +24,19 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.DreamOverlayStateController
 import com.android.systemui.dreams.shared.model.DreamOverlayStateModel
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.navigationbar.gestural.domain.GestureInteractor
+import com.android.systemui.navigationbar.gestural.domain.TaskMatcher
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -44,6 +49,7 @@ constructor(
     communalSceneInteractor: CommunalSceneInteractor,
     dreamOcclusionInteractor: DreamOcclusionInteractor,
     keyguardInteractor: KeyguardInteractor,
+    private val gestureInteractor: GestureInteractor,
     @Background backgroundScope: CoroutineScope,
     @Background private val bgDispatcher: CoroutineDispatcher,
 ) {
@@ -95,4 +101,39 @@ constructor(
                 initialValue = Lifecycle.State.CREATED,
                 started = SharingStarted.WhileSubscribed(),
             )
+
+    suspend fun syncGestureBlockingWithDreamState(isPreviewMode: Boolean): Nothing {
+        if (isPreviewMode) {
+            awaitCancellation()
+        }
+        try {
+            dreamOverlayState
+                .map { state -> state.isDreaming && !state.isOccluded }
+                .distinctUntilChanged()
+                .collect { shouldBlock ->
+                    if (shouldBlock) {
+                        gestureInteractor.addGestureBlockedMatcher(
+                            DREAM_TYPE_MATCHER,
+                            GestureInteractor.Scope.Global,
+                        )
+                    } else {
+                        gestureInteractor.removeGestureBlockedMatcher(
+                            DREAM_TYPE_MATCHER,
+                            GestureInteractor.Scope.Global,
+                        )
+                    }
+                }
+            awaitCancellation()
+        } finally {
+            gestureInteractor.removeGestureBlockedMatcher(
+                DREAM_TYPE_MATCHER,
+                GestureInteractor.Scope.Global,
+            )
+        }
+    }
+
+    private companion object {
+        val DREAM_TYPE_MATCHER =
+            TaskMatcher.TopActivityType(WindowConfiguration.ACTIVITY_TYPE_DREAM)
+    }
 }

@@ -16,6 +16,8 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import android.app.WindowConfiguration
+import android.content.ComponentName
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -31,19 +33,24 @@ import com.android.systemui.flags.fake
 import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.navigationbar.gestural.data.gestureRepository
+import com.android.systemui.navigationbar.gestural.domain.TaskInfo
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -132,5 +139,67 @@ class DreamOverlayInteractorTest : SysuiTestCase() {
         )
         runCurrent()
         assertThat(overlayState?.isOccluded).isFalse()
+    }
+
+    @Test
+    fun testGestureBlocking_addedWhenDreamingAndNotOccluded() = kosmos.runTest {
+        kosmos.applicationCoroutineScope.launch {
+            underTest.syncGestureBlockingWithDreamState(isPreviewMode = false)
+        }
+        runCurrent()
+
+        kosmos.dreamRepository.setDreamOcclusionReasons(emptySet())
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        runCurrent()
+
+        assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = kosmos.gestureRepository.gestureBlockedMatchers.value.first()
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+    }
+
+    @Test
+    fun testGestureBlocking_removedWhenNotDreaming() = kosmos.runTest {
+        kosmos.applicationCoroutineScope.launch {
+            underTest.syncGestureBlockingWithDreamState(isPreviewMode = false)
+        }
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        runCurrent()
+        assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+        kosmos.fakeKeyguardRepository.setDreaming(false)
+        runCurrent()
+
+        assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
+
+    @Test
+    fun testGestureBlocking_removedWhenOccluded() = kosmos.runTest {
+        kosmos.applicationCoroutineScope.launch {
+            underTest.syncGestureBlockingWithDreamState(isPreviewMode = false)
+        }
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        runCurrent()
+        assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+        kosmos.dreamRepository.setDreamOcclusionReasons(setOf(OcclusionReason.ALTERNATE_BOUNCER))
+        runCurrent()
+
+        assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
+
+    @Test
+    fun testDreamActivityGesturesNotBlockedWhenPreview() = kosmos.runTest {
+        kosmos.applicationCoroutineScope.launch {
+            underTest.syncGestureBlockingWithDreamState(isPreviewMode = true)
+        }
+        runCurrent()
+
+        kosmos.dreamRepository.setDreamOcclusionReasons(emptySet())
+        kosmos.fakeKeyguardRepository.setDreaming(true)
+        runCurrent()
+
+        // Gestures should NOT be blocked because it is in preview mode
+        assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).isEmpty()
     }
 }
