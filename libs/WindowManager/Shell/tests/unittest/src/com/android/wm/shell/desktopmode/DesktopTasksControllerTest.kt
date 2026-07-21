@@ -2665,6 +2665,29 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
+    fun moveBackgroundTaskToDesk_activateDeskFalse_doesNotStartTask() =
+        testScope.runTest {
+            val task = createRecentTaskInfo(1)
+            val deskId = 2
+            whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
+            whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
+            taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+
+            controller.moveTaskToDesk(
+                taskId = task.taskId,
+                deskId = deskId,
+                transitionSource = UNKNOWN,
+                activateDesk = false,
+            )
+            runCurrent()
+
+            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+            verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(wctCaptor.capture())
+            val wct = wctCaptor.firstValue
+            assertThat(wct.hierarchyOps.none { it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK }).isTrue()
+        }
+
+    @Test
     fun moveRunningTaskToDesktop_remoteTransition_usesOneShotHandler() =
         testScope.runTest {
             val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
