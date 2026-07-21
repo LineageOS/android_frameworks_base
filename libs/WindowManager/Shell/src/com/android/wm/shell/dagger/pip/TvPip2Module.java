@@ -40,6 +40,7 @@ import com.android.wm.shell.pip.tv.TvPipBoundsState;
 import com.android.wm.shell.pip.tv.TvPipNotificationController;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
+import com.android.wm.shell.pip2.phone.PipUiStateChangeController;
 import com.android.wm.shell.pip2.tv.TvPipController;
 import com.android.wm.shell.pip2.tv.TvPipMenuController;
 import com.android.wm.shell.pip2.tv.TvPipScheduler;
@@ -76,10 +77,12 @@ public abstract class TvPip2Module {
             TvPipMenuController tvPipMenuController,
             TvPipBoundsAlgorithm tvPipBoundsAlgorithm,
             TvPipTaskListener tvPipTaskListener,
-            PipTransitionState pipTransitionState) {
+            @NonNull PipTransitionState pipTransitionState,
+            @NonNull PipUiStateChangeController pipUiStateChangeController) {
         return new TvPipTransition(context, pipSurfaceTransactionHelper, shellInit,
                 shellTaskOrganizer, transitions, tvPipBoundsState, tvPipMenuController,
-                tvPipBoundsAlgorithm, tvPipTaskListener, pipTransitionState);
+                tvPipBoundsAlgorithm, tvPipTaskListener, pipTransitionState,
+                pipUiStateChangeController);
     }
 
     @WMSingleton
@@ -182,6 +185,13 @@ public abstract class TvPip2Module {
     @Provides
     static PipTransitionState providePipTransitionState(@ShellMainThread Handler handler) {
         return new PipTransitionState(handler, /* pipDesktopState= */ null);
+    }
+
+    @WMSingleton
+    @Provides
+    static PipUiStateChangeController providePipUiStateChangeController(
+            PipTransitionState pipTransitionState, PipDisplayLayoutState pipDisplayLayoutState) {
+        return new PipUiStateChangeController(pipTransitionState, pipDisplayLayoutState);
     }
 
     @WMSingleton
