@@ -13,15 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.systemui.agenticon.shared.model
 
-package com.android.systemui.agenticon.domain.interactor
+import android.app.PendingIntent as PlatformPendingIntent
 
-import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
-import kotlinx.coroutines.CancellationException
+/** Click actions for agent events */
+sealed interface EventClickAction {
 
-/**
- * If a whisper had to be hidden before it fully expired, this exception will be sent along with a
- * final result value.
- */
-data class WhisperCancellationException(val outcome: SetAgentTaskResultModel) :
-    CancellationException()
+    /** Click action representing a [PendingIntent]. Used for external requests */
+    @JvmInline
+    value class PendingIntent(val pendingIntent: PlatformPendingIntent) : EventClickAction
+
+    /** Click action representing a callback. Used for internal requests */
+    @JvmInline value class Callback(val callback: () -> Unit) : EventClickAction
+}

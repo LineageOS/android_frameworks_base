@@ -21,8 +21,10 @@ import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
 import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
@@ -33,6 +35,8 @@ import com.android.systemui.log.core.Logger
 import com.android.systemui.plugins.ActivityStarter
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 
 class WhisperSceneViewModelImpl
@@ -61,8 +65,17 @@ constructor(
     override val contentDescription: CharSequence?
         get() = interactor.contentDescription
 
+    override val currentTimeout: Duration
+        get() = interactor.currentTimeout ?: (AgentIconInteractor.TASK_WHISPER_DURATION + 5.seconds)
+
     override fun launchAgentIntent() {
-        interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
+        interactor.clickAction?.let {
+            when (it) {
+                is EventClickAction.PendingIntent ->
+                    activityStarter.postStartActivityDismissingKeyguard(it.pendingIntent)
+                is EventClickAction.Callback -> it.callback.invoke()
+            }
+        }
     }
 
     override suspend fun loadBackground(

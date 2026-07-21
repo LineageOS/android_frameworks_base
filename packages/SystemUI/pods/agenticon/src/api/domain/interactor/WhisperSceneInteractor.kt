@@ -16,14 +16,16 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.app.PendingIntent
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import kotlin.time.Duration
 
 interface WhisperSceneInteractor {
     val text: String?
     val background: UntrustedIconModel?
     val leadingIcons: List<UntrustedIconModel>?
     val trailingIcons: List<UntrustedIconModel>?
-    val clickIntent: PendingIntent?
+    val clickAction: EventClickAction?
     val contentDescription: CharSequence?
+    val currentTimeout: Duration?
 }

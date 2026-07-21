@@ -30,6 +30,7 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.CommandQueuePodCallback
@@ -101,7 +102,12 @@ constructor(
             logger.d({ "Received agent task from package=$str1" }) { str1 = packageName }
             val agentTaskUpdate = request?.toInternalModel(packageName)
             // TODO: b/514310130 - Only set this if demo mode is disabled.
-            val outcome = agentIconInteractor.setAgentTask(agentTaskUpdate)
+            val outcome =
+                try {
+                    agentIconInteractor.setAgentTask(agentTaskUpdate)
+                } catch (e: Exception) {
+                    SetAgentTaskResultModel.Error(e.message ?: "Error processing AgentTaskUpdate")
+                }
             invokeAgentTaskCallback(callback, outcome)
         }
     }
@@ -168,7 +174,7 @@ constructor(
                         appPackageName = packageName,
                     )
                 },
-            clickAction = clickAction,
+            clickAction = clickAction?.let { EventClickAction.PendingIntent(it) },
             contentDescription = contentDescription,
         )
     }

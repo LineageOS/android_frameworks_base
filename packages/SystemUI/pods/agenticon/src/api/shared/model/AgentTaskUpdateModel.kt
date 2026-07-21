@@ -17,7 +17,11 @@ package com.android.systemui.agenticon.shared.model
 
 import android.app.PendingIntent
 
-/** Represents an agent task update. See [android.agenticon.AgentTaskUpdate]. */
+/**
+ * Represents an agent task update. See [android.agenticon.AgentTaskUpdate].
+ *
+ * If the [event] is a [AgentContextualEventModel], [state] must be `null`.
+ */
 data class AgentTaskUpdateModel(val state: AgentTaskStateModel?, val event: AgentTaskEventModel?)
 
 /** Represents an agent state. See [android.agenticon.AgentTaskState]. */
@@ -31,16 +35,50 @@ data class AgentTaskStateModel(
     val shouldLoopAnimation: Boolean = false,
 )
 
+/** Common interface for task events and contextual events. */
+sealed interface EventModel<T : EventModel<T>> {
+    val text: String?
+    val background: UntrustedIconModel?
+    val leadingIcons: List<UntrustedIconModel>
+    val trailingIcons: List<UntrustedIconModel>
+    val clickAction: EventClickAction?
+    val contentDescription: CharSequence?
+
+    fun copyWithNewAction(clickAction: EventClickAction?): T
+}
+
 /**
- * Represents an agent event. See [android.agenticon.AgentTaskEvent].
+ * Represents an agent task event. See [android.agenticon.AgentTaskEvent].
  *
  * @param background a custom background for the event. Null if a default background should be used.
  */
 data class AgentTaskEventModel(
-    val text: String?,
-    val background: UntrustedIconModel? = null,
-    val leadingIcons: List<UntrustedIconModel>,
-    val trailingIcons: List<UntrustedIconModel>,
-    val clickAction: PendingIntent?,
-    val contentDescription: CharSequence? = null,
-)
+    override val text: String?,
+    override val background: UntrustedIconModel? = null,
+    override val leadingIcons: List<UntrustedIconModel>,
+    override val trailingIcons: List<UntrustedIconModel>,
+    override val clickAction: EventClickAction?,
+    override val contentDescription: CharSequence? = null,
+) : EventModel<AgentTaskEventModel> {
+    override fun copyWithNewAction(clickAction: EventClickAction?): AgentTaskEventModel {
+        return copy(clickAction = clickAction)
+    }
+}
+
+/**
+ * Represents an agent contextual event. These are sent internally inside of SystemUI.
+ *
+ * @see android.agenticon.AgentTaskEvent for details on the fields
+ */
+data class AgentContextualEventModel(
+    override val text: String?,
+    override val background: UntrustedIconModel? = null,
+    override val leadingIcons: List<UntrustedIconModel>,
+    override val trailingIcons: List<UntrustedIconModel>,
+    override val clickAction: EventClickAction?,
+    override val contentDescription: CharSequence? = null,
+) : EventModel<AgentContextualEventModel> {
+    override fun copyWithNewAction(clickAction: EventClickAction?): AgentContextualEventModel {
+        return copy(clickAction = clickAction)
+    }
+}

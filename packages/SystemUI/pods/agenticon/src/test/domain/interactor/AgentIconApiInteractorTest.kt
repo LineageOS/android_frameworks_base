@@ -30,6 +30,7 @@ import com.android.systemui.agenticon.data.repository.createAgentTaskUpdate
 import com.android.systemui.agenticon.data.repository.createIcon
 import com.android.systemui.agenticon.data.repository.createPendingIntent
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.kosmos.Kosmos
@@ -238,7 +239,8 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         )
 
         assertThat(whisperSceneRepository.text).isEqualTo("text")
-        assertThat(whisperSceneRepository.clickIntent).isEqualTo(pendingIntent)
+        assertThat(whisperSceneRepository.clickAction)
+            .isEqualTo(EventClickAction.PendingIntent(pendingIntent))
         assertThat(whisperSceneRepository.background).isNull()
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
@@ -415,6 +417,54 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(callback.outcome!!.isStateChanged).isTrue()
             assertThat(callback.outcome!!.isEventShown).isTrue()
         }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun event_nextEventInterrupts_firstOneGetsShownOutcome() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        val firstEvent = createAgentTaskEvent(context, "First event")
+        val firstUpdate = createAgentTaskUpdate(event = firstEvent)
+        val firstCallback = FakeAgentTaskCallback()
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = firstUpdate,
+            callback = firstCallback,
+            packageName = "pkg",
+            userId = 0,
+        )
+
+        assertThat(whisperSceneRepository.text).isEqualTo("First event")
+        assertThat(firstCallback.outcome).isNull()
+        assertThat(firstCallback.error).isNull()
+
+        advanceTimeBy(2.seconds)
+        runCurrent()
+
+        val secondEvent = createAgentTaskEvent(context, "Second event")
+        val secondUpdate = createAgentTaskUpdate(event = secondEvent)
+        val secondCallback = FakeAgentTaskCallback()
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = secondUpdate,
+            callback = secondCallback,
+            packageName = "pkg",
+            userId = 0,
+        )
+
+        runCurrent()
+        assertThat(whisperSceneRepository.text).isEqualTo("Second event")
+        assertThat(firstCallback.outcome!!.isEventShown).isTrue()
+        assertThat(firstCallback.error).isNull()
+
+        assertThat(secondCallback.outcome).isNull()
+        assertThat(secondCallback.error).isNull()
+
+        advanceTimeBy(5.seconds)
+        runCurrent()
+        assertThat(secondCallback.outcome!!.isEventShown).isTrue()
+        assertThat(secondCallback.error).isNull()
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
