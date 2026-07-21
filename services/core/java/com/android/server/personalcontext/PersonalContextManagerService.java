@@ -593,7 +593,7 @@ public class PersonalContextManagerService extends SystemService {
             componentManager.register(userState.notificationActionRenderer());
             componentManager.register(userState.embeddedInsightRenderer());
 
-            if (Flags.surfaceNotificationRenderer()) {
+            if (Flags.surfaceBasedWorkflows()) {
                 componentManager.register(userState.notificationSurfaceRenderer());
             }
 
@@ -2240,31 +2240,24 @@ public class PersonalContextManagerService extends SystemService {
                 return;
             }
 
-            final Set<ContextSurface> surfaces;
-            final HashSet<RenderToken> rendererTokens = new HashSet<>();
-            if (Flags.surfaceNotificationRenderer()) {
-                surfaces = Set.of(
-                        userState.notificationSurfaceRenderer.mintSurface(sbn),
-                        new ContextSurface.RenderTokenContextSurface(
-                                userState.notificationActionRenderer.mintRenderToken()));
-            } else {
-                surfaces = Collections.emptySet();
-                for (Renderer renderer : userState.componentManager.getRenderersWithProperties(
-                        Renderer.PROPERTY_CAN_RECEIVE_NOTIFICATION_INSIGHTS)) {
-                    rendererTokens.add(renderer.mintRenderToken());
-                }
-            }
-
             if (Flags.surfaceBasedWorkflows()) {
                 startHintProcessingWorkflow(
                         user.getIdentifier(),
                         Process.myUid(),
                         SYSTEM_PACKAGE,
                         Set.of(new NotificationHint.Builder(event).build()),
-                        rendererTokens,
-                        surfaces,
+                        Set.of(),
+                        Set.of(
+                                userState.notificationSurfaceRenderer.mintSurface(sbn),
+                                new ContextSurface.RenderTokenContextSurface(
+                                        userState.notificationActionRenderer.mintRenderToken())),
                         Collections.emptySet());
             } else {
+                final HashSet<RenderToken> rendererTokens = new HashSet<>();
+                for (Renderer renderer : userState.componentManager.getRenderersWithProperties(
+                        Renderer.PROPERTY_CAN_RECEIVE_NOTIFICATION_INSIGHTS)) {
+                    rendererTokens.add(renderer.mintRenderToken());
+                }
                 startLegacyRefinerWorkflow(
                         user.getIdentifier(),
                         Process.myUid(),
