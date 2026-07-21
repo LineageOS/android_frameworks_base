@@ -23,6 +23,7 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Point;
 import android.graphics.Region;
 import android.util.Pair;
 import android.view.MagnificationSpec;
@@ -191,4 +192,29 @@ public interface AccessibilitySystemSupport {
     int performScreenCapture(
             ScreenCaptureInternal.LayerCaptureArgs captureArgs,
             ScreenCaptureInternal.ScreenCaptureListener captureListener);
+
+    /**
+     * @param displayId The display id
+     * @return The user id
+     */
+    int getUserAssignedToDisplay(int displayId);
+
+    /**
+     * @param userId The user id
+     * @return The window id
+     */
+    int getActiveWindowId(@UserIdInt int userId);
+
+    /**
+     * @param userId The user id
+     * @return True if accessibility focus is only in the active window
+     */
+    boolean accessibilityFocusOnlyInActiveWindow(@UserIdInt int userId);
+
+    /**
+     * @param outPoint The out point
+     * @param userId The user id
+     * @return True if the click point was found
+     */
+    boolean getAccessibilityFocusClickPointInScreen(Point outPoint, @UserIdInt int userId);
 }
