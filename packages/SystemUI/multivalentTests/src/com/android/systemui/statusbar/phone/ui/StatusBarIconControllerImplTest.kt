@@ -75,6 +75,17 @@ class StatusBarIconControllerImplTest : SysuiTestCase() {
         commandQueueCallbacks = commandQueueCallbacksCaptor.value
     }
 
+    @Test
+    fun setNewMobileIconSubIds_doesNotMutateInputList() {
+        val inputList = mutableListOf(4, 3)
+
+        underTest.setNewMobileIconSubIds(inputList)
+
+        // Verify that setNewMobileIconSubIds defensively copies input list and does not mutate
+        // caller's list in place
+        assertThat(inputList).isEqualTo(listOf(4, 3))
+    }
+
     /** Regression test for b/255428281. */
     @Test
     fun internalAndExternalIconWithSameName_externalFromTile_bothDisplayed() {
