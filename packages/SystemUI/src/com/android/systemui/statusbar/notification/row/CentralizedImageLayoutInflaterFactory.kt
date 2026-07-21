@@ -27,6 +27,7 @@ import com.android.systemui.notifications.content.centralizedimageloader.Central
 import com.android.systemui.notifications.content.centralizedimageloader.CentralizedNotificationDrawableConsumer
 import com.android.systemui.notifications.content.centralizedimageloader.CentralizedNotificationIconManager
 import com.android.systemui.notifications.content.centralizedimageloader.ImageLocation
+import com.android.systemui.notifications.content.centralizedimageloader.NotificationBigPictureNotificationImageView
 import com.android.systemui.notifications.content.centralizedimageloader.NotificationCachingIconView
 import com.android.systemui.notifications.content.centralizedimageloader.NotificationImageView
 import com.android.systemui.notifications.content.centralizedimageloader.RedactionState
@@ -76,8 +77,13 @@ constructor(private val loader: CentralizedImageLoader) : NotifRemoteViewsFactor
             when (name) {
                 "ImageView",
                 "android.widget.ImageView" -> NotificationImageView(context, attrs)
+
                 "com.android.internal.widget.CachingIconView" ->
                     NotificationCachingIconView(context, attrs)
+
+                "com.android.internal.widget.BigPictureNotificationImageView" ->
+                    NotificationBigPictureNotificationImageView(context, attrs)
+
                 else -> null
             }
 
@@ -125,6 +131,7 @@ constructor(private val loader: CentralizedImageLoader) : NotifRemoteViewsFactor
     }
 
     companion object {
-        private val SUPPORTED_IDS = setOf(com.android.internal.R.id.right_icon)
+        private val SUPPORTED_IDS =
+            setOf(com.android.internal.R.id.right_icon, com.android.internal.R.id.big_picture)
     }
 }

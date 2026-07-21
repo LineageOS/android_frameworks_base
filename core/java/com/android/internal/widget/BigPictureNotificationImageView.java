@@ -20,7 +20,6 @@ import android.annotation.AttrRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
-import android.app.ActivityManager;
 import android.content.Context;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -30,7 +29,6 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.widget.ImageView;
 import android.widget.RemoteViews;
-import android.widget.flags.Flags;
 
 import com.android.internal.R;
 
@@ -82,6 +80,14 @@ public class BigPictureNotificationImageView extends ImageView implements
      */
     public void setIconManager(NotificationIconManager iconManager) {
         mIconManager = iconManager;
+    }
+
+    /**
+     * Gets the {@link NotificationIconManager} set on this view.
+     */
+    @Nullable
+    public NotificationIconManager getIconManager() {
+        return mIconManager;
     }
 
     @Override
