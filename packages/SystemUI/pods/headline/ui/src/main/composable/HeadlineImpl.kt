@@ -755,17 +755,18 @@ private fun IconBasedContent(
 private fun IconBackground(
     model: HeadlineIconBackgroundModel,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.(iconSize: Dp) -> Unit,
+    content: @Composable (iconSize: Dp) -> Unit,
 ) {
     val color = model.color(LocalContext.current)?.let { Color(it) }
     if (color != null) {
         Box(
             modifier = modifier.size(IconSize).background(color, CircleShape),
             contentAlignment = Alignment.Center,
-            content = { content(CompactIconSize) },
-        )
+        ) {
+            content(CompactIconSize)
+        }
     } else {
-        Box(content = { content(IconSize) }, modifier = modifier)
+        content(IconSize)
     }
 }
 
@@ -866,12 +867,11 @@ private fun StatusBarIcon(
     iconFactory: () -> ImageView?,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val iconSizePx = with(density) { iconSize.roundToPx() }
-    val colorTintList = ColorStateList.valueOf(LocalContentColor.current.toArgb())
+    val contentColor = LocalContentColor.current
+    val colorTintList = remember(contentColor) { ColorStateList.valueOf(contentColor.toArgb()) }
     AndroidView(
         modifier =
-            modifier.semantics {
+            modifier.size(iconSize).semantics {
                 if (contentDescription != null) {
                     this.contentDescription = contentDescription
                 }
@@ -884,7 +884,11 @@ private fun StatusBarIcon(
             if (icon != null) {
                 icon.apply {
                     id = StatusBarIconViewId
-                    layoutParams = FrameLayout.LayoutParams(iconSizePx, iconSizePx)
+                    layoutParams =
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
                 }
 
                 // If needed, remove the icon from its old parent (views can only be attached
@@ -901,9 +905,6 @@ private fun StatusBarIcon(
         update = { frameLayout ->
             frameLayout.findViewById<ImageView>(StatusBarIconViewId)?.apply {
                 this.imageTintList = colorTintList
-                if (layoutParams?.width != iconSizePx || layoutParams?.height != iconSizePx) {
-                    layoutParams = FrameLayout.LayoutParams(iconSizePx, iconSizePx)
-                }
             }
         },
     )
