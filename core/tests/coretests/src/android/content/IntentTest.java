@@ -22,9 +22,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.pm.LabeledIntent;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Process;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -41,6 +43,7 @@ import android.util.Xml;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.content.ReferrerIntent;
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -563,7 +566,6 @@ public class IntentTest {
         assertThat(clipData.getItemCount()).isEqualTo(1);
         assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
     }
-
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testCheckCreatorToken_cyclicIntents_noInfiniteLoop() {
@@ -577,5 +579,51 @@ public class IntentTest {
 
         // This should not infinite loop
         intent1.checkCreatorToken();
+    }
+
+    @Test
+    public void testLabeledIntentKeepFromParcelFlag() throws Exception {
+        LabeledIntent intent = new LabeledIntent(new Intent("action"), "sourcePackage", 123, 456);
+        Parcel parcel = Parcel.obtain();
+        try {
+            intent.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            LabeledIntent unparceled = LabeledIntent.CREATOR.createFromParcel(parcel);
+
+            Field localFlagsField = Intent.class.getDeclaredField("mLocalFlags");
+            localFlagsField.setAccessible(true);
+            int localFlags = (int) localFlagsField.get(unparceled);
+
+            Field fromParcelField = Intent.class.getDeclaredField("LOCAL_FLAG_FROM_PARCEL");
+            fromParcelField.setAccessible(true);
+            int fromParcelFlag = (int) fromParcelField.get(null);
+
+            assertTrue("LOCAL_FLAG_FROM_PARCEL should be set", (localFlags & fromParcelFlag) != 0);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    public void testReferrerIntentKeepFromParcelFlag() throws Exception {
+        ReferrerIntent intent = new ReferrerIntent(new Intent("action"), "referrer", new Binder());
+        Parcel parcel = Parcel.obtain();
+        try {
+            intent.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            ReferrerIntent unparceled = ReferrerIntent.CREATOR.createFromParcel(parcel);
+
+            Field localFlagsField = Intent.class.getDeclaredField("mLocalFlags");
+            localFlagsField.setAccessible(true);
+            int localFlags = (int) localFlagsField.get(unparceled);
+
+            Field fromParcelField = Intent.class.getDeclaredField("LOCAL_FLAG_FROM_PARCEL");
+            fromParcelField.setAccessible(true);
+            int fromParcelFlag = (int) fromParcelField.get(null);
+
+            assertTrue("LOCAL_FLAG_FROM_PARCEL should be set", (localFlags & fromParcelFlag) != 0);
+        } finally {
+            parcel.recycle();
+        }
     }
 }

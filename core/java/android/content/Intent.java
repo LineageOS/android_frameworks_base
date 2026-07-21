@@ -12907,13 +12907,13 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     protected Intent(Parcel in) {
-        // Remember that we came from a remote process to help detect security
-        // issues caused by later unsafe launches
-        mLocalFlags = LOCAL_FLAG_FROM_PARCEL;
         readFromParcel(in);
     }
 
     public void readFromParcel(Parcel in) {
+        // Remember that we came from a remote process to help detect security
+        // issues caused by later unsafe launches
+        mLocalFlags = LOCAL_FLAG_FROM_PARCEL;
         setAction(in.readString8());
         mData = Uri.CREATOR.createFromParcel(in);
         mType = in.readString8();
