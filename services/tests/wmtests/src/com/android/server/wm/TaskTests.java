@@ -78,11 +78,13 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.PictureInPictureParams;
 import android.app.TaskInfo;
 import android.app.WindowConfiguration;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.LocusId;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManagerInternal;
@@ -96,6 +98,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.DisplayMetrics;
+import android.util.Rational;
 import android.util.TypedValue;
 import android.util.Xml;
 import android.view.DisplayInfo;
@@ -2857,5 +2860,43 @@ public class TaskTests extends WindowTestsBase {
                 .setRealActivity(ActivityBuilder.getDefaultComponent())
                 .setEffectiveUid(10050)
                 .buildInner();
+    }
+
+    @Test
+    public void testTrimIneffectiveInfo_differentUidTopActivity_redactsSensitiveInfo() {
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final ActivityRecord root = task.getTopMostActivity();
+        final ActivityRecord top = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUid(root.getUid() + 100)
+                .build();
+        top.setLocusId(new LocusId("sensitive_locus"));
+        top.pictureInPictureArgs = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(1, 1))
+                .build();
+
+        final String testLabel = "test_label";
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription.Builder()
+                .setLabel(testLabel)
+                .setPrimaryColor(0xFF00FF00)
+                .build();
+        task.setTaskDescription(td);
+
+        final TaskInfo info = new ActivityManager.RecentTaskInfo();
+        task.fillTaskInfo(info);
+
+        assertNotNull(info.pictureInPictureParams);
+        assertNotNull(info.mTopActivityLocusId);
+        assertNotNull(info.taskDescription);
+        assertEquals(testLabel, info.taskDescription.getLabel());
+
+        Task.trimIneffectiveInfo(task, info);
+
+        assertNull(info.pictureInPictureParams);
+        assertNull(info.mTopActivityLocusId);
+        assertEquals("", info.topActivityInfo.packageName);
+        assertNotNull(info.taskDescription);
+        assertNull(info.taskDescription.getLabel());
+        assertEquals(0, info.taskDescription.getPrimaryColor());
     }
 }
