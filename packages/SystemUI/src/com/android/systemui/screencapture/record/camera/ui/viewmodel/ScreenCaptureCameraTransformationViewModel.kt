@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
@@ -235,6 +236,28 @@ constructor(
     fun onUiBoundsChanged(uiBounds: Rect, safeGestureBounds: Rect) {
         this.uiBounds = uiBounds.toAndroidRectF().toRegion()
         this.safeGestureBounds = safeGestureBounds
+    }
+
+    fun calculateTooltipPosition(
+        popupContentWidth: Int,
+        popupContentHeight: Int,
+        padding: Int,
+    ): Offset {
+        val selfieCenterX = surfaceScreenBounds.center.x + offsetX
+        val selfieCenterY = surfaceScreenBounds.center.y + offsetY
+        val selfieRadius = (surfaceScreenBounds.width / 2) * scale
+        val x = (selfieCenterX - (popupContentWidth / 2))
+        val y = (selfieCenterY - selfieRadius - popupContentHeight - padding)
+        if (
+            safeGestureBounds.right.toInt() < popupContentWidth ||
+                safeGestureBounds.bottom.toInt() < popupContentHeight
+        ) {
+            return Offset(x, y)
+        }
+        return Offset(
+            x = x.coerceIn(safeGestureBounds.left, safeGestureBounds.right - popupContentWidth),
+            y = y.coerceIn(safeGestureBounds.top, safeGestureBounds.bottom - popupContentHeight),
+        )
     }
 
     /**
