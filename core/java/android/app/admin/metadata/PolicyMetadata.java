@@ -38,6 +38,7 @@ public abstract class PolicyMetadata<T> {
     @NonNull private final Set<Integer> mAllowedDpcTypes;
     @Nullable private final ResolutionMechanismMetadata<T> mResolutionMechanism;
     @Nullable private final String mFeatureFlag;
+    private final boolean mApplyOnFullUsersOnly;
     @Nullable private final T mDefaultValue;
 
     public PolicyMetadata(
@@ -48,6 +49,7 @@ public abstract class PolicyMetadata<T> {
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
             @Nullable String featureFlag,
+            boolean applyOnFullUsersOnly,
             @Nullable ResolutionMechanismMetadata<T> resolutionMechanism,
             @Nullable T defaultValue) {
         this.mId = id;
@@ -57,6 +59,7 @@ public abstract class PolicyMetadata<T> {
         this.mRequiredCrossUserPermission = requiredCrossUserPermission;
         this.mAllowedDpcTypes = allowedDpcTypes;
         this.mFeatureFlag = featureFlag;
+        this.mApplyOnFullUsersOnly = applyOnFullUsersOnly;
         this.mResolutionMechanism = resolutionMechanism;
         this.mDefaultValue = defaultValue;
     }
@@ -98,6 +101,10 @@ public abstract class PolicyMetadata<T> {
     @Nullable
     public String getFeatureFlag() {
         return mFeatureFlag;
+    }
+
+    public boolean getApplyOnFullUsersOnly() {
+        return mApplyOnFullUsersOnly;
     }
 
     @Nullable

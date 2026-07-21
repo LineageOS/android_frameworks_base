@@ -59,8 +59,10 @@ class ListOfPackageGeneratorTest {
                             /* requiredCrossUserPermission= */ null,
                             /* allowedDpcTypes= */ Set.of(),
                             /* featureFlag= */ null,
+                            /* applyOnFullUsersOnly= */ false,
                             /* resolutionMechanism= */ null
                         ),
+                        /* applyOnFullUsersOnly= */ false,
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false,
                         /* maxListLength= */ 10000,
@@ -98,8 +100,10 @@ class ListOfPackageGeneratorTest {
                             /* requiredCrossUserPermission= */ null,
                             /* allowedDpcTypes= */ Set.of(),
                             /* featureFlag= */ null,
+                            /* applyOnFullUsersOnly= */ false,
                             /* resolutionMechanism= */ null
                         ),
+                        /* applyOnFullUsersOnly= */ false,
                         /* resolutionMechanism= */ null,
                         /* emptyListAllowed= */ false,
                         /* maxListLength= */ 20,
@@ -135,8 +139,10 @@ class ListOfPackageGeneratorTest {
                           /* requiredCrossUserPermission= */ null,
                           /* allowedDpcTypes= */ Set.of(),
                           /* featureFlag= */ null,
+                          /* applyOnFullUsersOnly= */ false,
                           /* resolutionMechanism= */ null
                       ),
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.ListUnion<List<PackageIdentifier>>(),
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,

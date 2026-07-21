@@ -37,6 +37,7 @@ public class LongPolicyMetadata extends PolicyMetadata<Long> {
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
             @Nullable String featureFlag,
+            boolean applyOnFullUsersOnly,
             @Nullable ResolutionMechanismMetadata resolutionMechanism,
             long minValue,
             long maxValue) {
@@ -48,6 +49,7 @@ public class LongPolicyMetadata extends PolicyMetadata<Long> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
+                applyOnFullUsersOnly,
                 resolutionMechanism,
                 null);
         mMinValue = minValue;

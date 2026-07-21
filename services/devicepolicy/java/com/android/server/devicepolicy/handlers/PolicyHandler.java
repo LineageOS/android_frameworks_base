@@ -32,6 +32,7 @@ import android.app.admin.DevicePolicyManager.PolicyScope;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyValue;
 import android.app.admin.PolicyValueTransport;
+import android.app.admin.flags.Flags;
 import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.metadata.PolicyTransportValueConvertor;
 
@@ -184,9 +185,25 @@ public class PolicyHandler<T> {
 
         T value = convertValue(transportValue);
 
+        validateApplyOnFullUsers(caller, scope);
         validateValue(caller, value);
 
         storePolicyValue(caller, scope, value);
+    }
+
+    private void validateApplyOnFullUsers(CallerIdentity caller, @PolicyScope int scope) {
+        if (Flags.policyStreamliningTheFeaturePack()
+                && getPolicyMetadata().getApplyOnFullUsersOnly()) {
+            int targetUserId = caller.getUserId();
+            // If the scope is parent user or device, the policy is targeting a full user
+            // (parent users are always full users in Android) or device-wide setting, so no
+            // validation is needed. We only validate explicit user targets (POLICY_SCOPE_USER).
+            if (scope == POLICY_SCOPE_USER && getDelegate().isProfileUser(targetUserId)) {
+                // the caller is in the wrong management mode
+                throw new SecurityException(
+                        "Policy " + getKey().getId() + " can only be set on full users.");
+            }
+        }
     }
 
     /**
@@ -533,6 +550,9 @@ public class PolicyHandler<T> {
         /** Returns the DPC type of the given caller. */
         @DpcType
         int getDpcType(@NonNull CallerIdentity caller);
+
+        /** Returns if the given user is a profile. */
+        boolean isProfileUser(@UserIdInt int userId);
 
         /** Returns the permission checker that can be used to check permissions. */
         IPermissionChecker getPermissionChecker();

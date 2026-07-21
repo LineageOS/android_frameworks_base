@@ -196,7 +196,8 @@ object Generator {
             ),
         )
 
-        add("/* featureFlag= */ \$L", generateFeatureFlag(policy.featureFlag))
+        add("/* featureFlag= */ \$L,\n", generateFeatureFlag(policy.featureFlag))
+        add("/* applyOnFullUsersOnly= */ \$L", policy.applyOnFullUsersOnly)
 
         return this
     }
@@ -498,6 +499,7 @@ object Generator {
                 .add("/* elementMetadata= */ ")
                 .add(elementMetadata)
                 .add(",\n")
+                .add("/* applyOnFullUsersOnly= */ \$L,\n", policy.applyOnFullUsersOnly)
                 .add("/* resolutionMechanism= */ \$L,\n", generateResolutionMechanism(elementType))
                 .add("/* emptyListAllowed= */ \$L,\n", metadata.emptyListAllowed)
                 .add("/* maxListLength= */ \$L,\n", generateMaxListLength(metadata))

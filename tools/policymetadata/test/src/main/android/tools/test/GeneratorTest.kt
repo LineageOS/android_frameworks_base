@@ -70,6 +70,7 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
@@ -128,6 +129,7 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
@@ -146,6 +148,7 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
@@ -216,6 +219,7 @@ class GeneratorTest {
                           /* requiredCrossUserPermission= */ null,
                           /* allowedDpcTypes= */ Set.of(),
                           /* featureFlag= */ null,
+                          /* applyOnFullUsersOnly= */ false,
                           /* resolutionMechanism= */ null,
                           /* allowedValues= */ Set.of(
                             1,
@@ -224,6 +228,7 @@ class GeneratorTest {
                           ),
                           /* defaultValue= */ 0
                       ),
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
@@ -264,6 +269,7 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ "test_cross_permission",
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
@@ -308,6 +314,7 @@ class GeneratorTest {
                           5  // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
                       ),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
@@ -363,6 +370,7 @@ class GeneratorTest {
                           7  // AFFILIATED_FULL_USER_PROFILE_OWNER
                       ),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* emptyStringAllowed= */ false,
                       /* unprintableCharactersAllowed= */ false,
