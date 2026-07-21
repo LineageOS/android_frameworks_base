@@ -3605,7 +3605,6 @@ public abstract class CameraMetadata<TKey> {
      * <p>Disable AE priority mode. This is the default value.</p>
      * @see CaptureRequest#CONTROL_AE_PRIORITY_MODE
      */
-    @FlaggedApi(Flags.FLAG_AE_PRIORITY)
     public static final int CONTROL_AE_PRIORITY_MODE_OFF = 0;
 
     /**
@@ -3620,7 +3619,6 @@ public abstract class CameraMetadata<TKey> {
      * @see CaptureRequest#SENSOR_SENSITIVITY
      * @see CaptureRequest#CONTROL_AE_PRIORITY_MODE
      */
-    @FlaggedApi(Flags.FLAG_AE_PRIORITY)
     public static final int CONTROL_AE_PRIORITY_MODE_SENSOR_SENSITIVITY_PRIORITY = 1;
 
     /**
@@ -3636,7 +3634,6 @@ public abstract class CameraMetadata<TKey> {
      * @see CaptureRequest#SENSOR_SENSITIVITY
      * @see CaptureRequest#CONTROL_AE_PRIORITY_MODE
      */
-    @FlaggedApi(Flags.FLAG_AE_PRIORITY)
     public static final int CONTROL_AE_PRIORITY_MODE_SENSOR_EXPOSURE_TIME_PRIORITY = 2;
 
     //
