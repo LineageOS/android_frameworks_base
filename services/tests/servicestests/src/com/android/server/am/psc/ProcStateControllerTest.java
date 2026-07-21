@@ -38,6 +38,7 @@ import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
+import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_NONE;
 import static android.content.Context.BIND_ABOVE_CLIENT;
 import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
 import static android.content.Context.BIND_FOREGROUND_SERVICE;
@@ -129,7 +130,7 @@ public class ProcStateControllerTest {
         createTestEdge(nodeD, nodeA, 10);
         createTestEdge(nodeB, nodeA, 9);
 
-        mProcStateController.fullUpdate(systemNode);
+        mProcStateController.fullUpdate(systemNode, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(6);
@@ -154,7 +155,7 @@ public class ProcStateControllerTest {
         final TestEdge edgeAB = createTestEdge(nodeA, nodeB, 10);
         final TestEdge edgeBC = createTestEdge(nodeB, nodeC, 15);
 
-        mProcStateController.fullUpdate(systemNode);
+        mProcStateController.fullUpdate(systemNode, OOM_ADJ_REASON_NONE);
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(10);
         assertThat(nodeC.getProcState()).isEqualTo(15);
@@ -167,7 +168,8 @@ public class ProcStateControllerTest {
         edgeAB.setEvaluatedProcState(7);
         edgeBC.setEvaluatedProcState(8);
 
-        mProcStateController.partialUpdate(List.of(edgeAB, edgeBC), List.of(nodeB, nodeC));
+        mProcStateController.partialUpdate(List.of(edgeAB, edgeBC), List.of(nodeB, nodeC),
+                OOM_ADJ_REASON_NONE);
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(7);
         assertThat(nodeC.getProcState()).isEqualTo(8);
@@ -190,7 +192,7 @@ public class ProcStateControllerTest {
         createTestEdge(nodeA, nodeB, 10);
         final TestEdge edgeBC = createTestEdge(nodeB, nodeC, 15);
 
-        mProcStateController.fullUpdate(systemNode);
+        mProcStateController.fullUpdate(systemNode, OOM_ADJ_REASON_NONE);
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(10);
         assertThat(nodeC.getProcState()).isEqualTo(15);
@@ -202,7 +204,7 @@ public class ProcStateControllerTest {
         //   [A] --(10)--> [B] --(19)--> [C]
         edgeBC.setEvaluatedProcState(19);
 
-        mProcStateController.partialUpdate(List.of(edgeBC), List.of(nodeC));
+        mProcStateController.partialUpdate(List.of(edgeBC), List.of(nodeC), OOM_ADJ_REASON_NONE);
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(10);
         assertThat(nodeC.getProcState()).isEqualTo(18);
@@ -224,7 +226,7 @@ public class ProcStateControllerTest {
         createTestEdge(systemNode, nodeC, 18);
         final TestEdge edgeBC = createTestEdge(nodeB, nodeC, 20);
 
-        mProcStateController.fullUpdate(systemNode);
+        mProcStateController.fullUpdate(systemNode, OOM_ADJ_REASON_NONE);
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(20);
         assertThat(nodeC.getProcState()).isEqualTo(18);
@@ -237,7 +239,8 @@ public class ProcStateControllerTest {
         final TestEdge edgeAB = createTestEdge(nodeA, nodeB, 10);
         edgeBC.setEvaluatedProcState(12);
 
-        mProcStateController.partialUpdate(List.of(edgeAB, edgeBC), List.of(nodeB, nodeC));
+        mProcStateController.partialUpdate(List.of(edgeAB, edgeBC), List.of(nodeB, nodeC),
+                OOM_ADJ_REASON_NONE);
         assertThat(nodeA.getProcState()).isEqualTo(5);
         assertThat(nodeB.getProcState()).isEqualTo(10);
         assertThat(nodeC.getProcState()).isEqualTo(12);

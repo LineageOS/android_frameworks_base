@@ -35,6 +35,7 @@ import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.content.pm.ServiceInfo;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
+import android.os.PerfettoCategories;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.annotations.GuardedBy;
@@ -68,6 +69,29 @@ final class ProcessGraph {
     static boolean isEnabled() {
         return Flags.enableCapabilityControllerComputation()
                 || Flags.enableProcstateControllerComputation();
+    }
+
+    /**
+     * Cached trace enabled state.
+     *
+     * <p>The {@link PerfettoCategories#PSC_VALIDATION_CATEGORY} might be enabled or disabled in
+     * the middle of an OOM update. We use this flag to make sure the flag won't be changed
+     * during the OOM update.
+     */
+    private static volatile boolean sIsTraceEnabled = false;
+
+    /**
+     * Updates the cached trace enabled state.
+     *
+     * <p>Only called when {@link #isEnabled()} is true.
+     */
+    static void updateIsTraceEnabled() {
+        sIsTraceEnabled = PerfettoCategories.PSC_VALIDATION_CATEGORY.isEnabled();
+    }
+
+    /** Returns whether tracing is enabled for the process state controller. */
+    static boolean isTraceEnabled() {
+        return sIsTraceEnabled;
     }
 
     /** Encapsulates the global arguments needed for evaluating process states in the graph. */
@@ -346,6 +370,14 @@ final class ProcessGraph {
         /** The process state of this process, calculated by {@link ProcStateController}. */
         @GuardedBy("mProcLock")
         private @ProcessState int mProcState = PROCESS_STATE_UNKNOWN;
+
+        /**
+         * A bitmask representing known inconsistent behaviors between {@link ProcStateController}
+         * and the legacy OomAdjuster.
+         */
+        @GuardedBy("mProcLock")
+        private @ProcStateController.Tracer.InconsistentBehavior int
+                mProcStateInconsistentBehaviors = 0;
 
         /**
          * Constructs a new ProcessNode.
@@ -643,6 +675,24 @@ final class ProcessGraph {
         @GuardedBy("mProcLock")
         void setProcState(@ProcessState int procState) {
             mProcState = procState;
+        }
+
+        @GuardedBy("mProcLock")
+        @ProcStateController.Tracer.InconsistentBehavior int getProcStateInconsistentBehaviors() {
+            return mProcStateInconsistentBehaviors;
+        }
+
+        /** Clears all known inconsistent behaviors for this process node. */
+        @GuardedBy("mProcLock")
+        void clearProcStateInconsistentBehaviors() {
+            mProcStateInconsistentBehaviors = 0;
+        }
+
+        /** Adds the known inconsistent behavior for this process node. */
+        @GuardedBy("mProcLock")
+        void addProcStateInconsistentBehavior(
+                @ProcStateController.Tracer.InconsistentBehavior int behavior) {
+            mProcStateInconsistentBehaviors |= behavior;
         }
 
         @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})

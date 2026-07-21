@@ -51,21 +51,29 @@ import static android.content.Context.BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
+import static com.android.server.am.psc.Constants.PSC_VALIDATION_TRACK_NAME;
 import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
 
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
+import android.app.ActivityManagerInternal.OomAdjReason;
+import android.os.PerfettoCategories;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.BucketPriorityQueue;
 import android.util.Slog;
 
+import com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcStateSummaryEvent;
+import com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcStateUpdateEvent;
+import com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
@@ -74,6 +82,8 @@ import com.android.server.am.psc.ProcessGraph.ProcessNode;
 import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
 import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -111,6 +121,9 @@ final class ProcStateController {
     private final BucketPriorityQueue<GraphEdge> mEdgeQueue =
             new BucketPriorityQueue<>(MAX_PROCESS_STATE);
 
+    @GuardedBy("mProcLock")
+    private final Tracer mTracer;
+
     /**
      * Constructs a new ProcStateController.
      *
@@ -123,6 +136,7 @@ final class ProcStateController {
         mGlobalArgs = Objects.requireNonNull(globalArgs);
         mServiceLock = Objects.requireNonNull(serviceLock);
         mProcLock = Objects.requireNonNull(procLock);
+        mTracer = new Tracer();
     }
 
     /**
@@ -135,9 +149,10 @@ final class ProcStateController {
      * <p>The caller is responsible for updating {@link #mGlobalArgs} before calling this method.
      *
      * @param systemNode The root node representing the system from which traversal begins.
+     * @param oomAdjReason The reason for the OOM adjustment.
      */
     @GuardedBy({"mServiceLock", "mProcLock"})
-    void fullUpdate(@NonNull GraphNode systemNode) {
+    void fullUpdate(@NonNull GraphNode systemNode, @OomAdjReason int oomAdjReason) {
         if (!mEdgeQueue.isEmpty()) {
             Slog.wtf(TAG, "mEdgeQueue is not empty before fullUpdate, dropping stale edges.");
             mEdgeQueue.clear();
@@ -147,6 +162,10 @@ final class ProcStateController {
         systemNode.forEachOutgoingEdge(mResetTargetAndEvaluateEdgeConsumer);
 
         propagate();
+
+        if (ProcessGraph.isTraceEnabled()) {
+            mTracer.traceFullUpdate(systemNode, oomAdjReason);
+        }
     }
 
     /**
@@ -157,9 +176,11 @@ final class ProcStateController {
      * @param edges          The list of graph edges that have changed and need re-evaluation.
      * @param reachableNodes The list of nodes that are affected by these changes and need
      *                       re-computation.
+     * @param oomAdjReason   The reason for the OOM adjustment.
      */
     @GuardedBy({"mServiceLock", "mProcLock"})
-    void partialUpdate(@NonNull List<GraphEdge> edges, @NonNull List<ProcessNode> reachableNodes) {
+    void partialUpdate(@NonNull List<GraphEdge> edges, @NonNull List<ProcessNode> reachableNodes,
+            @OomAdjReason int oomAdjReason) {
         // Reset the edges and the reachable nodes.
         for (int i = edges.size() - 1; i >= 0; i--) {
             final GraphEdge edge = edges.get(i);
@@ -181,6 +202,10 @@ final class ProcStateController {
         }
 
         propagate();
+
+        if (ProcessGraph.isTraceEnabled()) {
+            mTracer.tracePartialUpdate(reachableNodes, oomAdjReason);
+        }
     }
 
     /**
@@ -791,7 +816,9 @@ final class ProcStateController {
                 ? PROCESS_STATE_CACHED_ACTIVITY
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isTreatLikeActivity)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_isTreatLikeActivity|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceTreatLikeActivity)
 
     /**
      * Evaluates the client activities policy for the given process edge.
@@ -811,7 +838,9 @@ final class ProcStateController {
                 ? PROCESS_STATE_CACHED_ACTIVITY_CLIENT
                 : MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasClientActivities)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_hasClientActivities|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_traceTreatLikeActivity)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to its
@@ -913,7 +942,9 @@ final class ProcStateController {
         }
         return MAX_PROCESS_STATE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAboveClient)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAboveClient|
+    //     OomAdjusterImpl.java:computeServiceHostOomAdjLSP_TracePersistentPolicy)
 
     /**
      * Evaluates the propagated process state based on the main service binding policy,
@@ -1059,4 +1090,273 @@ final class ProcStateController {
         };
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeProviderHostOomAdjLSP_ProcState)
+
+    /** An encapsulated Perfetto tracer designed to track process graph process state updates. */
+    final class Tracer {
+        /**
+         * Represents known sources of behavioral discrepancies between {@link ProcStateController}
+         * and the legacy {@link OomAdjuster}. These are used to categorize and track the progress
+         * of aligning the two calculation systems.
+         */
+        // LINT.IfChange(InconsistentBehavior)
+        static final int INCONSISTENT_BEHAVIOR_OTHER_ACTIVITY = 1 << 0; // b/475983091
+        static final int INCONSISTENT_BEHAVIOR_ATTACHING_TOP = 1 << 1; // b/521700925
+        static final int INCONSISTENT_BEHAVIOR_FORCE_IMP = 1 << 2; // b/475982199
+        static final int INCONSISTENT_BEHAVIOR_BACKUP = 1 << 3; // b/475982332
+        static final int INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT = 1 << 4; // b/513452568
+        static final int INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY = 1 << 5; // b/523051709
+        @IntDef(flag = true, prefix = "INCONSISTENT_BEHAVIOR_", value = {
+                INCONSISTENT_BEHAVIOR_OTHER_ACTIVITY,
+                INCONSISTENT_BEHAVIOR_ATTACHING_TOP,
+                INCONSISTENT_BEHAVIOR_FORCE_IMP,
+                INCONSISTENT_BEHAVIOR_BACKUP,
+                INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT,
+                INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY,
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        @interface InconsistentBehavior {}
+        // LINT.ThenChange(
+        //    /proto/tracing/frameworks_base_track_event.proto:ProcStateControllerInconsistentBehavior)
+
+        // These flags are correlated to the flags field of the AndroidProcStateUpdateEvent proto.
+        // LINT.IfChange(TraceFlags)
+        private static final int TRACE_FLAG_IS_RUNNING = 1 << 0;
+        private static final int TRACE_FLAG_SYSTEM_PROCESS = 1 << 1;
+        private static final int TRACE_FLAG_PENDING_FINISH_ATTACH = 1 << 2;
+        private static final int TRACE_FLAG_RUNNING_REMOTE_ANIMATION = 1 << 3;
+        private static final int TRACE_FLAG_HAS_ACTIVITIES = 1 << 4;
+        private static final int TRACE_FLAG_ACTIVITY_VISIBLE = 1 << 5;
+        private static final int TRACE_FLAG_ACTIVITY_PAUSED = 1 << 6;
+        private static final int TRACE_FLAG_ACTIVITY_STOPPING = 1 << 7;
+        private static final int TRACE_FLAG_ACTIVE_INSTRUMENTATION = 1 << 8;
+        private static final int TRACE_FLAG_FOREGROUND_SERVICES = 1 << 9;
+        private static final int TRACE_FLAG_NON_SHORT_FGS = 1 << 10;
+        private static final int TRACE_FLAG_EXTERNAL_PROCESS_HANDLE = 1 << 11;
+        private static final int TRACE_FLAG_OVERLAY_UI = 1 << 12;
+        private static final int TRACE_FLAG_FORCED_TO_IMPORTANT = 1 << 13;
+        private static final int TRACE_FLAG_TOAST_ACTIVE = 1 << 14;
+        private static final int TRACE_FLAG_BACKUP_PROCESS = 1 << 15;
+        private static final int TRACE_FLAG_STARTED_SERVICES = 1 << 16;
+        private static final int TRACE_FLAG_EXECUTING_SERVICES = 1 << 17;
+        private static final int TRACE_FLAG_RECEIVING_BROADCAST = 1 << 18;
+        private static final int TRACE_FLAG_HEAVY_WEIGHT_PROCESS = 1 << 19;
+        private static final int TRACE_FLAG_HOME_PROCESS = 1 << 20;
+        private static final int TRACE_FLAG_PROVIDER_RETAIN_TIME = 1 << 21;
+        private static final int TRACE_FLAG_PREVIOUS_PROCESS = 1 << 22;
+        private static final int TRACE_FLAG_TREAT_LIKE_ACTIVITY = 1 << 23;
+        private static final int TRACE_FLAG_CLIENT_ACTIVITIES = 1 << 24;
+        private static final int TRACE_FLAG_RECENT_TASKS = 1 << 25;
+        @IntDef(flag = true, prefix = "TRACE_FLAG_", value = {
+                TRACE_FLAG_IS_RUNNING,
+                TRACE_FLAG_SYSTEM_PROCESS,
+                TRACE_FLAG_PENDING_FINISH_ATTACH,
+                TRACE_FLAG_RUNNING_REMOTE_ANIMATION,
+                TRACE_FLAG_HAS_ACTIVITIES,
+                TRACE_FLAG_ACTIVITY_VISIBLE,
+                TRACE_FLAG_ACTIVITY_PAUSED,
+                TRACE_FLAG_ACTIVITY_STOPPING,
+                TRACE_FLAG_ACTIVE_INSTRUMENTATION,
+                TRACE_FLAG_FOREGROUND_SERVICES,
+                TRACE_FLAG_NON_SHORT_FGS,
+                TRACE_FLAG_EXTERNAL_PROCESS_HANDLE,
+                TRACE_FLAG_OVERLAY_UI,
+                TRACE_FLAG_FORCED_TO_IMPORTANT,
+                TRACE_FLAG_TOAST_ACTIVE,
+                TRACE_FLAG_BACKUP_PROCESS,
+                TRACE_FLAG_STARTED_SERVICES,
+                TRACE_FLAG_EXECUTING_SERVICES,
+                TRACE_FLAG_RECEIVING_BROADCAST,
+                TRACE_FLAG_HEAVY_WEIGHT_PROCESS,
+                TRACE_FLAG_HOME_PROCESS,
+                TRACE_FLAG_PROVIDER_RETAIN_TIME,
+                TRACE_FLAG_PREVIOUS_PROCESS,
+                TRACE_FLAG_TREAT_LIKE_ACTIVITY,
+                TRACE_FLAG_CLIENT_ACTIVITIES,
+                TRACE_FLAG_RECENT_TASKS,
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        @interface TraceFlags {}
+        // LINT.ThenChange(
+        //     /proto/tracing/frameworks_base_track_event.proto:ProcStateControllerTraceFlags)
+
+        /** Computes and returns the tracing flags for a given process node. */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        private @TraceFlags int getTraceFlags(@NonNull ProcessNode node) {
+            final int activityFlags = node.getActivityStateFlags();
+            boolean hasExternalProcessHandle = false;
+            for (int index = node.getNumberOfProviders() - 1; index >= 0; index--) {
+                if (node.getHasExternalProcessHandles(index)) {
+                    hasExternalProcessHandle = true;
+                    break;
+                }
+            }
+
+            return (node.isProcessRunning() ? TRACE_FLAG_IS_RUNNING : 0)
+                    | (node.getMaxAdj() <= FOREGROUND_APP_ADJ ? TRACE_FLAG_SYSTEM_PROCESS : 0)
+                    | (node.isPendingFinishAttach() ? TRACE_FLAG_PENDING_FINISH_ATTACH : 0)
+                    | (node.isRunningRemoteAnimation() ? TRACE_FLAG_RUNNING_REMOTE_ANIMATION : 0)
+                    | (node.getHasActivities() ? TRACE_FLAG_HAS_ACTIVITIES : 0)
+                    | ((activityFlags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0
+                    ? TRACE_FLAG_ACTIVITY_VISIBLE : 0)
+                    | ((activityFlags & ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED) != 0
+                    ? TRACE_FLAG_ACTIVITY_PAUSED : 0)
+                    | ((activityFlags & ACTIVITY_STATE_FLAG_IS_STOPPING) != 0
+                    ? TRACE_FLAG_ACTIVITY_STOPPING : 0)
+                    | (node.hasActiveInstrumentation() ? TRACE_FLAG_ACTIVE_INSTRUMENTATION : 0)
+                    | (node.hasForegroundServices() ? TRACE_FLAG_FOREGROUND_SERVICES : 0)
+                    | (node.hasNonShortForegroundServices() ? TRACE_FLAG_NON_SHORT_FGS : 0)
+                    | (hasExternalProcessHandle ? TRACE_FLAG_EXTERNAL_PROCESS_HANDLE : 0)
+                    | (node.hasOverlayUi() ? TRACE_FLAG_OVERLAY_UI : 0)
+                    | (node.isForcedToImportant() ? TRACE_FLAG_FORCED_TO_IMPORTANT : 0)
+                    | (node.isToastActive() ? TRACE_FLAG_TOAST_ACTIVE : 0)
+                    | (node.isBackupProcess(mGlobalArgs) ? TRACE_FLAG_BACKUP_PROCESS : 0)
+                    | (node.hasStartedServices() ? TRACE_FLAG_STARTED_SERVICES : 0)
+                    | (node.hasExecutingServices() ? TRACE_FLAG_EXECUTING_SERVICES : 0)
+                    | (node.isReceivingBroadcast() ? TRACE_FLAG_RECEIVING_BROADCAST : 0)
+                    | (node.isHeavyWeightProcess(mGlobalArgs) ? TRACE_FLAG_HEAVY_WEIGHT_PROCESS : 0)
+                    | (node.isHomeProcess(mGlobalArgs) ? TRACE_FLAG_HOME_PROCESS : 0)
+                    | (node.getProviderRetainTimeMs(mGlobalArgs) > mGlobalArgs.getNowMs()
+                    ? TRACE_FLAG_PROVIDER_RETAIN_TIME : 0)
+                    | (node.isPreviousProcess(mGlobalArgs) ? TRACE_FLAG_PREVIOUS_PROCESS : 0)
+                    | (node.isTreatLikeActivity() ? TRACE_FLAG_TREAT_LIKE_ACTIVITY : 0)
+                    | (node.hasClientActivities() ? TRACE_FLAG_CLIENT_ACTIVITIES : 0)
+                    | (node.hasRecentTasks() ? TRACE_FLAG_RECENT_TASKS : 0);
+        }
+
+        @GuardedBy("mProcLock")
+        private boolean mIsFullUpdate;
+        @GuardedBy("mProcLock")
+        private @OomAdjReason int mOomAdjReason;
+        @GuardedBy("mProcLock")
+        private int mTotalProcesses;
+        @GuardedBy("mProcLock")
+        private int mDiscrepantProcesses;
+        @GuardedBy("mProcLock")
+        private int mKnownDiscrepantProcesses;
+
+        /**
+         * Resets the trace counters and updates the trace context for a new evaluation run.
+         *
+         * @param isFullUpdate true if tracing a full graph update, false for a partial update.
+         * @param oomAdjReason the reason for the OOM adjustment.
+         */
+        @GuardedBy("mProcLock")
+        private void setup(boolean isFullUpdate, @OomAdjReason int oomAdjReason) {
+            mIsFullUpdate = isFullUpdate;
+            mOomAdjReason = oomAdjReason;
+            mTotalProcesses = 0;
+            mDiscrepantProcesses = 0;
+            mKnownDiscrepantProcesses = 0;
+        }
+
+        /**
+         * Traces the process states for a full update.
+         *
+         * @param systemNode the root system node of the graph.
+         * @param oomAdjReason the reason for the OOM adjustment.
+         */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        void traceFullUpdate(@NonNull GraphNode systemNode, @OomAdjReason int oomAdjReason) {
+            setup(/*isFullUpdate=*/ true, oomAdjReason);
+            systemNode.forEachOutgoingEdge(mTraceEdgeTargetConsumer);
+            emitUpdateSummary();
+        }
+
+        /**
+         * Traces the process states for a partial update.
+         *
+         * @param reachableNodes the list of reachable nodes affected by the update.
+         * @param oomAdjReason the reason for the OOM adjustment.
+         */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        void tracePartialUpdate(@NonNull List<ProcessNode> reachableNodes,
+                @OomAdjReason int oomAdjReason) {
+            setup(/*isFullUpdate=*/ false, oomAdjReason);
+            for (int i = 0, size = reachableNodes.size(); i < size; i++) {
+                traceNode(reachableNodes.get(i));
+            }
+            emitUpdateSummary();
+        }
+
+        /** Traces the target process node of a graph edge. */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        private void traceEdgeTarget(@NonNull GraphEdge edge) {
+            final ProcessNode target = edge.getTarget();
+            if (target != null) {
+                traceNode(target);
+            }
+        }
+        private final Consumer<GraphEdge> mTraceEdgeTargetConsumer = this::traceEdgeTarget;
+
+        /** Traces a single process node and updates the discrepancy counters. */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        private void traceNode(@NonNull ProcessNode node) {
+            mTotalProcesses++;
+            if (isDiscrepant(node)) {
+                mDiscrepantProcesses++;
+                if (node.getProcStateInconsistentBehaviors() != 0) {
+                    mKnownDiscrepantProcesses++;
+                }
+                emitNodeUpdate(node);
+            }
+        }
+
+        /** Emits a summary trace event to the Perfetto validation track. */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        private void emitUpdateSummary() {
+            PerfettoTrace.instant(PerfettoCategories.PSC_VALIDATION_CATEGORY, "proc_state_summary")
+                    .usingProcessNamedTrack(PSC_VALIDATION_TRACK_NAME.hashCode(),
+                            PSC_VALIDATION_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(FrameworksBaseTrackEvent.PROC_STATE_SUMMARY_EVENT)
+                    .addField(AndroidProcStateSummaryEvent.IS_FULL_UPDATE,
+                            mIsFullUpdate ? 1 : 0)
+                    .addField(AndroidProcStateSummaryEvent.REASON, mOomAdjReason)
+                    .addField(AndroidProcStateSummaryEvent.TOTAL_PROCESSES, mTotalProcesses)
+                    .addField(AndroidProcStateSummaryEvent.DISCREPANT_PROCESSES,
+                            mDiscrepantProcesses)
+                    .addField(AndroidProcStateSummaryEvent.KNOWN_DISCREPANT_PROCESSES,
+                            mKnownDiscrepantProcesses)
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+
+        /** Emits a detailed trace event for a process node. */
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        private void emitNodeUpdate(@NonNull ProcessNode node) {
+            final @ProcessState int procState = node.getProcState();
+            final @ProcessState int legacyProcState = node.getCurProcState();
+            final @TraceFlags int flags = getTraceFlags(node);
+
+            PerfettoTrace.instant(PerfettoCategories.PSC_VALIDATION_CATEGORY, "proc_state_update")
+                    .usingProcessNamedTrack(PSC_VALIDATION_TRACK_NAME.hashCode(),
+                            PSC_VALIDATION_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(FrameworksBaseTrackEvent.PROC_STATE_UPDATE_EVENT)
+                    .addField(AndroidProcStateUpdateEvent.IS_FULL_UPDATE, mIsFullUpdate ? 1 : 0)
+                    .addField(AndroidProcStateUpdateEvent.REASON, mOomAdjReason)
+                    .addField(AndroidProcStateUpdateEvent.PID, node.getPid())
+                    .addField(AndroidProcStateUpdateEvent.PROC_STATE,
+                            ActivityManager.processStateAmToProto(procState))
+                    .addField(AndroidProcStateUpdateEvent.LEGACY_PROC_STATE,
+                            ActivityManager.processStateAmToProto(legacyProcState))
+                    .addField(AndroidProcStateUpdateEvent.OOM_ADJ, node.getCurAdj())
+                    .addField(AndroidProcStateUpdateEvent.FLAGS, flags)
+                    .addField(AndroidProcStateUpdateEvent.KNOWN_INCONSISTENT_BEHAVIOR,
+                            node.getProcStateInconsistentBehaviors())
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+
+        /**
+         * Returns whether the process state computed by the controller differs from the legacy
+         * OomAdjuster.
+         */
+        @GuardedBy("mProcLock")
+        private boolean isDiscrepant(@NonNull ProcessNode node) {
+            return node.getProcState() != node.getCurProcState();
+        }
+    }
 }

@@ -16,6 +16,7 @@
 
 package com.android.server.am.psc;
 
+import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_ALL;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_BFSL;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
@@ -47,6 +48,8 @@ import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.app.ActivityManager.procStateToString;
+import static android.content.Context.BIND_ABOVE_CLIENT;
+import static android.content.Context.BIND_IMPORTANT;
 import static android.content.Context.BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
@@ -84,6 +87,10 @@ import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_MAX_ADJ;
 import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY;
 import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY;
+import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_BACKUP;
+import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT;
+import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_FORCE_IMP;
+import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -764,6 +771,12 @@ public class OomAdjusterImpl extends OomAdjuster {
         mProcessRecordProcStateNodes.reset();
         mProcessRecordAdjNodes.reset();
 
+        // Update the tracer enable flag at the beginning of the OOM update, then the flag is kept
+        // unchanged during the OOM update.
+        if (ProcessGraph.isEnabled()) {
+            ProcessGraph.updateIsTraceEnabled();
+        }
+
         final ArrayList<? extends ProcessRecordInternal> lru = mProcessList.getLruProcessesLOSP();
         for (int i = lru.size() - 1; i >= 0; i--) {
             final ProcessRecordInternal app = lru.get(i);
@@ -802,7 +815,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 processes.get(i).getProcessNode().updateCachedFields(mGraphGlobalArgs);
             }
 
-            mProcStateController.fullUpdate(SystemNode.getInstance());
+            mProcStateController.fullUpdate(SystemNode.getInstance(), oomAdjReason);
         }
         // Capability computation needs updated process state values, so this should be after
         // computeConnectionsLSP and ProcStateController update. It also needs to be before
@@ -856,6 +869,12 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         final ArrayList<ProcessRecordInternal> reachables = mTmpProcessList;
         reachables.clear();
+
+        // Update the tracer enable flag at the beginning of the OOM update, then the flag is kept
+        // unchanged during the OOM update.
+        if (ProcessGraph.isEnabled()) {
+            ProcessGraph.updateIsTraceEnabled();
+        }
 
         for (int i = 0, size = targets.size(); i < size; i++) {
             final ProcessRecordInternal target = targets.valueAtUnchecked(i);
@@ -968,7 +987,7 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // Only triggers computations without using its result.
         if (Flags.enableProcstateControllerComputation()) {
-            mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
+            mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes, oomAdjReason);
         }
         if (Flags.enableCapabilityControllerComputation()) {
             mCapabilityController.partialUpdate(mReachableNodes, oomAdjReason);
@@ -1162,6 +1181,9 @@ public class OomAdjusterImpl extends OomAdjuster {
     @GuardedBy({"mServiceLock", "mProcLock"})
     private void computeOomAdjLSP(ProcessRecordInternal app, ProcessRecordInternal topApp,
             boolean doingAll, long now) {
+        if (ProcessGraph.isTraceEnabled()) {
+            app.getProcessNode().clearProcStateInconsistentBehaviors();
+        }
         // We'll evaluate the reasons within getCpuCapability and getImplicitCpuCapability later.
         app.clearCurCpuTimeReasons();
         app.clearCurImplicitCpuTimeReasons();
@@ -1507,6 +1529,16 @@ public class OomAdjusterImpl extends OomAdjuster {
         // ProcStateController removes the `adj > PERCEPTIBLE_APP_ADJ` condition when
         // promoting the ProcState to {@link ActivityManager#PROCESS_STATE_TRANSIENT_BACKGROUND}.
         // LINT.IfChange(computeOomAdjLSP_isForcedToImportant)
+
+        // Trace the inconsistent behavior with ProcStateController: b/475982199.
+        if (ProcessGraph.isTraceEnabled()) {
+            if (adj > PERCEPTIBLE_APP_ADJ && procState < PROCESS_STATE_TRANSIENT_BACKGROUND
+                    && app.isForcedToImportant()) {
+                app.getProcessNode().addProcStateInconsistentBehavior(
+                        INCONSISTENT_BEHAVIOR_FORCE_IMP);
+            }
+        }
+
         if (adj > PERCEPTIBLE_APP_ADJ
                 || procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
             if (app.isForcedToImportant()) {
@@ -1642,7 +1674,7 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // b/475982332 Inconsistent behavior in ProcStateController:
         // When the oom adj is larger than BACKUP_APP_ADJ, ProcStateController doesn't promote
-        // ProcState to {@link ActivityManager#PROCESS_STATE_BACKUP}.
+        // ProcState to {@link ActivityManager#PROCESS_STATE_TRANSIENT_BACKGROUND}.
         // LINT.IfChange(computeOomAdjLSP_isBackupProcess)
         if (isBackupProcess(app)) {
             // If possible we want to avoid killing apps while they're being backed up
@@ -1651,6 +1683,12 @@ public class OomAdjusterImpl extends OomAdjuster {
                 adj = BACKUP_APP_ADJ;
                 if (procState > PROCESS_STATE_TRANSIENT_BACKGROUND) {
                     procState = PROCESS_STATE_TRANSIENT_BACKGROUND;
+
+                    // Trace the inconsistent behavior with ProcStateController: b/475982332.
+                    if (ProcessGraph.isTraceEnabled()) {
+                        app.getProcessNode().addProcStateInconsistentBehavior(
+                                INCONSISTENT_BEHAVIOR_BACKUP);
+                    }
                 }
                 app.setAdjType("backup");
                 if (reportDebugMsgs) {
@@ -1847,6 +1885,25 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjType("cch-as-act");
             }
         }
+
+        // LINT.IfChange(computeOomAdjLSP_traceTreatLikeActivity)
+        // Trace the inconsistent behavior with ProcStateController: b/513452568.
+        if (ProcessGraph.isTraceEnabled()) {
+            int pscProcState = MAX_PROCESS_STATE;
+            if (psr.hasClientActivities()) {
+                pscProcState = PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
+            }
+            if (psr.isTreatLikeActivity()) {
+                pscProcState = PROCESS_STATE_CACHED_ACTIVITY;
+            }
+            if (pscProcState != MAX_PROCESS_STATE && pscProcState < procState) {
+                app.getProcessNode().addProcStateInconsistentBehavior(
+                        INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT);
+            }
+        }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateTreatLikeActivityPolicy|
+        //     ProcStateController.java:ProcessEdge_evaluateHasClientActivitiesPolicy)
 
         if (adj == SERVICE_ADJ) {
             if (doingAll) {
@@ -2167,6 +2224,22 @@ public class OomAdjusterImpl extends OomAdjuster {
                     }
                 }
             }
+
+            // LINT.IfChange(computeServiceHostOomAdjLSP_TracePersistentPolicy)
+            // Trace the inconsistent behavior with ProcStateController: b/523051709.
+            if (ProcessGraph.isTraceEnabled()) {
+                int pscProcState = MAX_PROCESS_STATE;
+                if (client.getCurProcState() <= PROCESS_STATE_PERSISTENT_UI
+                        && cr.hasFlag(BIND_ABOVE_CLIENT | BIND_IMPORTANT)) {
+                    pscProcState = client.getCurProcState();
+                }
+
+                if (pscProcState != MAX_PROCESS_STATE && pscProcState != procState) {
+                    app.getProcessNode().addProcStateInconsistentBehavior(
+                            INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY);
+                }
+            }
+            // LINT.ThenChange(ProcStateController.java:ServiceBindingEdge_evaluatePersistentPolicy)
 
             // LINT.IfChange(computeServiceHostOomAdjLSP_BindImportantBackground)
             if (cr.notHasFlag(Context.BIND_NOT_FOREGROUND
