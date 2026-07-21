@@ -275,6 +275,45 @@ fun createDisplayConfiguration(content: XmlSerializer.() -> Unit = { }): Display
     return XmlParser.read(ByteArrayInputStream(byteArrayOutputStream.toByteArray()))
 }
 
+fun XmlSerializer.autoBrightnessConfig(
+    brighteningLightDebounce: String? = null,
+    darkeningLightDebounce: String? = null,
+    brighteningLightDebounceIdle: String? = null,
+    darkeningLightDebounceIdle: String? = null,
+    brighteningRampGamma: String? = null,
+    darkeningRampGamma: String? = null
+) {
+    element("autoBrightness") {
+        element("brighteningLightDebounceMillis", brighteningLightDebounce)
+        element("darkeningLightDebounceMillis", darkeningLightDebounce)
+        element("brighteningLightDebounceIdleMillis", brighteningLightDebounceIdle)
+        element("darkeningLightDebounceIdleMillis", darkeningLightDebounceIdle)
+        element("brighteningRampGamma", brighteningRampGamma)
+        element("darkeningRampGamma", darkeningRampGamma)
+    }
+}
+
+@JvmOverloads
+fun createAutoBrightnessConfigData(
+    brighteningDebounce: Long = -1L,
+    darkeningDebounce: Long = -1L,
+    brighteningDebounceIdle: Long = -1L,
+    darkeningDebounceIdle: Long = -1L,
+    brighteningGamma: Float = Float.NaN,
+    darkeningGamma: Float = Float.NaN
+) = AutoBrightnessConfigData(
+    AutoBrightnessConfigData.LightDebounces(
+        brighteningDebounce,
+        darkeningDebounce,
+        brighteningDebounceIdle,
+        darkeningDebounceIdle
+    ),
+    AutoBrightnessConfigData.RampGammas(
+        brighteningGamma,
+        darkeningGamma
+    )
+)
+
 private fun XmlSerializer.map(
     rootName: String,
     nodeName: String,

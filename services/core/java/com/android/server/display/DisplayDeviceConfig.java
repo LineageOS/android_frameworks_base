@@ -44,6 +44,7 @@ import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.config.AutoBrightness;
+import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BlockingZoneConfig;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.BrightnessLimitMap;
@@ -742,9 +743,6 @@ public class DisplayDeviceConfig {
     // Length of the ambient light horizon used to calculate short-term estimate of ambient light.
     private static final int AMBIENT_LIGHT_SHORT_HORIZON_MILLIS = 2000;
 
-    // Invalid value of AutoBrightness brightening and darkening light debounce
-    private static final int INVALID_AUTO_BRIGHTNESS_LIGHT_DEBOUNCE = -1;
-
     @VisibleForTesting
     static final float HDR_PERCENT_OF_SCREEN_REQUIRED_DEFAULT = 0.5f;
 
@@ -840,25 +838,7 @@ public class DisplayDeviceConfig {
     private DensityMapping mDensityMapping;
     private String mLoadedFrom = null;
 
-    // Represents the auto-brightness brightening light debounce.
-    private long mAutoBrightnessBrighteningLightDebounce =
-            INVALID_AUTO_BRIGHTNESS_LIGHT_DEBOUNCE;
-
-    // Represents the auto-brightness darkening light debounce.
-    private long mAutoBrightnessDarkeningLightDebounce =
-            INVALID_AUTO_BRIGHTNESS_LIGHT_DEBOUNCE;
-
-    // Represents the auto-brightness brightening light debounce for idle screen brightness mode.
-    private long mAutoBrightnessBrighteningLightDebounceIdle =
-            INVALID_AUTO_BRIGHTNESS_LIGHT_DEBOUNCE;
-
-    // Represents the auto-brightness darkening light debounce for idle screen brightness mode.
-    private long mAutoBrightnessDarkeningLightDebounceIdle =
-            INVALID_AUTO_BRIGHTNESS_LIGHT_DEBOUNCE;
-
-    // Used to compute the brightness ramp animation transitions
-    private float mAutoBrightnessBrighteningRampGamma = Float.NaN;
-    private float mAutoBrightnessDarkeningRampGamma = Float.NaN;
+    private AutoBrightnessConfigData mAutoBrightnessConfigData;
 
     // Given a lux change, defines the max brightness animation duration
     @Nullable
@@ -1568,32 +1548,33 @@ public class DisplayDeviceConfig {
         return mPowerThrottlingDataMapByThrottlingId;
     }
 
+    // AutoBrightness fields getters
     /**
      * @return Auto brightness darkening light debounce
      */
     public long getAutoBrightnessDarkeningLightDebounce() {
-        return mAutoBrightnessDarkeningLightDebounce;
+        return mAutoBrightnessConfigData.debounceConfig().darkening();
     }
 
     /**
      * @return Auto brightness brightening light debounce
      */
     public long getAutoBrightnessBrighteningLightDebounce() {
-        return mAutoBrightnessBrighteningLightDebounce;
-    }
-
-    /**
-     * @return Auto brightness darkening light debounce for idle screen brightness mode
-     */
-    public long getAutoBrightnessDarkeningLightDebounceIdle() {
-        return mAutoBrightnessDarkeningLightDebounceIdle;
+        return mAutoBrightnessConfigData.debounceConfig().brightening();
     }
 
     /**
      * @return Auto brightness brightening light debounce for idle screen brightness mode
      */
     public long getAutoBrightnessBrighteningLightDebounceIdle() {
-        return mAutoBrightnessBrighteningLightDebounceIdle;
+        return mAutoBrightnessConfigData.debounceConfig().brighteningIdle();
+    }
+
+    /**
+     * @return Auto brightness darkening light debounce for idle screen brightness mode
+     */
+    public long getAutoBrightnessDarkeningLightDebounceIdle() {
+        return mAutoBrightnessConfigData.debounceConfig().darkeningIdle();
     }
 
     /**
@@ -1622,6 +1603,20 @@ public class DisplayDeviceConfig {
     }
 
     /**
+     * @return Auto brightness brightening gamma used to perform ramp brightness transitions
+     */
+    public float getAutoBrightnessBrighteningRampGamma() {
+        return mAutoBrightnessConfigData.gammasConfig().brightening();
+    }
+
+    /**
+     * @return Auto brightness darkening gamma used to perform ramp brightness transitions
+     */
+    public float getAutoBrightnessDarkeningRampGamma() {
+        return mAutoBrightnessConfigData.gammasConfig().darkening();
+    }
+
+    /**
      * @param mode The auto-brightness mode
      * @param preset The brightness preset. Presets are used on devices that allow users to choose
      *               from a set of predefined options in display auto-brightness settings.
@@ -1633,20 +1628,6 @@ public class DisplayDeviceConfig {
             return null;
         }
         return mDisplayBrightnessMapping.getBrightnessArray(mode, preset);
-    }
-
-    /**
-     * @return Auto brightness brightening gamma used to perform ramp brightness transitions
-     */
-    public float getAutoBrightnessBrighteningRampGamma() {
-        return mAutoBrightnessBrighteningRampGamma;
-    }
-
-    /**
-     * @return Auto brightness darkening gamma used to perform ramp brightness transitions
-     */
-    public float getAutoBrightnessDarkeningRampGamma() {
-        return mAutoBrightnessDarkeningRampGamma;
     }
 
     /**
@@ -1893,14 +1874,7 @@ public class DisplayDeviceConfig {
                 + ", mTempSensor=" + mTempSensor
                 + ", mRefreshRateLimitations= " + Arrays.toString(mRefreshRateLimitations.toArray())
                 + ", mDensityMapping= " + mDensityMapping
-                + ", mAutoBrightnessBrighteningLightDebounce= "
-                + mAutoBrightnessBrighteningLightDebounce
-                + ", mAutoBrightnessDarkeningLightDebounce= "
-                + mAutoBrightnessDarkeningLightDebounce
-                + ", mAutoBrightnessBrighteningLightDebounceIdle= "
-                + mAutoBrightnessBrighteningLightDebounceIdle
-                + ", mAutoBrightnessDarkeningLightDebounceIdle= "
-                + mAutoBrightnessDarkeningLightDebounceIdle
+                + ", mAutoBrightnessConfigData= " + mAutoBrightnessConfigData
                 + ", mDisplayBrightnessMapping= " + mDisplayBrightnessMapping
                 + ", mDdcAutoBrightnessAvailable= " + mDdcAutoBrightnessAvailable
                 + ", mAutoBrightnessAvailable= " + mAutoBrightnessAvailable
@@ -2068,6 +2042,8 @@ public class DisplayDeviceConfig {
         loadBrightnessChangeThresholdsFromXml();
         loadAutoBrightnessConfigsFromConfigXml();
         loadAutoBrightnessAvailableFromConfigXml();
+        mAutoBrightnessConfigData = AutoBrightnessConfigData
+                    .loadFromConfigXml(mContext.getResources());
         loadRefreshRateSetting(null);
         loadBrightnessCapForWearBedtimeModeFromConfigXml();
         loadIdleScreenRefreshRateTimeoutConfigs(null);
@@ -2089,6 +2065,7 @@ public class DisplayDeviceConfig {
         mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
         mTempSensor = SensorData.loadTempSensorUnspecifiedConfig();
         loadAutoBrightnessAvailableFromConfigXml();
+        mAutoBrightnessConfigData = AutoBrightnessConfigData.loadDefaultValues();
     }
 
     private void copyUninitializedValuesFromSecondaryConfig(DisplayConfiguration defaultConfig) {
@@ -2474,18 +2451,13 @@ public class DisplayDeviceConfig {
 
     private void loadAutoBrightnessConfigValues(DisplayConfiguration config) {
         final AutoBrightness autoBrightness = config.getAutoBrightness();
-        loadAutoBrightnessBrighteningLightDebounce(autoBrightness);
-        loadAutoBrightnessDarkeningLightDebounce(autoBrightness);
-        // Idle must be called after interactive, since we fall back to it if needed.
-        loadAutoBrightnessBrighteningLightDebounceIdle(autoBrightness);
-        loadAutoBrightnessDarkeningLightDebounceIdle(autoBrightness);
+        mAutoBrightnessConfigData = AutoBrightnessConfigData.loadAutoBrightnessConfigData(
+                config, mContext.getResources());
         mDisplayBrightnessMapping = new DisplayBrightnessMappingConfig(mContext, mFlags,
                 autoBrightness, getBacklightToBrightnessSpline());
         loadIdleStylusTimeoutMillis(autoBrightness);
         loadEnableAutoBrightness(autoBrightness);
         if (Flags.smartAdaptiveBrightness()) {
-            loadAutoBrightnessBrighteningGamma(autoBrightness);
-            loadAutoBrightnessDarkeningGamma(autoBrightness);
             loadAutoBrightnessLuxDeltaToRampLimits(autoBrightness);
         }
     }
@@ -2496,19 +2468,6 @@ public class DisplayDeviceConfig {
      */
     public int getIdleStylusTimeoutMillis() {
         return mIdleStylusTimeoutMillis;
-    }
-
-    private void loadAutoBrightnessBrighteningGamma(AutoBrightness autoBrightness) {
-        if (autoBrightness != null && autoBrightness.getBrighteningRampGamma() != null) {
-            mAutoBrightnessBrighteningRampGamma =
-                    autoBrightness.getBrighteningRampGamma().floatValue();
-        }
-    }
-
-    private void loadAutoBrightnessDarkeningGamma(AutoBrightness autoBrightness) {
-        if (autoBrightness != null && autoBrightness.getDarkeningRampGamma() != null) {
-            mAutoBrightnessDarkeningRampGamma = autoBrightness.getDarkeningRampGamma().floatValue();
-        }
     }
 
     private void loadAutoBrightnessLuxDeltaToRampLimits(AutoBrightness autoBrightness) {
@@ -2532,67 +2491,6 @@ public class DisplayDeviceConfig {
                 rampIncreaseMaxMillis);
         mLuxDeltaToRampDecreaseMaxMillis = Spline.createLinearSpline(luxDelta,
                 rampDecreaseMaxMillis);
-    }
-
-    /**
-     * Loads the auto-brightness brightening light debounce. Internally, this takes care of loading
-     * the value from the display config, and if not present, falls back to config.xml.
-     */
-    private void loadAutoBrightnessBrighteningLightDebounce(AutoBrightness autoBrightnessConfig) {
-        if (autoBrightnessConfig == null
-                || autoBrightnessConfig.getBrighteningLightDebounceMillis() == null) {
-            mAutoBrightnessBrighteningLightDebounce = mContext.getResources().getInteger(
-                    com.android.internal.R.integer.config_autoBrightnessBrighteningLightDebounce);
-        } else {
-            mAutoBrightnessBrighteningLightDebounce =
-                    autoBrightnessConfig.getBrighteningLightDebounceMillis().intValue();
-        }
-    }
-
-    /**
-     * Loads the auto-brightness darkening light debounce. Internally, this takes care of loading
-     * the value from the display config, and if not present, falls back to config.xml.
-     */
-    private void loadAutoBrightnessDarkeningLightDebounce(AutoBrightness autoBrightnessConfig) {
-        if (autoBrightnessConfig == null
-                || autoBrightnessConfig.getDarkeningLightDebounceMillis() == null) {
-            mAutoBrightnessDarkeningLightDebounce = mContext.getResources().getInteger(
-                    com.android.internal.R.integer.config_autoBrightnessDarkeningLightDebounce);
-        } else {
-            mAutoBrightnessDarkeningLightDebounce =
-                    autoBrightnessConfig.getDarkeningLightDebounceMillis().intValue();
-        }
-    }
-
-    /**
-     * Loads the auto-brightness brightening light debounce for idle mode. Internally, this takes
-     * care of loading the value from the display config, and if not present, falls back to
-     * whichever interactive value was chosen.
-     */
-    private void loadAutoBrightnessBrighteningLightDebounceIdle(
-            AutoBrightness autoBrightnessConfig) {
-        if (autoBrightnessConfig == null
-                || autoBrightnessConfig.getBrighteningLightDebounceIdleMillis() == null) {
-            mAutoBrightnessBrighteningLightDebounceIdle = mAutoBrightnessBrighteningLightDebounce;
-        } else {
-            mAutoBrightnessBrighteningLightDebounceIdle =
-                    autoBrightnessConfig.getBrighteningLightDebounceIdleMillis().intValue();
-        }
-    }
-
-    /**
-     * Loads the auto-brightness darkening light debounce for idle mode. Internally, this takes
-     * care of loading the value from the display config, and if not present, falls back to
-     * whichever interactive value was chosen.
-     */
-    private void loadAutoBrightnessDarkeningLightDebounceIdle(AutoBrightness autoBrightnessConfig) {
-        if (autoBrightnessConfig == null
-                || autoBrightnessConfig.getDarkeningLightDebounceIdleMillis() == null) {
-            mAutoBrightnessDarkeningLightDebounceIdle = mAutoBrightnessDarkeningLightDebounce;
-        } else {
-            mAutoBrightnessDarkeningLightDebounceIdle =
-                    autoBrightnessConfig.getDarkeningLightDebounceIdleMillis().intValue();
-        }
     }
 
     private void loadAutoBrightnessAvailableFromConfigXml() {
