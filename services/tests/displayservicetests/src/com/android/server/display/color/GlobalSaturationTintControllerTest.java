@@ -48,4 +48,18 @@ public class GlobalSaturationTintControllerTest {
         assertThat(tintController.getMatrix()).usingTolerance(0.00001f)
                 .containsExactly(matrix).inOrder();
     }
+
+    @Test
+    public void setUp_initializesMatrixToIdentity() {
+        final GlobalSaturationTintController tintController = new GlobalSaturationTintController();
+        assertThat(tintController.getMatrix()).usingTolerance(0.00001f)
+                .containsExactly(new float[16]).inOrder();
+
+        tintController.setUp(null, false);
+
+        final float[] identity = new float[16];
+        Matrix.setIdentityM(identity, 0);
+        assertThat(tintController.getMatrix()).usingTolerance(0.00001f)
+                .containsExactly(identity).inOrder();
+    }
 }
