@@ -20,6 +20,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.Flags;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.Person;
@@ -33,6 +34,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
@@ -143,10 +145,6 @@ public class NotificationVisitUrisTest extends UiServiceTestCase {
                             // b/245950570: Tries to connect to service and will crash.
                             RemoteViews.class.getMethod("setRemoteAdapter",
                                     int.class, Intent.class))
-                    .put(RemoteViews.class,
-                            // b/535262004: setUri is just a proxy to setImageURI.
-                            RemoteViews.class.getMethod("setUri",
-                                    int.class, String.class, Uri.class))
                     .build();
         } catch (NoSuchMethodException e) {
             throw new RuntimeException(e);

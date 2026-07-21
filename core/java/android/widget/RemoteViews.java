@@ -44,6 +44,7 @@ import android.annotation.Px;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
 import android.annotation.SuppressLint;
+import android.annotation.SystemApi;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
@@ -98,6 +99,7 @@ import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
 import android.os.Process;
+import android.os.StrictMode;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.system.Os;
@@ -767,6 +769,16 @@ public class RemoteViews implements Parcelable, Filter {
             // Nothing to visit by default.
         }
 
+        /** See {@link RemoteViews#visitUris(Consumer)}. **/
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            // Nothing to visit by default.
+        }
+
+        /** See {@link RemoteViews#visitIcons(Consumer)}. **/
+        public void visitIcons(@NonNull Consumer<Icon> visitor) {
+            // Nothing to visit by default.
+        }
+
         /**
          * Updates the transient references to the shared ImageCache.
          */
@@ -933,12 +945,22 @@ public class RemoteViews implements Parcelable, Filter {
      */
     @Hide
     public void visitUris(@NonNull Consumer<Uri> visitor) {
-        visitIcons(icon -> {
-            if (icon.getType() == Icon.TYPE_URI
-                    || icon.getType() == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
-                visitor.accept(icon.getUri());
+        if (mActions != null) {
+            for (int i = 0; i < mActions.size(); i++) {
+                mActions.get(i).visitUris(visitor);
             }
-        });
+        }
+        if (mSizedRemoteViews != null) {
+            for (int i = 0; i < mSizedRemoteViews.size(); i++) {
+                mSizedRemoteViews.get(i).visitUris(visitor);
+            }
+        }
+        if (mLandscape != null) {
+            mLandscape.visitUris(visitor);
+        }
+        if (mPortrait != null) {
+            mPortrait.visitUris(visitor);
+        }
     }
 
     /**
@@ -946,10 +968,21 @@ public class RemoteViews implements Parcelable, Filter {
      */
     @Hide
     public void visitIcons(@NonNull Consumer<Icon> visitor) {
-        ArrayList<LocalImage> items = new ArrayList<>(mImageCache.mEntries);
-        for (LocalImage li : items) {
-            var icon = li == null ? null : li.getIcon();
-            if (icon != null) visitor.accept(icon);
+        if (mActions != null) {
+            for (int i = 0; i < mActions.size(); i++) {
+                mActions.get(i).visitIcons(visitor);
+            }
+        }
+        if (mSizedRemoteViews != null) {
+            for (int i = 0; i < mSizedRemoteViews.size(); i++) {
+                mSizedRemoteViews.get(i).visitIcons(visitor);
+            }
+        }
+        if (mLandscape != null) {
+            mLandscape.visitIcons(visitor);
+        }
+        if (mPortrait != null) {
+            mPortrait.visitIcons(visitor);
         }
     }
 
@@ -1004,8 +1037,8 @@ public class RemoteViews implements Parcelable, Filter {
                 if ((action instanceof SetRemoteCollectionItemListAdapterAction itemsAction
                         && itemsAction.mServiceIntent != null)
                         || (action instanceof ViewGroupActionAdd groupAction
-                        && groupAction.mNestedViews != null
-                        && groupAction.mNestedViews.hasLegacyLists())) {
+                                && groupAction.mNestedViews != null
+                                && groupAction.mNestedViews.hasLegacyLists())) {
                     return true;
                 }
             }
@@ -1021,6 +1054,13 @@ public class RemoteViews implements Parcelable, Filter {
             return true;
         }
         return mPortrait != null && mPortrait.hasLegacyLists();
+    }
+
+    private static void visitIconUri(Icon icon, @NonNull Consumer<Uri> visitor) {
+        if (icon != null && (icon.getType() == Icon.TYPE_URI
+                || icon.getType() == Icon.TYPE_URI_ADAPTIVE_BITMAP)) {
+            visitor.accept(icon.getUri());
+        }
     }
 
     private static class RemoteViewsContextWrapper extends ContextWrapper {
@@ -1350,8 +1390,8 @@ public class RemoteViews implements Parcelable, Filter {
 
             RemoteCollectionItems items = mIntentId == -1
                     ? mItems == null
-                      ? new RemoteCollectionItems.Builder().build()
-                    : mItems
+                            ? new RemoteCollectionItems.Builder().build()
+                            : mItems
                     : mCollectionCache.getItemsForId(mIntentId);
 
             if (items.hasLegacyNullItems()) {
@@ -1441,6 +1481,34 @@ public class RemoteViews implements Parcelable, Filter {
         @Override
         public String getUniqueKey() {
             return (SET_REMOTE_ADAPTER_TAG + "_" + mViewId);
+        }
+
+        @Override
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            if (mItems == null) {
+                // Null item indicates adapter conversion took place, so the URIs in cached items
+                // need to be validated.
+                RemoteCollectionItems cachedItems = mCollectionCache.getItemsForId(mIntentId);
+                if (cachedItems != null) {
+                    cachedItems.visitUris(visitor);
+                }
+                return;
+            }
+
+            mItems.visitUris(visitor);
+        }
+
+        @Override
+        public void visitIcons(Consumer<Icon> visitor) {
+            if (mItems == null) {
+                RemoteCollectionItems cachedItems = mCollectionCache.getItemsForId(mIntentId);
+                if (cachedItems != null) {
+                    cachedItems.visitIcons(visitor);
+                }
+                return;
+            }
+
+            mItems.visitIcons(visitor);
         }
 
         @Override
@@ -2086,6 +2154,8 @@ public class RemoteViews implements Parcelable, Filter {
                 return String.class;
             case BaseReflectionAction.CHAR_SEQUENCE:
                 return CharSequence.class;
+            case BaseReflectionAction.URI:
+                return Uri.class;
             case BaseReflectionAction.BUNDLE:
                 return Bundle.class;
             case BaseReflectionAction.INTENT:
@@ -2813,11 +2883,6 @@ public class RemoteViews implements Parcelable, Filter {
         }
 
         @Override
-        public boolean prefersAsyncApply() {
-            return true;
-        }
-
-        @Override
         public void writeToProto(ProtoOutputStream out, Context context, Resources appResources) {
             final long token = out.start(RemoteViewsProto.Action.IMAGE_REFLECTION_ACTION);
             out.write(RemoteViewsProto.ImageReflectionAction.VIEW_ID,
@@ -2836,17 +2901,17 @@ public class RemoteViews implements Parcelable, Filter {
         while (in.nextField() != NO_MORE_FIELDS) {
             switch (in.getFieldNumber()) {
                 case (int) RemoteViewsProto.ImageReflectionAction.VIEW_ID ->
-                        values.put(RemoteViewsProto.ImageReflectionAction.VIEW_ID,
-                                in.readString(RemoteViewsProto.ImageReflectionAction.VIEW_ID));
+                    values.put(RemoteViewsProto.ImageReflectionAction.VIEW_ID,
+                            in.readString(RemoteViewsProto.ImageReflectionAction.VIEW_ID));
                 case (int) RemoteViewsProto.ImageReflectionAction.METHOD_NAME ->
-                        values.put(RemoteViewsProto.ImageReflectionAction.METHOD_NAME,
-                                in.readString(RemoteViewsProto.ImageReflectionAction.METHOD_NAME));
+                    values.put(RemoteViewsProto.ImageReflectionAction.METHOD_NAME,
+                            in.readString(RemoteViewsProto.ImageReflectionAction.METHOD_NAME));
                 case (int) RemoteViewsProto.ImageReflectionAction.IMAGE_ID ->
-                        values.put(RemoteViewsProto.ImageReflectionAction.IMAGE_ID,
-                                in.readInt(RemoteViewsProto.ImageReflectionAction.IMAGE_ID));
+                    values.put(RemoteViewsProto.ImageReflectionAction.IMAGE_ID,
+                            in.readInt(RemoteViewsProto.ImageReflectionAction.IMAGE_ID));
                 default ->
-                        Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
-                                + ProtoUtils.currentFieldToString(in));
+                    Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
+                            + ProtoUtils.currentFieldToString(in));
             }
         }
         in.end(token);
@@ -2876,17 +2941,17 @@ public class RemoteViews implements Parcelable, Filter {
         while (in.nextField() != NO_MORE_FIELDS) {
             switch (in.getFieldNumber()) {
                 case (int) RemoteViewsProto.BitmapReflectionAction.VIEW_ID ->
-                        values.put(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
-                                in.readString(RemoteViewsProto.BitmapReflectionAction.VIEW_ID));
+                    values.put(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
+                            in.readString(RemoteViewsProto.BitmapReflectionAction.VIEW_ID));
                 case (int) RemoteViewsProto.BitmapReflectionAction.METHOD_NAME ->
-                        values.put(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME,
-                                in.readString(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME));
+                    values.put(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME,
+                            in.readString(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME));
                 case (int) RemoteViewsProto.BitmapReflectionAction.BITMAP_ID ->
-                        values.put(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID,
-                                in.readInt(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID));
+                    values.put(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID,
+                            in.readInt(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID));
                 default ->
-                        Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
-                                + ProtoUtils.currentFieldToString(in));
+                    Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
+                            + ProtoUtils.currentFieldToString(in));
             }
         }
         in.end(token);
@@ -2931,6 +2996,7 @@ public class RemoteViews implements Parcelable, Filter {
         static final int CHAR = 8;
         static final int STRING = 9;
         static final int CHAR_SEQUENCE = 10;
+        static final int URI = 11;
         // ICON actions are never stored in the list of actions.
         // They are only used locally to implement ImageReflectionAction, which
         // eliminates duplicates using ImageCache.
@@ -3024,7 +3090,7 @@ public class RemoteViews implements Parcelable, Filter {
 
                 if (value instanceof Icon icon
                         && (icon.getType() == Icon.TYPE_BITMAP
-                        || icon.getType() == Icon.TYPE_ADAPTIVE_BITMAP)) {
+                                || icon.getType() == Icon.TYPE_ADAPTIVE_BITMAP)) {
                     Bitmap bitmap = icon.getBitmap();
                     if (bitmap != null) {
                         bitmap.prepareToDraw();
@@ -3066,6 +3132,33 @@ public class RemoteViews implements Parcelable, Filter {
             // Each type of reflection action corresponds to a setter, so each should be seen as
             // unique from the standpoint of merging.
             return super.getUniqueKey() + this.mMethodName + this.mType;
+        }
+
+        @Override
+        public final boolean prefersAsyncApply() {
+            return this.mType == URI || this.mType == ICON;
+        }
+
+        @Override
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            switch (this.mType) {
+                case URI:
+                    final Uri uri = (Uri) getParameterValue(null);
+                    if (uri != null) visitor.accept(uri);
+                    break;
+                case ICON:
+                    final Icon icon = (Icon) getParameterValue(null);
+                    if (icon != null) visitIconUri(icon, visitor);
+                    break;
+                // TODO(b/281044385): Should we do anything about type BUNDLE?
+            }
+        }
+
+        @Override
+        public void visitIcons(@NonNull Consumer<Icon> visitor) {
+            if (mType == ICON && getParameterValue(null) instanceof Icon icon) {
+                visitor.accept(icon);
+            }
         }
     }
 
@@ -3114,6 +3207,9 @@ public class RemoteViews implements Parcelable, Filter {
                 case CHAR_SEQUENCE:
                     this.mValue = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
                     break;
+                case URI:
+                    this.mValue = in.readTypedObject(Uri.CREATOR);
+                    break;
                 case BUNDLE:
                     this.mValue = in.readBundle();
                     break;
@@ -3122,6 +3218,9 @@ public class RemoteViews implements Parcelable, Filter {
                     break;
                 case COLOR_STATE_LIST:
                     this.mValue = in.readTypedObject(ColorStateList.CREATOR);
+                    break;
+                case ICON:
+                    this.mValue = in.readTypedObject(Icon.CREATOR);
                     break;
                 case BLEND_MODE:
                     this.mValue = BlendMode.fromValue(in.readInt());
@@ -3193,8 +3292,10 @@ public class RemoteViews implements Parcelable, Filter {
                 case BLEND_MODE:
                     out.writeInt(BlendMode.toValue((BlendMode) this.mValue));
                     break;
+                case URI:
                 case INTENT:
                 case COLOR_STATE_LIST:
+                case ICON:
                     out.writeTypedObject((Parcelable) this.mValue, flags);
                     break;
                 case INSTANT:
@@ -3297,6 +3398,10 @@ public class RemoteViews implements Parcelable, Filter {
                                 (CharSequence) this.mValue);
                         out.end(csToken);
                         break;
+                    case URI:
+                        out.write(RemoteViewsProto.ReflectionAction.URI_VALUE,
+                                ((Uri) this.mValue).toString());
+                        break;
                     case BLEND_MODE:
                         out.write(RemoteViewsProto.ReflectionAction.BLEND_MODE_VALUE,
                                 BlendMode.toValue((BlendMode) this.mValue));
@@ -3304,6 +3409,10 @@ public class RemoteViews implements Parcelable, Filter {
                     case COLOR_STATE_LIST:
                         writeColorStateListToProto(out, (ColorStateList) this.mValue,
                                 RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE);
+                        break;
+                    case ICON:
+                        writeIconToProto(out, appResources, (Icon) this.mValue,
+                                RemoteViewsProto.ReflectionAction.ICON_VALUE);
                         break;
                     case INSTANT:
                         writeInstantToProto(out, (Instant) this.mValue,
@@ -3387,10 +3496,19 @@ public class RemoteViews implements Parcelable, Filter {
                                 createCharSequenceFromProto(in,
                                         RemoteViewsProto.ReflectionAction.CHAR_SEQUENCE_VALUE));
                         break;
+                    case (int) RemoteViewsProto.ReflectionAction.URI_VALUE:
+                        values.put(RemoteViewsProto.ReflectionAction.URI_VALUE,
+                                in.readString(RemoteViewsProto.ReflectionAction.URI_VALUE));
+                        break;
                     case (int) RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE:
                         values.put(RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE,
                                 createColorStateListFromProto(in,
                                         RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE));
+                        break;
+                    case (int) RemoteViewsProto.ReflectionAction.ICON_VALUE:
+                        values.put(RemoteViewsProto.ReflectionAction.ICON_VALUE,
+                                createIconFromProto(in,
+                                        RemoteViewsProto.ReflectionAction.ICON_VALUE));
                         break;
                     case (int) RemoteViewsProto.ReflectionAction.BLEND_MODE_VALUE:
                         values.put(RemoteViewsProto.ReflectionAction.BLEND_MODE_VALUE,
@@ -3471,6 +3589,10 @@ public class RemoteViews implements Parcelable, Filter {
                         value = (CharSequence) values.get(
                                 RemoteViewsProto.ReflectionAction.CHAR_SEQUENCE_VALUE);
                         break;
+                    case URI:
+                        value = Uri.parse(
+                                (String) values.get(RemoteViewsProto.ReflectionAction.URI_VALUE));
+                        break;
                     case BLEND_MODE:
                         value = (BlendMode) values.get(
                                 RemoteViewsProto.ReflectionAction.BLEND_MODE_VALUE);
@@ -3478,6 +3600,11 @@ public class RemoteViews implements Parcelable, Filter {
                     case COLOR_STATE_LIST:
                         value = (ColorStateList) values.get(
                                 RemoteViewsProto.ReflectionAction.COLOR_STATE_LIST_VALUE);
+                        break;
+                    case ICON:
+                        value = ((PendingResources<Icon>) values.get(
+                                RemoteViewsProto.ReflectionAction.ICON_VALUE)).create(context,
+                                resources, rootData, depth);
                         break;
                     case INSTANT:
                         value = (Instant) values.get(
@@ -3989,23 +4116,64 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    private class NightModeAction extends Action {
-        private final Action mLightAction;
-        private final Action mDarkAction;
+    private static final class NightModeReflectionAction extends BaseReflectionAction {
+        private final Object mLightValue;
+        private final Object mDarkValue;
 
-        NightModeAction(Action lightAction, Action darkAction) {
-            mLightAction = lightAction;
-            mDarkAction = darkAction;
+        NightModeReflectionAction(
+                @IdRes int viewId,
+                String methodName,
+                int type,
+                Object lightValue,
+                Object darkValue) {
+            super(viewId, methodName, type);
+            mLightValue = lightValue;
+            mDarkValue = darkValue;
         }
 
-        NightModeAction(Parcel in, int depth) {
-            if (depth > MAX_NESTED_VIEWS
-                    && (UserHandle.getAppId(Binder.getCallingUid()) != Process.SYSTEM_UID)) {
-                throw new IllegalArgumentException("Too many nested views.");
+        NightModeReflectionAction(Parcel in) {
+            super(in);
+            switch (this.mType) {
+                case ICON:
+                    mLightValue = in.readTypedObject(Icon.CREATOR);
+                    mDarkValue = in.readTypedObject(Icon.CREATOR);
+                    break;
+                case COLOR_STATE_LIST:
+                    mLightValue = in.readTypedObject(ColorStateList.CREATOR);
+                    mDarkValue = in.readTypedObject(ColorStateList.CREATOR);
+                    break;
+                case INT:
+                    mLightValue = in.readInt();
+                    mDarkValue = in.readInt();
+                    break;
+                default:
+                    throw new ActionException("Unexpected night mode action type: " + this.mType);
             }
-            depth++;
-            mLightAction = getActionFromParcel(in, depth);
-            mDarkAction = getActionFromParcel(in, depth);
+        }
+
+        @Override
+        public void writeToParcel(Parcel out, int flags) {
+            super.writeToParcel(out, flags);
+            switch (this.mType) {
+                case ICON:
+                case COLOR_STATE_LIST:
+                    out.writeTypedObject((Parcelable) mLightValue, flags);
+                    out.writeTypedObject((Parcelable) mDarkValue, flags);
+                    break;
+                case INT:
+                    out.writeInt((int) mLightValue);
+                    out.writeInt((int) mDarkValue);
+                    break;
+            }
+        }
+
+        @Nullable
+        @Override
+        protected Object getParameterValue(@Nullable View view) throws ActionException {
+            if (view == null) return null;
+
+            Configuration configuration = view.getResources().getConfiguration();
+            return configuration.isNightModeActive() ? mDarkValue : mLightValue;
         }
 
         @Override
@@ -4014,106 +4182,151 @@ public class RemoteViews implements Parcelable, Filter {
         }
 
         @Override
-        public void writeToParcel(Parcel dest, int flags) {
-            dest.writeInt(mLightAction.getActionTag());
-            mLightAction.writeToParcel(dest, flags);
-            dest.writeInt(mDarkAction.getActionTag());
-            mDarkAction.writeToParcel(dest, flags);
-        }
-
-        private Action getDelegate(View view) {
-            Configuration configuration = view.getResources().getConfiguration();
-            return configuration.isNightModeActive() ? mDarkAction : mLightAction;
-        }
-
-        @Override
-        public void apply(View root, ViewGroup rootParent, ActionApplyParams params)
-                throws ActionException {
-            getDelegate(root).apply(root, rootParent, params);
-        }
-
-        @Override
-        public void setHierarchyRootData(HierarchyRootData root) {
-            mLightAction.setHierarchyRootData(root);
-            mDarkAction.setHierarchyRootData(root);
-        }
-
-        @Override
-        public Action initActionAsync(ViewTree root, ViewGroup rootParent,
-                ActionApplyParams params) {
-            return getDelegate(root.mRoot).initActionAsync(root, rootParent, params);
-        }
-
-        @Override
-        public boolean prefersAsyncApply() {
-            return mLightAction.prefersAsyncApply() || mDarkAction.prefersAsyncApply();
-        }
-
-        @Override
-        protected void visitRemoteViews(@NonNull Consumer<RemoteViews> visitor) {
-            mLightAction.visitRemoteViews(visitor);
-            mDarkAction.visitRemoteViews(visitor);
-        }
-
-        @Override
-        public void updateActionImageCacheReferences(@NonNull ImageCache sharedCache) {
-            mLightAction.updateActionImageCacheReferences(sharedCache);
-            mDarkAction.updateActionImageCacheReferences(sharedCache);
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            if (this.mType == ICON) {
+                visitIconUri((Icon) mDarkValue, visitor);
+                visitIconUri((Icon) mLightValue, visitor);
+            }
         }
 
         @Override
         public boolean canWriteToProto() {
-            return mLightAction.canWriteToProto() && mDarkAction.canWriteToProto();
+            return true;
         }
 
         @Override
         public void writeToProto(ProtoOutputStream out, Context context, Resources appResources) {
-            final long token = out.start(RemoteViewsProto.Action.NIGHT_MODE_ACTION);
-            final long lightToken = out.start(RemoteViewsProto.NightModeAction.LIGHT_ACTION);
-            mLightAction.writeToProto(out, context, appResources);
-            out.end(lightToken);
-
-            final long darkToken = out.start(RemoteViewsProto.NightModeAction.DARK_ACTION);
-            mDarkAction.writeToProto(out, context, appResources);
-            out.end(darkToken);
+            final long token = out.start(RemoteViewsProto.Action.NIGHT_MODE_REFLECTION_ACTION);
+            out.write(RemoteViewsProto.NightModeReflectionAction.VIEW_ID,
+                    appResources.getResourceName(mViewId));
+            out.write(RemoteViewsProto.NightModeReflectionAction.METHOD_NAME, mMethodName);
+            out.write(RemoteViewsProto.NightModeReflectionAction.PARAMETER_TYPE, mType);
+            switch (this.mType) {
+                case ICON:
+                    writeIconToProto(out, appResources, (Icon) mLightValue,
+                            RemoteViewsProto.NightModeReflectionAction.LIGHT_ICON);
+                    writeIconToProto(out, appResources, (Icon) mDarkValue,
+                            RemoteViewsProto.NightModeReflectionAction.DARK_ICON);
+                    break;
+                case COLOR_STATE_LIST:
+                    writeColorStateListToProto(out, (ColorStateList) mLightValue,
+                            RemoteViewsProto.NightModeReflectionAction.LIGHT_COLOR_STATE_LIST);
+                    writeColorStateListToProto(out, (ColorStateList) mDarkValue,
+                            RemoteViewsProto.NightModeReflectionAction.DARK_COLOR_STATE_LIST);
+                    break;
+                case INT:
+                    out.write(RemoteViewsProto.NightModeReflectionAction.LIGHT_INT,
+                            (int) mLightValue);
+                    out.write(RemoteViewsProto.NightModeReflectionAction.DARK_INT,
+                            (int) mDarkValue);
+                    break;
+            }
             out.end(token);
         }
-    }
 
-    private PendingResources<Action> createNightModeActionFromProto(ProtoInputStream in)
-            throws Exception {
-        PendingResources<Action> lightAction = null, darkAction = null;
+        public static PendingResources<Action> createFromProto(ProtoInputStream in)
+                throws Exception {
+            final LongSparseArray<Object> values = new LongSparseArray<>();
 
-        final long token = in.start(RemoteViewsProto.Action.NIGHT_MODE_ACTION);
-        while (in.nextField() != NO_MORE_FIELDS) {
-            switch (in.getFieldNumber()) {
-                case (int) RemoteViewsProto.NightModeAction.LIGHT_ACTION -> {
-                    final long lightToken = in.start(RemoteViewsProto.NightModeAction.LIGHT_ACTION);
-                    lightAction = createActionFromProto(this, in);
-                    in.end(lightToken);
-                }
-                case (int) RemoteViewsProto.NightModeAction.DARK_ACTION -> {
-                    final long darkToken = in.start(RemoteViewsProto.NightModeAction.DARK_ACTION);
-                    darkAction = createActionFromProto(this, in);
-                    in.end(darkToken);
+            final long token = in.start(RemoteViewsProto.Action.NIGHT_MODE_REFLECTION_ACTION);
+            while (in.nextField() != NO_MORE_FIELDS) {
+                switch (in.getFieldNumber()) {
+                    case (int) RemoteViewsProto.NightModeReflectionAction.VIEW_ID:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.VIEW_ID,
+                                in.readString(RemoteViewsProto.NightModeReflectionAction.VIEW_ID));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.METHOD_NAME:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.METHOD_NAME,
+                                in.readString(
+                                        RemoteViewsProto.NightModeReflectionAction.METHOD_NAME));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.PARAMETER_TYPE:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.PARAMETER_TYPE,
+                                in.readInt(
+                                        RemoteViewsProto.NightModeReflectionAction.PARAMETER_TYPE));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.LIGHT_ICON:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.LIGHT_ICON,
+                                createIconFromProto(in,
+                                        RemoteViewsProto.NightModeReflectionAction.LIGHT_ICON));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.LIGHT_COLOR_STATE_LIST:
+                        values.put(
+                                RemoteViewsProto.NightModeReflectionAction.LIGHT_COLOR_STATE_LIST,
+                                createColorStateListFromProto(in,
+                                        RemoteViewsProto
+                                                .NightModeReflectionAction.LIGHT_COLOR_STATE_LIST));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.LIGHT_INT:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.LIGHT_INT,
+                                in.readInt(RemoteViewsProto.NightModeReflectionAction.LIGHT_INT));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.DARK_ICON:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.DARK_ICON,
+                                createIconFromProto(in,
+                                        RemoteViewsProto.NightModeReflectionAction.DARK_ICON));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.DARK_COLOR_STATE_LIST:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.DARK_COLOR_STATE_LIST,
+                                createColorStateListFromProto(in,
+                                        RemoteViewsProto
+                                                .NightModeReflectionAction.DARK_COLOR_STATE_LIST));
+                        break;
+                    case (int) RemoteViewsProto.NightModeReflectionAction.DARK_INT:
+                        values.put(RemoteViewsProto.NightModeReflectionAction.DARK_INT,
+                                in.readInt(RemoteViewsProto.NightModeReflectionAction.DARK_INT));
+                        break;
+                    default:
+                        Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
+                                + ProtoUtils.currentFieldToString(in));
                 }
             }
+            in.end(token);
+
+            checkContainsKeys(values, new long[]{RemoteViewsProto.NightModeReflectionAction.VIEW_ID,
+                    RemoteViewsProto.NightModeReflectionAction.METHOD_NAME,
+                    RemoteViewsProto.NightModeReflectionAction.PARAMETER_TYPE});
+
+            return (context, resources, rootData, depth) -> {
+                int viewId = getAsIdentifier(resources, values,
+                        RemoteViewsProto.NightModeReflectionAction.VIEW_ID);
+                String methodName = (String) values.get(
+                        RemoteViewsProto.NightModeReflectionAction.METHOD_NAME);
+                int parameterType = (int) values.get(
+                        RemoteViewsProto.NightModeReflectionAction.PARAMETER_TYPE);
+                switch (parameterType) {
+                    case ICON:
+                        PendingResources<Icon> pendingLightIcon =
+                                (PendingResources<Icon>) values.get(
+                                        RemoteViewsProto.NightModeReflectionAction.LIGHT_ICON);
+                        PendingResources<Icon> pendingDarkIcon =
+                                (PendingResources<Icon>) values.get(
+                                        RemoteViewsProto.NightModeReflectionAction.DARK_ICON);
+                        Icon lightIcon = pendingLightIcon != null ? pendingLightIcon.create(context,
+                                resources, rootData, depth) : null;
+                        Icon darkIcon = pendingDarkIcon != null ? pendingDarkIcon.create(context,
+                                resources, rootData, depth) : null;
+                        return new NightModeReflectionAction(viewId, methodName, parameterType,
+                                lightIcon, darkIcon);
+                    case COLOR_STATE_LIST:
+                        return new NightModeReflectionAction(viewId, methodName, parameterType,
+                                (ColorStateList) values.get(
+                                        RemoteViewsProto
+                                                .NightModeReflectionAction.LIGHT_COLOR_STATE_LIST),
+                                (ColorStateList) values.get(
+                                        RemoteViewsProto
+                                                .NightModeReflectionAction.DARK_COLOR_STATE_LIST));
+                    case INT:
+                        return new NightModeReflectionAction(viewId, methodName, parameterType,
+                                (int) values.get(
+                                        RemoteViewsProto.NightModeReflectionAction.LIGHT_INT, 0),
+                                (int) values.get(
+                                        RemoteViewsProto.NightModeReflectionAction.DARK_INT, 0));
+                    default:
+                        throw new RuntimeException("Unknown parameterType: " + parameterType);
+                }
+            };
         }
-        in.end(token);
-
-        var lightActionNonNull = Objects.requireNonNull(lightAction);
-        var darkActionNonNull = Objects.requireNonNull(darkAction);
-        return (context, resources, rootData, depth) -> {
-            if (depth > MAX_NESTED_VIEWS
-                    && (UserHandle.getAppId(Binder.getCallingUid()) != Process.SYSTEM_UID)) {
-                throw new IllegalArgumentException("Too many nested views.");
-            }
-            depth++;
-            return new NightModeAction(
-                    lightActionNonNull.create(context, resources, rootData, depth),
-                    darkActionNonNull.create(context, resources, rootData, depth)
-            );
-        };
     }
 
     /**
@@ -4410,6 +4623,16 @@ public class RemoteViews implements Parcelable, Filter {
                 @NonNull Consumer<RemoteViews> visitor
         ) {
             mNestedViews.visitRemoteViews(visitor);
+        }
+
+        @Override
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            mNestedViews.visitUris(visitor);
+        }
+
+        @Override
+        public void visitIcons(@NonNull Consumer<Icon> visitor) {
+            mNestedViews.visitIcons(visitor);
         }
 
         @Override
@@ -4766,86 +4989,92 @@ public class RemoteViews implements Parcelable, Filter {
      * Helper action to set compound drawables on a TextView. Supports relative
      * (s/t/e/b) or cardinal (l/t/r/b) arrangement.
      */
-    private class TextViewDrawableAction extends Action {
-        final boolean mIsRelative;
-        final boolean mHasIcons;
-        // if mHasIcons=false, these point to the drawable resource IDs
-        // If mHasIcons=true. these point to the icon ID corresponding to [mI1, mI2, mI3, mI4]
+    private static class TextViewDrawableAction extends Action {
+        boolean mIsRelative = false;
+        boolean mUseIcons = false;
         int mD1, mD2, mD3, mD4;
+        Icon mI1, mI2, mI3, mI4;
 
-        LocalImage mI1, mI2, mI3, mI4;
+        boolean mDrawablesLoaded = false;
+        Drawable mId1, mId2, mId3, mId4;
+
         public TextViewDrawableAction(@IdRes int viewId, boolean isRelative, @DrawableRes int d1,
                 @DrawableRes int d2, @DrawableRes int d3, @DrawableRes int d4) {
-            mViewId = viewId;
-            mIsRelative = isRelative;
-            mHasIcons = false;
-            mD1 = d1;
-            mD2 = d2;
-            mD3 = d3;
-            mD4 = d4;
+            this.mViewId = viewId;
+            this.mIsRelative = isRelative;
+            this.mUseIcons = false;
+            this.mD1 = d1;
+            this.mD2 = d2;
+            this.mD3 = d3;
+            this.mD4 = d4;
         }
 
         public TextViewDrawableAction(@IdRes int viewId, boolean isRelative,
                 Icon i1, Icon i2, Icon i3, Icon i4) {
-            mViewId = viewId;
-            mIsRelative = isRelative;
-            mHasIcons = true;
-            mD1 = mImageCache.getImageId(i1);
-            mD2 = mImageCache.getImageId(i2);
-            mD3 = mImageCache.getImageId(i3);
-            mD4 = mImageCache.getImageId(i4);
-            updateActionImageCacheReferences(mImageCache);
+            this.mViewId = viewId;
+            this.mIsRelative = isRelative;
+            this.mUseIcons = true;
+            this.mI1 = i1;
+            this.mI2 = i2;
+            this.mI3 = i3;
+            this.mI4 = i4;
         }
 
         public TextViewDrawableAction(Parcel parcel) {
             mViewId = parcel.readInt();
             mIsRelative = (parcel.readInt() != 0);
-            mHasIcons = (parcel.readInt() != 0);
-            mD1 = parcel.readInt();
-            mD2 = parcel.readInt();
-            mD3 = parcel.readInt();
-            mD4 = parcel.readInt();
-            if (mHasIcons) {
-                updateActionImageCacheReferences(mImageCache);
+            mUseIcons = (parcel.readInt() != 0);
+            if (mUseIcons) {
+                mI1 = parcel.readTypedObject(Icon.CREATOR);
+                mI2 = parcel.readTypedObject(Icon.CREATOR);
+                mI3 = parcel.readTypedObject(Icon.CREATOR);
+                mI4 = parcel.readTypedObject(Icon.CREATOR);
+            } else {
+                mD1 = parcel.readInt();
+                mD2 = parcel.readInt();
+                mD3 = parcel.readInt();
+                mD4 = parcel.readInt();
             }
         }
 
         public void writeToParcel(Parcel dest, int flags) {
             dest.writeInt(mViewId);
             dest.writeInt(mIsRelative ? 1 : 0);
-            dest.writeInt(mHasIcons ? 1 : 0);
-            dest.writeInt(mD1);
-            dest.writeInt(mD2);
-            dest.writeInt(mD3);
-            dest.writeInt(mD4);
-        }
-
-        @Override
-        public void updateActionImageCacheReferences(@NonNull ImageCache sharedCache) {
-            mI1 = sharedCache.getLocalImage(mD1);
-            mI2 = sharedCache.getLocalImage(mD2);
-            mI3 = sharedCache.getLocalImage(mD3);
-            mI4 = sharedCache.getLocalImage(mD4);
-        }
-
-        @Override
-        public void setHierarchyRootData(HierarchyRootData rootData) {
-            if (!mHasIcons) {
-                return;
+            dest.writeInt(mUseIcons ? 1 : 0);
+            if (mUseIcons) {
+                dest.writeTypedObject(mI1, 0);
+                dest.writeTypedObject(mI2, 0);
+                dest.writeTypedObject(mI3, 0);
+                dest.writeTypedObject(mI4, 0);
+            } else {
+                dest.writeInt(mD1);
+                dest.writeInt(mD2);
+                dest.writeInt(mD3);
+                dest.writeInt(mD4);
             }
-            mD1 = rootData.mImageCache.getImageId(mI1);
-            mD2 = rootData.mImageCache.getImageId(mI2);
-            mD3 = rootData.mImageCache.getImageId(mI3);
-            mD4 = rootData.mImageCache.getImageId(mI4);
-            updateActionImageCacheReferences(rootData.mImageCache);
         }
 
         @Override
         public void apply(View root, ViewGroup rootParent, ActionApplyParams params) {
             final TextView target = root.findViewById(mViewId);
             if (target == null) return;
-            if (mHasIcons) {
-                loadIconsToApply(target).apply(root, rootParent, params);
+            if (mDrawablesLoaded) {
+                if (mIsRelative) {
+                    target.setCompoundDrawablesRelativeWithIntrinsicBounds(mId1, mId2, mId3, mId4);
+                } else {
+                    target.setCompoundDrawablesWithIntrinsicBounds(mId1, mId2, mId3, mId4);
+                }
+            } else if (mUseIcons) {
+                final Context ctx = target.getContext();
+                final Drawable id1 = mI1 == null ? null : mI1.loadDrawable(ctx);
+                final Drawable id2 = mI2 == null ? null : mI2.loadDrawable(ctx);
+                final Drawable id3 = mI3 == null ? null : mI3.loadDrawable(ctx);
+                final Drawable id4 = mI4 == null ? null : mI4.loadDrawable(ctx);
+                if (mIsRelative) {
+                    target.setCompoundDrawablesRelativeWithIntrinsicBounds(id1, id2, id3, id4);
+                } else {
+                    target.setCompoundDrawablesWithIntrinsicBounds(id1, id2, id3, id4);
+                }
             } else {
                 if (mIsRelative) {
                     target.setCompoundDrawablesRelativeWithIntrinsicBounds(mD1, mD2, mD3, mD4);
@@ -4858,44 +5087,49 @@ public class RemoteViews implements Parcelable, Filter {
         @Override
         public Action initActionAsync(ViewTree root, ViewGroup rootParent,
                 ActionApplyParams params) {
-            if (!mHasIcons) return this;
             final TextView target = root.findViewById(mViewId);
             if (target == null) return ACTION_NOOP;
-            return loadIconsToApply(target);
-        }
 
-        private Drawable loadDrawable(Context context, LocalImage image) {
-            if (image == null) return null;
-            Icon icon = image.getIcon();
-            return icon == null ? null : icon.loadDrawable(context);
-        }
+            TextViewDrawableAction copy = mUseIcons
+                    ? new TextViewDrawableAction(mViewId, mIsRelative, mI1, mI2, mI3, mI4)
+                    : new TextViewDrawableAction(mViewId, mIsRelative, mD1, mD2, mD3, mD4);
 
-        private RuntimeAction loadIconsToApply(TextView target) {
+            // Load the drawables on the background thread.
+            copy.mDrawablesLoaded = true;
             final Context ctx = target.getContext();
-            final Drawable id1 = loadDrawable(ctx, mI1);
-            final Drawable id2 = loadDrawable(ctx, mI2);
-            final Drawable id3 = loadDrawable(ctx, mI3);
-            final Drawable id4 = loadDrawable(ctx, mI4);
-            return new RuntimeAction() {
-                @Override
-                public void apply(View root, ViewGroup rootParent, ActionApplyParams params) {
-                    if (mIsRelative) {
-                        target.setCompoundDrawablesRelativeWithIntrinsicBounds(id1, id2, id3, id4);
-                    } else {
-                        target.setCompoundDrawablesWithIntrinsicBounds(id1, id2, id3, id4);
-                    }
-                }
-            };
+
+            if (mUseIcons) {
+                copy.mId1 = mI1 == null ? null : mI1.loadDrawable(ctx);
+                copy.mId2 = mI2 == null ? null : mI2.loadDrawable(ctx);
+                copy.mId3 = mI3 == null ? null : mI3.loadDrawable(ctx);
+                copy.mId4 = mI4 == null ? null : mI4.loadDrawable(ctx);
+            } else {
+                copy.mId1 = mD1 == 0 ? null : ctx.getDrawable(mD1);
+                copy.mId2 = mD2 == 0 ? null : ctx.getDrawable(mD2);
+                copy.mId3 = mD3 == 0 ? null : ctx.getDrawable(mD3);
+                copy.mId4 = mD4 == 0 ? null : ctx.getDrawable(mD4);
+            }
+            return copy;
         }
 
         @Override
         public boolean prefersAsyncApply() {
-            return mHasIcons;
+            return mUseIcons;
         }
 
         @Override
         public int getActionTag() {
             return TEXT_VIEW_DRAWABLE_ACTION_TAG;
+        }
+
+        @Override
+        public void visitUris(@NonNull Consumer<Uri> visitor) {
+            if (mUseIcons) {
+                visitIconUri(mI1, visitor);
+                visitIconUri(mI2, visitor);
+                visitIconUri(mI3, visitor);
+                visitIconUri(mI4, visitor);
+            }
         }
 
         @Override
@@ -4910,12 +5144,24 @@ public class RemoteViews implements Parcelable, Filter {
             out.write(RemoteViewsProto.TextViewDrawableAction.VIEW_ID,
                     appResources.getResourceName(mViewId));
             out.write(RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE, mIsRelative);
-            if (mHasIcons) {
-                long iconsToken = out.start(RemoteViewsProto.TextViewDrawableAction.ICON_IDS);
-                out.write(RemoteViewsProto.TextViewDrawableAction.IconIds.ONE, mD1);
-                out.write(RemoteViewsProto.TextViewDrawableAction.IconIds.TWO, mD2);
-                out.write(RemoteViewsProto.TextViewDrawableAction.IconIds.THREE, mD3);
-                out.write(RemoteViewsProto.TextViewDrawableAction.IconIds.FOUR, mD4);
+            if (mUseIcons) {
+                long iconsToken = out.start(RemoteViewsProto.TextViewDrawableAction.ICONS);
+                if (mI1 != null) {
+                    writeIconToProto(out, appResources, mI1,
+                            RemoteViewsProto.TextViewDrawableAction.Icons.ONE);
+                }
+                if (mI2 != null) {
+                    writeIconToProto(out, appResources, mI2,
+                            RemoteViewsProto.TextViewDrawableAction.Icons.TWO);
+                }
+                if (mI3 != null) {
+                    writeIconToProto(out, appResources, mI3,
+                            RemoteViewsProto.TextViewDrawableAction.Icons.THREE);
+                }
+                if (mI4 != null) {
+                    writeIconToProto(out, appResources, mI4,
+                            RemoteViewsProto.TextViewDrawableAction.Icons.FOUR);
+                }
                 out.end(iconsToken);
             } else {
                 long resourcesToken = out.start(RemoteViewsProto.TextViewDrawableAction.RESOURCES);
@@ -4939,118 +5185,146 @@ public class RemoteViews implements Parcelable, Filter {
             }
             out.end(token);
         }
-    }
 
-    private PendingResources<Action> createTextViewDrawableActionFromProto(ProtoInputStream in)
-            throws Exception {
-        final LongSparseArray<Object> values = new LongSparseArray<>();
+        public static PendingResources<Action> createFromProto(ProtoInputStream in)
+                throws Exception {
+            final LongSparseArray<Object> values = new LongSparseArray<>();
 
-        final long token = in.start(RemoteViewsProto.Action.TEXT_VIEW_DRAWABLE_ACTION);
-        while (in.nextField() != NO_MORE_FIELDS) {
-            switch (in.getFieldNumber()) {
-                case (int) RemoteViewsProto.TextViewDrawableAction.VIEW_ID ->
-                    values.put(RemoteViewsProto.TextViewDrawableAction.VIEW_ID,
-                            in.readString(RemoteViewsProto.TextViewDrawableAction.VIEW_ID));
-                case (int) RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE ->
-                    values.put(RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE,
-                            in.readBoolean(
-                                    RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE));
-                case (int) RemoteViewsProto.TextViewDrawableAction.RESOURCES -> {
-                    final String[] iconResArray = new String[4];
-                    values.put(RemoteViewsProto.TextViewDrawableAction.RESOURCES, iconResArray);
-                    final long resourcesToken = in.start(
-                            RemoteViewsProto.TextViewDrawableAction.RESOURCES);
-                    while (in.nextField() != NO_MORE_FIELDS) {
-                        switch (in.getFieldNumber()) {
-                            case (int) RemoteViewsProto.TextViewDrawableAction.Resources.ONE:
-                                iconResArray[0] = in.readString(
-                                        RemoteViewsProto.TextViewDrawableAction.Resources.ONE);
-                                break;
-                            case (int) RemoteViewsProto.TextViewDrawableAction.Resources.TWO:
-                                iconResArray[1] = in.readString(
-                                        RemoteViewsProto.TextViewDrawableAction.Resources.TWO);
-                                break;
-                            case (int) RemoteViewsProto.TextViewDrawableAction.Resources.THREE:
-                                iconResArray[2] = in.readString(
-                                        RemoteViewsProto.TextViewDrawableAction.Resources.THREE);
-                                break;
-                            case (int) RemoteViewsProto.TextViewDrawableAction.Resources.FOUR:
-                                iconResArray[3] = in.readString(
-                                        RemoteViewsProto.TextViewDrawableAction.Resources.FOUR);
-                                break;
-                            default:
-                                Log.w(LOG_TAG,
-                                        "Unhandled field while reading RemoteViews proto!\n"
-                                                + ProtoUtils.currentFieldToString(in));
+            values.put(RemoteViewsProto.TextViewDrawableAction.ICONS,
+                    new SparseArray<PendingResources<Icon>>());
+            values.put(RemoteViewsProto.TextViewDrawableAction.RESOURCES,
+                    new SparseArray<String>());
+            final long token = in.start(RemoteViewsProto.Action.TEXT_VIEW_DRAWABLE_ACTION);
+            while (in.nextField() != NO_MORE_FIELDS) {
+                switch (in.getFieldNumber()) {
+                    case (int) RemoteViewsProto.TextViewDrawableAction.VIEW_ID:
+                        values.put(RemoteViewsProto.TextViewDrawableAction.VIEW_ID,
+                                in.readString(RemoteViewsProto.TextViewDrawableAction.VIEW_ID));
+                        break;
+                    case (int) RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE:
+                        values.put(RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE,
+                                in.readBoolean(
+                                        RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE));
+                        break;
+                    case (int) RemoteViewsProto.TextViewDrawableAction.RESOURCES:
+                        final long resourcesToken = in.start(
+                                RemoteViewsProto.TextViewDrawableAction.RESOURCES);
+                        while (in.nextField() != NO_MORE_FIELDS) {
+                            switch (in.getFieldNumber()) {
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Resources.ONE:
+                                    ((SparseArray<String>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.RESOURCES)).put(
+                                            1, in.readString(
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction.Resources.ONE));
+                                    break;
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Resources.TWO:
+                                    ((SparseArray<String>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.RESOURCES)).put(
+                                            2, in.readString(
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction.Resources.TWO));
+                                    break;
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Resources.THREE:
+                                    ((SparseArray<String>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.RESOURCES)).put(
+                                            3, in.readString(
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction
+                                                            .Resources.THREE));
+                                    break;
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Resources.FOUR:
+                                    ((SparseArray<String>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.RESOURCES)).put(
+                                            4, in.readString(
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction
+                                                            .Resources.FOUR));
+                                    break;
+                                default:
+                                    Log.w(LOG_TAG,
+                                            "Unhandled field while reading RemoteViews proto!\n"
+                                                    + ProtoUtils.currentFieldToString(in));
+                            }
                         }
-                    }
-                    in.end(resourcesToken);
-                }
-                case (int) RemoteViewsProto.TextViewDrawableAction.ICON_IDS -> {
-                    final int[] iconIdArray = new int[4];
-                    values.put(RemoteViewsProto.TextViewDrawableAction.ICON_IDS, iconIdArray);
-                    final long iconsToken = in.start(
-                            RemoteViewsProto.TextViewDrawableAction.ICON_IDS);
-                    while (in.nextField() != NO_MORE_FIELDS) {
-                        switch (in.getFieldNumber()) {
-                            case (int) RemoteViewsProto.TextViewDrawableAction.IconIds.ONE:
-                                iconIdArray[0] = in.readInt(
-                                        RemoteViewsProto.TextViewDrawableAction.IconIds.ONE);
-                                break;
-                            case (int) RemoteViewsProto.TextViewDrawableAction.IconIds.TWO:
-                                iconIdArray[1] = in.readInt(
-                                        RemoteViewsProto.TextViewDrawableAction.IconIds.TWO);
-                                break;
-                            case (int) RemoteViewsProto.TextViewDrawableAction.IconIds.THREE:
-                                iconIdArray[2] = in.readInt(
-                                        RemoteViewsProto.TextViewDrawableAction.IconIds.THREE);
-                                break;
-                            case (int) RemoteViewsProto.TextViewDrawableAction.IconIds.FOUR:
-                                iconIdArray[3] = in.readInt(
-                                        RemoteViewsProto.TextViewDrawableAction.IconIds.FOUR);
-                                break;
-                            default:
-                                Log.w(LOG_TAG,
-                                        "Unhandled field while reading RemoteViews proto!\n"
-                                                + ProtoUtils.currentFieldToString(in));
+                        in.end(resourcesToken);
+                        break;
+                    case (int) RemoteViewsProto.TextViewDrawableAction.ICONS:
+                        final long iconsToken = in.start(
+                                RemoteViewsProto.TextViewDrawableAction.ICONS);
+                        while (in.nextField() != NO_MORE_FIELDS) {
+                            switch (in.getFieldNumber()) {
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Icons.ONE:
+                                    ((SparseArray<PendingResources<Icon>>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.ICONS)).put(1,
+                                            createIconFromProto(in,
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction.Icons.ONE));
+                                    break;
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Icons.TWO:
+                                    ((SparseArray<PendingResources<Icon>>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.ICONS)).put(2,
+                                            createIconFromProto(in,
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction.Icons.TWO));
+                                    break;
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Icons.THREE:
+                                    ((SparseArray<PendingResources<Icon>>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.ICONS)).put(3,
+                                            createIconFromProto(in,
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction.Icons.THREE));
+                                    break;
+                                case (int) RemoteViewsProto.TextViewDrawableAction.Icons.FOUR:
+                                    ((SparseArray<PendingResources<Icon>>) values.get(
+                                            RemoteViewsProto.TextViewDrawableAction.ICONS)).put(4,
+                                            createIconFromProto(in,
+                                                    RemoteViewsProto
+                                                            .TextViewDrawableAction.Icons.FOUR));
+                                    break;
+                                default:
+                                    Log.w(LOG_TAG,
+                                            "Unhandled field while reading RemoteViews proto!\n"
+                                                    + ProtoUtils.currentFieldToString(in));
+                            }
                         }
-                    }
-                    in.end(iconsToken);
+                        in.end(iconsToken);
+                        break;
+                    default:
+                        Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
+                                + ProtoUtils.currentFieldToString(in));
                 }
-                default ->
-                    Log.w(LOG_TAG, "Unhandled field while reading RemoteViews proto!\n"
-                            + ProtoUtils.currentFieldToString(in));
             }
+            in.end(token);
+
+            checkContainsKeys(values, new long[]{RemoteViewsProto.TextViewDrawableAction.VIEW_ID});
+
+            return (context, resources, rootData, depth) -> {
+                int viewId = getAsIdentifier(resources, values,
+                        RemoteViewsProto.TextViewDrawableAction.VIEW_ID);
+                SparseArray<PendingResources<Icon>> icons =
+                        (SparseArray<PendingResources<Icon>>) values.get(
+                                RemoteViewsProto.TextViewDrawableAction.ICONS);
+                SparseArray<String> resArray = (SparseArray<String>) values.get(
+                        RemoteViewsProto.TextViewDrawableAction.RESOURCES);
+                boolean isRelative = (boolean) values.get(
+                        RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE, false);
+                if (icons.size() > 0) {
+                    return new TextViewDrawableAction(viewId, isRelative,
+                            icons.get(1).create(context, resources, rootData, depth),
+                            icons.get(2).create(context, resources, rootData, depth),
+                            icons.get(3).create(context, resources, rootData, depth),
+                            icons.get(4).create(context, resources, rootData, depth));
+                } else {
+                    int first = resArray.contains(1) ? getAsIdentifier(resources, resArray, 1) : 0;
+                    int second = resArray.contains(2) ? getAsIdentifier(resources, resArray, 2) : 0;
+                    int third = resArray.contains(3) ? getAsIdentifier(resources, resArray, 3) : 0;
+                    int fourth = resArray.contains(4) ? getAsIdentifier(resources, resArray, 4) : 0;
+                    return new TextViewDrawableAction(viewId, isRelative, first, second, third,
+                            fourth);
+                }
+            };
         }
-        in.end(token);
-
-        checkContainsKeys(values, new long[]{RemoteViewsProto.TextViewDrawableAction.VIEW_ID});
-
-        return (context, resources, rootData, depth) -> {
-            int viewId = getAsIdentifier(resources, values,
-                    RemoteViewsProto.TextViewDrawableAction.VIEW_ID);
-            int[] iconIdArray = (int[])
-                    values.get(RemoteViewsProto.TextViewDrawableAction.ICON_IDS);
-            String[] iconResArray = (String[])
-                    values.get(RemoteViewsProto.TextViewDrawableAction.RESOURCES);
-
-            boolean isRelative = (boolean) values.get(
-                    RemoteViewsProto.TextViewDrawableAction.IS_RELATIVE, false);
-            if (iconIdArray != null) {
-                return new TextViewDrawableAction(viewId, isRelative,
-                        rootData.mImageCache.getIconForId(iconIdArray[0]),
-                        rootData.mImageCache.getIconForId(iconIdArray[1]),
-                        rootData.mImageCache.getIconForId(iconIdArray[2]),
-                        rootData.mImageCache.getIconForId(iconIdArray[3]));
-            } else {
-                if (iconResArray == null) iconResArray = new String[4];
-                return new TextViewDrawableAction(viewId, isRelative,
-                        getAsIdentifier(resources, iconResArray[0]),
-                        getAsIdentifier(resources, iconResArray[1]),
-                        getAsIdentifier(resources, iconResArray[2]),
-                        getAsIdentifier(resources, iconResArray[3]));
-            }
-        };
     }
 
     /**
@@ -6312,7 +6586,7 @@ public class RemoteViews implements Parcelable, Filter {
         if (enforceRemoteComposeLimits() && hasMixedSizedRemoteViews(remoteViews.values())) {
             throw new IllegalArgumentException(
                     "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in sized"
-                            + " remote views.");
+                        + " remote views.");
         }
         if (remoteViews.size() == 1) {
             // If the map only contains a single mapping, treat this as if that RemoteViews was
@@ -6552,7 +6826,7 @@ public class RemoteViews implements Parcelable, Filter {
             if (enforceRemoteComposeLimits() && hasMixedSizedRemoteViews(remoteViews)) {
                 throw new IllegalArgumentException(
                         "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
-                                + " sized remote views.");
+                            + " sized remote views.");
             }
             initializeSizedRemoteViews(remoteViews.iterator());
             RemoteViews smallestView = findSmallestRemoteView();
@@ -6567,7 +6841,7 @@ public class RemoteViews implements Parcelable, Filter {
             mPortrait =
                     new RemoteViews(parcel, getHierarchyRootData(), mLandscape.mApplication, depth);
             if (enforceRemoteComposeLimits()
-                    && (mLandscape.hasDrawInstructions() != mPortrait.hasDrawInstructions())) {
+                && (mLandscape.hasDrawInstructions() != mPortrait.hasDrawInstructions())) {
                 throw new IllegalArgumentException(
                         "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in "
                                 + "landscape and portrait views.");
@@ -6663,7 +6937,7 @@ public class RemoteViews implements Parcelable, Filter {
             case SET_ON_CHECKED_CHANGE_RESPONSE_TAG:
                 return new SetOnCheckedChangeResponse(parcel);
             case NIGHT_MODE_REFLECTION_ACTION_TAG:
-                return new NightModeAction(parcel, depth);
+                return new NightModeReflectionAction(parcel);
             case SET_REMOTE_COLLECTION_ITEMS_ADAPTER_TAG:
                 return new SetRemoteCollectionItemListAdapterAction(parcel);
             case ATTRIBUTE_REFLECTION_ACTION_TAG:
@@ -6742,7 +7016,7 @@ public class RemoteViews implements Parcelable, Filter {
                         if (rv != this) {
                             throw new IllegalArgumentException(
                                     "RemoteViews with DrawInstructions cannot contain nested"
-                                            + " RemoteViews.");
+                                        + " RemoteViews.");
                         }
                     });
         } else {
@@ -6931,8 +7205,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param stableId An id that is stable across different versions of RemoteViews.
      */
     public void addStableView(@IdRes int viewId, @NonNull RemoteViews nestedView, int stableId) {
-        validateNestedViews(nestedView);
-        addAction(new ViewGroupActionAdd(viewId, nestedView, -1 /* index */, stableId));
+      validateNestedViews(nestedView);
+      addAction(new ViewGroupActionAdd(viewId, nestedView, -1 /* index */, stableId));
     }
 
     /**
@@ -6946,8 +7220,8 @@ public class RemoteViews implements Parcelable, Filter {
     @Hide
     @UnsupportedAppUsage
     public void addView(@IdRes int viewId, RemoteViews nestedView, int index) {
-        validateNestedViews(nestedView);
-        addAction(new ViewGroupActionAdd(viewId, nestedView, index));
+      validateNestedViews(nestedView);
+      addAction(new ViewGroupActionAdd(viewId, nestedView, index));
     }
 
     /**
@@ -7957,9 +8231,13 @@ public class RemoteViews implements Parcelable, Filter {
             @NonNull String methodName,
             @ColorInt int notNight,
             @ColorInt int night) {
-        addAction(new NightModeAction(
-                new ReflectionAction(viewId, methodName, BaseReflectionAction.INT, notNight),
-                new ReflectionAction(viewId, methodName, BaseReflectionAction.INT, night)));
+        addAction(
+                new NightModeReflectionAction(
+                        viewId,
+                        methodName,
+                        BaseReflectionAction.INT,
+                        notNight,
+                        night));
     }
 
 
@@ -7991,11 +8269,13 @@ public class RemoteViews implements Parcelable, Filter {
             @NonNull String methodName,
             @Nullable ColorStateList notNight,
             @Nullable ColorStateList night) {
-        addAction(new NightModeAction(
-                new ReflectionAction(
-                        viewId, methodName, BaseReflectionAction.COLOR_STATE_LIST, notNight),
-                new ReflectionAction(
-                        viewId, methodName, BaseReflectionAction.COLOR_STATE_LIST, night)));
+        addAction(
+                new NightModeReflectionAction(
+                        viewId,
+                        methodName,
+                        BaseReflectionAction.COLOR_STATE_LIST,
+                        notNight,
+                        night));
     }
 
     /**
@@ -8207,11 +8487,14 @@ public class RemoteViews implements Parcelable, Filter {
      * @param value The value to pass to the method.
      */
     public void setUri(@IdRes int viewId, String methodName, Uri value) {
-        if (!"setImageURI".equals(methodName)) {
-            Log.w(LOG_TAG, "setUri: methodName must be setImageURI, not " + methodName);
-            return;
+        if (value != null) {
+            // Resolve any filesystem path before sending remotely
+            value = value.getCanonicalUri();
+            if (StrictMode.vmFileUriExposureEnabled()) {
+                value.checkFileUriExposed("RemoteViews.setUri()");
+            }
         }
-        setImageViewIcon(viewId, Icon.createWithContentUri(value));
+        addAction(new ReflectionAction(viewId, methodName, BaseReflectionAction.URI, value));
     }
 
     /**
@@ -8332,9 +8615,13 @@ public class RemoteViews implements Parcelable, Filter {
             @NonNull String methodName,
             @Nullable Icon notNight,
             @Nullable Icon night) {
-        addAction(new NightModeAction(
-                new ImageReflectionAction(viewId, methodName, notNight),
-                new ImageReflectionAction(viewId, methodName, night)));
+        addAction(
+                new NightModeReflectionAction(
+                        viewId,
+                        methodName,
+                        BaseReflectionAction.ICON,
+                        notNight,
+                        night));
     }
 
     /**
@@ -9105,7 +9392,7 @@ public class RemoteViews implements Parcelable, Filter {
                     // Use PackageManager as the source of truth for application information, rather
                     // than the parceled ApplicationInfo provided by the app.
                     sanitizedApplication = context.getPackageManager().getApplicationInfoAsUser(
-                            mApplication.packageName, 0, UserHandle.getUserId(mApplication.uid));
+                        mApplication.packageName, 0, UserHandle.getUserId(mApplication.uid));
                 } catch(SecurityException se) {
                     Log.d(LOG_TAG, "Unable to fetch appInfo for " + mApplication.packageName);
                 }
@@ -9209,7 +9496,7 @@ public class RemoteViews implements Parcelable, Filter {
         // Set of valid colors resources.
         private static final int FIRST_RESOURCE_COLOR_ID = android.R.color.system_neutral1_0;
         private static final int LAST_RESOURCE_COLOR_ID =
-                android.R.color.system_error_1000;
+            android.R.color.system_error_1000;
         // Size, in bytes, of an entry in the array of colors in an ARSC file.
         private static final int ARSC_ENTRY_SIZE = 16;
 
@@ -9940,7 +10227,7 @@ public class RemoteViews implements Parcelable, Filter {
             // correctly parented in an AdapterView.
             while (parent != null && !(parent instanceof AdapterView<?>)
                     && !((parent instanceof AppWidgetHostView)
-                    && !(parent instanceof AppWidgetHostView.AdapterChildHostView))) {
+                            && !(parent instanceof AppWidgetHostView.AdapterChildHostView))) {
                 parent = (View) parent.getParent();
             }
 
@@ -10409,18 +10696,18 @@ public class RemoteViews implements Parcelable, Filter {
         @NonNull
         public static final Creator<RemoteCollectionItems> CREATOR =
                 new Creator<RemoteCollectionItems>() {
-                    @NonNull
-                    @Override
-                    public RemoteCollectionItems createFromParcel(@NonNull Parcel source) {
-                        return new RemoteCollectionItems(source, /* hierarchyRootData= */ null);
-                    }
+            @NonNull
+            @Override
+            public RemoteCollectionItems createFromParcel(@NonNull Parcel source) {
+                return new RemoteCollectionItems(source, /* hierarchyRoot= */ null);
+            }
 
-                    @NonNull
-                    @Override
-                    public RemoteCollectionItems[] newArray(int size) {
-                        return new RemoteCollectionItems[size];
-                    }
-                };
+            @NonNull
+            @Override
+            public RemoteCollectionItems[] newArray(int size) {
+                return new RemoteCollectionItems[size];
+            }
+        };
 
         /** Builder class for {@link RemoteCollectionItems} objects.*/
         public static final class Builder {
@@ -10663,7 +10950,7 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Set the provider instance ID.
      *
-     * This should only be used by {@link com.android.server.appwidget.AppWidgetServiceImpl}.
+     * This should only be used by {@link com.android.server.appwidget.AppWidgetService}.
      */
     @Hide
     public void setProviderInstanceId(long id) {
@@ -11123,8 +11410,8 @@ public class RemoteViews implements Parcelable, Filter {
                 return ComplexUnitDimensionReflectionAction.createFromProto(in);
             case (int) RemoteViewsProto.Action.LAYOUT_PARAM_ACTION:
                 return LayoutParamAction.createFromProto(in);
-            case (int) RemoteViewsProto.Action.NIGHT_MODE_ACTION:
-                return rv.createNightModeActionFromProto(in);
+            case (int) RemoteViewsProto.Action.NIGHT_MODE_REFLECTION_ACTION:
+                return NightModeReflectionAction.createFromProto(in);
             case (int) RemoteViewsProto.Action.REFLECTION_ACTION:
                 return ReflectionAction.createFromProto(in);
             case (int) RemoteViewsProto.Action.REMOVE_FROM_PARENT_ACTION:
@@ -11148,7 +11435,7 @@ public class RemoteViews implements Parcelable, Filter {
             case (int) RemoteViewsProto.Action.SET_VIEW_OUTLINE_PREFERRED_RADIUS_ACTION:
                 return SetViewOutlinePreferredRadiusAction.createFromProto(in);
             case (int) RemoteViewsProto.Action.TEXT_VIEW_DRAWABLE_ACTION:
-                return rv.createTextViewDrawableActionFromProto(in);
+                return TextViewDrawableAction.createFromProto(in);
             case (int) RemoteViewsProto.Action.TEXT_VIEW_SIZE_ACTION:
                 return TextViewSizeAction.createFromProto(in);
             case (int) RemoteViewsProto.Action.VIEW_GROUP_ADD_ACTION:
@@ -11194,12 +11481,15 @@ public class RemoteViews implements Parcelable, Filter {
 
     private static int getAsIdentifier(Resources resources, LongSparseArray<?> array, long fieldId)
             throws Exception {
-        return getAsIdentifier(resources, (String) array.get(fieldId));
+        String resName = (String) array.get(fieldId);
+        int id = resources.getIdentifier(resName, /* defType= */ null, /* defPackage= */ null);
+        checkValidResource(id, "Invalid id", resName);
+        return id;
     }
 
-    private static int getAsIdentifier(Resources resources, String resName)
+    private static int getAsIdentifier(Resources resources, SparseArray<?> array, int key)
             throws Exception {
-        if (resName == null) return 0;
+        String resName = (String) array.get(key);
         int id = resources.getIdentifier(resName, /* defType= */ null, /* defPackage= */ null);
         checkValidResource(id, "Invalid id", resName);
         return id;
