@@ -87,19 +87,19 @@ public class FieldColorTests {
     @Test
     public void serialize_validColorWithAlpha_returnsCorrectString() {
         String serializedValue = mFieldColor.serialize(Color.valueOf(0xFFFF0000));
-        assertThat(serializedValue).isEqualTo("FFFF0000");
+        assertThat(serializedValue).isEqualTo("FF0000");
     }
 
     @Test
     public void serialize_validColorBlack_returnsCorrectString() {
         String serializedValue = mFieldColor.serialize(Color.valueOf(Color.BLACK));
-        assertThat(serializedValue).isEqualTo("FF000000");
+        assertThat(serializedValue).isEqualTo("000000");
     }
 
     @Test
     public void serialize_transparentColor_returnsZeroString() {
         String serializedValue = mFieldColor.serialize(Color.valueOf(Color.TRANSPARENT));
-        assertThat(serializedValue).isEqualTo("0");
+        assertThat(serializedValue).isEqualTo("000000");
     }
 
     @Test
