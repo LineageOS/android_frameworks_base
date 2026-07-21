@@ -2313,14 +2313,6 @@
     <dimen name="tile_details_end_icon_margin">12dp</dimen>
     <!-- Tile Details entry end -->
 
-    <!-- Bouncer containerization on large screens -->
-    <dimen name="bouncer_container_min_long_edge">1280dp</dimen>
-    <dimen name="bouncer_container_max_long_edge">1440dp</dimen>
-    <dimen name="bouncer_container_min_short_edge">720dp</dimen>
-    <dimen name="bouncer_container_max_short_edge">810dp</dimen>
-    <item name="bouncer_container_size_fraction" format="float" type="dimen">0.72</item>
-    <!-- Bouncer containerization on large screens end -->
-
     <!-- Lockscreen blur values -->
     <dimen name="keyguard_shortcuts_blur_radius">34dp</dimen>
     <dimen name="fingerprint_icon_blur_radius">34dp</dimen>
