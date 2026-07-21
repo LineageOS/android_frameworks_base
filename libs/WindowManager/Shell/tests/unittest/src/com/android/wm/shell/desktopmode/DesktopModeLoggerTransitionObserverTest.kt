@@ -20,6 +20,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
 import android.os.Trace
@@ -41,6 +42,9 @@ import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
@@ -65,14 +69,15 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions.TRANSIT_MINIMIZE
+import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
-import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -82,6 +87,7 @@ import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
+import org.mockito.kotlin.whenever
 
 /**
  * Test class for {@link DesktopModeLoggerTransitionObserver}
@@ -105,6 +111,8 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
     private val desktopTasksLimiter = mock<DesktopTasksLimiter>()
     private val desktopState = FakeDesktopState()
     private val desksOrganizer = mock<DesksOrganizer>()
+    private val mainHandler = mock<Handler>()
+    private val interactionJankMonitor = mock<InteractionJankMonitor>()
 
     private lateinit var transitionObserver: DesktopModeLoggerTransitionObserver
     private lateinit var shellInit: ShellInit
@@ -118,11 +126,14 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
 
         transitionObserver =
             DesktopModeLoggerTransitionObserver(
+                context,
                 mockShellInit,
                 desktopModeEventLogger,
                 Optional.of(desktopTasksLimiter),
                 desktopState,
                 desksOrganizer,
+                mainHandler,
+                interactionJankMonitor,
             )
         val initRunnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
         verify(mockShellInit)
@@ -161,7 +172,7 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
         val taskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM)
         val change = createChange(TRANSIT_OPEN, taskInfo)
         val transitionInfo = TransitionInfoBuilder(TRANSIT_OPEN, 0).addChange(change).build()
-        `when`(desksOrganizer.isDeskChange(change, taskInfo.taskId)).thenReturn(true)
+        whenever(desksOrganizer.isDeskChange(change, taskInfo.taskId)).thenReturn(true)
 
         callOnTransitionReady(transitionInfo)
 
@@ -859,7 +870,7 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
             TransitionInfoBuilder(TRANSIT_TO_BACK, 0)
                 .addChange(createChange(TRANSIT_TO_BACK, taskInfo2))
                 .build()
-        `when`(desktopTasksLimiter.getMinimizingTask(any()))
+        whenever(desktopTasksLimiter.getMinimizingTask(any()))
             .thenReturn(
                 DesktopTasksLimiter.TaskDetails(
                     taskInfo2.displayId,
@@ -894,7 +905,7 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
             TransitionInfoBuilder(TRANSIT_TO_FRONT, /* flags= */ 0)
                 .addChange(createChange(TRANSIT_TO_FRONT, taskInfo2))
                 .build()
-        `when`(desktopTasksLimiter.getUnminimizingTask(any()))
+        whenever(desktopTasksLimiter.getUnminimizingTask(any()))
             .thenReturn(
                 DesktopTasksLimiter.TaskDetails(
                     taskInfo2.displayId,
@@ -948,13 +959,315 @@ class DesktopModeLoggerTransitionObserverTest : ShellTestCase() {
             )
     }
 
+    @Test
+    fun onTransitionReady_transitEnterDesktopFromKeyboardShortcut_beginsJankCuj() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+        whenever(taskChange.leash.isValid()).thenReturn(true)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange)).thenReturn(10)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange)
+                .build()
+
+        val transition = callOnTransitionReady(transitionInfo)
+
+        val builderCaptor = argumentCaptor<InteractionJankMonitor.Configuration.Builder>()
+        verify(interactionJankMonitor).begin(builderCaptor.capture())
+        val config = builderCaptor.firstValue.build()
+        assertThat(config.cujType).isEqualTo(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+        assertThat(config.surfaceControl).isEqualTo(taskChange.leash)
+        assertThat(config.handler).isEqualTo(mainHandler)
+
+        transitionObserver.onTransitionFinished(transition, aborted = false)
+        verify(interactionJankMonitor).end(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionReady_transitEnterDesktopFromKeyboardShortcut_aborted_cancelsJankCuj() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange)).thenReturn(10)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange)
+                .build()
+
+        val transition = callOnTransitionReady(transitionInfo)
+
+        transitionObserver.onTransitionFinished(transition, aborted = true)
+        verify(interactionJankMonitor).cancel(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionReady_transitExitDesktopModeFromKeyboardShortcut_beginsJankCuj() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FULLSCREEN, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+        whenever(taskChange.leash.isValid()).thenReturn(true)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange)).thenReturn(null)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_EXIT_DESKTOP_MODE_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange)
+                .build()
+
+        val transition = callOnTransitionReady(transitionInfo)
+
+        val builderCaptor = argumentCaptor<InteractionJankMonitor.Configuration.Builder>()
+        verify(interactionJankMonitor).begin(builderCaptor.capture())
+        val config = builderCaptor.firstValue.build()
+        assertThat(config.cujType).isEqualTo(CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT)
+        assertThat(config.surfaceControl).isEqualTo(taskChange.leash)
+        assertThat(config.handler).isEqualTo(mainHandler)
+
+        transitionObserver.onTransitionFinished(transition, aborted = false)
+        verify(interactionJankMonitor).end(CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionReady_transitExitDesktopModeFromKeyboardShortcut_aborted_cancelsJankCuj() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FULLSCREEN, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange)).thenReturn(null)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_EXIT_DESKTOP_MODE_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange)
+                .build()
+
+        val transition = callOnTransitionReady(transitionInfo)
+
+        transitionObserver.onTransitionFinished(transition, aborted = true)
+        verify(interactionJankMonitor).cancel(CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionReady_keyboardShortcutTransition_beginJankCujReturnsFalse_doesNotTrackCuj() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(false)
+
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange)).thenReturn(10)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange)
+                .build()
+
+        val transition = callOnTransitionReady(transitionInfo)
+        verify(interactionJankMonitor).begin(any())
+
+        transitionObserver.onTransitionFinished(transition, aborted = false)
+        verify(interactionJankMonitor, never()).end(any())
+        verify(interactionJankMonitor, never()).cancel(any())
+    }
+
+    @Test
+    fun onTransitionMerged_mergedHasCuj_playingHasNoCuj_transfersCujToPlaying() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange)).thenReturn(10)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange)
+                .build()
+
+        val mergedTransition = callOnTransitionReady(transitionInfo)
+        val playingTransition = mock<IBinder>()
+
+        transitionObserver.onTransitionMerged(mergedTransition, playingTransition)
+
+        // Finishing playing transition finishes the transferred CUJ
+        transitionObserver.onTransitionFinished(playingTransition, aborted = false)
+        verify(interactionJankMonitor).end(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionMerged_mergedHasCuj_playingHasCuj_cancelsMergedCuj() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo1 =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange1 = createChange(TRANSIT_TO_FRONT, taskInfo1)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange1)).thenReturn(10)
+
+        val mergedTransitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange1)
+                .build()
+
+        val mergedTransition = callOnTransitionReady(mergedTransitionInfo)
+
+        val taskInfo2 =
+            createTaskInfo(WINDOWING_MODE_FULLSCREEN, id = 2).apply { isVisibleRequested = true }
+        val taskChange2 = createChange(TRANSIT_TO_FRONT, taskInfo2)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange2)).thenReturn(null)
+
+        val playingTransitionInfo =
+            TransitionInfoBuilder(TRANSIT_EXIT_DESKTOP_MODE_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange2)
+                .build()
+
+        val playingTransition = callOnTransitionReady(playingTransitionInfo)
+
+        transitionObserver.onTransitionMerged(mergedTransition, playingTransition)
+
+        // Merged CUJ is cancelled upon merge
+        verify(interactionJankMonitor).cancel(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+
+        // Playing CUJ continues until playing transition finishes
+        transitionObserver.onTransitionFinished(playingTransition, aborted = false)
+        verify(interactionJankMonitor).end(CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionMerged_mergedHasCuj_playingHasSameCuj_doesNothing() {
+        whenever(interactionJankMonitor.begin(any())).thenReturn(true)
+
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val taskInfo1 =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange1 = createChange(TRANSIT_TO_FRONT, taskInfo1)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange1)).thenReturn(10)
+
+        val mergedTransitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange1)
+                .build()
+
+        val mergedTransition = callOnTransitionReady(mergedTransitionInfo)
+
+        val taskInfo2 =
+            createTaskInfo(WINDOWING_MODE_FULLSCREEN, id = 2).apply { isVisibleRequested = true }
+        val taskChange2 = createChange(TRANSIT_TO_FRONT, taskInfo2)
+        whenever(desksOrganizer.getDeskAtEnd(taskChange2)).thenReturn(null)
+
+        val playingTransitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .addChange(taskChange2)
+                .build()
+
+        val playingTransition = callOnTransitionReady(playingTransitionInfo)
+
+        transitionObserver.onTransitionMerged(mergedTransition, playingTransition)
+
+        // Merged CUJ isn't ended or cancelled upon merge
+        verify(interactionJankMonitor, never()).end(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+        verify(interactionJankMonitor, never())
+            .cancel(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+
+        // Playing CUJ continues until playing transition finishes
+        transitionObserver.onTransitionFinished(playingTransition, aborted = false)
+        verify(interactionJankMonitor).end(CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT)
+    }
+
+    @Test
+    fun onTransitionMerged_mergedHasNoCuj_doesNothing() {
+        val mergedTransition = mock<IBinder>()
+        val playingTransition = mock<IBinder>()
+
+        transitionObserver.onTransitionMerged(mergedTransition, playingTransition)
+
+        verify(interactionJankMonitor, never()).cancel(any())
+        verify(interactionJankMonitor, never()).end(any())
+    }
+
+    @Test
+    fun onTransitionReady_keyboardShortcutTransition_noDeskChange_doesNotBeginJankCuj() {
+        val taskInfo =
+            createTaskInfo(WINDOWING_MODE_FREEFORM, id = 1).apply { isVisibleRequested = true }
+        val taskChange = createChange(TRANSIT_TO_FRONT, taskInfo)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(taskChange)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+
+        verify(interactionJankMonitor, never()).begin(any())
+    }
+
+    @Test
+    fun onTransitionReady_keyboardShortcutTransition_noTaskChange_doesNotBeginJankCuj() {
+        val deskTaskInfo = createTaskInfo(WINDOWING_MODE_FREEFORM, id = 10)
+        val deskChange = createChange(TRANSIT_TO_FRONT, deskTaskInfo)
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val transitionInfo =
+            TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT, 0)
+                .addChange(deskChange)
+                .build()
+
+        callOnTransitionReady(transitionInfo)
+
+        verify(interactionJankMonitor, never()).begin(any())
+    }
+
     /** Simulate calling the onTransitionReady() method */
-    private fun callOnTransitionReady(transitionInfo: TransitionInfo) {
+    private fun callOnTransitionReady(transitionInfo: TransitionInfo): IBinder {
         val transition = mock<IBinder>()
         val startT = mock<SurfaceControl.Transaction>()
         val finishT = mock<SurfaceControl.Transaction>()
 
         transitionObserver.onTransitionReady(transition, transitionInfo, startT, finishT)
+        return transition
     }
 
     private fun verifyTaskAddedAndEnterLogging(enterReason: EnterReason, taskUpdate: TaskUpdate) {
