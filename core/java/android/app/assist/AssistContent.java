@@ -28,7 +28,6 @@ public class AssistContent implements Parcelable {
      *
      * @see android.app.appfunctions.AppFunctionManager
      */
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final String EXTRA_APP_FUNCTION_DATA =
             "android.app.assist.extra.APP_FUNCTION_DATA";
 

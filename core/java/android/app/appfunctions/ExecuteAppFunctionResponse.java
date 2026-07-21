@@ -16,10 +16,8 @@
 
 package android.app.appfunctions;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.app.appfunctions.flags.Flags;
 import android.app.appsearch.GenericDocument;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -35,7 +33,6 @@ import java.util.Objects;
  *
  * <p>Use {@link AppFunctionMetadata} to determine the expected structure of the response.
  */
-@FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public final class ExecuteAppFunctionResponse implements Parcelable {
     @NonNull
     public static final Creator<ExecuteAppFunctionResponse> CREATOR =

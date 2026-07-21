@@ -22,10 +22,8 @@ import static android.app.appfunctions.AppFunctionRuntimeMetadata.PROPERTY_APP_F
 import static android.app.appfunctions.AppFunctionRuntimeMetadata.PROPERTY_ENABLED;
 import static android.app.appfunctions.AppFunctionStaticMetadataHelper.APP_FUNCTION_INDEXER_PACKAGE;
 import static android.app.appfunctions.AppFunctionStaticMetadataHelper.STATIC_PROPERTY_ENABLED_BY_DEFAULT;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 
 import android.Manifest;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,7 +43,6 @@ import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.text.TextUtils;
-import android.app.appfunctions.flags.Flags;
 
 import android.util.ArrayMap;
 
@@ -58,15 +55,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
  * Helper class containing utilities for {@link AppFunctionManager}.
  */
 @Hide
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public class AppFunctionManagerHelper {
     private static final String TAG = "AppFunctionManagerHelper";
 
