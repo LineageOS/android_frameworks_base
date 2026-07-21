@@ -291,4 +291,7 @@
         <item>#1AA64A</item>
         <item>#D37B00</item>
     </array>
+
+    <!-- The color of the scrim behind lockscreen which dims the wallpaper. -->
+    <color name="lockscreen_behind_scrim_color">@android:color/black</color>
 </resources>

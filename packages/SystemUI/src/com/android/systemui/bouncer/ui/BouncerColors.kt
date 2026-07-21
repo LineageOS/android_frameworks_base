@@ -34,6 +34,15 @@ object BouncerColors {
     }
 
     @JvmStatic
+    fun Context.bouncerContainerColor(blurSupported: Boolean): Int {
+        return if (blurSupported) {
+            ShadeColors.shadePanel(context = this, blurSupported = blurSupported, withScrim = false)
+        } else {
+            getColor(color.bouncer_fallback_bg)
+        }
+    }
+
+    @JvmStatic
     fun Context.pinDigitBg(): Int {
         return if (Flags.bouncerUiRevamp() && Flags.bouncerUiRevamp2()) {
             return SurfaceEffectColors.surfaceEffect1(context = this)

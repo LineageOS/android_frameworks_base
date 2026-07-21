@@ -42,6 +42,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
@@ -52,6 +53,7 @@ import com.android.compose.layout.ContainerConfig
 import com.android.compose.layout.containerize
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.focusAnythingOnBouncer2
+import com.android.systemui.bouncer.ui.BouncerColors.bouncerContainerColor
 import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
@@ -69,6 +71,7 @@ import kotlinx.coroutines.flow.Flow
 object Bouncer {
     object Elements {
         val Root = ElementKey("BouncerRoot")
+        val FullscreenScrim = ElementKey("BouncerFullscreenScrim")
         val Background = ElementKey("BouncerBackground")
         val ContainerBackground = ElementKey("BouncerContainerBackground")
         val BottomButtons = ElementKey("BouncerBottomButtons")
@@ -125,12 +128,26 @@ private fun ContentScope.BouncerOverlay(
     val isBlurSupported = viewModel.isBlurCurrentlySupported
     val context = LocalContext.current
     val config = LocalConfiguration.current
-    val backgroundColor =
-        remember(isBlurSupported, config) { Color(context.surfaceColor(isBlurSupported)) }
-
-    DisposableEffect(Unit) { onDispose { viewModel.onUiDestroyed() } }
     val containerLayout = calculateContainerLayout()
     val isContainerized = containerLayout != null
+
+    // Color used for the full-screen scrim behind the containerized bouncer.
+    val fullscreenScrimColor = colorResource(com.android.internal.R.color.shade_panel_scrim)
+
+    // Color used for the bouncer background for the full-screen bouncer and the container
+    // background for the containerized bouncer.
+    val backgroundColor =
+        remember(isBlurSupported, config, isContainerized) {
+            Color(
+                if (isContainerized) {
+                    context.bouncerContainerColor(isBlurSupported)
+                } else {
+                    context.surfaceColor(isBlurSupported)
+                }
+            )
+        }
+
+    DisposableEffect(Unit) { onDispose { viewModel.onUiDestroyed() } }
     val insets = WindowInsets.navigationBars.union(WindowInsets.ime)
     Box(
         modifier
@@ -142,6 +159,13 @@ private fun ContentScope.BouncerOverlay(
                 Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
             }
     ) {
+        if (isContainerized) {
+            Box(
+                Modifier.element(Bouncer.Elements.FullscreenScrim)
+                    .fillMaxSize()
+                    .background(fullscreenScrimColor)
+            )
+        }
         Box(
             Modifier.then(
                 if (isContainerized) {
