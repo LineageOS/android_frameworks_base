@@ -46,8 +46,8 @@ import android.Manifest;
 import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
 import android.app.AnrTypes;
 import android.app.IApplicationThread;
-import android.app.Notification;
 import android.app.IServiceConnection;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.compat.CompatChanges;
 import android.app.usage.UsageStatsManagerInternal;
@@ -159,6 +159,8 @@ public final class ActiveServicesTest {
         // Most tests require a non-null ActivityManagerService.  Create one now.  If the test
         // requires a specialized mock, the test can replace this value.
         mService = mock(ActivityManagerService.class);
+        setFieldValue(ActivityManagerService.class, mService, "mInjector",
+                new ActivityManagerService.Injector(mock(Context.class)));
     }
 
     @After
@@ -1739,6 +1741,7 @@ public final class ActiveServicesTest {
         when(psr.numberOfExecutingServices()).thenReturn(1);
         when(psr.getExecutingServiceAt(0)).thenReturn(serviceRecord);
         when(psr.isExecServicesFg()).thenReturn(true);
+        when(psr.getServiceTimeoutMs()).thenReturn(mService.mConstants.SERVICE_TIMEOUT);
 
         activeServices.serviceTimeoutAnrWarning(proc, ANR_ID, elapsedTimeMs);
 
@@ -1974,7 +1977,7 @@ public final class ActiveServicesTest {
         cr.binding.intent.mAutoCreateCount.set(1);
 
         mActiveServices.removeConnectionLocked(cr, /* skipApp= */ null, /* skipAct= */ null,
-                /* enqueueOomAdj= */ false);
+                /* enqueueOomAdj= */ false, /* callingUid= */ TEST_UID, /* callingPid= */ TEST_PID);
 
         assertThat(cr.binding.intent.mAutoCreateCount.get()).isEqualTo(0);
         assertThat(cr.binding.connections.contains(cr)).isFalse();
@@ -2094,5 +2097,43 @@ public final class ActiveServicesTest {
                 .isEqualTo(expectedHostingZygoteType);
         assertThat(hostingRecord.getValue().isNativeService())
                 .isEqualTo(isNativeService);
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    public void testStopServiceTokenLocked_withCallerUidAndPid() {
+        prepareTestRebindServiceConnections();
+        ComponentName cn = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        IBinder token = mock(IBinder.class);
+        boolean result;
+        synchronized (mService) {
+            result = mActiveServices.stopServiceTokenLocked(cn, token, 1, TEST_UID, TEST_PID);
+        }
+        assertThat(result).isFalse();
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    public void testUnbindServiceLocked_withCallerUidAndPid() {
+        prepareTestRebindServiceConnections();
+        IServiceConnection conn = mock(IServiceConnection.class);
+        when(conn.asBinder()).thenReturn(mock(IBinder.class));
+        boolean result;
+        synchronized (mService) {
+            result = mActiveServices.unbindServiceLocked(conn, TEST_UID, TEST_PID);
+        }
+        assertThat(result).isFalse();
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    public void testSetServiceForegroundLocked_withCallerUidAndPid() {
+        prepareTestRebindServiceConnections();
+        ComponentName cn = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        IBinder token = mock(IBinder.class);
+        synchronized (mService) {
+            mActiveServices.setServiceForegroundLocked(cn, token, 1, mock(Notification.class), 0, 0,
+                    TEST_UID, TEST_PID);
+        }
     }
 }
