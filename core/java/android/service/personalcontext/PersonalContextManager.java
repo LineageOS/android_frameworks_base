@@ -47,6 +47,7 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
+import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -685,6 +686,7 @@ public final class PersonalContextManager {
                 DESTINATION_SCREEN_WHISPER,
                 DESTINATION_REMOTE_AUTOFILL,
                 DESTINATION_AUGMENTED_AUTOFILL,
+                DESTINATION_EMBEDDED,
                 DESTINATION_LEGACY_RENDER_TOKEN,
                 DESTINATION_LEGACY_CATCH_ALL,
             })
@@ -715,6 +717,22 @@ public final class PersonalContextManager {
     @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final int DESTINATION_AUGMENTED_AUTOFILL = 1 << 4;
+
+    /**
+     * The presence of this destination indicates that the hint was sent in by a client app
+     * requesting a visualization. The understander should set an {@link InsightVisualizerSession}
+     * via {@link
+     * android.service.personalcontext.understander.UnderstandResult#setVisualizerSession} to
+     * indicate that it wants to generate a visualization for the client. The initial hint, and all
+     * additional hints from the client for this session, will be provided directly to {@link
+     * InsightVisualizerSession#createRemoteViewsForHints}. If an {@link InsightVisualizerSession}
+     * is not provided for this destination, the visualization session will be closed.
+     *
+     * <p>No insight should be provided for this destination, it will be ignored.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_EMBEDDED = 1 << 5;
 
     /** @hide */
     @Hide
@@ -1079,6 +1097,9 @@ public final class PersonalContextManager {
      * Reports an event that occurred on this insight from a Renderer back to the Understander that
      * published it.
      *
+     * <p>The reported event will be surfaced to the understander in {@link
+     * android.service.personalcontext.understander.ContextUnderstanderService#onHandleEvent}.
+     *
      * @param insight Insight the event occurred on
      * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
      * @param renderToken RenderToken supplied to the Renderer
@@ -1095,6 +1116,9 @@ public final class PersonalContextManager {
     /**
      * Reports an event that occurred on this insight from a Renderer back to the Understander that
      * published it.
+     *
+     * <p>The reported event will be surfaced to the understander in {@link
+     * android.service.personalcontext.understander.ContextUnderstanderService#onHandleEvent}.
      *
      * @param insight Insight the event occurred on
      * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})

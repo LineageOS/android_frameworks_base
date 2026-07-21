@@ -35,6 +35,7 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
@@ -98,6 +99,16 @@ import java.util.concurrent.Executor;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
+ *
+ * <p>Agent understanders can also provide interactive embedded visualizations to display in client
+ * apps that request them. An understander is an agent understander if it was registered with {@link
+ * android.service.personalcontext.PersonalContextManager.UnderstanderType#UNDERSTANDER_TYPE_AGENT}.
+ *
+ * <p>Requests for visualization are surfaced in the {@link #onUnderstand(UnderstandRequest)} call
+ * as an {@link PersonalContextManager#DESTINATION_EMBEDDED} in the request. The understander can
+ * establish the session by providing a {@link InsightVisualizerSession} in the {@link
+ * UnderstandResult}. All calls on the provided session will be executed on the {@link Executor}
+ * configured via {@link #setExecutor}, or on the main looper by default.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
