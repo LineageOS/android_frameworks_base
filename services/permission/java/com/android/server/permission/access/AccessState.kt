@@ -19,7 +19,6 @@
 package com.android.server.permission.access
 
 import android.content.pm.PermissionGroupInfo
-import android.content.pm.SignedPackage
 import com.android.server.SystemConfig
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.permission.Permission
@@ -110,7 +109,6 @@ sealed class ExternalState(
     permissionAllowlist: PermissionAllowlist,
     implicitToSourcePermissions: IndexedMap<String, IndexedListSet<String>>,
     isSystemReady: Boolean,
-    interactorAllowlist: Set<SignedPackage>?,
 ) : Immutable<MutableExternalState> {
     val userIds: IntSet
         get() = userIdsReference.get()
@@ -147,9 +145,6 @@ sealed class ExternalState(
     var isSystemReady: Boolean = isSystemReady
         protected set
 
-    var interactorAllowlist: Set<SignedPackage>? = interactorAllowlist
-        protected set
-
     override fun toMutable(): MutableExternalState = MutableExternalState(this)
 }
 
@@ -166,7 +161,6 @@ private constructor(
     permissionAllowlist: PermissionAllowlist,
     implicitToSourcePermissions: IndexedMap<String, IndexedListSet<String>>,
     isSystemReady: Boolean,
-    interactorAllowlist: Set<SignedPackage>?,
 ) :
     ExternalState(
         userIdsReference,
@@ -180,7 +174,6 @@ private constructor(
         permissionAllowlist,
         implicitToSourcePermissions,
         isSystemReady,
-        interactorAllowlist,
     ) {
     constructor() :
         this(
@@ -195,7 +188,6 @@ private constructor(
             PermissionAllowlist(),
             MutableIndexedMap(),
             false,
-            null,
         )
 
     internal constructor(
@@ -212,7 +204,6 @@ private constructor(
         externalState.permissionAllowlist,
         externalState.implicitToSourcePermissions,
         externalState.isSystemReady,
-        externalState.interactorAllowlist,
     )
 
     fun mutateUserIds(): MutableIntSet = userIdsReference.mutate()
@@ -266,11 +257,6 @@ private constructor(
     @JvmName("setSystemReadyPublic")
     fun setSystemReady(isSystemReady: Boolean) {
         this.isSystemReady = isSystemReady
-    }
-
-    @JvmName("setInteractorAllowlistPublic")
-    fun setInteractorAllowlist(interactorAllowlist: Set<SignedPackage>?) {
-        this.interactorAllowlist = interactorAllowlist
     }
 }
 

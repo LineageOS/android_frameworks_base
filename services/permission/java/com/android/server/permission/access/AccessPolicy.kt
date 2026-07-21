@@ -18,13 +18,12 @@
 
 package com.android.server.permission.access
 
-import android.content.pm.SignedPackage
 import android.permission.flags.Flags
 import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.SystemConfig
-import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy
+import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy
 import com.android.server.permission.access.appop.AppIdAppOpPolicy
 import com.android.server.permission.access.appop.PackageAppOpPolicy
 import com.android.server.permission.access.immutable.*
@@ -54,7 +53,7 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
                 addPolicy(DevicePermissionPolicy())
                 addPolicy(AppIdAppOpPolicy())
                 addPolicy(PackageAppOpPolicy())
-                addPolicy(AppIdAppInteractionAccessPolicy())
+                addPolicy(AppInteractionAccessPolicy())
             } as IndexedMap<Class<out Policy>, Policy>
         )
 
@@ -297,11 +296,6 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         }
     }
 
-    fun MutateStateScope.onInteractorAllowlistChanged(interactorAllowlist: Set<SignedPackage>?) {
-        newState.mutateExternalState().apply { setInteractorAllowlist(interactorAllowlist) }
-        forEachPolicy { with(it) { onInteractorAllowlistChanged(interactorAllowlist) } }
-    }
-
     fun MutateStateScope.onSystemReady() {
         newState.mutateExternalState().setSystemReady(true)
         forEachPolicy { with(it) { onSystemReady() } }
@@ -533,10 +527,6 @@ abstract class Policy {
     open fun MutateStateScope.onPackageInstalled(packageState: PackageState, userId: Int) {}
 
     open fun MutateStateScope.onPackageUninstalled(packageName: String, appId: Int, userId: Int) {}
-
-    open fun MutateStateScope.onInteractorAllowlistChanged(
-        interactorAllowlist: Set<SignedPackage>?
-    ) {}
 
     open fun MutateStateScope.onSystemReady() {}
 
