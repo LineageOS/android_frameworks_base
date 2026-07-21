@@ -17,6 +17,7 @@
 package android.app.admin.dataleakprevention.reporting;
 
 import android.annotation.FlaggedApi;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Represents an individual component of data transferred, such as a file or text block.
@@ -25,4 +26,5 @@ import android.annotation.FlaggedApi;
  * should not assume a fixed set of implementations.
  */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public interface DataTransferItem {}

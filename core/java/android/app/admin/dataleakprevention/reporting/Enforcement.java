@@ -19,6 +19,7 @@ package android.app.admin.dataleakprevention.reporting;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -29,6 +30,7 @@ import java.util.Objects;
  * transfer after intercepting the operation.
  */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class Enforcement {
     /** Verdict allowed. */
     public static final int VERDICT_ALLOWED = 1;

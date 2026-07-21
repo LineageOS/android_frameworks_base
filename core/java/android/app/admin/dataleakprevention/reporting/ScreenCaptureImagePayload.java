@@ -19,6 +19,7 @@ package android.app.admin.dataleakprevention.reporting;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,6 +31,7 @@ import java.util.Objects;
  * intent.
  */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class ScreenCaptureImagePayload implements Payload {
     private final @NonNull List<ScreenCaptureItem> mItems;
 
