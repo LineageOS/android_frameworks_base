@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.StateFlow
  * shades.
  */
 interface QsShadeComponentsInteractor {
+    /** Whether QS Layout Mode customization is enabled. */
+    val isLayoutModeEnabled: StateFlow<Boolean>
+
     /** [QsShadeComponent]s for single shade. */
     val qsSingleShadeComponents: StateFlow<QsShadeComponentOrdering>
 

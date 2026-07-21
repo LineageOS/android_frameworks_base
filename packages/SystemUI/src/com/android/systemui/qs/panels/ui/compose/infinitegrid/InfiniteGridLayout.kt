@@ -43,7 +43,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.grid.ui.compose.VerticalSpannedGrid
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.ui.compose.EditTileListState
 import com.android.systemui.qs.panels.ui.compose.PaginatableGridLayout
@@ -202,8 +201,7 @@ constructor(
                     Modifier
                 }
             }
-        val useDesktopStatusBar by viewModel.useDesktopStatusBar.collectAsStateWithLifecycle()
-        val isLayoutModeEnabled = QsLayoutMode.isEnabled && !useDesktopStatusBar
+        val isLayoutModeEnabled = viewModel.isLayoutModeEnabled
         val layoutTabViewModel =
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModel.editModeLayoutTabViewModelFactory.create(

@@ -26,6 +26,10 @@ import kotlinx.coroutines.flow.Flow
 
 @SysUISingleton
 class QSPreferencesInteractor @Inject constructor(private val repo: QSPreferencesRepository) {
+    val isLayoutModeEnabled: Flow<Boolean> = repo.isLayoutModeEnabled
+    val isLayoutModeEnabledSync: Boolean
+        get() = repo.isLayoutModeEnabledSync
+
     val largeTilesSpecs: Flow<Set<TileSpec>> = repo.largeTilesSpecs
     val qsSingleShadeComponents: Flow<QsShadeComponentOrdering> = repo.qsSingleShadeComponents
     val qsDualShadeComponents: Flow<QsShadeComponentOrdering> = repo.qsDualShadeComponents

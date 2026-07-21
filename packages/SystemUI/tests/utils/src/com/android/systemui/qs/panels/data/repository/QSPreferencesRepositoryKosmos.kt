@@ -17,21 +17,22 @@
 package com.android.systemui.qs.panels.data.repository
 
 import com.android.systemui.broadcast.broadcastDispatcher
+import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.log.core.FakeLogBuffer
 import com.android.systemui.settings.userFileManager
 import com.android.systemui.user.data.repository.userRepository
 
-val Kosmos.qsPreferencesRepository by
-    Kosmos.Fixture {
-        QSPreferencesRepository(
-            userFileManager,
-            userRepository,
-            defaultLargeTilesRepository,
-            defaultQsShadeComponentsRepository,
-            testDispatcher,
-            FakeLogBuffer.Factory.create(),
-            broadcastDispatcher,
-        )
-    }
+val Kosmos.qsPreferencesRepository by Kosmos.Fixture {
+    QSPreferencesRepository(
+        userFileManager,
+        userRepository,
+        defaultLargeTilesRepository,
+        defaultQsShadeComponentsRepository,
+        desktopInteractor,
+        testDispatcher,
+        FakeLogBuffer.Factory.create(),
+        broadcastDispatcher,
+    )
+}
