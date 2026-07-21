@@ -429,7 +429,7 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
     public abstract boolean isGetTasksAllowed(String caller, int callingPid, int callingUid);
 
     public abstract void onProcessAdded(WindowProcessController proc);
-    public abstract void onProcessRemoved(String name, int uid);
+    public abstract void onProcessRemoved(WindowProcessController proc);
     public abstract void onCleanUpApplicationRecord(WindowProcessController proc);
     public abstract int getTopProcessState();
     public abstract boolean useTopSchedGroupForTopProcess();
@@ -444,7 +444,7 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
     public abstract void showSystemReadyErrorDialogsIfNeeded();
 
     public abstract void onProcessMapped(int pid, WindowProcessController proc);
-    public abstract void onProcessUnMapped(int pid);
+    public abstract void onProcessUnMapped(int pid, WindowProcessController proc);
 
     public abstract void onPackageDataCleared(String name, int userId);
     public abstract void onPackageUninstalled(String name, int userId);

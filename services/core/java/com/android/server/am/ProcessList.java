@@ -786,7 +786,7 @@ public final class ProcessList extends ProcessListInternal
         public ProcessRecord remove(String name, int uid) {
             final ProcessRecord r = super.remove(name, uid);
             if (r != null) {
-                mService.mAtmInternal.onProcessRemoved(name, uid);
+                mService.mAtmInternal.onProcessRemoved(r.getWindowProcessController());
             }
             return r;
         }
