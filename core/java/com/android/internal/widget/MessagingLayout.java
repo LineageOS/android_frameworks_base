@@ -58,7 +58,7 @@ import java.util.Map;
  * A custom-built layout for the Notification.MessagingStyle allows dynamic addition and removal
  * messages and adapts the layout accordingly.
  */
-@RemoteViews.RemoteView
+@RemoteViews.NotificationOnlyRemoteView
 public class MessagingLayout extends NotificationFrameLayout
         implements ImageMessageConsumer, IMessagingLayout {
 
