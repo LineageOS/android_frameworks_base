@@ -138,6 +138,13 @@ flag {
 }
 
 flag {
+    name: "block_null_action_intents_for_system"
+    namespace: "backstage_power"
+    description: "Do not allow intents without an action to match any intent filters for system components"
+    bug: "404249613"
+}
+
+flag {
     name: "content_uri_permission_apis"
     is_exported: true
     namespace: "responsible_apis"
