@@ -778,6 +778,16 @@ flag {
 }
 
 flag {
+    name: "enable_fullscreen_immersive_support"
+    namespace: "lse_desktop_experience"
+    description: "Enable fullscreen immersive support"
+    bug: "515489702"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_fullscreen_in_new_task_preference"
     namespace: "lse_desktop_experience"
     description: "Enables the ability for an activity to specify if it should be kept fullscreen /n"
