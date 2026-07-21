@@ -3436,15 +3436,17 @@ public class LockSettingsService extends ILockSettings.Stub {
 
     /**
      * Changes the user's LSKF by creating an LSKF-based protector that uses the new LSKF (which may
-     * be empty) and replacing the old LSKF-based protector with it.  The SP itself is not changed.
-     * <p>
-     * Also maintains the invariants described in {@link SyntheticPasswordManager} by enrolling /
+     * be empty) and replacing the old LSKF-based protector with it. The SP itself is not changed.
+     *
+     * <p>Also maintains the invariants described in {@link SyntheticPasswordManager} by enrolling /
      * deleting the synthetic password into Gatekeeper as the LSKF is set / cleared, and asking
      * Keystore to delete the user's auth-bound keys when the LSKF is cleared.
+     *
+     * @throws IllegalStateException on failure
      */
     @GuardedBy("mSpManager")
-    private long setLockCredentialWithSpLocked(LockscreenCredential credential,
-            SyntheticPassword sp, int userId) {
+    private long setLockCredentialWithSpLocked(
+            LockscreenCredential credential, SyntheticPassword sp, int userId) {
         Slogf.i(TAG, "Changing lockscreen credential of user %d; newCredentialType=%s\n",
                 userId, LockPatternUtils.credentialTypeToString(credential.getType()));
         final int savedCredentialType = getCredentialTypeInternal(userId);
@@ -3452,39 +3454,49 @@ public class LockSettingsService extends ILockSettings.Stub {
         final long newProtectorId = mSpManager.createLskfBasedProtector(getGateKeeperService(),
                 credential, sp, userId);
         final Map<Integer, LockscreenCredential> profilePasswords;
-        if (!credential.isNone()) {
-            // not needed by synchronizeTiedChallengeForProfiles()
-            profilePasswords = null;
+        boolean success = false;
+        try {
+            if (!credential.isNone()) {
+                // not needed by synchronizeTiedChallengeForProfiles()
+                profilePasswords = null;
 
-            if (!mSpManager.hasSidForUser(userId)) {
-                mSpManager.newSidForUser(getGateKeeperService(), sp, userId);
-                mSpManager.verifyChallenge(getGateKeeperService(), sp, 0L, userId);
+                if (!mSpManager.hasSidForUser(userId)) {
+                    mSpManager.newSidForUser(getGateKeeperService(), sp, userId);
+                    mSpManager.verifyChallenge(getGateKeeperService(), sp, 0L, userId);
+                }
+
+                // When a new user is created, its CE storage is created in an unlocked state.
+                // Hence, when the user is started (or switched to), it would start in the
+                // RUNNING_UNLOCKED state.
+                // On "real life", the user is most likely always started before its LSKF is set, as
+                // the LSKF is set by the Settings app in the current user. But on tests /
+                // development, it's possible to set the LSKF before the user is started for the
+                // first time (for example, by calling `adb shell locksettings set-...`). Then when
+                // the user is started (for example, using `adb shell am start-user`), it would
+                // still start in the RUNNING_UNLOCKED (instead of RUNNING_LOCKED) state, which
+                // could cause issues down the line. So, the call below is made to avoid such
+                // scenario...
+                if (savedCredentialType == CREDENTIAL_TYPE_NONE) {
+                    lockUserIfItsNotRunning(userId);
+                }
+            } else {
+                // Cache any unified profile passwords. These will later be used to clear passwords
+                // in synchronizeTiedChallengeForProfiles().
+                profilePasswords = getDecryptedPasswordsForAllUnifiedProfiles(userId);
+
+                mSpManager.clearSidForUser(userId);
+                gateKeeperClearSecureUserId(userId);
+                unlockCeStorage(userId, sp);
+                unlockKeystore(userId, sp);
+                AndroidKeyStoreMaintenance.onUserLskfRemoved(userId);
+                removeBiometricsForUser(userId);
             }
-
-            // When a new user is created, its CE storage is created in an unlocked state. Hence,
-            // when the user is started (or switched to), it would start in the RUNNING_UNLOCKED
-            // state.
-            // On "real life", the user is most likely always started before its LSKF is set, as the
-            // LSKF is set by the Settings app in the current user. But on tests / development, it's
-            // possible to set the LSKF before the user is started for the first time (for example,
-            // by calling `adb shell locksettings set-...`). Then when the user is started (for
-            // example, using `adb shell am start-user`), it would still start in the
-            // RUNNING_UNLOCKED (instead of RUNNING_LOCKED) state, which could cause issues down the
-            // line. So, the call below is made to avoid such scenario...
-            if (savedCredentialType == CREDENTIAL_TYPE_NONE) {
-                lockUserIfItsNotRunning(userId);
+            success = true;
+        } finally {
+            if (android.security.Flags.checkForWriteErrorsToLocksettingsFiles() && !success) {
+                // This is reachable if newSidForUser() fails.
+                mSpManager.destroyLskfBasedProtector(newProtectorId, userId);
             }
-        } else {
-            // Cache any unified profile passwords. These will later be used to clear passwords in
-            // synchronizeTiedChallengeForProfiles().
-            profilePasswords = getDecryptedPasswordsForAllUnifiedProfiles(userId);
-
-            mSpManager.clearSidForUser(userId);
-            gateKeeperClearSecureUserId(userId);
-            unlockCeStorage(userId, sp);
-            unlockKeystore(userId, sp);
-            AndroidKeyStoreMaintenance.onUserLskfRemoved(userId);
-            removeBiometricsForUser(userId);
         }
         setCurrentLskfBasedProtectorId(newProtectorId, userId);
         invalidateCredentialTypeCaches(userId);
