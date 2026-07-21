@@ -148,6 +148,35 @@ public class InsightSurfaceClient implements AutoCloseable {
          */
         default void onError(@NonNull InsightSurfaceSessionException exception) {
         }
+
+        /**
+         * A nested scroll has started on the embedded surface along the given axes.
+         *
+         * <p>Possible flag values are {@link android.view.View#SCROLL_AXIS_HORIZONTAL} or {@link
+         * android.view.View#SCROLL_AXIS_VERTICAL}.
+         *
+         * @param axes bitmask containing the axes in which the scroll is occurring
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        default void onScrollStart(int axes) {}
+
+        /**
+         * A nested scroll delta has occurred on the embedded surface.
+         *
+         * @param x scroll delta in pixels in the x direction
+         * @param y scroll delta in pixels in the y direction
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        default void onScrollDelta(float x, float y) {}
+
+        /**
+         * A nested scroll has stopped on the embedded surface with the given velocity.
+         *
+         * @param velocityX ending fling velocity in the X direction
+         * @param velocityY ending fling velocity in the Y direction
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        default void onScrollStop(float velocityX, float velocityY) {}
     }
 
     @Hide
@@ -784,6 +813,44 @@ public class InsightSurfaceClient implements AutoCloseable {
                     client.mPendingHints = null;
                 }
             }
+        }
+
+        @Override
+        public void onScrollStart(int axes) {
+            final InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onScrollStart [axes=" + axes + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> clientCallback.onScrollStart(axes));
+        }
+
+        @Override
+        public void onScrollDelta(float x, float y) {
+            final InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onScrollDelta [x=" + x + ", y=" + y + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> clientCallback.onScrollDelta(x, y));
+        }
+
+        @Override
+        public void onScrollStop(float velocityX, float velocityY) {
+            final InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onScrollStop [velocityX=" + velocityX
+                        + ", velocityY=" + velocityY + "]");
+            }
+            client.executeWithCallbacks(clientCallback ->
+                    clientCallback.onScrollStop(velocityX, velocityY));
         }
     }
 }

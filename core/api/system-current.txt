@@ -15889,6 +15889,9 @@ package android.service.personalcontext.embedded {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static interface InsightSurfaceClient.ClientCallback {
     method public default void onError(@NonNull android.service.personalcontext.embedded.InsightSurfaceSessionException);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public default void onScrollDelta(float, float);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public default void onScrollStart(int);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public default void onScrollStop(float, float);
     method public default void onSessionCreated(@NonNull android.service.personalcontext.embedded.InsightSurfaceSession);
     method public default void onSessionDestroyed(@NonNull android.service.personalcontext.embedded.InsightSurfaceSession);
     method public default void onSessionUpdated(@NonNull android.service.personalcontext.embedded.InsightSurfaceSession);
@@ -15913,6 +15916,9 @@ package android.service.personalcontext.embedded {
     method @NonNull public String getPackageName();
     method @StyleRes public int getThemeResourceId();
     method public void onReceiveInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onScrollDelta(float, float);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onScrollStart(int);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onScrollStop(float, float);
     method public void onSizeChanged(int, int);
     method public boolean shouldBlur();
     method public void writeToParcel(@NonNull android.os.Parcel, int);

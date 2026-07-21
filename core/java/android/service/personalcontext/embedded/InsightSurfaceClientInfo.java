@@ -403,6 +403,53 @@ public final class InsightSurfaceClientInfo implements Parcelable {
         }
     }
 
+    /**
+     * Called when a nested scroll has started on the embedded surface along the given axes.
+     *
+     * <p>Possible flag values are {@link android.view.View#SCROLL_AXIS_HORIZONTAL}, {@link
+     * android.view.View#SCROLL_AXIS_VERTICAL}, or {@link android.view.View#SCROLL_AXIS_NONE}.
+     *
+     * @param axes flag containing the axes in which the scroll is occurring
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void onScrollStart(int axes) {
+        try {
+            mClient.onScrollStart(axes);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error calling onScrollStart", e);
+        }
+    }
+
+    /**
+     * Called when a nested scroll delta has occurred on the embedded surface.
+     *
+     * @param x scroll delta in pixels in the x direction
+     * @param y scroll delta in pixels in the y direction
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void onScrollDelta(float x, float y) {
+        try {
+            mClient.onScrollDelta(x, y);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error calling onScrollDelta", e);
+        }
+    }
+
+    /**
+     * Called when a nested scroll has stopped on the embedded surface with the given velocity.
+     *
+     * @param velocityX ending fling velocity in the X direction
+     * @param velocityY ending fling velocity in the Y direction
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void onScrollStop(float velocityX, float velocityY) {
+        try {
+            mClient.onScrollStop(velocityX, velocityY);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error calling onScrollStop", e);
+        }
+    }
+
     @Override
     public int describeContents() {
         return 0;

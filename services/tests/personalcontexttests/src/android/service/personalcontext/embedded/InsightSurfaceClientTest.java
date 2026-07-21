@@ -431,4 +431,25 @@ public class InsightSurfaceClientTest {
         client.onSurfaceUpdated(mSurfacePackage);
         verify(mClientCallbacks, never()).onSessionUpdated(any(InsightSurfaceSession.class));
     }
+
+    @Test
+    public void testOnScrollStartCallback() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+        mClient.getClientInfo().getClient().onScrollStart(View.SCROLL_AXIS_VERTICAL);
+        verify(mClientCallbacks).onScrollStart(View.SCROLL_AXIS_VERTICAL);
+    }
+
+    @Test
+    public void testOnScrollDeltaCallback() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+        mClient.getClientInfo().getClient().onScrollDelta(15.0f, 25.0f);
+        verify(mClientCallbacks).onScrollDelta(15.0f, 25.0f);
+    }
+
+    @Test
+    public void testOnScrollStopCallback() throws RemoteException {
+        mClient.register(mExecutor, mClientCallbacks);
+        mClient.getClientInfo().getClient().onScrollStop(100.0f, 200.0f);
+        verify(mClientCallbacks).onScrollStop(100.0f, 200.0f);
+    }
 }

@@ -342,6 +342,39 @@ public class InsightSurfaceClientInfoTest {
         clientInfo.onSizeChanged(100, 200);
     }
 
+    @Test
+    public void testOnScrollStart_doesNotThrow() throws RemoteException {
+        doThrow(new RemoteException("Test Exception")).when(mClient).onScrollStart(anyInt());
+
+        final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
+
+        clientInfo.onScrollStart(View.SCROLL_AXIS_VERTICAL);
+
+        verify(mClient).onScrollStart(View.SCROLL_AXIS_VERTICAL);
+    }
+
+    @Test
+    public void testOnScrollDelta_doesNotThrow() throws RemoteException {
+        doThrow(new RemoteException("Test Exception")).when(mClient).onScrollDelta(10.0f, 20.0f);
+
+        final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
+
+        clientInfo.onScrollDelta(10.0f, 20.0f);
+
+        verify(mClient).onScrollDelta(10.0f, 20.0f);
+    }
+
+    @Test
+    public void testOnScrollStop_doesNotThrow() throws RemoteException {
+        doThrow(new RemoteException("Test Exception")).when(mClient).onScrollStop(50.0f, 100.0f);
+
+        final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
+
+        clientInfo.onScrollStop(50.0f, 100.0f);
+
+        verify(mClient).onScrollStop(50.0f, 100.0f);
+    }
+
     private static InsightSurfaceClientInfo createClientInfo(IInsightSurfaceClient client) {
         return new InsightSurfaceClientInfo(
                 UUID.randomUUID(),
