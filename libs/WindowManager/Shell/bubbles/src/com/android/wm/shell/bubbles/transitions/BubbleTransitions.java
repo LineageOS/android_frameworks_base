@@ -348,6 +348,31 @@ public class BubbleTransitions {
             BubblePositioner positioner, BubbleStackView stackView, BubbleBarLayerView layerView,
             BubbleIconFactory iconFactory, HomeIntentProvider homeIntentProvider, DragData dragData,
             boolean inflateSync) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            ConvertToBubblePlanner planner =
+                    new ConvertToBubblePlanner(
+                            bubble,
+                            (ActivityManager.RunningTaskInfo) taskInfo,
+                            positioner,
+                            stackView,
+                            layerView,
+                            homeIntentProvider,
+                            dragData,
+                            this);
+            bubble.setInflateSynchronously(inflateSync);
+            bubble.setCurrentTransition(planner);
+            bubble.inflate(
+                    b -> planner.startTransition(b),
+                    mContext,
+                    expandedViewManager,
+                    factory,
+                    stackView,
+                    layerView,
+                    iconFactory,
+                    false /* skipInflation */,
+                    mBubbleViewInfoTaskFactory);
+            return planner;
+        }
         return new ConvertToBubble(bubble, taskInfo, mContext, expandedViewManager, factory,
                 positioner, stackView, layerView, iconFactory, homeIntentProvider, dragData,
                 inflateSync);
