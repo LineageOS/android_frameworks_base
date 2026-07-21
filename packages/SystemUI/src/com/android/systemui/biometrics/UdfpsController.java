@@ -408,8 +408,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                         return;
                     }
                     mAcquiredReceived = true;
-                    final View view = mOverlay.getTouchOverlay();
-                    unconfigureDisplay(view);
+                    unconfigureDisplay();
                     tryAodSendFingerUp();
                 });
             }
@@ -679,7 +678,6 @@ public class UdfpsController implements DozeReceiver, Dumpable {
                 }
                 mAttemptedToDismissKeyguard = false;
                 onFingerUp(requestId,
-                        mOverlay.getTouchOverlay(),
                         data.getPointerId(),
                         data.getX(),
                         data.getY(),
@@ -952,10 +950,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
 
         if (mOverlay != null) {
             // Reset the controller back to its starting state.
-            final View oldView = mOverlay.getTouchOverlay();
-            if (oldView != null) {
-                onFingerUp(mOverlay.getRequestId(), oldView);
-            }
+            onFingerUp(mOverlay.getRequestId());
             final boolean removed = mOverlay.hide();
             mKeyguardViewManager.hideAlternateBouncer(
                     /* updateScrim */ true,
@@ -970,7 +965,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         mOrientationListener.disable();
     }
 
-    private void unconfigureDisplay(View view) {
+    private void unconfigureDisplay() {
         if (!isOptical()) {
             return;
         }
@@ -1082,9 +1077,8 @@ public class UdfpsController implements DozeReceiver, Dumpable {
             return;
         }
         cancelAodSendFingerUpAction();
-        if (mOverlay != null && mOverlay.getTouchOverlay() != null) {
-            onFingerUp(mOverlay.getRequestId(), mOverlay.getTouchOverlay());
-        }
+        final long requestId = mOverlay != null ? mOverlay.getRequestId() : -1;
+        onFingerUp(requestId);
     }
 
     /**
@@ -1197,10 +1191,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
         }
     }
 
-    private void onFingerUp(long requestId, @NonNull View view) {
+    private void onFingerUp(long requestId) {
         onFingerUp(
                 requestId,
-                view,
                 MotionEvent.INVALID_POINTER_ID /* pointerId */,
                 0f /* x */,
                 0f /* y */,
@@ -1214,7 +1207,6 @@ public class UdfpsController implements DozeReceiver, Dumpable {
 
     private void onFingerUp(
             long requestId,
-            View view,
             int pointerId,
             float x,
             float y,
@@ -1237,7 +1229,7 @@ public class UdfpsController implements DozeReceiver, Dumpable {
             }
         }
         mOnFingerDown = false;
-        unconfigureDisplay(view);
+        unconfigureDisplay();
         cancelAodSendFingerUpAction();
     }
 
