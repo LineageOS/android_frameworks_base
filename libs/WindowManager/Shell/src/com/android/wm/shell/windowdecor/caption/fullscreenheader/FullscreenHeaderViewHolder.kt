@@ -58,6 +58,7 @@ import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
+import com.android.wm.shell.windowdecor.caption.customizable.HeaderState
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderStyle
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderThemeResolver
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
@@ -132,6 +133,9 @@ class FullscreenHeaderViewHolder(
     private lateinit var a11yAnnounceTextFocused: String
 
     private lateinit var currentTaskInfo: RunningTaskInfo
+
+    // Cache for binding data to optimize layout passes
+    private var lastHeaderState: HeaderState? = null
 
     init {
         rootView.setHoverChangeListener {
@@ -440,6 +444,8 @@ class FullscreenHeaderViewHolder(
             setCaptionVisibility(isCaptionVisible)
         }
 
+        val isRestartMenuEnabled = taskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
+
         // Caption Background
         when (val background = headerStyle.background) {
             is HeaderStyle.Background.Opaque -> {
@@ -454,25 +460,17 @@ class FullscreenHeaderViewHolder(
         val foregroundColor = headerStyle.foreground.color
         val foregroundAlpha = headerStyle.foreground.opacity
         val colorStateList = ColorStateList.valueOf(foregroundColor).withAlpha(foregroundAlpha)
-        // App chip.
+
+        // App chip
         openMenuButton.apply {
-            val isRestartMenuEnabledForDisplayMove =
-                currentTaskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
-            background =
-                createFocusableBackgroundDrawable(
-                    color = foregroundColor,
-                    cornerRadius = dimensions.windowControlButtonCornerRadius,
-                    drawableInsets = dimensions.appChipBackgroundInsets,
-                    strokeWidth = strokeWidth,
-                )
             expandMenuButton.imageTintList = colorStateList
             expandMenuErrorImageView.visibility =
-                if (isRestartMenuEnabledForDisplayMove) View.VISIBLE else View.GONE
+                if (isRestartMenuEnabled) View.VISIBLE else View.GONE
             appNameTextView.apply {
                 isVisible = true
                 setTextColor(colorStateList)
                 maxWidth =
-                    if (isRestartMenuEnabledForDisplayMove) {
+                    if (isRestartMenuEnabled) {
                         dimensions.appNameMaxWidth -
                             dimensions.expandMenuErrorImageWidth -
                             dimensions.expandMenuErrorImageMargin
@@ -483,46 +481,55 @@ class FullscreenHeaderViewHolder(
             appIconImageView.imageAlpha = foregroundAlpha
             defaultFocusHighlightEnabled = false
         }
-        // Minimize button.
-        minimizeWindowButton.apply {
-            imageTintList = colorStateList
-            background =
-                createFocusableBackgroundDrawable(
-                    color = foregroundColor,
-                    cornerRadius = dimensions.windowControlButtonCornerRadius,
-                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
-                    strokeWidth = strokeWidth,
-                )
-        }
-        // Exit fullscreen button.
-        exitFullscreenButtonView.apply {
-            setAnimationTints(
-                darkMode = headerState.appTheme == Theme.DARK,
-                iconForegroundColor = colorStateList,
-                baseForegroundColor = foregroundColor,
-                backgroundDrawable =
-                    createFocusableBackgroundDrawable(
-                        color = foregroundColor,
-                        cornerRadius = dimensions.windowControlButtonCornerRadius,
-                        drawableInsets = dimensions.windowControlButtonBackgroundInsets,
-                        strokeWidth = strokeWidth,
-                    ),
-            )
-            setIcon(R.drawable.decor_desktop_mode_immersive_or_maximize_exit_button_dark)
-        }
-        // Close button.
-        closeWindowButton.apply {
-            imageTintList = colorStateList
-            background =
-                createFocusableBackgroundDrawable(
-                    color = foregroundColor,
-                    cornerRadius = dimensions.windowControlButtonCornerRadius,
-                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
-                    strokeWidth = strokeWidth,
-                )
-        }
+        // Minimize button
+        minimizeWindowButton.imageTintList = colorStateList
+        // Close button
+        closeWindowButton.imageTintList = colorStateList
+
         exitFullscreenButtonView.hoverDisabled = false
         exitFullscreenWindowButton.onLongClickListener = onLongClickListener
+
+        // Heavy operations that should only be run when there is a relevant change in header state
+        if (lastHeaderState != headerState) {
+            openMenuButton.background =
+                createFocusableBackgroundDrawable(
+                    color = foregroundColor,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.appChipBackgroundInsets,
+                    strokeWidth = strokeWidth,
+                )
+            minimizeWindowButton.background =
+                createFocusableBackgroundDrawable(
+                    color = foregroundColor,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
+                )
+            exitFullscreenButtonView.apply {
+                setAnimationTints(
+                    darkMode = headerState.appTheme == Theme.DARK,
+                    iconForegroundColor = colorStateList,
+                    baseForegroundColor = foregroundColor,
+                    backgroundDrawable =
+                        createFocusableBackgroundDrawable(
+                            color = foregroundColor,
+                            cornerRadius = dimensions.windowControlButtonCornerRadius,
+                            drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                            strokeWidth = strokeWidth,
+                        ),
+                )
+                setIcon(R.drawable.decor_desktop_mode_immersive_or_maximize_exit_button_dark)
+            }
+            closeWindowButton.background =
+                createFocusableBackgroundDrawable(
+                    color = foregroundColor,
+                    cornerRadius = dimensions.windowControlButtonCornerRadius,
+                    drawableInsets = dimensions.windowControlButtonBackgroundInsets,
+                    strokeWidth = strokeWidth,
+                )
+
+            lastHeaderState = headerState
+        }
     }
 
     private fun setCaptionVisibility(visible: Boolean) {
