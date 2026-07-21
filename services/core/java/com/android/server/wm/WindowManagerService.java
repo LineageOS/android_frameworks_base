@@ -11255,7 +11255,7 @@ public class WindowManagerService extends IWindowManager.Stub
         // If any of the visible window's user has DLP enabled, check the policy.
         if (mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(userIds)) {
             DataLeakPreventionVerdict verdict =
-                    mDlpManagerInternal.isScreenCaptureAllowed(sourceUids, callingUid);
+                    mDlpManagerInternal.checkScreenCaptureAction(sourceUids, callingUid);
             if (verdict instanceof DataLeakPreventionVerdictBlock) {
                 throw new SecurityException("Access denied to process: " + callingUid
                         + " due to DLP policy restriction");

@@ -75,7 +75,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param targetUid the UID of the target (capturing) app attempting to capture the screen
      * @return the {@link DataLeakPreventionVerdict} indicating if it is allowed
      */
-    public abstract DataLeakPreventionVerdict isScreenCaptureAllowed(
+    public abstract DataLeakPreventionVerdict checkScreenCaptureAction(
             @NonNull List<Integer> sourceUids, int targetUid);
 
     /**
@@ -87,7 +87,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param userId the ID of the user to check
      * @return {@code true} if screen capture is allowed, {@code false} otherwise
      */
-    public abstract boolean isScreenCaptureAllowed(@UserIdInt int userId);
+    public abstract boolean checkScreenCaptureAction(@UserIdInt int userId);
 
     /**
      * Sets whether screen capture is disallowed for a user.
@@ -105,8 +105,8 @@ public abstract class DataLeakPreventionManagerInternal {
      * Returns the {@link DataLeakPreventionVerdict} indicating whether the screen recording session
      * is allowed by the Data Leak Prevention policy.
      *
-     * <p>This is the same as {@link #isScreenCaptureAllowed(List, int)} with additional information
-     * of the recording session state.
+     * <p>This is the same as {@link #checkScreenCaptureAction(List, int)} with additional
+     * information of the recording session state.
      *
      * @param sourceUids the list of UIDs of the applications whose windows are currently visible in
      *     the recording
@@ -114,7 +114,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param sessionState the current state of the recording session (START, UPDATE, STOP)
      * @return the {@link DataLeakPreventionVerdict}
      */
-    public abstract DataLeakPreventionVerdict isScreenRecordingAllowed(
+    public abstract DataLeakPreventionVerdict checkScreenRecordingAction(
             @NonNull List<Integer> sourceUids,
             int targetUid,
             @ScreenRecordingSessionState int sessionState);
