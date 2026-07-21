@@ -30,7 +30,7 @@ public class BashCompletionGenerator {
         System.out.println("    cur=\"${COMP_WORDS[COMP_CWORD]}\"");
         System.out.println("    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"");
         System.out.println("    opts=\"--sharding --class-timeout "
-                + "--bash-completion --show-log-path "
+                + "--bash-completion --show-log-path --process-reuse --no-process-reuse "
                 + "--progress --no-progress --color --colors --no-color --no-colors "
                 + "-t --test -b --build --no-build-ravenwood-runtime -h --help\"");
         System.out.println("");

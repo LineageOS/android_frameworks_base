@@ -437,7 +437,7 @@ if (( $sharding == 0 )) ; then
 elif (( $sharding < 0 )); then
     # --sharding not specified. Set the default.
     if (( $use_ravenrunner )) ; then
-        sharding=50
+        sharding=20
     else
         sharding=0 # don't use sharding with atest.
     fi

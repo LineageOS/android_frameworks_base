@@ -98,29 +98,48 @@ run_scenario "Sequential Run (Sharding 1)" \
     RavenRunnerRavenTest1 \
     RavenRunnerRavenTest2 \
     RavenRunnerRavenTest3 \
-    --sharding 1 -t --no-progress --colors
+    --sharding 1 -t --no-progress --colors --no-process-reuse
 
 # Scenario 2: Run all tests in parallel (sharding 4)
 run_scenario "Parallel Run (Sharding 4)" \
     RavenRunnerRavenTest1 \
     RavenRunnerRavenTest2 \
     RavenRunnerRavenTest3 \
-    --sharding 4 -t --no-progress --colors
+    --sharding 4 -t --no-progress --colors --no-process-reuse
 
 # Scenario 3: Run specific passing test class with --show-log-path
 run_scenario "Class Filtering (Passing) with Log Path" \
     RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A \
-    -t --no-progress --colors --show-log-path
+    -t --no-progress --colors --show-log-path --no-process-reuse
 
 # Scenario 4: Run specific test method
 run_scenario "Method Filtering" \
     RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass \
-    -t --no-progress --colors
+    -t --no-progress --colors --no-process-reuse
 
 # Scenario 5: Process Crash Detection (Should Fail)
 run_scenario "Process Crash Detection (Should Fail)" \
     RavenRunnerRavenTest4 \
-    -t --no-progress --colors
+    -t --no-progress --colors --no-process-reuse
+
+# Scenario 5B: Process Reuse Sequential Run (Sharding 1)
+run_scenario "Process Reuse Sequential Run (Sharding 1)" \
+    RavenRunnerRavenTest1 \
+    RavenRunnerRavenTest2 \
+    RavenRunnerRavenTest3 \
+    --sharding 1 --process-reuse -t --no-progress --colors
+
+# Scenario 5C: Process Reuse Parallel Run (Sharding 4)
+run_scenario "Process Reuse Parallel Run (Sharding 4)" \
+    RavenRunnerRavenTest1 \
+    RavenRunnerRavenTest2 \
+    RavenRunnerRavenTest3 \
+    --sharding 4 --process-reuse -t --no-progress --colors
+
+# Scenario 5D: Process Reuse Crash Detection (Should Fail)
+run_scenario "Process Reuse Crash Detection (Should Fail)" \
+    RavenRunnerRavenTest4 \
+    --process-reuse -t --no-progress --colors
 
 
 # --- SCENARIO 5: Build Only (will invoke Soong via ravenrunner) ---
@@ -136,7 +155,7 @@ echo "Cleaning artifacts for Scenario 6..."
 clean_artifacts
 run_scenario "Missing Target with -t (Should Fail)" \
     RavenRunnerRavenTest2 \
-    -t --no-progress --colors
+    -t --no-progress --colors --no-process-reuse
 
 
 # --- SCENARIO 7: Missing runtime with --no-build-ravenwood-runtime (Should Fail) ---
@@ -146,12 +165,12 @@ echo "Pre-building test module only..."
 quiet_build RavenRunnerRavenTest1
 run_scenario "Missing Runtime with --no-build-ravenwood-runtime (Should Fail)" \
     RavenRunnerRavenTest1 \
-    --no-build-ravenwood-runtime --no-progress --colors
+    --no-build-ravenwood-runtime --no-progress --colors --no-process-reuse
 
 # --- SCENARIO 8: Duplicate Modules (Should Fail) ---
 run_scenario "Duplicate Modules (Should Fail)" \
     RavenRunnerRavenTest1 RavenRunnerRavenTest1 \
-    -t --no-progress --colors
+    -t --no-progress --colors --no-process-reuse
 
 # --- SCENARIOS 9-12: AI Agent Detection for Progress Bar ---
 # Rebuild artifacts needed for these scenarios
@@ -166,23 +185,23 @@ quiet_build ravenwood-runtime RavenRunnerRavenTest1
     unset GEMINI_CLI ANTIGRAVITY_AGENT AI_AGENT
     LINES=40 COLUMNS=80 run_scenario "Progress Bar Enabled" \
         RavenRunnerRavenTest1 \
-        -t --progress --colors
+        -t --progress --colors --no-process-reuse
 )
 
 # Scenario 10: Progress Bar Disabled by AI Agent (GEMINI_CLI)
 LINES=40 COLUMNS=80 GEMINI_CLI=1 run_scenario "Progress Bar Disabled by AI Agent (GEMINI_CLI)" \
     RavenRunnerRavenTest1 \
-    -t --progress --colors
+    -t --progress --colors --no-process-reuse
 
 # Scenario 11: Progress Bar Disabled by AI Agent (ANTIGRAVITY_AGENT)
 LINES=40 COLUMNS=80 ANTIGRAVITY_AGENT=1 run_scenario "Progress Bar Disabled by AI Agent (ANTIGRAVITY_AGENT)" \
     RavenRunnerRavenTest1 \
-    -t --progress --colors
+    -t --progress --colors --no-process-reuse
 
 # Scenario 12: Progress Bar Disabled by AI Agent (AI_AGENT)
 LINES=40 COLUMNS=80 AI_AGENT=1 run_scenario "Progress Bar Disabled by AI Agent (AI_AGENT)" \
     RavenRunnerRavenTest1 \
-    -t --progress --colors
+    -t --progress --colors --no-process-reuse
 
 # Normalize the aggregated raw output
 python3 "${SCRIPT_DIR}/normalize_output.py" "${TEMP_RAW_OUT}" > "${TEMP_NORM_OUT}"
