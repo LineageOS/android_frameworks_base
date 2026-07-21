@@ -58,8 +58,8 @@ private:
     void configSamplingFactors(jpeg_compress_struct* cinfo);
     void deinterleaveYuv(uint8_t* yuv, int width, int height,
             uint8_t*& yPlanar, uint8_t*& uPlanar, uint8_t*& vPlanar);
-    void deinterleave(uint8_t* vuPlanar, uint8_t* uRows, uint8_t* vRows,
-            int rowIndex, int width, int height);
+    void deinterleave(uint8_t* vuPlanar, uint8_t* uRows, uint8_t* vRows, int rowIndex, int width,
+                      int height, int stride);
     void compress(jpeg_compress_struct* cinfo, uint8_t* yuv, int* offsets);
 };
 
@@ -71,8 +71,8 @@ public:
 private:
     void configSamplingFactors(jpeg_compress_struct* cinfo);
     void compress(jpeg_compress_struct* cinfo, uint8_t* yuv, int* offsets);
-    void deinterleave(uint8_t* yuv, uint8_t* yRows, uint8_t* uRows,
-            uint8_t* vRows, int rowIndex, int width, int height);
+    void deinterleave(uint8_t* yuv, uint8_t* yRows, uint8_t* uRows, uint8_t* vRows, int rowIndex,
+                      int width, int height, int yStride, int uvStride);
 };
 
 class P010Yuv420ToJpegREncoder {

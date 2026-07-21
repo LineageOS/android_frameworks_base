@@ -162,15 +162,17 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
     int width = cinfo->image_width;
     int height = cinfo->image_height;
     uint8_t* yPlanar = yuv + offsets[0];
-    uint8_t* vuPlanar = yuv + offsets[1]; //width * height;
-    uint8_t* uRows = new uint8_t [8 * (width >> 1)];
-    uint8_t* vRows = new uint8_t [8 * (width >> 1)];
+    uint8_t* vuPlanar = yuv + offsets[1];  // width * height;
 
+    int uvWidth = width >> 1;
+    int paddedUvWidth = (uvWidth + 7) & ~7;
+    uint8_t* uRows = new uint8_t[8 * paddedUvWidth];
+    uint8_t* vRows = new uint8_t[8 * paddedUvWidth];
 
     // process 16 lines of Y and 8 lines of U/V each time.
     while (cinfo->next_scanline < cinfo->image_height) {
         //deitnerleave u and v
-        deinterleave(vuPlanar, uRows, vRows, cinfo->next_scanline, width, height);
+        deinterleave(vuPlanar, uRows, vRows, cinfo->next_scanline, width, height, paddedUvWidth);
 
         // Jpeg library ignores the rows whose indices are greater than height.
         for (int i = 0; i < 16; i++) {
@@ -183,8 +185,7 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
 
             // construct u row and v row
             if ((i & 1) == 0) {
-                // height and width are both halved because of downsampling
-                int offset = (i >> 1) * (width >> 1);
+                int offset = (i >> 1) * paddedUvWidth;
                 cb[i/2] = uRows + offset;
                 cr[i/2] = vRows + offset;
             }
@@ -196,15 +197,15 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
 
 }
 
-void Yuv420SpToJpegEncoder::deinterleave(uint8_t* vuPlanar, uint8_t* uRows,
-        uint8_t* vRows, int rowIndex, int width, int height) {
+void Yuv420SpToJpegEncoder::deinterleave(uint8_t* vuPlanar, uint8_t* uRows, uint8_t* vRows,
+                                         int rowIndex, int width, int height, int stride) {
     int numRows = (height - rowIndex) / 2;
     if (numRows > 8) numRows = 8;
     for (int row = 0; row < numRows; ++row) {
         int offset = ((rowIndex >> 1) + row) * fStrides[1];
         uint8_t* vu = vuPlanar + offset;
         for (int i = 0; i < (width >> 1); ++i) {
-            int index = row * (width >> 1) + i;
+            int index = row * stride + i;
             uRows[index] = vu[1];
             vRows[index] = vu[0];
             vu += 2;
@@ -241,24 +242,28 @@ void Yuv422IToJpegEncoder::compress(jpeg_compress_struct* cinfo,
 
     int width = cinfo->image_width;
     int height = cinfo->image_height;
-    uint8_t* yRows = new uint8_t [16 * width];
-    uint8_t* uRows = new uint8_t [16 * (width >> 1)];
-    uint8_t* vRows = new uint8_t [16 * (width >> 1)];
+    int paddedWidth = (width + 7) & ~7;
+    int uvWidth = width >> 1;
+    int paddedUvWidth = (uvWidth + 7) & ~7;
+    uint8_t* yRows = new uint8_t[16 * paddedWidth];
+    uint8_t* uRows = new uint8_t[16 * paddedUvWidth];
+    uint8_t* vRows = new uint8_t[16 * paddedUvWidth];
 
     uint8_t* yuvOffset = yuv + offsets[0];
 
     // process 16 lines of Y and 16 lines of U/V each time.
     while (cinfo->next_scanline < cinfo->image_height) {
-        deinterleave(yuvOffset, yRows, uRows, vRows, cinfo->next_scanline, width, height);
+        deinterleave(yuvOffset, yRows, uRows, vRows, cinfo->next_scanline, width, height,
+                     paddedWidth, paddedUvWidth);
 
         // Jpeg library ignores the rows whose indices are greater than height.
         for (int i = 0; i < 16; i++) {
             // y row
-            y[i] = yRows + i * width;
+            y[i] = yRows + i * paddedWidth;
 
             // construct u row and v row
             // width is halved because of downsampling
-            int offset = i * (width >> 1);
+            int offset = i * paddedUvWidth;
             cb[i] = uRows + offset;
             cr[i] = vRows + offset;
         }
@@ -270,16 +275,16 @@ void Yuv422IToJpegEncoder::compress(jpeg_compress_struct* cinfo,
     delete [] vRows;
 }
 
-
 void Yuv422IToJpegEncoder::deinterleave(uint8_t* yuv, uint8_t* yRows, uint8_t* uRows,
-        uint8_t* vRows, int rowIndex, int width, int height) {
+                                        uint8_t* vRows, int rowIndex, int width, int height,
+                                        int yStride, int uvStride) {
     int numRows = height - rowIndex;
     if (numRows > 16) numRows = 16;
     for (int row = 0; row < numRows; ++row) {
         uint8_t* yuvSeg = yuv + (rowIndex + row) * fStrides[0];
         for (int i = 0; i < (width >> 1); ++i) {
-            int indexY = row * width + (i << 1);
-            int indexU = row * (width >> 1) + i;
+            int indexY = row * yStride + (i << 1);
+            int indexU = row * uvStride + i;
             yRows[indexY] = yuvSeg[0];
             yRows[indexY + 1] = yuvSeg[2];
             uRows[indexU] = yuvSeg[1];
