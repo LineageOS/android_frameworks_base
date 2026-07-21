@@ -472,6 +472,9 @@ class ActivityClientController extends IActivityClientController.Stub {
                 android.security.Flags.fixWmDeadlockInContentUriPermissionApis()
                         ? r.computeResultCallerInfo(resultData) : null;
 
+        mService.mAmInternal.addCreatorToken(destIntent, r.packageName);
+        mService.mAmInternal.addCreatorToken(resultData, r.packageName);
+
         synchronized (mGlobalLock) {
             return r.getRootTask().navigateUpTo(r, destIntent, resolvedType,
                     destGrants, resultCode, resultData, resultGrants, resultCallerInfo);

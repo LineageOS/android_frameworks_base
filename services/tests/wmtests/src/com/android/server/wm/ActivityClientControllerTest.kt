@@ -16,6 +16,8 @@
 
 package com.android.server.wm
 
+import android.app.ActivityManagerInternal
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.platform.test.annotations.Presubmit
 import androidx.test.filters.SmallTest
@@ -25,8 +27,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito.mock
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.verify
@@ -84,5 +88,31 @@ class ActivityClientControllerTest : WindowTestsBase() {
         assertNotNull(transition)
         assertTrue(transition.hasChanged(activity))
         assertTrue(transition.hasChanged(activity.parent))
+    }
+
+    @Test
+    fun testNavigateUpTo_addsCreatorTokens() {
+        val activity = ActivityBuilder(mAtm).setCreateTask(true).build()
+        val destIntent = Intent()
+        val resultData = Intent()
+
+        // Replace stubOnly mAmInternal to verify the calls.
+        val originalAmInternal = mAtm.mAmInternal
+        val mockAmInternal = mock(ActivityManagerInternal::class.java)
+        mAtm.mAmInternal = mockAmInternal
+        try {
+            mAtm.mActivityClientController.navigateUpTo(
+                activity.token,
+                destIntent,
+                null /* resolvedType */,
+                0 /* resultCode */,
+                resultData
+            )
+
+            verify(mockAmInternal).addCreatorToken(destIntent, activity.packageName)
+            verify(mockAmInternal).addCreatorToken(resultData, activity.packageName)
+        } finally {
+            mAtm.mAmInternal = originalAmInternal
+        }
     }
 }
