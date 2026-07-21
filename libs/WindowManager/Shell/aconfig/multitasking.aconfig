@@ -261,6 +261,15 @@ flag {
     }
 }
 
+flag {
+    name: "fix_bubble_bar_overlap_with_gemini_floaty"
+    namespace: "multitasking"
+    description: "Fixes a bug where bubble bar overlaps with the gemini floaty"
+    bug: "433180143"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
 
 flag {
     name: "fix_bubble_notification_showing_in_lock_screen"
