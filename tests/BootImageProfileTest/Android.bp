@@ -25,6 +25,9 @@ package {
 java_test_host {
     name: "BootImageProfileTest",
     srcs: ["src/**/*.java"],
-    libs: ["tradefed"],
+    libs: [
+        "tradefed",
+        "truth",
+    ],
     test_suites: ["general-tests"],
 }
