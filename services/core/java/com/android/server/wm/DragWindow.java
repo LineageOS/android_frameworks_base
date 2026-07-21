@@ -177,6 +177,22 @@ public class DragWindow {
     }
 
     /**
+     * @return True if this window is secure.
+     */
+    public boolean isSecure() {
+        final WindowState callingWin = mService.windowForClient(mWindow);
+        if (callingWin != null) {
+            return callingWin.isSecureLocked();
+        }
+        final EmbeddedWindow win = mEmbeddedWindowController.getByWindowToken(mWindow);
+        if (win != null) {
+            final WindowState hostWin = win.getWindowState();
+            return hostWin != null && hostWin.isSecureLocked();
+        }
+        return false;
+    }
+
+    /**
      * @return True if the window is a potential drop target.
      */
     public boolean isPotentialDropTarget(boolean targetInterceptsGlobalDrag) {
