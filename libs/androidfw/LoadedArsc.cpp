@@ -171,12 +171,18 @@ VerifyResTableEntry(incfs::verified_map_ptr<ResTable_type> type, uint32_t entry_
     return base::unexpected(std::nullopt);
   }
 
+  if (UNLIKELY(entry->is_compact() && entry->is_complex())) {
+    LOG(ERROR) << "ResTable_entry at offset " << entry_offset
+               << " cannot be both compact and complex.";
+    return base::unexpected(std::nullopt);
+  }
+
   // If entry is compact, value is already encoded, and a compact entry
   // cannot be a map_entry, we are done verifying
   if (entry->is_compact())
     return entry.verified();
 
-  if (entry_size < sizeof(ResTable_map_entry) || !entry->is_complex()) {
+  if (!entry->is_complex()) {
     // There needs to be room for one Res_value struct.
     if (UNLIKELY(entry_offset + entry_size > chunk_size - sizeof(Res_value))) {
       LOG(ERROR) << "No room for Res_value after ResTable_entry at offset " << entry_offset
@@ -201,6 +207,12 @@ VerifyResTableEntry(incfs::verified_map_ptr<ResTable_type> type, uint32_t entry_
       return base::unexpected(std::nullopt);
     }
   } else {
+    if (UNLIKELY(entry_size < sizeof(ResTable_map_entry))) {
+      LOG(ERROR) << "ResTable_map_entry size " << entry_size << " at offset " << entry_offset
+                 << " is too small.";
+      return base::unexpected(std::nullopt);
+    }
+
     auto map = entry.convert<ResTable_map_entry>();
     if (UNLIKELY(!map)) {
       return base::unexpected(IOError::PAGES_MISSING);
