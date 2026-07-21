@@ -3539,12 +3539,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             }
 
             final ArraySet<StageTaskListener> dismissStages = record.getShouldDismissedStage();
-            if (hasEmptyStage() || dismissStages.size() == 1) {
+            if (Flags.transitInvisibleExistenceChangeV2()
+                    && areAllStagesDismissing(dismissStages)
+                    && !record.mContainShowFullscreenChange) {
+                // Note: if all stages are being dismissed, and it's starting a new fullscreen task
+                // on top, we don't handle it. Otherwise, the stages may be dismissed to Home, so
+                // ensure the state is reset before falling back to Launcher remote.
+                mSplitTransitions.setDismissTransition(transition, STAGE_TYPE_UNDEFINED,
+                        EXIT_REASON_APP_FINISHED);
+                startPendingDismissAnimation(mSplitTransitions.mPendingDismiss, info,
+                        startTransaction, finishTransaction);
+            } else if (hasEmptyStage() || dismissStages.size() == 1) {
                 // If the size of dismissStages == 1, one of the task is closed without prepare
                 // pending transition, which could happen if all activities were finished after
                 // finish top activity in a task, so the trigger task is null when handleRequest.
-                // Note if the size of dismissStages == 2, it's starting a new task,
-                // so don't handle it.
                 Log.e(TAG, "Somehow removed the last task in a stage outside of a proper "
                         + "transition.");
                 // This new transition would be merged to current one so we need to clear
@@ -3595,6 +3603,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         return startPendingAnimation(transition, info, startTransaction, finishTransaction,
                 finishCallback);
+    }
+
+    /**
+     * Returns true if both the main and side stages are included in the set of dismissing stages.
+     */
+    private boolean areAllStagesDismissing(ArraySet<StageTaskListener> dismissStages) {
+        return dismissStages.contains(mMainStage) && dismissStages.contains(mSideStage);
     }
 
     static class StageChangeRecord {

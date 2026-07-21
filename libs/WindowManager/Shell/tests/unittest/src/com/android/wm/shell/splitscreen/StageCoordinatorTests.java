@@ -693,6 +693,37 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testStartAnimation_dismissBothStages_resetsLayoutAndFallsBack() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        when(mMainStage.containsTask(mMainChildTaskInfo.taskId)).thenReturn(true);
+        when(mMainStage.getChildCount()).thenReturn(1);
+        mMainStage.mChildrenTaskInfo = new android.util.SparseArray<>();
+        mMainStage.mChildrenTaskInfo.put(mMainChildTaskInfo.taskId, mMainChildTaskInfo);
+        when(mSideStage.containsTask(mSideChildTaskInfo.taskId)).thenReturn(true);
+        when(mSideStage.getChildCount()).thenReturn(1);
+        mSideStage.mChildrenTaskInfo = new android.util.SparseArray<>();
+        mSideStage.mChildrenTaskInfo.put(mSideChildTaskInfo.taskId, mSideChildTaskInfo);
+
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CLOSE, 0)
+                .addChange(TRANSIT_CLOSE, mMainChildTaskInfo)
+                .addChange(TRANSIT_CLOSE, mSideChildTaskInfo)
+                .build();
+
+        SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        Transitions.TransitionFinishCallback finishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        boolean result = mStageCoordinator.startAnimation(
+                new android.os.Binder(), info, startT, finishT, finishCallback);
+
+        assertFalse(result);
+        verify(mStageCoordinator, atLeastOnce()).setDividerVisibility(false, startT);
+        verify(mSplitLayout).release(startT);
+    }
+
+    @Test
     public void prepareExitSplitScreen_doesNotUpdateSplitLayout() {
         // Setup: Stage coordinator is in an active split state.
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
