@@ -2242,10 +2242,12 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingV
         // down. For medium and large windows, use top padding for both vertical directions to
         // ensure items are centered vertically.
         val editModeBottomPadding =
-            if (communalFloatingEditMenu()) {
+            if (isCompactWindow()) {
+                itemSpacing
+            } else if (communalFloatingEditMenu()) {
                 floatingMenuBottomPadding() + CommunalFloatingMenuDimens.Height + itemSpacing
             } else {
-                if (isCompactWindow()) itemSpacing else editModeTopPadding
+                editModeTopPadding
             }
 
         val finalTopPadding: Dp

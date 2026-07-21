@@ -94,11 +94,6 @@ public class MemoryLimiterTest {
     // Our context, used for sending broadcasts.
     private Context mContext = ApplicationProvider.getApplicationContext();
 
-    // True if the limit-uids
-    private boolean limitUids() {
-        return Flags.memoryLimiterUid();
-    }
-
     // The UID of the test application.  This can change every time the package is installed but
     // should not change for the duration of the test.
     private int mUid;
@@ -179,6 +174,11 @@ public class MemoryLimiterTest {
         }
 
         @Override
+        boolean limitUids() {
+            return true;
+        }
+
+        @Override
         List<WatchedProcess> readPmgdProcesses() {
             return List.of();
         }
@@ -208,6 +208,11 @@ public class MemoryLimiterTest {
         @Override
         MemoryLimiter.Limiter limiterForPid(int pid) {
             return TestApp.limiterForPid(pid);
+        }
+
+        @Override
+        long memTotal() {
+            return 32 * GB;
         }
     }
 
@@ -418,20 +423,12 @@ public class MemoryLimiterTest {
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(MEM_FG, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
 
                 // Grow the app and wait for the over-limit event.
                 helper.resize(MEM_OVER_HIGH);
                 helper.expectLimits(MEM_FG + MEM_MARGIN, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
 
                 // Grow the helper over the AnonSwap limit and wait for the event.
                 controller.reset(1);
@@ -448,11 +445,7 @@ public class MemoryLimiterTest {
 
                 // The group did not hit its limits (because the process got there first, so the
                 // group limits are unchanged.
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
             }
         }
     }
@@ -517,29 +510,17 @@ public class MemoryLimiterTest {
                 // Initialize by setting the first process state.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(memFg, MEM_MAX);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
 
                 // Switch to the background bucket.
                 helper.stateUpdated(PROCESS_STATE_BG);
                 helper.expectLimits(memBg, MEM_MAX);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_BG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_BG, MEM_MAX);
 
                 // Switch back to the foreground bucket.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(memFg, MEM_MAX);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
             }
         }
     }
@@ -576,30 +557,18 @@ public class MemoryLimiterTest {
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(memFg, MEM_MAX);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
 
                 // Switch to the background bucket.  The budget exceeded the ceiling, so the
                 // ceiling is still in place.
                 helper.stateUpdated(PROCESS_STATE_BG);
                 helper.expectLimits(MEM_BG, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_BG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_BG, MEM_MAX);
 
                 // Switch back to the foreground bucket.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(memFg, MEM_MAX);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
             }
         }
     }
@@ -621,26 +590,18 @@ public class MemoryLimiterTest {
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(MEM_FG, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
                 assertThat(controller.stat("red-limiter")).isEqualTo(0);
                 assertThat(controller.stat("red-poll")).isEqualTo(0);
 
                 // Grow the app and wait for the limits to reflect exceeding the MemHigh event.
                 helper.resize(MEM_OVER_HIGH);
                 helper.expectLimits(MEM_FG + MEM_MARGIN, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
 
-                // Wait for the red-limiter count to reach either 1 (no uid limiting) or 2 (uid
-                // limiting).  Then wait for the number of red polls to reach 3.
-                long expectedLimiters = controller.mInjector.limitUids() ? 2 : 1;
+                // Wait for the red-limiter count to reach 2 (uid limiting).  Then wait for
+                // the number of red polls to reach 3.
+                long expectedLimiters = 2;
                 expectThat(() -> controller.stat("red-limiter"), expectedLimiters);
                 expectAtLeast(() -> controller.stat("red-poll"), 3);
 
@@ -648,11 +609,7 @@ public class MemoryLimiterTest {
                 helper.resize(0);
                 helper.waitForMemoryBelow(MEM_FG - MEM_MARGIN);
                 helper.expectLimits(MEM_FG, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG, MEM_MAX);
 
                 // There should be no more red limiters.
                 expectThat(() -> controller.stat("red-limiter"), 0);
@@ -660,14 +617,9 @@ public class MemoryLimiterTest {
                 // Repeat the over-limit process.
                 helper.resize(MEM_OVER_HIGH);
                 helper.expectLimits(MEM_FG + MEM_MARGIN, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
 
-                // Wait for the red-limiter count to reach either 1 (no uid limiting) or 2 (uid
-                // limiting).
+                // Wait for the red-limiter count to reach 2 (uid limiting).
                 expectThat(() -> controller.stat("red-limiter"), expectedLimiters);
 
                 helper.exit();
@@ -675,7 +627,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_UID)
     @Test
     public void testUidLimits() throws Exception {
         try (TestController controller = new TestController(1)) {
@@ -728,7 +679,7 @@ public class MemoryLimiterTest {
     /**
      * Test the APIs to set and clear a budget.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
+    @RequiresFlagsEnabled({Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK, Flags.FLAG_MEMORY_LIMITER_UID})
     @Test
     public void testBudgets() throws Exception {
         try (TestController controller = new TestController(0)) {
@@ -774,7 +725,7 @@ public class MemoryLimiterTest {
     /**
      * Test the APIs to set and clear a budget, when the memory limiter has no system limits.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK)
+    @RequiresFlagsEnabled({Flags.FLAG_MEMORY_LIMITER_LIMIT_STACK, Flags.FLAG_MEMORY_LIMITER_UID})
     @Test
     public void testBudgetsNoConfig() throws Exception {
         try (TestController controller = new TestController()) {
@@ -836,11 +787,7 @@ public class MemoryLimiterTest {
                 helper.resize(MEM_OVER_HIGH);
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(MEM_FG + MEM_MARGIN, SWAP_FG);
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
 
                 // Grow the helper over the AnonSwap limit and wait for the event.
                 controller.reset(1);
@@ -857,11 +804,7 @@ public class MemoryLimiterTest {
 
                 // The group did not hit its limits (because the process got there first, so the
                 // group limits are unchanged.
-                if (controller.mInjector.limitUids()) {
-                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
-                } else {
-                    group.expectLimits(MEM_MAX, MEM_MAX);
-                }
+                group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
             }
         }
     }
@@ -1022,7 +965,7 @@ public class MemoryLimiterTest {
      */
     @Test
     public void testProcessExit() throws Exception {
-        final int expectedLimiters = limitUids() ? 2 : 1;
+        final int expectedLimiters = 2;
         try (TestController controller = new TestController(expectedLimiters)) {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
@@ -1047,10 +990,9 @@ public class MemoryLimiterTest {
                 helper.exit();
                 waitUntil(() -> !helper.exists());
 
-                // If limitUids() is true then the "process" in the native side is monitoring the
-                // UID and the process will not exit just because the helper exited.  If
-                // limitUids() is false then the native "process" will disappear.
-                int remaining = controller.mInjector.limitUids() ? 1 : 0;
+                // The "process" in the native side is monitoring the UID and the process will not
+                // exit just because the helper exited.
+                int remaining = 1;
 
                 BooleanSupplier pidGone = () -> controller.stat("limiters") == remaining;
                 assertThat(waitUntil(pidGone)).isTrue();

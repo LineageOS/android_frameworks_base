@@ -176,7 +176,8 @@ final class VibrationAdapterUtil {
                 if (duration <= 0) continue;
                 staircase.add(
                         new StepSegment(
-                                Math.round(currentAmplitude * 1000f) / 1000f, // Round to 3 decimals
+                                // Round to 3 decimals
+                                (float) (Math.rint(currentAmplitude * 1000f) / 1000f),
                                 (int) duration));
                 prevRoundedBoundary = currentRoundedBoundary;
             }

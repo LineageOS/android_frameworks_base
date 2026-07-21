@@ -21,27 +21,28 @@ import android.util.Log
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import com.android.systemui.lifecycle.Activatable
-import com.android.systemui.screencapture.common.domain.model.TargetModel
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 
-/** A view model for capture targets. */
+/** A view model for capture items. */
 @Stable
-interface TargetViewModel : Activatable {
-    /** The model that this view model is currently backed by */
-    val model: TargetModel
-    /** The icon associated with the target, if any. */
+interface CaptureItemViewModel : Activatable {
+    /** The capture item associated with the view model. */
+    val captureItem: CaptureItem
+
+    /** The icon associated with the item, if any. */
     val icon: Result<Bitmap>?
-    /** The label associated with the target, if any. */
+    /** The label associated with the item, if any. */
     val label: Result<CharSequence>?
-    /** The thumbnail associated with the target, if any. */
-    val thumbnail: Result<Bitmap?>?
-    /** The background color associated with the target. Alpha channel removed. */
+    /** The thumbnail associated with the item, if any. */
+    val thumbnail: Result<Bitmap>?
+    /** The background color associated with the item. Alpha channel removed. */
     val backgroundColorOpaque: Color
 
-    /** Updates the internal model state without recreating the view model. */
-    fun updateModel(newModel: TargetModel) {
+    /** Updates the capture item to update the state without recreating the view model. */
+    fun updateCaptureItem(newItem: CaptureItem) {
         Log.w(
-            "TargetViewModel",
-            "updateModel called but not implemented for ${this::class.simpleName}",
+            "CaptureItemViewModel",
+            "updateCaptureItem called but not implemented for ${this::class.simpleName}",
         )
     }
 }

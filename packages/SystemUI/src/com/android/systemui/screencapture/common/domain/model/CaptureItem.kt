@@ -18,10 +18,11 @@ package com.android.systemui.screencapture.common.domain.model
 
 /**
  * Model that is the basis for
- * [TargetsViewModel][com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel] and
- * [TargetViewModel][com.android.systemui.screencapture.common.ui.viewmodel.TargetViewModel].
+ * [CaptureCategoryViewModel][com.android.systemui.screencapture.common.ui.viewmodel.CaptureCategoryViewModel]
+ * and
+ * [CaptureItemViewModel][com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel].
  */
-sealed interface TargetModel {
+sealed interface CaptureItem {
     /** Identifying string to use in traces. */
     val traceTag: String
 }

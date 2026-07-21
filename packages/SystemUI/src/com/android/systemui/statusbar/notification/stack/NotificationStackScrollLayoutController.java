@@ -161,7 +161,6 @@ import javax.inject.Provider;
 public class NotificationStackScrollLayoutController implements Dumpable {
     private static final String TAG = "StackScrollerController";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
-    private static final String HIGH_PRIORITY = "high_priority";
     /** Delay in milli-seconds before shade closes for clear all. */
     private static final int DELAY_BEFORE_SHADE_CLOSE = 200;
 
@@ -1052,12 +1051,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                         case Settings.Secure.NOTIFICATION_HISTORY_ENABLED:
                             mHistoryEnabled = null;  // invalidate
                             break;
-                        case HIGH_PRIORITY:
-                            mView.setHighPriorityBeforeSpeedBump("1".equals(newValue));
-                            break;
                     }
                 },
-                HIGH_PRIORITY,
                 Settings.Secure.NOTIFICATION_HISTORY_ENABLED);
 
         mKeyguardMediaController.setVisibilityChangedListener(visible -> {
@@ -1345,10 +1340,6 @@ public class NotificationStackScrollLayoutController implements Dumpable {
 
     public void setDozeAmount(float amount) {
         mView.setDozeAmount(amount);
-    }
-
-    public int getSpeedBumpIndex() {
-        return mView.getSpeedBumpIndex();
     }
 
     public void setHideAmount(float linearAmount, float amount) {

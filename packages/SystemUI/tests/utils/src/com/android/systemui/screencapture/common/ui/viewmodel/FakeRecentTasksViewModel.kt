@@ -18,8 +18,8 @@ package com.android.systemui.screencapture.common.ui.viewmodel
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import kotlinx.coroutines.awaitCancellation
 
 class FakeRecentTasksViewModel(
@@ -31,26 +31,26 @@ class FakeRecentTasksViewModel(
     DrawableLoaderViewModel by fakeDrawableLoaderViewModel,
     AudioSwitchViewModel by fakeAudioSwitchViewModel {
 
-    private val _targets = mutableStateOf<List<ScreenCaptureRecentTask>?>(null)
+    private val _items = mutableStateOf<List<ScreenCaptureRecentTask>?>(null)
 
-    override val targets: State<List<ScreenCaptureRecentTask>?> = _targets
+    override val items: State<List<ScreenCaptureRecentTask>?> = _items
 
-    private val _selectedTarget = mutableStateOf<RecentTaskViewModel?>(null)
-    override val selectedTarget: State<RecentTaskViewModel?> = _selectedTarget
+    private val _selectedItemViewModel = mutableStateOf<RecentTaskViewModel?>(null)
+    override val selectedItemViewModel: State<RecentTaskViewModel?> = _selectedItemViewModel
 
-    override fun setSelectedTarget(target: TargetViewModel?) {
-        _selectedTarget.value = target as RecentTaskViewModel?
+    override fun setSelectedItemViewModel(item: CaptureItemViewModel?) {
+        _selectedItemViewModel.value = item as RecentTaskViewModel?
     }
 
-    override fun createViewModelFor(target: TargetModel): RecentTaskViewModel =
-        fakeViewModelFactory.create(target as ScreenCaptureRecentTask)
+    override fun createViewModelFor(item: CaptureItem): RecentTaskViewModel =
+        fakeViewModelFactory.create(item as ScreenCaptureRecentTask)
 
-    fun setTargets(tasks: List<ScreenCaptureRecentTask>?) {
-        _targets.value = tasks
+    fun setRecentTasks(tasks: List<ScreenCaptureRecentTask>?) {
+        _items.value = tasks
     }
 
-    fun setTargets(vararg tasks: ScreenCaptureRecentTask) {
-        _targets.value = tasks.toList()
+    fun setRecentTasks(vararg tasks: ScreenCaptureRecentTask) {
+        _items.value = tasks.toList()
     }
 
     var activateCallCount = 0

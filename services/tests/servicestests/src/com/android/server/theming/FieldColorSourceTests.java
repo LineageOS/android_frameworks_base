@@ -57,6 +57,12 @@ public class FieldColorSourceTests {
     }
 
     @Test
+    public void parse_lockWallpaper_returnsHomeWallpaper() {
+        String parsedValue = mFieldColorSource.parse(FieldColorSource.VALUE_LOCK_WALLPAPER);
+        assertThat(parsedValue).isEqualTo(FieldColorSource.VALUE_HOME_WALLPAPER);
+    }
+
+    @Test
     public void parse_nullString_returnsNull() {
         String parsedValue = mFieldColorSource.parse(null);
         assertThat(parsedValue).isNull();

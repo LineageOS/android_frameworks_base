@@ -65,12 +65,12 @@ public final class MapInsight extends ContextInsight {
             @NonNull Parcel src) {
         this(
                 baseParams,
-                readInsightsFromParcel(src));
+                readInsightMapFromParcel(src));
     }
 
-    private static Map<String, ContextInsight> readInsightsFromParcel(Parcel src) {
+    private static Map<String, ContextInsight> readInsightMapFromParcel(Parcel src) {
         final int count = src.readInt();
-        final Map<String, ContextInsight> insights = new HashMap<>(count);
+        final Map<String, ContextInsight> insights = new HashMap<>();
         for (int i = 0; i < count; i++) {
             final String key = src.readString();
             final ContextInsight insight = ContextInsight.readFromParcel(src);

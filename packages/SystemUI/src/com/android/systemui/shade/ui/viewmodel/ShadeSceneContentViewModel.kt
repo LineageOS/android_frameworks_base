@@ -179,6 +179,30 @@ constructor(
         }
     }
 
+    /**
+     * Calculates the carousel expansion target.
+     *
+     * @param transitionState The current transition state of the scene.
+     * @return 0f if in Gone scene or swiping from Gone to Shade, 1f otherwise.
+     */
+    fun carouselExpansionTarget(transitionState: TransitionState): Float {
+        val isUserSwiping =
+            (transitionState as? TransitionState.Transition)?.isUserInputOngoing == true
+
+        val isGoneScene = transitionState.currentScene == Scenes.Gone
+        val isSwipingFromGoneToShade =
+            transitionState.isTransitioning(from = Scenes.Gone, to = Scenes.Shade) && isUserSwiping
+        val isProgrammaticGoneToShade =
+            transitionState.isTransitioning(from = Scenes.Gone, to = Scenes.Shade) && !isUserSwiping
+
+        return when {
+            isSwipingFromGoneToShade -> 0f
+            isProgrammaticGoneToShade -> 1f
+            isGoneScene -> 0f
+            else -> 1f
+        }
+    }
+
     fun getFooterActionsViewModel(lifecycleOwner: LifecycleOwner): FooterActionsViewModel {
         if (footerActionsControllerInitialized.compareAndSet(false, true)) {
             footerActionsController.init()

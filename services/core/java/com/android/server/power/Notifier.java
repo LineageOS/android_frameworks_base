@@ -64,6 +64,8 @@ import android.util.EventLog;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
+import android.util.SparseIntArray;
+import android.view.Display;
 import android.view.WindowManagerPolicyConstants;
 
 import com.android.internal.R;
@@ -194,6 +196,10 @@ public class Notifier {
 
     private final SparseArray<Interactivity> mInteractivityByGroupId = new SparseArray<>();
     private SparseBooleanArray mDisplayInteractivities = new SparseBooleanArray();
+
+    // Display group id -> last sent screen policy to deduplicate MSG_SCREEN_POLICY.
+    @GuardedBy("mLock")
+    private final SparseIntArray mScreenPolicyPerDisplayGroup = new SparseIntArray();
 
     // The current global interactive state.  This is set as soon as an interactive state
     // transition begins so as to capture the reason that it happened.  At some point
@@ -1065,9 +1071,21 @@ public class Notifier {
                 SystemClock.uptimeMillis(), displayGroupId, newPolicy);
 
         synchronized (mLock) {
+            final int currentPolicy = mScreenPolicyPerDisplayGroup.get(displayGroupId,
+                    Display.STATE_REASON_DEFAULT_POLICY);
+            if (currentPolicy == newPolicy) {
+                return;
+            }
+            mScreenPolicyPerDisplayGroup.put(displayGroupId, newPolicy);
+
+            // Coalesce pending screen policy messages for this display group so we process
+            // directly the latest applied policy.
+            mHandler.removeEqualMessages(MSG_SCREEN_POLICY, /* object= */ displayGroupId);
+
             Message msg = mHandler.obtainMessage(MSG_SCREEN_POLICY);
             msg.arg1 = displayGroupId;
             msg.arg2 = newPolicy;
+            msg.obj = displayGroupId;
             msg.setAsynchronous(true);
             mHandler.sendMessage(msg);
         }

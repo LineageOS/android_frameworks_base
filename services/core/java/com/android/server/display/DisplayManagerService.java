@@ -2186,7 +2186,7 @@ public final class DisplayManagerService extends SystemService {
             IVirtualDisplayCallback callback, IMediaProjection projection,
             IVirtualDevice virtualDevice, DisplayWindowPolicyController dwpc, String packageName,
             int ownerUid) {
-        final int callingUid = Binder.getCallingUid();
+        final int callingUid = mInjector.getCallingUid();
         if (!validatePackageName(ownerUid, packageName)) {
             throw new SecurityException("packageName must match the owner uid");
         }
@@ -2655,6 +2655,9 @@ public final class DisplayManagerService extends SystemService {
                     // VDM-based single-app mirroring bypasses the projection service and calls
                     // Window Manager directly to initiate task-level recording.
                     session.setWaitingForConsent(false);
+                    // Set recordingOwnerUid for WMS to evaluate recording app targeting
+                    // policy control.
+                    session.setRecordingOwnerUid(ownerUid);
                     if (!mWindowManagerInternal.setContentRecordingSession(session)) {
                         // Clean rollback: if Window Manager fails to establish the session,
                         // release the constructed virtual display to avoid resource leaks.
@@ -4792,6 +4795,10 @@ public final class DisplayManagerService extends SystemService {
 
         boolean canEnterDesktopMode(Context context) {
             return DesktopModeHelper.canEnterDesktopMode(context);
+        }
+
+        int getCallingUid() {
+            return Binder.getCallingUid();
         }
 
         PersistentDataStoreDelegate getPersistentDataStore() {

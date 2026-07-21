@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.Color
 import com.android.app.tracing.coroutines.traceCoroutine
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureThumbnailInteractor
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -37,38 +37,40 @@ import kotlinx.coroutines.flow.collectLatest
 class DisplayViewModel
 @AssistedInject
 constructor(
-    @Assisted initialModel: ScreenCaptureDisplay,
+    @Assisted initialCaptureItem: ScreenCaptureDisplay,
     private val thumbnailInteractor: ScreenCaptureThumbnailInteractor,
-) : TargetViewModel, HydratedActivatable() {
+) : CaptureItemViewModel, HydratedActivatable() {
 
-    private val modelState = mutableStateOf(initialModel)
-    override val model: ScreenCaptureDisplay by modelState
+    private val captureItemState = mutableStateOf(initialCaptureItem)
+    override val captureItem: ScreenCaptureDisplay by captureItemState
 
     override val icon: Result<Bitmap>? =
         Result.failure(IllegalArgumentException("Displays do not support icons"))
 
-    override val label: Result<CharSequence>? by derivedStateOf { Result.success(model.label) }
+    override val label: Result<CharSequence>? by derivedStateOf {
+        Result.success(captureItem.label)
+    }
 
     override var thumbnail by mutableStateOf<Result<Bitmap>?>(null)
         private set
 
     override val backgroundColorOpaque: Color = Color.Black
 
-    override fun updateModel(newModel: TargetModel) {
-        modelState.value = newModel as ScreenCaptureDisplay
+    override fun updateCaptureItem(newItem: CaptureItem) {
+        captureItemState.value = newItem as ScreenCaptureDisplay
     }
 
     override suspend fun onActivated() {
-        snapshotFlow { model }
-            .collectLatest { currentModel ->
+        snapshotFlow { captureItem }
+            .collectLatest { currentItem ->
                 traceCoroutine("DisplayViewModel#thumbnail") {
-                    thumbnail = thumbnailInteractor.loadThumbnail(currentModel)
+                    thumbnail = thumbnailInteractor.loadThumbnail(currentItem)
                 }
             }
     }
 
     @AssistedFactory
     interface Factory {
-        fun create(model: ScreenCaptureDisplay): DisplayViewModel
+        fun create(captureItem: ScreenCaptureDisplay): DisplayViewModel
     }
 }

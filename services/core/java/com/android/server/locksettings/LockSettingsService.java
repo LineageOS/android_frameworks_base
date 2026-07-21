@@ -3131,7 +3131,7 @@ public class LockSettingsService extends ILockSettings.Stub {
     private class GateKeeperDiedRecipient implements IBinder.DeathRecipient {
         @Override
         public void binderDied() {
-            mGateKeeperService.asBinder().unlinkToDeath(this, 0);
+            Slog.e(TAG, "Gatekeeper service has died");
             mGateKeeperService = null;
         }
     }

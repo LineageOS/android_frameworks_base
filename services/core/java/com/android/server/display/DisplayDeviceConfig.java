@@ -45,6 +45,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.config.AutoBrightness;
 import com.android.server.display.config.BlockingZoneConfig;
+import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.BrightnessLimitMap;
 import com.android.server.display.config.Density;
 import com.android.server.display.config.DisplayBrightnessMappingConfig;
@@ -809,16 +810,7 @@ public class DisplayDeviceConfig {
     private float mBacklightMaximum = Float.NaN;
     private float mBrightnessDefault = Float.NaN;
     private float mBrightnessDim = Float.NaN;
-    private float mBrightnessRampFastDecrease = Float.NaN;
-    private float mBrightnessRampFastIncrease = Float.NaN;
-    private float mBrightnessRampSlowDecrease = Float.NaN;
-    private float mBrightnessRampSlowIncrease = Float.NaN;
-    private float mBrightnessRampSlowDecreaseIdle = Float.NaN;
-    private float mBrightnessRampSlowIncreaseIdle = Float.NaN;
-    private long mBrightnessRampDecreaseMaxMillis = 0;
-    private long mBrightnessRampIncreaseMaxMillis = 0;
-    private long mBrightnessRampDecreaseMaxIdleMillis = 0;
-    private long mBrightnessRampIncreaseMaxIdleMillis = 0;
+    private BrightnessAnimationConfigData mBrightnessAnimationConfigData;
     private int mAmbientHorizonLong = AMBIENT_LIGHT_LONG_HORIZON_MILLIS;
     private int mAmbientHorizonShort = AMBIENT_LIGHT_SHORT_HORIZON_MILLIS;
 
@@ -1407,45 +1399,51 @@ public class DisplayDeviceConfig {
         return mBrightnessDim;
     }
 
+    /**
+     * Returns the brightness animation ramp rates and duration ceilings.
+     *
+     * @return The brightness animation configuration data container.
+     */
     public float getBrightnessRampFastDecrease() {
-        return mBrightnessRampFastDecrease;
+        return mBrightnessAnimationConfigData.rates().fastDecrease();
     }
 
     public float getBrightnessRampFastIncrease() {
-        return mBrightnessRampFastIncrease;
+        return mBrightnessAnimationConfigData.rates().fastIncrease();
     }
 
     public float getBrightnessRampSlowDecrease() {
-        return mBrightnessRampSlowDecrease;
+        return mBrightnessAnimationConfigData.rates().slowDecrease();
     }
 
     public float getBrightnessRampSlowIncrease() {
-        return mBrightnessRampSlowIncrease;
+        return mBrightnessAnimationConfigData.rates().slowIncrease();
     }
 
     public float getBrightnessRampSlowDecreaseIdle() {
-        return mBrightnessRampSlowDecreaseIdle;
+        return mBrightnessAnimationConfigData.rates().slowDecreaseIdle();
     }
 
     public float getBrightnessRampSlowIncreaseIdle() {
-        return mBrightnessRampSlowIncreaseIdle;
+        return mBrightnessAnimationConfigData.rates().slowIncreaseIdle();
     }
 
     public long getBrightnessRampDecreaseMaxMillis() {
-        return mBrightnessRampDecreaseMaxMillis;
+        return mBrightnessAnimationConfigData.durations().decreaseMaxMillis();
     }
 
     public long getBrightnessRampIncreaseMaxMillis() {
-        return mBrightnessRampIncreaseMaxMillis;
+        return mBrightnessAnimationConfigData.durations().increaseMaxMillis();
     }
 
     public long getBrightnessRampDecreaseMaxIdleMillis() {
-        return mBrightnessRampDecreaseMaxIdleMillis;
+        return mBrightnessAnimationConfigData.durations().decreaseMaxIdleMillis();
     }
 
     public long getBrightnessRampIncreaseMaxIdleMillis() {
-        return mBrightnessRampIncreaseMaxIdleMillis;
+        return mBrightnessAnimationConfigData.durations().increaseMaxIdleMillis();
     }
+
 
     public int getAmbientHorizonLong() {
         return mAmbientHorizonLong;
@@ -1876,20 +1874,7 @@ public class DisplayDeviceConfig {
                 + ", mPowerThrottlingDataMapByThrottlingId="
                 + mPowerThrottlingDataMapByThrottlingId
                 + "\n"
-                + "mBrightnessRampFastDecrease=" + mBrightnessRampFastDecrease
-                + ", mBrightnessRampFastIncrease=" + mBrightnessRampFastIncrease
-                + ", mBrightnessRampSlowDecrease=" + mBrightnessRampSlowDecrease
-                + ", mBrightnessRampSlowIncrease=" + mBrightnessRampSlowIncrease
-                + ", mBrightnessRampSlowDecreaseIdle=" + mBrightnessRampSlowDecreaseIdle
-                + ", mBrightnessRampSlowIncreaseIdle=" + mBrightnessRampSlowIncreaseIdle
-                + ", mBrightnessRampDecreaseMaxMillis=" + mBrightnessRampDecreaseMaxMillis
-                + ", mBrightnessRampIncreaseMaxMillis=" + mBrightnessRampIncreaseMaxMillis
-                + ", mBrightnessRampDecreaseMaxIdleMillis=" + mBrightnessRampDecreaseMaxIdleMillis
-                + ", mBrightnessRampIncreaseMaxIdleMillis=" + mBrightnessRampIncreaseMaxIdleMillis
-                + ", mLuxDeltaToRampIncreaseMaxMillis=" + mLuxDeltaToRampIncreaseMaxMillis
-                + ", mLuxDeltaToRampDecreaseMaxMillis=" + mLuxDeltaToRampDecreaseMaxMillis
-                + ", mAutoBrightnessBrighteningRampGamma=" + mAutoBrightnessBrighteningRampGamma
-                + ", mAutoBrightnessDarkeningRampGamma=" + mAutoBrightnessDarkeningRampGamma
+                + "mBrightnessAnimationConfigData=" + mBrightnessAnimationConfigData
                 + "\n"
                 + "mAmbientHorizonLong=" + mAmbientHorizonLong
                 + ", mAmbientHorizonShort=" + mAmbientHorizonShort
@@ -2030,7 +2015,10 @@ public class DisplayDeviceConfig {
 
                 loadLuxThrottling(config);
                 loadQuirks(config);
-                loadBrightnessRamps(config);
+                // New brightness class
+                mBrightnessAnimationConfigData =
+                        BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config,
+                                mContext.getResources());
                 mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(config,
                         mContext.getResources());
                 mScreenOffBrightnessSensor = SensorData.loadScreenOffBrightnessSensorConfig(config);
@@ -2068,7 +2056,9 @@ public class DisplayDeviceConfig {
         loadBrightnessDefaultFromConfigXml();
         loadBrightnessConstraintsFromConfigXml();
         loadBrightnessMapFromConfigXml();
-        loadBrightnessRampsFromConfigXml();
+        // New brightness class
+        mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadFromConfigXml(
+                    mContext.getResources());
         mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(mContext.getResources());
         mColorSensor = SensorData.loadColorSensorConfig(mContext.getResources());
         mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
@@ -2092,16 +2082,7 @@ public class DisplayDeviceConfig {
         mBacklightMaximum = PowerManager.BRIGHTNESS_MAX;
         mBrightnessDefault = BRIGHTNESS_DEFAULT;
         mBrightnessDim = PowerManager.BRIGHTNESS_INVALID;
-        mBrightnessRampFastDecrease = PowerManager.BRIGHTNESS_MAX;
-        mBrightnessRampFastIncrease = PowerManager.BRIGHTNESS_MAX;
-        mBrightnessRampSlowDecrease = PowerManager.BRIGHTNESS_MAX;
-        mBrightnessRampSlowIncrease = PowerManager.BRIGHTNESS_MAX;
-        mBrightnessRampSlowDecreaseIdle = PowerManager.BRIGHTNESS_MAX;
-        mBrightnessRampSlowIncreaseIdle = PowerManager.BRIGHTNESS_MAX;
-        mBrightnessRampDecreaseMaxMillis = 0;
-        mBrightnessRampIncreaseMaxMillis = 0;
-        mBrightnessRampDecreaseMaxIdleMillis = 0;
-        mBrightnessRampIncreaseMaxIdleMillis = 0;
+        mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadDefaultValues();
         setSimpleMappingStrategyValues();
         mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(mContext.getResources());
         mColorSensor = SensorData.loadColorSensorConfig(mContext.getResources());
@@ -2804,90 +2785,6 @@ public class DisplayDeviceConfig {
                 }
             }
         }
-    }
-
-    private void loadBrightnessRamps(DisplayConfiguration config) {
-        // Interactive must come first, since idle falls back to it when values are unspecified.
-        loadBrightnessRampsInteractive(config);
-        loadBrightnessRampsIdle(config);
-    }
-
-    private void loadBrightnessRampsInteractive(DisplayConfiguration config) {
-        // Priority 1: Value in the display device config (float)
-        // Priority 2: Value in the config.xml (int)
-        final BigDecimal fastDownDecimal = config.getScreenBrightnessRampFastDecrease();
-        final BigDecimal fastUpDecimal = config.getScreenBrightnessRampFastIncrease();
-        final BigDecimal slowDownDecimal = config.getScreenBrightnessRampSlowDecrease();
-        final BigDecimal slowUpDecimal = config.getScreenBrightnessRampSlowIncrease();
-
-        if (fastDownDecimal != null && fastUpDecimal != null && slowDownDecimal != null
-                && slowUpDecimal != null) {
-            mBrightnessRampFastDecrease = fastDownDecimal.floatValue();
-            mBrightnessRampFastIncrease = fastUpDecimal.floatValue();
-            mBrightnessRampSlowDecrease = slowDownDecimal.floatValue();
-            mBrightnessRampSlowIncrease = slowUpDecimal.floatValue();
-        } else {
-            if (fastDownDecimal != null || fastUpDecimal != null || slowDownDecimal != null
-                    || slowUpDecimal != null) {
-                Slog.w(TAG, "Per display brightness ramp values ignored because not all "
-                        + "values are present in display device config");
-            }
-            loadBrightnessRampsFromConfigXml();
-        }
-
-        final BigInteger increaseMax = config.getScreenBrightnessRampIncreaseMaxMillis();
-        if (increaseMax != null) {
-            mBrightnessRampIncreaseMaxMillis = increaseMax.intValue();
-        }
-        final BigInteger decreaseMax = config.getScreenBrightnessRampDecreaseMaxMillis();
-        if (decreaseMax != null) {
-            mBrightnessRampDecreaseMaxMillis = decreaseMax.intValue();
-        }
-    }
-
-    private void loadBrightnessRampsIdle(DisplayConfiguration config) {
-        // Priority 1: Idle value in the display device config (float)
-        // Priority 2: Fallback - Interactive value from wherever.
-        final BigDecimal slowDownDecimalIdle = config.getScreenBrightnessRampSlowDecreaseIdle();
-        final BigDecimal slowUpDecimalIdle = config.getScreenBrightnessRampSlowIncreaseIdle();
-
-        if (slowDownDecimalIdle != null && slowUpDecimalIdle != null) {
-            mBrightnessRampSlowDecreaseIdle = slowDownDecimalIdle.floatValue();
-            mBrightnessRampSlowIncreaseIdle = slowUpDecimalIdle.floatValue();
-        } else {
-            if (slowDownDecimalIdle != null || slowUpDecimalIdle != null) {
-                Slog.w(TAG, "Per display idle brightness ramp values ignored because not all "
-                        + "values are present in display device config");
-            }
-            // If these values don't exist, fall back to interactive mode values, since
-            // there are no idle ramp values in config.xml
-            mBrightnessRampSlowDecreaseIdle = mBrightnessRampSlowDecrease;
-            mBrightnessRampSlowIncreaseIdle = mBrightnessRampSlowIncrease;
-        }
-
-        final BigInteger increaseMaxIdle = config.getScreenBrightnessRampIncreaseMaxIdleMillis();
-        if (increaseMaxIdle != null) {
-            mBrightnessRampIncreaseMaxIdleMillis = increaseMaxIdle.intValue();
-        } else {
-            mBrightnessRampIncreaseMaxIdleMillis = mBrightnessRampIncreaseMaxMillis;
-        }
-        final BigInteger decreaseMaxIdle = config.getScreenBrightnessRampDecreaseMaxIdleMillis();
-        if (decreaseMaxIdle != null) {
-            mBrightnessRampDecreaseMaxIdleMillis = decreaseMaxIdle.intValue();
-        } else {
-            mBrightnessRampDecreaseMaxIdleMillis = mBrightnessRampDecreaseMaxMillis;
-        }
-    }
-
-    private void loadBrightnessRampsFromConfigXml() {
-        mBrightnessRampFastIncrease = BrightnessSynchronizer.brightnessIntToFloat(
-                mContext.getResources().getInteger(R.integer.config_brightness_ramp_rate_fast));
-        mBrightnessRampSlowIncrease = BrightnessSynchronizer.brightnessIntToFloat(
-                mContext.getResources().getInteger(R.integer.config_brightness_ramp_rate_slow));
-        // config.xml uses the same values for both increasing and decreasing brightness
-        // transitions so we assign them to the same values here.
-        mBrightnessRampFastDecrease = mBrightnessRampFastIncrease;
-        mBrightnessRampSlowDecrease = mBrightnessRampSlowIncrease;
     }
 
     private void loadAutoBrightnessConfigsFromConfigXml() {

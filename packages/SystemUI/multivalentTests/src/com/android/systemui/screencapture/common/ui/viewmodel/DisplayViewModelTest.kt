@@ -46,18 +46,18 @@ class DisplayViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.fakeDisplay by
-        Kosmos.Fixture { ScreenCaptureDisplay(displayId = 123, label = "FakeLabel") }
-    private val Kosmos.viewModel by
-        Kosmos.Fixture {
-            DisplayViewModel(
-                initialModel = fakeDisplay,
-                thumbnailInteractor = screenCaptureThumbnailInteractor,
-            )
-        }
+    private val Kosmos.fakeDisplay by Kosmos.Fixture {
+        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel")
+    }
+    private val Kosmos.viewModel by Kosmos.Fixture {
+        DisplayViewModel(
+            initialCaptureItem = fakeDisplay,
+            thumbnailInteractor = screenCaptureThumbnailInteractor,
+        )
+    }
 
     @Test
-    fun constructor_initializesFields() =
+    fun constructor_initializesFields() {
         kosmos.runTest {
             // Arrange
 
@@ -66,15 +66,16 @@ class DisplayViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeDisplay)
+                assertThat(captureItem).isEqualTo(fakeDisplay)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail).isNull()
             }
         }
+    }
 
     @Test
-    fun onActivated_loadsThumbnail() =
+    fun onActivated_loadsThumbnail() {
         kosmos.runTest {
             // Arrange
             val fakeThumbnail = createBitmap(200, 100)
@@ -82,7 +83,7 @@ class DisplayViewModelTest : SysuiTestCase() {
                 on { captureDisplay(any(), anyOrNull(), any()) } doReturn fakeThumbnail
             }
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeDisplay)
+                assertThat(captureItem).isEqualTo(fakeDisplay)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail).isNull()
@@ -93,15 +94,16 @@ class DisplayViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeDisplay)
+                assertThat(captureItem).isEqualTo(fakeDisplay)
                 assertThat(icon?.isFailure).isTrue()
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
             }
         }
+    }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldThumbnailUntilNewOneLoads() =
+    fun updateCaptureItem_doesNotFlicker_preservesOldThumbnailUntilNewOneLoads() {
         kosmos.runTest {
             // Arrange
             val initialThumbnail = createBitmap(10, 10)
@@ -126,15 +128,13 @@ class DisplayViewModelTest : SysuiTestCase() {
 
             // Record all states the thumbnail takes
             val thumbnailStates = mutableListOf<Result<Bitmap>?>()
-            val job =
-                backgroundScope.launch {
-                    snapshotFlow { viewModel.thumbnail }
-                        .collect { state -> thumbnailStates.add(state) }
-                }
+            val job = backgroundScope.launch {
+                snapshotFlow { viewModel.thumbnail }.collect { state -> thumbnailStates.add(state) }
+            }
             thumbnailStates.clear()
 
             // Act
-            viewModel.updateModel(updatedDisplay)
+            viewModel.updateCaptureItem(updatedDisplay)
 
             // Assert
             // 1. The label updated immediately
@@ -148,4 +148,5 @@ class DisplayViewModelTest : SysuiTestCase() {
 
             job.cancel()
         }
+    }
 }

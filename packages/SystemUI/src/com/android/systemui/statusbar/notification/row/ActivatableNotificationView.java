@@ -104,7 +104,6 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private float mAppearAnimationTranslation;
     protected int mNormalColor;
     protected int mOpaqueColor;
-    private boolean mIsBelowSpeedBump;
     private long mLastActionUpTimeNs;
 
     private float mNormalBackgroundVisibilityAmount;
@@ -370,7 +369,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected boolean shouldBlurBehind() {
-        return usesTransparentBackground() && mOnKeyguard;
+        return usesTransparentBackground() && mOnKeyguard && !mDrawingAppearAnimation;
     }
 
     @Override
@@ -780,6 +779,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private void enableAppearDrawing(boolean enable) {
         if (enable != mDrawingAppearAnimation) {
             mDrawingAppearAnimation = enable;
+            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
             if (!enable) {
                 setContentAlpha(1.0f);
                 mAppearAnimationFraction = -1;

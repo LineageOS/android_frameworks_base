@@ -138,7 +138,7 @@ public class StackScrollAlgorithm {
     /**
      * Updates the state of all children in the hostview based on this algorithm.
      */
-    public void resetViewStates(AmbientState ambientState, int speedBumpIndex) {
+    public void resetViewStates(AmbientState ambientState) {
         // The state of the local variables are saved in an algorithmState to easily subdivide it
         // into multiple phases.
         StackScrollAlgorithmState algorithmState = mTempAlgorithmState;
@@ -153,7 +153,6 @@ public class StackScrollAlgorithm {
 
         updateDimmedAndHideSensitive(ambientState, algorithmState);
         updateClipping(algorithmState, ambientState);
-        updateSpeedBumpState(algorithmState, speedBumpIndex);
         updateShelfState(algorithmState, ambientState);
         updateAlphaState(algorithmState, ambientState);
         getNotificationChildrenStates(algorithmState);
@@ -364,21 +363,6 @@ public class StackScrollAlgorithm {
                 row.updateChildrenStates();
             }
         }
-    }
-
-    private void updateSpeedBumpState(StackScrollAlgorithmState algorithmState,
-            int speedBumpIndex) {
-        int childCount = algorithmState.visibleChildren.size();
-        int belowSpeedBump = speedBumpIndex;
-        for (int i = 0; i < childCount; i++) {
-            ExpandableView child = algorithmState.visibleChildren.get(i);
-            ExpandableViewState childViewState = child.getViewState();
-
-            // The speed bump can also be gone, so equality needs to be taken when comparing
-            // indices.
-            childViewState.belowSpeedBump = i >= belowSpeedBump;
-        }
-
     }
 
     private void updateShelfState(

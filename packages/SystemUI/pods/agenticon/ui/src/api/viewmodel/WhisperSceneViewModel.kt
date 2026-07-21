@@ -20,6 +20,8 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.WhisperBackground
+import kotlin.time.Duration
 
 /** View model for the whisper text scene. */
 interface WhisperSceneViewModel {
@@ -34,6 +36,8 @@ interface WhisperSceneViewModel {
 
     val contentDescription: CharSequence?
 
+    val currentTimeout: Duration
+
     /**
      * Launches the intent for the whisper, which should show the agent UI.
      *
@@ -42,13 +46,14 @@ interface WhisperSceneViewModel {
     fun launchAgentIntent()
 
     /**
-     * Loads the background drawable on the background thread. May return null if no background is
-     * set or if the background could not be loaded.
+     * Loads the background asset and the text color that will best contrast with it on the
+     * background thread. If no background is set or if the background could not be loaded, returns
+     * [WhisperBackground.Default].
      */
-    suspend fun loadBackgroundDrawable(
+    suspend fun loadBackground(
         context: Context,
         dimensions: ImageLoaderDimensions,
-    ): Drawable?
+    ): WhisperBackground
 
     /**
      * Loads the given [icon] on the background thread. May return null if the icon could not be

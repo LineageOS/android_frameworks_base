@@ -172,10 +172,9 @@ class AppHandleController(
                 ?.isRecentsTransitionRunning() ?: false
 
     private val showInputLayer
-        // Don't show the input layer during the recents transition, otherwise it could become
-        // touchable while in overview, during quick-switch or even for a short moment after
-        // going home.
-        get() = isVisibleInRecentLayout() && !isRecentsTransitionRunning
+        // Don't show the input layer while the task is not visible otherwise it will continue
+        // stealing input from the status bar even when there isn't a handle bar underneath.
+        get() = isVisibleInRecentLayout()
 
     override fun relayout(
         params: RelayoutParams,
@@ -573,11 +572,8 @@ class AppHandleController(
                 windowManagerWrapper = windowManagerWrapper,
                 handler = mainHandler,
                 desktopModeUiEventLogger = desktopModeUiEventLogger,
-                handleMenuController = handleMenuController,
-                focusTransitionObserver = focusTransitionObserver,
-                pinnedLayerController = pinnedLayerController,
-                desktopTasksController = desktopTasksController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
+                shouldDisableHandleInput = { isRecentsTransitionRunning },
             )
         viewHolder = appHandleViewHolder
         return appHandleViewHolder

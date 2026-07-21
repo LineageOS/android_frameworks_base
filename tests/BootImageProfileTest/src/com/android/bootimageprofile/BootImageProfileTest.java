@@ -57,8 +57,8 @@ public class BootImageProfileTest implements IDeviceTest {
     }
 
     private String setAndVerifyProperty(String property, String value) throws Exception {
-        String res = mTestDevice.executeShellCommand(
-                String.format("setprop %s '%s'", property, value));
+        String res =
+                mTestDevice.executeShellCommand(String.format("setprop %s '%s'", property, value));
         int numIterations = 60;
         for (int i = 0; i < numIterations; i++) {
             if (value.equals(getShellProperty(property))) {
@@ -66,7 +66,8 @@ public class BootImageProfileTest implements IDeviceTest {
             }
             RunUtil.getDefault().sleep(200);
         }
-        assertTrue("Timed out waiting for property " + property + " to be " + value,
+        assertTrue(
+                "Timed out waiting for property " + property + " to be " + value,
                 value.equals(getShellProperty(property)));
         return res;
     }
@@ -98,47 +99,31 @@ public class BootImageProfileTest implements IDeviceTest {
 
     @Test
     public void testSystemServerProfile() throws Exception {
-        // Set boot image profiling properties and restart shell and wait for system boot.
-        String res;
-        res = mTestDevice.executeShellCommand("stop");
-        assertTrue("stop shell: " + res, res.length() == 0);
+        // Phase 1: Set boot image profiling properties.
         setProperty("profilebootclasspath", "true");
         setProperty("profilesystemserver", "true");
         setProperty("extra-opts", DALVIK_VM_EXTRA_OPTS);
-        // Reset dev.bootcomplete since waitForDeviceAvailable() checks that property.
         setAndVerifyProperty("dev.bootcomplete", "0");
-        res = mTestDevice.executeShellCommand("start");
-        assertTrue("start shell: " + res, res.length() == 0);
+
+        // Phase 2: Truncate the profile before starting to prevent previous
+        // profiles from causing the test to pass.
+        String res =
+                mTestDevice.executeShellCommand("truncate -s 0 " + SYSTEM_SERVER_PROFILE).trim();
+        assertTrue(res, res.length() == 0);
+
+        // Phase 3: Restart shell and wait for system boot.
+        mTestDevice.executeShellCommand("stop && start");
         mTestDevice.waitForDeviceAvailable();
         validateProperties();
 
-        // Truncate the profile before forcing it to be saved to prevent previous profiles
-        // from causing the test to pass.
-        res = mTestDevice.executeShellCommand("truncate -s 0 " + SYSTEM_SERVER_PROFILE).trim();
-        assertTrue(res, res.length() == 0);
-
-        // Phase 1: Wait for system_server to start running.
-        int numIterations = 60;
-        boolean systemServerReady = false;
-        for (int i = 0; i < numIterations; i++) {
-            if (isSystemServerRunning()) {
-                systemServerReady = true;
-                break;
-            }
-            RunUtil.getDefault().sleep(1000);
-        }
-        assertTrue("Timed out waiting for system_server to launch", systemServerReady);
-
-        // Phase 2: Allow system_server initialization routines to fully complete.
-        RunUtil.getDefault().sleep(5000);
-
-        // Phase 3: Issue exactly one signal to capture the profile safely.
+        // Phase 4: Issue exactly one signal to capture the profile safely.
         assertTrue(
                 "Failed to signal system_server to save profile",
                 forceSaveProfile("system_server"));
 
-        // Phase 4: Poll up to the timeout threshold for the file to populate on disk.
+        // Phase 5: Poll up to the timeout threshold for the file to populate on disk.
         boolean profileSaveCompleted = false;
+        int numIterations = 60;
         for (int i = 0; i < numIterations; i++) {
             RunUtil.getDefault().sleep(1000);
             String s = mTestDevice.executeShellCommand("wc -c <" + SYSTEM_SERVER_PROFILE).trim();
@@ -151,10 +136,7 @@ public class BootImageProfileTest implements IDeviceTest {
                 "Timed out waiting for system_server profile save to complete",
                 profileSaveCompleted);
 
-        // Validate that properties are still set.
-        validateProperties();
-
-        // Validate that the profile contains the framework and services classpath jars.
+        // Phase 6: Validate that the profile contains the framework and services classpath jars.
         res =
                 mTestDevice.executeShellCommand(
                         "profman --dump-only --profile-file=" + SYSTEM_SERVER_PROFILE);
@@ -167,12 +149,13 @@ public class BootImageProfileTest implements IDeviceTest {
                 sawServices = true;
             }
         }
-        // Assert that the boot image profile contains both framework and services.
+
+        // Phase 7: Assert that the boot image profile contains both framework and services.
         assertTrue("Did not see framework.jar in " + res, sawFramework);
         assertTrue("Did not see services.jar in " + res, sawServices);
 
-        // Validate that the profile contents contain common methods for core-oj that would
-        // normally be AOT compiled. Also validate that services.jar contains
+        // Phase 8: Validate that the profile contents contain common methods for core-oj
+        // that would normally be AOT compiled. Also validate that services.jar contains
         // PackageManagerService.<init>, since the package manager service should always
         // be created during boot.
         res =

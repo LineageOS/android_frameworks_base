@@ -44,6 +44,12 @@ interface BundleHeaderViewModel {
 
     val headerContentDescription: String
 
+    var topRadius: Float
+
+    var bottomRadius: Float
+
+    val shouldShowBlur: Boolean
+
     fun onHeaderClicked()
 
     fun setExpansionState(isExpanded: Boolean)

@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
@@ -56,10 +57,14 @@ interface AgentIconInteractor {
      */
     suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel
 
+    /** Publish a contextual event and returns whether the event was shown. */
+    suspend fun publishContextualEvent(event: AgentContextualEventModel): Boolean
+
     /** Clears the current on-demand agent task state and transitions back to the default icon. */
     fun clearAgentTask()
 
     companion object {
-        val WHISPER_DURATION: Duration = 5.seconds
+        val TASK_WHISPER_DURATION: Duration = 5.seconds
+        val CONTEXTUAL_WHISPER_DURATION: Duration = 30.seconds
     }
 }

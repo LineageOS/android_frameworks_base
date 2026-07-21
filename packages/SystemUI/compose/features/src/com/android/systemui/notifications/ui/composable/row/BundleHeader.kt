@@ -38,19 +38,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -152,7 +157,11 @@ fun BundleHeader(viewModel: BundleHeaderViewModel, modifier: Modifier = Modifier
         modifier =
             modifier.heightIn(min = dimensionResource(R.dimen.notification_bundle_header_height))
     ) {
-        Background(background = viewModel.backgroundDrawable, modifier = Modifier.matchParentSize())
+        Background(
+            background = viewModel.backgroundDrawable,
+            viewModel = viewModel,
+            modifier = Modifier.matchParentSize(),
+        )
         SceneTransitionLayout(
             state = state,
             // The BundleHeader is clickable, but clicks are handled at the level of the
@@ -172,14 +181,53 @@ fun BundleHeader(viewModel: BundleHeaderViewModel, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun Background(background: Drawable?, modifier: Modifier = Modifier) {
+private fun Background(
+    background: Drawable?,
+    viewModel: BundleHeaderViewModel,
+    modifier: Modifier = Modifier,
+) {
     if (background != null) {
         val painter = rememberDrawablePainter(drawable = background)
+        val view = LocalView.current
+        val drawable = remember {
+            view.viewRootImpl.createBackgroundBlurDrawable().apply {
+                setBlurRadius(0)
+                setXfermode(null)
+            }
+        }
+        val blurRadius = dimensionResource(R.dimen.notification_background_blur_radius)
+        val backgroundBlurModifier =
+            if (viewModel.shouldShowBlur) {
+                Modifier.drawBehind {
+                    drawable.apply {
+                        setCornerRadius(
+                            viewModel.topRadius,
+                            viewModel.topRadius,
+                            viewModel.bottomRadius,
+                            viewModel.bottomRadius,
+                        )
+                        setBlurRadius(blurRadius.roundToPx())
+                    }
+                    drawIntoCanvas { canvas ->
+                        drawable.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                        drawable.draw(canvas.nativeCanvas)
+                    }
+                }
+            } else {
+                SideEffect {
+                    drawable.apply {
+                        // Stop BackgroundBlurDrawable from dispatching blur regions
+                        // to SF since now blur radius is set to 0.
+                        setBlurRadius(0)
+                    }
+                }
+                null
+            }
         Image(
             painter = painter,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = modifier,
+            modifier = modifier.then(backgroundBlurModifier ?: Modifier),
         )
     }
 }

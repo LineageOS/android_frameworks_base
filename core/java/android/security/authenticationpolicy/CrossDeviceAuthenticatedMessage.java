@@ -125,7 +125,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
      * as recognized by the local (target) device.
      */
     @NonNull
-    public DeviceId getDeviceId() {
+    public DeviceId getSourceDeviceId() {
         return mDeviceId;
     }
 

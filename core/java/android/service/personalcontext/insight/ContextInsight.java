@@ -94,6 +94,10 @@ public abstract class ContextInsight {
                 INSIGHT_TYPE_LIST,
                 INSIGHT_TYPE_MAP,
                 INSIGHT_TYPE_NO_RESULT,
+                INSIGHT_TYPE_PROMPT,
+                INSIGHT_TYPE_HALO_WHISPER,
+                INSIGHT_TYPE_HALO_AUTOFILL,
+                INSIGHT_TYPE_NOTIFICATION,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface InsightType {}
@@ -128,6 +132,18 @@ public abstract class ContextInsight {
 
     /** Type identifier for {@link NoResultInsight}. */
     static final int INSIGHT_TYPE_NO_RESULT = 8;
+
+    /** Type identifier for {@link PromptInsight}. */
+    static final int INSIGHT_TYPE_PROMPT = 9;
+
+    /** Type identifier for {@link HaloWhisperInsight}. */
+    static final int INSIGHT_TYPE_HALO_WHISPER = 10;
+
+    /** Type identifier for {@link HaloAutofillInsight}. */
+    static final int INSIGHT_TYPE_HALO_AUTOFILL = 11;
+
+    /** Type identifier for {@link NotificationInsight}. */
+    static final int INSIGHT_TYPE_NOTIFICATION = 12;
 
     /**
      * Object returned when there is an unparcelling error.
@@ -231,7 +247,9 @@ public abstract class ContextInsight {
      * @param visitor The visitor to accept.
      */
     @Hide
-    public abstract void accept(@NonNull InsightVisitor visitor, int index);
+    public void accept(@NonNull InsightVisitor visitor, int index) {
+        visitor.visitUnknown(this, index);
+    }
 
     /**
      * Returns the children of this insight.
@@ -387,6 +405,10 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_LIST -> new ListInsight(constructorParams, src);
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, src);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, src);
+                case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, src);
+                case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, src);
+                case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, src);
+                case INSIGHT_TYPE_NOTIFICATION -> new NotificationInsight(constructorParams, src);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
@@ -479,6 +501,10 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_LIST -> new ListInsight(constructorParams, data);
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, data);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, data);
+                case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, data);
+                case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, data);
+                case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, data);
+                case INSIGHT_TYPE_NOTIFICATION -> new NotificationInsight(constructorParams, data);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {
@@ -489,7 +515,8 @@ public abstract class ContextInsight {
 
     /**
      * Indicates whether the insight has attribution details that can be shown. This can be
-     * checked before showing a UI to call {@link PersonalContextManager#showAttribution} to see if
+     * checked before showing a UI to call
+     * {@link android.service.personalcontext.PersonalContextManager#showAttribution} to see if
      * attribution is available.
      *
      * @see AttributionDetails
@@ -502,6 +529,39 @@ public abstract class ContextInsight {
     public AttributionDetails getAttributionDetails() {
         return mAttributionDetails;
     }
+
+    /** Reads a collection of insights (possibly subtypes of ContextInsight) from a parcel. */
+    static List<ContextInsight> readInsightsFromParcel(Parcel src) {
+        return readInsightsFromParcel(src, ContextInsight.class);
+    }
+
+    /** Reads a collection of insights (possibly subtypes of ContextInsight) from a parcel. */
+    static <T extends ContextInsight> List<T> readInsightsFromParcel(Parcel src, Class<T> clazz) {
+        final int count = src.readInt();
+        final List<T> insights = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            final ContextInsight next = ContextInsight.readFromParcel(src);
+            if (clazz.isInstance(next)) {
+                insights.add((T) next);
+            } else {
+                throw new RuntimeException("Insight couldn't be deparceled");
+            }
+        }
+        return insights;
+    }
+
+    /** Writes a collection of insights to a parcel. */
+    static void writeInsightsToParcel(
+            Collection<? extends ContextInsight> insights,
+            Parcel dest,
+            int flags,
+            boolean includeHints) {
+        dest.writeInt(insights.size());
+        for (ContextInsight insight : insights) {
+            insight.writeToParcel(dest, flags, includeHints);
+        }
+    }
+
 
     /**
      * Parameters used to create a new {@link ContextInsight}.

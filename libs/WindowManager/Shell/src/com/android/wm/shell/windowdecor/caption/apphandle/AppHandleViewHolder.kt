@@ -48,12 +48,8 @@ import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.A11Y_APP_HANDLE_MENU_OPENED
-import com.android.wm.shell.desktopmode.DesktopTasksController
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
-import com.android.wm.shell.transition.FocusTransitionObserver
-import com.android.wm.shell.windowdecor.HandleMenuController
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
@@ -77,11 +73,8 @@ class AppHandleViewHolder(
     private val windowManagerWrapper: WindowManagerWrapper,
     private val handler: Handler,
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
-    private val handleMenuController: HandleMenuController,
-    private val focusTransitionObserver: FocusTransitionObserver,
-    private val pinnedLayerController: PinnedLayerController?,
-    private val desktopTasksController: DesktopTasksController,
     decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val shouldDisableHandleInput: () -> Boolean = { false },
 ) : WindowDecorationViewHolder<AppHandleViewHolder.HandleData>() {
 
     data class HandleData(
@@ -258,6 +251,9 @@ class AppHandleViewHolder(
         // DisplayPolicy will attempt to transfer this input to status bar if it's
         // a swipe down. Pilfer here to keep the gesture in handle alone.
         view.setOnTouchListener { v, event ->
+            if (shouldDisableHandleInput()) {
+                return@setOnTouchListener false
+            }
             if (event.actionMasked == ACTION_DOWN) {
                 inputManager.pilferPointers(v.viewRootImpl.inputToken)
             }
@@ -439,6 +435,7 @@ class AppHandleViewHolder(
          * Create a [AppHandleViewHolder] object to handle caption view and status bar input layer
          * logic.
          */
+        @JvmOverloads
         fun create(
             rootView: View?,
             context: Context,
@@ -447,11 +444,8 @@ class AppHandleViewHolder(
             windowManagerWrapper: WindowManagerWrapper,
             handler: Handler,
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
-            handleMenuController: HandleMenuController,
-            focusTransitionObserver: FocusTransitionObserver,
-            pinnedLayerController: PinnedLayerController?,
-            desktopTasksController: DesktopTasksController,
             decorThemeUtilFactory: DecorThemeUtil.Factory,
+            shouldDisableHandleInput: () -> Boolean = { false },
         ): AppHandleViewHolder =
             AppHandleViewHolder(
                 rootView,
@@ -461,11 +455,8 @@ class AppHandleViewHolder(
                 windowManagerWrapper,
                 handler,
                 desktopModeUiEventLogger,
-                handleMenuController,
-                focusTransitionObserver,
-                pinnedLayerController,
-                desktopTasksController,
                 decorThemeUtilFactory,
+                shouldDisableHandleInput,
             )
     }
 

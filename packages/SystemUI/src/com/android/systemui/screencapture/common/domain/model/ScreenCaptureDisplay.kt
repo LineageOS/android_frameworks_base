@@ -19,7 +19,7 @@ package com.android.systemui.screencapture.common.domain.model
 import android.view.Display
 
 /** Collection of information about a currently available display. */
-data class ScreenCaptureDisplay(val displayId: Int, val label: CharSequence) : TargetModel {
+data class ScreenCaptureDisplay(val displayId: Int, val label: CharSequence) : CaptureItem {
     constructor(display: Display) : this(display.displayId, display.name)
 
     override val traceTag: String = "Display($displayId)"

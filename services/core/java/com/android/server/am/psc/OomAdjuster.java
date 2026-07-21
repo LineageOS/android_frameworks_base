@@ -1814,6 +1814,23 @@ public abstract class OomAdjuster {
                     }
                 }
             }
+
+            // Trace the inconsistent behavior with ProcStateController: b/475983091.
+            if (ProcessGraph.isTraceEnabled()) {
+                int pscProcState = PROCESS_STATE_CACHED_ACTIVITY;
+                if (perceptibleTaskStoppedTimeMillis >= 0) {
+                    final long now = mInjector.getUptimeMillis();
+                    if (now - perceptibleTaskStoppedTimeMillis < PERCEPTIBLE_TASK_TIMEOUT_MILLIS) {
+                        pscProcState = PROCESS_STATE_IMPORTANT_BACKGROUND;
+                    } else {
+                        pscProcState = PROCESS_STATE_LAST_ACTIVITY;
+                    }
+                }
+                if (pscProcState < mProcState) {
+                    mApp.getProcessNode().addProcStateInconsistentBehavior(
+                            ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_OTHER_ACTIVITY);
+                }
+            }
             mHasVisibleActivities = false;
         }
         // LINT.ThenChange(
@@ -2435,6 +2452,12 @@ public abstract class OomAdjuster {
                 initialCapability = PROCESS_CAPABILITY_ALL;
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to pre-set top priority to " + app + " " + e);
+
+                // Trace the inconsistent behavior with ProcStateController: b/521700925.
+                if (ProcessGraph.isTraceEnabled()) {
+                    app.getProcessNode().addProcStateInconsistentBehavior(
+                            ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_ATTACHING_TOP);
+                }
             }
         }
 

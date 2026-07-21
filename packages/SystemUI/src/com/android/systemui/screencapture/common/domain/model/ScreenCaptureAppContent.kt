@@ -29,7 +29,7 @@ data class ScreenCaptureAppContent(
     val label: CharSequence,
     val thumbnail: Bitmap?,
     val icon: Bitmap?,
-) : TargetModel {
+) : CaptureItem {
     constructor(
         context: Context,
         packageName: String,

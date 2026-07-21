@@ -784,24 +784,20 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
-    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.OnAppInteractionAccessChangedListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public android.app.AppInteractionAccessInfo getAccessInfo(@NonNull String, @NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.Map<String, Integer> getAgentAccessFlags(@NonNull String);
     method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getAgentPackageNames();
     method @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.Map<String, Integer> getTargetAccessFlags(@NonNull String);
-    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.OnAppInteractionAccessChangedListener);
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
     field public static final int ACCESS_FLAG_OTHER_DENIED = 32; // 0x20
     field public static final int ACCESS_FLAG_OTHER_GRANTED = 16; // 0x10
     field public static final int ACCESS_FLAG_USER_DENIED = 8; // 0x8
     field public static final int ACCESS_FLAG_USER_GRANTED = 4; // 0x4
     field public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS = "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
-  }
-
-  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static interface AppInteractionManager.OnAppInteractionAccessChangedListener {
-    method public void onAppInteractionAccessChanged(int);
   }
 
   public class AppOpsManager {
@@ -1329,6 +1325,10 @@ package android.app {
     method @NonNull public android.app.NotificationRule.Filter.Builder setUsers(@Nullable java.util.List<android.os.UserHandle>);
   }
 
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public interface OnAppInteractionAccessChangedListener {
+    method public void onAppInteractionAccessChanged(int);
+  }
+
   public final class RemoteLockscreenValidationResult implements android.os.Parcelable {
     method public int describeContents();
     method public int getResultCode();
@@ -1380,11 +1380,11 @@ package android.app {
   }
 
   public class SearchManager implements android.content.DialogInterface.OnCancelListener android.content.DialogInterface.OnDismissListener {
-    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void addOnSearchEngineRoleAvailabilityChangedListener(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.os.UserHandle>);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void addOnSearchEngineRoleAvailabilityChangedListenerAsUser(@NonNull android.os.UserHandle, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.os.UserHandle>);
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public String getUserSetupSearchEngineRoleHolder();
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean isSearchEngineRoleAvailable();
     method public void launchAssist(@Nullable android.os.Bundle);
-    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void removeOnSearchEngineRoleAvailabilityChangedListener(@NonNull java.util.function.Consumer<android.os.UserHandle>);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void removeOnSearchEngineRoleAvailabilityChangedListenerAsUser(@NonNull android.os.UserHandle, @NonNull java.util.function.Consumer<android.os.UserHandle>);
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE) public void setSearchEngineRoleAvailable(boolean);
     method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE) public void setUserSetupSearchEngineRoleHolder(@Nullable String);
   }
@@ -12386,17 +12386,6 @@ package android.net.wifi.nl80211 {
     field @Deprecated public final int txPacketSucceeded;
   }
 
-  @FlaggedApi("android.net.wifi.flags.wifi_scan_result_interceptor") public class WifiScanResultInterceptor {
-    method @NonNull public static java.util.List<android.net.wifi.nl80211.NativeScanResult> interceptPnoScanResults(@NonNull java.util.List<android.net.wifi.nl80211.NativeScanResult>, @NonNull android.os.Bundle);
-    method @NonNull public static java.util.List<android.net.wifi.nl80211.NativeScanResult> interceptScanResults(@NonNull java.util.List<android.net.wifi.nl80211.NativeScanResult>, @NonNull android.os.Bundle);
-    field public static final String EXTRA_PNO_SETTINGS = "android.net.wifi.nl80211.extra.PNO_SETTINGS";
-    field public static final String EXTRA_SCANNING_PARAM_ENABLE_6GHZ_RNR = "android.net.wifi.nl80211.extra.SCANNING_PARAM_ENABLE_6GHZ_RNR";
-    field public static final String EXTRA_SCANNING_PARAM_FREQUENCIES = "android.net.wifi.nl80211.extra.SCANNING_PARAM_FREQUENCIES";
-    field public static final String EXTRA_SCANNING_PARAM_HIDDEN_SSIDS = "android.net.wifi.nl80211.extra.SCANNING_PARAM_HIDDEN_SSIDS";
-    field public static final String EXTRA_SCANNING_PARAM_SCAN_TYPE = "android.net.wifi.nl80211.extra.SCANNING_PARAM_SCAN_TYPE";
-    field public static final String EXTRA_SCANNING_PARAM_VENDOR_IES = "android.net.wifi.nl80211.extra.SCANNING_PARAM_VENDOR_IES";
-  }
-
 }
 
 package android.net.wifi.sharedconnectivity.app {
@@ -14587,7 +14576,7 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticatedMessage implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
-    method @NonNull public android.companion.DeviceId getDeviceId();
+    method @NonNull public android.companion.DeviceId getSourceDeviceId();
     method @NonNull public java.time.Instant getTimestamp();
     method public boolean getWasCallingPackageInForeground();
     method public boolean isDeviceLocked();
@@ -16313,6 +16302,27 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.DisplayInsight build();
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class HaloAutofillInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getChildInsight();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class HaloAutofillInsight.Builder {
+    ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.ActionableInsight);
+    ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.DisplayInsight);
+    ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.PromptInsight);
+    method @NonNull public android.service.personalcontext.insight.HaloAutofillInsight build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class HaloWhisperInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getChildInsight();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class HaloWhisperInsight.Builder {
+    ctor public HaloWhisperInsight.Builder(@NonNull android.service.personalcontext.insight.ActionableInsight);
+    ctor public HaloWhisperInsight.Builder(@NonNull android.service.personalcontext.insight.PromptInsight);
+    method @NonNull public android.service.personalcontext.insight.HaloWhisperInsight build();
+  }
+
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class HintInvalidationInsight extends android.service.personalcontext.insight.ContextInsight {
     method @NonNull public java.util.UUID getInvalidatedHintId();
     method public boolean isHintInvalidated(@NonNull android.service.personalcontext.hint.PublishedContextHint);
@@ -16384,6 +16394,29 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.InsightFilter.Builder addInsightType(@NonNull Class<? extends android.service.personalcontext.insight.ContextInsight>);
     method @NonNull public android.service.personalcontext.insight.InsightFilter.Builder addInsightType(@NonNull String);
     method @NonNull public android.service.personalcontext.insight.InsightFilter build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public java.util.List<android.service.personalcontext.insight.ContextInsight> getChildInsights();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationInsight.Builder {
+    ctor public NotificationInsight.Builder();
+    method @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.service.personalcontext.insight.ActionableInsight);
+    method @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.service.personalcontext.insight.DisplayInsight);
+    method @NonNull public android.service.personalcontext.insight.NotificationInsight build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptInsight extends android.service.personalcontext.insight.ContextInsight {
+    method public int getCount();
+    method @NonNull public android.service.personalcontext.insight.InsightDisplayDetails getDetails();
+    method public boolean hasCount();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class PromptInsight.Builder {
+    ctor public PromptInsight.Builder(@NonNull android.service.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.service.personalcontext.insight.PromptInsight build();
+    method @NonNull public android.service.personalcontext.insight.PromptInsight.Builder setCount(int);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextInsight {
@@ -18867,6 +18900,7 @@ package android.telephony {
     method public int getErrorCode();
     field public static final int ERROR_INVALID_INFO_RECEIVED = 2; // 0x2
     field public static final int ERROR_MODEM_RESPONSE_ERROR = 3; // 0x3
+    field @FlaggedApi("com.android.internal.telephony.flags.allow_unsupported_modem_activity_info") public static final int ERROR_NOT_SUPPORTED = 4; // 0x4
     field public static final int ERROR_PHONE_NOT_AVAILABLE = 1; // 0x1
     field public static final int ERROR_UNKNOWN = 0; // 0x0
   }

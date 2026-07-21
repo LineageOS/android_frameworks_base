@@ -22,6 +22,7 @@ import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
@@ -245,53 +246,129 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun isBlurred_whenBouncerOverlayShowingOverShadeAndBlurSupported_isTrue() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_supportBlurredWallpaper, true)
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+    fun isBlurred_whenBouncerOverlayShowingOverShadeAndBlurSupported_isTrue() = kosmos.runTest {
+        overrideResource(R.bool.config_supportBlurredWallpaper, true)
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = false
 
-            assertThat(
-                    underTest.calculateBlur(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Lockscreen,
-                                currentOverlays = setOf(Overlays.Bouncer),
-                            )
-                    )
+        assertThat(
+                underTest.calculateBlur(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Lockscreen,
+                            currentOverlays = setOf(Overlays.Bouncer),
+                        )
                 )
-                .isEqualTo(0f)
+            )
+            .isEqualTo(0f)
 
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            kosmos.runCurrent()
-            assertThat(
-                    underTest.calculateBlur(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Lockscreen,
-                                currentOverlays = setOf(Overlays.Bouncer),
-                            )
-                    )
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        kosmos.runCurrent()
+        assertThat(
+                underTest.calculateBlur(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Lockscreen,
+                            currentOverlays = setOf(Overlays.Bouncer),
+                        )
                 )
-                .isEqualTo(0f)
+            )
+            .isEqualTo(0f)
 
-            assertThat(
-                    underTest.calculateBlur(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Shade,
-                                currentOverlays = setOf(Overlays.Bouncer),
-                            )
-                    )
+        assertThat(
+                underTest.calculateBlur(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Shade,
+                            currentOverlays = setOf(Overlays.Bouncer),
+                        )
                 )
-                .isEqualTo(kosmos.blurConfig.maxBlurRadiusPx)
+            )
+            .isEqualTo(kosmos.blurConfig.maxBlurRadiusPx)
 
-            assertThat(
-                    underTest.calculateBlur(
-                        transitionState = TransitionState.Idle(currentScene = Scenes.Shade)
-                    )
+        assertThat(
+                underTest.calculateBlur(
+                    transitionState = TransitionState.Idle(currentScene = Scenes.Shade)
                 )
-                .isEqualTo(0)
-        }
+            )
+            .isEqualTo(0)
+    }
+
+    @Test
+    fun carouselExpansionTarget_goneScene_isZero() = kosmos.runTest {
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = TransitionState.Idle(currentScene = Scenes.Gone)
+                )
+            )
+            .isEqualTo(0f)
+    }
+
+    @Test
+    fun carouselExpansionTarget_swipingFromGoneToShade_isZero() = kosmos.runTest {
+        val transition =
+            object : TransitionState.Transition.ChangeScene(Scenes.Gone, Scenes.Shade) {
+                override val currentScene: SceneKey = Scenes.Gone
+                override val isUserInputOngoing: Boolean = true
+                override val progress: Float = 0.5f
+                override val progressVelocity: Float = 0f
+                override val isInitiatedByUserInput: Boolean = true
+
+                override suspend fun run() {}
+
+                override fun freezeAndAnimateToCurrentState() {}
+            }
+
+        assertThat(underTest.carouselExpansionTarget(transitionState = transition))
+            .isEqualTo(0f)
+    }
+
+    @Test
+    fun carouselExpansionTarget_programmaticFromGoneToShade_isOne() = kosmos.runTest {
+        val transition =
+            object : TransitionState.Transition.ChangeScene(Scenes.Gone, Scenes.Shade) {
+                override val currentScene: SceneKey = Scenes.Gone
+                override val isUserInputOngoing: Boolean = false
+                override val progress: Float = 0.5f
+                override val progressVelocity: Float = 0f
+                override val isInitiatedByUserInput: Boolean = false
+
+                override suspend fun run() {}
+
+                override fun freezeAndAnimateToCurrentState() {}
+            }
+
+        assertThat(underTest.carouselExpansionTarget(transitionState = transition))
+            .isEqualTo(1f)
+    }
+
+    @Test
+    fun carouselExpansionTarget_shadeScene_isOne() = kosmos.runTest {
+        assertThat(
+                underTest.carouselExpansionTarget(
+                    transitionState = TransitionState.Idle(currentScene = Scenes.Shade)
+                )
+            )
+            .isEqualTo(1f)
+    }
+
+    @Test
+    fun carouselExpansionTarget_swipingFromShadeToQS_isOne() = kosmos.runTest {
+        val transition =
+            object : TransitionState.Transition.ChangeScene(Scenes.Shade, Scenes.QuickSettings) {
+                override val currentScene: SceneKey = Scenes.Shade
+                override val isUserInputOngoing: Boolean = true
+                override val progress: Float = 0.5f
+                override val progressVelocity: Float = 0f
+                override val isInitiatedByUserInput: Boolean = true
+
+                override suspend fun run() {}
+
+                override fun freezeAndAnimateToCurrentState() {}
+            }
+
+        assertThat(underTest.carouselExpansionTarget(transitionState = transition))
+            .isEqualTo(1f)
+    }
 
     private fun Kosmos.prepareConfiguration(): Int {
         val configuration = context.resources.configuration

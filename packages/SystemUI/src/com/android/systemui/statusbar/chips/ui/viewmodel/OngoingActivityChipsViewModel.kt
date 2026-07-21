@@ -26,6 +26,7 @@ import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
+import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.chips.StatusBarChipLogTags.pad
 import com.android.systemui.statusbar.chips.StatusBarChipToHunAnimation
 import com.android.systemui.statusbar.chips.StatusBarChipsLog
@@ -67,6 +68,7 @@ constructor(
     @DisplayAware displayStateInteractor: DisplayStateInteractor,
     screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     deviceEntryInteractor: DeviceEntryInteractor,
+    shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
     private val chipsRefiners: Set<@JvmSuppressWildcards OngoingActivityChipsRefiner>,
     @StatusBarChipsLog private val logger: LogBuffer,
 ) {
@@ -235,7 +237,19 @@ constructor(
 
     private val activeChips = chips.map { it.active }
 
-    /** Stores the latest on-screen bounds for each of the chips. */
+    private val areChipsVisible =
+        combine(
+            deviceEntryInteractor.isDeviceEntered,
+            shadeStatusBarComponentsInteractor.isInFullscreenMode,
+        ) { isDeviceEntered, isInFullscreenMode ->
+            !HeadlineHunAnimation.isEnabled || (isDeviceEntered && !isInFullscreenMode)
+        }
+
+    /**
+     * Stores the latest on-screen bounds for each of the chips. IMPORTANT: callers should combine
+     * this with [areChipsVisible] if their usage is dependent on the chips actually being on
+     * screen.
+     */
     // Note: This will also store bounds for chips that have been removed. We may want to clear the
     // value for removed chips.
     private val chipBounds = MutableStateFlow<Map<String, RectF>>(emptyMap())
@@ -260,9 +274,14 @@ constructor(
     }
 
     /** A flow modeling just the keys for the currently visible notification chips. */
-    private val visibleNotificationChipKeys: Flow<List<String>> = activeChips.map { chips ->
-        chips.filter { !it.isHidden }.mapNotNull { it.notificationKey }
-    }
+    private val visibleNotificationChipKeys: Flow<List<String>> =
+        combine(activeChips, areChipsVisible) { activeChips, areChipsVisible ->
+            if (areChipsVisible) {
+                activeChips.filter { !it.isHidden }.mapNotNull { it.notificationKey }
+            } else {
+                emptyList()
+            }
+        }
 
     /** Placeholder chip bounds to use if {@link StatusBarChipToHunAnimation} is disabled. */
     private val placeholderChipBounds = RectF()
@@ -275,36 +294,19 @@ constructor(
      */
     val visibleNotificationChipsWithBounds: Flow<Map<String, RectF>> =
         if (StatusBarChipToHunAnimation.isEnabled) {
-            combine(
-                    visibleNotificationChipKeys,
-                    chipBounds,
-                    deviceEntryInteractor.isDeviceEntered,
-                ) { keys, chipBounds, isDeviceEntered ->
+            combine(visibleNotificationChipKeys, chipBounds) { keys, chipBounds ->
                     // TODO(b/393369891): Should we provide the placeholder bounds as a backup and
                     //  make those bounds public so that [NotificationStackScrollLayout] can do a
                     //  good default animation for chips even if we couldn't fetch the bounds for
                     //  some reason?
-                    if (HeadlineHunAnimation.isEnabled && !isDeviceEntered) {
-                        emptyMap()
-                    } else {
-                        keys.associateWith { chipBounds[it] }.filterValuesNotNull()
-                    }
+                    keys.associateWith { chipBounds[it] }.filterValuesNotNull()
                 }
                 .distinctUntilChanged()
         } else {
-            combine(visibleNotificationChipKeys, deviceEntryInteractor.isDeviceEntered) {
-                    keys,
-                    isDeviceEntered ->
-                    // If the custom chip-to-HUN animation isn't enabled, just provide any non-null
-                    // chip bounds so that [NotificationStackScrollLayout] knows there's a status
-                    // bar chip, unless the device is not entered (in which case the chip is not
-                    // actually there).
-                    if (HeadlineHunAnimation.isEnabled && !isDeviceEntered) {
-                        emptyMap()
-                    } else {
-                        keys.associateWith { placeholderChipBounds }
-                    }
-                }
+            // If the custom chip-to-HUN animation isn't enabled, just provide any non-null chip
+            // bounds so that [NotificationStackScrollLayout] knows there's a status bar chip.
+            visibleNotificationChipKeys
+                .map { keys -> keys.associateWith { placeholderChipBounds } }
                 .distinctUntilChanged()
         }
 

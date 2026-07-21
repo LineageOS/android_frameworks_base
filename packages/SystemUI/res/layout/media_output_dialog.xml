@@ -27,13 +27,14 @@
         android:id="@+id/media_metadata_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="4dp"
+        android:layout_marginTop="4dp"
         android:gravity="start|center_vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="12dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="16dp"
         android:orientation="horizontal"
-        android:focusable="true"
         android:foreground="@drawable/media_metadata_foreground">
         <ImageView
             android:id="@+id/header_icon"
@@ -179,6 +180,7 @@
                 android:importantForAccessibility="no"/>
             <TextView
                 android:id="@+id/warning_text"
+                android:fontFamily="variable-body-medium"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"
@@ -186,6 +188,7 @@
                 android:textColor="@color/materialColorError" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/warning_fix_button"
+                android:fontFamily="variable-label-large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="8dp"

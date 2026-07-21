@@ -16,10 +16,13 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import android.platform.test.annotations.EnableFlags
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.display.data.repository.displayStateRepository
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -32,33 +35,35 @@ import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 
 @SmallTest
+@RunWith(AndroidJUnit4::class)
 class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest by
-        Kosmos.Fixture { displayAwareHeadlineViewModelImpl.also { it.activateIn(testScope) } }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        displayAwareHeadlineViewModelImpl.also { it.activateIn(testScope) }
+    }
 
     @Before fun setUp() = kosmos.run { headlineItemsAdapter = fakeHeadlineItemsAdapter }
 
     @Test
-    fun items_correctlyProvidesItems() =
-        kosmos.runTest {
-            // TODO(b/486143387): Assert that deleted items stay until transition is done
-            fakeHeadlineItemsAdapter.chips.value = emptyList()
-            assertThat(underTest.chips).hasSize(0)
+    fun items_correctlyProvidesItems() = kosmos.runTest {
+        // TODO(b/486143387): Assert that deleted items stay until transition is done
+        fakeHeadlineItemsAdapter.chips.value = emptyList()
+        assertThat(underTest.chips).hasSize(0)
 
-            fakeHeadlineItemsAdapter.chips.value = listOf(Item1)
-            assertThat(underTest.chips).hasSize(1)
-            assertThat(underTest.chips[0].key).isEqualTo(Item1.key)
+        fakeHeadlineItemsAdapter.chips.value = listOf(Item1)
+        assertThat(underTest.chips).hasSize(1)
+        assertThat(underTest.chips[0].key).isEqualTo(Item1.key)
 
-            fakeHeadlineItemsAdapter.chips.value = listOf(Item1, Item2, Item3)
-            assertThat(underTest.chips).hasSize(3)
-            assertThat(underTest.chips[0].key).isEqualTo(Item1.key)
-            assertThat(underTest.chips[1].key).isEqualTo(Item2.key)
-            assertThat(underTest.chips[2].key).isEqualTo(Item3.key)
-        }
+        fakeHeadlineItemsAdapter.chips.value = listOf(Item1, Item2, Item3)
+        assertThat(underTest.chips).hasSize(3)
+        assertThat(underTest.chips[0].key).isEqualTo(Item1.key)
+        assertThat(underTest.chips[1].key).isEqualTo(Item2.key)
+        assertThat(underTest.chips[2].key).isEqualTo(Item3.key)
+    }
 
     @Test
     fun format_whenLargeScreen_returnsExpanded() = kosmos.runTest {
@@ -72,6 +77,19 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
         val repository = displayStateRepository
         repository.setIsLargeScreen(false)
         assertThat(underTest.format).isEqualTo(HeadlineFormat.CAROUSEL)
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun hasVisibleHun_updatesCorrectly() = kosmos.runTest {
+        fakeHeadlineItemsAdapter.hasVisibleHun.value = false
+        assertThat(underTest.hasVisibleHun).isFalse()
+
+        fakeHeadlineItemsAdapter.hasVisibleHun.value = true
+        assertThat(underTest.hasVisibleHun).isTrue()
+
+        fakeHeadlineItemsAdapter.hasVisibleHun.value = false
+        assertThat(underTest.hasVisibleHun).isFalse()
     }
 
     private companion object {

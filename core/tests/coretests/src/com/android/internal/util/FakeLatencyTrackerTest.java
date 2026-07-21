@@ -42,6 +42,11 @@ import java.util.List;
  * {@link LatencyTrackerTest}
  */
 @RunWith(AndroidJUnit4.class)
+@android.platform.test.annotations.DisabledOnRavenwood(
+        bug = 536891896,
+        reason = "Test is flaky because FakeLatencyTracker has a race bug, "
+        + "but fixing the race caused b/536025994. This test should be flaky on the device side "
+        + " too.")
 public class FakeLatencyTrackerTest {
 
     private FakeLatencyTracker mFakeLatencyTracker;

@@ -111,10 +111,12 @@ import kotlinx.coroutines.Job;
 
 import java.io.PrintWriter;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
@@ -521,6 +523,15 @@ public class EdgeBackGestureHandler {
                 Log.e(TAG, "Failed to add gesture blocking activities", e);
             }
         }
+
+        Arrays.stream(context.getResources().getStringArray(
+                        R.array.config_back_gesture_blocking_activities))
+                .map(ComponentName::unflattenFromString)
+                .filter(Objects::nonNull)
+                .forEach(component -> mGestureInteractor.addGestureBlockedMatcher(
+                        new TaskMatcher.TopActivityComponent(component),
+                        GestureInteractor.Scope.Local));
+
         mLongPressTimeout = Math.min(MAX_LONG_PRESS_TIMEOUT,
                 Flags.viewconfigurationApis()
                         ? ViewConfiguration.get(context).getLongPressTimeoutMillis()

@@ -16,6 +16,7 @@
 
 package com.android.systemui.headline.ui.composable
 
+import android.annotation.SuppressLint
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,6 +27,7 @@ import com.android.systemui.common.shared.model.Text
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModelImpl
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -171,6 +173,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
     }
 
+    @SuppressLint("VisibleForTests")
     @Test
     fun onItemsChanged_currentSceneRemoved_transitionsToPreferredScene() {
         // Start with chip1 and chip2
@@ -187,6 +190,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // We should be on chip2
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
+        assertThat(underTest.prevScene).isEqualTo(GoneScene)
 
         // Remove chip2 (current scene)
         viewModel.updateChips(listOf(CHIP_1))
@@ -194,8 +198,10 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // We should transition to chip1 (new preferred scene) because current scene was removed
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
+        assertThat(underTest.prevScene).isEqualTo(GoneScene)
     }
 
+    @SuppressLint("VisibleForTests")
     @Test
     fun onItemsChanged_newItemAtTop_movesToNewScene() {
         // Start with chip1
@@ -209,6 +215,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // We should be on chip1
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
+        assertThat(underTest.prevScene).isEqualTo(GoneScene)
 
         // Add chip2 at the top (higher priority)
         viewModel.updateChips(listOf(CHIP_2, CHIP_1))
@@ -216,6 +223,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // We should move to chip2 because it is newly added
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
+        assertThat(underTest.prevScene).isEqualTo(CHIP_1.key.toSceneKey())
     }
 
     private fun advanceFrameAndAwaitIdle() {

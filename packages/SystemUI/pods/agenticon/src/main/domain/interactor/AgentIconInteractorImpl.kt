@@ -26,11 +26,13 @@ import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
-import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -38,6 +40,8 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -171,27 +175,71 @@ constructor(
             val stateChanged = transitionToDefaultStateIcon()
             SetAgentTaskResultModel.Outcome(wasStateChanged = stateChanged, wasEventShown = false)
         } else {
-            val event = request.event?.resolveClickAction()
-            val state = request.state?.resolveClickAction()
-            if (event != null) {
-                // Events take priority over states
-                processTaskEventAndState(event, state)
-            } else {
-                processTaskStateOnly(state)
+            try {
+                setAgentUpdateInternal(AgentUpdate(request))
+            } catch (e: WhisperCancellationException) {
+                e.outcome
+            } catch (e: Exception) {
+                SetAgentTaskResultModel.Error(e.message ?: "Error processing AgentTaskUpdate")
             }
         }
     }
 
+    override suspend fun publishContextualEvent(event: AgentContextualEventModel): Boolean {
+        if (!StatusBarAgentIcon.isEnabled || !isAgentIconSettingEnabled || defaultState == null) {
+            return false
+        }
+
+        val result =
+            try {
+                setAgentUpdateInternal(AgentUpdate(event))
+            } catch (e: WhisperCancellationException) {
+                e.outcome
+            }
+        return when (result) {
+            is SetAgentTaskResultModel.Error -> false
+            is SetAgentTaskResultModel.Outcome -> result.wasEventShown
+        }
+    }
+
+    private suspend fun setAgentUpdateInternal(agentUpdate: AgentUpdate): SetAgentTaskResultModel {
+        val event = agentUpdate.event?.resolveClickAction()
+        val state = agentUpdate.state?.resolveClickAction()
+        return if (event != null) {
+            // Events take priority over states
+            processTaskEventAndState(event, state)
+        } else {
+            processTaskStateOnly(state)
+        }
+    }
+
     private suspend fun processTaskEventAndState(
-        event: AgentTaskEventModel,
+        event: EventModel<*>,
         state: AgentTaskStateModel?,
     ): SetAgentTaskResultModel {
+
+        val isContextualEvent = event is AgentContextualEventModel
+
+        if (isContextualEvent && !(whisperTimeoutJob?.isCompleted ?: true)) {
+            // TODO(b/514310898): Enqueue screen whisper
+            return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        }
+
+        val duration =
+            if (isContextualEvent) {
+                AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION
+            } else {
+                AgentIconInteractor.TASK_WHISPER_DURATION
+            }
+        val timeout = duration + 5.seconds
+
         whisperSceneRepository.text = event.text
         whisperSceneRepository.background = event.background
         whisperSceneRepository.leadingIcons = event.leadingIcons
         whisperSceneRepository.trailingIcons = event.trailingIcons
-        whisperSceneRepository.clickIntent = event.clickAction
+        whisperSceneRepository.clickAction = event.clickAction
         whisperSceneRepository.contentDescription = event.contentDescription
+        whisperSceneRepository.currentTimeout = timeout
 
         // If there was a previous whisper showing, cancel it. But since the whisper showed for at
         // least some period of time, cancel it with wasEventShown=true.
@@ -205,7 +253,7 @@ constructor(
             backgroundScope.async(mainDispatcher) {
                 transitionToScene(AgentIconStl.Scenes.Whisper)
 
-                delay(AgentIconInteractor.WHISPER_DURATION)
+                delay(duration)
 
                 if (state != null) {
                     // TODO: b/521089999 - If a new state came in while the whisper was showing,
@@ -226,9 +274,8 @@ constructor(
                 }
             }
 
-        return withTimeoutOrNull(AgentIconInteractor.WHISPER_DURATION * 2) {
-            whisperTimeoutJob?.await()
-        } ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        return withTimeoutOrNull(timeout) { whisperTimeoutJob?.await() }
+            ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
     }
 
     private fun processTaskStateOnly(state: AgentTaskStateModel?): SetAgentTaskResultModel {
@@ -311,7 +358,8 @@ constructor(
         whisperSceneRepository.leadingIcons = null
         whisperSceneRepository.trailingIcons = null
         whisperSceneRepository.contentDescription = null
-        whisperSceneRepository.clickIntent = null
+        whisperSceneRepository.clickAction = null
+        whisperSceneRepository.currentTimeout = null
         whisperTimeoutJob?.cancel(
             WhisperCancellationException(
                 SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
@@ -328,11 +376,40 @@ constructor(
         }
     }
 
-    private fun AgentTaskEventModel.resolveClickAction(): AgentTaskEventModel {
+    private fun EventModel<*>.resolveClickAction(): EventModel<*> {
         return when {
-            !supportsClick && clickAction != null -> copy(clickAction = null)
-            supportsClick && clickAction == null -> copy(clickAction = defaultState?.clickAction)
+            !supportsClick && clickAction != null -> copyWithNewAction(clickAction = null)
+            supportsClick && clickAction == null ->
+                copyWithNewAction(
+                    clickAction =
+                        defaultState?.clickAction?.let { EventClickAction.PendingIntent(it) }
+                )
             else -> this
         }
     }
 }
+
+/** Single internal class to group agent task updates and contextual updates */
+private data class AgentUpdate
+private constructor(val state: AgentTaskStateModel? = null, val event: EventModel<*>? = null) {
+    constructor(
+        agentTaskUpdate: AgentTaskUpdateModel
+    ) : this(state = agentTaskUpdate.state, event = agentTaskUpdate.event)
+
+    constructor(
+        contextualEventModel: AgentContextualEventModel
+    ) : this(state = null, event = contextualEventModel)
+
+    init {
+        check(!(event is AgentContextualEventModel && state != null)) {
+            "State must be null if event is AgentContextualEventModel"
+        }
+    }
+}
+
+/**
+ * If a whisper had to be hidden before it fully expired, this exception will be sent along with a
+ * final result value.
+ */
+private data class WhisperCancellationException(val outcome: SetAgentTaskResultModel) :
+    CancellationException("Whisper cancelled by new whisper")

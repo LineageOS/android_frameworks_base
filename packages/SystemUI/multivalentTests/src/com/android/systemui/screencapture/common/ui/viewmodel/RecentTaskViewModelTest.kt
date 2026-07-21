@@ -52,7 +52,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
     val fakeComponent2 = ComponentName("FakePackage", "FakeClass2")
 
     @Test
-    fun constructor_initializesFields() =
+    fun constructor_initializesFields() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -70,7 +70,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Act
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = fakeTask,
+                    initialCaptureItem = fakeTask,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -78,16 +78,17 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeTask)
+                assertThat(captureItem).isEqualTo(fakeTask)
                 assertThat(icon).isNull()
                 assertThat(label).isNull()
                 assertThat(thumbnail).isNull()
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))
             }
         }
+    }
 
     @Test
-    fun constructor_noBackgroundColor_initializesBackgroundColorOpaqueToBlack() =
+    fun constructor_noBackgroundColor_initializesBackgroundColorOpaqueToBlack() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -105,7 +106,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Act
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = fakeTask,
+                    initialCaptureItem = fakeTask,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -113,16 +114,17 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeTask)
+                assertThat(captureItem).isEqualTo(fakeTask)
                 assertThat(icon).isNull()
                 assertThat(label).isNull()
                 assertThat(thumbnail).isNull()
                 assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
             }
         }
+    }
 
     @Test
-    fun onActivated_loadsResources() =
+    fun onActivated_loadsResources() {
         kosmos.runTest {
             // Arrange
             val fakeTask =
@@ -138,7 +140,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
                 )
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = fakeTask,
+                    initialCaptureItem = fakeTask,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -149,7 +151,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Assert
             with(viewModel) {
-                assertThat(model).isEqualTo(fakeTask)
+                assertThat(captureItem).isEqualTo(fakeTask)
                 assertThat(icon).isEqualTo(fakeScreenCaptureIconRepository.fakeIcon)
                 assertThat(label).isEqualTo(fakeScreenCaptureLabelRepository.fakeLabel)
                 assertThat(thumbnail)
@@ -157,9 +159,10 @@ class RecentTaskViewModelTest : SysuiTestCase() {
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))
             }
         }
+    }
 
     @Test
-    fun updateModel_doesNotFlicker_preservesOldResourcesUntilNewOnesLoad() =
+    fun updateCaptureItem_doesNotFlicker_preservesOldResourcesUntilNewOnesLoad() {
         kosmos.runTest {
             // Arrange
             val task1 =
@@ -187,7 +190,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             val viewModel =
                 RecentTaskViewModel(
-                    initialModel = task1,
+                    initialCaptureItem = task1,
                     iconInteractor = screenCaptureIconInteractor,
                     labelInteractor = screenCaptureLabelInteractor,
                     thumbnailInteractor = screenCaptureThumbnailInteractor,
@@ -196,10 +199,9 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             // Record all states the icon takes
             val iconStates = mutableListOf<Result<Bitmap>?>()
-            val job =
-                backgroundScope.launch {
-                    snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
-                }
+            val job = backgroundScope.launch {
+                snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
+            }
 
             // We need to wait for the repository to be ready to provide a new value
             val updatedIcon = Result.success<Bitmap>(mock())
@@ -210,12 +212,12 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             }
 
             // Act
-            viewModel.updateModel(task2)
+            viewModel.updateCaptureItem(task2)
 
             // Assert
-            // 1. The model updated immediately
-            assertThat(viewModel.model).isEqualTo(task2)
-            // 2. The background color updated immediately (derived from model)
+            // 1. The capture item updated immediately
+            assertThat(viewModel.captureItem).isEqualTo(task2)
+            // 2. The background color updated immediately (derived from captureItem)
             assertThat(viewModel.backgroundColorOpaque).isEqualTo(Color(0xFF654321))
 
             // 3. The icon is still the old one (or at least not null/failure)
@@ -232,4 +234,5 @@ class RecentTaskViewModelTest : SysuiTestCase() {
 
             job.cancel()
         }
+    }
 }

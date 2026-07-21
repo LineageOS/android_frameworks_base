@@ -27,6 +27,8 @@ import android.tools.flicker.rules.ChangeDisplayOrientationRule
 import androidx.benchmark.perfetto.ExperimentalPerfettoCaptureApi
 import androidx.benchmark.traceprocessor.ExperimentalTraceProcessorApi
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.cts.input.UinputDeviceRule
+import com.android.cts.input.UinputKeyboard
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.wm.shell.Utils
 import com.android.wm.shell.shared.desktopmode.DesktopState
@@ -47,6 +49,7 @@ abstract class TestScenarioBase(
     @get:Rule val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     @get:Rule val screenRecordRule = ScreenRecordRule(/* keepTestLevelRecordingOnSuccess= */ false)
+    @get:Rule val uinputDeviceRule = UinputDeviceRule()
     private val tapl = LauncherInstrumentation()
 
     @Rule @JvmField val testSetupRule = Utils.testSetupRuleFunctional(navigationMode, rotation)
@@ -73,5 +76,12 @@ abstract class TestScenarioBase(
         tapl.setExpectedRotation(rotation.value)
         ChangeDisplayOrientationRule.setRotation(rotation)
         tapl.launcherProcessInfo.enableTransientTaskbar(false)
+    }
+
+    companion object {
+        fun sendKeyPress(keyboard: UinputKeyboard, scanCode: Int) {
+            keyboard.injectKeyDown(scanCode)
+            keyboard.injectKeyUp(scanCode)
+        }
     }
 }

@@ -46,6 +46,7 @@ android_library {
         "sysui-helper",
         "systemui-helper",
         "desktop-test-lib",
+        "cts-input-lib",
     ],
 }
 

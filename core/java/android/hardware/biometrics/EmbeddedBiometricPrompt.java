@@ -943,6 +943,31 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     }
 
     /**
+     * Called from {@link BiometricPrompt} when authentication session is started.
+     * @param sessionId The session id for this authentication operation.
+     */
+    @Hide
+    @Override
+    public void onSessionStarted(long sessionId) {
+        mContext.getMainExecutor().execute(() -> {
+            if (mSurfaceControlViewHost != null && mEmbeddedContentWidth > 0
+                    && mEmbeddedContentHeight > 0 && mEmbeddedContent != null) {
+                try {
+                    Log.d(TAG, "onSessionStarted: calling onSurfacePackageAvailable with sessionId="
+                            + sessionId + ", width=" + mEmbeddedContentWidth + ", height="
+                            + mEmbeddedContentHeight);
+                    mService.onSurfacePackageAvailable(mBiometricPrompt.getTokenInternal(),
+                            sessionId, mSurfaceControlViewHost.getSurfacePackage(),
+                            mEmbeddedContentWidth, mEmbeddedContentHeight);
+                    mHasReportedSurfacePackage = true;
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Exception in onSessionStarted onSurfacePackageAvailable: ", e);
+                }
+            }
+        });
+    }
+
+    /**
      * Called from {@link BiometricPrompt} when SystemUI reports the style specifications for
      * BiometricPrompt.
      * @param spec The style specifications for BiometricPrompt.
@@ -1093,6 +1118,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
             mCurrentHostToken = hostToken;
             mCurrentRotation = rotation;
+            mHasReportedSurfacePackage = false;
 
             if (mEmbeddedContent == null && mEmbeddedContentFactory != null) {
                 if (targetDisplay == null) {
@@ -1115,6 +1141,54 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 Log.e(TAG, "Failed to create embedded content view from provided "
                         + "EmbeddedContentFactory.");
                 return;
+            }
+
+            if (mEmbeddedContentLayoutChangeListener != null && mEmbeddedContent != null) {
+                mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+            }
+
+            mEmbeddedContentLayoutChangeListener =
+                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                        int currentWidth = right - left;
+                        int currentHeight = bottom - top;
+                        boolean isPortrait = (rotation == Surface.ROTATION_0
+                                || rotation == Surface.ROTATION_180);
+                        int targetWidth = isPortrait ? maxWidth : currentWidth;
+
+                        boolean isMeasured = targetWidth > 0 && currentHeight > 0;
+                        boolean widthChanged = mEmbeddedContentWidth != targetWidth;
+                        boolean heightChanged = mEmbeddedContentHeight != currentHeight;
+                        if (isMeasured
+                                && (widthChanged || heightChanged || !mHasReportedSurfacePackage)) {
+                            mEmbeddedContentWidth = targetWidth;
+                            mEmbeddedContentHeight = currentHeight;
+                            if (mSurfaceControlViewHost != null) {
+                                mSurfaceControlViewHost.relayout(mEmbeddedContentWidth,
+                                        mEmbeddedContentHeight);
+                                try {
+                                    long activeSessionId =
+                                            mBiometricPrompt.getExistingAuthSessionIdInternal();
+                                    if (activeSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
+                                        mService.onSurfacePackageAvailable(
+                                                mBiometricPrompt.getTokenInternal(),
+                                                activeSessionId,
+                                                mSurfaceControlViewHost.getSurfacePackage(),
+                                                mEmbeddedContentWidth,
+                                                mEmbeddedContentHeight
+                                        );
+                                        mHasReportedSurfacePackage = true;
+                                    }
+                                } catch (RemoteException e) {
+                                    Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
+                                }
+                            } else {
+                                Log.w(TAG, "SurfaceControlViewHost is null, cannot "
+                                        + "relayout/report surface package");
+                            }
+                        }
+                    };
+            if (mEmbeddedContent != null) {
+                mEmbeddedContent.addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
             }
 
             boolean hostChanged = false;
@@ -1216,10 +1290,10 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 mEmbeddedContent.invalidate();
             }
 
+            long sessionId = mBiometricPrompt.getExistingAuthSessionIdInternal();
             if (isContentMeasured && layoutWidth > 0 && layoutHeight > 0
-                    && (!mHasReportedSurfacePackage || dimensionsChanged || hostChanged)) {
+                    && sessionId != BIOMETRIC_REQUEST_ID_UNSET && !mHasReportedSurfacePackage) {
                 try {
-                    long sessionId = mBiometricPrompt.getExistingAuthSessionIdInternal();
                     Log.d(TAG, "Calling onSurfacePackageAvailable with sessionId=" + sessionId
                             + ", width=" + layoutWidth + ", height=" + layoutHeight);
                     mService.onSurfacePackageAvailable(mBiometricPrompt.getTokenInternal(),
@@ -1229,50 +1303,6 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 } catch (RemoteException e) {
                     Log.e(TAG, "Exception in onSurfacePackageAvailable: ", e);
                 }
-            }
-
-            if (mEmbeddedContentLayoutChangeListener != null && mEmbeddedContent != null) {
-                mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
-            }
-
-            mEmbeddedContentLayoutChangeListener =
-                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                        int currentWidth = right - left;
-                        int currentHeight = bottom - top;
-                        boolean isPortrait = (rotation == Surface.ROTATION_0
-                                || rotation == Surface.ROTATION_180);
-                        int targetWidth = isPortrait ? maxWidth : currentWidth;
-
-                        boolean isMeasured = targetWidth > 0 && currentHeight > 0;
-                        boolean widthChanged = mEmbeddedContentWidth != targetWidth;
-                        boolean heightChanged = mEmbeddedContentHeight != currentHeight;
-                        if (isMeasured
-                                && (widthChanged || heightChanged || !mHasReportedSurfacePackage)) {
-                            mEmbeddedContentWidth = targetWidth;
-                            mEmbeddedContentHeight = currentHeight;
-                            if (mSurfaceControlViewHost != null) {
-                                mSurfaceControlViewHost.relayout(mEmbeddedContentWidth,
-                                        mEmbeddedContentHeight);
-                                try {
-                                    mService.onSurfacePackageAvailable(
-                                            mBiometricPrompt.getTokenInternal(),
-                                            mBiometricPrompt.getExistingAuthSessionIdInternal(),
-                                            mSurfaceControlViewHost.getSurfacePackage(),
-                                            mEmbeddedContentWidth,
-                                            mEmbeddedContentHeight
-                                    );
-                                    mHasReportedSurfacePackage = true;
-                                } catch (RemoteException e) {
-                                    Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
-                                }
-                            } else {
-                                Log.w(TAG, "SurfaceControlViewHost is null, cannot "
-                                        + "relayout/report surface package");
-                            }
-                        }
-                    };
-            if (mEmbeddedContent != null) {
-                mEmbeddedContent.addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
             }
             registerActivityLifecycleCallbacks();
             matchStyle();

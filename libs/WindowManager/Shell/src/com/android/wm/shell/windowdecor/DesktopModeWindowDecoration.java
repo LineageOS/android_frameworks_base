@@ -1026,10 +1026,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                     mWindowManagerWrapper,
                     mHandler,
                     mDesktopModeUiEventLogger,
-                    this,
-                    mFocusTransitionObserver,
-                    mPinnedLayerController,
-                    mDesktopTasksController,
                     mDecorThemeUtilFactory
             );
         } else if (mRelayoutParams.mLayoutResId == R.layout.desktop_mode_app_header) {

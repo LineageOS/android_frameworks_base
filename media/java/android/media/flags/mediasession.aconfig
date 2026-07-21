@@ -33,3 +33,10 @@ flag {
   bug: "442621818"
   is_exported: true
 }
+
+flag {
+  name: "push_media_key_event_session_from_service_on_add"
+  namespace: "media_solutions"
+  description: "Push active media key event session to listener directly upon registration from MediaSessionService"
+  bug: "389531777"
+}

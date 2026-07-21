@@ -3975,7 +3975,6 @@ public class DevicePolicyManager {
     public static final int OPERATION_SET_CONTENT_PROTECTION_POLICY = 41;
 
     @TestApi
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final int OPERATION_SET_APP_FUNCTIONS_POLICY = 42;
 
     private static final String PREFIX_OPERATION = "OPERATION_";
@@ -4390,13 +4389,11 @@ public class DevicePolicyManager {
      *
      * <p>If no admin set this policy, it means appfunctions are enabled.
      */
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final int APP_FUNCTIONS_NOT_CONTROLLED_BY_POLICY = 0;
 
     /** Indicates that {@link android.app.appfunctions.AppFunctionManager} is controlled and
      * disabled by policy, i.e. no apps in the current user are allowed to expose app functions.
      */
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final int APP_FUNCTIONS_DISABLED = 1;
 
     /**
@@ -4408,7 +4405,6 @@ public class DevicePolicyManager {
      * profile interactions (even if the caller has permissions required to interact across users).
      * appfunctions can still be used within the a user profile boundary.
      */
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final int APP_FUNCTIONS_DISABLED_CROSS_PROFILE = 2;
 
     @Hide
@@ -4438,7 +4434,6 @@ public class DevicePolicyManager {
      * of the permission {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_APP_FUNCTIONS}.
      */
     @RequiresPermission(value = MANAGE_DEVICE_POLICY_APP_FUNCTIONS, conditional = true)
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public void setAppFunctionsPolicy(@AppFunctionsPolicy int policy) {
         throwIfParentInstance("setAppFunctionsPolicy");
         if (mService != null) {
@@ -4460,7 +4455,6 @@ public class DevicePolicyManager {
      * of the permission {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_APP_FUNCTIONS}.
      */
     @RequiresPermission(value = MANAGE_DEVICE_POLICY_APP_FUNCTIONS, conditional = true)
-    @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public @AppFunctionsPolicy int getAppFunctionsPolicy() {
         throwIfParentInstance("getAppFunctionsPolicy");
         if (mService != null) {

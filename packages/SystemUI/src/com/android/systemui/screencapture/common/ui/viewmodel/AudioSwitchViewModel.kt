@@ -37,10 +37,10 @@ import javax.inject.Inject
  * ```
  */
 interface AudioSwitchViewModel {
-    /** Whether target audio should be captured. */
+    /** Whether item audio should be captured. */
     val captureAudio: State<Boolean>
 
-    /** Sets whether target audio should be captured. */
+    /** Sets whether item audio should be captured. */
     fun setCaptureAudio(captureAudio: Boolean)
 }
 

@@ -26,8 +26,8 @@ import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
-import android.util.Log;
 import android.util.MathUtils;
+import android.util.Slog;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -84,7 +84,7 @@ public class ScreenInternalAudioRecorder {
         mMuxer = new MediaMuxer(outFile, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         mMediaProjection = mp;
         mAudioHelper = audioHelper;
-        Log.d(TAG, "creating audio file " + outFile + ", mic file " + outFileMic);
+        Slog.d(TAG, "creating audio file " + outFile + ", mic file " + outFileMic);
         setupSimple(outFileMic);
     }
     /**
@@ -119,7 +119,7 @@ public class ScreenInternalAudioRecorder {
                 mConfig.sampleRate, mConfig.channelInMask,
                 mConfig.encoding) * 2;
 
-        Log.d(TAG, "audio buffer size: " + size + ", mUseMicTrack: " + mUseMicTrack);
+        Slog.d(TAG, "audio buffer size: " + size + ", mUseMicTrack: " + mUseMicTrack);
 
         if (mInternal) {
             AudioFormat format = new AudioFormat.Builder()
@@ -260,9 +260,9 @@ public class ScreenInternalAudioRecorder {
 
                 //exit the loop when at end of stream
                 if (readBytes < 0) {
-                    Log.e(TAG, "read error " + readBytes +
-                            ", shorts internal: " + readShortsInternal +
-                            ", shorts mic: " + readShortsMic);
+                    Slog.e(TAG, "read error " + readBytes
+                            + ", shorts internal: " + readShortsInternal
+                            + ", shorts mic: " + readShortsMic);
                     break;
                 }
                 long baseBytes = mTotalBytes;
@@ -407,7 +407,7 @@ public class ScreenInternalAudioRecorder {
 
         if (mInternal) {
             mAudioRecord.startRecording();
-            Log.d(TAG, "channel count " + mAudioRecord.getChannelCount());
+            Slog.d(TAG, "channel count " + mAudioRecord.getChannelCount());
         }
         if (mMic) {
             // Setup BT SCO before starting internal audio capture to avoid routing

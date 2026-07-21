@@ -46,6 +46,7 @@ fun TransitionBuilder.fromBouncerTransition(translateUpwards: Boolean = false) {
     fractionRange(start = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.Background) }
     fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.ContainerBackground) }
     fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.BottomButtons) }
+    fractionRange(end = TO_BOUNCER_FADE_FRACTION) { fade(Bouncer.Elements.FullscreenScrim) }
 }
 
 fun TransitionBuilder.fromBouncerPreview() {

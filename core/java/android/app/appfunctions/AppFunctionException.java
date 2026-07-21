@@ -15,9 +15,6 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
-
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -36,7 +33,6 @@ import java.util.Objects;
  * <p>This exception may include a {@link AppFunctionException#getExtras() Bundle} containing
  * additional error-specific metadata.
  */
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public final class AppFunctionException extends Exception implements Parcelable {
     /**
      * The caller does not have the permission to execute an app function.
@@ -209,9 +205,6 @@ public final class AppFunctionException extends Exception implements Parcelable 
      *
      * <p>This method returns {@code ERROR_CATEGORY_UNKNOWN} if the error code does not belong to
      * any error category.
-     *
-     * <p>See {@link ErrorCategory} for a complete list of error categories and their corresponding
-     * error code ranges.
      */
     @ErrorCategory
     public int getErrorCategory() {

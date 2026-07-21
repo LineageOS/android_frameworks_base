@@ -20,6 +20,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManagerInternal
 import android.graphics.PointF
+import android.hardware.devicestate.DeviceState
+import android.hardware.devicestate.DeviceStateManager
 import android.hardware.display.DisplayManager
 import android.hardware.display.DisplayViewport
 import android.hardware.display.VirtualDisplay
@@ -32,6 +34,7 @@ import android.os.PermissionEnforcer
 import android.os.SystemClock
 import android.os.test.FakePermissionEnforcer
 import android.os.test.TestLooper
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.DisabledOnRavenwood
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
@@ -58,6 +61,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyFloat
@@ -216,6 +220,51 @@ class InputManagerServiceTests {
         // Called thrice at boot, since there are individual callbacks to update the
         // key repeat timeout, the key repeat delay and whether key repeat enabled.
         verify(native, times(3)).setKeyRepeatConfiguration(anyInt(), anyInt(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(com.android.input.flags.Flags.FLAG_SWAP_VOLUME_KEYS)
+    fun testSwapVolumeKeys_registersDeviceStateCallbackAndUpdatesNative() {
+        val deviceStateManager = mock(DeviceStateManager::class.java)
+        testableContext.addMockSystemService(DeviceStateManager::class.java, deviceStateManager)
+
+        runWithShellPermissionIdentity { service.systemRunning() }
+
+        val captor = ArgumentCaptor.forClass(DeviceStateManager.DeviceStateCallback::class.java)
+        verify(deviceStateManager).registerCallback(any(), captor.capture())
+
+        val callback = captor.value
+
+        val slateState = mock(DeviceState::class.java)
+        whenever(slateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)).thenReturn(true)
+        callback.onDeviceStateChanged(slateState)
+        verify(native).setSlateDeviceState(true)
+
+        val nonSlateState = mock(DeviceState::class.java)
+        whenever(nonSlateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)).thenReturn(false)
+        callback.onDeviceStateChanged(nonSlateState)
+        verify(native).setSlateDeviceState(false)
+    }
+
+    @Test
+    @DisableFlags(com.android.input.flags.Flags.FLAG_SWAP_VOLUME_KEYS)
+    fun testSwapVolumeKeysDisabled_doesNotRegisterDeviceStateCallback() {
+        val deviceStateManager = mock(DeviceStateManager::class.java)
+        testableContext.addMockSystemService(DeviceStateManager::class.java, deviceStateManager)
+
+        runWithShellPermissionIdentity { service.systemRunning() }
+
+        verifyNoInteractions(deviceStateManager)
+    }
+
+    @Test
+    @EnableFlags(com.android.input.flags.Flags.FLAG_SWAP_VOLUME_KEYS)
+    fun testSwapVolumeKeys_nullDeviceStateManager_handlesGracefully() {
+        testableContext.addMockSystemService(DeviceStateManager::class.java, null)
+
+        runWithShellPermissionIdentity { service.systemRunning() }
+
+        verify(native, never()).setSlateDeviceState(anyBoolean())
     }
 
     @Test

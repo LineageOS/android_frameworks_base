@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.util.fastAny
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.internal.annotations.VisibleForTesting
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
@@ -56,7 +58,7 @@ fun rememberHeadlineCarouselSceneState(
     // Using a launched effect here means that the state is updated one frame late.
     // This is necessary to avoid recompositions and launching transitions in composition.
     LaunchedEffect(currentChips, currentBriefs) {
-        state.onItemsChanged(currentChips, currentBriefs)
+        state.onItemsChanged(newChips = currentChips, newBriefs = currentBriefs)
     }
 
     return state
@@ -73,6 +75,10 @@ fun rememberHeadlineCarouselSceneState(
 class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: SceneKey?) {
     private var activeChips: List<HeadlineChipItemViewModel> = viewModel.chips
     private var activeBriefs: List<HeadlineBriefItemViewModel> = viewModel.briefs
+
+    @VisibleForTesting
+    var prevScene: SceneKey = GoneScene
+        private set
 
     /** The list of all chips scenes to be composed, including deleted and retained ones. */
     var allChipsScenes: List<HeadlineChipItemViewModel> by mutableStateOf(viewModel.chips)
@@ -120,15 +126,29 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
         activeChips = newChips
         activeBriefs = newBriefs
 
-        // Animate to the new preferred scene if items were added OR the current scene is removed,
-        // otherwise stay on the current scene
-        animateOrSnapTo(
+        val initialScene = state.currentScene.takeIf { !wereItemsAdded }
+        val newScene =
             calculatePreferredScene(
                 briefs = newBriefs,
                 chips = newChips,
-                initialScene = state.currentScene.takeIf { !wereItemsAdded },
+                initialScene = initialScene,
             )
-        )
+        if (HeadlineHunAnimation.isEnabled && newScene != state.currentScene) {
+            val isCurrentSceneStillValid =
+                newChips.any { it.key.toSceneKey() == state.currentScene } ||
+                    newBriefs.any { it.key.toSceneKey() == state.currentScene } ||
+                    state.currentScene == GoneScene
+            prevScene =
+                if (isCurrentSceneStillValid) {
+                    state.currentScene
+                } else {
+                    GoneScene
+                }
+        }
+
+        // Animate to the new preferred scene if items were added OR the current scene is removed,
+        // otherwise stay on the current scene
+        animateOrSnapTo(newScene)
     }
 
     /**
@@ -148,10 +168,9 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
 
         // Find items that were in the previous list but are now retained (deleted but still
         // animating)
-        val retained =
-            previousFullList.filter { item ->
-                item.key !in activeKeys && willItemSceneBeComposed(item.key)
-            }
+        val retained = previousFullList.filter { item ->
+            item.key !in activeKeys && willItemSceneBeComposed(item.key)
+        }
 
         // Start with the new active items
         val result = newActiveList.toMutableList()
@@ -184,14 +203,12 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
     }
 
     private fun pruneItems() {
-        allChipsScenes =
-            allChipsScenes.filter { item ->
-                item in activeChips || willItemSceneBeComposed(item.key)
-            }
-        allBriefsScenes =
-            allBriefsScenes.filter { item ->
-                item in activeBriefs || willItemSceneBeComposed(item.key)
-            }
+        allChipsScenes = allChipsScenes.filter { item ->
+            item in activeChips || willItemSceneBeComposed(item.key)
+        }
+        allBriefsScenes = allBriefsScenes.filter { item ->
+            item in activeBriefs || willItemSceneBeComposed(item.key)
+        }
     }
 
     /** Returns true if the scene is currently or will be composed. */

@@ -51,6 +51,24 @@ fun Kosmos.createRow(): ExpandableNotificationRow {
 fun Kosmos.createInitializedRow(): ExpandableNotificationRow {
     val row = Mockito.spy(createRow())
     whenever(row.hasFinishedInitialization()).thenReturn(true)
+
+    val handler =
+        android.os.Handler(android.os.Looper.myLooper() ?: android.os.Looper.getMainLooper())
+
+    whenever(row.post(org.mockito.kotlin.any())).thenAnswer { invocation ->
+        handler.post(invocation.getArgument(0))
+    }
+
+    whenever(row.postDelayed(org.mockito.kotlin.any(), org.mockito.kotlin.any())).thenAnswer {
+        invocation ->
+        handler.postDelayed(invocation.getArgument(0), invocation.getArgument(1))
+    }
+
+    whenever(row.removeCallbacks(org.mockito.kotlin.any())).thenAnswer { invocation ->
+        handler.removeCallbacks(invocation.getArgument(0))
+        true
+    }
+
     return row
 }
 
@@ -64,6 +82,9 @@ fun Kosmos.createRowGroup(childCount: Int = 4): ExpandableNotificationRow {
 }
 
 /** An notification backed ExpandableNotificationRow with 4 children. */
-fun Kosmos.createRowGroup(childCount: Int = 4, channel: NotificationChannel): ExpandableNotificationRow {
+fun Kosmos.createRowGroup(
+    childCount: Int = 4,
+    channel: NotificationChannel,
+): ExpandableNotificationRow {
     return expandableNotificationRowBuilder.createRowGroup(childCount, channel)
 }

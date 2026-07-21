@@ -200,7 +200,6 @@ public class NotificationStackScrollLayout
     private final ExpandHelper mExpandHelper;
     private NotificationSwipeHelper mSwipeHelper;
     private int mCurrentStackHeight = Integer.MAX_VALUE;
-    private boolean mHighPriorityBeforeSpeedBump;
 
     private float mExpandedHeight;
     private int mOwnScrollY;
@@ -276,9 +275,6 @@ public class NotificationStackScrollLayout
     private boolean mAnimationsEnabled;
     private boolean mChangePositionInProgress;
     private boolean mChildTransferInProgress;
-
-    private int mSpeedBumpIndex = -1;
-    private boolean mSpeedBumpIndexDirty = true;
 
     /**
      * The raw amount of the overScroll on the top, which is not rubber-banded.
@@ -1079,37 +1075,6 @@ public class NotificationStackScrollLayout
         return mAmbientState.isPulseExpanding();
     }
 
-    public int getSpeedBumpIndex() {
-        if (mSpeedBumpIndexDirty) {
-            mSpeedBumpIndexDirty = false;
-            int speedBumpIndex = 0;
-            int currentIndex = 0;
-            final int n = getChildCount();
-            for (int i = 0; i < n; i++) {
-                View view = getChildAt(i);
-                if (view.getVisibility() == View.GONE
-                        || !(view instanceof ExpandableNotificationRow row)) {
-                    continue;
-                }
-                int bucket = row.getEntryAdapter().getSectionBucket();
-                boolean isAmbient = row.getEntryAdapter().isAmbient();
-                currentIndex++;
-                boolean beforeSpeedBump;
-                if (mHighPriorityBeforeSpeedBump) {
-                    beforeSpeedBump = bucket < BUCKET_SILENT;
-                } else {
-                    beforeSpeedBump = !isAmbient;
-                }
-                if (beforeSpeedBump) {
-                    speedBumpIndex = currentIndex;
-                }
-            }
-
-            mSpeedBumpIndex = speedBumpIndex;
-        }
-        return mSpeedBumpIndex;
-    }
-
     private boolean mSuppressChildrenMeasureAndLayout = false;
 
     /**
@@ -1491,7 +1456,7 @@ public class NotificationStackScrollLayout
         mAmbientState.setCurrentScrollVelocity(mScroller.isFinished()
                 ? 0
                 : mScroller.getCurrVelocity());
-        mStackScrollAlgorithm.resetViewStates(mAmbientState, getSpeedBumpIndex());
+        mStackScrollAlgorithm.resetViewStates(mAmbientState);
         if (!isCurrentlyAnimating() && !mNeedsAnimation) {
             applyCurrentState();
         } else {
@@ -5893,20 +5858,17 @@ public class NotificationStackScrollLayout
     public void removeContainerView(View v) {
         Assert.isMainThread();
         removeView(v);
-        updateSpeedBumpIndex();
     }
 
     public void addContainerView(View v) {
         Assert.isMainThread();
         addView(v);
-        updateSpeedBumpIndex();
     }
 
     public void addContainerViewAt(View v, int index) {
         Assert.isMainThread();
         ensureRemovedFromTransientContainer(v);
         addView(v, index);
-        updateSpeedBumpIndex();
     }
 
     private void ensureRemovedFromTransientContainer(View v) {
@@ -6284,7 +6246,6 @@ public class NotificationStackScrollLayout
         if (!SceneContainerFlag.isEnabled()) {
             mShelf.setOnKeyguard(statusBarState == StatusBarState.KEYGUARD);
         }
-        updateSpeedBumpIndex();
         updateDismissBehavior();
     }
 
@@ -6891,10 +6852,6 @@ public class NotificationStackScrollLayout
 
     void setClearAllAnimationListener(ClearAllAnimationListener clearAllAnimationListener) {
         mClearAllAnimationListener = clearAllAnimationListener;
-    }
-
-    public void setHighPriorityBeforeSpeedBump(boolean highPriorityBeforeSpeedBump) {
-        mHighPriorityBeforeSpeedBump = highPriorityBeforeSpeedBump;
     }
 
     void setClearAllFinishedWhilePanelExpandedRunnable(Runnable runnable) {
@@ -7542,10 +7499,6 @@ public class NotificationStackScrollLayout
          * @param locations mapping of Notification keys to locations.
          */
         void onChildLocationsChanged(Callable<Map<String, Integer>> locations);
-    }
-
-    private void updateSpeedBumpIndex() {
-        mSpeedBumpIndexDirty = true;
     }
 
     private void resetAllSwipeState() {

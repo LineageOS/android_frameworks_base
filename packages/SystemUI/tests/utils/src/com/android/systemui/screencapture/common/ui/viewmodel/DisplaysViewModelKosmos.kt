@@ -19,15 +19,15 @@ package com.android.systemui.screencapture.common.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureDisplayInteractor
 
-var Kosmos.displaysViewModel: DisplaysViewModel by
-    Kosmos.Fixture {
-        DisplaysViewModelImpl(
-            interactor = screenCaptureDisplayInteractor,
-            displayViewModelFactory = displayViewModelFactory,
-            drawableLoaderViewModel = drawableLoaderViewModel,
-            audioSwitchViewModel = AudioSwitchViewModelImpl(),
-        )
-    }
+var Kosmos.displaysViewModel: DisplaysViewModel by Kosmos.Fixture {
+    DisplaysViewModelImpl(
+        interactor = screenCaptureDisplayInteractor,
+        displayViewModelFactory = displayViewModelFactory,
+        drawableLoaderViewModel = drawableLoaderViewModel,
+        audioSwitchViewModel = audioSwitchViewModel,
+    )
+}
 
-val Kosmos.fakeDisplaysViewModel by
-    Kosmos.Fixture { FakeDisplaysViewModel(displayViewModelFactory, drawableLoaderViewModel) }
+val Kosmos.fakeDisplaysViewModel by Kosmos.Fixture {
+    FakeDisplaysViewModel(displayViewModelFactory, drawableLoaderViewModel)
+}

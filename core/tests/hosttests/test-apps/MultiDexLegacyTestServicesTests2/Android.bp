@@ -21,7 +21,6 @@ android_test {
 
     srcs: ["src/**/*.java"],
 
-    libs: ["android-support-multidex"],
     static_libs: ["androidx.test.rules"],
 
     sdk_version: "19",

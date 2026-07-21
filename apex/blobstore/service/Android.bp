@@ -34,6 +34,9 @@ java_library {
         "services.core",
         "services.usage",
     ],
+    static_libs: [
+        "blobstore_framework_flags_java",
+    ],
     visibility: [
         // These are required until blobstore is properly unbundled.
         "//frameworks/base/services",

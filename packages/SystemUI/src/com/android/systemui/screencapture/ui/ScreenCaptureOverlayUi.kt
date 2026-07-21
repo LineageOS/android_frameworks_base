@@ -19,6 +19,7 @@
 package com.android.systemui.screencapture.ui
 
 import android.graphics.Region
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -37,10 +38,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -134,15 +131,6 @@ private fun Camera(
             outTouchableRegion.set(transformationViewModel.touchableRegion)
         }
 
-        val tooltipState = rememberTooltipState(isPersistent = true)
-        LaunchedEffect(tooltip) {
-            if (tooltip is CameraTooltipModel.Visible) {
-                tooltipState.show()
-            } else {
-                tooltipState.dismiss()
-            }
-        }
-
         Box(
             contentAlignment = Alignment.BottomEnd,
             modifier =
@@ -183,55 +171,56 @@ private fun Camera(
                     surface.onDestroyed { viewModel.onSurfaceDestroyed() }
                 }
             }
-            TooltipBox(
-                positionProvider =
-                    TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = {
-                    if (tooltip is CameraTooltipModel.Visible) {
-                        CameraTooltip(
-                            icon = tooltip.icon,
-                            title = tooltip.title,
-                            message = tooltip.message,
-                            onDismiss = { onDismissTooltip() },
+            Spacer(
+                modifier =
+                    sizeModifier
+                        .onGloballyPositioned { layoutCoordinates ->
+                            val boundsInWindow = layoutCoordinates.boundsInWindow(false)
+                            transformationViewModel.onSurfaceScreenBoundsUpdated(boundsInWindow)
+                        }
+                        .graphicsLayer {
+                            translationX = transformationViewModel.offsetX
+                            translationY = transformationViewModel.offsetY
+                            rotationZ = transformationViewModel.rotation
+                            scaleX = transformationViewModel.scale
+                            scaleY = transformationViewModel.scale
+                        }
+                        .selfieTransformableModifier(
+                            viewModel = transformationViewModel,
+                            isEverywhere = false,
                         )
-                    }
-                },
-                state = tooltipState,
-                onDismissRequest = {
-                    /* do nothing. Only a corresponding action can dismiss a tooltip */
-                },
-                focusable = false,
-                enableUserInput = false,
-            ) {
-                Spacer(
-                    modifier =
-                        sizeModifier
-                            .onGloballyPositioned { layoutCoordinates ->
-                                val boundsInWindow = layoutCoordinates.boundsInWindow(false)
-                                transformationViewModel.onSurfaceScreenBoundsUpdated(boundsInWindow)
-                            }
-                            .graphicsLayer {
-                                translationX = transformationViewModel.offsetX
-                                translationY = transformationViewModel.offsetY
-                                rotationZ = transformationViewModel.rotation
-                                scaleX = transformationViewModel.scale
-                                scaleY = transformationViewModel.scale
-                            }
-                            .selfieTransformableModifier(
-                                viewModel = transformationViewModel,
-                                isEverywhere = false,
+                        .thenIf(viewModel.areTapsSupported) {
+                            Modifier.clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClick = { viewModel.onSurfaceClicked() },
                             )
-                            .thenIf(viewModel.areTapsSupported) {
-                                Modifier.clickable(
-                                    interactionSource = null,
-                                    indication = null,
-                                    onClick = { viewModel.onSurfaceClicked() },
-                                )
-                            }
-                            .thenIf(transformationViewModel.shouldShowTouchBounds) {
-                                Modifier.background(Color.Green.copy(alpha = 0.5f))
-                            }
-                )
+                        }
+                        .thenIf(transformationViewModel.shouldShowTouchBounds) {
+                            Modifier.background(Color.Green.copy(alpha = 0.5f))
+                        }
+            )
+            Crossfade(targetState = tooltip, modifier = Modifier.fillMaxSize()) { currentTooltip ->
+                if (currentTooltip is CameraTooltipModel.Visible) {
+                    val paddingPx = with(LocalDensity.current) { 16.dp.roundToPx() }
+                    CameraTooltip(
+                        icon = currentTooltip.icon,
+                        title = currentTooltip.title,
+                        message = currentTooltip.message,
+                        onDismiss = { onDismissTooltip() },
+                        modifier =
+                            Modifier.widthIn(max = 348.dp).graphicsLayer {
+                                val position =
+                                    transformationViewModel.calculateTooltipPosition(
+                                        size.width.toInt(),
+                                        size.height.toInt(),
+                                        paddingPx,
+                                    )
+                                translationX = position.x
+                                translationY = position.y
+                            },
+                    )
+                }
             }
         }
     }

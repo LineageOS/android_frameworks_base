@@ -75,7 +75,6 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
 
 import static com.android.graphics.surfaceflinger.flags.Flags.setClientDrawnCornerRadii;
-import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.wm.ActivityClientController.reportMultiwindowFullscreenRequestFallbackResult;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
@@ -3062,7 +3061,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 mController.mAtm.mRootWindowContainer.getDisplayContent(recentsDisplayId);
         final WindowState navWindow = dc.getDisplayPolicy().getNavigationBar();
         if (navWindow == null) return;
-        if (!gesturePapercutsPart1() || !Flags.navbarRecentsHandleFade()) {
+        if (!NavBarFadeAnimationController.shouldFadeNavbarAndRecents()) {
             navWindow.setSurfaceTranslationY(0);
         }
 
@@ -3071,7 +3070,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
         // Use a fresh transaction for everything to ensure it starts NOW.
         final SurfaceControl.Transaction t =
-                gesturePapercutsPart1() && Flags.navbarRecentsHandleFade()
+                NavBarFadeAnimationController.shouldFadeNavbarAndRecents()
                         ? mWmService.mTransactionFactory.get()
                         : dc.getPendingTransaction();
 
@@ -3089,7 +3088,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         }
 
         final boolean useSequentialFade =
-                gesturePapercutsPart1() && Flags.navbarRecentsHandleFade() && animate
+                NavBarFadeAnimationController.shouldFadeNavbarAndRecents() && animate
                         && target != null && target.getSurfaceControl() != null
                         && parent.getSurfaceControl() != null;
 

@@ -95,21 +95,20 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             screenCaptureAppContentRepository = fakeScreenCaptureAppContentRepository
         }
 
-    private val Kosmos.fakeRecentTask by
-        Kosmos.Fixture {
-            RecentTask(
-                taskId = 1,
-                displayId = 2,
-                userId = 3,
-                topActivityComponent = ComponentName("FakeTopPackage", "FakeTopClass"),
-                baseIntentComponent = ComponentName("FakeBasePackage", "FakeClass"),
-                baseIntent = Intent(),
-                colorBackground = 0x12345699,
-                isForegroundTask = true,
-                userType = UserType.MAIN,
-                splitBounds = null,
-            )
-        }
+    private val Kosmos.fakeRecentTask by Kosmos.Fixture {
+        RecentTask(
+            taskId = 1,
+            displayId = 2,
+            userId = 3,
+            topActivityComponent = ComponentName("FakeTopPackage", "FakeTopClass"),
+            baseIntentComponent = ComponentName("FakeBasePackage", "FakeClass"),
+            baseIntent = Intent(),
+            colorBackground = 0x12345699,
+            isForegroundTask = true,
+            userType = UserType.MAIN,
+            splitBounds = null,
+        )
+    }
 
     private val viewModel: ScreenCaptureShareScreenViewModel by lazy {
         kosmos.screenCaptureShareScreenViewModel
@@ -165,50 +164,58 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun initialState_initialSourceIsAppContent_showsAppContentsViewModel() =
+    fun initialState_initialSourceIsAppContent_showsAppContentsViewModel() {
         kosmos.runTest {
             setupViewModel(config = createConfig(initialSource = PROJECTION_SOURCE_APP_CONTENT))
 
             // Assert that the initial values are as expected upon creation and activation.
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(AppContentsViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(AppContentsViewModel::class.java)
 
             assertThat(viewModel.isUiVisible).isTrue()
         }
+    }
 
     @Test
-    fun initialState_initialSourceIsEntireScreen_showsDisplaysViewModel() =
+    fun initialState_initialSourceIsEntireScreen_showsDisplaysViewModel() {
         kosmos.runTest {
             // Setup the interactor for this specific test case.
             setupViewModel(config = createConfig(initialSource = PROJECTION_SOURCE_DISPLAY))
 
             // Assert that the initial values are as expected upon creation and activation.
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(DisplaysViewModel::class.java)
             assertThat(viewModel.isUiVisible).isTrue()
         }
+    }
 
     @Test
-    fun initialState_appContentSharingDisabled_showsAppSharing() =
+    fun initialState_appContentSharingDisabled_showsAppSharing() {
         kosmos.runTest {
             // Setup the interactor for this specific test case.
             setupViewModel(config = createConfig(appContentEnabled = false))
 
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(RecentTasksViewModel::class.java)
         }
+    }
 
     @Test
-    fun initialState_appAndAppContentSharingDisabled_showsDisplaySharing() =
+    fun initialState_appAndAppContentSharingDisabled_showsDisplaySharing() {
         kosmos.runTest {
             // Setup the interactor for this specific test case.
             setupViewModel(config = createConfig(appEnabled = false, appContentEnabled = false))
 
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
             assertThat(viewModel.isAppSharingEnabled).isFalse()
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(DisplaysViewModel::class.java)
         }
+    }
 
     @Test
-    fun initialState_appContentSharingEnabledInConfigButServiceMissing_hidesAppContentSharing() =
+    fun initialState_appContentSharingEnabledInConfigButServiceMissing_hidesAppContentSharing() {
         kosmos.runTest {
             // AppContent service is missing for the host package.
             kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
@@ -222,11 +229,13 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Result: Disabled because service is missing
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
             // Should fallback to RecentTasks instead of AppContents
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(RecentTasksViewModel::class.java)
         }
+    }
 
     @Test
-    fun initialState_appContentServiceMissingAndAppSharingDisabled_showsDisplaySharing() =
+    fun initialState_appContentServiceMissingAndAppSharingDisabled_showsDisplaySharing() {
         kosmos.runTest {
             // AppContent service is missing for the host package.
             kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
@@ -240,11 +249,13 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
             assertThat(viewModel.isAppSharingEnabled).isFalse()
             // Both AppContent (no service) and App (config disabled) are out, so show Display
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(DisplaysViewModel::class.java)
         }
+    }
 
     @Test
-    fun initialState_appContentServiceMissing_startsInRecentTasks() =
+    fun initialState_appContentServiceMissing_startsInRecentTasks() {
         kosmos.runTest {
             // AppContent service is missing for the host package.
             kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
@@ -267,11 +278,13 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
 
             // Result: Should already be RecentTasksViewModel upon construction.
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
-            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
+            assertThat(viewModel.currentCategoryViewModel)
+                .isInstanceOf(RecentTasksViewModel::class.java)
         }
+    }
 
     @Test
-    fun onShareClicked_appTarget_sharingApproved() =
+    fun onShareClicked_appTarget_sharingApproved() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val isChipVisible by
@@ -302,8 +315,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
-            viewModel.setTargetViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
 
             kosmos.uiEventLoggerFake.logs.clear()
             viewModel.onShareClicked()
@@ -327,9 +340,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
         }
+    }
 
     @Test
-    fun onShareClicked_foregroundHostAppTarget_sharingApprovedWithoutLaunch() =
+    fun onShareClicked_foregroundHostAppTarget_sharingApprovedWithoutLaunch() {
         kosmos.runTest {
             val projection = mock<android.media.projection.IMediaProjection>()
             val hostTaskId = 42
@@ -371,10 +385,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(hostRecentTask)
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
-            viewModel.setTargetViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
 
             kosmos.uiEventLoggerFake.logs.clear()
+
             viewModel.onShareClicked()
 
             // Verify the sharing state is updated to [Approved].
@@ -396,9 +411,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
         }
+    }
 
     @Test
-    fun onShareClicked_pwaHostAppTargetInForeground_sharingApprovedWithoutLaunch() =
+    fun onShareClicked_pwaHostAppTargetInForeground_sharingApprovedWithoutLaunch() {
         kosmos.runTest {
             val projection = mock<android.media.projection.IMediaProjection>()
             val hostTaskId = 123
@@ -441,8 +457,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 kosmos.recentTaskViewModelFactory.create(ScreenCaptureRecentTask(pwaTask))
             kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(pwaTask)
 
-            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
-            viewModel.setTargetViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
             kosmos.fakeMediaProjectionServiceHelperWrapper
 
             viewModel.onShareClicked()
@@ -454,9 +470,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             org.mockito.kotlin.verify(projection).setTaskId(hostTaskId)
         }
+    }
 
     @Test
-    fun onShareClicked_foregroundOtherAppTarget_sharingApprovedWithLaunch() =
+    fun onShareClicked_foregroundOtherAppTarget_sharingApprovedWithLaunch() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
@@ -489,8 +506,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
-            viewModel.setTargetViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
 
             kosmos.uiEventLoggerFake.logs.clear()
             viewModel.onShareClicked()
@@ -510,9 +527,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
         }
+    }
 
     @Test
-    fun onShareClicked_samePackageDifferentTaskId_sharingApprovedWithLaunch() =
+    fun onShareClicked_samePackageDifferentTaskId_sharingApprovedWithLaunch() {
         kosmos.runTest {
             val hostTaskId = 1000
             val targetTaskId = 2000
@@ -556,8 +574,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), bundleCaptor.capture(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper
 
-            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
-            viewModel.setTargetViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
 
             viewModel.onShareClicked()
 
@@ -571,9 +589,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(bundleCaptor.value.getInt("android.activity.launchTaskId"))
                 .isEqualTo(targetTaskId)
         }
+    }
 
     @Test
-    fun onShareClicked_nonForegroundHostAppTarget_sharingApprovedWithLaunch() =
+    fun onShareClicked_nonForegroundHostAppTarget_sharingApprovedWithLaunch() {
         kosmos.runTest {
             val hostTaskId = 42
             setupViewModel(config = createConfig(), hostTaskId = hostTaskId)
@@ -615,8 +634,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
-            viewModel.setTargetViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
 
             kosmos.uiEventLoggerFake.logs.clear()
             viewModel.onShareClicked()
@@ -636,10 +655,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
         }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun onShareClicked_displayTarget_sharingApproved() =
+    fun onShareClicked_displayTarget_sharingApproved() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.Fullscreen(displayId = 42)
@@ -649,11 +669,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                     on { name } doReturn "test display"
                 }
             kosmos.displayRepository.emit(setOf(fakeAndroidDisplay))
-            viewModel.setTargetViewModel(target)
+            viewModel.setCaptureCategoryViewModel(target)
 
-            val display = kosmos.displaysViewModel.targets.value!!.first()
+            val display = kosmos.displaysViewModel.items.value!!.first()
             val fakeDisplayViewModel = displayViewModelFactory.create(display)
-            kosmos.displaysViewModel.setSelectedTarget(fakeDisplayViewModel)
+            kosmos.displaysViewModel.setSelectedItemViewModel(fakeDisplayViewModel)
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
             kosmos.uiEventLoggerFake.logs.clear()
@@ -680,18 +700,20 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
         }
+    }
 
     @Test
-    fun onCloseClicked_sharingDenied() =
+    fun onCloseClicked_sharingDenied() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val sharingState by collectLastValue(kosmos.shareScreenUiInteractor.sharingState)
             viewModel.onCloseClicked()
             assertThat(sharingState).isEqualTo(ShareScreenUiInteractor.SharingState.Denied)
         }
+    }
 
     @Test
-    fun onCloseClicked_logsCloseEvent() =
+    fun onCloseClicked_logsCloseEvent() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             kosmos.uiEventLoggerFake.logs.clear()
@@ -702,9 +724,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(kosmos.uiEventLoggerFake.eventId(0))
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_CLOSE_BUTTON.id)
         }
+    }
 
     @Test
-    fun onClose_backGesture_logsCloseEvent() =
+    fun onClose_backGesture_logsCloseEvent() {
         kosmos.runTest {
             kosmos.shareScreenUiInteractor.initialize(
                 projection = null,
@@ -726,9 +749,10 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(kosmos.uiEventLoggerFake.eventId(0))
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION.id)
         }
+    }
 
     @Test
-    fun onClose_activityFinish_logsCloseEvent() =
+    fun onClose_activityFinish_logsCloseEvent() {
         kosmos.runTest {
             kosmos.shareScreenUiInteractor.initialize(
                 projection = null,
@@ -750,6 +774,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(kosmos.uiEventLoggerFake.eventId(0))
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH.id)
         }
+    }
 
     @Test
     fun onShareClicked_appContentTarget_sharingApprovedWithoutAudio() =
@@ -768,48 +793,51 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         )
 
     @Test
-    fun setTargetViewModel_appTarget_logsAppSelected() =
+    fun setCaptureCategoryViewModel_appTarget_logsAppSelected() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.App(displayId = 1, taskId = 42)
 
-            viewModel.setTargetViewModel(target)
+            viewModel.setCaptureCategoryViewModel(target)
 
             assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
             assertThat(kosmos.uiEventLoggerFake.eventId(0))
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SELECTED.id)
         }
+    }
 
     @Test
-    fun setTargetViewModel_appContentTarget_logsAppContentSelected() =
+    fun setCaptureCategoryViewModel_appContentTarget_logsAppContentSelected() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.AppContent(contentId = 123)
 
-            viewModel.setTargetViewModel(target)
+            viewModel.setCaptureCategoryViewModel(target)
 
             assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
             assertThat(kosmos.uiEventLoggerFake.eventId(0))
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_CONTENT_SELECTED.id)
         }
+    }
 
     @Test
-    fun setTargetViewModel_displayTarget_logsDisplaySelected() =
+    fun setCaptureCategoryViewModel_displayTarget_logsDisplaySelected() {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val target = ScreenCaptureTarget.Fullscreen(displayId = 42)
 
-            viewModel.setTargetViewModel(target)
+            viewModel.setCaptureCategoryViewModel(target)
 
             assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
             assertThat(kosmos.uiEventLoggerFake.eventId(0))
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SELECTED.id)
         }
+    }
 
     private fun verifyAppContentTargetSharingApproved(
         captureAudio: Boolean,
         expectedEvent: ShareScreenEvent,
-    ) =
+    ) {
         kosmos.runTest {
             setupViewModel(config = createConfig())
             val isChipVisible by
@@ -819,7 +847,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
 
             // The view model starts in the App Contents tab.
             val target = ScreenCaptureTarget.AppContent(contentId = 123)
-            val appContentsViewModel = viewModel.currentTargetsModel as AppContentsViewModel
+            val appContentsViewModel = viewModel.currentCategoryViewModel as AppContentsViewModel
 
             // Create a fake app content target and its view model.
             val fakeMediaProjectionAppContent =
@@ -838,12 +866,14 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 WeakReference(fakeCallback),
             )
 
-            // Select the fake target.
-            val appContentTarget = appContentsViewModel.targets.value?.first()
-            val appContentTargetViewModel =
-                appContentTarget?.let { appContentsViewModel.createViewModelFor(it) }
-            appContentsViewModel.setSelectedTarget(appContentTargetViewModel)
-            viewModel.setTargetViewModel(target)
+            // Select the fake item.
+            val appContentItem = appContentsViewModel.items.value?.first()
+            val appContentItemViewModel = appContentItem?.let {
+                appContentsViewModel.createViewModelFor(it)
+            }
+            appContentsViewModel.setSelectedItemViewModel(appContentItemViewModel)
+            viewModel.setCaptureCategoryViewModel(target)
+
             appContentsViewModel.setCaptureAudio(captureAudio)
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
@@ -874,4 +904,5 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
         }
+    }
 }

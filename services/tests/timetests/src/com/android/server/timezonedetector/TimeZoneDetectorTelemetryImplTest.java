@@ -537,6 +537,24 @@ public class TimeZoneDetectorTelemetryImplTest {
         assertEquals(rejectionLog.rejectedAutomaticTimeZone(), rejectionLog.manualTimeZone());
     }
 
+    @Test
+    public void uncertainGeolocationSuggestion_noCrash() {
+        mTelemetry.onFusedTimeZoneChanged(ZONE_A);
+        mTelemetry.onTelephonyTimeZoneSuggestion(createTelephonySuggestion(ZONE_A));
+
+        // Uncertain suggestion contains null zoneIds list.
+        GeolocationTimeZoneSuggestion uncertainSuggestion =
+                GeolocationTimeZoneSuggestion.createUncertainSuggestion(
+                        mFakeEnvironment.currentTimeMillis());
+        mTelemetry.onGeolocationTimeZoneSuggestion(uncertainSuggestion);
+
+        // Empty suggestion contains empty zoneIds list.
+        GeolocationTimeZoneSuggestion emptySuggestion =
+                GeolocationTimeZoneSuggestion.createCertainSuggestion(
+                        mFakeEnvironment.currentTimeMillis(), List.of());
+        mTelemetry.onGeolocationTimeZoneSuggestion(emptySuggestion);
+    }
+
     private void advanceTime(Duration duration) {
         mFakeEnvironment.advanceClock(duration.toMillis());
     }

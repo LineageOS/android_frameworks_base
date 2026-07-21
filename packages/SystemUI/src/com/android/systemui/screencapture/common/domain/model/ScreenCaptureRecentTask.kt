@@ -33,7 +33,7 @@ data class ScreenCaptureRecentTask(
     val splitBounds: SplitBounds?,
     val baseIntent: Intent?,
     val isForegroundTask: Boolean,
-) : TargetModel {
+) : CaptureItem {
     constructor(
         task: RecentTask
     ) : this(

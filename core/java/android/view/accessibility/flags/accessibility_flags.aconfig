@@ -12,6 +12,14 @@ flag {
 }
 
 flag {
+    name: "a11y_child_sort_strategy_api"
+    namespace: "accessibility"
+    description: "Enables public APIs for custom ViewGroup accessibility child sorting strategies."
+    bug: "523285502"
+    is_exported: true
+}
+
+flag {
     name: "a11y_expansion_state_api"
     namespace: "accessibility"
     description: "Enables new APIs for an app to convey if a node is expanded or collapsed."
@@ -116,14 +124,10 @@ flag {
 }
 
 flag {
-    name: "accessibility_child_sort_strategy_api"
+    name: "a11ymenu_refresh"
     namespace: "accessibility"
-    is_exported: true
-    description: "Enables public APIs for custom ViewGroup accessibility child sorting strategies."
-    bug: "523285502"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Enables the A11yMenu Jetpack Compose migration and UI refresh."
+    bug: "521125401"
 }
 
 flag {

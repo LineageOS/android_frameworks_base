@@ -860,7 +860,6 @@ public class NotificationChildrenContainer extends ViewGroup
                 childState.setZTranslation(0);
             }
             childState.hideSensitive = parentState.hideSensitive;
-            childState.belowSpeedBump = parentState.belowSpeedBump;
             childState.clipTopAmount = 0;
             childState.setAlpha(0, "ncc updateState");
             if (i < firstOverflowIndex) {
@@ -1267,6 +1266,13 @@ public class NotificationChildrenContainer extends ViewGroup
             }
         }
         return null;
+    }
+
+    public void updateBundleHeaderCornerRadii(float topRadius, float bottomRadius) {
+        if (mBundleHeaderViewModel != null) {
+            mBundleHeaderViewModel.setTopRadius(topRadius);
+            mBundleHeaderViewModel.setBottomRadius(bottomRadius);
+        }
     }
 
     public void setChildrenExpanded(boolean childrenExpanded) {

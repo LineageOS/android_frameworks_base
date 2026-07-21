@@ -34,8 +34,7 @@ import android.os.ShellCommand;
 import android.util.Slog;
 import android.view.Display;
 
-import com.android.internal.hidden_from_bootclasspath.com.android.graphics.surfaceflinger.flags.Flags;
-import com.android.server.display.feature.DisplayManagerFlags;
+import com.android.graphics.surfaceflinger.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;

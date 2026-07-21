@@ -1064,11 +1064,12 @@ public class OverScroller {
             double distance = 0.0;
             switch (mState) {
                 case SPLINE: {
-                    final float t = (float) currentTime / mSplineDuration;
+                    final float unclampedT = (float) currentTime / mSplineDuration;
+                    final float t = Math.max(0.0f, Math.min(1.0f, unclampedT));
                     final int index = (int) (NB_SAMPLES * t);
                     float distanceCoef = 1.f;
                     float velocityCoef = 0.f;
-                    if (index < NB_SAMPLES) {
+                    if (index >= 0 && index < NB_SAMPLES) {
                         final float t_inf = (float) index / NB_SAMPLES;
                         final float t_sup = (float) (index + 1) / NB_SAMPLES;
                         final float d_inf = SPLINE_POSITION[index];

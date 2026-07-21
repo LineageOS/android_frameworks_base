@@ -502,6 +502,7 @@ java_defaults {
             "NonFinalTokenOfOriginalCallingIdentity",
             "RestoreIdentityCallNotInFinallyBlock",
             "ResultOfClearIdentityCallNotStoredInVariable",
+            "UnsafeParcelApi",
             "UnusedTokenOfOriginalCallingIdentity",
             "UseOfCallerAwareMethodsWithClearedIdentity",
         ],

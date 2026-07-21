@@ -32,9 +32,6 @@ import com.android.server.companion.datatransfer.continuity.messages.TaskContinu
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -126,36 +123,6 @@ public class FeatureControllerTest {
                         .setData(new HandoffRequestResultMessage(0, 0, Collections.emptyList()))
                         .build());
         assertThat(mFakeFeatureController.mHandoffRequestResultMessages).hasSize(1);
-    }
-
-    @Test
-    public void
-            testOnMessageReceived_universalClipboardClipTransferStartMessage_callsOnUniversalClipboardClipTransferStartMessageReceived() {
-        mFakeFeatureController.onMessageReceived(
-                /* associationId= */ 1,
-                new TaskContinuityMessage.Builder()
-                        .setData(
-                                new UniversalClipboardClipTransferStartMessage.Builder()
-                                        .setTransferId("123")
-                                        .build())
-                        .build());
-        assertThat(mFakeFeatureController.mUniversalClipboardClipTransferStartMessage).hasSize(1);
-    }
-
-    @Test
-    public void
-            testOnMessageReceived_universalClipboardClipTransferChunkMessage_callsOnUniversalClipboardClipTransferChunkMessageReceived() {
-        mFakeFeatureController.onMessageReceived(
-                /* associationId= */ 1,
-                new TaskContinuityMessage.Builder()
-                        .setData(
-                                new UniversalClipboardClipTransferChunkMessage.Builder()
-                                        .setTransferId("123")
-                                        .setChunkId(0)
-                                        .setChunkContent(new byte[] {1, 2, 3, 4})
-                                        .build())
-                        .build());
-        assertThat(mFakeFeatureController.mUniversalClipboardClipTransferChunkMessage).hasSize(1);
     }
 
     @Test

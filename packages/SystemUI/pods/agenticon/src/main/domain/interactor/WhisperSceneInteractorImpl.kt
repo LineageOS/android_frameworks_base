@@ -16,11 +16,12 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.app.PendingIntent
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
+import kotlin.time.Duration
 
 @SysUISingleton
 class WhisperSceneInteractorImpl
@@ -32,8 +33,8 @@ constructor(private val repository: WhisperSceneRepository) : WhisperSceneIntera
     override val background: UntrustedIconModel?
         get() = repository.background
 
-    override val clickIntent: PendingIntent?
-        get() = repository.clickIntent
+    override val clickAction: EventClickAction?
+        get() = repository.clickAction
 
     override val leadingIcons: List<UntrustedIconModel>?
         get() = repository.leadingIcons
@@ -43,4 +44,7 @@ constructor(private val repository: WhisperSceneRepository) : WhisperSceneIntera
 
     override val contentDescription: CharSequence?
         get() = repository.contentDescription
+
+    override val currentTimeout: Duration?
+        get() = repository.currentTimeout
 }

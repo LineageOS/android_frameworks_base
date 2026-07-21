@@ -79,7 +79,8 @@ public final class ContentRecordingSession implements Parcelable {
 
     /**
      * UID of the owner of the recording session. Only set if
-     * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used.
+     * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used, or populated by system services before
+     * calling {@code WindowManagerService} for policy checks.
      */
     private int mRecordingOwnerUid;
 
@@ -326,7 +327,8 @@ public final class ContentRecordingSession implements Parcelable {
 
     /**
      * UID of the owner of the recording session. Only set if
-     * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used.
+     * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used, or populated by system services before
+     * calling {@code WindowManagerService} for policy checks.
      */
     @DataClass.Generated.Member
     public int getRecordingOwnerUid() {
@@ -414,7 +416,8 @@ public final class ContentRecordingSession implements Parcelable {
 
     /**
      * UID of the owner of the recording session. Only set if
-     * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used.
+     * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used, or populated by system services before
+     * calling {@code WindowManagerService} for policy checks.
      */
     @DataClass.Generated.Member
     public @NonNull ContentRecordingSession setRecordingOwnerUid( int value) {
@@ -680,7 +683,8 @@ public final class ContentRecordingSession implements Parcelable {
          *
          * @param recordingOwnerUid
          *   UID of the owner of the recording session. Only set if
-         *   {@link #RECORD_CONTENT_BELOW_OVERLAY} is used.
+         *   {@link #RECORD_CONTENT_BELOW_OVERLAY} is used, or populated by system services before
+         *   calling {@code WindowManagerService} for policy checks.
          */
         public Builder(
                 int recordingOwnerUid) {
@@ -701,7 +705,8 @@ public final class ContentRecordingSession implements Parcelable {
 
         /**
          * UID of the owner of the recording session. Only set if
-         * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used.
+         * {@link #RECORD_CONTENT_BELOW_OVERLAY} is used, or populated by system services before
+         * calling {@code WindowManagerService} for policy checks.
          */
         @DataClass.Generated.Member
         public @NonNull Builder setRecordingOwnerUid(int value) {

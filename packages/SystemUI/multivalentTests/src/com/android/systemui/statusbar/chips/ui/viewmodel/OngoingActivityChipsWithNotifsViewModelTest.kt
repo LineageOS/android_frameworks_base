@@ -27,6 +27,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
+import android.view.Display
 import android.view.View
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -37,7 +38,9 @@ import com.android.systemui.common.shared.model.ContentDescription.Companion.loa
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
+import com.android.systemui.display.data.repository.createFakeDisplaySubcomponent
 import com.android.systemui.display.data.repository.displayStateRepository
+import com.android.systemui.display.data.repository.displaySubcomponentPerDisplayRepository
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.StatusBarHeadline
@@ -72,6 +75,10 @@ import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.view.ChipBackgroundContainer
+import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
+import com.android.systemui.statusbar.disableflags.data.repository.FakeDisableFlagsRepository
+import com.android.systemui.statusbar.disableflags.domain.interactor.createDisableFlagsInteractor
+import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.addNotif
@@ -140,6 +147,21 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
         setUpPackageManagerForMediaProjection(kosmos)
         kosmos.statusBarNotificationChipsInteractor.start()
         kosmos.setDeviceEnteredState(entered = true)
+        kosmos.displaySubcomponentPerDisplayRepository.apply {
+            add(
+                Display.DEFAULT_DISPLAY,
+                kosmos.createFakeDisplaySubcomponent(
+                    disableFlagsInteractor = {
+                        kosmos.createDisableFlagsInteractor(
+                            FakeDisableFlagsRepository().also {
+                                it.disableFlags.value = DisableFlagsModel(1)
+                            }
+                        )
+                    },
+                    ongoingActivityChipsViewModel = { mock<OngoingActivityChipsViewModel>() },
+                ),
+            )
+        }
 
         val icon =
             BitmapDrawable(
@@ -319,6 +341,41 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
             val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             setDeviceEnteredState(entered = false)
+            val callNotificationKey = "call"
+            addOngoingCallState(callNotificationKey)
+            deviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+
+            assertThat(latest!![callNotificationKey]).isNull()
+        }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME, StatusBarChipToHunAnimation.FLAG_NAME)
+    fun visibleNotificationChipsWithBounds_animFlagOn_inFullscreenMode_boundsSet_noBounds() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
+
+            fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = true
+            val callNotificationKey = "call"
+            addOngoingCallState(callNotificationKey)
+            deviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+
+            assertThat(latest!![callNotificationKey]).isNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun visibleNotificationChipsWithBounds_animFlagOff_inFullscreenMode_boundsSet_noBounds() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
+
+            fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = true
             val callNotificationKey = "call"
             addOngoingCallState(callNotificationKey)
             deviceEntryRepository.deviceUnlockStatus.value =

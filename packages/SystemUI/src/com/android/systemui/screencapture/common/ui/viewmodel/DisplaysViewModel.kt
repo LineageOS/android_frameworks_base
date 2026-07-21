@@ -20,12 +20,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureDisplayInteractor
+import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
-import com.android.systemui.screencapture.common.domain.model.TargetModel
 import javax.inject.Inject
 
 /**
- * Interface for view models concerned with displays.
+ * Interface for view models concerned with display items.
  *
  * Example usage in a [HydratedActivatable]:
  * ```
@@ -52,11 +52,11 @@ import javax.inject.Inject
  * }
  * ```
  */
-interface DisplaysViewModel : TargetsViewModel {
-    override val targets: State<List<ScreenCaptureDisplay>?>
-    override val selectedTarget: State<DisplayViewModel?>
+interface DisplaysViewModel : CaptureCategoryViewModel {
+    override val items: State<List<ScreenCaptureDisplay>?>
+    override val selectedItemViewModel: State<DisplayViewModel?>
 
-    override fun createViewModelFor(target: TargetModel): DisplayViewModel
+    override fun createViewModelFor(item: CaptureItem): DisplayViewModel
 }
 
 /** The default implementation of [DisplaysViewModel]. */
@@ -73,15 +73,15 @@ constructor(
     AudioSwitchViewModel by audioSwitchViewModel,
     HydratedActivatable() {
 
-    override val targets = interactor.displays.hydratedStateOf("DisplaysViewModel#displays", null)
+    override val items = interactor.displays.hydratedStateOf("DisplaysViewModel#displays", null)
 
-    private val _selectedTarget = mutableStateOf<DisplayViewModel?>(null)
-    override val selectedTarget: State<DisplayViewModel?> = _selectedTarget
+    private val _selectedItemViewModel = mutableStateOf<DisplayViewModel?>(null)
+    override val selectedItemViewModel: State<DisplayViewModel?> = _selectedItemViewModel
 
-    override fun setSelectedTarget(target: TargetViewModel?) {
-        _selectedTarget.value = target as DisplayViewModel?
+    override fun setSelectedItemViewModel(item: CaptureItemViewModel?) {
+        _selectedItemViewModel.value = item as DisplayViewModel?
     }
 
-    override fun createViewModelFor(target: TargetModel): DisplayViewModel =
-        displayViewModelFactory.create(target as ScreenCaptureDisplay)
+    override fun createViewModelFor(item: CaptureItem): DisplayViewModel =
+        displayViewModelFactory.create(item as ScreenCaptureDisplay)
 }

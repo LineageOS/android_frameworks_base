@@ -21,8 +21,8 @@ import android.media.AudioDeviceAttributes
 import android.media.AudioDeviceInfo
 import android.os.IBinder
 import android.platform.test.annotations.Presubmit
-import androidx.test.filters.SmallTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
 import com.android.server.audio.RouteSelectionStack.RouteClient
 import com.android.server.testutils.mock
 import com.android.server.utils.EventLogger
@@ -45,21 +45,23 @@ class RouteSelectionStackTest {
     private val mAttributionSource1 = AttributionSource(1001, "com.example.app1", null)
     private val mAttributionSource2 = AttributionSource(1002, "com.example.app2", null)
     private val mStack = RouteSelectionStack(mDeathCallback, mEventLogger)
-    private val mDevice1 = AudioDeviceAttributes(
-        AudioDeviceAttributes.ROLE_OUTPUT,
-        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
-        "addr1"
-    )
-    private val mDevice2 = AudioDeviceAttributes(
-        AudioDeviceAttributes.ROLE_OUTPUT,
-        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-        "addr2"
-    )
+    private val mDevice1 =
+        AudioDeviceAttributes(
+            AudioDeviceAttributes.ROLE_OUTPUT,
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+            "addr1",
+        )
+    private val mDevice2 =
+        AudioDeviceAttributes(
+            AudioDeviceAttributes.ROLE_OUTPUT,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            "addr2",
+        )
 
     private fun createClient(
         token: IBinder,
         attr: AttributionSource,
-        device: AudioDeviceAttributes
+        device: AudioDeviceAttributes,
     ) = RouteClient(token, attr, device, false)
 
     @Test
@@ -218,9 +220,12 @@ class RouteSelectionStackTest {
 
     @Test
     fun testAddClient_movesToTopAndUpdates() {
-        val device3 = AudioDeviceAttributes(
-            AudioDeviceAttributes.ROLE_OUTPUT, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, "addr3"
-        )
+        val device3 =
+            AudioDeviceAttributes(
+                AudioDeviceAttributes.ROLE_OUTPUT,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                "addr3",
+            )
 
         mStack.addClient(createClient(mToken1, mAttributionSource1, mDevice1))
         mStack.addClient(createClient(mToken2, mAttributionSource2, mDevice2))
@@ -276,9 +281,12 @@ class RouteSelectionStackTest {
         // Case 2: Predicate updates (disabled) device
         // re-add client2
         mStack.addClient(client2)
-        val device3 = AudioDeviceAttributes(
-            AudioDeviceAttributes.ROLE_OUTPUT, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, "addr3"
-        )
+        val device3 =
+            AudioDeviceAttributes(
+                AudioDeviceAttributes.ROLE_OUTPUT,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                "addr3",
+            )
 
         // Restriction: if device is mDevice1 (client 1), switch to device3. Else keep.
         mStack.applyDeviceRestrictions { if (it == mDevice1) device3 else it }
@@ -413,5 +421,24 @@ class RouteSelectionStackTest {
         mStack.setModeOwnerToken(nonExistentToken)
 
         assertThat(mStack.topClient()).isEqualTo(Optional.of(privClient))
+    }
+
+    @Test
+    fun testRemoveClientPreference_skipsModeSessionClient() {
+        val modeSessionClient = RouteClient(mToken1, mAttributionSource1, mDevice1, false, true)
+        mStack.addClient(modeSessionClient)
+        mStack.addClient(createClient(mToken2, mAttributionSource2, mDevice2))
+
+        // Remove preference matching both devices
+        mStack.removeClientPreference { true }
+
+        val modeClientInStack = mStack.getClientForToken(mToken1).orElse(null)
+        val normalClientInStack = mStack.getClientForToken(mToken2).orElse(null)
+
+        assertThat(modeClientInStack).isNotNull()
+        assertThat(modeClientInStack.device).isEqualTo(Optional.of(mDevice1))
+
+        assertThat(normalClientInStack).isNotNull()
+        assertThat(normalClientInStack.device.isEmpty).isTrue()
     }
 }

@@ -25,7 +25,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityManagerInternal;
-import android.app.ActivityTaskManager;
 import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
 import android.app.IProcessObserver;
@@ -580,14 +579,18 @@ final class GameServiceProviderInstanceImpl implements GameServiceProviderInstan
     }
 
     private void setGameSessionFocusedIfNecessary(int taskId, IGameSession gameSession) {
-        try {
-            final ActivityTaskManager.RootTaskInfo rootTaskInfo =
-                    mActivityTaskManager.getFocusedRootTaskInfo();
-            if (rootTaskInfo != null && rootTaskInfo.taskId == taskId) {
+        final RunningTaskInfo taskInfo = mGameTaskInfoProvider.getRunningTaskInfo(taskId);
+        final boolean isFocused = taskInfo != null && taskInfo.isFocused;
+        if (DEBUG) {
+            Slog.d(TAG, "Updating focused task=" + taskId
+                    + " for attached game session. isFocused=" + isFocused);
+        }
+        if (isFocused) {
+            try {
                 gameSession.onTaskFocusChanged(true);
+            } catch (RemoteException ex) {
+                Slog.w(TAG, "Failed to set task focused for ID: " + taskId);
             }
-        } catch (RemoteException ex) {
-            Slog.w(TAG, "Failed to set task focused for ID: " + taskId);
         }
     }
 

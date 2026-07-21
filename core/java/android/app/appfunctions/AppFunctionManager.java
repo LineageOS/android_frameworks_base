@@ -20,7 +20,6 @@ import static android.app.appfunctions.AppFunctionException.ERROR_DISABLED;
 import static android.app.appfunctions.AppFunctionException.ERROR_SYSTEM_ERROR;
 import static android.app.appfunctions.AppFunctionManagerHelper.buildCancellationSignal;
 import static android.app.appfunctions.AppFunctionManagerHelper.executionExceptionToErrorCode;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
 import android.app.AppInteractionSession;
@@ -66,7 +65,6 @@ import java.util.concurrent.Executor;
  *
  * <p>See {@link android.app.appfunctions} for a comprehensive overview of App Functions.
  */
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 @SystemService(Context.APP_FUNCTION_SERVICE)
 public final class AppFunctionManager {
     private static final String TAG = "AppFunctionManager";
@@ -173,7 +171,7 @@ public final class AppFunctionManager {
      *
      * <p>Applications can execute functions they define. To execute functions defined in another
      * component, the caller must have the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS} or
-     * {@link Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM} permissions.
+     * {@code android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} permissions.
      *
      * <p>A function can only be executed while its {@link AppFunctionState#isEnabled} is true.
      *
@@ -215,7 +213,7 @@ public final class AppFunctionManager {
      *
      * <p>Applications can execute functions they define. To execute functions defined in another
      * component, the caller must have the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS} or
-     * {@link Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM} permissions.
+     * {@code android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} permissions.
      *
      * <p>A function can only be executed while its {@link AppFunctionState#isEnabled} is true.
      *
@@ -665,9 +663,9 @@ public final class AppFunctionManager {
      * #executeAppFunction}.
      *
      * <p>{@link #executeAppFunction} targeting an app function provided by this method will trigger
-     * the {@link AppFunction#onExecute} method of the provided implementation, as long as the
-     * process registering it is not frozen, and the {@link Context} registering it is not destroyed
-     * (at which point the registration will be removed).
+     * the {@link AppFunction#onExecuteAppFunction} method of the provided implementation, as long
+     * as the process registering it is not frozen, and the {@link Context} registering it is not
+     * destroyed (at which point the registration will be removed).
      *
      * <p>You must declare the app function in your {@code AndroidManifest.xml} using an
      * application-level {@code <property>} named {@code android.app.appfunctions}. See {@link

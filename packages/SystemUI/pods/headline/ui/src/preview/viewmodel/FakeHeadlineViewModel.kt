@@ -38,6 +38,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.Headline
 class FakeHeadlineViewModel(
     override val chips: List<HeadlineChipItemViewModel> = fakeHeadlineItems(),
     override val briefs: List<HeadlineBriefItemViewModel> = emptyList(),
+    override val hasVisibleHun: Boolean = false,
     private val onItemClicked: (HeadlineItemViewModel) -> Unit = {},
     private val onItemLongClicked: (HeadlineItemViewModel) -> Unit = {},
     private val iconViewStore: (key: String) -> ImageView? = { null },

@@ -16,10 +16,13 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import com.android.internal.graphics.ColorUtils
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.domain.interactor.AodDimInteractor
+import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -29,6 +32,7 @@ import dagger.assisted.AssistedInject
 class LockscreenBehindScrimViewModel
 @AssistedInject
 constructor(
+    @Application private val context: Context,
     private val aodDimInteractor: AodDimInteractor,
     private val sceneInteractor: SceneInteractor,
 ) {
@@ -50,21 +54,19 @@ constructor(
      * composed, regardless of the value of the `alpha` property.
      */
     val alpha: Float
-        get() =
-            // Always apply LOCKSCREEN_WALLPAPER_DIM_AMOUNT.
-            // If applicable, apply an additional dim for AOD wallpapers
-            ColorUtils.compositeAlpha(
+        get() {
+            // Always apply lockscreen_behind_scrim_alpha. If applicable, apply an additional dim
+            // for AOD wallpapers.
+            val dimAmount = context.resources.getFloat(R.dimen.lockscreen_behind_scrim_alpha)
+            return ColorUtils.compositeAlpha(
                     (255 * aodDimInteractor.wallpaperDimAmount).toInt(),
-                    (255 * LOCKSCREEN_WALLPAPER_DIM_AMOUNT).toInt(),
+                    (255 * dimAmount).toInt(),
                 )
                 .toFloat() / 255f
+        }
 
     @AssistedFactory
     interface Factory {
         fun create(): LockscreenBehindScrimViewModel
-    }
-
-    companion object {
-        private const val LOCKSCREEN_WALLPAPER_DIM_AMOUNT = .2f
     }
 }

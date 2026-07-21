@@ -113,6 +113,8 @@ public final class MediaSessionManager {
     @GuardedBy("mLock")
     private MediaSession.Token mCurMediaKeyEventSession;
     @GuardedBy("mLock")
+    private boolean mInitialMediaKeyEventSessionReceived;
+    @GuardedBy("mLock")
     private final Map<RemoteSessionCallback, Executor>
             mRemoteSessionCallbacks = new ArrayMap<>();
 
@@ -1142,9 +1144,12 @@ public final class MediaSessionManager {
                             mOnMediaKeyEventSessionChangedListenerStub, mContext.getPackageName());
                 }
                 mMediaKeyEventSessionChangedCallbacks.put(listener, executor);
-                executor.execute(
-                        () -> listener.onMediaKeyEventSessionChanged(
-                                mCurMediaKeyEventSessionPackage, mCurMediaKeyEventSession));
+                if (!Flags.pushMediaKeyEventSessionFromServiceOnAdd()
+                        || mInitialMediaKeyEventSessionReceived) {
+                    executor.execute(
+                            () -> listener.onMediaKeyEventSessionChanged(
+                                    mCurMediaKeyEventSessionPackage, mCurMediaKeyEventSession));
+                }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to add MediaKeyEventSessionChangedListener", e);
             }
@@ -1165,6 +1170,7 @@ public final class MediaSessionManager {
                         && mMediaKeyEventSessionChangedCallbacks.isEmpty()) {
                     mService.removeOnMediaKeyEventSessionChangedListener(
                             mOnMediaKeyEventSessionChangedListenerStub);
+                    mInitialMediaKeyEventSessionReceived = false;
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to remove MediaKeyEventSessionChangedListener", e);
@@ -1615,6 +1621,7 @@ public final class MediaSessionManager {
         public void onMediaKeyEventSessionChanged(String packageName,
                 MediaSession.Token sessionToken) {
             synchronized (mLock) {
+                mInitialMediaKeyEventSessionReceived = true;
                 mCurMediaKeyEventSessionPackage = packageName;
                 mCurMediaKeyEventSession = sessionToken;
                 for (Map.Entry<OnMediaKeyEventSessionChangedListener, Executor> e

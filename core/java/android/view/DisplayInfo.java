@@ -59,6 +59,7 @@ import java.util.Objects;
 @Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DisplayInfo implements Parcelable {
+    private static final float TOLERANCE = 1e-8f;
     /**
      * The surface flinger layer stack associated with this logical display.
      */
@@ -1106,10 +1107,14 @@ public final class DisplayInfo implements Parcelable {
                 || !Objects.equals(hdrCapabilities, other.hdrCapabilities)
                 || !Arrays.equals(userDisabledHdrTypes, other.userDisabledHdrTypes)
                 || isForceSdr != other.isForceSdr
-                || brightnessMinimum != other.brightnessMinimum
-                || brightnessMaximum != other.brightnessMaximum
-                || brightnessDefault != other.brightnessDefault
-                || brightnessDim != other.brightnessDim
+                || !BrightnessSynchronizer.floatEquals(
+                        brightnessMinimum, other.brightnessMinimum, TOLERANCE)
+                || !BrightnessSynchronizer.floatEquals(
+                        brightnessMaximum, other.brightnessMaximum, TOLERANCE)
+                || !BrightnessSynchronizer.floatEquals(
+                        brightnessDefault, other.brightnessDefault, TOLERANCE)
+                || !BrightnessSynchronizer.floatEquals(
+                        brightnessDim, other.brightnessDim, TOLERANCE)
                 || !BrightnessSynchronizer.floatEquals(hdrSdrRatio, other.hdrSdrRatio)
                 || !Objects.equals(thermalBrightnessThrottlingDataId,
                 other.thermalBrightnessThrottlingDataId);

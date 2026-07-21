@@ -22,8 +22,6 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Rem
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
 import org.junit.Test;
 
@@ -46,16 +44,6 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
                 new HandoffRequestMessage.Builder().setTaskId(1).build()).build());
         verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
                 new HandoffRequestResultMessage.Builder().setTaskId(1).build()).build());
-        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
-                new UniversalClipboardClipTransferStartMessage.Builder()
-                        .setTransferId("1")
-                        .build())
-                .build());
-        verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
-                new UniversalClipboardClipTransferChunkMessage.Builder()
-                        .setTransferId("1")
-                        .build())
-                .build());
         verifyRoundTrip(new TaskContinuityMessage.Builder().setData(
                 new UniversalClipboardClipChangedMessage.Builder()
                         .setDescription(new EncodedClipDescription.Builder().setTimestampMs(1).build())

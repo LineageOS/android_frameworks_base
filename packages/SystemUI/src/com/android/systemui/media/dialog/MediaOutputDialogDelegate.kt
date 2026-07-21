@@ -171,10 +171,12 @@ constructor(
         }
         mStopButton.setOnClickListener { onStopButtonClick() }
         if (mMediaSwitchingController.getAppLaunchIntent() != null) {
-            // For a11y purposes only add listener if a section is clickable.
+            // For a11y and focus purposes only add listener and enable focus if a section is
+            // clickable.
             mMediaMetadataSectionLayout.setOnClickListener { view: View ->
                 mMediaSwitchingController.tryToLaunchMediaApplication(view)
             }
+            mMediaMetadataSectionLayout.isFocusable = true
         }
 
         mDismissing = false

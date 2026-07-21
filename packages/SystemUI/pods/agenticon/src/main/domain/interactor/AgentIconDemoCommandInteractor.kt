@@ -27,6 +27,7 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -113,7 +114,7 @@ constructor(
                     background = background,
                     leadingIcons = emptyList(),
                     trailingIcons = emptyList(),
-                    clickAction = createFakeClickAction(),
+                    clickAction = EventClickAction.PendingIntent(createFakeClickAction()),
                 )
             }
 

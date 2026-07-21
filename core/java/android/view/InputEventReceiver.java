@@ -19,12 +19,15 @@ package android.view;
 import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.MessageQueue;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.SparseIntArray;
+
+import com.android.input.flags.Flags;
 
 import dalvik.system.CloseGuard;
 
@@ -41,6 +44,8 @@ public abstract class InputEventReceiver {
     private static final String TAG = "InputEventReceiver";
 
     private final CloseGuard mCloseGuard = CloseGuard.get();
+
+    private Throwable mAllocationSite;
 
     private long mReceiverPtr;
 
@@ -83,6 +88,9 @@ public abstract class InputEventReceiver {
                 inputChannel, mLooper.getQueue());
 
         mCloseGuard.open("InputEventReceiver.dispose");
+        if (Build.IS_DEBUGGABLE && Flags.migrateToNewInputConsumer()) {
+            mAllocationSite = new Throwable("InputEventReceiver allocated here");
+        }
     }
 
     @Override
@@ -132,6 +140,34 @@ public abstract class InputEventReceiver {
         }
 
         if (mReceiverPtr != 0) {
+            if (finalized && Flags.migrateToNewInputConsumer()) {
+                final Throwable allocationSite = mAllocationSite;
+                // Post to the Looper to prevent the finalizer from catching the exception.
+                Runnable crashRunnable = () -> {
+                    final String fixMessage = "InputEventReceiver was not disposed! To fix this, "
+                            + "you must explicitly call dispose() on this InputEventReceiver "
+                            + "object when you are done with it. You must call dispose() from "
+                            + "the exact same Looper thread to which the receiver is attached.";
+
+                    if (allocationSite != null) {
+                        throw new IllegalStateException(fixMessage + " See the cause of this "
+                                + "exception for the allocation stack trace.", allocationSite);
+                    } else {
+                        throw new IllegalStateException(fixMessage);
+                    }
+                };
+
+                boolean posted = new Handler(mLooper).post(crashRunnable);
+                if (!posted) {
+                    // If the background looper is already dead/quitting, post() returns false.
+                    // Fallback to the main looper to guarantee the crash still gets reported.
+                    Looper mainLooper = Looper.getMainLooper();
+                    if (mLooper != mainLooper && mainLooper != null) {
+                        posted = new Handler(mainLooper).post(crashRunnable);
+                    }
+                }
+            }
+
             nativeDispose(mReceiverPtr, finalized);
             mReceiverPtr = 0;
         }

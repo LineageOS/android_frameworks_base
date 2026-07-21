@@ -38,7 +38,6 @@ import static org.mockito.Mockito.never;
 import android.annotation.Nullable;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityManagerInternal;
-import android.app.ActivityTaskManager;
 import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
 import android.app.IProcessObserver;
@@ -721,12 +720,9 @@ public final class GameServiceProviderInstanceImplTest {
     @Test
     public void gameTaskAlreadyFocusedWhenGameSessionCreated_propagatedToGameSession()
             throws Exception {
-        ActivityTaskManager.RootTaskInfo gameATaskInfo = new ActivityTaskManager.RootTaskInfo();
-        gameATaskInfo.taskId = 10;
-        when(mMockActivityTaskManager.getFocusedRootTaskInfo()).thenReturn(gameATaskInfo);
-
         mGameServiceProviderInstance.start();
         startTask(10, GAME_A_MAIN_ACTIVITY);
+        setRunningTaskFocused(10, true);
         mFakeGameService.requestCreateGameSession(10);
 
         FakeGameSession gameSession10 = new FakeGameSession();
@@ -1136,6 +1132,15 @@ public final class GameServiceProviderInstanceImplTest {
         runningTaskInfo.displayId = 1;
         runningTaskInfo.configuration.windowConfiguration.setBounds(new Rect(0, 0, 500, 800));
         mRunningTaskInfos.add(runningTaskInfo);
+    }
+
+    private void setRunningTaskFocused(int taskId, boolean focused) {
+        for (RunningTaskInfo info : mRunningTaskInfos) {
+            if (info.taskId == taskId) {
+                info.isFocused = focused;
+                break;
+            }
+        }
     }
 
     private void stopTask(int taskId) {

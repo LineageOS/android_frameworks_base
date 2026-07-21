@@ -20,7 +20,7 @@ import com.android.systemui.screencapture.record.control.shared.model.RecordingU
 import com.android.systemui.screencapture.record.control.ICallback;
 
 /** AIDL interface for Screen Recording. */
-interface IScreenRecordingControlService {
+oneway interface IScreenRecordingControlService {
     void showScreenRecordingUi(in RecordingUiParameters parameters, in ICallback callback);
     void stopScreenRecording();
 }

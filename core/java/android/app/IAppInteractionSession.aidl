@@ -17,6 +17,8 @@
 package android.app;
 
 import android.app.IAppInteractionLifecycleListener;
+import android.app.IAppInteractionSessionUpdateCallback;
+import java.util.List;
 
 /**
  * @hide
@@ -30,4 +32,9 @@ interface IAppInteractionSession {
 
     @RequiresNoPermission
     oneway void removeLifecycleListener(in IAppInteractionLifecycleListener listener);
+
+    @RequiresNoPermission
+    oneway void update(
+            in List<String> additionalTargetPackages,
+            in IAppInteractionSessionUpdateCallback callback);
 }

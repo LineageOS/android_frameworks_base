@@ -9,7 +9,7 @@
 > *   **Risk**: A test suite that passes perfectly on `ravenrunner` **might fail when run via `atest` or Tradefed** if your test classes accidentally rely on shared static state or fail to clean up resources.
 > *   **Recommendation**: Always perform a final verification run using `atest` before uploading your changes to Gerrit.
 >
-> **Performance Note**: Spawning a new JVM process for each test class incurs startup overhead. As a result, running `ravenrunner` sequentially (default `--sharding 1`) is **slower** than `atest`. To realize the speed benefits, **always use `--sharding <N>`** (e.g., `--sharding 8`) to run tests in parallel.
+> **Performance Note**: Spawning a new JVM process for each test class incurs startup overhead. As a result, running `ravenrunner` sequentially (`--sharding 1`) is **slower** than `atest`. To realize the speed benefits, `ravenrunner` runs tests in parallel by default (`--sharding` defaults to `min(Runtime.getRuntime().availableProcessors(), 50)`). You can also customize the number of parallel threads with `--sharding <N>` (e.g., `--sharding 8`).
 
 ## Key Features
 
@@ -48,7 +48,7 @@ ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 
 ### Options
 
-*   `--sharding NUMBER`           Number of parallel shards (threads) to use. Default is 1.
+*   `--sharding NUMBER`           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 50).
 *   `--class-timeout SECONDS`     Timeout for each test class in seconds. Default is 300 (5 minutes). Can also be set via `RAVENRUNNER_CLASS_TIMEOUT` environment variable.
 *   `--show-log-path`             Append the log file path to each class summary line.
 *   `--color`, `--colors`         Force enable colored output (even when redirected).

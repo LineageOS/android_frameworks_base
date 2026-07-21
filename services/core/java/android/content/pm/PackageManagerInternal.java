@@ -1691,4 +1691,29 @@ public abstract class PackageManagerInternal {
     public abstract void destroyAppDataSnapshot(
             String packageName, int userId, int rollbackId, int storageFlags)
             throws Installer.InstallerException;
+
+    /**
+     * Returns whether a Registered App Store package has lost its status for a user.
+     */
+    public abstract boolean isRegisteredAppStoreLostStatus(
+            @NonNull String packageName, int userId);
+
+    /**
+     * Returns whether a Registered App Store package has gained its status for a user.
+     */
+    public abstract boolean isRegisteredAppStoreGainedStatus(
+            @NonNull String packageName, int userId);
+
+    /**
+     * Clears the Registered App Store transition state for a package and user.
+     */
+    public abstract void clearRegisteredAppStoreTransitionState(
+            @NonNull String packageName, int userId);
+
+    /**
+     * Returns the RegisteredAppStoreInfo for an allowlisted package.
+     */
+    @Nullable
+    public abstract PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(
+            @NonNull String packageName, int userId);
 }

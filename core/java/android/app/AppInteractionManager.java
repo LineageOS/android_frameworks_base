@@ -530,7 +530,9 @@ public final class AppInteractionManager {
                         @Override
                         public void onSessionCreated(IAppInteractionSession session) {
                             executor.execute(
-                                    () -> callback.onResult(new AppInteractionSession(session)));
+                                    () ->
+                                            callback.onResult(
+                                                    new AppInteractionSession(session)));
                         }
 
                         @Override
@@ -545,19 +547,6 @@ public final class AppInteractionManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-    }
-
-    /**
-     * Listener for changes to app interaction access for an agent.
-     */
-    @SystemApi
-    public interface OnAppInteractionAccessChangedListener {
-        /**
-         * Called when the app interaction access for an agent UID changes.
-         *
-         * @param agentUid The agent UID
-         */
-        void onAppInteractionAccessChanged(int agentUid);
     }
 
     private static final class OnAppInteractionAccessChangeListenerDelegate

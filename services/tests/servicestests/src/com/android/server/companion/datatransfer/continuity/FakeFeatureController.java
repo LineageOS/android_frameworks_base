@@ -22,8 +22,6 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,10 +33,7 @@ class FakeFeatureController extends FeatureController {
     public List<TaskStackBroadcastMessage> mTaskStackBroadcastMessages = new ArrayList<>();
     public List<HandoffRequestMessage> mHandoffRequestMessages = new ArrayList<>();
     public List<HandoffRequestResultMessage> mHandoffRequestResultMessages = new ArrayList<>();
-    public List<UniversalClipboardClipTransferStartMessage>
-            mUniversalClipboardClipTransferStartMessage = new ArrayList<>();
-    public List<UniversalClipboardClipTransferChunkMessage>
-            mUniversalClipboardClipTransferChunkMessage = new ArrayList<>();
+
     public List<UniversalClipboardClipChangedMessage> mUniversalClipboardClipChangedMessages =
             new ArrayList<>();
     public List<UniversalClipboardClipItemRequestResponseMessage>
@@ -79,18 +74,6 @@ class FakeFeatureController extends FeatureController {
     public void onHandoffRequestResultMessageReceived(
             int associationId, HandoffRequestResultMessage handoffRequestResultMessage) {
         mHandoffRequestResultMessages.add(handoffRequestResultMessage);
-    }
-
-    @Override
-    public void onUniversalClipboardClipTransferStartMessageReceived(
-            int associationId, UniversalClipboardClipTransferStartMessage metadata) {
-        mUniversalClipboardClipTransferStartMessage.add(metadata);
-    }
-
-    @Override
-    public void onUniversalClipboardClipTransferChunkMessageReceived(
-            int associationId, UniversalClipboardClipTransferChunkMessage chunkData) {
-        mUniversalClipboardClipTransferChunkMessage.add(chunkData);
     }
 
     @Override

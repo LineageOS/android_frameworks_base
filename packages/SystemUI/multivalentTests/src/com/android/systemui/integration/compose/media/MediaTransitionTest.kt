@@ -75,7 +75,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.annotation.LooperMode
-import platform.test.motion.compose.values.EnableMotionTestValueCollection
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -132,263 +131,245 @@ class MediaTransitionTest : IntegrationTestBase() {
     }
 
     @Test
-    fun resumableMediaPersistsInQuickSettings() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
-            enableSingleShade()
-            initialSceneKey = Scenes.Shade
+    fun resumableMediaPersistsInQuickSettings() = kosmos.runTest {
+        usingMediaInComposeFragment = true
+        enableSingleShade()
+        initialSceneKey = Scenes.Shade
 
-            setFakeCurrentMediaData(listOf(kosmos.fakeResumableMediaData))
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+        setFakeCurrentMediaData(listOf(kosmos.fakeResumableMediaData))
+        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        runCurrent()
+        composeTestRule.waitForIdle()
 
-            composeTestRule
-                .onNodeWithContentDescription(EXPECTED_UMO_TITLE, substring = true)
-                .assertIsNotDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(EXPECTED_UMO_TITLE, substring = true)
+            .assertIsNotDisplayed()
 
-            composeTestRule.swipeDownFromTopCenter()
-            runCurrent()
+        composeTestRule.swipeDownFromTopCenter()
+        runCurrent()
 
-            composeTestRule
-                .onNodeWithContentDescription(EXPECTED_UMO_TITLE, substring = true)
-                .assertIsDisplayed()
-        }
-
-    @Test
-    fun testResumeMedia() =
-        kosmos.runTest {
-            val media1 =
-                fakeResumableMediaData.copy(
-                    app = "app1",
-                    artist = "Fake artist 1",
-                    song = "Fake song 1",
-                    notificationKey = "fake_notification_key_1",
-                    instanceId = InstanceId.fakeInstanceId(1),
-                )
-            val media2 =
-                fakeResumableMediaData.copy(
-                    app = "app2",
-                    artist = "Fake artist 2",
-                    song = "Fake artist 2",
-                    notificationKey = "fake_notification_key_2",
-                    instanceId = InstanceId.fakeInstanceId(2),
-                )
-            val media3 =
-                fakeResumableMediaData.copy(
-                    app = "app3",
-                    artist = "Fake artist 3",
-                    song = "Fake song 3",
-                    notificationKey = "fake_notification_key_3",
-                    instanceId = InstanceId.fakeInstanceId(3),
-                )
-
-            usingMediaInComposeFragment = true
-            enableSingleShade()
-            initialSceneKey = Scenes.Gone
-
-            setFakeCurrentMediaData(mutableStateListOf(media1, media2, media3))
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Swipe down to shade
-            composeTestRule.swipeDownFromTopCenter()
-
-            // Verify that the UMO does not show on shade.
-            composeTestRule
-                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
-                .assertIsNotDisplayed()
-
-            composeTestRule.swipeDownFromTopCenter()
-
-            // Verify that the UMO shows on qs.
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 3", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
-
-            // Swipe up twice to back to gone scene
-            composeTestRule.swipeUpFromCenter()
-            composeTestRule.swipeUpFromCenter()
-
-            val updatedMedia =
-                media1.copy(
-                    isPlaying = true,
-                    resumption = false,
-                    active = true,
-                    semanticActions = MediaButton(playOrPause = mediaPauseActionButton),
-                )
-
-            setFakeCurrentMediaData(mutableStateListOf(updatedMedia))
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Swipe down to shade
-            composeTestRule.swipeDownFromTopCenter()
-
-            // Verify that the update UMO shows on shade.
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 1", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
-
-            // Swipe down to qs
-            composeTestRule.swipeDownFromTopCenter()
-
-            // Verify that the update UMO shows on qs.
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 1", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
-        }
+        composeTestRule
+            .onNodeWithContentDescription(EXPECTED_UMO_TITLE, substring = true)
+            .assertIsDisplayed()
+    }
 
     @Test
-    fun carouselReordersToShowPlayingMediaOnShadeExpand() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
-            enableSingleShade()
-            initialSceneKey = Scenes.Gone
+    fun testResumeMedia() = kosmos.runTest {
+        val media1 =
+            fakeResumableMediaData.copy(
+                app = "app1",
+                artist = "Fake artist 1",
+                song = "Fake song 1",
+                notificationKey = "fake_notification_key_1",
+                instanceId = InstanceId.fakeInstanceId(1),
+            )
+        val media2 =
+            fakeResumableMediaData.copy(
+                app = "app2",
+                artist = "Fake artist 2",
+                song = "Fake artist 2",
+                notificationKey = "fake_notification_key_2",
+                instanceId = InstanceId.fakeInstanceId(2),
+            )
+        val media3 =
+            fakeResumableMediaData.copy(
+                app = "app3",
+                artist = "Fake artist 3",
+                song = "Fake song 3",
+                notificationKey = "fake_notification_key_3",
+                instanceId = InstanceId.fakeInstanceId(3),
+            )
 
-            val media1 =
-                fakeActiveMediaData.copy(
-                    app = "app1",
-                    artist = "Fake artist 1",
-                    song = "Fake song 1",
-                    notificationKey = "fake_notification_key_1",
-                    instanceId = InstanceId.fakeInstanceId(1),
-                )
+        usingMediaInComposeFragment = true
+        enableSingleShade()
+        initialSceneKey = Scenes.Gone
 
-            val media2 =
-                fakePausedMediaDataWithCustomActions.copy(
-                    app = "app2",
-                    artist = "Fake artist 2",
-                    song = "Fake song 2",
-                    semanticActions =
-                        MediaButton(
-                            playOrPause = mediaPlayActionButton,
-                            nextOrCustom = mediaNextActionButton,
-                            prevOrCustom = mediaPrevActionButton,
-                        ),
-                    notificationKey = "fake_notification_key_2",
-                    instanceId = InstanceId.fakeInstanceId(2),
-                )
+        setFakeCurrentMediaData(mutableStateListOf(media1, media2, media3))
+        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        runCurrent()
+        composeTestRule.waitForIdle()
 
-            setFakeCurrentMediaData(mutableStateListOf(media1, media2))
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+        // Swipe down to shade
+        composeTestRule.swipeDownFromTopCenter()
 
-            // Swipe down to shade
-            composeTestRule.swipeDownFromTopCenter()
+        // Verify that the UMO does not show on shade.
+        composeTestRule
+            .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
+            .assertIsNotDisplayed()
 
-            // Verify media1 is displayed and playing
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 1", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
+        composeTestRule.swipeDownFromTopCenter()
 
-            // Swipe left to show the paused media
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 1", substring = true)
-                .performTouchInput { swipeLeft() }
+        // Verify that the UMO shows on qs.
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 3", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC).assertIsDisplayed()
 
-            // Verify the media2 is displayed and paused
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 2", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
+        // Swipe up twice to back to gone scene
+        composeTestRule.swipeUpFromCenter()
+        composeTestRule.swipeUpFromCenter()
 
-            // Swipe up to gone scene
-            composeTestRule.swipeUpFromCenter()
+        val updatedMedia =
+            media1.copy(
+                isPlaying = true,
+                resumption = false,
+                active = true,
+                semanticActions = MediaButton(playOrPause = mediaPauseActionButton),
+            )
 
-            val updatedMedia1 =
-                media1.copy(
-                    semanticActions =
-                        MediaButton(
-                            playOrPause = mediaPlayActionButton,
-                            nextOrCustom = mediaNextActionButton,
-                            prevOrCustom = mediaPrevActionButton,
-                        ),
-                    isPlaying = false,
-                )
-            val updatedMedia2 =
-                media2.copy(
-                    semanticActions =
-                        MediaButton(
-                            playOrPause = mediaPauseActionButton,
-                            nextOrCustom = mediaNextActionButton,
-                            prevOrCustom = mediaPrevActionButton,
-                        ),
-                    isPlaying = true,
-                )
+        setFakeCurrentMediaData(mutableStateListOf(updatedMedia))
+        runCurrent()
+        composeTestRule.waitForIdle()
 
-            // Pause media1 and play media2
-            setFakeCurrentMediaData(mutableStateListOf(updatedMedia1, updatedMedia2))
+        // Swipe down to shade
+        composeTestRule.swipeDownFromTopCenter()
 
-            // Swipe down to show shade
-            composeTestRule.swipeDownFromTopCenter()
+        // Verify that the update UMO shows on shade.
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 1", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC).assertIsDisplayed()
 
-            // Verify media 2 is the first card and playing
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 2", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
+        // Swipe down to qs
+        composeTestRule.swipeDownFromTopCenter()
 
-            // Swipe left to show media1
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 2", substring = true)
-                .performTouchInput { swipeLeft() }
+        // Verify that the update UMO shows on qs.
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 1", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC).assertIsDisplayed()
+    }
 
-            // Verify media1 is displayed and paused
-            composeTestRule
-                .onNodeWithContentDescription("Fake song 1", substring = true)
-                .assertIsDisplayed()
-            composeTestRule
-                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
-                .assertIsDisplayed()
-        }
+    @Test
+    fun carouselReordersToShowPlayingMediaOnShadeExpand() = kosmos.runTest {
+        usingMediaInComposeFragment = true
+        enableSingleShade()
+        initialSceneKey = Scenes.Gone
+
+        val media1 =
+            fakeActiveMediaData.copy(
+                app = "app1",
+                artist = "Fake artist 1",
+                song = "Fake song 1",
+                notificationKey = "fake_notification_key_1",
+                instanceId = InstanceId.fakeInstanceId(1),
+            )
+
+        val media2 =
+            fakePausedMediaDataWithCustomActions.copy(
+                app = "app2",
+                artist = "Fake artist 2",
+                song = "Fake song 2",
+                semanticActions =
+                    MediaButton(
+                        playOrPause = mediaPlayActionButton,
+                        nextOrCustom = mediaNextActionButton,
+                        prevOrCustom = mediaPrevActionButton,
+                    ),
+                notificationKey = "fake_notification_key_2",
+                instanceId = InstanceId.fakeInstanceId(2),
+            )
+
+        setFakeCurrentMediaData(mutableStateListOf(media1, media2))
+        composeTestRule.setContent { sceneContainerForMediaTesting() }
+
+        // Swipe down to shade
+        composeTestRule.swipeDownFromTopCenter()
+
+        // Verify media1 is displayed and playing
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 1", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC).assertIsDisplayed()
+
+        // Swipe left to show the paused media
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 1", substring = true)
+            .performTouchInput { swipeLeft() }
+
+        // Verify the media2 is displayed and paused
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 2", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC).assertIsDisplayed()
+
+        // Swipe up to gone scene
+        composeTestRule.swipeUpFromCenter()
+
+        val updatedMedia1 =
+            media1.copy(
+                semanticActions =
+                    MediaButton(
+                        playOrPause = mediaPlayActionButton,
+                        nextOrCustom = mediaNextActionButton,
+                        prevOrCustom = mediaPrevActionButton,
+                    ),
+                isPlaying = false,
+            )
+        val updatedMedia2 =
+            media2.copy(
+                semanticActions =
+                    MediaButton(
+                        playOrPause = mediaPauseActionButton,
+                        nextOrCustom = mediaNextActionButton,
+                        prevOrCustom = mediaPrevActionButton,
+                    ),
+                isPlaying = true,
+            )
+
+        // Pause media1 and play media2
+        setFakeCurrentMediaData(mutableStateListOf(updatedMedia1, updatedMedia2))
+
+        // Swipe down to show shade
+        composeTestRule.swipeDownFromTopCenter()
+
+        // Verify media 2 is the first card and playing
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 2", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC).assertIsDisplayed()
+
+        // Swipe left to show media1
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 2", substring = true)
+            .performTouchInput { swipeLeft() }
+
+        // Verify media1 is displayed and paused
+        composeTestRule
+            .onNodeWithContentDescription("Fake song 1", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC).assertIsDisplayed()
+    }
 
     @Composable
     private fun sceneContainerForMediaTesting() {
         PlatformTheme {
             ObserveReadsRoot {
-                EnableMotionTestValueCollection {
-                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                        val vm =
-                            rememberViewModel("MediaTransitionTest") {
-                                kosmos.sceneContainerViewModelFactory.create() {}
-                            }
+                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                    val vm =
+                        rememberViewModel("MediaTransitionTest") {
+                            kosmos.sceneContainerViewModelFactory.create() {}
+                        }
 
-                        SceneContainer(
-                            viewModel = vm,
-                            sceneByKey =
-                                mapOf(
-                                    Scenes.Gone to kosmos.goneScene,
-                                    Scenes.Shade to kosmos.shadeScene,
-                                    Scenes.QuickSettings to kosmos.quickSettingsScene,
-                                    Scenes.Lockscreen to kosmos.lockscreenScene,
-                                ),
-                            initialSceneKey = kosmos.initialSceneKey,
-                            transitionsBuilder = kosmos.sceneContainerTransitions,
-                            overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
-                            dataSourceDelegator = kosmos.sceneDataSourceDelegator,
-                            sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
-                            sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
-                            onTransitionStart = { _, _ -> },
-                            onSnap = {},
-                        )
-                    }
+                    SceneContainer(
+                        viewModel = vm,
+                        sceneByKey =
+                            mapOf(
+                                Scenes.Gone to kosmos.goneScene,
+                                Scenes.Shade to kosmos.shadeScene,
+                                Scenes.QuickSettings to kosmos.quickSettingsScene,
+                                Scenes.Lockscreen to kosmos.lockscreenScene,
+                            ),
+                        initialSceneKey = kosmos.initialSceneKey,
+                        transitionsBuilder = kosmos.sceneContainerTransitions,
+                        overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
+                        dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                        sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
+                        sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
+                        onTransitionStart = { _, _ -> },
+                        onSnap = {},
+                        implicitTestTags = true,
+                    )
                 }
             }
         }

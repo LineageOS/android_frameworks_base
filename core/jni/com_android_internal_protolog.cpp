@@ -403,17 +403,9 @@ static const JNINativeMethod gMethods[] = {
 
 } // namespace android::protolog
 
-jint JNI_OnLoad(JavaVM* vm, void* /* reserved */) {
-    JNIEnv* env = nullptr;
-    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
-        return JNI_ERR;
-    }
-
-    if (jniRegisterNativeMethods(env, "com/android/internal/protolog/ProtoLogNative",
-                                 android::protolog::gMethods,
-                                 NELEM(android::protolog::gMethods)) < 0) {
-        return JNI_ERR;
-    }
-
-    return JNI_VERSION_1_6;
+namespace android {
+int register_com_android_internal_protolog(JNIEnv* env) {
+    return jniRegisterNativeMethods(env, "com/android/internal/protolog/ProtoLogNative",
+                                    protolog::gMethods, NELEM(protolog::gMethods));
 }
+} // namespace android

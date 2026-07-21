@@ -1112,6 +1112,9 @@
     <!-- List of packages for which we want to use activity info (instead of application info) for biometric prompt logo. Empty for AOSP. [DO NOT TRANSLATE] -->
     <string-array name="config_useActivityLogoForBiometricPrompt" translatable="false"/>
 
+    <!-- List of components/activities that block edge back gestures in System UI. [DO NOT TRANSLATE] -->
+    <string-array name="config_back_gesture_blocking_activities" translatable="false"/>
+
     <!--
     Whether to use the desktop screen size in screenshot test.
 

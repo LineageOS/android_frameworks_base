@@ -590,6 +590,7 @@ public class AuthContainerView extends LinearLayout
             // Reserve layout bounds for the SurfaceView, but keep invisible until the
             // SurfacePackage arrives
             mSurfaceView.setVisibility(View.INVISIBLE);
+            mSurfaceView.setAlpha(1.0f);
             EmbeddedSurfaceViewBinder.bind(
                     mLayout,
                     mSurfaceView,
@@ -622,6 +623,7 @@ public class AuthContainerView extends LinearLayout
         mWakefulnessLifecycle.addObserver(this);
         if (mConfig.mSkipIntro) {
             mContainerState = STATE_SHOWING;
+            onDialogAnimatedIn();
         } else {
             mContainerState = STATE_ANIMATING_IN;
             if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {

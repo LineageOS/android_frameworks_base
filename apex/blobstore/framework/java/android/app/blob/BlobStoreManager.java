@@ -330,7 +330,9 @@ public class BlobStoreManager {
      * @throws SecurityException when the blob represented by the {@code blobHandle} does not
      *                           exist or the caller does not have access to it.
      * @throws IllegalArgumentException when {@code blobHandle} is invalid or
-     *                                  if the {@code leaseExpiryTimeMillis} is greater than the
+     *                                  if the {@code leaseExpiryTimeMillis} is
+     *                                  {@if (flag(Flags.FLAG_THROW_ON_PAST_LEASE_EXPIRY))
+     *                                  {in the past, or }}greater than the
      *                                  {@link BlobHandle#getExpiryTimeMillis()}.
      * @throws LimitExceededException when a lease could not be acquired, such as when the
      *                                caller is trying to acquire too many leases or acquire
@@ -393,7 +395,9 @@ public class BlobStoreManager {
      * @throws SecurityException when the blob represented by the {@code blobHandle} does not
      *                           exist or the caller does not have access to it.
      * @throws IllegalArgumentException when {@code blobHandle} is invalid or
-     *                                  if the {@code leaseExpiryTimeMillis} is greater than the
+     *                                  if the {@code leaseExpiryTimeMillis} is
+     *                                  {@if (flag(Flags.FLAG_THROW_ON_PAST_LEASE_EXPIRY))
+     *                                  {in the past, or }}greater than the
      *                                  {@link BlobHandle#getExpiryTimeMillis()}.
      * @throws LimitExceededException when a lease could not be acquired, such as when the
      *                                caller is trying to acquire too many leases or acquire

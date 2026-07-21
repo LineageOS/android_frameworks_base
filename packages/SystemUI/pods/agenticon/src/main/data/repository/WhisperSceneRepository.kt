@@ -16,13 +16,14 @@
 
 package com.android.systemui.agenticon.data.repository
 
-import android.app.PendingIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
+import kotlin.time.Duration
 
 @SysUISingleton
 class WhisperSceneRepository @Inject constructor() {
@@ -31,6 +32,13 @@ class WhisperSceneRepository @Inject constructor() {
     var background by mutableStateOf<UntrustedIconModel?>(null)
     var leadingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
     var trailingIcons by mutableStateOf<List<UntrustedIconModel>?>(null)
-    var clickIntent by mutableStateOf<PendingIntent?>(null)
+    var clickAction by mutableStateOf<EventClickAction?>(null)
     var contentDescription by mutableStateOf<CharSequence?>(null)
+
+    /**
+     * Timeout of the current whisper before we clean up its state.
+     *
+     * This is usually 5 seconds more than the duration in screen of the whisper.
+     */
+    var currentTimeout by mutableStateOf<Duration?>(null)
 }

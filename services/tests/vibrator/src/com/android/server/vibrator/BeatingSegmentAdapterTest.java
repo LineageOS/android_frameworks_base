@@ -18,6 +18,8 @@ package com.android.server.vibrator;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.hardware.vibrator.IVibrator;
@@ -76,6 +78,8 @@ import java.util.stream.Collectors;
 public class BeatingSegmentAdapterTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private VibrationSettings mSettings;
 
     private BeatingSegmentAdapter mAdapter;
 
@@ -155,7 +159,8 @@ public class BeatingSegmentAdapterTest {
 
     @Before
     public void setUp() throws Exception {
-        mAdapter = new BeatingSegmentAdapter();
+        mSettings = mock(VibrationSettings.class);
+        mAdapter = new BeatingSegmentAdapter(mSettings);
         mPwleGoldens =
                 new JSONObject(readAsset("vibrator/goldens/beating/beating_pwle_goldens.json"));
         mFallbackGoldens =
@@ -632,5 +637,55 @@ public class BeatingSegmentAdapterTest {
             assertTrue(segments2.get(i) instanceof PwleSegment);
             assertEquals(150f, ((PwleSegment) segments2.get(i)).getEndFrequencyHz(), 1e-3f);
         }
+    }
+
+    @Test
+    public void testAmplitudeFallback_shouldFallbackToOnOffDirectlyTrue_returnsOnOffSegments()
+            throws Exception {
+        VibrationSettings mockSettings = mock(VibrationSettings.class);
+        when(mockSettings.shouldFallbackToOnOffDirectly()).thenReturn(true);
+        BeatingSegmentAdapter adapter = new BeatingSegmentAdapter(mockSettings);
+
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        List<VibrationEffectSegment> segments = createBeatingSegments(0, 10, 0.7f);
+        adapter.adaptToVibrator(info, segments, -1, 0);
+
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof StepSegment);
+            StepSegment step = (StepSegment) seg;
+            assertTrue(step.getAmplitude() == 0f || step.getAmplitude() == 1f);
+        }
+
+        JSONArray elements =
+                mFallbackGoldens.getJSONArray(
+                        "waveform_without_amplitude_envelope1_bps10_sharpness0.7");
+        assertWaveformsMatch(elements, segments);
+    }
+
+    @Test
+    public void testAmplitudeFallback_shouldFallbackToOnOffDirectlyFalse_returnsAmplitudeWaveform()
+            throws Exception {
+        VibrationSettings mockSettings = mock(VibrationSettings.class);
+        when(mockSettings.shouldFallbackToOnOffDirectly()).thenReturn(false);
+        BeatingSegmentAdapter adapter = new BeatingSegmentAdapter(mockSettings);
+
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        List<VibrationEffectSegment> segments = createBeatingSegments(0, 10, 0.7f);
+        adapter.adaptToVibrator(info, segments, -1, 0);
+
+        assertTrue(segments.size() > 0);
+        JSONArray elements =
+                mFallbackGoldens.getJSONArray(
+                        "waveform_with_amplitude_envelope1_bps10_sharpness0.7");
+        assertWaveformsMatch(elements, segments);
     }
 }

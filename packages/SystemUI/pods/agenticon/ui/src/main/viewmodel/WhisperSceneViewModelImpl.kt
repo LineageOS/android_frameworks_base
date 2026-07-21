@@ -16,16 +16,28 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.app.WallpaperColors
+import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
 import android.content.Context
 import android.graphics.drawable.Drawable
+import androidx.compose.ui.graphics.Color
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
+import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import com.android.systemui.plugins.ActivityStarter
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withContext
 
 class WhisperSceneViewModelImpl
 @Inject
@@ -34,7 +46,10 @@ constructor(
     private val activityStarter: ActivityStarter,
     private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
+    @AgentIconLog logBuffer: LogBuffer,
 ) : WhisperSceneViewModel {
+    private val logger = Logger(logBuffer, tag = "WhisperVM")
+
     override val text: String?
         get() = interactor.text
 
@@ -50,20 +65,57 @@ constructor(
     override val contentDescription: CharSequence?
         get() = interactor.contentDescription
 
+    override val currentTimeout: Duration
+        get() = interactor.currentTimeout ?: (AgentIconInteractor.TASK_WHISPER_DURATION + 5.seconds)
+
     override fun launchAgentIntent() {
-        interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
+        interactor.clickAction?.let {
+            when (it) {
+                is EventClickAction.PendingIntent ->
+                    activityStarter.postStartActivityDismissingKeyguard(it.pendingIntent)
+                is EventClickAction.Callback -> it.callback.invoke()
+            }
+        }
     }
 
-    override suspend fun loadBackgroundDrawable(
+    override suspend fun loadBackground(
         context: Context,
         dimensions: ImageLoaderDimensions,
-    ): Drawable? {
-        return interactor.background?.loadDrawable(
-            context,
-            imageLoader,
-            uiBackgroundCoroutineContext,
-            dimensions,
-        )
+    ): WhisperBackground {
+        val background = interactor.background ?: return WhisperBackground.Default
+        val drawable =
+            background.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
+                ?: return WhisperBackground.Default
+        return withContext(uiBackgroundCoroutineContext) {
+            val wallpaperColors =
+                background.icon.let { icon ->
+                    if (
+                        (icon.type == android.graphics.drawable.Icon.TYPE_BITMAP ||
+                            icon.type == android.graphics.drawable.Icon.TYPE_ADAPTIVE_BITMAP) &&
+                            icon.bitmap != null
+                    ) {
+                        // Avoids extra processing if this is already a valid bitmap
+                        WallpaperColors.fromBitmap(icon.bitmap)
+                    } else {
+                        WallpaperColors.fromDrawable(drawable)
+                    }
+                }
+
+            if (wallpaperColors != null) {
+                val contrastingTextColor =
+                    if ((wallpaperColors.colorHints and HINT_SUPPORTS_DARK_TEXT) != 0) {
+                        Color.Black
+                    } else {
+                        Color.White
+                    }
+                WhisperBackground.Custom(drawable, contrastingTextColor)
+            } else {
+                logger.w({
+                    "Color couldn't be extracted from whisper background; using default"
+                }) {}
+                WhisperBackground.Default
+            }
+        }
     }
 
     override suspend fun loadIconDrawable(

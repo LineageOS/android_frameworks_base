@@ -24,10 +24,12 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.IAppInteractionSession;
+import android.app.IAppInteractionSessionUpdateCallback;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.os.Bundle;
+import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -40,7 +42,6 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
-// TODO(b/526928327): Add API to update the session.
 /**
  * Represents an app interaction session.
  *
@@ -94,6 +95,53 @@ public final class AppInteractionSession implements AutoCloseable {
     @NonNull
     public IAppInteractionSession getInterface() {
         return Objects.requireNonNull(mSession);
+    }
+
+    /**
+     * Updates the session with the given {@code params}.
+     *
+     * @param params The parameters to update the session with.
+     * @param executor The {@link Executor} on which to invoke the callback.
+     * @param callback The {@link OutcomeReceiver} to receive the result of the update.
+     */
+    public void update(
+            @NonNull UpdateParams params,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, AppInteractionException> callback) {
+        Objects.requireNonNull(params);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        try {
+            mSession.update(
+                    params.getAdditionalTargetPackages(),
+                    new IAppInteractionSessionUpdateCallback.Stub() {
+                        @Override
+                        public void onUpdatePending(IntentSender intentSender) {
+                            params.getOnStartIntentSenderCallbackExecutor()
+                                    .execute(
+                                            () ->
+                                                    params.getOnStartIntentSenderCallback()
+                                                            .accept(intentSender));
+                        }
+
+                        @Override
+                        public void onUpdated() {
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String message) {
+                            executor.execute(
+                                    () ->
+                                            callback.onError(
+                                                    AppInteractionException.create(
+                                                            errorCode, message)));
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -226,6 +274,7 @@ public final class AppInteractionSession implements AutoCloseable {
         /**
          * Returns the callback to be called when the session creation is pending for user approval.
          */
+        @Hide
         @NonNull
         public Consumer<IntentSender> getOnStartIntentSenderCallback() {
             return mOnStartIntentSenderCallback;
@@ -254,7 +303,7 @@ public final class AppInteractionSession implements AutoCloseable {
             public Builder() {}
 
             /**
-             * Called when the session request needs to approved by the user.
+             * Called when the session creation needs to approved by the user.
              *
              * <p>Applications should launch the UI for the user to allow the creation of the
              * session by calling {@link Context#startIntentSender(IntentSender, Intent, int, int,
@@ -265,6 +314,7 @@ public final class AppInteractionSession implements AutoCloseable {
              *     by the user.
              */
             @NonNull
+            @SuppressWarnings("MissingGetterMatchingBuilder")
             public Builder setOnStartIntentSenderCallback(
                     @NonNull @CallbackExecutor Executor executor,
                     @NonNull Consumer<IntentSender> callback) {
@@ -315,6 +365,130 @@ public final class AppInteractionSession implements AutoCloseable {
                         mOnStartIntentSenderCallbackExecutor,
                         mOnStartIntentSenderCallback,
                         mTargetPackages,
+                        mExtras);
+            }
+        }
+    }
+
+    /**
+     * Parameters to update an {@link AppInteractionSession}, provided to {@link
+     * AppInteractionSession#update}.
+     */
+    public static final class UpdateParams {
+        private final Executor mOnStartIntentSenderCallbackExecutor;
+        private final Consumer<IntentSender> mOnStartIntentSenderCallback;
+        private final List<String> mAdditionalTargetPackages;
+        private final Bundle mExtras;
+
+        private UpdateParams(
+                @NonNull Executor onStartIntentSenderCallbackExecutor,
+                @NonNull Consumer<IntentSender> onStartIntentSenderCallback,
+                @NonNull List<String> additionalTargetPackages,
+                @NonNull Bundle extras) {
+            mOnStartIntentSenderCallbackExecutor = Objects.requireNonNull(onStartIntentSenderCallbackExecutor);
+            mOnStartIntentSenderCallback = Objects.requireNonNull(onStartIntentSenderCallback);
+            mAdditionalTargetPackages = Objects.requireNonNull(additionalTargetPackages);
+            mExtras = Objects.requireNonNull(extras);
+        }
+
+        /** Returns the executor to run the callback on. */
+        @Hide
+        @NonNull
+        public Executor getOnStartIntentSenderCallbackExecutor() {
+            return mOnStartIntentSenderCallbackExecutor;
+        }
+
+        /**
+         * Returns the callback to be called when the session update is pending for user approval.
+         */
+        @Hide
+        @NonNull
+        public Consumer<IntentSender> getOnStartIntentSenderCallback() {
+            return mOnStartIntentSenderCallback;
+        }
+
+        /** Returns the list of additional target packages to update the session for. */
+        @NonNull
+        public List<String> getAdditionalTargetPackages() {
+            return mAdditionalTargetPackages;
+        }
+
+        /** Returns the additional metadata for this update. */
+        @NonNull
+        public Bundle getExtras() {
+            return mExtras;
+        }
+
+        /** Builder for {@link UpdateParams}. */
+        public static final class Builder {
+            private Executor mOnStartIntentSenderCallbackExecutor;
+            private Consumer<IntentSender> mOnStartIntentSenderCallback;
+            private List<String> mAdditionalTargetPackages = Collections.emptyList();
+            private Bundle mExtras = Bundle.EMPTY;
+
+            /** Constructor for {@link Builder}. */
+            public Builder() {}
+
+            /**
+             * Called when the session update needs to approved by the user.
+             *
+             * <p>Applications should launch the UI for the user to allow the creation of the
+             * session by calling {@link Context#startIntentSender(IntentSender, Intent, int, int,
+             * int)}
+             *
+             * @param executor the executor to run the callback on.
+             * @param callback the callback to be called when the session request needs to approved
+             *     by the user.
+             */
+            @NonNull
+            @SuppressWarnings("MissingGetterMatchingBuilder")
+            public Builder setOnStartIntentSenderCallback(
+                    @NonNull @CallbackExecutor Executor executor,
+                    @NonNull Consumer<IntentSender> callback) {
+                mOnStartIntentSenderCallbackExecutor = Objects.requireNonNull(executor);
+                mOnStartIntentSenderCallback = Objects.requireNonNull(callback);
+                return this;
+            }
+
+            /**
+             * Sets the additional target packages for which the session will be interacting with.
+             *
+             * @param additionalTargetPackages The list of additional target packages for which the
+             *     app interaction session will be interacting with.
+             */
+            @NonNull
+            public Builder setAdditionalTargetPackages(
+                    @NonNull List<String> additionalTargetPackages) {
+                Objects.requireNonNull(additionalTargetPackages);
+                mAdditionalTargetPackages = additionalTargetPackages;
+                return this;
+            }
+
+            /**
+             * Sets the additional metadata for this update.
+             *
+             * @param extras The additional metadata for this update.
+             */
+            @NonNull
+            public Builder setExtras(@NonNull Bundle extras) {
+                Objects.requireNonNull(extras);
+                mExtras = extras;
+                return this;
+            }
+
+            /** Builds the {@link UpdateParams}. */
+            @NonNull
+            public UpdateParams build() {
+                if (mOnStartIntentSenderCallback == null) {
+                    throw new IllegalStateException("OnStartIntentSenderCallback is not set.");
+                }
+                if (mOnStartIntentSenderCallbackExecutor == null) {
+                    throw new IllegalStateException("OnStartIntentSenderCallbackExecutor is not set.");
+                }
+                return new UpdateParams(
+                        mOnStartIntentSenderCallbackExecutor,
+                        mOnStartIntentSenderCallback,
+                        mAdditionalTargetPackages,
                         mExtras);
             }
         }

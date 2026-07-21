@@ -16,8 +16,6 @@
 
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
-
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -37,7 +35,6 @@ import java.util.Objects;
  * <p>Use {@link AppFunctionMetadata} to construct a {@link ExecuteAppFunctionRequest} that
  * correctly targets an app function.
  */
-@FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public final class ExecuteAppFunctionRequest implements Parcelable {
     @NonNull
     public static final Creator<ExecuteAppFunctionRequest> CREATOR =

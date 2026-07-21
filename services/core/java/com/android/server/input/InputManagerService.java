@@ -48,6 +48,8 @@ import android.graphics.PixelFormat;
 import android.graphics.PointF;
 import android.gui.StalledTransactionInfo;
 import android.hardware.SensorPrivacyManager;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.SensorPrivacyManager.Sensors;
 import android.hardware.SensorPrivacyManagerInternal;
 import android.hardware.display.DisplayManagerInternal;
@@ -750,6 +752,22 @@ public class InputManagerService extends IInputManager.Stub
                     LocalServices.getService(InteractionProviderInternal.class));
         }
         initKeyGestures();
+
+        if (com.android.input.flags.Flags.swapVolumeKeys()) {
+            DeviceStateManager deviceStateManager =
+                    mContext.getSystemService(DeviceStateManager.class);
+            if (deviceStateManager != null) {
+                deviceStateManager.registerCallback(mHandler::post,
+                        new DeviceStateManager.DeviceStateCallback() {
+                            @Override
+                            public void onDeviceStateChanged(@NonNull DeviceState state) {
+                                boolean isSlate = state.hasProperty(
+                                        DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE);
+                                mNative.setSlateDeviceState(isSlate);
+                            }
+                        });
+            }
+        }
     }
 
     private void reloadDeviceAliases() {

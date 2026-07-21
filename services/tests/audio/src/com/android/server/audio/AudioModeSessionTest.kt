@@ -863,4 +863,109 @@ class AudioModeSessionTest {
         verify(mDeviceBroker, never())
             .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
     }
+
+    @Test
+    fun preemptRoute_earpieceAvailable_preemptsToEarpiece() {
+        val session = createSession()
+        // Speaker, Earpiece, SCO Headset
+        val devices = listOf(mSpeaker, mEarpiece, mScoHeadset)
+        session.onAvailableDevicesChanged(devices)
+        session.onCommunicationDeviceChanged(mScoHeadset)
+
+        // Request SCO explicitly
+        val scoRoute = createRoute(mScoHeadset)
+        val requestId = session.setRequestedRoute(scoRoute)
+        verify(mCallback).onRoutingResult(requestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
+        clearInvocations(mCallback)
+
+        // Preempt SCO route
+        session.preemptRoute(scoRoute)
+
+        // Should dispatch external requested route changed to Earpiece
+        val earpieceRoute = createRoute(mEarpiece)
+        verify(mCallback).onExternalRequestedRouteChanged(eq(earpieceRoute), any())
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mEarpiece), eq(true), eq(true), any())
+    }
+
+    @Test
+    fun preemptRoute_onlySpeakerAvailable_preemptsToSpeaker() {
+        val session = createSession()
+        // Only Speaker and SCO Headset (Earpiece is not in the list)
+        val devices = listOf(mSpeaker, mScoHeadset)
+        session.onAvailableDevicesChanged(devices)
+        session.onCommunicationDeviceChanged(mScoHeadset)
+
+        // Request SCO explicitly
+        val scoRoute = createRoute(mScoHeadset)
+        val requestId = session.setRequestedRoute(scoRoute)
+        verify(mCallback).onRoutingResult(requestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
+        clearInvocations(mCallback)
+
+        // Preempt SCO route
+        session.preemptRoute(scoRoute)
+
+        // Should dispatch external requested route changed to Speaker (since Earpiece is not
+        // available)
+        val speakerRoute = createRoute(mSpeaker)
+        verify(mCallback).onExternalRequestedRouteChanged(eq(speakerRoute), any())
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+    }
+
+    @Test
+    fun preemptRoute_notCurrentRoute_doesNotPreempt() {
+        val session = createSession()
+        val devices = listOf(mSpeaker, mEarpiece, mScoHeadset)
+        session.onAvailableDevicesChanged(devices)
+        session.onCommunicationDeviceChanged(mScoHeadset) // SCO succeeds, pending 0
+        clearInvocations(mCallback)
+
+        // Request Speaker explicitly (SCO is NOT the winning route, Speaker is)
+        val speakerRoute = createRoute(mSpeaker)
+        val requestId = session.setRequestedRoute(speakerRoute)
+        session.onCommunicationDeviceChanged(mSpeaker) // Speaker succeeds, pending 0
+        verify(mCallback).onRoutingResult(requestId, speakerRoute, ROUTING_RESULT_SUCCESSFUL)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Try to preempt SCO route
+        val scoRoute = createRoute(mScoHeadset)
+        session.preemptRoute(scoRoute)
+
+        // Should NOT dispatch callback
+        verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+    }
+
+    @Test
+    fun preemptRoute_mismatchedAddress_doesNotPreempt() {
+        val session = createSession()
+        val devices = listOf(mSpeaker, mEarpiece, mScoHeadset)
+        session.onAvailableDevicesChanged(devices)
+        session.onCommunicationDeviceChanged(mScoHeadset)
+
+        // Request SCO explicitly
+        val scoRoute = createRoute(mScoHeadset)
+        val requestId = session.setRequestedRoute(scoRoute)
+        verify(mCallback).onRoutingResult(requestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Try to preempt SCO with a different address
+        val otherScoDevice =
+            AudioDeviceInfo(
+                AudioDevicePort.createForTesting(
+                    AudioSystem.DEVICE_OUT_BLUETOOTH_SCO,
+                    "",
+                    "other_sco_address",
+                )
+            )
+        val otherScoRoute = createRoute(otherScoDevice)
+        session.preemptRoute(otherScoRoute)
+
+        // Should NOT dispatch callback
+        verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+    }
 }

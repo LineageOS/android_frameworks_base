@@ -193,6 +193,9 @@ fn read_budget_value(mut file: &File) -> std::io::Result<i64> {
     let s = std::str::from_utf8(&buf[..n])
         .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid utf8"))?;
     let val_str = s.trim();
+    if val_str == "max" {
+        return Ok(i64::MAX);
+    }
     val_str.parse::<i64>().map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
@@ -792,5 +795,35 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_destroy(watcher: *mut AMemoryBudge
     if should_delete {
         let mut registry = get_watchers_registry().lock().unwrap();
         registry.remove(&inner.id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::write;
+
+    #[test]
+    fn test_read_budget_value() {
+        let mut temp_path = std::env::temp_dir();
+        temp_path.push("test_budget_val");
+
+        // Test "max"
+        write(&temp_path, "max").unwrap();
+        let file = File::open(&temp_path).unwrap();
+        assert_eq!(read_budget_value(&file).unwrap(), i64::MAX);
+
+        // Test integer
+        write(&temp_path, "12345\n").unwrap();
+        let file = File::open(&temp_path).unwrap();
+        assert_eq!(read_budget_value(&file).unwrap(), 12345);
+
+        // Test invalid
+        write(&temp_path, "invalid").unwrap();
+        let file = File::open(&temp_path).unwrap();
+        assert!(read_budget_value(&file).is_err());
+
+        // Clean up
+        let _ = std::fs::remove_file(temp_path);
     }
 }

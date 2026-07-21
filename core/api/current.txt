@@ -33,7 +33,7 @@ package android {
     field public static final String BIND_ACCESSIBILITY_SERVICE = "android.permission.BIND_ACCESSIBILITY_SERVICE";
     field @FlaggedApi("com.android.internal.telephony.flags.message_promotion") public static final String BIND_ALTERNATIVE_MESSAGE_TRANSPORT_SERVICE = "android.permission.BIND_ALTERNATIVE_MESSAGE_TRANSPORT_SERVICE";
     field public static final String BIND_APPWIDGET = "android.permission.BIND_APPWIDGET";
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final String BIND_APP_FUNCTION_SERVICE = "android.permission.BIND_APP_FUNCTION_SERVICE";
+    field public static final String BIND_APP_FUNCTION_SERVICE = "android.permission.BIND_APP_FUNCTION_SERVICE";
     field public static final String BIND_AUTOFILL_SERVICE = "android.permission.BIND_AUTOFILL_SERVICE";
     field public static final String BIND_CALL_REDIRECTION_SERVICE = "android.permission.BIND_CALL_REDIRECTION_SERVICE";
     field public static final String BIND_CARRIER_MESSAGING_CLIENT_SERVICE = "android.permission.BIND_CARRIER_MESSAGING_CLIENT_SERVICE";
@@ -161,7 +161,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL";
     field public static final String MANAGE_DEVICE_POLICY_AIRPLANE_MODE = "android.permission.MANAGE_DEVICE_POLICY_AIRPLANE_MODE";
     field public static final String MANAGE_DEVICE_POLICY_APPS_CONTROL = "android.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL";
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final String MANAGE_DEVICE_POLICY_APP_FUNCTIONS = "android.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS";
+    field public static final String MANAGE_DEVICE_POLICY_APP_FUNCTIONS = "android.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS";
     field public static final String MANAGE_DEVICE_POLICY_APP_RESTRICTIONS = "android.permission.MANAGE_DEVICE_POLICY_APP_RESTRICTIONS";
     field public static final String MANAGE_DEVICE_POLICY_APP_USER_DATA = "android.permission.MANAGE_DEVICE_POLICY_APP_USER_DATA";
     field public static final String MANAGE_DEVICE_POLICY_ASSIST_CONTENT = "android.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT";
@@ -5461,6 +5461,7 @@ package android.app {
     method public void addLifecycleListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionSession.LifecycleListener);
     method public void close();
     method public void removeLifecycleListener(@NonNull android.app.AppInteractionSession.LifecycleListener);
+    method public void update(@NonNull android.app.AppInteractionSession.UpdateParams, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, android.app.AppInteractionException>);
     field public static final int CLOSE_REASON_CALLER_INITIATED = 2; // 0x2
     field public static final int CLOSE_REASON_TIMEOUT = 1; // 0x1
     field public static final int CLOSE_REASON_UNKNOWN = 0; // 0x0
@@ -5468,7 +5469,6 @@ package android.app {
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final class AppInteractionSession.CreateParams {
     method @NonNull public android.os.Bundle getExtras();
-    method @NonNull public java.util.function.Consumer<android.content.IntentSender> getOnStartIntentSenderCallback();
     method @NonNull public java.util.List<String> getTargetPackages();
   }
 
@@ -5482,6 +5482,19 @@ package android.app {
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static interface AppInteractionSession.LifecycleListener {
     method public default void onAppInteractionSessionClosed(@NonNull android.app.AppInteractionSession, int);
+  }
+
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final class AppInteractionSession.UpdateParams {
+    method @NonNull public java.util.List<String> getAdditionalTargetPackages();
+    method @NonNull public android.os.Bundle getExtras();
+  }
+
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final class AppInteractionSession.UpdateParams.Builder {
+    ctor public AppInteractionSession.UpdateParams.Builder();
+    method @NonNull public android.app.AppInteractionSession.UpdateParams build();
+    method @NonNull public android.app.AppInteractionSession.UpdateParams.Builder setAdditionalTargetPackages(@NonNull java.util.List<String>);
+    method @NonNull public android.app.AppInteractionSession.UpdateParams.Builder setExtras(@NonNull android.os.Bundle);
+    method @NonNull public android.app.AppInteractionSession.UpdateParams.Builder setOnStartIntentSenderCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.content.IntentSender>);
   }
 
   public class AppOpsManager {
@@ -8685,7 +8698,7 @@ package android.app.admin {
     field public static final String ACCOUNT_MANAGEMENT_DISABLED_POLICY = "accountManagementDisabled";
     field public static final String APPLICATION_HIDDEN_POLICY = "applicationHidden";
     field public static final String APPLICATION_RESTRICTIONS_POLICY = "applicationRestrictions";
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final String APP_FUNCTIONS_POLICY = "appFunctions";
+    field public static final String APP_FUNCTIONS_POLICY = "appFunctions";
     field public static final String AUTO_TIMEZONE_POLICY = "autoTimezone";
     field public static final String AUTO_TIME_POLICY = "autoTime";
     field public static final String BACKUP_SERVICE_POLICY = "backupService";
@@ -8739,7 +8752,7 @@ package android.app.admin {
     method @NonNull public java.util.Set<String> getAffiliationIds(@NonNull android.content.ComponentName);
     method @Nullable public java.util.Set<String> getAlwaysOnVpnLockdownWhitelist(@NonNull android.content.ComponentName);
     method @Nullable public String getAlwaysOnVpnPackage(@NonNull android.content.ComponentName);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS, conditional=true) public int getAppFunctionsPolicy();
+    method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS, conditional=true) public int getAppFunctionsPolicy();
     method @NonNull @WorkerThread public android.os.Bundle getApplicationRestrictions(@Nullable android.content.ComponentName, String);
     method @Deprecated @Nullable public String getApplicationRestrictionsManagingPackage(@NonNull android.content.ComponentName);
     method @RequiresPermission(anyOf={android.Manifest.permission.SET_TIME, "android.permission.QUERY_ADMIN_POLICY"}, conditional=true) public boolean getAutoTimeEnabled(@Nullable android.content.ComponentName);
@@ -8911,7 +8924,7 @@ package android.app.admin {
     method public void setAffiliationIds(@NonNull android.content.ComponentName, @NonNull java.util.Set<String>);
     method public void setAlwaysOnVpnPackage(@NonNull android.content.ComponentName, @Nullable String, boolean) throws android.content.pm.PackageManager.NameNotFoundException;
     method public void setAlwaysOnVpnPackage(@NonNull android.content.ComponentName, @Nullable String, boolean, @Nullable java.util.Set<String>) throws android.content.pm.PackageManager.NameNotFoundException;
-    method @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS, conditional=true) public void setAppFunctionsPolicy(int);
+    method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_APP_FUNCTIONS, conditional=true) public void setAppFunctionsPolicy(int);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE, conditional=true) public boolean setApplicationHidden(@Nullable android.content.ComponentName, String, boolean);
     method @WorkerThread public void setApplicationRestrictions(@Nullable android.content.ComponentName, String, android.os.Bundle);
     method @Deprecated public void setApplicationRestrictionsManagingPackage(@NonNull android.content.ComponentName, @Nullable String) throws android.content.pm.PackageManager.NameNotFoundException;
@@ -9041,9 +9054,9 @@ package android.app.admin {
     field public static final String ACTION_SET_NEW_PASSWORD = "android.app.action.SET_NEW_PASSWORD";
     field public static final String ACTION_START_ENCRYPTION = "android.app.action.START_ENCRYPTION";
     field public static final String ACTION_SYSTEM_UPDATE_POLICY_CHANGED = "android.app.action.SYSTEM_UPDATE_POLICY_CHANGED";
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final int APP_FUNCTIONS_DISABLED = 1; // 0x1
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final int APP_FUNCTIONS_DISABLED_CROSS_PROFILE = 2; // 0x2
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final int APP_FUNCTIONS_NOT_CONTROLLED_BY_POLICY = 0; // 0x0
+    field public static final int APP_FUNCTIONS_DISABLED = 1; // 0x1
+    field public static final int APP_FUNCTIONS_DISABLED_CROSS_PROFILE = 2; // 0x2
+    field public static final int APP_FUNCTIONS_NOT_CONTROLLED_BY_POLICY = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.set_auto_time_enabled_coexistence") public static final int AUTO_TIME_DISABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.set_auto_time_enabled_coexistence") public static final int AUTO_TIME_ENABLED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.set_auto_time_enabled_coexistence") public static final int AUTO_TIME_NOT_CONTROLLED_BY_POLICY = 0; // 0x0
@@ -9667,7 +9680,7 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_DISALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> VERIFY_APPS;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_ENFORCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_ENABLED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_USER_CHOICE = 2; // 0x2
   }
 
@@ -9824,7 +9837,7 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionActivityState> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionException extends Exception implements android.os.Parcelable {
+  public final class AppFunctionException extends Exception implements android.os.Parcelable {
     ctor public AppFunctionException(int, @Nullable String);
     ctor public AppFunctionException(int, @Nullable String, @NonNull android.os.Bundle);
     method public int describeContents();
@@ -9848,7 +9861,7 @@ package android.app.appfunctions {
     field public static final int ERROR_SYSTEM_ERROR = 2000; // 0x7d0
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
+  public final class AppFunctionManager {
     method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
     method @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.AppInteractionSession, @NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionActivityStates(@NonNull java.util.Set<android.app.appfunctions.AppFunctionActivityId>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionActivityState>, Exception>);
@@ -9959,7 +9972,7 @@ package android.app.appfunctions {
     method @NonNull public android.app.appfunctions.AppFunctionSearchSpec.Builder setScopes(@Nullable java.util.Set<Integer>);
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public abstract class AppFunctionService extends android.app.Service {
+  public abstract class AppFunctionService extends android.app.Service {
     ctor public AppFunctionService();
     method @NonNull public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method @MainThread public abstract void onExecuteFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull String, @NonNull android.content.pm.SigningInfo, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
@@ -9984,7 +9997,7 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionUriGrant> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class ExecuteAppFunctionRequest implements android.os.Parcelable {
+  public final class ExecuteAppFunctionRequest implements android.os.Parcelable {
     method public int describeContents();
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @Nullable public android.app.appfunctions.AppFunctionActivityId getActivityId();
     method @FlaggedApi("android.app.appfunctions.flags.enable_app_interaction_api") @Nullable public android.app.AppInteractionAttribution getAttribution();
@@ -9996,7 +10009,7 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.ExecuteAppFunctionRequest> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final class ExecuteAppFunctionRequest.Builder {
+  public static final class ExecuteAppFunctionRequest.Builder {
     ctor @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public ExecuteAppFunctionRequest.Builder(@NonNull android.app.appfunctions.AppFunctionName);
     ctor public ExecuteAppFunctionRequest.Builder(@NonNull String, @NonNull String);
     method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest build();
@@ -10006,7 +10019,7 @@ package android.app.appfunctions {
     method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest.Builder setParameters(@NonNull android.app.appsearch.GenericDocument);
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class ExecuteAppFunctionResponse implements android.os.Parcelable {
+  public final class ExecuteAppFunctionResponse implements android.os.Parcelable {
     ctor public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument);
     ctor public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument, @NonNull android.os.Bundle);
     ctor public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument, @NonNull android.os.Bundle, @NonNull java.util.List<android.app.appfunctions.AppFunctionUriGrant>);
@@ -10048,7 +10061,7 @@ package android.app.assist {
     method public void setWebUri(android.net.Uri);
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.assist.AssistContent> CREATOR;
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final String EXTRA_APP_FUNCTION_DATA = "android.app.assist.extra.APP_FUNCTION_DATA";
+    field public static final String EXTRA_APP_FUNCTION_DATA = "android.app.assist.extra.APP_FUNCTION_DATA";
   }
 
   public class AssistStructure implements android.os.Parcelable {
@@ -10816,7 +10829,7 @@ package android.app.privatecompute {
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressReceiverService extends android.app.Service {
     ctor public EgressReceiverService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public void onQueryReceived(@NonNull android.app.privatecompute.AssistantQueryRequest, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AssistantQueryResponse, android.app.privatecompute.PccEgressException>);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") @MainThread public void onQueryReceived(@NonNull android.app.privatecompute.AssistantQueryRequest, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AssistantQueryResponse, android.app.privatecompute.PccEgressException>);
     field public static final String SERVICE_INTERFACE = "android.app.privatecompute.EgressReceiverService";
   }
 
@@ -12581,7 +12594,7 @@ package android.content {
     field public static final String ADVANCED_PROTECTION_SERVICE = "advanced_protection";
     field public static final String ALARM_SERVICE = "alarm";
     field public static final String APPWIDGET_SERVICE = "appwidget";
-    field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final String APP_FUNCTION_SERVICE = "app_function";
+    field public static final String APP_FUNCTION_SERVICE = "app_function";
     field @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final String APP_INTERACTION_SERVICE = "app_interaction";
     field public static final String APP_OPS_SERVICE = "appops";
     field public static final String APP_SEARCH_SERVICE = "app_search";
@@ -57193,7 +57206,7 @@ package android.view {
     method protected android.view.ViewGroup.LayoutParams generateDefaultLayoutParams();
     method public android.view.ViewGroup.LayoutParams generateLayoutParams(android.util.AttributeSet);
     method protected android.view.ViewGroup.LayoutParams generateLayoutParams(android.view.ViewGroup.LayoutParams);
-    method @FlaggedApi("android.view.accessibility.accessibility_child_sort_strategy_api") public int getAccessibilityChildSortStrategy();
+    method @FlaggedApi("android.view.accessibility.a11y_child_sort_strategy_api") public int getAccessibilityChildSortStrategy();
     method public android.view.View getChildAt(int);
     method public int getChildCount();
     method public final int getChildDrawingOrder(int);
@@ -57290,8 +57303,8 @@ package android.view {
     method public void startViewTransition(android.view.View);
     method public void suppressLayout(boolean);
     method public void updateViewLayout(android.view.View, android.view.ViewGroup.LayoutParams);
-    field @FlaggedApi("android.view.accessibility.accessibility_child_sort_strategy_api") public static final int ACCESSIBILITY_CHILD_SORT_NONE = 0; // 0x0
-    field @FlaggedApi("android.view.accessibility.accessibility_child_sort_strategy_api") public static final int ACCESSIBILITY_CHILD_SORT_SPATIAL = 1; // 0x1
+    field @FlaggedApi("android.view.accessibility.a11y_child_sort_strategy_api") public static final int ACCESSIBILITY_CHILD_SORT_NONE = 0; // 0x0
+    field @FlaggedApi("android.view.accessibility.a11y_child_sort_strategy_api") public static final int ACCESSIBILITY_CHILD_SORT_SPATIAL = 1; // 0x1
     field protected static final int CLIP_TO_PADDING_MASK = 34; // 0x22
     field public static final int FOCUS_AFTER_DESCENDANTS = 262144; // 0x40000
     field public static final int FOCUS_BEFORE_DESCENDANTS = 131072; // 0x20000

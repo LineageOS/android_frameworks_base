@@ -50,7 +50,6 @@ import android.companion.virtualdevice.flags.Flags;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.content.pm.SigningDetails;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -332,14 +331,6 @@ public final class ComputerControlSessionProcessor {
                             public void onResult(CrossDeviceAuthenticatedMessage message) {
                                 ComputerControlSessionRequest authenticatedRequest =
                                         request.withCrossDeviceAuthenticatedMessage(message);
-                                try {
-                                    validateRemoteDeviceRequest(authenticatedRequest);
-                                } catch (SecurityException e) {
-                                    Slog.e(TAG, "Validation failed for cross-device agent", e);
-                                    dispatchSessionCreationFailed(request,
-                                            ComputerControlSession.ERROR_PERMISSION_DENIED);
-                                    return;
-                                }
                                 processNewSessionRequestInternal(authenticatedRequest);
                             }
 
@@ -444,25 +435,6 @@ public final class ComputerControlSessionProcessor {
                 throw new IllegalArgumentException(
                         "Invalid target package for ComputerControl: " + packageName);
             }
-        }
-    }
-
-    private void validateRemoteDeviceRequest(@NonNull ComputerControlSessionRequest request) {
-        if (request.crossDeviceAuthenticatedMessage() == null) {
-            return;
-        }
-
-        final CrossDeviceAuthenticatedMessage.CallingPackage remotePackage =
-                request.crossDeviceAuthenticatedMessage().getCallingPackage();
-        final String remotePackageName = remotePackage.getPackageName();
-        final SigningDetails remotePackageSigningDetails = remotePackage.getSigningDetails();
-        if (!mAllowlistController.isPackageApprovedToRunAutomation(
-                remotePackageName, remotePackageSigningDetails)) {
-            ComputerControlStatsController.writeFailedSessionWithStatsReason(
-                    mPackageManager, request.attributionSource(), request.params(),
-                    COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__CALLER_NOT_ALLOWED);
-            throw new SecurityException("Cross-device caller " + remotePackageName
-                    + " is not allowed to create a session");
         }
     }
 
