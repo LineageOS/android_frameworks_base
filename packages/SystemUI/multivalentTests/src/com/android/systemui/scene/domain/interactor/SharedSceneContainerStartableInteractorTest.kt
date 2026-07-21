@@ -321,7 +321,7 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         }
 
     @Test
-    fun handlePowerState_doubleTapPower_notEntered_wakeToGoneNotAllowed_transitionsToOccluded() =
+    fun handlePowerState_doubleTapPower_notEntered_wakeToGoneNotAllowed_doesNotTransitionToOccluded() =
         kosmos.runTest {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
@@ -333,7 +333,10 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
                 PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED
             )
 
-            assertThat(currentScene).isEqualTo(Scenes.Occluded)
+            // Don't transition to occluded in this case, as the activity could fail to launch.
+            // Once the activity launches, KeyguardOcclusionRepository state will be updated, and
+            // we will correctly transition to occluded.
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         }
 
     @Test
