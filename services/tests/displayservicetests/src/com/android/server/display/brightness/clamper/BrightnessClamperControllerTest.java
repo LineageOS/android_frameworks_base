@@ -363,6 +363,78 @@ public class BrightnessClamperControllerTest {
         verify(modifier).setBrightnessRange(eq(override));
     }
 
+    @Test
+    public void testIsThermalCapReleased() {
+        TestStatefulModifier modifier = mock(TestStatefulModifier.class);
+        mTestInjector = new TestInjector(List.of(modifier));
+        mClamperController = createBrightnessClamperController();
+
+        doAnswer(invocation -> {
+            ModifiersAggregatedState state = invocation.getArgument(0);
+            state.mThermalCapReleased = true;
+            return null;
+        }).when(modifier).applyStateChange(any());
+
+        doAnswer(invocation -> {
+            assertThat(mClamperController.isThermalCapReleased()).isTrue();
+            return null;
+        }).when(mMockExternalListener).onChanged();
+
+        mTestInjector.mCapturedChangeListener.onChanged();
+        mTestHandler.flush();
+        assertThat(mClamperController.isThermalCapReleased()).isTrue();
+    }
+
+    @Test
+    public void testIsThermalCapReleased_returnsFalseWhenNotReleased() {
+        TestStatefulModifier modifier = mock(TestStatefulModifier.class);
+        mTestInjector = new TestInjector(List.of(modifier));
+        mClamperController = createBrightnessClamperController();
+
+        doAnswer(invocation -> {
+            ModifiersAggregatedState state = invocation.getArgument(0);
+            state.mThermalCapReleased = false;
+            return null;
+        }).when(modifier).applyStateChange(any());
+
+        mTestInjector.mCapturedChangeListener.onChanged();
+        mTestHandler.flush();
+        assertThat(mClamperController.isThermalCapReleased()).isFalse();
+    }
+
+    @Test
+    public void testThermalCapRelease_notifiesExternalListenerOnlyWhenReleased() {
+        TestStatefulModifier modifier = mock(TestStatefulModifier.class);
+        mTestInjector = new TestInjector(List.of(modifier));
+        mClamperController = createBrightnessClamperController();
+
+        // 1. Initial state -> false to true transition should trigger notification
+        doAnswer(invocation -> {
+            ModifiersAggregatedState state = invocation.getArgument(0);
+            state.mThermalCapReleased = true;
+            return null;
+        }).when(modifier).applyStateChange(any());
+
+        mTestInjector.mCapturedChangeListener.onChanged();
+        mTestHandler.flush();
+        verify(mMockExternalListener).onChanged();
+        assertThat(mClamperController.isThermalCapReleased()).isTrue();
+
+        // 2. Transition from true back to false should NOT trigger additional notification
+        clearInvocations(mMockExternalListener);
+        doAnswer(invocation -> {
+            ModifiersAggregatedState state = invocation.getArgument(0);
+            state.mThermalCapReleased = false;
+            return null;
+        }).when(modifier).applyStateChange(any());
+
+        mTestInjector.mCapturedChangeListener.onChanged();
+        mTestHandler.flush();
+        verify(mMockExternalListener, never()).onChanged();
+        assertThat(mClamperController.isThermalCapReleased()).isFalse();
+    }
+
+
     private BrightnessClamperController createBrightnessClamperController() {
         return new BrightnessClamperController(mTestInjector, mTestHandler, mMockExternalListener,
                 mMockDisplayDeviceData, mMockContext, mFlags, mSensorManager, mPluginManager, 0);
