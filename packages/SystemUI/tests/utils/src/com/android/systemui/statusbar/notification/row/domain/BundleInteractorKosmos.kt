@@ -22,15 +22,11 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.notifications.content.icon.appIconProvider
 import com.android.systemui.statusbar.notification.row.data.repository.testBundleRepository
 import com.android.systemui.statusbar.notification.row.domain.interactor.BundleInteractor
-import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackInteractor
 import com.android.systemui.util.time.systemClock
-import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
 val Kosmos.bundleInteractor by Kosmos.Fixture {
     BundleInteractor(
         repository = testBundleRepository,
-        notificationStackInteractor = notificationStackInteractor,
-        windowRootViewBlurInteractor = windowRootViewBlurInteractor,
         appIconProvider = appIconProvider,
         context = applicationContext,
         backgroundDispatcher = testDispatcher,

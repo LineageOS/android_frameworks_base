@@ -360,8 +360,12 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         mIsBlurSupported = isBlurSupported;
         if (usedTransparentBackground != usesTransparentBackground()) {
             updateBackgroundTint();
-            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
+            setShouldBlurBehind();
         }
+    }
+
+    protected void setShouldBlurBehind() {
+        mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
     }
 
     protected boolean usesTransparentBackground() {
@@ -779,7 +783,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private void enableAppearDrawing(boolean enable) {
         if (enable != mDrawingAppearAnimation) {
             mDrawingAppearAnimation = enable;
-            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
+            setShouldBlurBehind();
             if (!enable) {
                 setContentAlpha(1.0f);
                 mAppearAnimationFraction = -1;
@@ -870,7 +874,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         }
         mOnKeyguard = onKeyguard;
         updateBackgroundTint();
-        mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
+        setShouldBlurBehind();
     }
 
     /**
