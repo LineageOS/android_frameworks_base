@@ -23,6 +23,7 @@ import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
@@ -32,16 +33,20 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.util.ArraySet;
 import android.util.LruCache;
+import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.internal.util.ArrayUtils;
+import com.android.internal.util.CollectionUtils;
 import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
@@ -64,6 +69,8 @@ import java.util.concurrent.Executor;
  */
 public final class DataLeakPreventionService {
 
+    private static final String TAG = "DataLeakPreventionService";
+
     /**
      * The minimum size in bytes for a plain text data transfer to be subject to Data Leak
      * Prevention policies.
@@ -77,6 +84,7 @@ public final class DataLeakPreventionService {
     private static final long SYNTHETIC_READ_THRESHOLD_MS = 200;
 
     private final Context mContext;
+    private final PackageManager mPackageManager;
 
     @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
     private final Object mLock =
@@ -119,6 +127,7 @@ public final class DataLeakPreventionService {
     @VisibleForTesting
     DataLeakPreventionService(@NonNull Context context, @NonNull Executor backgroundExecutor) {
         mContext = context;
+        mPackageManager = context.getPackageManager();
         mEventReporter = new DataLeakPreventionEventReporter(backgroundExecutor);
     }
 
@@ -163,8 +172,8 @@ public final class DataLeakPreventionService {
                 return true;
             }
 
-            String[] sourcePackages = mContext.getPackageManager().getPackagesForUid(sourceUid);
-            String[] targetPackages = mContext.getPackageManager().getPackagesForUid(targetUid);
+            String[] sourcePackages = mPackageManager.getPackagesForUid(sourceUid);
+            String[] targetPackages = mPackageManager.getPackagesForUid(targetUid);
             if (sourcePackages == null || targetPackages == null) {
                 // This should not happen for drag and drop action. In case it does happen, we
                 // allow the action to proceed.
@@ -217,14 +226,12 @@ public final class DataLeakPreventionService {
             if (userIds == null || userIds.isEmpty()) {
                 return false;
             }
+            if (isScreenCaptureDlpEnabledInternal(userIds)) {
+                return true;
+            }
 
+            // Fallback to AE policy.
             synchronized (getLockObject()) {
-                // DLP is enabled if ANY of the source app window owners is DLP managed user.
-                if (mCurrentUserId == UserHandle.USER_ALL || userIds.contains(mCurrentUserId)) {
-                    return true;
-                }
-
-                // Fallback to AE policy.
                 if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
                     return true;
                 }
@@ -250,27 +257,41 @@ public final class DataLeakPreventionService {
         @Override
         public DataLeakPreventionVerdict checkScreenCaptureAction(
                 @NonNull List<Integer> sourceUids, int targetUid) {
-            // TODO: b/522112506 - Evaluate DLP policy.
-            // Fallback to AE policy. Currently AE policy causes WMS to redact the
-            // window, so return redact verdict.
             if (sourceUids == null || sourceUids.isEmpty()) {
                 return new DataLeakPreventionVerdictAllow();
             }
-            Set<Integer> redactedUids = new ArraySet<>();
+
+            List<Integer> sourceUserIds = new ArrayList<>();
+            for (int sourceUid : sourceUids) {
+                sourceUserIds.add(UserHandle.getUserId(sourceUid));
+            }
+            if (isScreenCaptureDlpEnabledInternal(sourceUserIds)) {
+                return checkScreenCaptureDlpActionInternal(sourceUids, targetUid);
+            }
+
+            // Fallback to AE policy. Currently AE policy causes WMS to redact the
+            // window, so return redact verdict.
+            Set<Integer> devicePolicyDisallowedUsers = new HashSet<>();
             synchronized (getLockObject()) {
-                if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
-                    redactedUids.addAll(sourceUids);
-                } else {
-                    for (int uid : sourceUids) {
-                        int userId = UserHandle.getUserId(uid);
-                        if (mScreenCaptureDisallowedUsers.contains(userId)) {
-                            redactedUids.add(uid);
-                        }
+                devicePolicyDisallowedUsers.addAll(mScreenCaptureDisallowedUsers);
+            }
+            if (CollectionUtils.isEmpty(devicePolicyDisallowedUsers)) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            if (devicePolicyDisallowedUsers.contains(UserHandle.USER_ALL)) {
+                return new DataLeakPreventionVerdictRedact(sourceUids);
+            } else {
+                Set<Integer> redactedUids = new ArraySet<>();
+                for (int uid : sourceUids) {
+                    int userId = UserHandle.getUserId(uid);
+                    if (devicePolicyDisallowedUsers.contains(userId)) {
+                        redactedUids.add(uid);
                     }
                 }
-            }
-            if (!redactedUids.isEmpty()) {
-                return new DataLeakPreventionVerdictRedact(redactedUids);
+                if (!redactedUids.isEmpty()) {
+                    return new DataLeakPreventionVerdictRedact(redactedUids);
+                }
             }
             return new DataLeakPreventionVerdictAllow();
         }
@@ -417,6 +438,107 @@ public final class DataLeakPreventionService {
         }
 
         return rule.getEnforcementAction().getVerdict() != EnforcementAction.VERDICT_BLOCKED;
+    }
+
+    /**
+     * Returns if DLP is enabled for screen capture.
+     *
+     * @param userIds List of user IDs.
+     * @return True if DLP is enabled for any of the users, false otherwise.
+     */
+    private boolean isScreenCaptureDlpEnabledInternal(@NonNull List<Integer> userIds) {
+        synchronized (getLockObject()) {
+            if (mCurrentUserId == UserHandle.USER_ALL || userIds.contains(mCurrentUserId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns if DLP is enabled for screen capture.
+     *
+     * @param userId User ID.
+     * @return True if DLP is enabled, false otherwise.
+     */
+    private boolean isScreenCaptureDlpEnabledInternal(@UserIdInt int userId) {
+        synchronized (getLockObject()) {
+            if (mCurrentUserId == UserHandle.USER_ALL || userId == mCurrentUserId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks DLP policy for screen capture.
+     *
+     * @param sourceUids List of source UIDs.
+     * @param targetUid Target UID.
+     * @return DLP verdict.
+     */
+    private DataLeakPreventionVerdict checkScreenCaptureDlpActionInternal(
+            @NonNull List<Integer> sourceUids, int targetUid) {
+        int targetUserId = UserHandle.getUserId(targetUid);
+        String[] targetPackages = mPackageManager.getPackagesForUid(targetUid);
+        if (targetPackages == null || targetPackages.length != 1) {
+            // It should never happen that target package cannot get resolved, since the target
+            // app is active and capturing the screen.
+            // In few cases, multiple packages can be resolved from the target uid, but none of
+            // the known case provides screen capture functionality.
+            // In both cases, block the action for the issue to be more visible.
+            Slog.w(
+                    TAG,
+                    "Target UID must resolve to a single package, found: "
+                            + (targetPackages == null ? 0 : targetPackages.length)
+                            + ". Blocked.");
+            return new DataLeakPreventionVerdictBlock();
+        }
+        String targetPackage = targetPackages[0];
+
+        Set<Integer> redactedUids = new ArraySet<>();
+        for (int sourceUid : sourceUids) {
+            int sourceUserId = UserHandle.getUserId(sourceUid);
+            if (!isScreenCaptureDlpEnabledInternal(sourceUserId)) {
+                // Skip evaluation for unmanaged source app.
+                continue;
+            }
+            String[] sourcePackages = mPackageManager.getPackagesForUid(sourceUid);
+
+            DataLeakPreventionRule matchedRule = null;
+            if (ArrayUtils.isEmpty(sourcePackages)) {
+                // Skips unknown source app, likely happen when the app is uninstalled in the
+                // middle of evaluation.
+                continue;
+            }
+
+            for (String sourcePackage : sourcePackages) {
+                matchedRule =
+                        evaluateDataLeakPrevention(
+                                sourceUserId,
+                                sourcePackage,
+                                targetUserId,
+                                targetPackage,
+                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
+                if (matchedRule != null) {
+                    break;
+                }
+            }
+
+            if (matchedRule != null) {
+                int verdict = matchedRule.getEnforcementAction().getVerdict();
+                if (verdict == EnforcementAction.VERDICT_BLOCKED) {
+                    return new DataLeakPreventionVerdictBlock();
+                } else if (verdict == EnforcementAction.VERDICT_REDACTED) {
+                    redactedUids.add(sourceUid);
+                }
+            }
+        }
+
+        if (!redactedUids.isEmpty()) {
+            return new DataLeakPreventionVerdictRedact(redactedUids);
+        }
+        return new DataLeakPreventionVerdictAllow();
     }
 
     /**

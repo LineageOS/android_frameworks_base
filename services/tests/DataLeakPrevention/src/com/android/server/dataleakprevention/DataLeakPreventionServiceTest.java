@@ -32,6 +32,7 @@ import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
@@ -388,14 +389,14 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testIsScreenCaptureDlpEnabled_aEPolicy_disallowed_returnsTrue() {
+    public void testIsScreenCaptureDlpEnabled_devicePolicy_disallowed_returnsTrue() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(USER_ID_1)))
                 .isTrue();
     }
 
     @Test
-    public void testIsScreenCaptureDlpEnabled_aEPolicy_disallowed_diffUser_returnsFalse() {
+    public void testIsScreenCaptureDlpEnabled_devicePolicy_disallowed_diffUser_returnsFalse() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         assertThat(
                         mInternalService.isScreenCaptureDataLeakPreventionEnabled(
@@ -404,7 +405,7 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testIsScreenCaptureDlpEnabled_aEPolicy_allUsersDisallowed_returnsTrue() {
+    public void testIsScreenCaptureDlpEnabled_devicePolicy_allUsersDisallowed_returnsTrue() {
         mInternalService.setScreenCaptureDisallowedUser(UserHandle.USER_ALL, true);
         assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(USER_ID_1)))
                 .isTrue();
@@ -416,7 +417,20 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testCheckScreenCaptureAction_twoArgs_defaultAllowed() {
+    public void testCheckScreenCaptureAction_singleArg_devicePolicy_disallowed_returnsFalse() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_singleArg_devicePolicy_allowed_returnsTrue() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, false);
+        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isTrue();
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_defaultAllowed() {
         DataLeakPreventionVerdict verdict =
                 mInternalService.checkScreenCaptureAction(
                         /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
@@ -424,7 +438,260 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testCheckScreenCaptureAction_twoArgs_aEPolicy_disallowedUser_returnsRedact() {
+    public void testCheckScreenCaptureAction_nullOrEmptySourceUids_returnsAllow() {
+        assertThat(mInternalService.checkScreenCaptureAction(null, TARGET_UID))
+                .isInstanceOf(DataLeakPreventionVerdictAllow.class);
+        assertThat(mInternalService.checkScreenCaptureAction(Collections.emptyList(), TARGET_UID))
+                .isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_blocked_returnsBlock() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_redacted_returnsRedact() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_redact_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
+                .containsExactly(SOURCE_UID);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_allowed_returnsAllow() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_allow_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_nullTargetPackages_returnsBlock() {
+        setupDataTransferPolicy(true);
+        int unknownTargetUid = 9990000;
+        when(mPackageManager.getPackagesForUid(unknownTargetUid)).thenReturn(null);
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ unknownTargetUid);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_emptyTargetPackages_returnsBlock() {
+        setupDataTransferPolicy(true);
+        int unknownTargetUid = 9990002;
+        when(mPackageManager.getPackagesForUid(unknownTargetUid)).thenReturn(new String[0]);
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ unknownTargetUid);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_multipleTargetPackages_returnsBlock() {
+        setupDataTransferPolicy(true);
+        int sharedTargetUid = 9990001;
+        when(mPackageManager.getPackagesForUid(sharedTargetUid))
+                .thenReturn(new String[] {"pkg.one", "pkg.two"});
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ sharedTargetUid);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_multipleSources_oneBlocked_blocksEarly() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID_UNTRUSTED, SOURCE_UID),
+                        /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_mixedRedactAndAllow_redacts() {
+        DataLeakPreventionRule redactRule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_redact",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_REDACTED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                        .setTransferActionMatcher(
+                                createTransferActionMatcher(
+                                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        .build();
+        DataLeakPreventionRule allowRule =
+                new DataLeakPreventionRule.Builder(
+                                "rule_allow",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher("pkg.other"))
+                        .setTransferActionMatcher(
+                                createTransferActionMatcher(
+                                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        .build();
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(List.of(redactRule, allowRule));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        int otherSourceUid = 1030000;
+        when(mPackageManager.getPackagesForUid(otherSourceUid))
+                .thenReturn(new String[] {"pkg.other"});
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID, otherSourceUid),
+                        /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
+                .containsExactly(SOURCE_UID);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_nullOrEmptySourcePackages_skipped() {
+        int unknownSourceUid = 9990003;
+        when(mPackageManager.getPackagesForUid(unknownSourceUid)).thenReturn(null);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(unknownSourceUid), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_nullOrEmptySourcePackages_skippedInRedact() {
+        int unknownSourceUid = 9990003;
+        when(mPackageManager.getPackagesForUid(unknownSourceUid)).thenReturn(null);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_redact_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID, unknownSourceUid),
+                        /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
+                .containsExactly(SOURCE_UID);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_unmanagedSource_skipped() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID_UNTRUSTED),
+                        /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_unmanagedSource_skippedInRedact() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_redact_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID, SOURCE_UID_UNTRUSTED),
+                        /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
+                .containsExactly(SOURCE_UID);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_devicePolicy_disallowedUser_returnsRedact() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         // The existing AE policy only checks source, not target.
         // So the returned verdict is still redact even though target belongs to the
@@ -438,7 +705,7 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testCheckScreenCaptureAction_twoArgs_aEPolicy_mixed_returnsRedact() {
+    public void testCheckScreenCaptureAction_devicePolicy_mixed_returnsRedact() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         // The existing AE policy only checks source, not target.
         // So the returned verdict is still redact even though target belongs to the
@@ -453,16 +720,66 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testSetScreenCaptureDisallowedUser_aEPolicy_disallowed_returnsFalse() {
-        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
-        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isFalse();
+    public void testCheckScreenCaptureAction_devicePolicy_userAllDisallowed_returnsRedact() {
+        mInternalService.setScreenCaptureDisallowedUser(UserHandle.USER_ALL, true);
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID, SOURCE_UID_UNTRUSTED),
+                        /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
+                .containsExactly(SOURCE_UID, SOURCE_UID_UNTRUSTED);
     }
 
     @Test
-    public void testSetScreenCaptureDisallowedUser_aEPolicy_allowed_returnsTrue() {
+    public void testCheckScreenCaptureAction_devicePolicy_disallowedDiffUser_returnsAllow() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
-        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, false);
-        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isTrue();
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID_UNTRUSTED),
+                        /* targetUid= */ TARGET_UID);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpEnabled_noMatchingRule_devicePolicyIgnored() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_allow_rule",
+                        createSourceMatcher("pkg.other"),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicyMatched_devicePolicyIgnored() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_allow_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     @Test
