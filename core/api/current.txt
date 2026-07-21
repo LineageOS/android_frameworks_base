@@ -10438,7 +10438,7 @@ package android.app.job {
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int BACKOFF_POLICY_EXPONENTIAL = 1; // 0x1
     field public static final int BACKOFF_POLICY_LINEAR = 0; // 0x0
-    field @FlaggedApi("android.permission.flags.registered_app_store") public static final int CATEGORY_APP_UPDATES = 1; // 0x1
+    field @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE) public static final int CATEGORY_APP_UPDATES = 1; // 0x1
     field @FlaggedApi("android.permission.flags.registered_app_store") public static final int CATEGORY_NONE = 0; // 0x0
     field @NonNull public static final android.os.Parcelable.Creator<android.app.job.JobInfo> CREATOR;
     field public static final long DEFAULT_INITIAL_BACKOFF_MILLIS = 30000L; // 0x7530L
