@@ -540,13 +540,23 @@ private class TransitionSourceNode(
     var priority: TransitionSource.Priority,
 ) : Modifier.Node(), LayoutAwareModifierNode, UnplacedAwareModifierNode {
 
+    var isPlaced = false
+
     override fun onPlaced(coordinates: LayoutCoordinates) {
         transitionSource.priority = priority
         expandable.addSource(transitionSource)
+        isPlaced = true
+    }
+
+    override fun onDetach() {
+        super.onDetach()
+        expandable.removeSource(transitionSource)
+        isPlaced = false
     }
 
     override fun onUnplaced() {
         expandable.removeSource(transitionSource)
+        isPlaced = false
     }
 
     fun update(
@@ -560,10 +570,12 @@ private class TransitionSourceNode(
         expandable = newExpandable
         priority = newPriority
 
-        if (isAttached) {
+        if (isPlaced) {
             newSource.priority = newPriority
 
-            if (oldExpandable !== newExpandable || oldSource !== newSource) {
+            val expandableChanged = oldExpandable !== newExpandable
+            val sourceChanged = oldSource !== newSource
+            if (expandableChanged || sourceChanged) {
                 oldExpandable.removeSource(oldSource)
                 newExpandable.addSource(newSource)
             }
