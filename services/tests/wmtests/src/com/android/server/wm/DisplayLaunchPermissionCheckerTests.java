@@ -272,4 +272,35 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
                         displayId, activityInfo);
         assertThat(allowed).isTrue();
     }
+
+    /**
+     * Ensures that an activity with requiredDisplayCategory is not allowed on the default display
+     * when the default display has no matching category.
+     */
+    @Test
+    public void testCanPlaceEntityOnDisplay_defaultDisplay_withRequiredDisplayCategory() {
+        final ActivityInfo activityInfo = new ActivityInfo();
+        activityInfo.requiredDisplayCategory = "glasses";
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+
+        final boolean allowed = mAtm.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
+                Display.DEFAULT_DISPLAY, callingPid, callingUid, callingUid, activityInfo);
+        assertThat(allowed).isFalse();
+    }
+
+    /**
+     * Ensures that standard activities without requiredDisplayCategory are allowed on the
+     * default display.
+     */
+    @Test
+    public void testCanPlaceEntityOnDisplay_defaultDisplay_withoutRequiredDisplayCategory() {
+        final ActivityInfo activityInfo = new ActivityInfo();
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+
+        final boolean allowed = mAtm.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
+                Display.DEFAULT_DISPLAY, callingPid, callingUid, callingUid, activityInfo);
+        assertThat(allowed).isTrue();
+    }
 }
