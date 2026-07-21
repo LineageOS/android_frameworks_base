@@ -71,7 +71,6 @@ public final class DataLeakPreventionService {
      */
     private static final long SYNTHETIC_READ_THRESHOLD_MS = 200;
 
-    @SuppressWarnings("UnusedVariable")
     private final Context mContext;
 
     @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
