@@ -97,8 +97,8 @@ fun CaptureSettingsMenu(viewModel: PreCaptureToolbarViewModel, screenRecordingSe
         DropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
-            offset = DpOffset(x = 0.dp, y = 28.dp),
-            shape = RoundedCornerShape(28.dp),
+            offset = DpOffset(x = 0.dp, y = 16.dp),
+            shape = RoundedCornerShape(20.dp),
         ) {
             if (viewModel.showClicksAndKeysSupported) {
                 val showClicksIcon by
