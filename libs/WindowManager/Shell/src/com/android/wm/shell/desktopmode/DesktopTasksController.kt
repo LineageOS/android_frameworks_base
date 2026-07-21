@@ -960,9 +960,15 @@ class DesktopTasksController(
         disconnectedDisplayId: Int,
         destinationDisplayId: Int,
         transition: IBinder,
+        isDestinationDisplayDesktopFirst: Boolean,
     ): WindowContainerTransaction {
         val wct = WindowContainerTransaction()
-        addOnDisplayDisconnectChanges(wct, disconnectedDisplayId, destinationDisplayId)
+        addOnDisplayDisconnectChanges(
+                wct,
+                disconnectedDisplayId,
+                destinationDisplayId,
+                isDestinationDisplayDesktopFirst,
+            )
             .invoke(transition)
         // Ensure focus state does not get stuck disconnected display. Only update focus state after
         // wct has been correctly updated
@@ -991,6 +997,7 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         disconnectedDisplayId: Int,
         destinationDisplayId: Int,
+        isDestinationDisplayDesktopFirst: Boolean,
     ): RunOnTransitStart {
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
@@ -1030,6 +1037,7 @@ class DesktopTasksController(
                     destinationDisplayId,
                     destDisplayLayout,
                     userId,
+                    isDestinationDisplayDesktopFirst,
                 )
             } else {
                 handleProjectedModeDisconnect(
@@ -1059,6 +1067,7 @@ class DesktopTasksController(
         destinationDisplayId: Int,
         destDisplayLayout: DisplayLayout?,
         userId: Int,
+        isDestinationDisplayDesktopFirst: Boolean,
     ) {
         val disconnectedActiveDeskId = desktopRepository.getActiveDeskId(disconnectedDisplayId)
         val destinationDeskId =
@@ -1139,10 +1148,10 @@ class DesktopTasksController(
         val destinationDeskActiveAndEmpty =
             newActiveDesk != null &&
                 desktopRepository.getActiveTaskIdsInDesk(newActiveDesk).isEmpty()
-        val isDesktopFirst =
-            rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(destinationDisplayId)
 
-        if (!isDesktopFirst && destinationDeskActiveAndEmpty && !hasPendingMerge) {
+        if (
+            !isDestinationDisplayDesktopFirst && destinationDeskActiveAndEmpty && !hasPendingMerge
+        ) {
             addDeskDeactivationChanges(
                     wct = wct,
                     deskId = newActiveDesk,

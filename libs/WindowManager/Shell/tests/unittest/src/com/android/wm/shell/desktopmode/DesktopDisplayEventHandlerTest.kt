@@ -136,6 +136,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
                 desktopState,
                 transitions,
                 keyguardManager,
+                null, /* displayDisconnectTransitionHandler */
             )
         shellInit.init()
         verify(displayController)
@@ -552,7 +553,10 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     @Test
     fun testConnectDefaultDisplay() {
         onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(DEFAULT_DISPLAY)
-        verify(mockDesktopDisplayModeController, never()).updateExternalDisplayWindowingMode(any())
+        verify(mockDesktopDisplayModeController, never()).updateExternalDisplayWindowingMode(
+            any(),
+            anyOrNull(),
+        )
         verify(mockDesktopDisplayModeController).updateDefaultDisplayWindowingMode()
     }
 
