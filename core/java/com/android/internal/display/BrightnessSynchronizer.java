@@ -275,11 +275,24 @@ public class BrightnessSynchronizer {
      */
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean floatEquals(float a, float b) {
+        return floatEquals(a, b, EPSILON);
+    }
+
+    /**
+     * Tests whether two brightness float values are within a small enough tolerance
+     * of each other.
+     * @param a first float to compare
+     * @param b second float to compare
+     * @param tolerance a difference less than this tolerance value is ignored
+     * @return whether the two values are within the specified {@code tolerance}
+     */
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean floatEquals(float a, float b, float tolerance) {
         if (a == b) {
             return true;
         } else if (Float.isNaN(a) && Float.isNaN(b)) {
             return true;
-        } else if (Math.abs(a - b) < EPSILON) {
+        } else if (Math.abs(a - b) < tolerance) {
             return true;
         } else {
             return false;
