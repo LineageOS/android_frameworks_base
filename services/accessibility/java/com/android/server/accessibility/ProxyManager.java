@@ -178,7 +178,7 @@ public class ProxyManager {
      */
     public void registerProxy(IAccessibilityServiceClient client, int displayId,
             int id, AccessibilitySecurityPolicy securityPolicy,
-            AbstractAccessibilityServiceConnection.SystemSupport systemSupport,
+            AccessibilitySystemSupport systemSupport,
             AccessibilityTrace trace,
             WindowManagerInternal windowManagerInternal) throws RemoteException {
         if (DEBUG) {

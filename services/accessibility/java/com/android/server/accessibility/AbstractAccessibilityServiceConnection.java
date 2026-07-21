@@ -53,10 +53,8 @@ import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.annotation.UserIdInt;
-import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
@@ -147,7 +145,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
     public static final int DISPLAY_TYPE_PROXY = 1 << 1;
 
     protected final Context mContext;
-    protected final SystemSupport mSystemSupport;
+    protected final AccessibilitySystemSupport mSystemSupport;
     protected final WindowManagerInternal mWindowManagerService;
     private final SystemActionPerformer mSystemActionPerformer;
     final AccessibilityWindowManager mA11yWindowManager;
@@ -269,101 +267,10 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
     })
     public @interface DisplayTypes {}
 
-    public interface SystemSupport {
-        /**
-         * @return The current dispatcher for key events
-         */
-        @NonNull KeyEventDispatcher getKeyEventDispatcher();
-
-        /**
-         * @param displayId The display id.
-         * @return The current injector of motion events used on the display, if one exists.
-         */
-        @Nullable MotionEventInjector getMotionEventInjectorForDisplayLocked(int displayId);
-
-        /**
-         * @return The current dispatcher for fingerprint gestures, if one exists
-         */
-        @Nullable FingerprintGestureDispatcher getFingerprintGestureDispatcher();
-
-        /**
-         * @return The magnification processor
-         */
-        @NonNull
-        MagnificationProcessor getMagnificationProcessor();
-
-        /**
-         * Called back to notify system that the client has changed
-         *
-         * @param serviceInfoChanged True if the client's AccessibilityServiceInfo changed.
-         * @param userId The user id associated with the client.
-         */
-        void onClientChangeLocked(boolean serviceInfoChanged, @UserIdInt int userId);
-
-        /**
-         * Called back to notify the system the proxy client for a device has changed.
-         *
-         * Changes include if the proxy is unregistered, if its service info list has changed, or if
-         * its focus appearance has changed.
-         */
-        void onProxyChanged(int deviceId);
-
-        int getCurrentUserIdLocked();
-
-        Pair<float[], MagnificationSpec> getWindowTransformationMatrixAndMagnificationSpec(
-                int windowId);
-
-        boolean isAccessibilityButtonShown();
-
-        /**
-         * Persists the component names in the specified setting in a
-         * colon separated fashion.
-         *
-         * @param settingName The setting name.
-         * @param componentNames The component names.
-         * @param userId The user id to persist the setting for.
-         */
-        void persistComponentNamesToSettingLocked(String settingName,
-                Set<ComponentName> componentNames, int userId);
-
-        /* This is exactly PendingIntent.getActivity, separated out for testability */
-        PendingIntent getPendingIntentActivity(Context context, int requestCode, Intent intent,
-                int flags);
-
-        void setGestureDetectionPassthroughRegion(int displayId, Region region);
-
-        void setTouchExplorationPassthroughRegion(int displayId, Region region);
-
-        void setServiceDetectsGesturesEnabled(int displayId, boolean mode);
-
-        void requestTouchExploration(int displayId);
-
-        void requestDragging(int displayId, int pointerId);
-
-        void requestDelegating(int displayId);
-
-        void onDoubleTap(int displayId);
-
-        void onDoubleTapAndHold(int displayId);
-
-        void requestImeLocked(AbstractAccessibilityServiceConnection connection);
-
-        void unbindImeLocked(AbstractAccessibilityServiceConnection connection);
-
-        void attachAccessibilityOverlayToDisplay(
-                int interactionId,
-                int displayId,
-                SurfaceControl sc,
-                IAccessibilityInteractionConnectionCallback callback);
-
-        int performScreenCapture(
-                ScreenCaptureInternal.LayerCaptureArgs captureArgs,
-                ScreenCaptureInternal.ScreenCaptureListener captureListener);
-    }
-
     public AbstractAccessibilityServiceConnection(Context context, ComponentName componentName,
             AccessibilityServiceInfo accessibilityServiceInfo, int id, Handler mainHandler,
-            Object lock, AccessibilitySecurityPolicy securityPolicy, SystemSupport systemSupport,
+            Object lock, AccessibilitySecurityPolicy securityPolicy,
+            AccessibilitySystemSupport systemSupport,
             AccessibilityTrace trace, WindowManagerInternal windowManagerInternal,
             SystemActionPerformer systemActionPerfomer,
             AccessibilityWindowManager a11yWindowManager, @UserIdInt int userId) {

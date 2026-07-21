@@ -259,7 +259,7 @@ public class AccessibilityManagerServiceTest {
     @Mock
     private ResolveInfo mMockResolveInfo;
     @Mock
-    private AbstractAccessibilityServiceConnection.SystemSupport mMockSystemSupport;
+    private AccessibilitySystemSupport mMockSystemSupport;
     @Mock
     private WindowManagerInternal.AccessibilityControllerInternal mMockA11yController;
     @Mock

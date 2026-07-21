@@ -60,7 +60,7 @@ class UiAutomationManager {
     private UiAutomationService mUiAutomationService;
     private IAccessibilityServiceClient mServiceClient;
 
-    private AbstractAccessibilityServiceConnection.SystemSupport mSystemSupport;
+    private AccessibilitySystemSupport mSystemSupport;
 
     private int mUiAutomationFlags;
     @UserIdInt
@@ -100,7 +100,7 @@ class UiAutomationManager {
             Context context, AccessibilityServiceInfo accessibilityServiceInfo,
             int id, Handler mainHandler,
             AccessibilitySecurityPolicy securityPolicy,
-            AbstractAccessibilityServiceConnection.SystemSupport systemSupport,
+            AccessibilitySystemSupport systemSupport,
             AccessibilityTrace trace,
             WindowManagerInternal windowManagerInternal,
             SystemActionPerformer systemActionPerformer,
@@ -269,7 +269,7 @@ class UiAutomationManager {
         UiAutomationService(Context context, AccessibilityServiceInfo accessibilityServiceInfo,
                 int id, Handler mainHandler, Object lock,
                 AccessibilitySecurityPolicy securityPolicy,
-                SystemSupport systemSupport, AccessibilityTrace trace,
+                AccessibilitySystemSupport systemSupport, AccessibilityTrace trace,
                 WindowManagerInternal windowManagerInternal,
                 SystemActionPerformer systemActionPerformer,
                 AccessibilityWindowManager awm, @UserIdInt int userId) {
