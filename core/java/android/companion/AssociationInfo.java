@@ -36,6 +36,7 @@ import android.os.PersistableBundle;
 import com.android.internal.util.CollectionUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -135,6 +136,9 @@ public final class AssociationInfo implements Parcelable {
     @Nullable
     private final int[] mTrustTypes;
 
+    @Nullable
+    private final int[] mRequestedTrustTypes;
+
     /**
      * Creates a new Association.
      */
@@ -172,6 +176,7 @@ public final class AssociationInfo implements Parcelable {
         mExtraPermissions = builder.mExtraPermissions;
         mRemoteAiAgentSupported = builder.mRemoteAiAgentSupported;
         mTrustTypes = builder.mTrustTypes;
+        mRequestedTrustTypes = builder.mRequestedTrustTypes;
     }
 
     /**
@@ -324,6 +329,16 @@ public final class AssociationInfo implements Parcelable {
     @Nullable
     public int[] getTrustTypes() {
         return mTrustTypes;
+    }
+
+    /**
+     * @return An array of requested trust types for this association.
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    @Hide
+    @Nullable
+    public int[] getRequestedTrustTypes() {
+        return mRequestedTrustTypes;
     }
 
     /**
@@ -528,7 +543,8 @@ public final class AssociationInfo implements Parcelable {
                 + ", mTimeMetadataSentMs=" + new Date(mTimeMetadataSentMs)
                 + ", mExtraPermissions=" + mExtraPermissions
                 + ", mRemoteAiAgentSupported=" + mRemoteAiAgentSupported
-                + ", mTrustTypes=" + java.util.Arrays.toString(mTrustTypes)
+                + ", mTrustTypes=" + Arrays.toString(mTrustTypes)
+                + ", mRequestedTrustTypes=" + Arrays.toString(mRequestedTrustTypes)
                 + '}';
     }
 
@@ -560,8 +576,8 @@ public final class AssociationInfo implements Parcelable {
                 && BaseBundle.kindofEquals(mMetadata, that.mMetadata)
                 && mTimeMetadataSentMs == that.mTimeMetadataSentMs
                 && Objects.equals(mExtraPermissions, that.mExtraPermissions)
-                && mRemoteAiAgentSupported == that.mRemoteAiAgentSupported
-                && java.util.Arrays.equals(mTrustTypes, that.mTrustTypes);
+                && Arrays.equals(mTrustTypes, that.mTrustTypes)
+                && Arrays.equals(mRequestedTrustTypes, that.mRequestedTrustTypes);
     }
 
     private boolean isSameIcon(Icon iconA, Icon iconB) {
@@ -577,7 +593,8 @@ public final class AssociationInfo implements Parcelable {
                 mDeviceProfile, mAssociatedDevice, mSelfManaged, mNotifyOnDeviceNearby, mRevoked,
                 mPending, mTrusted, mTimeApprovedMs, mLastTimeConnectedMs, mSystemDataSyncFlags,
                 mTransportFlags, mDeviceIcon, mDeviceId, mPackagesToNotify, mMetadata,
-                mExtraPermissions, mRemoteAiAgentSupported, java.util.Arrays.hashCode(mTrustTypes));
+                mExtraPermissions, mRemoteAiAgentSupported, Arrays.hashCode(mTrustTypes),
+                Arrays.hashCode(mRequestedTrustTypes));
     }
 
     @Override
@@ -623,6 +640,7 @@ public final class AssociationInfo implements Parcelable {
         dest.writeStringList(new ArrayList<>(mExtraPermissions));
         dest.writeBoolean(mRemoteAiAgentSupported);
         dest.writeIntArray(mTrustTypes);
+        dest.writeIntArray(mRequestedTrustTypes);
     }
 
     private AssociationInfo(@NonNull Parcel in) {
@@ -660,6 +678,7 @@ public final class AssociationInfo implements Parcelable {
         mExtraPermissions = new HashSet<>(in.createStringArrayList());
         mRemoteAiAgentSupported = in.readBoolean();
         mTrustTypes = in.createIntArray();
+        mRequestedTrustTypes = in.createIntArray();
     }
 
     @NonNull
@@ -706,6 +725,7 @@ public final class AssociationInfo implements Parcelable {
         private Set<String> mExtraPermissions = new HashSet<>();
         private boolean mRemoteAiAgentSupported;
         private int[] mTrustTypes;
+        private int[] mRequestedTrustTypes;
 
         @TestApi
         public Builder(int id, int userId, @NonNull String packageName) {
@@ -749,6 +769,7 @@ public final class AssociationInfo implements Parcelable {
             mExtraPermissions = info.mExtraPermissions;
             mRemoteAiAgentSupported = info.mRemoteAiAgentSupported;
             mTrustTypes = info.mTrustTypes;
+            mRequestedTrustTypes = info.mRequestedTrustTypes;
         }
 
         @TestApi
@@ -931,6 +952,17 @@ public final class AssociationInfo implements Parcelable {
         @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
         public Builder setTrustTypes(@Nullable int[] trustTypes) {
             mTrustTypes = trustTypes;
+            return this;
+        }
+
+        /**
+         * Sets the requested trust types for this association.
+         */
+        @NonNull
+        @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+        @Hide
+        public Builder setRequestedTrustTypes(@Nullable int[] requestedTrustTypes) {
+            mRequestedTrustTypes = requestedTrustTypes;
             return this;
         }
 

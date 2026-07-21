@@ -18,11 +18,14 @@ package com.android.server.companion.utils;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.bluetooth.BluetoothDevice;
 import android.os.Parcel;
 import android.os.ResultReceiver;
 
 import java.security.SecureRandom;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * A miscellaneous util class for CDM
@@ -109,6 +112,31 @@ public final class Utils {
             System.arraycopy(b, minLength, result, minLength, b.length - minLength);
         }
 
+        return result;
+    }
+
+    /**
+     * @return combined array containing unique integers from both arrays.
+     */
+    public static int[] combineIntArrays(@Nullable int[] a, @Nullable int[] b) {
+        if (a == null || a.length == 0) {
+            return b;
+        }
+        if (b == null || b.length == 0) {
+            return a;
+        }
+        Set<Integer> combined = new HashSet<>();
+        for (int val : a) {
+            combined.add(val);
+        }
+        for (int val : b) {
+            combined.add(val);
+        }
+        int[] result = new int[combined.size()];
+        int idx = 0;
+        for (int val : combined) {
+            result[idx++] = val;
+        }
         return result;
     }
 
