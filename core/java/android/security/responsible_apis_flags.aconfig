@@ -57,6 +57,7 @@ flag {
     name: "aapm_feature_disable_insecure_wifi_autojoin_v2"
     namespace: "responsible_apis"
     description: "Android Advanced Protection Mode Feature: Disable Insecure Wifi Autojoin V2"
+    is_exported: true
     bug: "424512082"
 }
 

@@ -427,7 +427,12 @@ public final class AdvancedProtectionManager {
      */
     @SystemApi
     @NonNull
-    @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
+    @FlaggedApi(android.security.Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
     public List<AdvancedProtectionFeature> getAdvancedProtectionFeatures() {
         try {
             return mService.getAdvancedProtectionFeatures(null);
@@ -449,10 +454,14 @@ public final class AdvancedProtectionManager {
      * @return A list of {@link AdvancedProtectionFeature} objects corresponding to the requested
      *     IDs.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
+    @FlaggedApi(android.security.Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
     @SystemApi
     @NonNull
-    @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public List<AdvancedProtectionFeature> getAdvancedProtectionFeatures(
             @NonNull @FeatureId int[] featureIds) {
         try {
@@ -503,9 +512,13 @@ public final class AdvancedProtectionManager {
      * @param executor The executor of where the callback will execute.
      * @param callback The {@link Consumer} object to register.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
+    @FlaggedApi(android.security.Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
     @SystemApi
-    @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public void registerAdvancedProtectionFeatureCallback(
             @NonNull @FeatureId int[] featureIds,
             @NonNull @CallbackExecutor Executor executor,
@@ -543,9 +556,13 @@ public final class AdvancedProtectionManager {
      *
      * @param callback The {@link Consumer} object to unregister.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
+    @FlaggedApi(android.security.Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
     @SystemApi
-    @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public void unregisterAdvancedProtectionFeatureCallback(
             @NonNull Consumer<List<AdvancedProtectionFeature>> callback) {
         IAdvancedProtectionFeatureCallback delegate = mFeatureCallbackMap.get(callback);
@@ -655,7 +672,12 @@ public final class AdvancedProtectionManager {
     }
 
     @Hide
-    @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
+    @FlaggedApi(Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
     public void logDialogShown(
             @FeatureId int featureId, @SupportDialogType int type, boolean learnMoreClicked) {
         try {
