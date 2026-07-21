@@ -1228,6 +1228,7 @@ public class AudioServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void testCameraSoundEnforced_setAllIndexesToMaxDoesNotChangeRingVolume()
             throws Exception {
         AudioService audioService = createAudioServiceWithCameraSoundForced();
@@ -1247,5 +1248,97 @@ public class AudioServiceTest {
                 3, audioService.getStreamVolume(STREAM_RING));
         Assert.assertEquals("STREAM_SYSTEM_ENFORCED should be at max index",
                 maxIndex, audioService.getStreamVolume(AudioSystem.STREAM_SYSTEM_ENFORCED));
+    }
+
+    private void setupAudioServiceWithVolumeGroupAliases(boolean enabled) throws Exception {
+        doReturn(PERMISSION_GRANTED).when(mContext)
+                .checkCallingOrSelfPermission(eq("android.permission.CHANGE_ACCESSIBILITY_VOLUME"));
+
+        Resources mockResources = spy(mContext.getResources());
+        doReturn(enabled).when(mockResources).getBoolean(
+                eq(com.android.internal.R.bool.config_handleVolumeAliasesUsingVolumeGroups));
+
+        Context customContext = new ContextWrapper(mContext) {
+            @Override
+            public Resources getResources() {
+                return mockResources;
+            }
+        };
+
+        mTestLooper = new TestLooper();
+        setupLocalServices();
+        mAudioService = new AudioService(customContext, mSpyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+        mAudioService.setMuteAffectedStreams(AudioSystem.DEFAULT_MUTE_STREAMS_AFFECTED);
+        mTestLooper.dispatchAll();
+    }
+
+    private void setIndependentA11yVolumeViaReflection(boolean enabled) throws Exception {
+        java.lang.reflect.Field field =
+                AudioService.class.getDeclaredField("sIndependentA11yVolume");
+        field.setAccessible(true);
+        field.set(null, enabled);
+
+        java.lang.reflect.Method method = AudioService.class.getDeclaredMethod(
+                "updateStreamVolumeAlias", boolean.class, String.class);
+        method.setAccessible(true);
+        method.invoke(mAudioService, true, "test");
+    }
+
+    @Test
+    public void testA11yVolumeAlias_withVolumeGroupAliases() throws Exception {
+        Log.i(TAG, "running testA11yVolumeAlias_withVolumeGroupAliases");
+        setupAudioServiceWithVolumeGroupAliases(true);
+        setIndependentA11yVolumeViaReflection(false);
+
+        // Initialize volumes
+        mAudioService.setStreamVolume(STREAM_MUSIC, 10, 0, "test");
+        mAudioService.setStreamVolume(AudioSystem.STREAM_ACCESSIBILITY, 12, 0, "test");
+        mTestLooper.dispatchAll();
+
+        // Verify they are independent
+        Assert.assertEquals("STREAM_MUSIC volume should be 10", 10,
+                mAudioService.getStreamVolume(STREAM_MUSIC));
+        Assert.assertEquals("STREAM_ACCESSIBILITY volume should be 12", 12,
+                mAudioService.getStreamVolume(AudioSystem.STREAM_ACCESSIBILITY));
+
+        // Change STREAM_ACCESSIBILITY volume
+        mAudioService.setStreamVolume(AudioSystem.STREAM_ACCESSIBILITY, 5, 0, "test");
+        mTestLooper.dispatchAll();
+
+        // Verify STREAM_MUSIC is not changed
+        Assert.assertEquals("STREAM_MUSIC volume should still be 10", 10,
+                mAudioService.getStreamVolume(STREAM_MUSIC));
+        Assert.assertEquals("STREAM_ACCESSIBILITY volume should be 5", 5,
+                mAudioService.getStreamVolume(AudioSystem.STREAM_ACCESSIBILITY));
+    }
+
+    @Test
+    public void testA11yVolumeAlias_withoutVolumeGroupAliases() throws Exception {
+        Log.i(TAG, "running testA11yVolumeAlias_withoutVolumeGroupAliases");
+        setupAudioServiceWithVolumeGroupAliases(false);
+        setIndependentA11yVolumeViaReflection(false);
+
+        // Initialize volumes
+        mAudioService.setStreamVolume(STREAM_MUSIC, 10, 0, "test");
+        mTestLooper.dispatchAll();
+
+        // Since A11y aliases to Music, setting Music to 10 should also set A11y to 10.
+        Assert.assertEquals("STREAM_MUSIC volume should be 10", 10,
+                mAudioService.getStreamVolume(STREAM_MUSIC));
+        Assert.assertEquals("STREAM_ACCESSIBILITY volume should be 10", 10,
+                mAudioService.getStreamVolume(AudioSystem.STREAM_ACCESSIBILITY));
+
+        // Change STREAM_ACCESSIBILITY volume to 5. This should redirect to STREAM_MUSIC.
+        mAudioService.setStreamVolume(AudioSystem.STREAM_ACCESSIBILITY, 5, 0, "test");
+        mTestLooper.dispatchAll();
+
+        // Verify both are now scaled appropriately (A11y min 1, Music min 0)
+        Assert.assertEquals("STREAM_MUSIC volume should be 4", 4,
+                mAudioService.getStreamVolume(STREAM_MUSIC));
+        Assert.assertEquals("STREAM_ACCESSIBILITY volume should be 5", 5,
+                mAudioService.getStreamVolume(AudioSystem.STREAM_ACCESSIBILITY));
     }
 }
