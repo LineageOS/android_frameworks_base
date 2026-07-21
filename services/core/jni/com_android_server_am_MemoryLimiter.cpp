@@ -753,7 +753,7 @@ public:
             throwRuntime(env, "failed to create global ref");
             return;
         }
-        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJJ)V");
+        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJJJ)V");
         if (mLimitExceeded == nullptr) {
             // Throws NoSuchMethodError, ExceptionInInitializerError, or OutOfMemoryError
             return;
@@ -781,7 +781,8 @@ public:
         if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
             env->CallVoidMethod(mLimiter, mLimitExceeded, target.getPid(), target.getUid(), type,
                                 target.getLimitValue(MonitoredLimit::kMemoryHigh),
-                                target.getLimitValue(MonitoredLimit::kSwapMax));
+                                target.getLimitValue(MonitoredLimit::kSwapMax),
+                                target.getLimitValue(MonitoredLimit::kAnonSwap));
         } else {
             ALOGE("GetEnv() failed");
         }
