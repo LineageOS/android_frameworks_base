@@ -749,8 +749,7 @@ public final class ImageDecoder implements AutoCloseable {
         @Hide
         @Retention(SOURCE)
         @IntDef(value = { SOURCE_EXCEPTION, SOURCE_INCOMPLETE, SOURCE_MALFORMED_DATA,
-                GAINMAP_EXTRACTION_FAILED },
-                prefix = {"SOURCE_"})
+                GAINMAP_EXTRACTION_FAILED })
         public @interface Error {};
 
         @Error final int mError;
@@ -804,6 +803,8 @@ public final class ImageDecoder implements AutoCloseable {
                     return "Input was incomplete.";
                 case SOURCE_MALFORMED_DATA:
                     return "Input contained an error.";
+                case GAINMAP_EXTRACTION_FAILED:
+                    return "Failed to extract gainmap.";
                 default:
                     return "";
             }
