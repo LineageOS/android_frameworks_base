@@ -146,6 +146,7 @@ public final class DisplayDeviceConfigTest {
 
         assertEquals(DisplayDeviceConfig.BRIGHTNESS_DEFAULT,
                 mDisplayDeviceConfig.getBrightnessDefault(), ZERO_DELTA);
+
         assertEquals(PowerManager.BRIGHTNESS_MAX,
                 mDisplayDeviceConfig.getBrightnessRampFastDecrease(), ZERO_DELTA);
         assertEquals(PowerManager.BRIGHTNESS_MAX,
@@ -162,6 +163,8 @@ public final class DisplayDeviceConfigTest {
         assertEquals(0, mDisplayDeviceConfig.getBrightnessRampIncreaseMaxMillis());
         assertEquals(0, mDisplayDeviceConfig.getBrightnessRampDecreaseMaxIdleMillis());
         assertEquals(0, mDisplayDeviceConfig.getBrightnessRampIncreaseMaxIdleMillis());
+
+
         assertNull(mDisplayDeviceConfig.getNits());
         assertNull(mDisplayDeviceConfig.getBacklight());
         assertEquals(0.3f, mDisplayDeviceConfig.getBacklightFromBrightness(0.3f), ZERO_DELTA);
@@ -887,7 +890,7 @@ public final class DisplayDeviceConfigTest {
     }
 
     @Test
-    public void testBrightnessRamps_IdleFallsBackToConfigInteractive() throws IOException {
+    public void testBrightnessRamps_withIdleFallback() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile(getContent(getValidLuxThrottling(),
                 getValidProxSensor(), /* includeIdleMode= */ false, /* enableEvenDimmer= */ false));
 
