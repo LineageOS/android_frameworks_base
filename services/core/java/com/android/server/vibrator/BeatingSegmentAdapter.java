@@ -49,6 +49,12 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
 
     private static final String TAG = "BeatingSegmentAdapter";
 
+    private final VibrationSettings mSettings;
+
+    BeatingSegmentAdapter(VibrationSettings settings) {
+        mSettings = settings;
+    }
+
     // Sample rate for modulating continuous sinusoids
     private static final int SAMPLE_RATE = 1000;
     // Maximum beats per second (half the sample rate) to avoid
@@ -120,7 +126,7 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                 }
 
                 List<? extends VibrationEffectSegment> adaptedSegments =
-                        adaptBeatingGroup(info, beatingSegments, tracker);
+                        adaptBeatingGroup(info, beatingSegments, tracker, mSettings);
 
                 repeatIndex =
                         updateRepeatIndex(
@@ -165,7 +171,8 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
     private static List<? extends VibrationEffectSegment> adaptBeatingGroup(
             VibratorInfo info,
             List<BeatingSegment> beatingSegments,
-            VibrationFallbackTracker tracker) {
+            VibrationFallbackTracker tracker,
+            VibrationSettings settings) {
         float beatsPerSec = beatingSegments.get(0).getBeatsPerSecond();
         beatsPerSec = Math.min(beatsPerSec, MAX_BEATS_PER_SEC);
         // Validate beatsPerSec to prevent division-by-zero and NaN propagation downstream
@@ -186,6 +193,12 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             tracker.addReason("converted Beating to advanced PWLE segments");
             return convertToAdvancedPwle(rdpPoints, info, beatsPerSec, sharpness, startTimeMillis);
         } else if (info.hasAmplitudeControl()) {
+            if (settings != null && settings.shouldFallbackToOnOffDirectly()) {
+                tracker.addReason(
+                        "OEM configuration requires Beating to fallback directly to On/Off");
+                return convertToWaveformOnOff(
+                        beatingSegments, beatsPerSec, startTimeMillis, maxDurationMs);
+            }
             tracker.addReason(
                     "device lacks envelope support or frequency profile (requires "
                             + "CAP_COMPOSE_PWLE_EFFECTS_V2, CAP_FREQUENCY_CONTROL, "

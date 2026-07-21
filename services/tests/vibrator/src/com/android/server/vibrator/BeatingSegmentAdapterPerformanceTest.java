@@ -35,6 +35,9 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,12 +98,14 @@ public class BeatingSegmentAdapterPerformanceTest {
     }
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
+    @Mock private VibrationSettings mMockSettings;
     private BeatingSegmentAdapter mAdapter;
 
     @Before
     public void setUp() {
-        mAdapter = new BeatingSegmentAdapter();
+        mAdapter = new BeatingSegmentAdapter(mMockSettings);
     }
 
     // --- Worst-case performance tests ---

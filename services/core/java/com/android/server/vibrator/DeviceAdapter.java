@@ -71,7 +71,7 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
                 new RampDownAdapter(settings.getRampDownDuration()),
                 // Convert BeatingSegments to advanced PwleSegments, or fallback to
                 // StepSegments.
-                new BeatingSegmentAdapter(),
+                new BeatingSegmentAdapter(settings),
                 // Convert BasicPwleSegments to PwleSegments based on device capabilities
                 new BasicToPwleSegmentAdapter(),
                 // Split Pwle segments based on their duration and device supported limits
@@ -80,7 +80,7 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         mNewSegmentAdapters = Arrays.asList(
                 // Convert BeatingSegments to advanced PwleSegments, or fallback to
                 // StepSegments.
-                new BeatingSegmentAdapter(),
+                new BeatingSegmentAdapter(settings),
                 // Updates primitive delays to hardware supported pauses.
                 // It should be before VibrationFallbackAdapter to convert relative delays to
                 // absolute pause first before applying fallback.
