@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.android.systemui.animation.Expandable
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -31,6 +32,7 @@ import javax.inject.Inject
 class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewModel {
     override var chips: List<HeadlineChipItemViewModel> by mutableStateOf(emptyList())
     override var briefs: List<HeadlineBriefItemViewModel> by mutableStateOf(emptyList())
+    override var hasVisibleHun: Boolean by mutableStateOf(false)
 
     override fun updateChips(newChips: List<HeadlineChipItemViewModel>) {
         this.chips = newChips
@@ -38,6 +40,11 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
 
     override fun updateBriefs(newBriefs: List<HeadlineBriefItemViewModel>) {
         this.briefs = newBriefs
+    }
+
+    override fun updateHasVisibleHun(hasVisibleHun: Boolean) {
+        HeadlineHunAnimation.expectInNewMode()
+        this.hasVisibleHun = hasVisibleHun
     }
 
     override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?) {

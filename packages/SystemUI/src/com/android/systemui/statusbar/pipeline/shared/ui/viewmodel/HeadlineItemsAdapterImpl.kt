@@ -22,6 +22,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineLog
 import com.android.systemui.headline.ui.model.HeadlineIconBackgroundModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
@@ -137,6 +138,19 @@ constructor(
                 if (canShowHeadline) activeChips else flowOf(emptyList())
             }
             .dumpWhileCollecting("chips")
+
+    override val hasVisibleHun: Flow<Boolean> =
+        if (HeadlineHunAnimation.isEnabled) {
+            combine(activeChips, headsUpNotificationInteractor.visibleHuns) {
+                activeChips,
+                visibleHuns ->
+                val hunHeadlineKeys =
+                    visibleHuns.mapTo(HashSet()) { HeadlineItemKey.HeadlineChipItemKey(it) }
+                activeChips.any { it.key in hunHeadlineKeys }
+            }
+        } else {
+            flowOf(false)
+        }
 
     private fun BuildScope.isAppVisibleInForeground(chip: MediaChipInteractor): State<Boolean> =
         activityManagerRepo

@@ -155,6 +155,7 @@ java_library {
         "com.android.systemui.common.shared.model_api",
         "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.compose.modifiers_api",
+        "com.android.systemui.headline.shared_api",
         "com.android.systemui.headline.ui_api",
         "com.android.systemui.headline.ui_main",
         "com.android.systemui.statusbar.chips.ui_api",

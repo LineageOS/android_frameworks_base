@@ -23,4 +23,5 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeHeadlineItemsAdapter : HeadlineItemsAdapter {
     override var chips: MutableStateFlow<List<HeadlineChipItemViewModel>> =
         MutableStateFlow(emptyList())
+    override val hasVisibleHun: MutableStateFlow<Boolean> = MutableStateFlow(false)
 }
