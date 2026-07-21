@@ -17,11 +17,20 @@
 package com.android.systemui.statusbar.notification.row
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
+import com.android.systemui.notifications.content.centralizedimageloader.CellState
 import com.android.systemui.notifications.content.centralizedimageloader.CentralizedImageLoader
 import com.android.systemui.notifications.content.centralizedimageloader.CentralizedImageLoaderFlag
+import com.android.systemui.notifications.content.centralizedimageloader.CentralizedNotificationDrawableConsumer
+import com.android.systemui.notifications.content.centralizedimageloader.CentralizedNotificationIconManager
+import com.android.systemui.notifications.content.centralizedimageloader.ImageLocation
+import com.android.systemui.notifications.content.centralizedimageloader.NotificationCachingIconView
+import com.android.systemui.notifications.content.centralizedimageloader.NotificationImageView
+import com.android.systemui.notifications.content.centralizedimageloader.RedactionState
+import com.android.systemui.notifications.content.centralizedimageloader.TemplateSlot
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.InflationFlag
 import com.android.systemui.util.Compile
 import javax.inject.Inject
@@ -50,9 +59,72 @@ constructor(private val loader: CentralizedImageLoader) : NotifRemoteViewsFactor
         }
 
         if (DEBUG) {
-            Log.d(TAG, "instantiate: $name")
+            Log.v(TAG, "instantiate: $name")
         }
 
-        return null
+        val sbn = row.entryAdapter.sbn ?: return null
+
+        val id =
+            attrs.getAttributeResourceValue(
+                "http://schemas.android.com/apk/res/android",
+                "id",
+                View.NO_ID,
+            )
+        if (id !in SUPPORTED_IDS) return null
+
+        val view =
+            when (name) {
+                "ImageView",
+                "android.widget.ImageView" -> NotificationImageView(context, attrs)
+                "com.android.internal.widget.CachingIconView" ->
+                    NotificationCachingIconView(context, attrs)
+                else -> null
+            }
+
+        val notificationImageView = view as? CentralizedNotificationDrawableConsumer ?: return null
+
+        val templateSlot = TemplateSlot.resolve(view)
+        val (cellState, redactionState) = resolveStates(layoutType)
+
+        val packageContext =
+            try {
+                context.createPackageContextAsUser(sbn.packageName, 0, sbn.user)
+            } catch (e: PackageManager.NameNotFoundException) {
+                context
+            }
+
+        val iconManager =
+            CentralizedNotificationIconManager(context = packageContext, loader = loader)
+
+        notificationImageView.imageLocation =
+            ImageLocation(
+                notificationKey = sbn.key,
+                cellState = cellState,
+                redactionState = redactionState,
+                templateSlot = templateSlot,
+            )
+        notificationImageView.setIconManager(iconManager)
+
+        return view
+    }
+
+    private fun resolveStates(@InflationFlag layoutType: Int): Pair<CellState, RedactionState> {
+        return when (layoutType) {
+            NotificationRowContentBinder.FLAG_CONTENT_VIEW_PUBLIC ->
+                Pair(CellState.Collapsed, RedactionState.RedactedPublic)
+            NotificationRowContentBinder.FLAG_CONTENT_VIEW_CONTRACTED ->
+                Pair(CellState.Collapsed, RedactionState.UnredactedPrivate)
+            NotificationRowContentBinder.FLAG_CONTENT_VIEW_EXPANDED ->
+                Pair(CellState.Expanded, RedactionState.UnredactedPrivate)
+            NotificationRowContentBinder.FLAG_CONTENT_VIEW_HEADS_UP ->
+                Pair(CellState.HeadsUp, RedactionState.UnredactedPrivate)
+            NotificationRowContentBinder.FLAG_CONTENT_VIEW_SINGLE_LINE ->
+                Pair(CellState.SingleLine, RedactionState.UnredactedPrivate)
+            else -> Pair(CellState.Collapsed, RedactionState.UnredactedPrivate)
+        }
+    }
+
+    companion object {
+        private val SUPPORTED_IDS = setOf(com.android.internal.R.id.right_icon)
     }
 }
