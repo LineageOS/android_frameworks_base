@@ -265,7 +265,7 @@ public final class ComputerControlAllowlistController {
      * @param packageName    package name of the package
      * @param signingDetails {@link SigningDetails} for the package
      */
-    public boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
+    private boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
             @NonNull SigningDetails signingDetails) {
         if (isSuperAgent(packageName, signingDetails)) {
             Slog.i(TAG, "isPackageApprovedToRunAutomation: Found super agent " + packageName);
