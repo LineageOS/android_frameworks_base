@@ -43,26 +43,28 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
         trackedField: TrackedGraph.Field,
         counter: InstrumentationCounter,
     ): MutationInstrumentation {
-        if (trackedField.collectionType != CollectionType.NONE) {
-            return instrumentCollectionMutation(fieldQualifier, trackedField, counter)
-        }
-
         val instrumentation = MutationInstrumentation()
 
         instrumentation.extractScopeIfNeeded(fieldQualifier, counter)
-        val refText = instrumentation.scopeVar?.let { "$it.${trackedField.name}" } ?: fieldRef.text
 
-        val setDirtyCall =
-            "${instrumentation.getQualifierForSetDirtyMethod(fieldQualifier)}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${requireNotNull(trackedField.dirtyBitIndex)});"
+        val setDirtyCall = getSetDirtyCall(fieldQualifier, trackedField, instrumentation)
 
-        instrumentation.fieldSetDirtyExpr =
-            if (trackedField.type.fqn in PRIMITIVE_TYPES) {
-                val backupVar = InjectedNames.backupVariable(counter.next())
-                instrumentation.valueBackupExpr = "${trackedField.type.fqn} $backupVar = $refText;"
-                "if ($backupVar != $refText) { $setDirtyCall }"
-            } else {
-                setDirtyCall
-            }
+        if (trackedField.collectionType == CollectionType.NONE) {
+            instrumentation.fieldSetDirtyExpr =
+                if (trackedField.type.fqn in PRIMITIVE_TYPES) {
+                    val refText =
+                        instrumentation.scopeVar?.let { "$it.${trackedField.name}" }
+                            ?: fieldRef.text
+                    val backupVar = InjectedNames.backupVariable(counter.next())
+                    instrumentation.valueBackupExpr =
+                        "${trackedField.type.fqn} $backupVar = $refText;"
+                    "if ($backupVar != $refText) { $setDirtyCall }"
+                } else {
+                    setDirtyCall
+                }
+        } else {
+            instrumentation.methodSetDirtyExpr = setDirtyCall
+        }
 
         return instrumentation
     }
@@ -120,19 +122,17 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
         return trackedField.collectionType == CollectionType.NONE
     }
 
-    private fun instrumentCollectionMutation(
+    private fun getSetDirtyCall(
         fieldQualifier: PsiExpression?,
         trackedField: TrackedGraph.Field,
-        counter: InstrumentationCounter,
-    ): MutationInstrumentation {
-        val instrumentation = MutationInstrumentation()
-
-        instrumentation.extractScopeIfNeeded(fieldQualifier, counter)
-
-        instrumentation.collectionSetDirtyExpr =
+        instrumentation: MutationInstrumentation,
+    ): String {
+        return if (trackedField.containingClass.isInstrumentable) {
             "${instrumentation.getQualifierForSetDirtyMethod(fieldQualifier)}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${requireNotNull(trackedField.dirtyBitIndex)});"
-
-        return instrumentation
+        } else {
+            val targetExpr = instrumentation.scopeVar ?: fieldQualifier?.text ?: "this"
+            "${InjectedNames.companionClassSetDirtyMethod(trackedField.containingClass.fqn)}($targetExpr);"
+        }
     }
 
     companion object {

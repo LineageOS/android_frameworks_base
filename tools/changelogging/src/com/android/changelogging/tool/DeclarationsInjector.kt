@@ -132,6 +132,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                 continue
             }
             if (field.isNested && field.transform == TransformType.NONE) {
+                val nestedType = (field.type as TrackedGraph.FieldType.Nested).type
                 if (field.collectionType == CollectionType.NONE) {
                     val forceDirtyVar = "\$ChangeLog_forceDirty_${field.name}"
                     val localCheck =
@@ -139,35 +140,46 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                     dirtyChecks.add(
                         "boolean $forceDirtyVar = ${InjectedNames.FORCE_DIRTY_VARIABLE} || $localCheck;"
                     )
-
-                    val isDirtyExpr =
-                        if (field.isPolymorphic) {
-                            "${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}($forceDirtyVar)"
+                    val dirtyCall =
+                        if (nestedType.isInstrumentable) {
+                            val isDirtyExpr =
+                                if (field.isPolymorphic) {
+                                    "${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}($forceDirtyVar)"
+                                } else {
+                                    "${InjectedNames.updateDirtyStateMethod(field.type.fqn)}($forceDirtyVar)"
+                                }
+                            "${field.name}.$isDirtyExpr"
                         } else {
-                            "${InjectedNames.updateDirtyStateMethod(field.type.fqn)}($forceDirtyVar)"
+                            "($forceDirtyVar || ${InjectedNames.companionClassIsDirtyMethod(field.type.fqn)}(${field.name}))"
                         }
                     val nullCheck = if (field.isNullable) "${field.name} != null && " else ""
                     dirtyChecks.add(
-                        "if ($nullCheck${field.name}.$isDirtyExpr) { ${InjectedNames.BITSET_VARIABLE} |= (1${bitset.suffix} << $dirtyBitIndex); }"
+                        "if ($nullCheck$dirtyCall) { ${InjectedNames.BITSET_VARIABLE} |= (1${bitset.suffix} << $dirtyBitIndex); }"
                     )
                 } else {
-                    val updateDirtyStateMethodCall =
-                        if (field.isPolymorphic) {
-                            "${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(false)"
-                        } else {
-                            "${InjectedNames.updateDirtyStateMethod(field.type.fqn)}(false)"
-                        }
                     val loopBound = field.collectionType.getLoopBound(field.name)
                     val elementAccess =
                         field.collectionType.getElementAccess(
                             field.name,
                             InjectedNames.LOOP_VARIABLE,
                         )
+                    val elementDirtyCheck =
+                        if (nestedType.isInstrumentable) {
+                            val updateDirtyStateMethodCall =
+                                if (field.isPolymorphic) {
+                                    "${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(false)"
+                                } else {
+                                    "${InjectedNames.updateDirtyStateMethod(field.type.fqn)}(false)"
+                                }
+                            "$elementAccess.$updateDirtyStateMethodCall"
+                        } else {
+                            "${InjectedNames.companionClassIsDirtyMethod(field.type.fqn)}($elementAccess)"
+                        }
                     val check =
                         """
                     if (${field.name} != null && (${InjectedNames.BITSET_VARIABLE} & (1${requireNotNull(bitset).suffix} << $dirtyBitIndex)) == 0) {
                         for (int ${InjectedNames.LOOP_VARIABLE} = 0; ${InjectedNames.LOOP_VARIABLE} < $loopBound; ++${InjectedNames.LOOP_VARIABLE}) {
-                            if ($elementAccess.$updateDirtyStateMethodCall) {
+                            if ($elementDirtyCheck) {
                                 ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << $dirtyBitIndex);
                                 break;
                             }

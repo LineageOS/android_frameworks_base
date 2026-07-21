@@ -47,6 +47,23 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
         val UNIT_FIXTURES =
             COMMON_FIXTURES +
                 mapOf(
+                    "android/graphics/Rect.java" to
+                        """
+                        package android.graphics;
+
+                        public class Rect {
+                            public int left;
+                            public int top;
+                            public int right;
+                            public int bottom;
+
+                            public void set(int left, int top, int right, int bottom) {}
+                            public void offset(int dx, int dy) {}
+                            public boolean setIntersect(Rect a, Rect b) {}
+                            public boolean notAMutatorMethod() { return false; }
+                        }
+                        """
+                            .trimIndent(),
                     "android/util/SparseArray.java" to
                         """
                         package android.util;

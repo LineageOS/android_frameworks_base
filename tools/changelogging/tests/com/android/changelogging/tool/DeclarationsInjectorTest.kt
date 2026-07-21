@@ -183,6 +183,173 @@ class DeclarationsInjectorTest : TestBase() {
     }
 
     @Test
+    fun nonInstrumentableImmutableField() {
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.ImmutableClass", ChangeTracking.Immutable)
+        val type =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields =
+                    listOf(
+                        RawType.Field(
+                            "mImmutableField",
+                            "com.example.ImmutableClass",
+                            isNested = true,
+                            proto = listOf("com.protos.MyClass.FIELD_2"),
+                            nullable = false,
+                            isFinal = true,
+                        ),
+                        RawType.Field(
+                            "mMutableField",
+                            "int",
+                            false,
+                            proto = listOf("com.protos.MyClass.FIELD_1"),
+                            nullable = false,
+                            isFinal = false,
+                        ),
+                    ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                final ImmutableClass mImmutableField;
+                int mMutableField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
+                com.example.ChangeLog_ImmutableClass.logAll(mImmutableField, ${'$'}ChangeLog_writer);
+                ${'$'}ChangeLog_writer.endSection();
+                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(
+            originalCode,
+            listOf(type),
+            listOf(expectedGeneratedCode),
+            listOf(nonInstrumentableType),
+        )
+    }
+
+    @Test
+    fun nonInstrumentableMutableField() {
+        val nonInstrumentableType =
+            NonInstrumentableType("com.example.MutableClass", ChangeTracking.DirtySet())
+        val type =
+            RawType(
+                classFqn = "com.example.MyClass",
+                fields =
+                    listOf(
+                        RawType.Field(
+                            "mField",
+                            "com.example.MutableClass",
+                            isNested = true,
+                            proto = listOf("com.protos.MyClass.FIELD"),
+                            nullable = true,
+                        )
+                    ),
+            )
+
+        val originalCode =
+            """
+            package com.example;
+
+            class MyClass {
+                MutableClass mField;
+                // [CHANGELOGGING_AUTOGEN_V1-PLACEHOLDER]
+            }
+            """
+                .trimIndent()
+
+        val expectedGeneratedCode =
+            """
+            /** @hide */
+            public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
+                if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
+                boolean ${'$'}ChangeLog_forceDirty_mField = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
+                if (mField != null && (${'$'}ChangeLog_forceDirty_mField || com.example.ChangeLog_MutableClass.isDirty(mField))) {
+                    ${'$'}ChangeLog_bitset |= (1 << 0);
+                }
+                return ${'$'}ChangeLog_bitset != 0;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
+                ${'$'}ChangeLog_bitset |= 1 << fieldId;
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_bitset = 0;
+                if (mField != null) {
+                    ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD);
+                    com.example.ChangeLog_MutableClass.logAll(mField, ${'$'}ChangeLog_writer);
+                    ${'$'}ChangeLog_writer.endSection();
+                }
+            }
+            /** @hide */
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                while (${'$'}ChangeLog_bitset != 0) {
+                    int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
+                    ${'$'}ChangeLog_bitset &= (${'$'}ChangeLog_bitset - 1);
+                    switch(${'$'}ChangeLog_fieldId) {
+                        case 0:
+                            if (mField != null) {
+                                ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD);
+                                com.example.ChangeLog_MutableClass.logAll(mField, ${'$'}ChangeLog_writer);
+                                ${'$'}ChangeLog_writer.endSection();
+                            }
+                            break;
+                        default: throw new AssertionError("Unknown field: " + ${'$'}ChangeLog_fieldId);
+                    }
+                }
+            }
+            private int ${'$'}ChangeLog_bitset = 0x1;
+            """
+                .trimIndent()
+
+        checkGeneratedCode(
+            originalCode,
+            listOf(type),
+            listOf(expectedGeneratedCode),
+            listOf(nonInstrumentableType),
+        )
+    }
+
+    @Test
     fun immutableField() {
         val types =
             listOf(

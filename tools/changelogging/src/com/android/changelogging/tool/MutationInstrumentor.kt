@@ -37,11 +37,8 @@ class MutationInstrumentor(private val graph: TrackedGraph) {
                 .filter(PsiElement::class.java)
                 .filter { isTrackedMutation(it) }
                 .filterNot { MutationInstrumentorUtils.isConstructionTimeMutation(it) }
+                .filterNot { isInsideNonInstrumentableClass(it) }
                 .toList()
-
-        require(mutations.all { !isInsideNonInstrumentableClass(it) }) {
-            "Unexpected tracked field mutation within a non-instrumentable class"
-        }
 
         val enclosingStatementToMutations =
             mutations.groupBy { MutationInstrumentorUtils.getEnclosingStatement(it) }
@@ -104,7 +101,7 @@ class MutationInstrumentor(private val graph: TrackedGraph) {
             instrumented.scopeVar?.let { mutationToScopeVar[mutation] = it }
             instrumented.scopeExtractionExpr?.let { scopeExtractions.add(it) }
             instrumented.valueBackupExpr?.let { valueBackups.add(it) }
-            instrumented.collectionSetDirtyExpr?.let { collectionsSetDirty.add(it) }
+            instrumented.methodSetDirtyExpr?.let { collectionsSetDirty.add(it) }
             instrumented.fieldSetDirtyExpr?.let { fieldsSetDirty.add(it) }
         }
 

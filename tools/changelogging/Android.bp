@@ -8,6 +8,9 @@ java_library_host {
     srcs: [
         "src/com/android/changelogging/tool/**/*.kt",
     ],
+    java_resources: [
+        ":changelogging-resources",
+    ],
     static_libs: [
         "lint-classpath",
     ],
@@ -26,6 +29,7 @@ java_test_host {
     test_suites: ["general-tests"],
     srcs: [
         "tests/**/*.kt",
+        "resources/android/graphics/ChangeLog_DirtySet.java",
     ],
     test_options: {
         unit_test: true,
@@ -36,5 +40,13 @@ java_test_host {
         "junit",
         "kotlin-test",
         "truth",
+    ],
+}
+
+filegroup {
+    name: "changelogging-resources",
+    path: "resources",
+    srcs: [
+        "resources/android/graphics/ChangeLog_DirtySet.java",
     ],
 }
