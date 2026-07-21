@@ -138,6 +138,21 @@ class NotificationControllerTest {
         return printJob
     }
 
+    private fun mockSaveAsPdfPrintJob(
+        id: String,
+        state: Int,
+        progress: Float = -1f,
+        status: String? = null,
+        printerName: String = "Save as PDF",
+        label: String = "Test Document",
+        isCancelling: Boolean = false
+    ): PrintJobInfo {
+        val printJob = mockPrintJob(id, state, progress, status, printerName, label, isCancelling)
+        val printerId = PrintSpoolerService.getPdfPrinterId(spiedContext)
+        whenever(printJob.printerId).thenReturn(printerId)
+        return printJob
+    }
+
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
     fun liveUpdateNotificationsDisabledNoRequestPromotedOngoingTest() {
@@ -510,5 +525,19 @@ class NotificationControllerTest {
             notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
         ).isEqualTo("fake-printer-name")
         assertThat(notification.flags and Notification.FLAG_ONGOING_EVENT).isEqualTo(0)
+    }
+
+    @Test
+    fun saveToPdfJobsNoNotificationsPostedTest() {
+        val failedJob = mockSaveAsPdfPrintJob("pdf_job_failed", PrintJobInfo.STATE_FAILED)
+        controller.onUpdateNotifications(listOf(failedJob))
+
+        val completedJob = mockSaveAsPdfPrintJob("pdf_job_completed", PrintJobInfo.STATE_COMPLETED)
+        controller.onPrintJobCompleted(completedJob)
+
+        val canceledJob = mockSaveAsPdfPrintJob("pdf_job_canceled", PrintJobInfo.STATE_CANCELED)
+        controller.onPrintJobCanceled(canceledJob)
+
+        verify(mockNotificationManager, times(0)).notify(any(), any(), any())
     }
 }

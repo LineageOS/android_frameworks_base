@@ -2881,7 +2881,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             ArraySet<MediaSize> allMediaSizes = MediaSize.getAllPredefinedSizes();
             MediaSize defaultMediaSize = MediaSizeUtils.getDefault(PrintActivity.this);
 
-            PrinterId printerId = new PrinterId(getComponentName(), "PDF printer");
+            PrinterId printerId = PrintSpoolerService.getPdfPrinterId(PrintActivity.this);
 
             PrinterCapabilitiesInfo.Builder builder =
                     new PrinterCapabilitiesInfo.Builder(printerId);
