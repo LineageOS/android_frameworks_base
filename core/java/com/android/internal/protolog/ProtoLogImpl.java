@@ -23,6 +23,7 @@ import static com.android.internal.protolog.common.ProtoLogToolInjected.Value.VI
 import android.annotation.Nullable;
 import android.os.ServiceManager;
 import android.util.Log;
+import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.common.IProtoLog;
@@ -145,7 +146,7 @@ public class ProtoLogImpl {
                 // TODO(b/353530422): Remove - temporary fix to unblock b/352290057
                 // In robolectric tests the viewer config file isn't current available, so we
                 // cannot use the ProcessedPerfettoProtoLogImpl.
-                Log.e(LOG_TAG, "Failed to find viewer config file " + sViewerConfigPath
+                Slog.wtf(LOG_TAG, "Failed to find viewer config file " + sViewerConfigPath
                         + " when setting up " + ProtoLogImpl.class.getSimpleName() + ". "
                         + "ProtoLog will not work here!");
 

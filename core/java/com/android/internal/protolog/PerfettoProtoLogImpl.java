@@ -506,7 +506,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         try {
             log(tr, logLevel, group, new Message(messageString), args);
         } catch (InvalidFormatStringException e) {
-            Slog.e(LOG_TAG, "Invalid protolog string format", e);
+            Slog.wtf(LOG_TAG, "Invalid protolog string format", e);
             log(tr, logLevel, group, new Message("INVALID MESSAGE"), new Object[0]);
         }
     }
@@ -911,7 +911,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
                                 break;
                         }
                     } catch (ClassCastException ex) {
-                        Slog.e(LOG_TAG, "Invalid ProtoLog paramsMask", ex);
+                        Slog.wtf(LOG_TAG, "Invalid ProtoLog paramsMask", ex);
                     }
                     argIndex++;
                 }
