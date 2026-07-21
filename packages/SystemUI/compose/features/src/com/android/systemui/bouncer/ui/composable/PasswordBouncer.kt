@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.thenIf
+import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
@@ -124,7 +125,8 @@ internal fun ContentScope.PasswordBouncer(
         }
     }
 
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val textFieldBackground = LocalAndroidColorScheme.current.surfaceEffect1
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_password)
 
     DisableSoftKeyboardWhenNotVisible() {
@@ -186,7 +188,6 @@ internal fun ContentScope.PasswordBouncer(
                             {
                                 trailingIcons(
                                     viewModel,
-                                    color,
                                     isImeSwitcherButtonVisible,
                                     isPasswordRevealed,
                                     imeSubtype,
@@ -196,8 +197,15 @@ internal fun ContentScope.PasswordBouncer(
                     shape = RoundedCornerShape(28.dp),
                     colors =
                         OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = color,
-                            unfocusedBorderColor = color,
+                            focusedContainerColor = textFieldBackground,
+                            unfocusedContainerColor = textFieldBackground,
+                            disabledContainerColor = textFieldBackground,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor,
+                            focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                            unfocusedBorderColor = Color.Transparent,
+                            disabledBorderColor = Color.Transparent,
+                            cursorColor = textColor,
                         ),
                 )
             }
@@ -219,21 +227,23 @@ private fun hasAnyTrailingIcons(
 @Composable
 private fun trailingIcons(
     viewModel: PasswordBouncerViewModel,
-    color: Color,
     isImeSwitcherButtonVisible: Boolean,
     isPasswordRevealed: Boolean,
     subtype: InputMethodModel.Subtype?,
 ) {
+    val iconColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val iconBackground = MaterialTheme.colorScheme.secondaryContainer
+
     if (!viewModel.isMoreIndicatorsAndButtonsEnabled) {
         if (isImeSwitcherButtonVisible) {
-            ImeSwitcherButton(viewModel, color, subtype)
+            ImeSwitcherButton(viewModel, iconColor, iconBackground, subtype)
         }
         return
     }
 
     Row() {
         if (isImeSwitcherButtonVisible) {
-            ImeSwitcherButton(viewModel, color, subtype)
+            ImeSwitcherButton(viewModel, iconColor, iconBackground, subtype)
         }
         IconButton(
             onClick = {
@@ -245,8 +255,8 @@ private fun trailingIcons(
             },
             colors =
                 IconButtonDefaults.filledIconButtonColors(
-                    contentColor = color,
-                    containerColor = Color.Transparent,
+                    contentColor = iconColor,
+                    containerColor = iconBackground,
                 ),
         ) {
             Icon(
@@ -264,7 +274,8 @@ private fun trailingIcons(
 @Composable
 private fun ImeSwitcherButton(
     viewModel: PasswordBouncerViewModel,
-    color: Color,
+    iconColor: Color,
+    iconBackground: Color,
     subtype: InputMethodModel.Subtype?,
 ) {
     val context = LocalContext.current
@@ -278,8 +289,8 @@ private fun ImeSwitcherButton(
         onClick = { viewModel.onImeSwitcherButtonClicked(context.displayId) },
         colors =
             IconButtonDefaults.filledIconButtonColors(
-                contentColor = color,
-                containerColor = Color.Transparent,
+                contentColor = iconColor,
+                containerColor = iconBackground,
             ),
     ) {
         when {
@@ -287,13 +298,13 @@ private fun ImeSwitcherButton(
                 Icon(
                     painter = rememberDrawablePainter(subtypeIcon),
                     contentDescription = stringResource(R.string.accessibility_ime_switch_button),
-                    tint = color,
+                    tint = iconColor,
                 )
             }
             !subtype?.shortLabel.isNullOrBlank() -> {
                 Text(
                     text = subtype.shortLabel!!,
-                    color = color,
+                    color = iconColor,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -301,7 +312,7 @@ private fun ImeSwitcherButton(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_lockscreen_ime),
                     contentDescription = stringResource(R.string.accessibility_ime_switch_button),
-                    tint = color,
+                    tint = iconColor,
                 )
             }
         }
