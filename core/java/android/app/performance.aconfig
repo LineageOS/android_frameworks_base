@@ -98,3 +98,13 @@ flag {
      bug: "438195483"
      is_exported: true
 }
+
+flag {
+    name: "app_start_info_isolated_process"
+    namespace: "system_performance"
+    description: "Group isolated process starts under their parent app UID."
+    bug: "379090497"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
