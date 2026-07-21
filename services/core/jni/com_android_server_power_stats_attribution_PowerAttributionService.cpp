@@ -41,7 +41,7 @@ static constexpr int KEY_PID_SHIFT = 32;
 static jboolean nativeInit(JNIEnv* env, jobject) {
     gSocMap.init(SOC_MAP_PATH);
     if (!gSocMap.isValid()) {
-        LOG(INFO) << "PowerAttribution BPF maps not found. Feature is disabled on this device.";
+        PLOG(INFO) << "PowerAttribution BPF maps not found. Feature is disabled on this device.";
         return JNI_FALSE;
     }
 
@@ -56,43 +56,55 @@ static jboolean nativeInit(JNIEnv* env, jobject) {
 
 static jlongArray nativePollEnergy(JNIEnv* env, jobject) {
     if (gProcessAttributionMapFd.get() < 0) {
-        LOG(WARNING) << "nativePollEnergy: BPF process attribution map FD is not valid";
+        PLOG(WARNING) << "nativePollEnergy: BPF process attribution map FD is not valid";
         return nullptr;
     }
 
     std::vector<jlong> flattened;
     int count = 0;
-    struct process_key curKey;
-    int res = android::bpf::getFirstMapKey(gProcessAttributionMapFd, &curKey);
-    while (res == 0) {
-        struct process_key nextKey;
-        int next_res = android::bpf::getNextMapKey(gProcessAttributionMapFd, &curKey, &nextKey);
+    constexpr uint32_t BATCH_SIZE = 64;
+    struct process_key keys[BATCH_SIZE];
+    struct process_attribution values[BATCH_SIZE][MAX_CPUS];
 
-        struct process_attribution perCpuAttr[MAX_CPUS] = {};
-        int lookup_res =
-                android::bpf::findAndDeleteMapEntry(gProcessAttributionMapFd, &curKey, perCpuAttr);
-        if (lookup_res == 0) {
-            count++;
-            uint64_t total_energy = 0;
-            uint64_t total_duration = 0;
-            for (int i = 0; i < MAX_CPUS; i++) {
-                total_energy += perCpuAttr[i].energy;
-                total_duration += perCpuAttr[i].duration;
+    struct process_key in_batch;
+    struct process_key out_batch;
+    void* in_ptr = nullptr;
+    int res = 0;
+    int err = 0;
+
+    do {
+        uint32_t batch_count = BATCH_SIZE;
+        res = android::bpf::batchLookupAndDelete(gProcessAttributionMapFd, in_ptr, &out_batch, keys,
+                                                 values, &batch_count);
+        err = errno;
+
+        // batchLookupAndDelete() returns res = -1 with err == ENOENT while populating the final
+        // batch_count items and end of the map was reached during the syscall
+        if (res == 0 || err == ENOENT) {
+            count += batch_count;
+            for (uint32_t b = 0; b < batch_count; b++) {
+                uint64_t total_energy = 0;
+                uint64_t total_duration = 0;
+                for (int i = 0; i < MAX_CPUS; i++) {
+                    total_energy += values[b][i].energy;
+                    total_duration += values[b][i].duration;
+                }
+
+                uint64_t start_time_ms = keys[b].start_time / 1000000;
+                jlong packed_key = ((jlong)keys[b].tgid << KEY_PID_SHIFT) |
+                        (jlong)(start_time_ms & UINT32_MAX);
+
+                // Flatten data into tuple of: (key, energy, duration)
+                flattened.push_back(packed_key);
+                flattened.push_back((jlong)total_energy);
+                flattened.push_back((jlong)total_duration);
             }
-
-            uint64_t start_time_ms = curKey.start_time / 1000000;
-            jlong packed_key =
-                    ((jlong)curKey.tgid << KEY_PID_SHIFT) | (jlong)(start_time_ms & UINT32_MAX);
-
-            // Flatten data into tuple of: (key, energy, duration)
-            flattened.push_back(packed_key);
-            flattened.push_back((jlong)total_energy);
-            flattened.push_back((jlong)total_duration);
+            in_batch = out_batch;
+            in_ptr = &in_batch;
+        } else {
+            PLOG(WARNING) << "bpf::batchLookupAndDelete failed";
         }
-        if (next_res != 0) break;
-        curKey = nextKey;
-        res = next_res;
-    }
+    } while (res == 0);
 
     if (count > 0) {
         LOG(DEBUG) << "Consumed " << count
@@ -150,7 +162,7 @@ static void nativeSetTopology(JNIEnv* env, jobject, jintArray jCpuToPolicy) {
 
     auto res = gSocMap.writeValue(zero, soc, BPF_ANY);
     if (!res.ok()) {
-        LOG(ERROR) << "Failed to write global_soc_map topology: " << res.error().message();
+        PLOG(ERROR) << "Failed to write global_soc_map topology: " << res.error().message();
     }
 }
 
