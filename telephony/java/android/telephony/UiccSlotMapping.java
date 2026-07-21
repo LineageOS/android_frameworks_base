@@ -16,7 +16,6 @@
 
 package android.telephony;
 
-import android.annotation.FlaggedApi;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -24,8 +23,6 @@ import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.TelephonyManager.SimType;
-
-import com.android.internal.telephony.flags.Flags;
 
 import java.util.Objects;
 
@@ -119,7 +116,6 @@ public final class UiccSlotMapping implements Parcelable {
      * @param logicalSlotIndex is unique index referring to a logical SIM slot.
      * @param simType SIM type mapped to the corresponding physical slot.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     public UiccSlotMapping(int portIndex, int physicalSlotIndex, int logicalSlotIndex,
             @SimType int simType) {
         this.mPortIndex = portIndex;
@@ -165,7 +161,6 @@ public final class UiccSlotMapping implements Parcelable {
      *
      * @return sim type;
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     public @SimType int getSimType() {
         return mSimType;
     }
@@ -201,9 +196,7 @@ public final class UiccSlotMapping implements Parcelable {
                 + mPhysicalSlotIndex
                 + ", mLogicalSlotIndex="
                 + mLogicalSlotIndex);
-        if (Flags.supportSlotSwitching2psim1esimConfig()) {
-            sb.append(", mSimType=").append(mSimType);
-        }
+        sb.append(", mSimType=").append(mSimType);
         sb.append(")");
         return sb.toString();
     }
