@@ -37,11 +37,20 @@ import java.util.Objects;
 public final class FieldColorSource extends ThemeSettingsField<String, String> {
     public static final String VALUE_PRESET = "preset";
     public static final String VALUE_HOME_WALLPAPER = "home_wallpaper";
+    /**
+     * @deprecated Legacy color source value mapped to {@link #VALUE_HOME_WALLPAPER} during
+     * parsing.
+     */
+    @Deprecated
+    public static final String VALUE_LOCK_WALLPAPER = "lock_wallpaper";
 
     @Override
     @Nullable
     @Type
     public String parse(String primitive) {
+        if (VALUE_LOCK_WALLPAPER.equals(primitive)) {
+            return VALUE_HOME_WALLPAPER;
+        }
         return primitive;
     }
 

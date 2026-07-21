@@ -605,4 +605,25 @@ public class ThemeSettingsManagerTests {
         assertThat(repaired.seedColors().get(0)).isEqualTo(Color.valueOf(Color.RED));
         assertThat(repaired.seedColors().get(1)).isEqualTo(Color.valueOf(Color.YELLOW));
     }
+
+    @Test
+    public void getSettings_legacyLockWallpaperColorSource_migratesToHomeWallpaper()
+            throws Exception {
+        String legacyJson = "{" + "\"android.theme.customization.color_source\":\"lock_wallpaper\","
+                + "\"android.theme.customization.theme_style\":\"TONAL_SPOT\"" + "}";
+        Settings.Secure.putStringForUser(mContentResolver,
+                Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, legacyJson, mUserId);
+
+        ThemeSettings settings = mManager.getSettings(mUserId, mContentResolver);
+
+        assertThat(settings).isNotNull();
+        assertThat(settings.isWallpaperSeed()).isTrue();
+
+        // Verify it was persisted back to disk as home_wallpaper
+        String updatedJsonString = Settings.Secure.getStringForUser(mContentResolver,
+                Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, mUserId);
+        JSONObject updatedJson = new JSONObject(updatedJsonString);
+        assertThat(updatedJson.getString(ThemeSettingsManager.OVERLAY_COLOR_SOURCE)).isEqualTo(
+                FieldColorSource.VALUE_HOME_WALLPAPER);
+    }
 }
