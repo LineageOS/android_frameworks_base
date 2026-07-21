@@ -29,7 +29,6 @@ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.UserInfo.flagsToString;
 import static android.os.UserHandle.USER_SYSTEM;
-import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
 import static android.os.UserManager.DEV_CREATE_OVERRIDE_PROPERTY;
 import static android.os.UserManager.DISALLOW_USER_SWITCH;
 import static android.os.UserManager.SYSTEM_USER_MODE_EMULATION_PROPERTY;
@@ -145,6 +144,7 @@ import android.os.UserManager.QuietModeFlag;
 import android.os.UserManager.UserLockLoggingStatus;
 import android.os.UserManager.UserLogoutability;
 import android.os.storage.StorageManager;
+import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.service.voice.VoiceInteractionManagerInternal;
@@ -398,6 +398,9 @@ public class UserManagerService extends IUserManager.Stub {
     @interface BootStrategy {}
 
     private static final String BOOT_STRATEGY_PROPERTY = "persist.user.hsum_boot_strategy";
+
+    private static final String DEVICE_CONFIG_KEY_HSU_ACTIVITIES_ALLOWLIST =
+            "hsu_activities_allowlist";
 
     private final Context mContext;
     private final PackageManagerService mPm;
@@ -1548,6 +1551,26 @@ public class UserManagerService extends IUserManager.Stub {
 
         if (UserManagerInternal.shouldShowNotificationForBackgroundUserSounds()) {
             new BackgroundUserSoundNotifier(mContext);
+        }
+
+        if (Flags.hsuAllowlistActivities()
+                && Flags.hsuActivitiesAllowlistDeviceConfigIntegration()) {
+            UserActivitiesAllowlist allowlist =
+                    mPerUserTypeActivitiesAllowlist.get(USER_TYPE_SYSTEM_HEADLESS);
+            if (allowlist != null) {
+                Slogf.i(LOG_TAG, "Updating HSU activities allowlist from DeviceConfig (%s.%s)",
+                        DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                        DEVICE_CONFIG_KEY_HSU_ACTIVITIES_ALLOWLIST);
+                // Use BackgroundThread executor to avoid blocking the DeviceConfig dispatch thread.
+                AllowlistDeviceConfigIntegrator<ComponentName> integrator =
+                        new AllowlistDeviceConfigIntegrator<>(
+                                DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                                DEVICE_CONFIG_KEY_HSU_ACTIVITIES_ALLOWLIST,
+                                ";",
+                                BackgroundThread.getExecutor(),
+                                allowlist);
+                integrator.init();
+            }
         }
     }
 

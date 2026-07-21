@@ -17,18 +17,20 @@ package com.android.server.pm;
 
 import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.multiuser.Flags;
+import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.ArrayUtils;
 import com.android.server.utils.Slogf;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -36,17 +38,19 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 // TODO(b/412176703): currently public because NMS uses a constant and the
 // UserNotificationsAllowlist class doesn't exist yet - once it does, make it package protected.
 /**
  * Base class responsible for managing generic allowlists.
  *
- * <p>The allowlist is divided in 2 lists:
+ * <p>The allowlist is divided in 3 lists:
  *
  * <ol>
- *   <li>A permanent allowlist (typically defined by an array config resource).
+ *   <li>A read-only permanent allowlist (typically defined by an array config resource).
+ *   <li>A writable permanent allowlist (that can be set programmatically and survives until reset).
+ *       It's is up to the caller to define how it survives reboots, but usually it will be fetched
+ *       from {@code DeviceConfig} (using {@link AllowlistDeviceConfigIntegrator}).
  *   <li>A temporary allowlist (that can be set programmatically and lasts until reset or restart).
  * </ol>
  *
@@ -162,14 +166,22 @@ public abstract class GenericAllowlist<E> {
     final int mId;
 
     /**
-     * List of elements that are permanently allowed (i.e., they survive reboots).
+     * List of immutable elements that are permanently allowed (i.e., they survive reboots).
      *
-     * <p>If empty, allowlist is disabled (and all elements are allowed).
-     *
-     * <p><b>NOTE:</b> for now it's an array as they're just read from config, but should change to
-     * {@code Set} once it supports APIs to change it (for example, from DPM).
+     * <p>Typically obtained from an overlayable config array.
      */
-    private final String[] mPermanentAllowlist;
+    private final String[] mReadOnlyPermanentAllowlist;
+
+    /**
+     * List of elements that are permanently allowed but can be updated at runtime.
+     *
+     * <p>This list is checked if the element is not found in the
+     * {@link #mReadOnlyPermanentAllowlist}.
+     *
+     * <p><b>Note: </b>it's up to this class' client to define how this list survives reboots.
+     */
+    @Nullable
+    private volatile CopyOnWriteArrayList<String> mWritablePermanentAllowlist;
 
     /** Mode of the allowlist - see {@link AllowlistMode} */
     private final @AllowlistMode AtomicInteger mMode;
@@ -203,7 +215,7 @@ public abstract class GenericAllowlist<E> {
         mMode = new AtomicInteger(validatedMode);
         mSingularName = singularName;
         mPluralName = pluralName;
-        mPermanentAllowlist = getValidElements(permanentNormalizedNames);
+        mReadOnlyPermanentAllowlist = getValidElements(permanentNormalizedNames);
     }
 
     /** Converts the given string to an element. */
@@ -282,13 +294,29 @@ public abstract class GenericAllowlist<E> {
     // NOTE: only called by 'cmd user' (which needs to "build" the temporary allowlist based on
     // incremental actions, like add or remove an element) and unit tests, so we don't have to
     // worry about performance (like caching the result or not using streams)
+    @SuppressWarnings("JavaStream")
     final List<E> getEffectiveAllowlist() {
-        Stream<String> stream = mTemporaryAllowlist != null
-                ? mTemporaryAllowlist.stream()
-                : Arrays.stream(mPermanentAllowlist);
-        return stream.map(e -> fromNormalizedName(e))
+        Collection<String> list;
+        if (mTemporaryAllowlist != null) {
+            list = mTemporaryAllowlist;
+        } else {
+            var writablePermanentAllowlist = mWritablePermanentAllowlist;
+            if (Flags.hsuActivitiesAllowlistDeviceConfigIntegration()
+                    && writablePermanentAllowlist != null) {
+                ArraySet<String> union = new ArraySet<>(
+                        mReadOnlyPermanentAllowlist.length + writablePermanentAllowlist.size());
+                Collections.addAll(union, mReadOnlyPermanentAllowlist);
+                union.addAll(writablePermanentAllowlist);
+                list = union;
+            } else {
+                list = Arrays.asList(mReadOnlyPermanentAllowlist);
+            }
+        }
+        return list.stream()
+                .map(e -> fromNormalizedName(e))
                 .collect(Collectors.toCollection(ArrayList::new));
     }
+
 
     /**
      * Returns whether the given element is allowed.
@@ -308,9 +336,9 @@ public abstract class GenericAllowlist<E> {
     /**
      * Returns the allowlist status of the given element.
      *
-     * <p>It will check the temporary list first (if set), then the permanent one. If the checked
-     * list is empty, then allowlisting is disabled and all elements (except {@code null}) are
-     * allowed.
+     * <p>It will check the temporary list first (if set), then the read-only permanent one, and
+     * finally the writable permanent one. If the checked list is empty, then allowlisting is
+     * disabled and all elements (except {@code null}) are allowed.
      */
     public final @AllowlistStatus int getAllowlistStatus(E element) {
         Objects.requireNonNull(element, "element cannot be null");
@@ -349,18 +377,40 @@ public abstract class GenericAllowlist<E> {
         }
 
         // ...then the permanent one.
-        if (mPermanentAllowlist.length == 0) {
+        boolean permanentListIsEmpty;
+        var writableList = mWritablePermanentAllowlist;
+        if (Flags.hsuActivitiesAllowlistDeviceConfigIntegration()) {
+            permanentListIsEmpty = mReadOnlyPermanentAllowlist.length == 0
+                    && (writableList == null || writableList.isEmpty());
+        } else {
+            permanentListIsEmpty = mReadOnlyPermanentAllowlist.length == 0;
+        }
+
+        if (permanentListIsEmpty) {
             if (DEBUG) {
-                Slogf.d(mTag, "isAllowed(%s): returning true because permanent allowlist"
+                Slogf.d(mTag, "isAllowed(%s): returning true because permanent allowlist "
                         + "is empty, so any %s is allowed", normalizedName, mSingularName);
             }
             return STATUS_ALLOWED_PERMANENT_LIST_EMPTY;
         }
-        if (DEBUG) {
-            Slogf.d(mTag, "isAllowed(%s): checking permanent list (%s)", normalizedName,
-                    Arrays.toString(mPermanentAllowlist));
+
+        boolean allowed = false;
+        for (String item : mReadOnlyPermanentAllowlist) {
+            if (item.equals(normalizedName)) {
+                allowed = true;
+                break;
+            }
         }
-        boolean allowed = ArrayUtils.contains(mPermanentAllowlist, normalizedName);
+        if (!allowed && Flags.hsuActivitiesAllowlistDeviceConfigIntegration()
+                && writableList != null) {
+            allowed = writableList.contains(normalizedName);
+        }
+
+        if (DEBUG) {
+            Slogf.d(mTag, "isAllowed(%s): checking permanent list (read-only: %s, writable: %s)",
+                    normalizedName, Arrays.toString(mReadOnlyPermanentAllowlist), writableList);
+        }
+
         return checkModeAndLog(normalizedName, /* permanentAllowlist= */ true, allowed);
     }
 
@@ -421,6 +471,44 @@ public abstract class GenericAllowlist<E> {
         }
     }
 
+    /**
+     * Sets the writable permanent allowlist.
+     *
+     * <p><b>Note :</b> it's up to the caller to define how this list survives reboots.
+     *
+     * @param elements the elements to set, or {@code null} to reset.
+     *
+     * @throws IllegalArgumentException if any element in {@code elements} is {@code null}.
+     */
+    final void setWritablePermanentAllowlist(@Nullable Collection<E> elements) {
+        if (!Flags.hsuActivitiesAllowlistDeviceConfigIntegration()) {
+            Slogf.w(mTag, "setWritablePermanentAllowlist(%s): ignoring when flag is disabled",
+                    elements);
+            return;
+        }
+        if (DEBUG) {
+            Slogf.d(mTag, "setWritablePermanentAllowlist(%s)", elements);
+        }
+        if (elements == null) {
+            mWritablePermanentAllowlist = null;
+            return;
+        }
+        List<String> writableList = new ArrayList<>(elements.size());
+        for (E element : elements) {
+            if (element == null) {
+                throw new IllegalArgumentException("element cannot be null");
+            }
+            writableList.add(toNormalizedName(element));
+        }
+        mWritablePermanentAllowlist = new CopyOnWriteArrayList<>(writableList);
+    }
+
+    @VisibleForTesting
+    final @Nullable CopyOnWriteArrayList<String> getWritableAllowlist() {
+        CopyOnWriteArrayList<String> writableList = mWritablePermanentAllowlist;
+        return Flags.hsuActivitiesAllowlistDeviceConfigIntegration() ? writableList : null;
+    }
+
     @Override
     public final String toString() {
         return getClass().getSimpleName() + "#" + mId;
@@ -450,7 +538,8 @@ public abstract class GenericAllowlist<E> {
         writer.printf("DEBUG: %b\n", DEBUG);
 
         dumpEffectiveAllowlistStatus(writer, mode);
-        dumpPermanentAllowlist(writer);
+        dumpReadOnlyPermanentAllowlist(writer);
+        dumpWritablePermanentAllowlist(writer);
         dumpTemporaryAllowlist(writer);
 
         writer.decreaseIndent();
@@ -483,23 +572,48 @@ public abstract class GenericAllowlist<E> {
             }
             return;
         }
-        if (mPermanentAllowlist.length == 0) {
+        boolean permanentListIsEmpty = mReadOnlyPermanentAllowlist.length == 0
+                && (mWritablePermanentAllowlist == null || mWritablePermanentAllowlist.isEmpty());
+        if (permanentListIsEmpty) {
             writer.println("disabled (empty permanent list)");
         } else {
             writer.println("using permanent allowlist");
         }
     }
 
-    private void dumpPermanentAllowlist(IndentingPrintWriter writer) {
-        int size = mPermanentAllowlist.length;
+    private void dumpReadOnlyPermanentAllowlist(IndentingPrintWriter writer) {
+        int size = mReadOnlyPermanentAllowlist.length;
 
         // Header / number of elements
-        dumpAllowlistSize(writer, "permanent", size);
+        dumpAllowlistSize(writer, "read-only permanent", size);
 
         // Body / elements
         writer.increaseIndent();
-        for (String item : mPermanentAllowlist) {
+        for (String item : mReadOnlyPermanentAllowlist) {
             writer.println(item);
+        }
+        writer.decreaseIndent();
+    }
+
+    private void dumpWritablePermanentAllowlist(IndentingPrintWriter writer) {
+        if (!Flags.hsuActivitiesAllowlistDeviceConfigIntegration()) {
+            writer.printf("writable permanent %s allowlist is disabled by flag.\n", mPluralName);
+            return;
+        }
+        CopyOnWriteArrayList<String> writableList = mWritablePermanentAllowlist;
+
+        // Header / number of elements
+        if (writableList == null) {
+            writer.printf("writable permanent %s allowlist is not set.\n", mPluralName);
+            return;
+        }
+        int size = writableList.size();
+        dumpAllowlistSize(writer, "writable permanent", size);
+
+        // Body / elements
+        writer.increaseIndent();
+        for (int i = 0; i < size; i++) {
+            writer.println(writableList.get(i));
         }
         writer.decreaseIndent();
     }
