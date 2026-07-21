@@ -46,6 +46,7 @@ import com.android.systemui.recordissue.IssueRecordingState.Companion.ALL_ISSUE_
 import com.android.systemui.recordissue.IssueRecordingState.Companion.ISSUE_TYPE_NOT_SET
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -65,6 +66,7 @@ constructor(
     private val devicePolicyResolver: dagger.Lazy<ScreenCaptureDevicePolicyResolver>,
     private val mediaProjectionMetricsLogger: MediaProjectionMetricsLogger,
     private val screenCaptureDisabledDialogDelegate: ScreenCaptureDisabledDialogDelegate,
+    private val shadeDialogContextInteractor: ShadeDialogContextInteractor,
     private val state: IssueRecordingState,
     @Assisted private val context: Context,
     @Assisted private val onStarted: Runnable,
@@ -83,15 +85,16 @@ constructor(
     @MainThread
     override fun beforeCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
         dialog.apply {
-            setView(LayoutInflater.from(context).inflate(R.layout.record_issue_dialog, null))
-            setTitle(context.getString(R.string.qs_record_issue_label))
+            setView(LayoutInflater.from(dialog.context).inflate(R.layout.record_issue_dialog, null))
+            setTitle(dialog.context.getString(R.string.qs_record_issue_label))
             setIcon(R.drawable.qs_record_issue_icon_off)
             setNegativeButton(R.string.cancel) { _, _ -> }
             setPositiveButton(R.string.qs_record_issue_start) { _, _ -> onStarted.run() }
         }
     }
 
-    override fun createDialog(): SystemUIDialog = factory.create(this, context)
+    override fun createDialog(): SystemUIDialog =
+        factory.create(this, shadeDialogContextInteractor.context)
 
     @MainThread
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
@@ -163,7 +166,11 @@ constructor(
 
         if (!state.hasUserApprovedScreenRecording) {
             mainExecutor.execute {
-                ScreenCapturePermissionDialogDelegate(factory, state, context)
+                ScreenCapturePermissionDialogDelegate(
+                        factory,
+                        state,
+                        shadeDialogContextInteractor.context,
+                    )
                     .createDialog()
                     .apply {
                         setOnCancelListener { screenRecordSwitch.isChecked = false }
@@ -175,16 +182,15 @@ constructor(
 
     @MainThread
     private fun onIssueTypeClicked(onIssueTypeSelected: Runnable) {
-        val popupMenu = PopupMenu(context, issueTypeButton)
-        val onMenuItemClickListener =
-            PopupMenu.OnMenuItemClickListener {
-                issueTypeButton.text = it.title
-                state.issueTypeRes =
-                    it.intent?.getIntExtra(EXTRA_ISSUE_TYPE_RES, ISSUE_TYPE_NOT_SET)
-                        ?: ISSUE_TYPE_NOT_SET
-                onIssueTypeSelected.run()
-                true
-            }
+        val popupMenu = PopupMenu(issueTypeButton.context, issueTypeButton)
+        val onMenuItemClickListener = PopupMenu.OnMenuItemClickListener {
+            issueTypeButton.text = it.title
+            state.issueTypeRes =
+                it.intent?.getIntExtra(EXTRA_ISSUE_TYPE_RES, ISSUE_TYPE_NOT_SET)
+                    ?: ISSUE_TYPE_NOT_SET
+            onIssueTypeSelected.run()
+            true
+        }
         ALL_ISSUE_TYPES.keys.forEach {
             popupMenu.menu.add(it).apply {
                 // Set this for every item in the list to ensure equal spacing. Set it to
@@ -194,9 +200,9 @@ constructor(
                     iconTintList = ColorStateList.valueOf(Color.TRANSPARENT)
                 } else {
                     contentDescription =
-                        context.getString(com.android.internal.R.string.selected) +
+                        issueTypeButton.context.getString(com.android.internal.R.string.selected) +
                             " " +
-                            context.getString(it)
+                            issueTypeButton.context.getString(it)
                 }
                 intent = Intent().putExtra(EXTRA_ISSUE_TYPE_RES, it)
 
