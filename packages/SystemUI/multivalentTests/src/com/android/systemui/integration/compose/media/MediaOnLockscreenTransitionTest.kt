@@ -74,6 +74,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.annotation.LooperMode
+import platform.test.motion.compose.values.EnableMotionTestValueCollection
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -425,31 +426,32 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     private fun sceneContainerForMediaTesting() {
         PlatformTheme {
             ObserveReadsRoot {
-                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                    val vm =
-                        rememberViewModel("MediaTransitionTest") {
-                            kosmos.sceneContainerViewModelFactory.create() {}
-                        }
+                EnableMotionTestValueCollection {
+                    WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                        val vm =
+                            rememberViewModel("MediaTransitionTest") {
+                                kosmos.sceneContainerViewModelFactory.create() {}
+                            }
 
-                    SceneContainer(
-                        viewModel = vm,
-                        sceneByKey =
-                            mapOf(
-                                Scenes.Gone to kosmos.goneScene,
-                                Scenes.Shade to kosmos.shadeScene,
-                                Scenes.QuickSettings to kosmos.quickSettingsScene,
-                                Scenes.Lockscreen to kosmos.lockscreenScene,
-                            ),
-                        initialSceneKey = Scenes.Shade,
-                        transitionsBuilder = kosmos.sceneContainerTransitions,
-                        overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
-                        dataSourceDelegator = kosmos.sceneDataSourceDelegator,
-                        sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
-                        sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
-                        onTransitionStart = { _, _ -> },
-                        onSnap = {},
-                        implicitTestTags = true,
-                    )
+                        SceneContainer(
+                            viewModel = vm,
+                            sceneByKey =
+                                mapOf(
+                                    Scenes.Gone to kosmos.goneScene,
+                                    Scenes.Shade to kosmos.shadeScene,
+                                    Scenes.QuickSettings to kosmos.quickSettingsScene,
+                                    Scenes.Lockscreen to kosmos.lockscreenScene,
+                                ),
+                            initialSceneKey = Scenes.Shade,
+                            transitionsBuilder = kosmos.sceneContainerTransitions,
+                            overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
+                            dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                            sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
+                            sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
+                            onTransitionStart = { _, _ -> },
+                            onSnap = {},
+                        )
+                    }
                 }
             }
         }
