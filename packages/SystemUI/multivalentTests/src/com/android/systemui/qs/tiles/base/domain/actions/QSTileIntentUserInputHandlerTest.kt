@@ -27,33 +27,31 @@ import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.plugins.ActivityStarter
-import com.android.systemui.util.mockito.argThat
-import com.android.systemui.util.mockito.mock
-import com.android.systemui.util.mockito.whenever
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatcher
-import org.mockito.Mock
-import org.mockito.Mockito.any
-import org.mockito.Mockito.eq
-import org.mockito.Mockito.never
-import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
-import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argThat
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class QSTileIntentUserInputHandlerTest : SysuiTestCase() {
-    @Mock private lateinit var packageManager: PackageManager
-    @Mock private lateinit var activityStarter: ActivityStarter
+    private val packageManager = mock<PackageManager>()
+    private val activityStarter = mock<ActivityStarter>()
 
     lateinit var underTest: QSTileIntentUserInputHandler
 
     @Before
     fun setup() {
-        MockitoAnnotations.initMocks(this)
         underTest = QSTileIntentUserInputHandlerImpl(activityStarter, packageManager, user)
     }
 
@@ -63,7 +61,7 @@ class QSTileIntentUserInputHandlerTest : SysuiTestCase() {
 
         underTest.handle(null, intent)
 
-        verify(activityStarter).postStartActivityDismissingKeyguard(eq(intent), eq(0), any())
+        verify(activityStarter).postStartActivityDismissingKeyguard(eq(intent), eq(0), anyOrNull())
     }
 
     @Test
@@ -72,31 +70,39 @@ class QSTileIntentUserInputHandlerTest : SysuiTestCase() {
 
         underTest.handle(null, intent, true)
 
-        verify(activityStarter).startActivity(eq(intent), eq(true), any(), eq(true))
+        verify(activityStarter).startActivity(eq(intent), eq(true), anyOrNull(), eq(true))
     }
 
     @Test
     fun testPassesActivityPendingIntentToStarterAsPendingIntent() {
-        val pendingIntent = mock<PendingIntent> { whenever(isActivity).thenReturn(true) }
+        val pendingIntent = mock<PendingIntent>().apply { whenever(isActivity).thenReturn(true) }
 
         underTest.handle(null, pendingIntent, true)
 
-        verify(activityStarter).postStartActivityDismissingKeyguard(eq(pendingIntent), any())
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(
+                eq(pendingIntent),
+                anyOrNull<ActivityTransitionAnimator.Controller>(),
+            )
     }
 
     @Test
     fun testPassesActivityPendingIntentToStarterAsPendingIntentWhenNotRequestingActivityStart() {
-        val pendingIntent = mock<PendingIntent> { whenever(isActivity).thenReturn(true) }
+        val pendingIntent = mock<PendingIntent>().apply { whenever(isActivity).thenReturn(true) }
 
         underTest.handle(null, pendingIntent, false)
 
-        verify(activityStarter).postStartActivityDismissingKeyguard(eq(pendingIntent), any())
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(
+                eq(pendingIntent),
+                anyOrNull<ActivityTransitionAnimator.Controller>(),
+            )
     }
 
     @Test
     fun testPassNonActivityPendingIntentAndRequestStartingActivity_findsIntentAndStarts() {
         val pendingIntent =
-            mock<PendingIntent> {
+            mock<PendingIntent>().apply {
                 whenever(isActivity).thenReturn(false)
                 whenever(creatorPackage).thenReturn(ORIGINAL_PACKAGE)
             }
@@ -117,18 +123,18 @@ class QSTileIntentUserInputHandlerTest : SysuiTestCase() {
             .postStartActivityDismissingKeyguard(
                 argThat(IntentMatcher(expectedIntent)),
                 eq(0),
-                any(),
+                anyOrNull(),
             )
     }
 
     @Test
     fun testPassNonActivityPendingIntentAndDoNotRequestStartingActivity_doesNotStartActivity() {
-        val pendingIntent = mock<PendingIntent> { whenever(isActivity).thenReturn(false) }
+        val pendingIntent = mock<PendingIntent>().apply { whenever(isActivity).thenReturn(false) }
 
         underTest.handle(null, pendingIntent, false)
 
         verify(activityStarter, never())
-            .postStartActivityDismissingKeyguard(any(Intent::class.java), eq(0), any())
+            .postStartActivityDismissingKeyguard(any<Intent>(), eq(0), anyOrNull())
     }
 
     private fun createActivityInfo(
@@ -143,10 +149,10 @@ class QSTileIntentUserInputHandlerTest : SysuiTestCase() {
     }
 
     private fun setUpQueryResult(infos: List<ActivityInfo>) {
-        `when`(
+        whenever(
                 packageManager.queryIntentActivitiesAsUser(
-                    any(Intent::class.java),
-                    any(ResolveInfoFlags::class.java),
+                    any<Intent>(),
+                    any<ResolveInfoFlags>(),
                     eq(user.identifier),
                 )
             )

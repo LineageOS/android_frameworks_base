@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.MetricsLogger
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.classifier.FalsingManagerFake
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.statusbar.StatusBarStateController
@@ -20,6 +21,7 @@ import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.policy.NextAlarmController
 import com.android.systemui.util.mockito.capture
 import com.android.systemui.util.mockito.eq
+import com.android.systemui.util.mockito.nullable
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
@@ -147,6 +149,9 @@ class AlarmTileTest : SysuiTestCase() {
 
         testableLooper.processAllMessages()
         verify(activityStarter)
-            .postStartActivityDismissingKeyguard(pendingIntent, null /* animationController */)
+            .postStartActivityDismissingKeyguard(
+                eq(pendingIntent),
+                nullable<ActivityTransitionAnimator.Controller>(),
+            )
     }
 }
