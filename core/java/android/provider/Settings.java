@@ -13279,6 +13279,14 @@ public final class Settings {
                 "accessibility_magnification_capability";
 
         /**
+         * Whether to show the button for triggering the magnification floating settings
+         * panel while the user is using magnification.
+         */
+        @Hide
+        public static final String ACCESSIBILITY_MAGNIFICATION_PANEL_BUTTON_ENABLED =
+                "accessibility_magnification_panel_button_enabled";
+
+        /**
          *  Whether to show the window magnification prompt dialog when the user uses full-screen
          *  magnification first time after database is upgraded.
          */

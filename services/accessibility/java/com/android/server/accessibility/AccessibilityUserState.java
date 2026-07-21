@@ -174,6 +174,8 @@ public class AccessibilityUserState {
     private boolean mMagnificationFollowKeyboardEnabled = true;
     // Whether the always on magnification feature is enabled.
     private boolean mAlwaysOnMagnificationEnabled = false;
+    // Whether to show the magnification floating panel button.
+    private boolean mMagnificationPanelButtonEnabled = true;
 
     /** The stroke width of the focus rectangle in pixels */
     private int mFocusStrokeWidth;
@@ -618,6 +620,8 @@ public class AccessibilityUserState {
                 .append(String.valueOf(mMagnificationFollowKeyboardEnabled));
         pw.append(", alwaysOnMagnificationEnabled=")
                 .append(String.valueOf(mAlwaysOnMagnificationEnabled));
+        pw.append(", magnificationPanelButtonEnabled=")
+                .append(String.valueOf(mMagnificationPanelButtonEnabled));
         pw.append(", textHighContrastEnabled=")
                 .append(String.valueOf(mIsTextHighContrastEnabled));
         pw.append(", mouseKeysEnabled=")
@@ -881,6 +885,14 @@ public class AccessibilityUserState {
 
     public boolean isAlwaysOnMagnificationEnabled() {
         return mAlwaysOnMagnificationEnabled;
+    }
+
+    public void setMagnificationPanelButtonEnabled(boolean enabled) {
+        mMagnificationPanelButtonEnabled = enabled;
+    }
+
+    public boolean isMagnificationPanelButtonEnabled() {
+        return mMagnificationPanelButtonEnabled;
     }
 
     /**
