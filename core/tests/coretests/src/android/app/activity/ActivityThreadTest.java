@@ -76,6 +76,7 @@ import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.os.Bundle;
+import android.os.Debug;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteCallback;
@@ -105,6 +106,8 @@ import androidx.test.rule.ActivityTestRule;
 
 import com.android.internal.content.ReferrerIntent;
 
+import libcore.util.NativeAllocationRegistry;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -113,6 +116,10 @@ import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -1559,5 +1566,327 @@ public class ActivityThreadTest {
                 throw new RuntimeException(e);
             }
         }
+    }
+
+    /**
+     * Creates and returns a {@link Debug.MemoryInfo} instance populated with deterministic test
+     * memory metrics.
+     */
+    private static Debug.MemoryInfo createTestMemoryInfo(boolean hasSwappedOutPss) {
+        final Debug.MemoryInfo memInfo = new Debug.MemoryInfo();
+        memInfo.nativePss = 1000;
+        memInfo.nativeSwappablePss = 100;
+        memInfo.nativeRss = 1200;
+        memInfo.nativePrivateDirty = 200;
+        memInfo.nativeSharedDirty = 300;
+        memInfo.nativePrivateClean = 400;
+        memInfo.nativeSharedClean = 500;
+        memInfo.nativeSwappedOut = 600;
+        memInfo.nativeSwappedOutPss = 700;
+
+        memInfo.dalvikPss = 2000;
+        memInfo.dalvikSwappablePss = 200;
+        memInfo.dalvikRss = 2200;
+        memInfo.dalvikPrivateDirty = 300;
+        memInfo.dalvikSharedDirty = 400;
+        memInfo.dalvikPrivateClean = 500;
+        memInfo.dalvikSharedClean = 600;
+        memInfo.dalvikSwappedOut = 700;
+        memInfo.dalvikSwappedOutPss = 800;
+
+        memInfo.otherPss = 3000;
+        memInfo.otherSwappablePss = 300;
+        memInfo.otherRss = 3200;
+        memInfo.otherPrivateDirty = 400;
+        memInfo.otherSharedDirty = 500;
+        memInfo.otherPrivateClean = 600;
+        memInfo.otherSharedClean = 700;
+        memInfo.otherSwappedOut = 800;
+        memInfo.otherSwappedOutPss = 900;
+
+        memInfo.hasSwappedOutPss = hasSwappedOutPss;
+        return memInfo;
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly formats the normal (non-full)
+     * memory info table with all values set.
+     */
+    @Test
+    public void testDumpMemInfoTable_normal() {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ true);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoTable(pw, memInfo, /* checkin= */ false,
+                /* dumpFullInfo= */ false, /* dumpDalvik= */ true, /* dumpSummaryOnly= */ false,
+                /* pid= */ 1234, "testProcess",
+                /* nativeMax= */ 10000, /* nativeAllocated= */ 6000, /* nativeFree= */ 4000,
+                /* dalvikMax= */ 20000, /* dalvikAllocated= */ 12000, /* dalvikFree= */ 8000);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap     1000      200      400      700     1200    10000     6000     4000
+  Dalvik Heap     2000      300      500      800     2200    20000    12000     8000
+      Unknown     3000      400      600      900     3200                          \s
+        TOTAL     8400      900     1500     2400     6600    30000    18000    12000
+\s
+ Dalvik Details
+\s
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      300                           2200
+         Native Heap:      200                           1200
+                Code:        0                              0
+               Stack:        0                              0
+            Graphics:        0                              0
+       Private Other:     1900
+              System:     6000
+             Unknown:                                    3200
+\s
+           TOTAL PSS:     8400            TOTAL RSS:     6600       TOTAL SWAP PSS:     2400
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly formats the memory info table
+     * when {@code hasSwappedOutPss} is {@code false}.
+     */
+    @Test
+    public void testDumpMemInfoTable_hasSwappedOutPssFalse() {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ false);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoTable(pw, memInfo, /* checkin= */ false,
+                /* dumpFullInfo= */ false, /* dumpDalvik= */ true, /* dumpSummaryOnly= */ false,
+                /* pid= */ 1234, "testProcess",
+                /* nativeMax= */ 10000, /* nativeAllocated= */ 6000, /* nativeFree= */ 4000,
+                /* dalvikMax= */ 20000, /* dalvikAllocated= */ 12000, /* dalvikFree= */ 8000);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap     1000      200      400      600     1200    10000     6000     4000
+  Dalvik Heap     2000      300      500      700     2200    20000    12000     8000
+      Unknown     3000      400      600      800     3200                          \s
+        TOTAL     8400      900     1500     2100     6600    30000    18000    12000
+\s
+ Dalvik Details
+\s
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      300                           2200
+         Native Heap:      200                           1200
+                Code:        0                              0
+               Stack:        0                              0
+            Graphics:        0                              0
+       Private Other:     1900
+              System:     6000
+             Unknown:                                    3200
+\s
+           TOTAL PSS:     8400            TOTAL RSS:     6600      TOTAL SWAP (KB):     2100
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly formats the full
+     * memory info table with all values set.
+     */
+    @Test
+    public void testDumpMemInfoTable_full() {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ true);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoTable(pw, memInfo, /* checkin= */ false,
+                /* dumpFullInfo= */ true, /* dumpDalvik= */ true, /* dumpSummaryOnly= */ false,
+                /* pid= */ 1234, "testProcess",
+                /* nativeMax= */ 10000, /* nativeAllocated= */ 6000, /* nativeFree= */ 4000,
+                /* dalvikMax= */ 20000, /* dalvikAllocated= */ 12000, /* dalvikFree= */ 8000);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+                   Pss      Pss   Shared  Private   Shared  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Clean    Dirty    Dirty    Clean    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap     1000      100      300      200      500      400      700     1200    10000     6000     4000
+  Dalvik Heap     2000      200      400      300      600      500      800     2200    20000    12000     8000
+      Unknown     3000      300      500      400      700      600      900     3200                          \s
+        TOTAL     8400      600     1200      900     1800     1500     2400     6600    30000    18000    12000
+\s
+ Dalvik Details
+\s
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      300                           2200
+         Native Heap:      200                           1200
+                Code:        0                              0
+               Stack:        0                              0
+            Graphics:        0                              0
+       Private Other:     1900
+              System:     6000
+             Unknown:                                    3200
+\s
+           TOTAL PSS:     8400            TOTAL RSS:     6600       TOTAL SWAP PSS:     2400
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly formats the memory info table
+     * when only summary information is requested.
+     */
+    @Test
+    public void testDumpMemInfoTable_summaryOnly() {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ true);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoTable(pw, memInfo, /* checkin= */ false,
+                /* dumpFullInfo= */ false, /* dumpDalvik= */ true, /* dumpSummaryOnly= */ true,
+                /* pid= */ 1234, "testProcess",
+                /* nativeMax= */ 10000, /* nativeAllocated= */ 6000, /* nativeFree= */ 4000,
+                /* dalvikMax= */ 20000, /* dalvikAllocated= */ 12000, /* dalvikFree= */ 8000);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      300                           2200
+         Native Heap:      200                           1200
+                Code:        0                              0
+               Stack:        0                              0
+            Graphics:        0                              0
+       Private Other:     1900
+              System:     6000
+             Unknown:                                    3200
+\s
+           TOTAL PSS:     8400            TOTAL RSS:     6600       TOTAL SWAP PSS:     2400
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoNativeAllocations} correctly formats
+     * the native allocations section header and metrics table with live metrics.
+     */
+    @Test
+    public void testDumpMemInfoNativeAllocations() {
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoNativeAllocations(pw);
+        pw.flush();
+
+        final String result = sw.toString();
+        assertThat(result).contains(" Native Allocations");
+        assertThat(result).contains("Count");
+        assertThat(result).contains("Total(kB)");
+        assertThat(result).contains("------");
+    }
+
+    /**
+     * Helper method to construct a {@link NativeAllocationRegistry.Metrics} instance via reflection
+     * for unit testing.
+     */
+    private static NativeAllocationRegistry.Metrics createTestNativeAllocationMetrics(
+            String className, int mallocedCount, long mallocedBytes,
+            int nonmallocedCount, long nonmallocedBytes) throws Exception {
+        final Constructor<NativeAllocationRegistry.Metrics> ctor =
+                NativeAllocationRegistry.Metrics.class.getDeclaredConstructor(String.class);
+        ctor.setAccessible(true);
+        final NativeAllocationRegistry.Metrics m = ctor.newInstance(className);
+
+        final Field fMallocedCount =
+                NativeAllocationRegistry.Metrics.class.getDeclaredField("mallocedCount");
+        fMallocedCount.setAccessible(true);
+        fMallocedCount.setInt(m, mallocedCount);
+
+        final Field fMallocedBytes =
+                NativeAllocationRegistry.Metrics.class.getDeclaredField("mallocedBytes");
+        fMallocedBytes.setAccessible(true);
+        fMallocedBytes.setLong(m, mallocedBytes);
+
+        final Field fNonmallocedCount =
+                NativeAllocationRegistry.Metrics.class.getDeclaredField("nonmallocedCount");
+        fNonmallocedCount.setAccessible(true);
+        fNonmallocedCount.setInt(m, nonmallocedCount);
+
+        final Field fNonmallocedBytes =
+                NativeAllocationRegistry.Metrics.class.getDeclaredField("nonmallocedBytes");
+        fNonmallocedBytes.setAccessible(true);
+        fNonmallocedBytes.setLong(m, nonmallocedBytes);
+
+        return m;
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoNativeAllocations} correctly formats
+     * native allocation metrics grouped by Bitmap, HardwareBuffer, and Other categories.
+     */
+    @Test
+    public void testDumpMemInfoNativeAllocations_withMetrics() throws Exception {
+        final NativeAllocationRegistry.Metrics bitmapMetrics = createTestNativeAllocationMetrics(
+                "android.graphics.Bitmap",
+                /* mallocedCount= */ 10,
+                /* mallocedBytes= */ 20480L,
+                /* nonmallocedCount= */ 0,
+                /* nonmallocedBytes= */ 0L);
+        final NativeAllocationRegistry.Metrics hwBufferMetrics = createTestNativeAllocationMetrics(
+                "android.hardware.HardwareBuffer",
+                /* mallocedCount= */ 2,
+                /* mallocedBytes= */ 1048576L,
+                /* nonmallocedCount= */ 0,
+                /* nonmallocedBytes= */ 0L);
+        final NativeAllocationRegistry.Metrics otherMetrics = createTestNativeAllocationMetrics(
+                "java.lang.String",
+                /* mallocedCount= */ 5,
+                /* mallocedBytes= */ 5120L,
+                /* nonmallocedCount= */ 1,
+                /* nonmallocedBytes= */ 2048L);
+
+        final List<NativeAllocationRegistry.Metrics> metricsList = List.of(
+                bitmapMetrics, hwBufferMetrics, otherMetrics);
+
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoNativeAllocations(pw, metricsList);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+   Bitmap (malloced):       10                             20
+HardwareBuffer (malloced):        2                           1024
+    Other (malloced):        5                              5
+ Other (nonmalloced):        1                              2
+                """;
+
+        assertThat(result).isEqualTo(expected);
     }
 }
