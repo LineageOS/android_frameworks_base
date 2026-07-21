@@ -80,7 +80,7 @@ constructor(
                 val event = cmd.toAgentTaskEvent()
 
                 if (cmd.clear || (state == null && event == null)) {
-                    interactor.clearAgentTask()
+                    interactor.clearAllCustomAgentState(reason = "Demo command")
                 } else {
                     val update = AgentTaskUpdateModel(state = state, event = event)
                     // TODO: b/514310130 - Only set this if demo mode is enabled.
