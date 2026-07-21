@@ -24,6 +24,7 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.logger.sceneLogger
 import com.android.systemui.shade.ShadeModule
 import com.android.systemui.shade.data.repository.shadeRepository
 import com.android.systemui.statusbar.phone.dozeParameters
@@ -32,32 +33,30 @@ import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisionin
 import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 import com.android.systemui.user.domain.interactor.userSwitcherInteractor
 
-var Kosmos.baseShadeInteractor: BaseShadeInteractor by
-    Kosmos.Fixture {
-        ShadeModule.provideBaseShadeInteractor(
-            sceneContainerOn = { shadeInteractorSceneContainerImpl },
-            sceneContainerOff = { shadeInteractorLegacyImpl },
-        )
-    }
-val Kosmos.shadeInteractorSceneContainerImpl by
-    Kosmos.Fixture {
-        ShadeInteractorSceneContainerImpl(
-            scope = applicationCoroutineScope,
-            sceneInteractor = sceneInteractor,
-            shadeModeInteractor = shadeModeInteractor,
-            shadeRepository = shadeRepository,
-        )
-    }
-val Kosmos.shadeInteractorLegacyImpl by
-    Kosmos.Fixture {
-        ShadeInteractorLegacyImpl(
-            scope = applicationCoroutineScope,
-            keyguardRepository = keyguardRepository,
-            keyguardTransitionInteractor = keyguardTransitionInteractor,
-            shadeModeInteractor = shadeModeInteractor,
-            repository = shadeRepository,
-        )
-    }
+var Kosmos.baseShadeInteractor: BaseShadeInteractor by Kosmos.Fixture {
+    ShadeModule.provideBaseShadeInteractor(
+        sceneContainerOn = { shadeInteractorSceneContainerImpl },
+        sceneContainerOff = { shadeInteractorLegacyImpl },
+    )
+}
+val Kosmos.shadeInteractorSceneContainerImpl by Kosmos.Fixture {
+    ShadeInteractorSceneContainerImpl(
+        scope = applicationCoroutineScope,
+        sceneInteractor = sceneInteractor,
+        shadeModeInteractor = shadeModeInteractor,
+        shadeRepository = shadeRepository,
+        sceneLogger = sceneLogger,
+    )
+}
+val Kosmos.shadeInteractorLegacyImpl by Kosmos.Fixture {
+    ShadeInteractorLegacyImpl(
+        scope = applicationCoroutineScope,
+        keyguardRepository = keyguardRepository,
+        keyguardTransitionInteractor = keyguardTransitionInteractor,
+        shadeModeInteractor = shadeModeInteractor,
+        repository = shadeRepository,
+    )
+}
 var Kosmos.shadeInteractor: ShadeInteractor by Kosmos.Fixture { shadeInteractorImpl }
 val Kosmos.shadeInteractorImpl by
     Kosmos.Fixture {

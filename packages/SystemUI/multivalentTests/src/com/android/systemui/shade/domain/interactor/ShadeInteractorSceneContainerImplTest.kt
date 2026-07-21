@@ -1325,6 +1325,62 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun expandNotificationsShade_bouncerActive_doesNothing() = kosmos.runTest {
+        enableDualShade()
+        showOverlay(Overlays.Bouncer)
+        assertThat(sceneInteractor.currentOverlaysAsState).containsExactly(Overlays.Bouncer)
+
+        underTest.expandNotificationsShade("reason")
+
+        assertThat(sceneInteractor.currentOverlaysAsState).containsExactly(Overlays.Bouncer)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun expandQuickSettingsShade_bouncerActive_doesNothing() = kosmos.runTest {
+        enableDualShade()
+        showOverlay(Overlays.Bouncer)
+        assertThat(sceneInteractor.currentOverlaysAsState).containsExactly(Overlays.Bouncer)
+
+        underTest.expandQuickSettingsShade("reason")
+
+        assertThat(sceneInteractor.currentOverlaysAsState).containsExactly(Overlays.Bouncer)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun collapseNotificationsShade_bouncerActive_doesNotHideNotificationsOverlay() =
+        kosmos.runTest {
+            enableDualShade()
+            showOverlay(Overlays.NotificationsShade)
+            showOverlay(Overlays.Bouncer)
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .containsExactly(Overlays.NotificationsShade, Overlays.Bouncer)
+
+            underTest.collapseNotificationsShade("reason")
+
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .containsExactly(Overlays.NotificationsShade, Overlays.Bouncer)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun collapseQuickSettingsShade_bouncerActive_doesNotHideQuickSettingsOverlay() =
+        kosmos.runTest {
+            enableDualShade()
+            showOverlay(Overlays.QuickSettingsShade)
+            showOverlay(Overlays.Bouncer)
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .containsExactly(Overlays.QuickSettingsShade, Overlays.Bouncer)
+
+            underTest.collapseQuickSettingsShade("reason")
+
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .containsExactly(Overlays.QuickSettingsShade, Overlays.Bouncer)
+        }
+
+    @Test
     fun setShadeBounds_forwardsToShadeRepository() =
         kosmos.runTest {
             var shadeBounds: Rect? = null
