@@ -45,6 +45,7 @@ import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.TaskStackListener;
+import android.companion.virtual.IVirtualDevice;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
@@ -158,7 +159,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * A computer control session that encapsulates a {@link android.companion.virtual.IVirtualDevice}.
+ * A computer control session that encapsulates a {@link IVirtualDevice}.
  * The device is created and managed by the system, but it is still owned by the caller.
  *
  * NOTE: Lock ordering precedence: The hierarchy of locks defined in this file is determined by the
@@ -260,7 +261,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private IStabilityListener mStabilityListener;
     @GuardedBy("mStabilityListenerLock")
     @Nullable
-    private IBinder.DeathRecipient mStabilityListenerDeathRecipient;
+    private DeathRecipient mStabilityListenerDeathRecipient;
 
     @Override
     protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
@@ -982,8 +983,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @SuppressLint("AndroidFrameworkRequiresPermission")
     public void startActivity(@NonNull Intent intent, @Nullable Bundle options)
             throws RemoteException {
-        if (!android.companion.virtualdevice.flags.Flags
-                .fixComputerControlStartActivityIdentity()) {
+        if (!Flags.fixComputerControlStartActivityIdentity()) {
             throw new UnsupportedOperationException("startActivity is not supported");
         }
         // The supplied intent has to be an explicit intent
@@ -1005,7 +1005,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @SuppressLint("AndroidFrameworkRequiresPermission")
     public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
             @Nullable Bundle options) throws RemoteException {
-        if (!android.companion.virtualdevice.flags.Flags.computerControlStartShortcut()) {
+        if (!Flags.computerControlStartShortcut()) {
             throw new UnsupportedOperationException("startShortcut is not enabled");
         }
         if (mA11yProxy != null) {
@@ -1281,7 +1281,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         Bundle startActivityOptions = populateLaunchOptions(options);
-        if (android.companion.virtualdevice.flags.Flags.fixComputerControlStartActivityIdentity()) {
+        if (Flags.fixComputerControlStartActivityIdentity()) {
             mActivityTaskManagerInternal.startActivityAsUser(
                     mRequest.appThread(), mRequest.ownerPackageName(),
                     mRequest.attributionSource().getAttributionTag(), launchIntent, null,
@@ -1848,7 +1848,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             if (mStabilityListener != null) {
                 throw new IllegalStateException("A stability listener is already set.");
             }
-            IBinder.DeathRecipient deathRecipient = () -> removeStabilityListener(listener);
+            DeathRecipient deathRecipient = () -> removeStabilityListener(listener);
             listener.asBinder().linkToDeath(deathRecipient, 0);
 
             mStabilityListener = listener;
@@ -2603,7 +2603,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         /**
          * Convert this instance of a "locally-defined" ResultReceiver to an instance of
-         * {@link android.os.ResultReceiver} itself, which the receiving process will be able to
+         * {@link ResultReceiver} itself, which the receiving process will be able to
          * unmarshall.
          */
         private ResultReceiver prepareForIpc() {
