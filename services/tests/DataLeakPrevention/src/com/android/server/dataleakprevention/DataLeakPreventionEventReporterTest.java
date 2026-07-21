@@ -18,13 +18,42 @@ package com.android.server.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.admin.dataleakprevention.AppMatcher;
+import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.reporting.AppDestination;
+import android.app.admin.dataleakprevention.reporting.AppEntity;
+import android.app.admin.dataleakprevention.reporting.AppSource;
+import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEvent;
+import android.app.admin.dataleakprevention.reporting.DataTransferItem;
+import android.app.admin.dataleakprevention.reporting.DataTransferPayload;
+import android.app.admin.dataleakprevention.reporting.Destination;
+import android.app.admin.dataleakprevention.reporting.Enforcement;
+import android.app.admin.dataleakprevention.reporting.FileItem;
+import android.app.admin.dataleakprevention.reporting.Payload;
+import android.app.admin.dataleakprevention.reporting.PlainTextItem;
+import android.app.admin.dataleakprevention.reporting.Source;
+import android.app.admin.dataleakprevention.reporting.TransferAction;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.PersistableBundle;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.MockitoAnnotations;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,6 +67,7 @@ public class DataLeakPreventionEventReporterTest {
 
     @Before
     public void setUp() throws Exception {
+        MockitoAnnotations.initMocks(this);
         mExecutor = Executors.newSingleThreadExecutor();
         mReporter = new DataLeakPreventionEventReporter(mExecutor);
     }
@@ -69,5 +99,164 @@ public class DataLeakPreventionEventReporterTest {
         assertThat(completed).isTrue();
         assertThat(executed[0]).isTrue();
         assertThat(executionThread[0]).isNotEqualTo(Thread.currentThread());
+    }
+
+    @Test
+    public void testBuildClipboardEvent_correctlyPopulatesDlpEvent() {
+        EnforcementAction action =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
+        DestinationMatcher destMatcher =
+                new DestinationMatcher(
+                        new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                        new AppMatcher(Arrays.asList("com.example.target")));
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule("rule123", null, destMatcher, null, action);
+
+        Instant eventTime = Instant.ofEpochMilli(123456789);
+        ClipData clipData = ClipData.newPlainText("label", "hello world");
+
+        DataLeakPreventionEvent event =
+                DataLeakPreventionEventReporter.buildClipboardEvent(
+                        42,
+                        42,
+                        eventTime,
+                        rule,
+                        "com.example.source",
+                        "com.example.target",
+                        clipData);
+
+        assertThat(event).isNotNull();
+        assertThat(event.getUserId()).isEqualTo(42);
+        assertThat(event.getTimestamp()).isEqualTo(eventTime);
+        assertThat(event.getRuleId()).isEqualTo("rule123");
+
+        // Verify Source
+        Source source = event.getSource();
+        assertThat(source).isNotNull();
+        assertThat(source).isInstanceOf(AppSource.class);
+        List<AppEntity> sourceApps = ((AppSource) source).getAppEntities();
+        assertThat(sourceApps).hasSize(1);
+        assertThat(sourceApps.get(0).getPackageName()).isEqualTo("com.example.source");
+
+        // Verify Destination
+        Destination destination = event.getDestination();
+        assertThat(destination).isNotNull();
+        assertThat(destination).isInstanceOf(AppDestination.class);
+        assertThat(destination.getUserAffiliatedState())
+                .isEqualTo(Destination.USER_AFFILIATED_STATE_SELF);
+        assertThat(((AppDestination) destination).getAppEntity().getPackageName())
+                .isEqualTo("com.example.target");
+
+        // Verify TransferAction
+        TransferAction transferAction = event.getTransferAction();
+        assertThat(transferAction).isNotNull();
+        assertThat(transferAction.getActionType()).isEqualTo(TransferAction.ACTION_TYPE_COPY_PASTE);
+
+        // Verify Enforcement
+        Enforcement enforcement = event.getEnforcement();
+        assertThat(enforcement).isNotNull();
+        assertThat(enforcement.getVerdict()).isEqualTo(Enforcement.VERDICT_BLOCKED);
+
+        // Verify Payload
+        Payload payload = event.getPayload();
+        assertThat(payload).isNotNull();
+        assertThat(payload).isInstanceOf(DataTransferPayload.class);
+        DataTransferPayload dataTransfer = (DataTransferPayload) payload;
+        assertThat(dataTransfer.getItems()).hasSize(1);
+    }
+
+    @Test
+    public void testComputeClipDataTransferPayload_withPlainText_computesHashAndSize()
+            throws Exception {
+        String testText = "hello world";
+        ClipData clipData = ClipData.newPlainText("label", testText);
+
+        DataTransferPayload payload =
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+
+        assertThat(payload).isNotNull();
+        List<DataTransferItem> items = payload.getItems();
+        assertThat(items).hasSize(1);
+
+        DataTransferItem item = items.get(0);
+        assertThat(item).isInstanceOf(PlainTextItem.class);
+
+        PlainTextItem textItem = (PlainTextItem) item;
+        assertThat(textItem).isNotNull();
+
+        byte[] bytes = testText.getBytes(StandardCharsets.UTF_8);
+        assertThat(textItem.getSizeBytes()).isEqualTo(bytes.length);
+        assertThat(textItem.getSha256Hash())
+                .isEqualTo(MessageDigest.getInstance("SHA-256").digest(bytes));
+        assertThat(textItem.isSensitive()).isFalse();
+    }
+
+    @Test
+    public void testComputeClipDataTransferPayload_withSensitivePlainText_flagsSensitive()
+            throws Exception {
+        String testText = "hello world";
+        ClipData clipData = ClipData.newPlainText("label", testText);
+        ClipDescription description = clipData.getDescription();
+        PersistableBundle extras = new PersistableBundle();
+        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+        description.setExtras(extras);
+
+        DataTransferPayload payload =
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+
+        assertThat(payload).isNotNull();
+        List<DataTransferItem> items = payload.getItems();
+        assertThat(items).hasSize(1);
+
+        DataTransferItem item = items.get(0);
+        assertThat(item).isInstanceOf(PlainTextItem.class);
+
+        PlainTextItem textItem = (PlainTextItem) item;
+        assertThat(textItem).isNotNull();
+        assertThat(textItem.isSensitive()).isTrue();
+        assertThat(textItem.getSha256Hash()).isEmpty();
+    }
+
+    @Test
+    public void testComputeClipDataTransferPayload_withUri_populatesUri() {
+        Uri uri = Uri.parse("content://media/external/images/media/1");
+        ClipData clipData = ClipData.newRawUri("label", uri);
+
+        DataTransferPayload payload =
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+
+        assertThat(payload).isNotNull();
+        List<DataTransferItem> items = payload.getItems();
+        assertThat(items).hasSize(1);
+
+        DataTransferItem item = items.get(0);
+        assertThat(item).isInstanceOf(FileItem.class);
+
+        FileItem fileItem = (FileItem) item;
+        assertThat(fileItem).isNotNull();
+        assertThat(fileItem.getUri()).isEqualTo(uri);
+    }
+
+    @Test
+    public void testComputeClipDataTransferPayload_withIntent_populatesIntentDataUri() {
+        Uri uri = Uri.parse("content://media/external/images/media/2");
+        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+        ClipData clipData = ClipData.newIntent("label", intent);
+
+        DataTransferPayload payload =
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+
+        assertThat(payload).isNotNull();
+        List<DataTransferItem> items = payload.getItems();
+        assertThat(items).hasSize(1);
+
+        DataTransferItem item = items.get(0);
+        assertThat(item).isInstanceOf(FileItem.class);
+
+        FileItem fileItem = (FileItem) item;
+        assertThat(fileItem).isNotNull();
+        assertThat(fileItem.getUri()).isEqualTo(uri);
     }
 }

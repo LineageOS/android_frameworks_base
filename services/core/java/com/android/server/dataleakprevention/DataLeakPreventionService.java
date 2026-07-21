@@ -192,6 +192,7 @@ public final class DataLeakPreventionService {
 
             handleClipboardEvent(
                     sourceUserId,
+                    targetUserId,
                     eventTime,
                     rule,
                     sourcePackage,
@@ -368,6 +369,7 @@ public final class DataLeakPreventionService {
                             writeEvent.mEventTime.plusMillis(SYNTHETIC_READ_THRESHOLD_MS));
             handleClipboardEvent(
                     currentUserId,
+                    targetUserId,
                     eventTime,
                     rule,
                     sourcePackage,
@@ -509,6 +511,7 @@ public final class DataLeakPreventionService {
 
     private void handleClipboardEvent(
             @UserIdInt int userId,
+            @UserIdInt int destUserId,
             Instant eventTime,
             @NonNull DataLeakPreventionRule rule,
             @NonNull String sourcePackage,
@@ -518,7 +521,13 @@ public final class DataLeakPreventionService {
         if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
             mEventReporter.buildAndReportEvent(
                     DataLeakPreventionEventReporter.createClipboardEventBuilder(
-                            userId, eventTime, rule, sourcePackage, targetPackage, clipData));
+                            userId,
+                            destUserId,
+                            eventTime,
+                            rule,
+                            sourcePackage,
+                            targetPackage,
+                            clipData));
         }
 
         if (!isSyntheticRead
