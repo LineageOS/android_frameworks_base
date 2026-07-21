@@ -943,8 +943,8 @@ class RemoteSelectionToolbar(
                 context.getString(R.string.floating_toolbar_open_overflow_description)
 
             if (hasOverflow()) {
-                // Stretch primary pill panel to full containerWidth to enclose overflow button
-                setWidth(mainPanel, containerSize.width)
+                val mainPanelWidth = mainPanelSize?.width ?: 0
+                setWidth(mainPanel, mainPanelWidth)
                 overflowButton.elevation = defaultPanelStyle?.elevation ?: 0f
                 overflowButton.bringToFront()
                 // Update x-coordinates depending on RTL state.
@@ -959,7 +959,7 @@ class RemoteSelectionToolbar(
                         (popupWidth - containerSize.width - marginHorizontal).toFloat()
                     mainPanel.x = 0f // align left
                     stackedPanel.x = 0f
-                    overflowButton.x = (containerSize.width - overflowButtonSize.width).toFloat()
+                    overflowButton.x = (mainPanelWidth - overflowButtonSize.width).toFloat()
                     overflowPanel.x = (containerSize.width - overflowPanelSize!!.width).toFloat()
                 }
 
