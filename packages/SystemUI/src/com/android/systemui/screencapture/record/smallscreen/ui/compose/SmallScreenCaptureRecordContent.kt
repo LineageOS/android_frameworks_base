@@ -25,6 +25,7 @@ import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Transition
@@ -239,7 +240,9 @@ constructor(
             )
         val toolbarYAnimationOffset =
             with(LocalDensity.current) {
-                toolbarHeight.roundToPx() + WindowInsets.safeContent.getTop(this)
+                // physics-based animation specs bounce a little. To prevent toolbar from
+                // flickering we add a small extra margin to offset the bounce
+                (toolbarHeight + 2.dp).roundToPx() + WindowInsets.safeContent.getTop(this)
             }
         visibilityTransition.AnimatedVisibility(
             visible = { it.shouldShowToolbar },
@@ -367,11 +370,10 @@ constructor(
                             recording = viewModel.isRecording,
                             onClick = {
                                 if (buttonJob == null) {
-                                    buttonJob =
-                                        coroutineScope.launch {
-                                            viewModel.onPrimaryButtonTapped()
-                                            buttonJob = null
-                                        }
+                                    buttonJob = coroutineScope.launch {
+                                        viewModel.onPrimaryButtonTapped()
+                                        buttonJob = null
+                                    }
                                 }
                             },
                             viewModel = viewModel,
@@ -380,7 +382,10 @@ constructor(
                     }
                 }
 
-                val palette = viewModel.state.palette
+                val palette =
+                    viewModel.state.palette.takeIf {
+                        visibilityTransition.targetState.shouldShowToolbar
+                    } ?: Palette.Invisible
                 val colorPickerViewModel =
                     rememberViewModel(
                         traceName = "SmallScreenCaptureRecordContent#colorPickerViewModel",
@@ -392,19 +397,12 @@ constructor(
                             Palette.Invisible -> null
                         }
                     }
-                AnimatedContent(
+                Crossfade(
                     targetState = colorPickerViewModel,
-                    contentAlignment = Alignment.Center,
-                    transitionSpec = {
-                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
-                            fadeOut(motionScheme.defaultEffectsSpec()) using
-                            SizeTransform(
-                                sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }
-                            )
-                    },
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                     modifier = Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
                 ) { colorPickerViewModel ->
-                    if (colorPickerViewModel == null) return@AnimatedContent
+                    if (colorPickerViewModel == null) return@Crossfade
                     TransientSurface(
                         transient = viewModel.isTransient,
                         shape = FloatingToolbarDefaults.ContainerShape,
