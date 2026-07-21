@@ -493,6 +493,15 @@ public final class MediaProjectionManagerService extends SystemService
      */
     @VisibleForTesting
     boolean setContentRecordingSession(@Nullable ContentRecordingSession incomingSession) {
+        if (incomingSession != null) {
+            synchronized (mLock) {
+                if (mProjectionGrant != null) {
+                    // Set recordingOwnerUid for WMS to evaluate recording app targeting
+                    // policy control.
+                    incomingSession.setRecordingOwnerUid(mProjectionGrant.uid);
+                }
+            }
+        }
         // NEVER lock while calling into WindowManagerService, since WindowManagerService is
         // ALWAYS locked when it invokes MediaProjectionManagerService.
         final boolean setSessionSucceeded = mWmInternal.setContentRecordingSession(incomingSession);
