@@ -874,17 +874,18 @@ public class DragDropControllerTests extends WindowTestsBase {
 
     @Test
     public void testValidateFlags() {
+        final ClipData data = ClipData.newPlainText("label", "text");
         final Session session = getTestSession();
         try {
-            session.validateDragFlags(View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON,
+            session.validateAndSanitizeDragFlags(data, View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON,
                     0 /* callingUid */);
             fail("Expected failure without permission");
         } catch (SecurityException e) {
             // Expected failure
         }
         try {
-            session.validateDragFlags(View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION,
-                    0 /* callingUid */);
+            session.validateAndSanitizeDragFlags(data,
+                    View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION, 0 /* callingUid */);
             fail("Expected failure without permission");
         } catch (SecurityException e) {
             // Expected failure
@@ -895,16 +896,27 @@ public class DragDropControllerTests extends WindowTestsBase {
     public void testValidateFlagsWithPermission() {
         doReturn(PERMISSION_GRANTED).when(mWm.mContext).checkCallingOrSelfPermission(
                 eq(START_TASKS_FROM_RECENTS));
+        final ClipData data = ClipData.newPlainText("label", "text");
         final Session session = createTestSession(mAtm);
         try {
-            session.validateDragFlags(View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON,
-                    0 /* callingUid */);
-            session.validateDragFlags(View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION,
-                    0 /* callingUid */);
+            session.validateAndSanitizeDragFlags(data,
+                    View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON, 0 /* callingUid */);
+            session.validateAndSanitizeDragFlags(data,
+                    View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION, 0 /* callingUid */);
             // Expected pass
         } catch (SecurityException e) {
             fail("Expected no failure with permission");
         }
+    }
+
+    @Test
+    public void testValidateFlags_nullDataDefaultsToLocalDrag() {
+        final Session session = getTestSession();
+        final int flags = View.DRAG_FLAG_GLOBAL | View.DRAG_FLAG_GLOBAL_SAME_APPLICATION
+                | View.DRAG_FLAG_OPAQUE;
+        final int resultFlags = session.validateAndSanitizeDragFlags(null /* data */, flags,
+                0 /* callingUid */);
+        assertEquals(View.DRAG_FLAG_GLOBAL_SAME_APPLICATION | View.DRAG_FLAG_OPAQUE, resultFlags);
     }
 
     @Test
