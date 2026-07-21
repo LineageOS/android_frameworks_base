@@ -68,6 +68,7 @@ import android.app.admin.DevicePolicyManager;
 import android.app.trust.ITrustManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.hardware.biometrics.BiometricAuthenticator;
@@ -254,6 +255,9 @@ public class BiometricServiceTest {
 
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
 
+    @Mock
+    private PackageManager mPackageManager;
+
     BiometricContextProvider mBiometricContextProvider;
 
     @Before
@@ -267,6 +271,7 @@ public class BiometricServiceTest {
         final Display display = new Display(new DisplayManagerGlobal(
                 mDisplayManager), 0 /* displayId */, displayInfo, mResources);
 
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getContentResolver()).thenReturn(mContentResolver);
         when(mContext.getResources()).thenReturn(mResources);
         when(mContext.getSystemService(Context.DEVICE_POLICY_SERVICE))
@@ -2909,5 +2914,47 @@ public class BiometricServiceTest {
 
         // Orphaned session should be cleaned up
         assertNull(mBiometricService.mAuthSession);
+    }
+
+    @Test
+    public void testInjector_getSettingObserver_requestsManagersWhenFeaturesPresent() {
+        final BiometricService.Injector injector = new BiometricService.Injector() {
+            @Override
+            public ITrustManager getTrustManager() {
+                return mock(ITrustManager.class);
+            }
+        };
+
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)).thenReturn(true);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_FACE)).thenReturn(true);
+
+        injector.getSettingObserver(mContext,
+                        mBiometricHandlerProvider.getBiometricCallbackHandler(),
+                        new ArrayList<>());
+
+        // Verifies that the managers are requested when the features are present
+        verify(mContext).getSystemService(FingerprintManager.class);
+        verify(mContext).getSystemService(FaceManager.class);
+    }
+
+    @Test
+    public void testInjector_getSettingObserver_doesNotRequestManagersWhenFeaturesMissing() {
+        final BiometricService.Injector injector = new BiometricService.Injector() {
+            @Override
+            public ITrustManager getTrustManager() {
+                return mock(ITrustManager.class);
+            }
+        };
+
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)).thenReturn(false);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_FACE)).thenReturn(false);
+
+        injector.getSettingObserver(mContext,
+                        mBiometricHandlerProvider.getBiometricCallbackHandler(),
+                        new ArrayList<>());
+
+        // Verifies that the managers are not requested when the features are missing
+        verify(mContext, never()).getSystemService(FingerprintManager.class);
+        verify(mContext, never()).getSystemService(FaceManager.class);
     }
 }
