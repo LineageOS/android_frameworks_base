@@ -1026,11 +1026,20 @@ public class SupervisionService extends ISupervisionManager.Stub {
                         syncStateWithDevicePolicyManager(user.getUserIdentifier());
                     }
                     maybeApplyUserRestrictionsFor(user.getUserHandle());
-
-                    if (Flags.enableSupervisionPackageUsageApis()) {
-                        checkAndApplyAppUsageForUser(user.getUserIdentifier());
-                    }
                 });
+    }
+
+    private void onUserUnlocked(@NonNull TargetUser user) {
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            executeOnServiceThread(
+                    () -> {
+                        Slogf.i(
+                                SupervisionLog.TAG,
+                                "[onUserUnlocked] Applying policies on user unlock for user %d",
+                                user.getUserIdentifier());
+                        checkAndApplyAppUsageForUser(user.getUserIdentifier());
+                    });
+        }
     }
 
     /** Returns true if all services that SupervisionService depends on are available. */
@@ -1729,6 +1738,11 @@ public class SupervisionService extends ISupervisionManager.Stub {
         @Override
         public void onUserStarting(@NonNull TargetUser user) {
             mSupervisionService.onUserStarting(user);
+        }
+
+        @Override
+        public void onUserUnlocked(@NonNull TargetUser user) {
+            mSupervisionService.onUserUnlocked(user);
         }
     }
 
