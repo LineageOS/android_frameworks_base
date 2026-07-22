@@ -101,7 +101,6 @@ public abstract class SystemUIInitializer {
                     .setBackAnimation(mBaseWMComponent.getBackAnimation())
                     .setDesktopMode(mBaseWMComponent.getDesktopMode())
                     .setAppZoomOut(mBaseWMComponent.getAppZoomOut())
-                    .setAppHandles(mBaseWMComponent.getAppHandles())
                     .setScrollToTop(mBaseWMComponent.getScrollToTop())
                     .setWindowDecorations(mBaseWMComponent.getWindowDecorations());
 
@@ -126,7 +125,6 @@ public abstract class SystemUIInitializer {
                     .setBackAnimation(Optional.empty())
                     .setDesktopMode(Optional.empty())
                     .setAppZoomOut(Optional.empty())
-                    .setAppHandles(Optional.empty())
                     .setScrollToTop(Optional.empty())
                     .setWindowDecorations(Optional.empty());
         }

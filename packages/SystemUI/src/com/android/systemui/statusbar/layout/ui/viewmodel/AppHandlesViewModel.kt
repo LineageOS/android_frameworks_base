@@ -23,8 +23,8 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import com.android.wm.shell.windowdecor.WindowDecorations
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallback
-import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -43,21 +43,22 @@ class AppHandlesViewModel
 @AssistedInject
 constructor(
     @Assisted thisDisplayId: Int,
-    appHandles: Optional<AppHandles>,
+    windowDecorations: Optional<WindowDecorations>,
     @Background backgroundScope: CoroutineScope,
     @Main sysuiMainExecutor: Executor,
 ) : HydratedActivatable() {
 
     private val _appHandleBounds: Flow<List<Rect>> =
-        if (appHandles.isPresent) {
+        if (windowDecorations.isPresent) {
+                val decor = windowDecorations.get()
                 conflatedCallbackFlow {
                     val listener = AppHandlePositionCallback { handles ->
                         trySend(
                             handles.values.filter { it.displayId == thisDisplayId }.map { it.rect }
                         )
                     }
-                    appHandles.get().addListener(sysuiMainExecutor, listener)
-                    awaitClose { appHandles.get().removeListener(listener) }
+                    decor.addAppHandlePositionListener(sysuiMainExecutor, listener)
+                    awaitClose { decor.removeAppHandlePositionListener(listener) }
                 }
             } else {
                 flowOf(emptyList())
@@ -74,12 +75,11 @@ constructor(
             initialValue = emptyList(),
         )
 
-    private val _touchableExclusionRegion: Flow<Region> =
-        _appHandleBounds.map { appHandles ->
-            val exclusionRegion = Region.obtain()
-            appHandles.forEach { exclusionRegion.op(it, Region.Op.UNION) }
-            exclusionRegion
-        }
+    private val _touchableExclusionRegion: Flow<Region> = _appHandleBounds.map { appHandles ->
+        val exclusionRegion = Region.obtain()
+        appHandles.forEach { exclusionRegion.op(it, Region.Op.UNION) }
+        exclusionRegion
+    }
 
     /**
      * The on-screen bounds that should be excluded from the status bar's touchable region due to
