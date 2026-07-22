@@ -37,6 +37,8 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.text.GetChars;
 import android.text.Layout;
@@ -647,4 +649,51 @@ public class TextViewTest {
                 int direction, Rect previouslyFocusedRect) {
         }
     }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testNotifyContentCaptureTextChanged_notLaidOut_doesNotCallGetInputType() {
+        GetInputTypeTrackingTextView customView =
+                new GetInputTypeTrackingTextView(mActivity);
+        assertFalse(customView.isLaidOut());
+
+        // Calling setText triggers notifyContentCaptureTextChanged()
+        customView.setText("New Text");
+
+        // When not laid out, notifyContentCaptureTextChanged should short-circuit at isLaidOut()
+        // and NOT call getInputType()
+        assertFalse(customView.mGetInputTypeCalled);
+    }
+
+    @Test
+    @UiThreadTest
+    @DisableFlags(android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testNotifyContentCaptureTextChanged_flagDisabled_doesNotCallGetInputType() {
+        GetInputTypeTrackingTextView customView =
+                new GetInputTypeTrackingTextView(mActivity);
+        assertFalse(customView.isLaidOut());
+
+        // Calling setText triggers notifyContentCaptureTextChanged()
+        customView.setText("New Text");
+
+        // When flag is disabled, notifyContentCaptureTextChanged should short-circuit at flag check
+        // and NOT call getInputType()
+        assertFalse(customView.mGetInputTypeCalled);
+    }
+
+    private static class GetInputTypeTrackingTextView extends TextView {
+        boolean mGetInputTypeCalled = false;
+
+        GetInputTypeTrackingTextView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public int getInputType() {
+            mGetInputTypeCalled = true;
+            return super.getInputType();
+        }
+    }
 }
+
