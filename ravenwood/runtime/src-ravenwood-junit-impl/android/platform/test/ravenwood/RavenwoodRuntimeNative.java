@@ -24,6 +24,8 @@ public class RavenwoodRuntimeNative {
 
     public static native void reloadNativeLibrary(String libFile);
 
+    public static native boolean isatty(int fd);
+
     public static native String getSystemProperty(String key);
 
     public static native boolean setSystemProperty(String key, String value);
