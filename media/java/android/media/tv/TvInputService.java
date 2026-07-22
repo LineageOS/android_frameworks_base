@@ -241,6 +241,31 @@ public abstract class TvInputService extends Service {
     @Hide
     public static final String EVENT_NETWORK_CHANGE = "network_change";
 
+    /**
+     * Session event sent from TV input service to {@link TvView} to notify that
+     * content is blocked by channel lock.
+     * <p>When the TV input service detects that
+     * {@link TvContract.Channels#COLUMN_LOCKED} is set for the channel, it blocks
+     * audio/video (AV) playback and sends this event to notify the Live TV app to
+     * display a PIN lock overlay.</p>
+     */
+    @Hide
+    public static final String EVENT_BLOCK_CONTENT_BY_CHANNEL_LOCK =
+            "block_content_by_channel_lock";
+
+    /**
+     * Session event sent from TV input service to {@link TvView} to notify that
+     * content previously blocked by channel lock is now unblocked.
+     * <p>When the user enters the correct PIN, the Live TV app informs the TV input
+     * service to lift the temporary lock. The TV input service unblocks audio/video
+     * (AV) playback and sends this event. This unlock is temporary and session-only,
+     * and does not modify the persistent {@link TvContract.Channels#COLUMN_LOCKED}
+     * database column.</p>
+     */
+    @Hide
+    public static final String EVENT_UNBLOCK_CONTENT_BY_CHANNEL_LOCK =
+            "unblock_content_by_channel_lock";
+
     @Hide
     @IntDef({
             CAS_CC_URI_UNKNOWN,
@@ -295,7 +320,9 @@ public abstract class TvInputService extends Service {
             EVENT_EAS_STOP,
             EVENT_FIRST_TUNE,
             EVENT_CAS_PLAYBACK_ERROR,
-            EVENT_NETWORK_CHANGE
+            EVENT_NETWORK_CHANGE,
+            EVENT_BLOCK_CONTENT_BY_CHANNEL_LOCK,
+            EVENT_UNBLOCK_CONTENT_BY_CHANNEL_LOCK
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SessionEventType {}
