@@ -35,9 +35,6 @@ import java.util.Objects;
 /**
  * A hint that provides information about the text a user is actively typing or entering into an
  * input field.
- *
- * <p>This data is collected by the Content Capture framework by observing user interactions with
- * input fields.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -185,7 +182,10 @@ public final class UserInputHint extends ContextHint {
          * Adds a token to the resulting {@link UserInputHint}.
          *
          * @param token the token to add
+         * @deprecated Token class is no longer used
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);

@@ -24,21 +24,16 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.notification.StatusBarNotification;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
-/**
- * A hint that contains a notification-related event.
- */
+/** A hint that contains a notification-related event. */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class NotificationHint extends ContextHint {
     private final NotificationEvent mNotificationEvent;
 
-    /**
-     * Creates a new {@link NotificationHint}.
-     */
+    /** Creates a new {@link NotificationHint}. */
     @Hide
     NotificationHint(
             @NonNull ConstructorParams baseParams, @NonNull NotificationEvent notificationEvent) {
@@ -46,9 +41,7 @@ public final class NotificationHint extends ContextHint {
         mNotificationEvent = notificationEvent;
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
+    /** Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}. */
     @Hide
     NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
@@ -57,9 +50,7 @@ public final class NotificationHint extends ContextHint {
 
     /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
     NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
-        this(
-                baseParams,
-                NotificationEvent.readFromParcel(src));
+        this(baseParams, NotificationEvent.readFromParcel(src));
     }
 
     @Override
@@ -73,9 +64,7 @@ public final class NotificationHint extends ContextHint {
         return HINT_TYPE_NOTIFICATION;
     }
 
-    /**
-     * Get the {@link NotificationEvent} contained in this hint.
-     */
+    /** Get the {@link NotificationEvent} contained in this hint. */
     @NonNull
     public NotificationEvent getNotificationEvent() {
         return mNotificationEvent;
@@ -90,26 +79,14 @@ public final class NotificationHint extends ContextHint {
     @Hide
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {
-        final StatusBarNotification sbn;
-        if (mNotificationEvent instanceof NotificationEvent.NotificationEnqueuedEvent) {
-            sbn = ((NotificationEvent.NotificationEnqueuedEvent) mNotificationEvent)
-                    .getStatusBarNotification();
-        } else if (mNotificationEvent instanceof NotificationEvent.NotificationRemovedEvent) {
-            sbn = ((NotificationEvent.NotificationRemovedEvent) mNotificationEvent)
-                    .getStatusBarNotification();
-        } else {
-            throw new UnsupportedOperationException("Unexpected NotificationEvent type");
-        }
-
-        dest.writeString(sbn.getPackageName());
-        dest.writeString(sbn.getKey());
-        dest.writeParcelable(sbn.getUser(), 0);
-        dest.writeLong(sbn.getPostTime());
+        final NotificationDetails details = mNotificationEvent.getNotificationDetails();
+        dest.writeString(details.getPackageName());
+        dest.writeString(details.getKey());
+        dest.writeParcelable(details.getUser(), 0);
+        dest.writeLong(details.getPostTime());
     }
 
-    /**
-     * Builder used to create a {@link NotificationHint}.
-     */
+    /** Builder used to create a {@link NotificationHint}. */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
@@ -128,7 +105,10 @@ public final class NotificationHint extends ContextHint {
          * Adds a token to the resulting {@link NotificationHint}.
          *
          * @param token the token to add
+         * @deprecated Token class is no longer used
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);

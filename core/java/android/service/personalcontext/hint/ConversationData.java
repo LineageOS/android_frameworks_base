@@ -40,8 +40,7 @@ import java.util.Objects;
  * conversation as displayed on-screen in a messaging application. It includes not only the visible
  * {@link ChatMessageData chat messages}, but also contextual metadata about the conversation's UI,
  * such as the app's {@link ComponentName}, the conversation title, the text in the input box, and
- * whether the keyboard is visible. This comprehensive snapshot provides the necessary context for
- * on-device models.
+ * whether the keyboard is visible.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -99,10 +98,7 @@ public final class ConversationData implements Parcelable {
         mChatMessages = in.createTypedArrayList(ChatMessageData.CREATOR);
     }
 
-    /**
-     * Returns the id of the activity that contains the conversation.
-     */
-    @SystemApi
+    /** Returns the id of the activity that contains the conversation. */
     @Nullable
     public ActivityId getActivityId() {
         return mActivityId;
@@ -111,16 +107,44 @@ public final class ConversationData implements Parcelable {
     /**
      * Returns the timestamp when Content Capture first saw the message and the processing of the
      * conversation started.
+     *
+     * @deprecated Use {@link #getProcessingStartTimestampMillis()} instead.
      */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public Instant getProcessingStartTimestamp() {
         return mProcessingStartTimestamp;
     }
 
-    /** Returns the timestamp when Content Capture finished processing the conversation. */
+    /**
+     * Returns the timestamp when Content Capture first saw the message and the processing of the
+     * conversation started in milliseconds since epoch.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getProcessingStartTimestampMillis() {
+        return mProcessingStartTimestamp.toEpochMilli();
+    }
+
+    /**
+     * Returns the timestamp when Content Capture finished processing the conversation.
+     *
+     * @deprecated Use {@link #getProcessingEndTimestampMillis()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public Instant getProcessingEndTimestamp() {
         return mProcessingEndTimestamp;
+    }
+
+    /**
+     * Returns the timestamp when Content Capture finished processing the conversation in
+     * milliseconds since epoch.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getProcessingEndTimestampMillis() {
+        return mProcessingEndTimestamp.toEpochMilli();
     }
 
     /** Returns the component name of the activity that contains the conversation. */
@@ -155,7 +179,8 @@ public final class ConversationData implements Parcelable {
     /**
      * Returns whether the keyboard was shown at the time Content Capture parsed the conversation.
      *
-     * <p>This can be used by the understander as a signal to decide what models to run.
+     * <p>An understander can use this signal to determine how to best present results to avoid
+     * overlapping the keyboard.
      */
     public boolean isKeyboardShown() {
         return mIsKeyboardShown;
@@ -175,7 +200,7 @@ public final class ConversationData implements Parcelable {
      * Returns the chat messages in the conversation.
      *
      * <p>The list will be sorted by order of earliest appearance in the conversation, matching what
-     * the user sees in the UI.
+     * the user sees in the UI. It is possible for this list to be empty.
      */
     @NonNull
     public List<ChatMessageData> getChatMessages() {
@@ -342,7 +367,6 @@ public final class ConversationData implements Parcelable {
          *
          * <p>This setter is not required to build the {@link ConversationData}.
          */
-        @SystemApi
         @NonNull
         public Builder setActivityId(@Nullable ActivityId activityId) {
             mActivityId = activityId;

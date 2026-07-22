@@ -31,8 +31,8 @@ import java.util.UUID;
 /**
  * A hint that contains a reference to a {@link ContextInsight}.
  *
- * <p>This is used when a component wants to signal that information is related to an insight that
- * was previously delivered.
+ * <p>An insight publisher may use this hint to signal that the details related to a previously
+ * published {@link ContextInsight} have changed.
  *
  * @see android.service.personalcontext.insight.interaction.ReturnHintReport
  * @see ActionableInsight#createReturnHintReport()

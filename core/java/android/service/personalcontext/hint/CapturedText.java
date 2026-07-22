@@ -111,19 +111,45 @@ public final class CapturedText implements Parcelable {
         return mResourceId;
     }
 
-    /** Returns the timestamp when the view node was last updated. */
+    /**
+     * Returns the timestamp when the view node was last updated.
+     *
+     * @deprecated Use {@link #getViewNodeLastUpdatedMillis()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public Instant getViewNodeLastUpdated() {
         return mViewNodeLastUpdated;
     }
 
+    /** Returns the timestamp when the view node was last updated in milliseconds since epoch. */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getViewNodeLastUpdatedMillis() {
+        return mViewNodeLastUpdated.toEpochMilli();
+    }
+
     /**
      * Returns the timestamp when the view node was last seen on screen by the Content Capture
      * framework. This is only populated for nodes that are no longer in the view hierarchy.
+     *
+     * @deprecated Use {@link #getViewNodeLastSeenMillis()} instead.
      */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Nullable
     public Instant getViewNodeLastSeen() {
         return mViewNodeLastSeen;
+    }
+
+    /**
+     * Returns the timestamp when the view node was last seen on screen by the Content Capture
+     * framework in milliseconds since epoch. This is 0 for nodes that are still in the view
+     * hierarchy.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getViewNodeLastSeenMillis() {
+        return mViewNodeLastSeen == null ? 0 : mViewNodeLastSeen.toEpochMilli();
     }
 
     @Override

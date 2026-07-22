@@ -161,7 +161,10 @@ public final class ContentCaptureConversationHint extends ContextHint {
          * Adds a token to the resulting {@link ContentCaptureConversationHint}.
          *
          * @param token the token to add
+         * @deprecated Token class is no longer used
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);

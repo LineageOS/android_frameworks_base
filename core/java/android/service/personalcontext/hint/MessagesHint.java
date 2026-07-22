@@ -163,7 +163,11 @@ public final class MessagesHint extends ContextHint {
          * Adds a token to the resulting {@link MessagesHint}.
          *
          * @param token the token to add
+         *
+         * @deprecated {@link Token} is no longer used
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);
