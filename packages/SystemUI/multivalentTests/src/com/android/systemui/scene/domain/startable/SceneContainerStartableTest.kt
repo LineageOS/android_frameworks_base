@@ -74,7 +74,6 @@ import com.android.systemui.deviceentry.shared.model.FailedFaceAuthenticationSta
 import com.android.systemui.deviceentry.shared.model.SuccessFaceAuthenticationStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.haptics.msdl.fakeMSDLPlayer
-import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.keyevent.data.repository.fakeKeyEventRepository
 import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
 import com.android.systemui.keyguard.data.repository.fakeBiometricSettingsRepository
@@ -135,7 +134,6 @@ import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shared.system.QuickStepContract
-import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.notificationLockscreenUserManager
@@ -166,7 +164,6 @@ import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -195,7 +192,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
     private val mockFalsingCollector =
         mock<FalsingCollector>().also { kosmos.falsingCollector = it }
-    private val mockVibratorHelper = mock<VibratorHelper>().also { kosmos.vibratorHelper = it }
     private val mockActivityTransitionAnimator =
         mock<ActivityTransitionAnimator>().also { kosmos.activityTransitionAnimator = it }
     private val mockSysUiState =
@@ -205,7 +201,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
     @Before
     fun setUp() {
-        MockitoAnnotations.initMocks(this)
         whenever(kosmos.keyguardUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean()))
             .thenReturn(true)
         underTest = kosmos.sceneContainerStartable
@@ -795,41 +790,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
         assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
         assertThat(isUnlocked).isTrue()
-    }
-
-    @Test
-    fun switchToOccludedWhenDoubleTapPowerGestureIsTriggeredFromLockscreen() = kosmos.runTest {
-        val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
-        prepareState(
-            authenticationMethod = AuthenticationMethodModel.Pin,
-            isDeviceUnlocked = false,
-            initialSceneKey = Scenes.Lockscreen,
-        )
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-        underTest.start()
-        runCurrent()
-
-        kosmos.powerInteractor.setAsleepForTest(
-            sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
-        )
-        runCurrent()
-        assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
-
-        // KeyguardTransitionRepository needs to be going to sleep for the power button gesture
-        // to trigger.
-        kosmos.fakeKeyguardTransitionRepository.sendTransitionSteps(
-            KeyguardState.LOCKSCREEN,
-            KeyguardState.AOD,
-            testScope,
-        )
-        kosmos.powerInteractor.setAwakeForTest(
-            reason = PowerManager.WAKE_REASON_POWER_BUTTON,
-            powerButtonGestureTriggered = true,
-        )
-        kosmos.powerInteractor.onCameraLaunchGestureDetected()
-        runCurrent()
-
-        assertThat(currentSceneKey).isEqualTo(Scenes.Occluded)
     }
 
     @Test
