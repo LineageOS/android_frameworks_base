@@ -131,6 +131,8 @@ public class AppCompatTaskInfo implements Parcelable {
     public static final int FLAG_IS_EXCLUDE_CAPTION_INSETS = FLAG_BASE << 15;
     /** The top activity has letterbox state that is running, but might be hidden. */
     public static final int FLAG_IS_LETTERBOX_RUNNING = FLAG_BASE << 16;
+    /** The top activity is universally resizable. */
+    public static final int FLAG_IS_UNIVERSAL_RESIZEABLE = FLAG_BASE << 17;
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
@@ -151,7 +153,8 @@ public class AppCompatTaskInfo implements Parcelable {
             FLAG_IS_LEAF_TASK,
             FLAG_HAS_MAIN_WINDOW_ROUNDED_CORNERS,
             FLAG_IS_EXCLUDE_CAPTION_INSETS,
-            FLAG_IS_LETTERBOX_RUNNING
+            FLAG_IS_LETTERBOX_RUNNING,
+            FLAG_IS_UNIVERSAL_RESIZEABLE
     })
     public @interface TopActivityFlag {}
 
@@ -168,7 +171,8 @@ public class AppCompatTaskInfo implements Parcelable {
             | FLAG_FULLSCREEN_OVERRIDE_USER | FLAG_HAS_MIN_ASPECT_RATIO_OVERRIDE
             | FLAG_OPT_OUT_EDGE_TO_EDGE | FLAG_ENABLE_RESTART_MENU_FOR_DISPLAY_MOVE
             | FLAG_IS_LEAF_TASK | FLAG_HAS_MAIN_WINDOW_ROUNDED_CORNERS
-            | FLAG_IS_EXCLUDE_CAPTION_INSETS | FLAG_IS_LETTERBOX_RUNNING;
+            | FLAG_IS_EXCLUDE_CAPTION_INSETS | FLAG_IS_LETTERBOX_RUNNING
+            | FLAG_IS_UNIVERSAL_RESIZEABLE;
 
     @TopActivityFlag
     private static final int FLAGS_COMPAT_UI_INTERESTED = FLAGS_ORGANIZER_INTERESTED
@@ -480,6 +484,18 @@ public class AppCompatTaskInfo implements Parcelable {
      */
     public boolean hasIsExcludeCaptionInsets() {
         return isTopActivityFlagEnabled(FLAG_IS_EXCLUDE_CAPTION_INSETS);
+    }
+
+    /** Sets the top activity flag for whether the activity is universally resizable. */
+    public void setIsUniversalResizeable(boolean enable) {
+        setTopActivityFlag(FLAG_IS_UNIVERSAL_RESIZEABLE, enable);
+    }
+
+    /**
+     * @return {@code true} if the top activity is universally resizable.
+     */
+    public boolean isUniversalResizeable() {
+        return isTopActivityFlagEnabled(FLAG_IS_UNIVERSAL_RESIZEABLE);
     }
 
     /** Clear all top activity flags and set to false. */

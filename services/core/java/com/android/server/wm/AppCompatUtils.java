@@ -175,6 +175,8 @@ final class AppCompatUtils {
         appCompatTaskInfo.setRestartMenuEnabledForDisplayMove(top.mAppCompatController
                 .getDisplayCompatPolicy().isRestartMenuEnabledForDisplayMove());
 
+        appCompatTaskInfo.setIsUniversalResizeable(top.isUniversalResizeable());
+
         // Whether the activity is using safe region letterboxing bounds. This happens when the
         // activity is in compat mode and is being sandboxed within the safe region bounds or if
         // the safe region bounds are applied directly on the activity.

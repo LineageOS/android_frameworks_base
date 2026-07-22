@@ -91,10 +91,11 @@ fun calculateInitialBounds(
     // Instead default to the desired initial bounds.
     val stableBounds = Rect()
     displayLayout.getStableBoundsForDesktopMode(stableBounds)
-    if (taskInfo.hasFullscreenOverride()) {
-        // If the activity has a fullscreen override applied, it should be treated as
-        // resizeable and match the device orientation. Thus the ideal size can be
-        // applied.
+    val isUniversalResizeable = taskInfo.appCompatTaskInfo.isUniversalResizeable
+    if (taskInfo.hasFullscreenOverride() || isUniversalResizeable) {
+        // If the activity has a fullscreen override applied or is universally resizable,
+        // it should be treated as resizeable and match the device orientation. Thus the ideal size
+        // can be applied.
         return positionInScreen(idealSize, stableBounds)
     }
     val topActivityInfo =
