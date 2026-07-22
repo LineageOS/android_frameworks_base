@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -30,6 +31,7 @@ import java.util.Objects;
  * leakage action, transferred data and context, and enforcement verdict.
  */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class DataLeakPreventionEvent {
     private final @NonNull Instant mTimestamp;
     private final @UserIdInt int mUserId;

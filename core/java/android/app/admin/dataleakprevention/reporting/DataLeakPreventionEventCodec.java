@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.PersistableBundle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -30,6 +31,7 @@ import java.util.List;
 
 /** Coder/Decoder for DataLeakPreventionEvent using PersistableBundle and ISO_8859_1. */
 @Hide
+@RavenwoodKeepWholeClass
 public final class DataLeakPreventionEventCodec {
     private static final String KEY_TRANSFER_ACTION = "transferAction";
     private static final String KEY_TIMESTAMP_MILLIS = "timestampMillis";
