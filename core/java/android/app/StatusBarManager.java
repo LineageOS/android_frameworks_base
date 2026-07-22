@@ -938,7 +938,6 @@ public class StatusBarManager {
      * @see android.graphics.drawable.Drawable#setLevel
      * @param contentDescription the content description for the icon
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_RELEASE_ICON_AS_API)
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @SystemApi
     public void setIcon(@NonNull String slot, @DrawableRes int iconId, int iconLevel,
@@ -959,7 +958,6 @@ public class StatusBarManager {
      * @param slot the slot to get the resource from. see {@link #setIcon}.
      * @throws IllegalArgumentException if no icon is found for the specified slot.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_RELEASE_ICON_AS_API)
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @TestApi
     public @DrawableRes int getIcon(@NonNull String slot) {
@@ -976,7 +974,6 @@ public class StatusBarManager {
      *
      * @param slot the name of the slot to remove the icon from. see {@link #setIcon}.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_RELEASE_ICON_AS_API)
     @RequiresPermission(android.Manifest.permission.STATUS_BAR)
     @SystemApi
     public void removeIcon(@NonNull String slot) {
