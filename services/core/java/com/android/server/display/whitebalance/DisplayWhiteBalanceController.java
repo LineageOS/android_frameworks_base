@@ -25,6 +25,7 @@ import android.util.Spline;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.display.DisplayDeviceConfig;
+import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.flags.Flags;
@@ -657,11 +658,8 @@ public class DisplayWhiteBalanceController implements
      */
     public float calculateAdjustedBrightnessNits(float requestedBrightnessNits) {
         float luminance = mColorDisplayServiceInternal.getDisplayWhiteBalanceLuminance();
-        if (luminance == -1) {
-            return requestedBrightnessNits;
-        }
-        float effectiveBrightness = requestedBrightnessNits * luminance;
-        return (requestedBrightnessNits - effectiveBrightness) + requestedBrightnessNits;
+        return ColorDisplayService.calculateAdjustedBrightnessNits(
+                requestedBrightnessNits, luminance);
     }
 
     /**
