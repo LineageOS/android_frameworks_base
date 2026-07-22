@@ -111,7 +111,8 @@ for target in "${targets[@]}"; do
         echo "Comparing outputs..."
         # If atest output is empty, there's something wrong, so we make it fail
         # (even if ravenrunner output is also empty somehow)
-        if diff -c "${atest_out}" "${rr_out}" && [[ -s "${atest_out}" ]]; then
+        # GNU diff doesn't support word diff, so we use `git diff --no-index`.
+        if git diff --no-index --word-diff "${atest_out}" "${rr_out}" && [[ -s "${atest_out}" ]]; then
             echo "Result: "$'\e[38;5;10mPASS\e[0m'" (${var_args:-Default args})"
             passed_tests=$((passed_tests + 1))
         else
