@@ -38,6 +38,7 @@ public class TestScanner {
     private final File mRuntimeDir;
     private final int mSharding;
     private final boolean mIsTesting;
+    private final boolean mIsSummaryOnly;
     private final ClassLoader mRuntimeClassLoader;
 
     /**
@@ -48,14 +49,16 @@ public class TestScanner {
      * @param runtimeDir The ravenwood runtime directory.
      * @param sharding The number of scan worker threads.
      * @param isTesting True if running under integration tests.
+     * @param isSummaryOnly True if running under summary only mode.
      */
     public TestScanner(File hostOutTestcases, File logDir, File runtimeDir,
-            int sharding, boolean isTesting) throws IOException {
+            int sharding, boolean isTesting, boolean isSummaryOnly) throws IOException {
         mHostOutTestcases = hostOutTestcases;
         mLogDir = logDir;
         mRuntimeDir = runtimeDir;
         mSharding = sharding;
         mIsTesting = isTesting;
+        mIsSummaryOnly = isSummaryOnly;
         mRuntimeClassLoader = Ravenrunner.createRuntimeClassLoader(runtimeDir);
     }
 
@@ -82,7 +85,9 @@ public class TestScanner {
                     File jarFile = new File(mHostOutTestcases,
                             target.mModuleName + "/" + target.mModuleName + ".jar");
 
-                    System.out.println("Finding tests in " + target.mModuleName + "...");
+                    if (!mIsSummaryOnly) {
+                        System.out.println("Finding tests in " + target.mModuleName + "...");
+                    }
 
                     try {
                         List<String> testClasses =
@@ -98,7 +103,10 @@ public class TestScanner {
                                      mLogDir, mRuntimeDir, target.mMethodName));
                             matchCount++;
                         }
-                        System.out.println(matchCount + " tests found in " + target.mModuleName);
+                        if (!mIsSummaryOnly) {
+                            System.out.println(matchCount + " tests found in "
+                                    + target.mModuleName);
+                        }
                     } catch (Exception e) {
                         System.err.println("Error scanning module " + target.mModuleName
                                 + ": " + e.getMessage());

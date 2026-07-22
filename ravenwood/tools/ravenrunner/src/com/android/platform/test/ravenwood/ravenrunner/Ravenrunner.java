@@ -17,10 +17,12 @@
 package com.android.platform.test.ravenwood.ravenrunner;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -35,12 +37,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Main entry point for the ravenrunner parallel test runner.
@@ -60,6 +64,7 @@ public class Ravenrunner {
     private static final List<String> sCrashedClasses =
             Collections.synchronizedList(new ArrayList<>());
     private static volatile boolean sShowLogPath = false;
+    private static volatile boolean sSummaryOnly = false;
     private static volatile boolean sProgressEnabled = TerminalUtils.isStdoutTerminal();
     private static volatile boolean sProgressOpsEnabled = false;
     private static final Map<String, ActiveClassStatus> sActiveClasses =
@@ -179,6 +184,10 @@ public class Ravenrunner {
         int sharding = parser.getSharding();
         sShowLogPath = parser.showLogPath();
         sColorMode = parser.getColorMode();
+        sSummaryOnly = parser.isSummaryOnly();
+        if (sSummaryOnly) {
+            sColorMode = CommandLineParser.ColorMode.NEVER;
+        }
 
         int classTimeout = DEFAULT_CLASS_TIMEOUT_SEC;
         Integer cmdTimeout = parser.getClassTimeout();
@@ -208,12 +217,10 @@ public class Ravenrunner {
         Boolean progressEnabled = parser.getProgressEnabled();
         sProgressEnabled = (progressEnabled != null)
                 ? progressEnabled : TerminalUtils.isStdoutTerminal();
-        if (sProgressEnabled) {
-            if (System.getenv("GEMINI_CLI") != null
-                    || System.getenv("ANTIGRAVITY_AGENT") != null
-                    || System.getenv("AI_AGENT") != null) {
-                sProgressEnabled = false;
-            }
+        if (sSummaryOnly || (sProgressEnabled && (System.getenv("GEMINI_CLI") != null
+                || System.getenv("ANTIGRAVITY_AGENT") != null
+                || System.getenv("AI_AGENT") != null))) {
+            sProgressEnabled = false;
         }
         log("Progress bar enabled: " + sProgressEnabled);
         sProgressOpsEnabled = sProgressEnabled && (TerminalUtils.isStdoutTerminal() || IS_TESTING);
@@ -326,7 +333,7 @@ public class Ravenrunner {
 
         // Scan phase
         TestScanner scanner = new TestScanner(
-                hostOutTestcasesDir, sLogDir, runtimeDir, sharding, IS_TESTING);
+                hostOutTestcasesDir, sLogDir, runtimeDir, sharding, IS_TESTING, sSummaryOnly);
         List<TestTask> tasks = scanner.scan(targets, allPassed);
 
         sTotalClasses = tasks.size();
@@ -339,7 +346,11 @@ public class Ravenrunner {
 
 
         // Execution phase
-        runTests(tasks, sharding, allPassed);
+        if (parser.isProcessReuseEnabled()) {
+            runTestsWithProcessReuse(tasks, sharding, allPassed);
+        } else {
+            runTests(tasks, sharding, allPassed);
+        }
 
         // Print final summary
         cleanupProgressBar();
@@ -414,6 +425,499 @@ public class Ravenrunner {
         }
     }
 
+    private static void runTestsWithProcessReuse(List<TestTask> tasks, int sharding,
+            AtomicBoolean allPassed) {
+        log("Running " + tasks.size() + " test classes with process reuse and sharding="
+                + sharding);
+        if (IS_TESTING) {
+            System.out.println("#RAVENRUNNER-UNSTABLE-START");
+        }
+        Map<String, ConcurrentLinkedQueue<TestTask>> moduleQueues = new ConcurrentHashMap<>();
+        List<String> moduleNames = new ArrayList<>();
+        for (TestTask task : tasks) {
+            moduleQueues.computeIfAbsent(task.mModuleName, k -> {
+                synchronized (moduleNames) {
+                    if (!moduleNames.contains(k)) {
+                        moduleNames.add(k);
+                    }
+                }
+                return new ConcurrentLinkedQueue<>();
+            }).add(task);
+        }
+
+        int totalWorkers = Math.min(sharding, tasks.size());
+        ExecutorService executor = Executors.newFixedThreadPool(totalWorkers);
+        List<Future<Void>> futures = new ArrayList<>();
+        Map<String, AtomicInteger> workerCounters = new ConcurrentHashMap<>();
+        for (String mod : moduleNames) {
+            workerCounters.put(mod, new AtomicInteger(0));
+        }
+        AtomicInteger moduleIndex = new AtomicInteger(0);
+
+        for (int i = 0; i < totalWorkers; i++) {
+            futures.add(executor.submit(() -> {
+                SubprocessHandle activeSubprocess = null;
+                try {
+                    while (true) {
+                        TestTask nextTask = null;
+                        if (activeSubprocess != null) {
+                            ConcurrentLinkedQueue<TestTask> queue =
+                                    moduleQueues.get(activeSubprocess.mModuleName);
+                            if (queue != null) {
+                                nextTask = queue.poll();
+                            }
+                            if (nextTask == null) {
+                                activeSubprocess.close();
+                                activeSubprocess = null;
+                            }
+                        }
+
+                        if (activeSubprocess == null) {
+                            int numModules = moduleNames.size();
+                            for (int m = 0; m < numModules; m++) {
+                                int idx = Math.abs(moduleIndex.getAndIncrement()) % numModules;
+                                String candidateModule = moduleNames.get(idx);
+                                ConcurrentLinkedQueue<TestTask> queue =
+                                        moduleQueues.get(candidateModule);
+                                if (queue != null && !queue.isEmpty()) {
+                                    nextTask = queue.poll();
+                                    if (nextTask != null) {
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (nextTask == null) {
+                            break;
+                        }
+
+                        if (activeSubprocess == null || !activeSubprocess.mModuleName.equals(
+                                nextTask.mModuleName)) {
+                            if (activeSubprocess != null) {
+                                activeSubprocess.close();
+                                activeSubprocess = null;
+                            }
+                            int workerId = workerCounters.get(nextTask.mModuleName)
+                                    .incrementAndGet();
+                            activeSubprocess = SubprocessHandle.start(
+                                    nextTask.mModuleName, nextTask.mTestJar, nextTask.mLogDir,
+                                    nextTask.mRuntimeDir, workerId);
+                        }
+
+                        boolean pass = executeTaskOnSubprocess(activeSubprocess, nextTask);
+                        if (!pass) {
+                            allPassed.set(false);
+                        }
+                        if (!activeSubprocess.isAlive()) {
+                            activeSubprocess = null;
+                        }
+                    }
+                } catch (Exception e) {
+                    logErr("Error in reusable worker thread: " + e.getMessage());
+                    e.printStackTrace();
+                    allPassed.set(false);
+                } finally {
+                    if (activeSubprocess != null) {
+                        activeSubprocess.close();
+                    }
+                }
+                return null;
+            }));
+        }
+
+        for (Future<Void> f : futures) {
+            try {
+                f.get();
+            } catch (Exception e) {
+                logErr("Error getting worker result: " + e.getMessage());
+                allPassed.set(false);
+            }
+        }
+        executor.shutdown();
+
+        if (IS_TESTING) {
+            if (sProgressOpsEnabled) {
+                System.out.println();
+            }
+            System.out.println("#RAVENRUNNER-UNSTABLE-END");
+        }
+    }
+
+    private static boolean executeTaskOnSubprocess(SubprocessHandle handle, TestTask task) {
+        String moduleName = task.mModuleName;
+        String className = task.mClassName;
+        String methodFilter = task.mMethodFilter;
+        File logFile = handle.mLogFile;
+
+        if (sProgressOpsEnabled) {
+            sActiveClasses.put(className, new ActiveClassStatus(moduleName, className));
+            updateProgress();
+        }
+        try {
+            StringBuilder cmdJson = new StringBuilder();
+            cmdJson.append("{\"command\":\"run\", \"class\":\"").append(className).append("\"");
+            if (methodFilter != null && !methodFilter.isEmpty() && !"null".equals(methodFilter)) {
+                cmdJson.append(", \"method\":\"").append(methodFilter).append("\"");
+            }
+            cmdJson.append("}");
+
+            try {
+                handle.mStdinWriter.write(cmdJson.toString());
+                handle.mStdinWriter.newLine();
+                handle.mStdinWriter.flush();
+            } catch (IOException e) {
+                logErr("Failed to send command to worker: " + e.getMessage());
+                handle.markDead();
+                return false;
+            }
+
+            final AtomicBoolean finished = new AtomicBoolean(false);
+            final AtomicBoolean timedOut = new AtomicBoolean(false);
+            Thread watchdog = new Thread(() -> {
+                try {
+                    Thread.sleep(sClassTimeoutSeconds * 1000L);
+                    if (!finished.get()) {
+                        timedOut.set(true);
+                        handle.markDead();
+                    }
+                } catch (InterruptedException e) {
+                    // Completed normally
+                }
+            });
+            watchdog.setDaemon(true);
+            watchdog.start();
+
+            int passed = 0;
+            int failed = 0;
+            int skipped = 0;
+            boolean sawClassFinish = false;
+            ActiveClassStatus status = sProgressOpsEnabled
+                    ? sActiveClasses.get(className) : null;
+
+            try {
+                String line;
+                while ((line = handle.mFifoReader.readLine()) != null) {
+                    String event = getJsonKeyValue(line, "event");
+                    if (event == null) {
+                        continue;
+                    }
+                    if ("class-start".equals(event)) {
+                        // Class started
+                    } else if ("test-start".equals(event)) {
+                        String method = getJsonKeyValue(line, "method");
+                        if (status != null) {
+                            status.mCurrentMethod = method;
+                            updateProgress();
+                        }
+                        log(moduleName + ":" + className + "#" + method + " "
+                                + color("STARTED", ANSI_CYAN));
+                    } else if ("test-finish".equals(event)) {
+                        String method = getJsonKeyValue(line, "method");
+                        String result = getJsonKeyValue(line, "result");
+                        if (status != null) {
+                            status.mCurrentMethod = null;
+                            if ("pass".equals(result)) {
+                                status.mPassed++;
+                            } else if ("failure".equals(result)) {
+                                status.mFailed++;
+                            } else if ("skip".equals(result)) {
+                                status.mSkipped++;
+                            }
+                            updateProgress();
+                        }
+                        if ("pass".equals(result)) {
+                            passed++;
+                            log(moduleName + ":" + className + "#" + method + " "
+                                    + color("PASSED", ANSI_BOLD_GREEN));
+                        } else if ("failure".equals(result)) {
+                            failed++;
+                            synchronized (sLogLock) {
+                                log(moduleName + ":" + className + "#" + method + " "
+                                        + color("FAILED", ANSI_BOLD_RED));
+                                sFailedTests.add(moduleName + ":" + className + "#" + method);
+                                String stack = getJsonKeyValue(line, "stack");
+                                if (stack != null) {
+                                    log("STACKTRACE:");
+                                    log(unescapeJson(stack));
+                                }
+                            }
+                        } else if ("skip".equals(result)) {
+                            skipped++;
+                            log(moduleName + ":" + className + "#" + method + " "
+                                    + color("SKIPPED", ANSI_BOLD_YELLOW));
+                        }
+                    } else if ("class-finish".equals(event)) {
+                        sawClassFinish = true;
+                        break;
+                    } else if ("process-finish".equals(event)) {
+                        break;
+                    }
+                }
+            } catch (IOException e) {
+                // Read failure (process crashed or watchdog killed it)
+            } finally {
+                finished.set(true);
+                watchdog.interrupt();
+            }
+
+            if (!sawClassFinish) {
+                handle.markDead();
+                if (timedOut.get()) {
+                    String timeoutLine = String.format("%s:%s TIMEOUT!!  file://%s",
+                            moduleName, className, logFile.getAbsolutePath());
+                    timeoutLine = color(timeoutLine, ANSI_BOLD_RED);
+                    log(timeoutLine);
+                    sSummaryLines.add(timeoutLine);
+                    sTimedOutClasses.add(moduleName + ":" + className);
+                } else {
+                    String crashLine = String.format("%s:%s CRASH!!  file://%s",
+                            moduleName, className, logFile.getAbsolutePath());
+                    crashLine = color(crashLine, ANSI_BOLD_RED);
+                    log(crashLine);
+                    sSummaryLines.add(crashLine);
+                    sCrashedClasses.add(moduleName + ":" + className);
+                }
+                return false;
+            }
+
+            String passedLabel = color("PASSED", passed > 0 ? ANSI_BOLD_GREEN : ANSI_GRAY);
+            String failedLabel = color("FAILED", failed > 0 ? ANSI_BOLD_RED : ANSI_GRAY);
+            String skippedLabel = color("SKIPPED", skipped > 0 ? ANSI_BOLD_YELLOW : ANSI_GRAY);
+
+            String summary = String.format("%s:%s %s: %d %s: %d %s: %d",
+                    moduleName, className, passedLabel, passed,
+                    failedLabel, failed, skippedLabel, skipped);
+            if (sShowLogPath) {
+                summary += "\n    file://" + logFile.getAbsolutePath();
+            }
+            log(summary);
+            sSummaryLines.add(summary);
+
+            return (failed == 0);
+        } finally {
+            if (sProgressOpsEnabled) {
+                removeActiveClass(className);
+                updateProgress();
+            }
+        }
+    }
+
+    private static class SubprocessHandle {
+        final String mModuleName;
+        final Process mProcess;
+        final File mPipeFile;
+        final File mLogFile;
+        final BufferedWriter mStdinWriter;
+        final BufferedReader mFifoReader;
+        private volatile boolean mAlive = true;
+
+        SubprocessHandle(String moduleName, Process process, File pipeFile, File logFile,
+                BufferedWriter stdinWriter, BufferedReader fifoReader) {
+            mModuleName = moduleName;
+            mProcess = process;
+            mPipeFile = pipeFile;
+            mLogFile = logFile;
+            mStdinWriter = stdinWriter;
+            mFifoReader = fifoReader;
+        }
+
+        boolean isAlive() {
+            return mAlive && mProcess.isAlive();
+        }
+
+        void markDead() {
+            mAlive = false;
+            mProcess.destroyForcibly();
+            try {
+                mStdinWriter.close();
+            } catch (IOException e) {
+                // ignore
+            }
+            try {
+                mFifoReader.close();
+            } catch (IOException e) {
+                // ignore
+            }
+            if (mPipeFile.exists()) {
+                mPipeFile.delete();
+            }
+        }
+
+        void close() {
+            if (!isAlive()) {
+                markDead();
+                return;
+            }
+            try {
+                mStdinWriter.write("{\"command\":\"exit\"}");
+                mStdinWriter.newLine();
+                mStdinWriter.flush();
+            } catch (IOException e) {
+                // ignore
+            }
+            try {
+                String line;
+                while ((line = mFifoReader.readLine()) != null) {
+                    if ("process-finish".equals(getJsonKeyValue(line, "event"))) {
+                        break;
+                    }
+                }
+            } catch (IOException e) {
+                // ignore
+            }
+            try {
+                mProcess.waitFor(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                // ignore
+            }
+            markDead();
+        }
+
+        static SubprocessHandle start(String moduleName, File testJar, File logDir,
+                File runtimeDir, int workerId) throws Exception {
+            File pipeFile = File.createTempFile("ravenrunner-pipe-", ".fifo");
+            pipeFile.delete();
+            Process mkfifo = Runtime.getRuntime().exec(
+                    new String[]{"mkfifo", pipeFile.getAbsolutePath()});
+            if (mkfifo.waitFor() != 0) {
+                throw new IOException("Failed to create named pipe: "
+                        + pipeFile.getAbsolutePath());
+            }
+
+            List<String> classpathElements = new ArrayList<>();
+            String selfClasspath = System.getProperty("java.class.path");
+            List<String> runtimeJars = readClasspathConfig(runtimeDir);
+            boolean testJarsAppended = false;
+            for (String jar : runtimeJars) {
+                if ("{TEST_JARS}".equals(jar)) {
+                    classpathElements.add(testJar.getAbsolutePath());
+                    classpathElements.add(selfClasspath);
+                    testJarsAppended = true;
+                } else {
+                    File jarFile = new File(runtimeDir, jar);
+                    if (!jarFile.exists()) {
+                        logErr("Warning: Runtime jar not found: " + jarFile.getAbsolutePath());
+                        continue;
+                    }
+                    classpathElements.add(jarFile.getAbsolutePath());
+                }
+            }
+            if (!testJarsAppended) {
+                classpathElements.add(testJar.getAbsolutePath());
+                classpathElements.add(selfClasspath);
+            }
+            String classpath = String.join(File.pathSeparator, classpathElements);
+
+            List<String> jniPaths = new ArrayList<>();
+            File testJniDir = new File(testJar.getParentFile(), "lib64");
+            if (testJniDir.exists()) {
+                jniPaths.add(testJniDir.getAbsolutePath());
+            }
+            File runtimeJniDir = new File(runtimeDir, "lib64");
+            if (runtimeJniDir.exists()) {
+                jniPaths.add(runtimeJniDir.getAbsolutePath());
+            }
+            String jniPath = "-Djava.library.path=" + String.join(File.pathSeparator, jniPaths);
+
+            List<String> cmd = new ArrayList<>();
+            cmd.add("java");
+            cmd.add(jniPath);
+            cmd.add("-Dandroid.ravenwood.version=1");
+            cmd.add("-Dandroid.ravenwood.runtime_path=" + runtimeDir.getAbsolutePath() + "/");
+
+            File configFile = new File(testJar.getParentFile(), moduleName + ".config");
+            List<String> configFlags = TestConfigReader.jvmFlagsFromConfig(configFile);
+            cmd.addAll(configFlags);
+
+            cmd.add("-cp");
+            cmd.add(classpath);
+            cmd.add("com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner");
+            cmd.add(moduleName);
+            cmd.add("--process-reuse");
+            cmd.add("-c");
+            cmd.add(pipeFile.getAbsolutePath());
+
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            if (!jniPaths.isEmpty()) {
+                String ldLibraryPath = String.join(File.pathSeparator, jniPaths);
+                String existingLd = pb.environment().get("LD_LIBRARY_PATH");
+                if (existingLd != null && !existingLd.isEmpty()) {
+                    ldLibraryPath = ldLibraryPath + File.pathSeparator + existingLd;
+                }
+                pb.environment().put("LD_LIBRARY_PATH", ldLibraryPath);
+            }
+            pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
+            pb.directory(testJar.getParentFile());
+
+            File logFile = new File(logDir, moduleName + "_worker_" + workerId + ".log");
+            pb.redirectOutput(ProcessBuilder.Redirect.to(logFile));
+            pb.redirectError(ProcessBuilder.Redirect.to(logFile));
+
+            StringBuilder sb = new StringBuilder();
+            if (!jniPaths.isEmpty()) {
+                String ldLibraryPath = pb.environment().get("LD_LIBRARY_PATH");
+                if (ldLibraryPath != null) {
+                    sb.append("LD_LIBRARY_PATH=")
+                            .append(escapeShellArg(ldLibraryPath)).append(" ");
+                }
+            }
+            sb.append("RAVENWOOD_RUNTIME_DIR=")
+                    .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
+            for (String arg : cmd) {
+                sb.append(escapeShellArg(arg)).append(" ");
+            }
+            String testDir = testJar.getParentFile().getAbsolutePath();
+            String logMessage = "Starting reuse worker " + moduleName + " (#" + workerId + ")\n"
+                    + "cd " + escapeShellArg(testDir) + " && " + sb.toString().trim();
+            logToFile(logMessage);
+
+            Process process = pb.start();
+            BufferedWriter stdinWriter = new BufferedWriter(
+                    new OutputStreamWriter(process.getOutputStream()));
+
+            final AtomicBoolean readerOpened = new AtomicBoolean(false);
+            Thread watchdog = new Thread(() -> {
+                try {
+                    if (!process.waitFor(sClassTimeoutSeconds, TimeUnit.SECONDS)) {
+                        process.destroyForcibly();
+                    }
+                    if (!Thread.currentThread().isInterrupted()) {
+                        if (!readerOpened.get() && pipeFile.exists()) {
+                            try (FileWriter writer = new FileWriter(pipeFile)) {
+                                // No-op to unblock reader
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    // ignore
+                }
+            });
+            watchdog.setDaemon(true);
+            watchdog.start();
+
+            FileReader fr = new FileReader(pipeFile);
+            readerOpened.set(true);
+            watchdog.interrupt();
+            BufferedReader fifoReader = new BufferedReader(fr);
+
+            SubprocessHandle handle = new SubprocessHandle(
+                    moduleName, process, pipeFile, logFile, stdinWriter, fifoReader);
+
+            String line = fifoReader.readLine();
+            if (line != null && "process-start".equals(getJsonKeyValue(line, "event"))) {
+                if (sStartedModules.add(moduleName)) {
+                    log("Module start: " + moduleName);
+                }
+            } else {
+                handle.markDead();
+                throw new IOException("Worker failed to emit process-start handshake. Log: file://"
+                        + logFile.getAbsolutePath());
+            }
+            return handle;
+        }
+    }
+
     private static void cleanupProgressBar() {
         restoreTerminal();
     }
@@ -448,6 +952,9 @@ public class Ravenrunner {
         synchronized (sSummaryLines) {
             Collections.sort(sSummaryLines);
             for (String line : sSummaryLines) {
+                if (sSummaryOnly) {
+                    System.out.println(line);
+                }
                 log(line);
             }
         }
@@ -882,14 +1389,18 @@ public class Ravenrunner {
 
     private static void log(String message) {
         synchronized (sLogLock) {
-            System.out.println(message);
+            if (!sSummaryOnly) {
+                System.out.println(message);
+            }
             logToFile(message);
         }
     }
 
     private static void logErr(String message) {
         synchronized (sLogLock) {
-            System.err.println(message);
+            if (!sSummaryOnly) {
+                System.err.println(message);
+            }
             logToFile("ERROR: " + message);
         }
     }
@@ -961,12 +1472,12 @@ public class Ravenrunner {
     }
 
     static class TestTask implements Callable<Boolean> {
-        private final String mModuleName;
-        private final File mTestJar;
-        private final String mClassName;
-        private final File mLogDir;
-        private final File mRuntimeDir;
-        private final String mMethodFilter; // Nullable
+        final String mModuleName;
+        final File mTestJar;
+        final String mClassName;
+        final File mLogDir;
+        final File mRuntimeDir;
+        final String mMethodFilter; // Nullable
 
         TestTask(String moduleName, File testJar, String className,
                 File logDir, File runtimeDir, String methodFilter) {
