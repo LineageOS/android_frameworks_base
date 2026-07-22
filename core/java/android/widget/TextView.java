@@ -11053,10 +11053,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                         .setUseBoundsForWidth(mUseBoundsForWidth)
                         .setMinimumFontMetrics(getResolvedMinimumFontMetrics());
 
-                if (com.android.text.flags.Flags.fixShiftDrawingAmount()) {
-                    builder.setShiftDrawingOffsetForStartOverhang(
-                            mShiftDrawingOffsetForStartOverhang);
-                }
+                builder.setShiftDrawingOffsetForStartOverhang(
+                        mShiftDrawingOffsetForStartOverhang);
 
                 if (shouldEllipsize) {
                     builder.setEllipsize(mEllipsize)
@@ -11120,10 +11118,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     .setEllipsize(getKeyListener() == null ? effectiveEllipsize : null)
                     .setEllipsizedWidth(ellipsisWidth)
                     .setMinimumFontMetrics(getResolvedMinimumFontMetrics());
-            if (com.android.text.flags.Flags.fixShiftDrawingAmount()) {
-                builder.setShiftDrawingOffsetForStartOverhang(
-                        mShiftDrawingOffsetForStartOverhang);
-            }
+            builder.setShiftDrawingOffsetForStartOverhang(
+                    mShiftDrawingOffsetForStartOverhang);
             result = builder.build();
         } else {
             if (boring == UNKNOWN_BORING) {
@@ -11209,9 +11205,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     .setUseBoundsForWidth(mUseBoundsForWidth)
                     .setMinimumFontMetrics(getResolvedMinimumFontMetrics());
 
-            if (com.android.text.flags.Flags.fixShiftDrawingAmount()) {
-                builder.setShiftDrawingOffsetForStartOverhang(mShiftDrawingOffsetForStartOverhang);
-            }
+            builder.setShiftDrawingOffsetForStartOverhang(mShiftDrawingOffsetForStartOverhang);
             if (shouldEllipsize) {
                 builder.setEllipsize(effectiveEllipsize)
                         .setEllipsizedWidth(ellipsisWidth);
@@ -11245,7 +11239,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     }
 
     private static int desired(Layout layout, boolean useBoundsForWidth) {
-        if (com.android.text.flags.Flags.fixShiftDrawingAmount() && useBoundsForWidth) {
+        if (useBoundsForWidth) {
             return -1;
         }
         int n = layout.getLineCount();
@@ -11265,9 +11259,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             max = Math.max(max, layout.getLineMax(i));
         }
 
-        if (!com.android.text.flags.Flags.fixShiftDrawingAmount() && useBoundsForWidth) {
-            max = Math.max(max, layout.computeDrawingBoundingBox().width());
-        }
+
 
         return (int) Math.ceil(max);
     }
@@ -11601,10 +11593,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 .setUseBoundsForWidth(mUseBoundsForWidth)
                 .setMinimumFontMetrics(getResolvedMinimumFontMetrics());
 
-        if (com.android.text.flags.Flags.fixShiftDrawingAmount()) {
-            layoutBuilder.setShiftDrawingOffsetForStartOverhang(
-                    mShiftDrawingOffsetForStartOverhang);
-        }
+        layoutBuilder.setShiftDrawingOffsetForStartOverhang(
+                mShiftDrawingOffsetForStartOverhang);
 
         final StaticLayout layout = layoutBuilder.build();
 
