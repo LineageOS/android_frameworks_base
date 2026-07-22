@@ -1452,6 +1452,97 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         }
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun updateConnectedWifi_canHsuForgetNetwork_showsForgetButton() {
+        whenever(internetDetailsContentController.canHsuForgetNetwork(internetWifiEntry))
+            .thenReturn(true)
+        internetDetailsContentManager.connectedWifiEntry = internetWifiEntry
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val forgetLayout = contentView.findViewById<View>(R.id.wifi_forget_layout)
+            val forgetButton = contentView.findViewById<View>(R.id.wifi_forget_button)
+
+            if (!isInDialog) {
+                assertThat(forgetLayout?.visibility).isEqualTo(View.VISIBLE)
+                forgetButton?.performClick()
+                verify(internetDetailsContentController).forget(internetWifiEntry)
+            } else {
+                assertThat(forgetLayout).isNull()
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun updateConnectedWifi_cannotHsuForgetNetwork_hidesForgetButton() {
+        whenever(internetDetailsContentController.canHsuForgetNetwork(internetWifiEntry))
+            .thenReturn(false)
+        internetDetailsContentManager.connectedWifiEntry = internetWifiEntry
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val forgetLayout = contentView.findViewById<View>(R.id.wifi_forget_layout)
+
+            if (!isInDialog) {
+                assertThat(forgetLayout?.visibility).isEqualTo(View.GONE)
+            } else {
+                assertThat(forgetLayout).isNull()
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun updateConnectedWifi_canHsuForgetNetwork_setsOnClickListener() {
+        whenever(internetDetailsContentController.canHsuForgetNetwork(internetWifiEntry))
+            .thenReturn(true)
+        internetDetailsContentManager.connectedWifiEntry = internetWifiEntry
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val forgetButton = contentView.findViewById<View>(R.id.wifi_forget_button)
+            if (!isInDialog) {
+                assertThat(forgetButton?.hasOnClickListeners()).isTrue()
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun unBind_clearsWifiForgetButtonClickListener() {
+        whenever(internetDetailsContentController.canHsuForgetNetwork(internetWifiEntry))
+            .thenReturn(true)
+        internetDetailsContentManager.connectedWifiEntry = internetWifiEntry
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val forgetButton = contentView.findViewById<View>(R.id.wifi_forget_button)
+            if (!isInDialog) {
+                assertThat(forgetButton?.hasOnClickListeners()).isTrue()
+                internetDetailsContentManager.unBind()
+                assertThat(forgetButton?.hasOnClickListeners()).isFalse()
+            }
+        }
+    }
+
     companion object {
         private const val TITLE = "Internet"
         private const val MOBILE_NETWORK_TITLE = "Mobile Title"

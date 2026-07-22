@@ -12,6 +12,7 @@ import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -352,6 +353,51 @@ public class InternetAdapterTest extends SysuiTestCase {
 
         assertThat(mViewHolder.mFirstWifiEndIcon.getVisibility())
                 .isEqualTo(View.GONE);
+    }
+
+    @Test
+    public void onBindViewHolder_canHsuForgetNetwork_showsForgetButton() {
+        when(mInternetDetailsContentController.canHsuForgetNetwork(mWifiEntry)).thenReturn(true);
+
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+
+        assertThat(mViewHolder.mWifiForgetLayout.getVisibility()).isEqualTo(View.VISIBLE);
+
+        mViewHolder.mWifiForgetButton.performClick();
+        verify(mInternetDetailsContentController).forget(mWifiEntry);
+    }
+
+    @Test
+    public void onBindViewHolder_cannotHsuForgetNetwork_hidesForgetButton() {
+        when(mInternetDetailsContentController.canHsuForgetNetwork(mWifiEntry)).thenReturn(false);
+
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+
+        assertThat(mViewHolder.mWifiForgetLayout.getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    public void onBindViewHolder_canHsuForgetNetwork_setsOnClickListener() {
+        when(mInternetDetailsContentController.canHsuForgetNetwork(mWifiEntry)).thenReturn(true);
+
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+
+        assertThat(mViewHolder.mWifiForgetLayout.getVisibility()).isEqualTo(View.VISIBLE);
+        assertThat(mViewHolder.mWifiForgetButton.hasOnClickListeners()).isTrue();
+    }
+
+    @Test
+    public void onBindViewHolder_rebindFromCanForgetToCannotForget_clearsListener() {
+        when(mInternetDetailsContentController.canHsuForgetNetwork(mWifiEntry)).thenReturn(true);
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+        assertThat(mViewHolder.mWifiForgetLayout.getVisibility()).isEqualTo(View.VISIBLE);
+        assertThat(mViewHolder.mWifiForgetButton.hasOnClickListeners()).isTrue();
+
+        reset(mInternetDetailsContentController);
+        when(mInternetDetailsContentController.canHsuForgetNetwork(mWifiEntry)).thenReturn(false);
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+        assertThat(mViewHolder.mWifiForgetLayout.getVisibility()).isEqualTo(View.GONE);
+        assertThat(mViewHolder.mWifiForgetButton.hasOnClickListeners()).isFalse();
     }
 
     @Test
