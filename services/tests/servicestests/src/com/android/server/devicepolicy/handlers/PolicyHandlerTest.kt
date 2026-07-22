@@ -29,7 +29,9 @@ import android.app.admin.IntegerPolicyValue
 import android.app.admin.PolicyIdentifier
 import android.app.admin.PolicyValueTransport
 import android.app.admin.flags.Flags
+import android.app.admin.metadata.EnumPolicyMetadata
 import android.app.admin.metadata.PolicyMetadata
+import android.app.admin.metadata.ResolutionMechanismMetadata
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -486,7 +488,20 @@ open class PolicyHandlerTest {
 
     @Test
     fun checkPermissions_missingRequiredPermission_throwsException() {
-        val metadata = EnumPolicy.metadata.copy(requiredPermission = null)
+        val metadata =
+            EnumPolicyMetadata(
+                EnumPolicy.key,
+                /* allowedScopes= */ setOf(POLICY_SCOPE_USER),
+                /* affectedResource= */ RESOURCE_PER_USER,
+                /* requiredPermission= */ null,
+                /* requiredCrossUserPermission= */ "testCrossUserPermission",
+                /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
+                /* applyOnFullUsersOnly= */ false,
+                /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
+                /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
+            )
 
         val handler = createHandler(metadata = metadata)
         val theCaller = anyCaller
@@ -503,10 +518,18 @@ open class PolicyHandlerTest {
     @Test
     fun checkPermissions_missingRequiredCrossUserPermission_throwsException() {
         val metadata =
-            EnumPolicy.metadata.copy(
-                allowedScopes = setOf(POLICY_SCOPE_DEVICE),
-                requiredPermission = "thePermission",
-                requiredCrossUserPermission = null,
+            EnumPolicyMetadata(
+                EnumPolicy.key,
+                /* allowedScopes= */ setOf(POLICY_SCOPE_DEVICE),
+                /* affectedResource= */ RESOURCE_PER_USER,
+                /* requiredPermission= */ "thePermission",
+                /* requiredCrossUserPermission= */ null,
+                /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
+                /* applyOnFullUsersOnly= */ false,
+                /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
+                /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
             )
 
         val handler = createHandler(metadata = metadata)
@@ -957,7 +980,20 @@ open class PolicyHandlerTest {
 
     @Test
     fun checkReadResolvedPerUserPermissions_missingPermission_throwsException() {
-        val metadata = EnumPolicy.metadata.copy(requiredPermission = null)
+        val metadata =
+            EnumPolicyMetadata(
+                EnumPolicy.key,
+                /* allowedScopes= */ setOf(POLICY_SCOPE_USER),
+                /* affectedResource= */ RESOURCE_PER_USER,
+                /* requiredPermission= */ null,
+                /* requiredCrossUserPermission= */ "testCrossUserPermission",
+                /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
+                /* applyOnFullUsersOnly= */ false,
+                /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
+                /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
+            )
 
         val handler = createHandler(metadata = metadata)
         val theCaller = anyCaller
@@ -975,7 +1011,20 @@ open class PolicyHandlerTest {
 
     @Test
     fun checkReadResolvedDeviceWidePermissions_missingPermission_throwsException() {
-        val metadata = EnumPolicy.metadata.copy(requiredPermission = null)
+        val metadata =
+            EnumPolicyMetadata(
+                EnumPolicy.key,
+                /* allowedScopes= */ setOf(POLICY_SCOPE_USER),
+                /* affectedResource= */ RESOURCE_PER_USER,
+                /* requiredPermission= */ null,
+                /* requiredCrossUserPermission= */ "testCrossUserPermission",
+                /* allowedDpcTypes= */ setOf(),
+                /* featureFlag= */ null,
+                /* applyOnFullUsersOnly= */ false,
+                /* resolutionMechanism= */ ResolutionMechanismMetadata.MostRestrictive<Int>(),
+                /* allowedValues= */ setOf(EnumPolicy.VALUE_1),
+                /* defaultValue= */ 0,
+            )
 
         val handler = createHandler(metadata = metadata)
         val theCaller = anyCaller
