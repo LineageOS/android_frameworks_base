@@ -323,13 +323,15 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
     }
 
     private void removePendingTransitions(Predicate<PendingTransition> filter) {
-        for (int i = mPending.size() - 1; i >= 0; --i) {
-            PendingTransition pendingTransition = mPending.get(i);
-            if (filter.test(pendingTransition)) {
-                mPending.remove(i);
-                clearTransitionTimeoutHandler(pendingTransition);
+        mShellExecutor.execute(() -> {
+            for (int i = mPending.size() - 1; i >= 0; --i) {
+                PendingTransition pendingTransition = mPending.get(i);
+                if (filter.test(pendingTransition)) {
+                    mPending.remove(i);
+                    clearTransitionTimeoutHandler(pendingTransition);
+                }
             }
-        }
+        });
     }
 
     private void clearTransitionTimeoutHandler(PendingTransition pendingTransition) {

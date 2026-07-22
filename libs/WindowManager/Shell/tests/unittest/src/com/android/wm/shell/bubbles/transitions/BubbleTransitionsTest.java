@@ -209,6 +209,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
         };
 
         when(mTransitions.getMainExecutor()).thenReturn(syncExecutor);
+        when(mTaskOrganizer.getExecutor()).thenReturn(syncExecutor);
         mTaskViewTransitions = new TaskViewTransitions(mTransitions, mRepository, mTaskOrganizer,
                 Optional.of(mBubbleHelper), /* taskViewRootTask= */ Optional.empty());
         mBubbleTransitions = new BubbleTransitions(mContext, mTransitions, mTaskOrganizer,

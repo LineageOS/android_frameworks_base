@@ -79,16 +79,7 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
     private val repository = TaskViewRepository()
     private val bubbleHelper = TestBubbleHelper()
     private val taskOrganizer = mock<ShellTaskOrganizer>()
-    private val taskViewTransitions =
-        spy(
-            TaskViewTransitions(
-                transitions,
-                repository,
-                taskOrganizer,
-                Optional.of(bubbleHelper),
-                Optional.empty(),
-            )
-        )
+    private lateinit var taskViewTransitions: TaskViewTransitions
     private lateinit var bubbleData: BubbleData
     private val bubbleViewInfoTaskFactory = mock<BubbleViewInfoTask.Factory>()
     private lateinit var bubbleTransitions: BubbleTransitions
@@ -121,6 +112,18 @@ class BubbleTaskSwitchPlannerTest : ShellTestCase() {
     @Before
     fun setUp() {
         transitions.stub { on { mainExecutor } doReturn mainExecutor }
+        taskOrganizer.stub { on { executor } doReturn mainExecutor }
+
+        taskViewTransitions =
+            spy(
+                TaskViewTransitions(
+                    transitions,
+                    repository,
+                    taskOrganizer,
+                    Optional.of(bubbleHelper),
+                    Optional.empty(),
+                )
+            )
 
         val mockInflationTask = mock<BubbleViewInfoTask>()
         bubbleViewInfoTaskFactory.stub {

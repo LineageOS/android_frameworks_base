@@ -78,7 +78,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.Executor;
 
 /**
  * Tests of {@link TaskViewTransitions}.
@@ -107,7 +106,7 @@ public class TaskViewTransitionsTest extends ShellTestCase {
     BubbleHelper mBubbleHelper;
     private final FakeTaskViewRootTask mTaskViewRootTask = new FakeTaskViewRootTask();
 
-    Executor mExecutor = Runnable::run;
+    TestShellExecutor mTaskOrganizerExecutor = new TestShellExecutor();
     private final TestShellExecutor mShellExecutor = new TestShellExecutor();
 
     ActivityManager.RunningTaskInfo mTaskInfo;
@@ -126,7 +125,8 @@ public class TaskViewTransitionsTest extends ShellTestCase {
         mTaskInfo = createMockTaskInfo(314, mToken);
 
         mTaskViewRepository = new TaskViewRepository();
-        when(mOrganizer.getExecutor()).thenReturn(mExecutor);
+        mTaskOrganizerExecutor.mIsCurrentThread = true;
+        when(mOrganizer.getExecutor()).thenReturn(mTaskOrganizerExecutor::execute);
         mTaskViewTransitions = spy(new TaskViewTransitions(mTransitions, mTaskViewRepository,
                 mOrganizer, Optional.of(mBubbleHelper), Optional.of(mTaskViewRootTask)));
         mTaskViewTaskController = createMockTaskController(mTaskInfo);
@@ -530,6 +530,21 @@ public class TaskViewTransitionsTest extends ShellTestCase {
 
         // Remove the last one
         mTaskViewTransitions.removePendingTransitions(otherController);
+        assertThat(mTaskViewTransitions.hasPending()).isFalse();
+    }
+
+    @Test
+    public void removePendingTransitions_runsOnMainExecutor() {
+        mTaskOrganizerExecutor.mIsCurrentThread = false;
+        mTaskViewTransitions.setTaskViewVisible(mTaskViewTaskController, true);
+        assertThat(mTaskViewTransitions.hasPending()).isTrue();
+
+        mTaskViewTransitions.removePendingTransitions(mTaskViewTaskController);
+
+        // removal is dispatched to the main executor, so the transition should still be pending
+        assertThat(mTaskViewTransitions.hasPending()).isTrue();
+
+        mTaskOrganizerExecutor.flushAll();
         assertThat(mTaskViewTransitions.hasPending()).isFalse();
     }
 
