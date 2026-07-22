@@ -40,10 +40,13 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
+import com.android.server.wm.ActivityInterceptorCallback;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -88,6 +91,13 @@ public final class DataLeakPreventionService {
 
     private final DataLeakPreventionEventReporter mEventReporter;
 
+    private final ActivityInterceptorCallback mActivityInterceptorCallback =
+            new DataLeakPreventionActivityInterceptorCallback();
+
+    @VisibleForTesting
+    final DataLeakPreventionManagerInternal mLocalService =
+            new DataLeakPreventionManagerInternalImpl();
+
     // No user is managed by default.
     @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1000;
@@ -99,10 +109,6 @@ public final class DataLeakPreventionService {
     @GuardedBy("getLockObject()")
     @VisibleForTesting
     ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
-
-    @VisibleForTesting
-    final DataLeakPreventionManagerInternal mLocalService =
-            new DataLeakPreventionManagerInternalImpl();
 
     public DataLeakPreventionService(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor());
@@ -569,6 +575,17 @@ public final class DataLeakPreventionService {
         @Override
         public void onStart() {
             publishLocalService(DataLeakPreventionManagerInternal.class, mService.mLocalService);
+        }
+
+        @Override
+        public void onBootPhase(int phase) {
+            if (phase == SystemService.PHASE_ACTIVITY_MANAGER_READY) {
+                ActivityTaskManagerInternal activityTaskManagerInternal =
+                        LocalServices.getService(ActivityTaskManagerInternal.class);
+                activityTaskManagerInternal.registerActivityStartInterceptor(
+                        ActivityInterceptorCallback.DATA_LEAK_PREVENTION_ORDERED_ID,
+                        mService.mActivityInterceptorCallback);
+            }
         }
     }
 

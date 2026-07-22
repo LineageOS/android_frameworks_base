@@ -18,6 +18,11 @@ package com.android.server.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.admin.dataleakprevention.AppMatcher;
@@ -39,7 +44,11 @@ import android.os.UserHandle;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.server.LocalServices;
+import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
+import com.android.server.wm.ActivityInterceptorCallback;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -71,6 +80,7 @@ public class DataLeakPreventionServiceTest {
 
     @Mock private Context mContext;
     @Mock private PackageManager mPackageManager;
+    @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
 
     private static class TrackingDirectExecutor implements Executor {
         int executeCount = 0;
@@ -917,6 +927,42 @@ public class DataLeakPreventionServiceTest {
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
+    }
+
+    @Test
+    public void
+            testLifecycleOnBootPhase_phaseActivityManagerReady_registersActivityStartInterceptor() {
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
+        try {
+            DataLeakPreventionService.Lifecycle lifecycle =
+                    new DataLeakPreventionService.Lifecycle(mContext);
+            lifecycle.onBootPhase(SystemService.PHASE_ACTIVITY_MANAGER_READY);
+
+            verify(mActivityTaskManagerInternal)
+                    .registerActivityStartInterceptor(
+                            eq(ActivityInterceptorCallback.DATA_LEAK_PREVENTION_ORDERED_ID),
+                            any(DataLeakPreventionActivityInterceptorCallback.class));
+        } finally {
+            LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        }
+    }
+
+    @Test
+    public void testLifecycleOnBootPhase_otherPhase_doesNotRegisterInterceptor() {
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
+        try {
+            DataLeakPreventionService.Lifecycle lifecycle =
+                    new DataLeakPreventionService.Lifecycle(mContext);
+            lifecycle.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+            lifecycle.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+
+            verify(mActivityTaskManagerInternal, never())
+                    .registerActivityStartInterceptor(anyInt(), any());
+        } finally {
+            LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        }
     }
 
     private static ClipData createClipData(int length) {
