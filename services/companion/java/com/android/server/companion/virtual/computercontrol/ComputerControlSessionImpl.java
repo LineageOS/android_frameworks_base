@@ -2268,7 +2268,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final var wm = mDisplayUiContext.getSystemService(WindowManager.class);
         if (Insets.NONE.equals(mAppliedInsets)) {
             if (mInsetsProviderView != null) {
-                wm.removeView(mInsetsProviderView);
+                wm.removeViewImmediate(mInsetsProviderView);
                 mInsetsProviderView = null;
             }
             return;
