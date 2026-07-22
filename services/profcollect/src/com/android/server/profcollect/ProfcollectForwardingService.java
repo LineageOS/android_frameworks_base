@@ -203,8 +203,8 @@ public final class ProfcollectForwardingService extends SystemService {
      * Check whether profcollect is enabled through device config.
      */
     public static boolean enabled() {
-        return DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_PROFCOLLECT_NATIVE_BOOT, "enabled",
-            false) || SystemProperties.getBoolean("persist.profcollectd.enabled_override", false);
+        return DeviceConfig.getBoolean(
+                DeviceConfig.NAMESPACE_PROFCOLLECT_NATIVE_BOOT, "enabled", false);
     }
 
     /**
