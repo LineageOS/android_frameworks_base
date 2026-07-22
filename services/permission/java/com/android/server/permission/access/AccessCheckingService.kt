@@ -22,7 +22,6 @@ import android.app.AppInteractionAccessServiceInterface
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.PackageManagerInternal
-import android.content.pm.SignedPackage
 import android.os.SystemProperties
 import android.os.UserHandle
 import android.permission.flags.Flags
@@ -248,10 +247,6 @@ class AccessCheckingService(context: Context) : SystemService(context) {
                 )
             }
         }
-    }
-
-    internal fun onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {
-        mutateState { with(policy) { onAgentAllowlistChanged(agentAllowlist) } }
     }
 
     internal fun onSystemReady() {

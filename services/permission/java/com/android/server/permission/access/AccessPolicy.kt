@@ -27,7 +27,6 @@ import com.android.server.SystemConfig
 import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy
 import com.android.server.permission.access.appop.AppIdAppOpPolicy
 import com.android.server.permission.access.appop.PackageAppOpPolicy
-import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.immutable.IndexedMap
 import com.android.server.permission.access.permission.DevicePermissionPolicy
@@ -298,9 +297,9 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         }
     }
 
-    fun MutateStateScope.onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {
-        newState.mutateExternalState().apply { setAgentAllowlist(agentAllowlist) }
-        forEachPolicy { with(it) { onAgentAllowlistChanged(agentAllowlist) } }
+    fun MutateStateScope.onInteractorAllowlistChanged(interactorAllowlist: Set<SignedPackage>?) {
+        newState.mutateExternalState().apply { setInteractorAllowlist(interactorAllowlist) }
+        forEachPolicy { with(it) { onInteractorAllowlistChanged(interactorAllowlist) } }
     }
 
     fun MutateStateScope.onSystemReady() {
@@ -535,7 +534,9 @@ abstract class Policy {
 
     open fun MutateStateScope.onPackageUninstalled(packageName: String, appId: Int, userId: Int) {}
 
-    open fun MutateStateScope.onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {}
+    open fun MutateStateScope.onInteractorAllowlistChanged(
+        interactorAllowlist: Set<SignedPackage>?
+    ) {}
 
     open fun MutateStateScope.onSystemReady() {}
 

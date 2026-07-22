@@ -31,7 +31,7 @@ class AppIdAppInteractionAccessUpgrade(private val policy: AppIdAppInteractionAc
         // pregrant all existing agents and targets
         if (Flags.appInteractionAccessControlEnabled() && version < 21) {
             with(policy) {
-                if (!isValidAgent(packageState, userId)) {
+                if (!isValidInteractor(packageState, userId)) {
                     return
                 }
                 if (!packageState.isPrivileged) {

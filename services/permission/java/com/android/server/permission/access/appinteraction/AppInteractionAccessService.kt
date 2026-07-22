@@ -19,21 +19,38 @@
 package com.android.server.permission.access.appinteraction
 
 import android.Manifest
+import android.app.ActivityOptions
 import android.app.AppInteractionAccessInfo
 import android.app.AppInteractionAccessServiceInterface
-import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
+import android.app.AppInteractionManager
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
+import android.app.AppInteractionManager.ACCESS_FLAG_ONE_TIME
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_DENIED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
+import android.app.AppInteractionManager.ACTION_REQUEST_APP_INTERACTION_ACCESS
+import android.app.AppInteractionManager.EXTRA_INTERACTOR_PACKAGE_NAME
+import android.app.AppInteractionManager.EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT
+import android.app.AppInteractionManager.EXTRA_TARGET_PACKAGE_NAMES
+import android.app.AppInteractionManager.REQUEST_ACCESS_RESULT_ALLOWED
+import android.app.AppInteractionManager.REQUEST_ACCESS_RESULT_DENIED
+import android.app.AppInteractionManager.REQUEST_ACCESS_RESULT_ONE_TIME
+import android.app.AppInteractionManagerInternal.ACCESS_DENIED
 import android.app.IOnAppInteractionAccessChangeListener
-import android.content.pm.SignedPackage
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.IntentSender
 import android.os.Binder
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.os.RemoteCallback
 import android.os.RemoteCallbackList
 import android.os.RemoteException
 import android.os.UserHandle
 import android.permission.flags.Flags.appInteractionAccessControlEnabled
 import android.util.Slog
 import android.util.SparseArray
+import android.view.Display
 import com.android.server.FgThread
 import com.android.server.LocalManagerRegistry
 import com.android.server.LocalServices
@@ -44,6 +61,8 @@ import com.android.server.permission.access.util.PermissionEnforcer
 import com.android.server.pm.PackageManagerLocal
 import com.android.server.pm.UserManagerInternal
 import com.android.server.pm.pkg.PackageState
+import java.util.concurrent.Executor
+import java.util.function.Consumer
 
 class AppInteractionAccessService(private val service: AccessCheckingService) :
     AppInteractionAccessServiceInterface {
@@ -66,51 +85,122 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         policy.listener = listeners
     }
 
-    override fun getAccessRequestState(
-        agentPackageName: String,
-        agentUserId: Int,
+    override fun checkAccess(
+        interactorPackageName: String,
         targetPackageName: String,
-        targetUserId: Int,
+        userId: Int,
     ): Int {
         if (!appInteractionAccessControlEnabled()) {
-            return ACCESS_REQUEST_STATE_UNREQUESTABLE
+            return ACCESS_DENIED
         }
 
-        val methodName = "getAppInteractionAccessRequestState"
-        enforceCallingOrSelfCrossUserPermission(methodName, agentUserId, targetUserId)
-        if (!allUsersExist(methodName, agentUserId, targetUserId)) {
-            return ACCESS_REQUEST_STATE_UNREQUESTABLE
+        val methodName = "checkAccess"
+        enforceCallingOrSelfCrossUserPermission(methodName, userId)
+        if (!userExists(methodName, userId)) {
+            return ACCESS_DENIED
         }
 
-        val agentPackageState =
-            getFilteredPackageState(agentPackageName, agentUserId, methodName)
-                ?: return ACCESS_REQUEST_STATE_UNREQUESTABLE
-
-        if (agentPackageState.appId != UserHandle.getAppId(Binder.getCallingUid())) {
-            permissionEnforcer.enforceCallingOrSelfAnyPermission(
-                methodName,
-                Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
-            )
-        }
+        val interactorPackageState =
+            getFilteredPackageState(interactorPackageName, userId, methodName)
+                ?: return ACCESS_DENIED
         val targetPackageState =
-            getFilteredPackageState(targetPackageName, targetUserId, methodName)
-                ?: return ACCESS_REQUEST_STATE_UNREQUESTABLE
+            getFilteredPackageState(targetPackageName, userId, methodName) ?: return ACCESS_DENIED
 
         return service.getState {
             with(policy) {
-                getAccessRequestState(
-                    agentPackageState.appId,
-                    agentUserId,
-                    targetPackageState.appId,
-                    targetUserId,
-                )
+                checkAccess(interactorPackageState.appId, targetPackageState.appId, userId)
             }
         }
     }
 
+    override fun createRequestAccessIntentSender(
+        interactorPackageName: String,
+        targetPackageNames: Array<String>,
+        userId: Int,
+        displayId: Int,
+        executor: Executor,
+        callback: Consumer<@AppInteractionManager.RequestAccessResult IntArray>,
+    ): IntentSender? {
+        val methodName = "createRequestAccessIntentSender"
+        if (!appInteractionAccessControlEnabled()) {
+            Slog.w(LOG_TAG, "$methodName: appInteractionAccessControlEnabled flag not enabled")
+            return null
+        }
+        if (!userExists(methodName, userId)) {
+            return null
+        }
+        val interactorPackageState =
+            getUnfilteredPackageState(interactorPackageName, userId, methodName) ?: return null
+
+        val remoteCallback = RemoteCallback { bundle ->
+            val results =
+                bundle?.getIntArray(EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT)
+                    ?: IntArray(targetPackageNames.size) { REQUEST_ACCESS_RESULT_DENIED }
+            results.forEachIndexed { i, result ->
+                if (i >= targetPackageNames.size) return@forEachIndexed
+                val targetPackageName = targetPackageNames[i]
+                val newFlags =
+                    when (result) {
+                        REQUEST_ACCESS_RESULT_ALLOWED -> ACCESS_FLAG_USER_GRANTED
+                        REQUEST_ACCESS_RESULT_ONE_TIME ->
+                            ACCESS_FLAG_USER_GRANTED or ACCESS_FLAG_ONE_TIME
+                        else -> ACCESS_FLAG_USER_DENIED
+                    }
+                updateAccessFlags(
+                    interactorPackageName,
+                    userId,
+                    targetPackageName,
+                    userId,
+                    ACCESS_FLAG_MASK_USER,
+                    newFlags,
+                )
+            }
+            executor.execute { callback.accept(results) }
+        }
+
+        val hasDisplayId = displayId != Display.INVALID_DISPLAY
+        val intent =
+            Intent(ACTION_REQUEST_APP_INTERACTION_ACCESS).apply {
+                putExtra(EXTRA_INTERACTOR_PACKAGE_NAME, interactorPackageName)
+                putExtra(EXTRA_TARGET_PACKAGE_NAMES, targetPackageNames)
+                putExtra(Intent.EXTRA_USER, UserHandle.of(userId))
+                putExtra(Intent.EXTRA_REMOTE_CALLBACK, remoteCallback)
+                if (hasDisplayId) {
+                    setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+        val componentName = intent.resolveActivity(context.packageManager) ?: return null
+        intent.setComponent(componentName)
+        val optionsBundle =
+            ActivityOptions.makeBasic()
+                .apply {
+                    setPendingIntentCreatorBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    )
+                    if (hasDisplayId) {
+                        setLaunchDisplayId(displayId)
+                    }
+                }
+                .toBundle()
+        val identity = Binder.clearCallingIdentity()
+        try {
+            return PendingIntent.getActivityAsUser(
+                    context,
+                    UserHandle.getUid(userId, interactorPackageState.appId),
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    optionsBundle,
+                    UserHandle.of(userId),
+                )
+                .intentSender
+        } finally {
+            Binder.restoreCallingIdentity(identity)
+        }
+    }
+
     override fun getAccessFlags(
-        agentPackageName: String,
-        agentUserId: Int,
+        interactorPackageName: String,
+        interactorUserId: Int,
         targetPackageName: String,
         targetUserId: Int,
     ): Int {
@@ -119,8 +209,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         }
 
         val methodName = "getAppInteractionAccessFlags"
-        enforceCallingOrSelfCrossUserPermission(methodName, agentUserId, targetUserId)
-        if (!allUsersExist(methodName, agentUserId, targetUserId)) {
+        enforceCallingOrSelfCrossUserPermission(methodName, interactorUserId, targetUserId)
+        if (!allUsersExist(methodName, interactorUserId, targetUserId)) {
             return 0
         }
 
@@ -129,16 +219,16 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        val agentPackageState =
-            getFilteredPackageState(agentPackageName, agentUserId, methodName) ?: return 0
+        val interactorPackageState =
+            getFilteredPackageState(interactorPackageName, interactorUserId, methodName) ?: return 0
         val targetPackageState =
             getFilteredPackageState(targetPackageName, targetUserId, methodName) ?: return 0
 
         return service.getState {
             with(policy) {
                 getAccessFlags(
-                    agentPackageState.appId,
-                    agentUserId,
+                    interactorPackageState.appId,
+                    interactorUserId,
                     targetPackageState.appId,
                     targetUserId,
                 )
@@ -146,13 +236,9 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         }
     }
 
-    override fun setAgentAllowlist(agentAllowlist: Set<SignedPackage>?) {
-        service.onAgentAllowlistChanged(agentAllowlist)
-    }
-
     override fun updateAccessFlags(
-        agentPackageName: String,
-        agentUserId: Int,
+        interactorPackageName: String,
+        interactorUserId: Int,
         targetPackageName: String,
         targetUserId: Int,
         flagMask: Int,
@@ -163,8 +249,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         }
 
         val methodName = "updateAppInteractionAccessFlags"
-        enforceCallingOrSelfCrossUserPermission(methodName, agentUserId, targetUserId)
-        if (!allUsersExist(methodName, agentUserId, targetUserId)) {
+        enforceCallingOrSelfCrossUserPermission(methodName, interactorUserId, targetUserId)
+        if (!allUsersExist(methodName, interactorUserId, targetUserId)) {
             return false
         }
 
@@ -173,8 +259,9 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        val agentPackageState =
-            getFilteredPackageState(agentPackageName, agentUserId, methodName) ?: return false
+        val interactorPackageState =
+            getFilteredPackageState(interactorPackageName, interactorUserId, methodName)
+                ?: return false
         val targetPackageState =
             getFilteredPackageState(targetPackageName, targetUserId, methodName) ?: return false
         var changed = true
@@ -182,8 +269,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             with(policy) {
                 changed =
                     updateAccessFlags(
-                        agentPackageState.appId,
-                        agentUserId,
+                        interactorPackageState.appId,
+                        interactorUserId,
                         targetPackageState.appId,
                         targetUserId,
                         flagMask,
@@ -194,12 +281,12 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         return changed
     }
 
-    override fun getAgentPackageNames(userId: Int): List<String> {
+    override fun getInteractorPackageNames(userId: Int): List<String> {
         if (!appInteractionAccessControlEnabled()) {
             return emptyList()
         }
 
-        val methodName = "getAgentPackageNames"
+        val methodName = "getInteractorPackageNames"
         if (!userExists(methodName, userId)) {
             return emptyList()
         }
@@ -210,16 +297,16 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         )
 
         return service.getState {
-            with(policy) { filterPackageNames(getAgentPackageNames(userId), userId) }
+            with(policy) { filterPackageNames(getInteractorPackageNames(userId), userId) }
         }
     }
 
-    override fun getAgentAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
+    override fun getInteractorAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
         if (!appInteractionAccessControlEnabled()) {
             return null
         }
 
-        val methodName = "getAgentAccessFlags"
+        val methodName = "getInteractorAccessFlags"
         if (!userExists(methodName, userId)) {
             return null
         }
@@ -229,7 +316,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        val agentPackageState =
+        val interactorPackageState =
             getFilteredPackageState(packageName, userId, methodName) ?: return null
 
         // TODO(b/527071556): check the AF and CC allowlists
@@ -241,11 +328,15 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                     buildMap {
                         targetPackageNames.forEachIndexed { _, targetPackageName ->
                             val targetPackageState =
-                                filterPackageState(snapshot, targetPackageName, userId)
+                                filterPackageState(
+                                    snapshot.getPackageState(targetPackageName),
+                                    targetPackageName,
+                                    userId,
+                                )
                             if (targetPackageState != null) {
                                 this[targetPackageName] =
                                     getAccessFlags(
-                                        agentPackageState.appId,
+                                        interactorPackageState.appId,
                                         userId,
                                         targetPackageState.appId,
                                         userId,
@@ -281,15 +372,19 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         return service.getState {
             with(policy) {
                 packageManagerLocal.withFilteredSnapshot().use { snapshot ->
-                    val agentPackageNames = getAgentPackageNames(userId)
+                    val interactorPackageNames = getInteractorPackageNames(userId)
                     buildMap {
-                        agentPackageNames.forEachIndexed { _, agentPackageName ->
-                            val agentPackageState =
-                                filterPackageState(snapshot, agentPackageName, userId)
-                            if (agentPackageState != null) {
-                                this[agentPackageName] =
+                        interactorPackageNames.forEachIndexed { _, interactorPackageName ->
+                            val interactorPackageState =
+                                filterPackageState(
+                                    snapshot.getPackageState(interactorPackageName),
+                                    interactorPackageName,
+                                    userId,
+                                )
+                            if (interactorPackageState != null) {
+                                this[interactorPackageName] =
                                     getAccessFlags(
-                                        agentPackageState.appId,
+                                        interactorPackageState.appId,
                                         userId,
                                         targetPackageState.appId,
                                         userId,
@@ -388,10 +483,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
     private fun enforceCallingOrSelfCrossUserPermission(
         message: String?,
-        agentUserId: Int,
+        interactorUserId: Int,
         targetUserId: Int,
     ) {
-        enforceCallingOrSelfCrossUserPermission(message, agentUserId)
+        enforceCallingOrSelfCrossUserPermission(message, interactorUserId)
         enforceCallingOrSelfCrossUserPermission(message, targetUserId)
     }
 
@@ -421,7 +516,12 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         methodName: String,
     ): PackageState? =
         packageManagerLocal.withFilteredSnapshot().use { snapshot ->
-            filterPackageState(snapshot, packageName, userId, methodName)
+            filterPackageState(
+                snapshot.getPackageState(packageName),
+                packageName,
+                userId,
+                methodName,
+            )
         }
 
     private fun filterPackageNames(packageNames: List<String>, userId: Int): List<String> =
@@ -429,26 +529,38 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             buildList {
                 packageNames.forEachIndexed { _, packageName ->
                     this +=
-                        filterPackageState(snapshot, packageName, userId)?.packageName
-                            ?: return@forEachIndexed
+                        filterPackageState(
+                                snapshot.getPackageState(packageName),
+                                packageName,
+                                userId,
+                            )
+                            ?.packageName ?: return@forEachIndexed
                 }
             }
         }
 
+    private fun getUnfilteredPackageState(
+        packageName: String,
+        userId: Int,
+        methodName: String? = null,
+    ): PackageState? =
+        packageManagerLocal.withUnfilteredSnapshot().use {
+            filterPackageState(it.packageStates[packageName], packageName, userId, methodName)
+        }
+
     private fun filterPackageState(
-        snapshot: PackageManagerLocal.FilteredSnapshot,
+        packageState: PackageState?,
         packageName: String,
         userId: Int,
         methodName: String? = null,
     ): PackageState? {
-        val state = snapshot.getPackageState(packageName)
-        if (state == null || !state.getUserStateOrDefault(userId).isInstalled) {
+        if (packageState == null || !packageState.getUserStateOrDefault(userId).isInstalled) {
             if (methodName != null) {
                 Slog.w(LOG_TAG, "$methodName: Unknown package $packageName")
             }
             return null
         }
-        return state
+        return packageState
     }
 
     private class OnAccessChangeListeners(looper: Looper) :
@@ -457,13 +569,13 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         private val listeners =
             SparseArray<RemoteCallbackList<IOnAppInteractionAccessChangeListener>>()
 
-        private val changedAgentUids = MutableIntSet()
+        private val changedInteractorUids = MutableIntSet()
 
         override fun handleMessage(msg: Message) {
-            val agentUid = msg.what
-            listeners[UserHandle.getUserId(agentUid)]?.broadcast { listener ->
+            val interactorUid = msg.what
+            listeners[UserHandle.getUserId(interactorUid)]?.broadcast { listener ->
                 try {
-                    listener.onAppInteractionAccessChanged(agentUid)
+                    listener.onAppInteractionAccessChanged(interactorUid)
                 } catch (e: RemoteException) {
                     Slog.e(LOG_TAG, "Error when calling OnAppInteractionAccessChangedListener", e)
                 }
@@ -478,15 +590,15 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             listeners[userId]?.unregister(listener)
         }
 
-        override fun onAppInteractionAccessFlagsChanged(agentUid: Int) {
-            changedAgentUids += agentUid
+        override fun onAppInteractionAccessFlagsChanged(interactorUid: Int) {
+            changedInteractorUids += interactorUid
         }
 
         override fun onStateMutated() {
-            changedAgentUids.forEachIndexed { _, agentUid ->
-                obtainMessage(agentUid).sendToTarget()
+            changedInteractorUids.forEachIndexed { _, interactorUid ->
+                obtainMessage(interactorUid).sendToTarget()
             }
-            changedAgentUids.clear()
+            changedInteractorUids.clear()
         }
     }
 
