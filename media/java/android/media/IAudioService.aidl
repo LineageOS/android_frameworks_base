@@ -237,9 +237,6 @@ interface IAudioService {
 
     int getRingerModeInternal();
 
-    @EnforcePermission("MODIFY_AUDIO_SETTINGS_PRIVILEGED")
-    int getInternalRingerMode();
-
     boolean isValidRingerMode(int ringerMode);
 
     void setVibrateSetting(int vibrateType, int vibrateSetting);
