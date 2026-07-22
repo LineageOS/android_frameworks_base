@@ -97,34 +97,38 @@ public final class InputRouteManager {
                 public void onAudioDevicesAdded(@NonNull AudioDeviceInfo[] addedDevices) {
                     Slog.v(TAG, "onAudioDevicesAdded");
                     for (AudioDeviceInfo deviceInfo : addedDevices) {
-                        if (!deviceInfo.isSource()) continue;
                         Slog.v(TAG,
                                 "onAudioDevicesAdded: enumerating"
                                 + ": type=" + deviceInfo.getType()
                                 + ", name=" + deviceInfo.getProductName()
                                 + ", isSource=" + deviceInfo.isSource()
                                 + ", isSink=" + deviceInfo.isSink());
-                        mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
-                        dispatchInputDeviceListUpdate();
-                        break;
                     }
+                    // Process input device list updates on any device add/rm event.
+                    // For wired duplex accessories (e.g., USB headsets), race conditions in
+                    // ALSA/AudioService teardown mean onAudioDevicesRemoved probabilistically
+                    // reports only isSink without delivering a separate isSource callback.
+                    mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
+                    dispatchInputDeviceListUpdate();
                 }
 
                 @Override
                 public void onAudioDevicesRemoved(@NonNull AudioDeviceInfo[] removedDevices) {
                     Slog.v(TAG, "onAudioDevicesRemoved");
                     for (AudioDeviceInfo deviceInfo : removedDevices) {
-                        if (!deviceInfo.isSource()) continue;
                         Slog.v(TAG,
                                 "onAudioDevicesRemoved: enumerating"
                                 + ": type=" + deviceInfo.getType()
                                 + ", name=" + deviceInfo.getProductName()
                                 + ", isSource=" + deviceInfo.isSource()
                                 + ", isSink=" + deviceInfo.isSink());
-                        mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
-                        dispatchInputDeviceListUpdate();
-                        break;
                     }
+                    // Process input device list updates on any device add/rm event.
+                    // For wired duplex accessories (e.g., USB headsets), race conditions in
+                    // ALSA/AudioService teardown mean onAudioDevicesRemoved probabilistically
+                    // reports only isSink without delivering a separate isSource callback.
+                    mSelectedDeviceAttributes = retrieveDefaultSelectedInputDeviceAttrs();
+                    dispatchInputDeviceListUpdate();
                 }
             };
 
