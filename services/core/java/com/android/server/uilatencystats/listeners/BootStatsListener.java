@@ -35,8 +35,8 @@ import java.util.List;
 @Hide
 public final class BootStatsListener implements UiLatencyEventListener {
     private static final String TAG = "BootStatsListener";
-    private static final long REGULAR_BOOT_THRESHOLD_MS = 15_000;
-    private static final long OTA_BOOT_THRESHOLD_MS = 30_000;
+    private static final long REGULAR_BOOT_THRESHOLD_MS = 10_000;
+    private static final long OTA_BOOT_THRESHOLD_MS = 25_000;
 
     private final SystemServiceManager mSystemServiceManager;
     private boolean mHasSentLauncherShownReport = false;
