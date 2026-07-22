@@ -59,6 +59,7 @@ import android.view.View;
 import android.view.ViewStructure;
 import android.view.WindowManager;
 import android.view.contentcapture.ContentCaptureSession.FlushReason;
+import android.view.contentcapture.flags.Flags;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -812,7 +813,7 @@ public final class ContentCaptureManager {
      * {@link android.view.WindowManager.LayoutParams#FLAG_SECURE}.
      */
     @Deprecated
-    @FlaggedApi("android.view.contentcapture.flags.deprecate_set_content_capture_enabled")
+    @FlaggedApi(Flags.FLAG_DEPRECATE_SET_CONTENT_CAPTURE_ENABLED)
     public void setContentCaptureEnabled(boolean enabled) {
         if (deprecateSetContentCaptureEnabled()
                 && CompatChanges.isChangeEnabled(DEPRECATE_SET_CONTENT_CAPTURE_ENABLED)) {

@@ -16,7 +16,6 @@
 package android.view.contentcapture;
 
 import static android.view.contentcapture.ContentCaptureManager.NO_SESSION_ID;
-import static android.view.contentcapture.flags.Flags.deprecateSetContentCaptureEnabled;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -35,6 +34,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.view.Display;
 import android.view.View;
+import android.view.contentcapture.flags.Flags;
 
 import com.android.internal.util.Preconditions;
 
@@ -67,7 +67,7 @@ public final class ContentCaptureContext implements Parcelable {
      */
     @SystemApi
     @Deprecated
-    @FlaggedApi("android.view.contentcapture.flags.deprecate_set_content_capture_enabled")
+    @FlaggedApi(Flags.FLAG_DEPRECATE_SET_CONTENT_CAPTURE_ENABLED)
     public static final int FLAG_DISABLED_BY_APP = 0x1;
 
     /**
