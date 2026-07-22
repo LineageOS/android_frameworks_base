@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಆಗಿದ್ದರೂ ಸಹ ಕಾರ್ಯಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ನೀವು ಅನುಮತಿಸಿದ ಆ್ಯಪ್‌ಗಳ ಸ್ಕ್ರೀನ್ ಕಂಟೆಂಟ್ ಅನ್ನು ನೋಡಿ ಮತ್ತು ಅದರೊಂದಿಗೆ ಸಂವಹನ ನಡೆಸಿ."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ಆ್ಯಪ್‌ನ ಸ್ಕ್ರೀನ್ ಕಂಟೆಂಟ್ ಅನ್ನು ಬಳಸುತ್ತದೆ, ಇದರಿಂದ ನೀವು ಸಲಹೆಗಳನ್ನು ನೋಡಬಹುದು."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ಕ್ರಾಸ್-ಸಾಧನ ಪ್ರಮಾಣೀಕರಣ"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ಈ ಸಾಧನವನ್ನು ದೃಢೀಕರಿಸಲು ಮತ್ತು ಅನ್‌ಲಾಕ್ ಮಾಡಲು ವಿಶ್ವಾಸಾರ್ಹ ಸಾಧನವನ್ನು ಅನುಮತಿಸಿ."</string>
 </resources>

@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Vazifalarni bajarishda yordam berish uchun ruxsat berilgan ilovalar ekran kontentini koʻrib, hatto ekran qulflangan boʻlsa ham, ular bilan oʻzaro aloqa qilishi mumkin."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Faol yordam"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Takliflarni koʻrishingiz uchun ilovaning ekran kontentidan foydalanadi."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Qurilmalararo autentifikatsiya"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Ishonchli qurilmaga bu qurilmani autentifikatsiya qilib, qulfdan chiqarishga ruxsat bering."</string>
 </resources>

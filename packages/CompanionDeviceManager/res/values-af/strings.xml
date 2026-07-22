@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Sien die skerminhoud van apps wat jy toegelaat het om jou te help om take te voltooi, en hê daarmee interaksie, selfs al is die skerm gesluit."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktiewe bystand"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Gebruik ’n app se skerminhoud sodat jy voorstelle kan sien."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Kruistoestelstawing"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Laat ’n vertroude toestel toe om hierdie toestel te staaf en te ontsluit."</string>
 </resources>

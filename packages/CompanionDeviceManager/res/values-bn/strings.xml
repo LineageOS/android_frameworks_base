@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"স্ক্রিন লক করা থাকলেও, টাস্ক সম্পূর্ণ করার ব্যাপারে সহায়তা পেতে আপনার অনুমতি দেওয়া সব অ্যাপের স্ক্রিন কন্টেন্ট দেখুন ও সেগুলির সাথে ইন্টার‍্যাক্ট করুন।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"প্রোঅ্যাক্টিভ অ্যাসিস্ট্যান্স"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"আপনাকে সাজেশন দেখানোর জন্য এটি অ্যাপের স্ক্রিন কন্টেন্ট ব্যবহার করে।"</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ক্রস-ডিভাইস যাচাইকরণ"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"এই ডিভাইস যাচাই ও আনলক করার জন্য কোনও বিশ্বস্ত ডিভাইসকে অনুমতি দিন।"</string>
 </resources>

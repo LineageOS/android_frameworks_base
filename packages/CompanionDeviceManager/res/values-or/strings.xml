@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"ସ୍କ୍ରିନ ଲକ ଥିଲେ ମଧ୍ୟ ଆପଣଙ୍କୁ ଟାସ୍କଗୁଡ଼ିକ ସମ୍ପୂର୍ଣ୍ଣ କରିବାରେ ସାହାଯ୍ୟ କରିବା ପାଇଁ ଆପଣ ଅନୁମତି ଦେଇଥିବା ଆପ୍ସର ସ୍କ୍ରିନ ବିଷୟବସ୍ତୁକୁ ଦେଖନ୍ତୁ ଏବଂ ସେଗୁଡ଼ିକ ସହ ଇଣ୍ଟରାକ୍ଟ କରନ୍ତୁ।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ଏକ ଆପର ସ୍କ୍ରିନ ବିଷୟବସ୍ତୁକୁ ବ୍ୟବହାର କରେ ଯାହା ଫଳରେ ଆପଣ ପରାମର୍ଶଗୁଡ଼ିକୁ ଦେଖିପାରିବେ।"</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"କ୍ରସ-ଡିଭାଇସ ପ୍ରମାଣୀକରଣ"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ଏହି ଡିଭାଇସକୁ ପ୍ରମାଣୀକରଣ କରି ଅନଲକ କରିବା ପାଇଁ ଏକ ବିଶ୍ୱସ୍ତ ଡିଭାଇସକୁ ଅନୁମତି ଦିଅନ୍ତୁ।"</string>
 </resources>
