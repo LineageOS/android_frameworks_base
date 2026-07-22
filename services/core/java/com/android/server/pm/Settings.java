@@ -1494,8 +1494,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         // the shared user signatures as well.
         SharedUserSetting sharedUserSetting = getSharedUserSettingLPr(p);
         if (sharedUserSetting != null) {
-            if (sharedUserSetting.signatures.mSigningDetails.getSignatures() == null) {
-                sharedUserSetting.signatures.mSigningDetails = pkg.getSigningDetails();
+            if (sharedUserSetting.signatures.getSigningDetails().getSignatures() == null) {
+                sharedUserSetting.signatures.setSigningDetails(pkg.getSigningDetails());
             }
         }
         addPackageSettingLPw(p, sharedUserSetting);

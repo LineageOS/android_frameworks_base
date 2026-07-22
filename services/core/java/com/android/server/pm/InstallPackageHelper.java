@@ -496,7 +496,7 @@ final class InstallPackageHelper {
         }
         if (reconciledPkg.mSharedUserSignaturesChanged) {
             sharedUserSetting.signaturesChanged = Boolean.TRUE;
-            sharedUserSetting.signatures.mSigningDetails = reconciledPkg.mSigningDetails;
+            sharedUserSetting.signatures.setSigningDetails(reconciledPkg.mSigningDetails);
         }
         pkgSetting.setSigningDetails(reconciledPkg.mSigningDetails);
 

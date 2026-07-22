@@ -399,7 +399,7 @@ public class PackageManagerServiceUtils {
     private static boolean matchSignaturesCompat(String packageName,
             PackageSignatures packageSignatures, SigningDetails parsedSignatures) {
         ArraySet<Signature> existingSet = new ArraySet<Signature>();
-        for (Signature sig : packageSignatures.mSigningDetails.getSignatures()) {
+        for (Signature sig : packageSignatures.getSigningDetails().getSignatures()) {
             existingSet.add(sig);
         }
         ArraySet<Signature> scannedCompatSet = new ArraySet<Signature>();
@@ -416,7 +416,7 @@ public class PackageManagerServiceUtils {
         // make sure the expanded scanned set contains all signatures in the existing one
         if (scannedCompatSet.equals(existingSet)) {
             // migrate the old signatures to the new scheme
-            packageSignatures.mSigningDetails = parsedSignatures;
+            packageSignatures.setSigningDetails(parsedSignatures);
             return true;
         } else if (parsedSignatures.hasPastSigningCertificates()) {
 
@@ -549,12 +549,12 @@ public class PackageManagerServiceUtils {
             if (!match && compareRecover) {
                 match =
                         matchSignaturesRecover(packageName,
-                                sharedUserSetting.signatures.mSigningDetails,
+                                sharedUserSetting.signatures.getSigningDetails(),
                                 parsedSignatures,
                                 SigningDetails.CertCapabilities.SHARED_USER_ID)
                         || matchSignaturesRecover(packageName,
                                 parsedSignatures,
-                                sharedUserSetting.signatures.mSigningDetails,
+                                sharedUserSetting.signatures.getSigningDetails(),
                                 SigningDetails.CertCapabilities.SHARED_USER_ID);
                 compatMatch |= match;
             }
@@ -567,7 +567,7 @@ public class PackageManagerServiceUtils {
             // If the lineage of this package diverges from the lineage of the sharedUserId then
             // do not allow the installation to proceed.
             if (!parsedSignatures.hasCommonAncestor(
-                    sharedUserSetting.signatures.mSigningDetails)) {
+                    sharedUserSetting.signatures.getSigningDetails())) {
                 throw new PackageManagerException(INSTALL_FAILED_SHARED_USER_INCOMPATIBLE,
                         "Package " + packageName + " has a signing lineage "
                                 + "that diverges from the lineage of the sharedUserId");

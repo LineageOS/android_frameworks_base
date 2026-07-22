@@ -3090,7 +3090,7 @@ public class ComputerEngine implements Computer {
         final Object obj = mSettings.getSettingBase(appId);
         if (obj != null) {
             if (obj instanceof SharedUserSetting) {
-                return ((SharedUserSetting) obj).signatures.mSigningDetails;
+                return ((SharedUserSetting) obj).signatures.getSigningDetails();
             } else if (obj instanceof PackageStateInternal) {
                 final PackageStateInternal ps = (PackageStateInternal) obj;
                 return ps.getSigningDetails();
@@ -4335,7 +4335,7 @@ public class ComputerEngine implements Computer {
             if (shouldFilterApplicationIncludingUninstalled(sus, callingUid, userId)) {
                 return null;
             }
-            return sus.signatures.mSigningDetails;
+            return sus.signatures.getSigningDetails();
         } else if (obj instanceof PackageSetting) {
             final PackageSetting ps = (PackageSetting) obj;
             if (shouldFilterApplicationIncludingUninstalled(ps, callingUid, userId)) {
@@ -5295,8 +5295,8 @@ public class ComputerEngine implements Computer {
         final SigningInfo initiatingPackageSigningInfo;
         final PackageSignatures signatures = installSource.mInitiatingPackageSignatures;
         if (initiatingPackageName != null && signatures != null
-                && signatures.mSigningDetails != SigningDetails.UNKNOWN) {
-            initiatingPackageSigningInfo = new SigningInfo(signatures.mSigningDetails);
+                && signatures.getSigningDetails() != SigningDetails.UNKNOWN) {
+            initiatingPackageSigningInfo = new SigningInfo(signatures.getSigningDetails());
         } else {
             initiatingPackageSigningInfo = null;
         }
