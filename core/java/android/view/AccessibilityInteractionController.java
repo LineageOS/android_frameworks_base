@@ -360,66 +360,126 @@ public final class AccessibilityInteractionController {
 
         args.recycle();
 
-        View requestedView = null;
-        AccessibilityNodeInfo requestedNode = null;
         boolean interruptPrefetch =
                 ((flags & AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE) == 0);
 
         ArrayList<AccessibilityNodeInfo> infos = mTempAccessibilityNodeInfoList;
         infos.clear();
+
         try {
-            if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null) {
-                return;
-            }
             setAccessibilityFetchFlags(flags);
-            requestedView = findViewByAccessibilityId(accessibilityViewId);
-            if (requestedView != null && isShown(requestedView)) {
-                requestedNode = populateAccessibilityNodeInfoForView(
-                        requestedView, arguments, virtualDescendantId);
-                mPrefetcher.mInterruptPrefetch = interruptPrefetch;
-                mPrefetcher.mFetchFlags = flags & AccessibilityNodeInfo.FLAG_PREFETCH_MASK;
 
-                if (!interruptPrefetch) {
-                    infos.add(requestedNode);
-                    mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
-                            requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
-                            infos);
-                    resetAccessibilityFetchFlags();
-                }
-            }
-        } finally {
-            if (!interruptPrefetch) {
-                // Return found node and prefetched nodes in one IPC.
-                updateInfosForViewportAndReturnFindNodeResult(infos, callback, interactionId, spec,
-                        matrixValues, interactiveRegion);
-
-                final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
-                        getSatisfiedRequestInPrefetch(requestedNode == null ? null : requestedNode,
-                               infos, flags);
-                if (satisfiedRequest != null) {
-                    returnFindNodeResult(satisfiedRequest);
-                }
+            // Verify integrity of view root
+            if (mViewRootImpl.mView == null || mViewRootImpl.mAttachInfo == null) {
+                onFindNodeResult(null, infos, flags, callback, interactionId, spec,
+                        matrixValues, interactiveRegion, interruptPrefetch);
                 return;
+            }
+
+            // Verify visibility of target view
+            final View requestedView = findViewByAccessibilityId(accessibilityViewId);
+            if (!isShown(requestedView)) {
+                onFindNodeResult(null, infos, flags, callback, interactionId, spec,
+                        matrixValues, interactiveRegion, interruptPrefetch);
+                return;
+            }
+
+            // Populate requested node
+            final AccessibilityNodeInfo requestedNode = populateAccessibilityNodeInfoForView(
+                    requestedView, arguments, virtualDescendantId);
+            if (requestedNode == null) {
+                onFindNodeResult(null, infos, flags, callback, interactionId, spec,
+                        matrixValues, interactiveRegion, interruptPrefetch);
+                return;
+            }
+
+            // Configure & execute prefetching
+            mPrefetcher.mInterruptPrefetch = interruptPrefetch;
+            mPrefetcher.mFetchFlags = flags & AccessibilityNodeInfo.FLAG_PREFETCH_MASK;
+            if (interruptPrefetch) {
+                onFindNodeResult(requestedNode, infos, flags, callback, interactionId, spec,
+                        matrixValues, interactiveRegion, true);
+                // If interrupting prefetch, return find results before doing any prefetching.
+                prefetchAfterFindNodeResults(
+                        requestedView, requestedNode, infos, flags, callback, interactionId, spec,
+                        matrixValues, interactiveRegion);
             } else {
-                // Return found node.
-                updateInfoForViewportAndReturnFindNodeResult(
-                        requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
+                // If not interrupting prefetch, we can prefetch before returning find results.
+                prefetchAndReturnResultsTogether(requestedView, requestedNode, infos, flags,
                         callback, interactionId, spec, matrixValues, interactiveRegion);
             }
+        } finally {
+            resetAccessibilityFetchFlags();
         }
-        mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
-                requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode), infos);
-        resetAccessibilityFetchFlags();
-        updateInfosForViewPort(infos, spec, matrixValues, interactiveRegion);
-        final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
-                getSatisfiedRequestInPrefetch(requestedNode == null ? null : requestedNode, infos,
-                        flags);
+    }
 
-        // Return prefetch result separately.
-        returnPrefetchResult(interactionId, infos, callback);
+    private void onFindNodeResult(
+            AccessibilityNodeInfo requestedNode, List<AccessibilityNodeInfo> infos,
+            int flags, IAccessibilityInteractionConnectionCallback callback, int interactionId,
+            MagnificationSpec spec, float[] matrixValues, Region interactiveRegion,
+            boolean interruptPrefetch) {
+        if (interruptPrefetch) {
+            // Return found node immediately.
+            updateInfoForViewportAndReturnFindNodeResult(
+                    requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
+                    callback, interactionId, spec, matrixValues, interactiveRegion);
+        } else {
+            if (infos != null) {
+                updateInfosForViewPort(infos, spec, matrixValues, interactiveRegion);
+            }
 
-        if (satisfiedRequest != null) {
-            returnFindNodeResult(satisfiedRequest);
+            // Check infos for satisfied pending request (will remove satisfying node from 'infos')
+            final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
+                    getSatisfiedRequestInPrefetch(requestedNode, infos, flags);
+
+            // Return found node & prefetched nodes in one IPC, then clear infos
+            returnFindNodesResult(infos, callback, interactionId);
+
+            if (satisfiedRequest != null) {
+                returnFindNodeResult(satisfiedRequest);
+            }
+        }
+    }
+
+    private void prefetchAfterFindNodeResults(
+            View requestedView, AccessibilityNodeInfo requestedNode,
+            List<AccessibilityNodeInfo> infos, int flags,
+            IAccessibilityInteractionConnectionCallback callback, int interactionId,
+            MagnificationSpec spec, float[] matrixValues, Region interactiveRegion) {
+        // After returning results, we can try prefetching.
+        try {
+            mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
+                    requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
+                    infos);
+        } finally {
+            updateInfosForViewPort(infos, spec, matrixValues, interactiveRegion);
+
+            // Check infos for satisfied pending request (will not touch current request).
+            final SatisfiedFindAccessibilityNodeByAccessibilityIdRequest satisfiedRequest =
+                    getSatisfiedRequestInPrefetch(requestedNode, infos, flags);
+
+            // Return prefetch result separately.
+            returnPrefetchResult(interactionId, infos, callback);
+
+            if (satisfiedRequest != null) {
+                returnFindNodeResult(satisfiedRequest);
+            }
+        }
+    }
+
+    private void prefetchAndReturnResultsTogether(
+            View requestedView, AccessibilityNodeInfo requestedNode,
+            List<AccessibilityNodeInfo> infos, int flags,
+            IAccessibilityInteractionConnectionCallback callback, int interactionId,
+            MagnificationSpec spec, float[] matrixValues, Region interactiveRegion) {
+        infos.add(requestedNode);
+        try {
+            mPrefetcher.prefetchAccessibilityNodeInfos(requestedView,
+                    requestedNode == null ? null : new AccessibilityNodeInfo(requestedNode),
+                    infos);
+        } finally {
+            onFindNodeResult(requestedNode, infos, flags, callback, interactionId, spec,
+                    matrixValues, interactiveRegion, false);
         }
     }
 
