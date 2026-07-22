@@ -395,13 +395,13 @@ class KeyguardTouchHandlingInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DOUBLE_TAP_TO_SLEEP)
-    fun onDoubleClick_doubleTapEnabled() {
+    fun onDoubleTap_doubleTapEnabled() {
         testScope.runTest {
             secureSettingsRepository.setBoolean(Settings.Secure.DOUBLE_TAP_TO_SLEEP, true)
             val isEnabled by collectLastValue(underTest.isDoubleTapHandlingEnabled)
             runCurrent()
 
-            underTest.onDoubleClick()
+            underTest.onDoubleTap()
 
             assertThat(isEnabled).isTrue()
             verify(powerManager)
@@ -411,13 +411,13 @@ class KeyguardTouchHandlingInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DOUBLE_TAP_TO_SLEEP)
-    fun onDoubleClick_doubleTapDisabled() {
+    fun onDoubleTap_doubleTapDisabled() {
         testScope.runTest {
             secureSettingsRepository.setBoolean(Settings.Secure.DOUBLE_TAP_TO_SLEEP, false)
             val isEnabled by collectLastValue(underTest.isDoubleTapHandlingEnabled)
             runCurrent()
 
-            underTest.onDoubleClick()
+            underTest.onDoubleTap()
 
             assertThat(isEnabled).isFalse()
             verify(powerManager, never())
