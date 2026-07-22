@@ -210,11 +210,12 @@ public final class RemoteFloatingToolbarPopup2
                 mSelectionToolbarProvider.openSession(request, mContext.getMainExecutor(), this);
             } else {
                 mPendingSessionCall = () -> mSession.update(isLayoutRequired,
-                        getToolbarMenuItems(menuItems), contentRect, suggestedWidth);
+                        getToolbarMenuItems(menuItems), contentRect, suggestedWidth,
+                        screenViewPort);
             }
         } else {
             mSession.update(isLayoutRequired, getToolbarMenuItems(menuItems), contentRect,
-                    suggestedWidth);
+                    suggestedWidth, screenViewPort);
         }
 
         mState = TOOLBAR_STATE_SHOWN;
