@@ -1090,7 +1090,7 @@ public class OverScroller {
                 }
 
                 case KINEMATIC_FLING: {
-                    mKinematicScrollerSystem.advanceTo(time);
+                    mKinematicScrollerSystem.advanceToMillis(time);
                     float relativePosition = mKinematicScrollerSystem.getCurrentPosition();
                     mCurrVelocity = mKinematicScrollerSystem.getCurrentVelocity();
 

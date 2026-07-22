@@ -166,13 +166,13 @@ public interface KinematicScrollerSystem {
      * @param timeMillis The new time that the system will advance to (in milliseconds). Must be
      *     monotonically increasing and greater than or equal to zero.
      */
-    void advanceTo(long timeMillis);
+    void advanceToMillis(long timeMillis);
 
     /**
      * Sets the initial position, velocity, and time that the system will advance from.
      *
      * <p>These are the initial conditions that the system will use in computation to derive new
-     * positions and velocities when called to {@link #advanceTo(long)}. This method does not
+     * positions and velocities when called to {@link #advanceToMillis(long)}. This method does not
      * perform any velocity accumulation or reset any ongoing accumulation. To attempt velocity
      * accumulation, use {@link #accumulateVelocityOrRestart(float, float, long)}.
      *
