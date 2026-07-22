@@ -1,7 +1,10 @@
 [
-  { "name": "arial", "to": "arvos" },
-  { "name": "arial-black", "to": "arvos-black" },
-  { "name": "arial-narrow", "to": "arvos-narrow" },
+  { "name": "arial", "to": "arimo" },
+  { "name": "arial", "to": "arvos", "if_flag_enabled": "RELEASE_ENABLE_ARVOS_FONT" },
+  { "name": "arial-black", "to": "archivo-black" },
+  { "name": "arial-black", "to": "arvos-black", "if_flag_enabled": "RELEASE_ENABLE_ARVOS_FONT" },
+  { "name": "arial-narrow", "to": "archivo-narrow" },
+  { "name": "arial-narrow", "to": "arvos-narrow", "if_flag_enabled": "RELEASE_ENABLE_ARVOS_FONT" },
   { "name": "comic-sans", "to": "comedic-sans" },
   { "name": "courier", "to": "codecs" },
   { "name": "courier-new", "to": "codecs" },

@@ -125,6 +125,10 @@ genrule {
             (true, true): "--alias=$(location alias_desktop.json) ",
             (default, default): "",
         }) +
+        select(release_flag("RELEASE_ENABLE_ARVOS_FONT"), {
+            true: "--enable-flag=RELEASE_ENABLE_ARVOS_FONT ",
+            default: "",
+        }) +
         "--fallback=$(location fallback_order.json) " +
         "$(in) " +
         "-o $(out)",
@@ -152,6 +156,10 @@ genrule {
         ), {
             (true, true): "--alias=$(location alias_desktop.json) ",
             (default, default): "",
+        }) +
+        select(release_flag("RELEASE_ENABLE_ARVOS_FONT"), {
+            true: "--enable-flag=RELEASE_ENABLE_ARVOS_FONT ",
+            default: "",
         }) +
         "--fallback=$(location fallback_order.json) " +
         "$(in) " +
