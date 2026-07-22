@@ -30,8 +30,6 @@ import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.Overridable;
 import android.compat.annotation.UnsupportedAppUsage;
-import android.ravenwood.annotation.RavenwoodRedirect;
-import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.util.Log;
 import android.util.Printer;
 import android.util.Slog;
@@ -72,7 +70,6 @@ import java.util.Objects;
   *  }</pre>
   */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
-@RavenwoodRedirectionClass("Looper_ravenwood")
 public final class Looper {
     /*
      * API Implementation Note:
@@ -212,13 +209,6 @@ public final class Looper {
     @Hide
     public static void setObserver(@Nullable Observer observer) {
         sObserver = observer;
-    }
-
-    // On Ravenwood, compat-IDs may not be initialized when it's called,
-    // so we have a separate check in Looper_ravenwood.
-    @RavenwoodRedirect(bug = 470164731)
-    private static boolean isLooperClearsThreadInterruptedEnabled() {
-        return CompatChanges.isChangeEnabled(LOOPER_CLEARS_THREAD_INTERRUPTED);
     }
 
     /**
@@ -387,7 +377,8 @@ public final class Looper {
         Binder.clearCallingIdentity();
         final long ident = Binder.clearCallingIdentity();
 
-        sIsLooperClearsThreadInterruptedEnabled = isLooperClearsThreadInterruptedEnabled();
+        sIsLooperClearsThreadInterruptedEnabled =
+                CompatChanges.isChangeEnabled(LOOPER_CLEARS_THREAD_INTERRUPTED);
 
         // Allow overriding a threshold with a system prop. e.g.
         // adb shell 'setprop log.looper.1000.main.slow 1 && stop && start'
@@ -402,7 +393,6 @@ public final class Looper {
         }
     }
 
-    @android.ravenwood.annotation.RavenwoodRedirect
     private static int getThresholdOverride() {
         // Allow overriding the threshold for all processes' main looper with a system prop.
         // e.g. adb shell 'setprop log.looper.any.main.slow 1 && stop && start'

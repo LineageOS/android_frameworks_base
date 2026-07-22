@@ -178,7 +178,6 @@ public final class MessageQueue {
         sUseDeliQueueInitialized = true;
     }
 
-    @RavenwoodRedirect(bug = 454028089, reason = "change IDs are not initialized when we call it")
     private static boolean computeUseDeliQueue(boolean enable) {
         if (CompatChanges.isChangeEnabled(USE_NEW_MESSAGEQUEUE)) {
             return true;
