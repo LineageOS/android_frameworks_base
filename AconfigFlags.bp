@@ -155,6 +155,7 @@ aconfig_declarations_group {
         "libgui_flags_java_lib",
         "mediaprovider_exported_aconfig_flag_lib",
         "networksecurity_exported_aconfig_flags_lib",
+        "notification_flags_lib",
         "npumanager_aconfig_flags_lib",
         "power_flags_lib",
         "sdk_sandbox_exported_flags_lib",
