@@ -41,7 +41,7 @@ import java.lang.annotation.RetentionPolicy;
  * <p>These modifications only apply to effects created by a multisensory token constant defined in
  * {@link MultisensoryManager} that can generate a continuous feedback effect.
  */
-@FlaggedApi(android.os.multisensory.Flags.FLAG_ENABLE_MULTISENSORY_FEEDBACK)
+@FlaggedApi(Flags.FLAG_ENABLE_CONTINUOUS_FEEDBACK)
 public final class MultisensoryContinuousEffectModifier implements Parcelable {
 
     @Hide

@@ -37909,7 +37909,7 @@ package android.os.health {
 
 package android.os.multisensory {
 
-  @FlaggedApi("android.os.multisensory.enable_multisensory_feedback") public final class MultisensoryContinuousEffectModifier implements android.os.Parcelable {
+  @FlaggedApi("android.os.multisensory.enable_continuous_feedback") public final class MultisensoryContinuousEffectModifier implements android.os.Parcelable {
     ctor public MultisensoryContinuousEffectModifier(int);
     method public int describeContents();
     method public float getModifierValue();
