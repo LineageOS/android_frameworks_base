@@ -1319,10 +1319,8 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"Terug"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"Wissel invoermetode"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"Maak invoermetodekieser oop"</string>
-    <!-- no translation found for low_internal_storage_view_title (7505905627564357615) -->
-    <skip />
-    <!-- no translation found for low_internal_storage_view_text (7103471019175367818) -->
-    <skip />
+    <string name="low_internal_storage_view_title" msgid="7505905627564357615">"Berging is amper vol"</string>
+    <string name="low_internal_storage_view_text" msgid="7103471019175367818">"Tik om berging te bestuur en ongebruikte apps of lêers uit te vee"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"Nie genoeg berging vir die stelsel nie. Maak seker jy het 250 MB spasie beskikbaar en herbegin."</string>
     <string name="app_running_notification_title" msgid="8985999749231486569">"<xliff:g id="APP_NAME">%1$s</xliff:g> loop tans"</string>
     <string name="app_running_notification_text" msgid="5120815883400228566">"Tik vir meer inligting of om die app te stop."</string>
@@ -1894,7 +1892,8 @@
     <string name="accessibility_dialog_button_deny" msgid="4129575637812472671">"Weier"</string>
     <string name="accessibility_dialog_button_uninstall" msgid="2952465517671708108">"Deïnstalleer"</string>
     <string name="accessibility_dialog_touch_filtered_warning" msgid="3741940116597822451">"’n App verberg die toestemmingversoek en jou antwoord kan dus nie geverifieer word nie."</string>
-    <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"Tik op \'n kenmerk om dit te begin gebruik:"</string>
+    <!-- no translation found for accessibility_select_shortcut_menu_title (4586794159698060268) -->
+    <skip />
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Kies kenmerke om saam met die toeganklikheidknoppie te gebruik"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Kies kenmerke om saam met die volumesleutelskortpad te gebruik"</string>
     <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"toeganklikheidknoppie"</string>
@@ -2757,7 +2756,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App is onderbreek"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Jy het vandag die tydlimiet vir <xliff:g id="APP_NAME">%1$s</xliff:g> op hierdie toestel bereik. Hierdie limiet is deur jou ouer gestel en sal môre weer begin."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Bekyk applimiete"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="TIME_LIMIT">%1$d</xliff:g> min. limiet gestel vir <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="TIME_LIMIT">%1$d</xliff:g> min.-limiet gestel vir <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sal binnekort onderbreek word"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> min. oor"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Saai uit na ander toe"</string>
