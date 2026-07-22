@@ -188,6 +188,7 @@ public class IllustrationPreferenceTest {
     public void handleImageWithAnimation_emptyInputStreamDisabledFlag_verifyContainerVisible() {
         doNothing().when(mAnimationView).setImageResource(111);
         doReturn(null).when(mAnimationView).getDrawable();
+        doNothing().when(mAnimationView).setAnimation(111);
 
         mPreference.setLottieAnimationResId(111);
         mPreference.onBindViewHolder(mViewHolder);
