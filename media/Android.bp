@@ -57,18 +57,10 @@ aidl_interface {
     },
 }
 
-java_stats_log_library {
+java_atomslog_library {
     name: "statsd_audio_java_gen",
-    module_name: "audio",
+    atoms_module: "audio",
     package_name: "com.android.media.audio.metrics",
     class_name: "AudioAtomsLog",
     sdk_version: "system_current",
 }
-
-// TODO: broken
-// java_atomslog_library {
-//     name: "statsd_audio_java_gen",
-//     atoms_module: "audio",
-//     package_name: "com.android.media.audio.metrics",
-//     class_name: "AudioAtomsLog",
-// }
