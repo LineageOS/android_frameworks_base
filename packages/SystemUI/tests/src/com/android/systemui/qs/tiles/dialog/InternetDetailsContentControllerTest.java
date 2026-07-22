@@ -259,6 +259,7 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
         when(mAccessPointController.getMergedCarrierEntry()).thenReturn(mMergedCarrierEntry);
         when(mSubscriptionManager.getActiveSubscriptionIdList()).thenReturn(new int[]{SUB_ID});
         when(SubscriptionManager.getDefaultDataSubscriptionId()).thenReturn(SUB_ID);
+        when(SubscriptionManager.isUsableSubscriptionId(anyInt())).thenCallRealMethod();
         SubscriptionInfo info = mock(SubscriptionInfo.class);
         when(mSubscriptionManager.getActiveSubscriptionInfo(SUB_ID)).thenReturn(info);
         when(mToastFactory.createToast(any(), any(), anyString(), anyString(), anyInt(), anyInt()))
