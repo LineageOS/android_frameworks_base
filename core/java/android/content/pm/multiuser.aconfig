@@ -137,12 +137,7 @@ flag {
     bug: "321988638"
 }
 
-flag {
-    name: "stop_previous_user_apps"
-    namespace: "multiuser"
-    description: "Stop the previous user apps early in a user switch"
-    bug: "323200731"
-}
+
 
 flag {
     name: "disable_private_space_items_on_home"
