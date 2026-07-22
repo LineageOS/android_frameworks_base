@@ -19,13 +19,16 @@ rust_bindgen {
     crate_name: "memorybudgetmanager_bindgen",
     wrapper_src: "wrapper.h",
     source_stem: "bindings",
-    header_libs: ["native_headers"],
+    header_libs: [
+        "native_headers",
+        "libmemorybudgetmanager_headers_private",
+    ],
     bindgen_flags: [
-        "--allowlist-type=AMemoryBudgetWatcherEventMask",
-        "--allowlist-type=AMemoryBudgetEvent",
-        "--allowlist-type=AMemoryBudgetResult",
+        "--allowlist-type=MemoryBudgetWatcherEventMask",
+        "--allowlist-type=MemoryBudgetEvent",
+        "--allowlist-type=MemoryBudgetResult",
         "--default-enum-style rust",
-        "--bitfield-enum=AMemoryBudgetWatcherEventMask",
+        "--bitfield-enum=MemoryBudgetWatcherEventMask",
     ],
 }
 
@@ -37,11 +40,13 @@ cc_library_static {
     ],
 }
 
-rust_ffi_static {
-    name: "libmemorybudgetmanager_rust",
+rust_ffi_shared {
+    name: "libmemorybudgetmanager",
     crate_name: "memorybudgetmanager",
     srcs: ["src/lib.rs"],
     edition: "2024",
+    export_header_lib_headers: ["libmemorybudgetmanager_headers_private"],
+    prefer_rlib: true,
     rustlibs: [
         "liblibc",
         "libprocessgroup_rust",
@@ -49,7 +54,7 @@ rust_ffi_static {
         "memory_budget_service_aidl-rust",
         "libmemorybudgetmanager_bindgen",
     ],
-    whole_static_libs: [
+    static_libs: [
         "libmemorybudgetmanager_looper_wrapper",
     ],
     shared_libs: [
@@ -75,7 +80,7 @@ rust_test {
         "libmemorybudgetmanager_looper_wrapper",
     ],
     shared_libs: [
-        "libandroid",
+        "libutils",
     ],
     test_suites: ["general-tests"],
 }
