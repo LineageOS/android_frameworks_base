@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 class LightRevealScrimViewModel
 @Inject
 constructor(private val interactor: LightRevealScrimInteractor) {
+    val scrimLogger = interactor.scrimLogger
     val lightRevealEffect: Flow<LightRevealEffect> = interactor.lightRevealEffect
     val revealAmount: Flow<Float> = interactor.revealAmount
 
