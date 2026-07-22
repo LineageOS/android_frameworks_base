@@ -2126,20 +2126,18 @@ final class DevicePolicyEngine {
     /**
      * Calculate the size of a policy in bytes
      */
-    private static <V> int sizeOf(PolicyValue<V> value) {
+    private static <V> int sizeOf(final PolicyValue<V> value) {
+        final Parcel parcel = Parcel.obtain();
         try {
-            Parcel parcel = Parcel.obtain();
             parcel.writeParcelable(value, /* flags= */ 0);
-
             parcel.setDataPosition(0);
-
-            byte[] bytes;
-
-            bytes = parcel.marshall();
+            final byte[] bytes = parcel.marshall();
             return bytes.length;
-        } catch (Exception e) {
+        } catch (final Exception e) {
             Log.e(TAG, "Error calculating size of policy: " + e);
             return 0;
+        } finally {
+            parcel.recycle();
         }
     }
 

@@ -2063,32 +2063,36 @@ public class SyncStorageEngine {
     public static final int STATUS_FILE_END = 0;
     public static final int STATUS_FILE_ITEM = 100;
 
-    private void readStatusParcelLocked(File parcel) {
+    private void readStatusParcelLocked(final File parcel) {
         try {
             final AtomicFile parcelFile = new AtomicFile(parcel);
-            byte[] data = parcelFile.readFully();
-            Parcel in = Parcel.obtain();
-            in.unmarshall(data, 0, data.length);
-            in.setDataPosition(0);
-            int token;
-            while ((token=in.readInt()) != STATUS_FILE_END) {
-                if (token == STATUS_FILE_ITEM) {
-                    try {
-                        SyncStatusInfo status = new SyncStatusInfo(in);
-                        if (mAuthorities.indexOfKey(status.authorityId) >= 0) {
-                            status.pending = false;
-                            mSyncStatus.put(status.authorityId, status);
+            final byte[] data = parcelFile.readFully();
+            final Parcel in = Parcel.obtain();
+            try {
+                in.unmarshall(data, 0, data.length);
+                in.setDataPosition(0);
+                int token;
+                while ((token = in.readInt()) != STATUS_FILE_END) {
+                    if (token == STATUS_FILE_ITEM) {
+                        try {
+                            final SyncStatusInfo status = new SyncStatusInfo(in);
+                            if (mAuthorities.indexOfKey(status.authorityId) >= 0) {
+                                status.pending = false;
+                                mSyncStatus.put(status.authorityId, status);
+                            }
+                        } catch (final Exception e) {
+                            Slog.e(TAG, "Unable to parse some sync status.", e);
                         }
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Unable to parse some sync status.", e);
+                    } else {
+                        // Ooops.
+                        Slog.w(TAG, "Unknown status token: " + token);
+                        break;
                     }
-                } else {
-                    // Ooops.
-                    Slog.w(TAG, "Unknown status token: " + token);
-                    break;
                 }
+            } finally {
+                in.recycle();
             }
-        } catch (IOException e) {
+        } catch (final IOException e) {
             Slog.i(TAG, "No initial status");
         }
     }
