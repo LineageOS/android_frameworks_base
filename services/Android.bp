@@ -193,7 +193,10 @@ art_profile_java_defaults {
             art_wear_profile: {
                 dex_preopt: {
                     app_image: true,
-                    profile: "art-wear-profile",
+                    profile: select(release_flag("RELEASE_WEAR_BOOTIMG_PROFILE_WEAR_26Q4_ENABLED"), {
+                        true: "art-wear-profile-26q4",
+                        default: "art-wear-profile",
+                    }),
                 },
             },
             conditions_default: {
