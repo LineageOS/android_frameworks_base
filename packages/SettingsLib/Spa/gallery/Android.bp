@@ -25,6 +25,7 @@ android_app {
     use_resource_processor: true,
     static_libs: [
         "SpaLib",
+        "lottie",
         "androidx.compose.runtime_runtime",
     ],
     kotlincflags: ["-Xjvm-default=all"],

@@ -23,6 +23,7 @@ android_app {
         "androidx.appcompat_appcompat",
         "flag-junit",
         "guava",
+        "lottie",
         "SpaLib",
         "SpaLibTestUtils",
         "SpaRoboRNGTestsAssetsLib",
