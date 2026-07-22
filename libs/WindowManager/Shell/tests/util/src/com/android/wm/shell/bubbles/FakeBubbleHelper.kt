@@ -22,7 +22,7 @@ import android.window.TransitionInfo
 import android.window.WindowContainerToken
 
 /** Fake implementation of [BubbleHelper] for testing. */
-class FakeBubbleHelper : BubbleHelper {
+open class FakeBubbleHelper : BubbleHelper {
     override fun getAppBubbleRootTaskToken(): WindowContainerToken? {
         return null
     }

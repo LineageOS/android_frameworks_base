@@ -517,6 +517,16 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                         + "from an app bubble or for an existing bubble");
                 WindowContainerTransaction out = new WindowContainerTransaction();
 
+                if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()
+                        && mBubbleTransitions != null) {
+                    Transitions.RequestResult requestResult =
+                            mBubbleTransitions.handleSwitchToBubbleRequestOnly(
+                                    out, transition, request);
+                    if (requestResult != null && requestResult.hasInterestPlanners()) {
+                        return requestResult;
+                    }
+                }
+
                 mActiveTransitions.add(createDefaultMixedTransition(
                         MixedTransition.TYPE_LAUNCH_OR_CONVERT_TO_BUBBLE_FROM_EXISTING_BUBBLE,
                         transition));
