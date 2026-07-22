@@ -31,6 +31,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.FocusFinder;
@@ -46,7 +47,6 @@ import android.view.ViewHierarchyEncoder;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.AnimationUtils;
 import android.view.inspector.InspectableProperty;
 
 import com.android.internal.R;
@@ -1355,7 +1355,8 @@ public class HorizontalScrollView extends FrameLayout {
             // Nothing to do.
             return;
         }
-        long duration = AnimationUtils.currentAnimationTimeMillis() - mLastScroll;
+        long now = SystemClock.uptimeMillis();
+        long duration = now - mLastScroll;
         if (duration > ANIMATED_SCROLL_GAP) {
             final int width = getWidth() - mPaddingRight - mPaddingLeft;
             final int right = getChildAt(0).getWidth();
@@ -1371,7 +1372,7 @@ public class HorizontalScrollView extends FrameLayout {
             }
             scrollBy(dx, dy);
         }
-        mLastScroll = AnimationUtils.currentAnimationTimeMillis();
+        mLastScroll = now;
     }
 
     /**
