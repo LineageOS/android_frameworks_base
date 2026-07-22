@@ -11961,7 +11961,6 @@ public final class Settings {
          * Whether or not fingerprint virtual sensors are enabled.
          */
         @Hide
-        @FlaggedApi("com.android.server.biometrics.face_vhal_feature")
         public static final String BIOMETRIC_FINGERPRINT_VIRTUAL_ENABLED =
                 "biometric_fingerprint_virtual_enabled";
 
@@ -11969,7 +11968,6 @@ public final class Settings {
          * Whether or not face virtual sensors are enabled.
          */
         @Hide
-        @FlaggedApi("com.android.server.biometrics.face_vhal_feature")
         public static final String BIOMETRIC_FACE_VIRTUAL_ENABLED =
                 "biometric_face_virtual_enabled";
 
