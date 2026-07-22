@@ -218,3 +218,10 @@ flag {
     description: "Fallback to App Casting for Handoff"
     bug: "519640181"
 }
+
+flag {
+    name: "extend_trusted_roles"
+    namespace: "companion"
+    description: "Extend trusted roles for trusted devices"
+    bug: "507098288"
+}
