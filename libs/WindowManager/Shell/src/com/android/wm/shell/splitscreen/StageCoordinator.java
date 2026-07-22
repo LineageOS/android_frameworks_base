@@ -36,6 +36,7 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
 import static com.android.wm.shell.Flags.enableAppHandleOnFoldable;
 import static com.android.wm.shell.Flags.enableShellModes;
+import static com.android.wm.shell.Flags.setRemainingSplitStageWindowingModeOnDesktopExit;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_FLEX_HYBRID;
 import static com.android.wm.shell.common.split.SplitLayout.RESTING_DIM_LAYER;
@@ -1889,15 +1890,32 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
                 getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
 
+        final StageTaskListener targetStage;
         if (exitReason != EXIT_REASON_DESKTOP_MODE) {
-            StageTaskListener toTopStage = stageToTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
+            // For standard exits, stageToTop is the stage remaining on top in fullscreen.
+            targetStage = stageToTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
+        } else if (setRemainingSplitStageWindowingModeOnDesktopExit()
+                && stageToTop != STAGE_TYPE_UNDEFINED) {
+            // When exiting because one app (stageToTop) is moved to desktop windowing mode,
+            // the opposite stage is the one remaining and needs its windowing mode set explicitly.
+            targetStage = stageToTop == STAGE_TYPE_MAIN ? mSideStage : mMainStage;
+        } else {
+            targetStage = null;
+        }
+
+        if (targetStage != null) {
             final int targetWindowingMode = getTargetWindowingModeWhenExitSplit(
                     mRootTDAOrganizer, mDisplayId);
-            toTopStage.doForAllChildTaskInfos(taskInfo -> {
-                wct.setWindowingMode(taskInfo.token, targetWindowingMode);
-                ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareExitSplitScreen: toTopStage "
-                                + "ChildTask=%d displayId=%d", taskInfo.taskId, taskInfo.displayId);
-            });
+            targetStage.doForAllChildTaskInfos(
+                    taskInfo -> {
+                        wct.setWindowingMode(taskInfo.token, targetWindowingMode);
+                        ProtoLog.d(
+                                WM_SHELL_SPLIT_SCREEN,
+                                "prepareExitSplitScreen: targetStage "
+                                        + "ChildTask=%d displayId=%d",
+                                taskInfo.taskId,
+                                taskInfo.displayId);
+                    });
         }
 
         // Reparent split root task to default display if `ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX`
