@@ -16,6 +16,7 @@
 
 package com.android.server.am;
 
+import static android.app.AppProtoEnums.BROADCAST_TYPE_CROSS_APP_PENDING_INTENT;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_ORDERED;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_RESULT_TO;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_STICKY;
@@ -30,6 +31,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.Intent;
+import android.os.Process;
 import android.util.IntArray;
 
 import com.android.internal.util.FrameworkStatsLog;
@@ -117,6 +119,9 @@ final class BroadcastSentEventRecord {
             return mBroadcastRecord.calculateTypesForLogging();
         } else {
             final IntArray types = new IntArray();
+            if (mRealSenderUid != Process.INVALID_UID && mSenderUid != mRealSenderUid) {
+                types.add(BROADCAST_TYPE_CROSS_APP_PENDING_INTENT);
+            }
             if (mSticky) {
                 types.add(BROADCAST_TYPE_STICKY);
             }

@@ -2491,7 +2491,8 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     ActivityManager.processStateAmToProto(r.callerProcState),
                     ActivityManager.processStateAmToProto(receiverProcessState),
                     queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */,
-                    receiverProcessName, senderProcessName, isSelfBroadcast);
+                    receiverProcessName, senderProcessName, isSelfBroadcast,
+                    r.realCallingUid);
             PerfettoTrackEventBuilder builder =
                     PerfettoTrace.instant(BROADCAST_CATEGORY, "broadcast_delivered")
                             .usingProcessNamedTrack(

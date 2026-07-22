@@ -19,6 +19,7 @@ package com.android.server.am;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_BACKGROUND;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_DEFERRABLE_UNTIL_ACTIVE;
+import static android.app.AppProtoEnums.BROADCAST_TYPE_CROSS_APP_PENDING_INTENT;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_MANIFEST_RECEIVER;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_REGISTERED_RECEIVER_ONLY;
 
@@ -1364,5 +1365,18 @@ public class BroadcastRecordTest {
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
         assertThat(r.isSelfBroadcast(null)).isTrue();
+    }
+
+    @Test
+    public void testCalculateTypeForLogging_crossAppPendingIntent() {
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
+        final List<Object> receivers = List.of(createBroadcastFilter(callerApp, PACKAGE1));
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID + 1, PACKAGE1, callerApp, null /* targetComp */, receivers);
+
+        assertThat(r.calculateTypeForLogging() & BROADCAST_TYPE_CROSS_APP_PENDING_INTENT)
+                .isNotEqualTo(0);
+        assertThat(r.calculateTypesForLogging()).asList()
+                .contains(BROADCAST_TYPE_CROSS_APP_PENDING_INTENT);
     }
 }
