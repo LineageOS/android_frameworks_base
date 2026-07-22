@@ -32,6 +32,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Handler;
+import android.os.Trace;
 import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -153,6 +154,7 @@ public class StandardPipMenuView extends PipMenuView {
                     if (allowMenuTimeout) {
                         repostDelayedHide(INITIAL_DISMISS_DELAY);
                     }
+                    Trace.endAsyncSection(TRACE_SECTION_NAME_SHOW_MENU, TRACE_COOKIE_SHOW_MENU);
                 }
 
                 @Override
@@ -160,6 +162,8 @@ public class StandardPipMenuView extends PipMenuView {
                     mAllowTouches = true;
                 }
             });
+
+            Trace.beginAsyncSection(TRACE_SECTION_NAME_SHOW_MENU, TRACE_COOKIE_SHOW_MENU);
             if (withDelay) {
                 notifyMenuStateChangeStart(menuState, resizeMenuOnShow, () -> {
                     if (mMenuContainerAnimator == null) {
