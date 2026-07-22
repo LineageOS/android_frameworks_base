@@ -2,13 +2,6 @@ package: "com.android.server.flags"
 container: "system"
 
 flag {
-    name: "reset_keyguard_first_state_dispatch_on_service_connected"
-    namespace: "wear_services"
-    description: "Reset the first keyguard state dispatch flag when KeyguardService is connected"
-    bug: "459721172"
-}
-
-flag {
     name: "enable_filesystem_configuration_v2"
     namespace: "pixel_storage"
     description: "Enables configuration of filesystem parameters like max_lock_elapsed_time during boot of StorageManagerService."
