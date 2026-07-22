@@ -207,12 +207,17 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isScreenCaptureDataLeakPreventionEnabled(@NonNull List<Integer> userIds) {
-            // TODO: b/522112506 - Evaluate DLP policy.
-            // Fallback to AE policy.
             if (userIds == null || userIds.isEmpty()) {
                 return false;
             }
+
             synchronized (getLockObject()) {
+                // DLP is enabled if ANY of the source app window owners is DLP managed user.
+                if (mCurrentUserId == UserHandle.USER_ALL || userIds.contains(mCurrentUserId)) {
+                    return true;
+                }
+
+                // Fallback to AE policy.
                 if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
                     return true;
                 }
