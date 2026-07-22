@@ -81,6 +81,7 @@ flag {
     namespace: "system_performance"
     description: "Memory Budgets and associated APIs and system behaviors are enabled."
     bug: "504140421"
+    is_exported: true
 }
 
 flag {
