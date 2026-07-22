@@ -41,6 +41,11 @@ public class BatteryStateTest {
                 .setBatteryDefenderActiveIncluded(true)
                 .setIncompatibleChargingIncluded(true)
                 .setPowerSaveIncluded(true)
+                .setExtremePowerSaveIncluded(true)
+                .setStateUnknownIncluded(true)
+                .setShowBatteryPercentSettingIncluded(true)
+                .setBatteryTimeRemainingEstimateIncluded(true)
+                .setPluggedTypeIncluded(true)
                 .build();
 
         assertThat(filter.isBatteryLevelIncluded()).isTrue();
@@ -49,13 +54,23 @@ public class BatteryStateTest {
         assertThat(filter.isBatteryDefenderActiveIncluded()).isTrue();
         assertThat(filter.isIncompatibleChargingIncluded()).isTrue();
         assertThat(filter.isPowerSaveIncluded()).isTrue();
+        assertThat(filter.isExtremePowerSaveIncluded()).isTrue();
+        assertThat(filter.isStateUnknownIncluded()).isTrue();
+        assertThat(filter.isShowBatteryPercentSettingIncluded()).isTrue();
+        assertThat(filter.isBatteryTimeRemainingEstimateIncluded()).isTrue();
+        assertThat(filter.isPluggedTypeIncluded()).isTrue();
 
         int expectedFlags = BatteryStateFlags.FLAG_BATTERY_LEVEL
                 | BatteryStateFlags.FLAG_BATTERY_STATUS
                 | BatteryStateFlags.FLAG_PLUGGED_IN
                 | BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE
                 | BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING
-                | BatteryStateFlags.FLAG_POWER_SAVE;
+                | BatteryStateFlags.FLAG_POWER_SAVE
+                | BatteryStateFlags.FLAG_EXTREME_POWER_SAVE
+                | BatteryStateFlags.FLAG_STATE_UNKNOWN
+                | BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING
+                | BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE
+                | BatteryStateFlags.FLAG_PLUGGED_TYPE;
         assertThat(filter.getFlags()).isEqualTo(expectedFlags);
     }
 
@@ -71,6 +86,11 @@ public class BatteryStateTest {
         assertThat(filter.isBatteryDefenderActiveIncluded()).isFalse();
         assertThat(filter.isIncompatibleChargingIncluded()).isFalse();
         assertThat(filter.isPowerSaveIncluded()).isFalse();
+        assertThat(filter.isExtremePowerSaveIncluded()).isFalse();
+        assertThat(filter.isStateUnknownIncluded()).isFalse();
+        assertThat(filter.isShowBatteryPercentSettingIncluded()).isFalse();
+        assertThat(filter.isBatteryTimeRemainingEstimateIncluded()).isFalse();
+        assertThat(filter.isPluggedTypeIncluded()).isFalse();
 
         assertThat(filter.getFlags()).isEqualTo(BatteryStateFlags.FLAG_BATTERY_LEVEL);
     }
@@ -87,6 +107,11 @@ public class BatteryStateTest {
         assertThat(filter.isBatteryDefenderActiveIncluded()).isFalse();
         assertThat(filter.isIncompatibleChargingIncluded()).isFalse();
         assertThat(filter.isPowerSaveIncluded()).isFalse();
+        assertThat(filter.isExtremePowerSaveIncluded()).isFalse();
+        assertThat(filter.isStateUnknownIncluded()).isFalse();
+        assertThat(filter.isShowBatteryPercentSettingIncluded()).isFalse();
+        assertThat(filter.isBatteryTimeRemainingEstimateIncluded()).isFalse();
+        assertThat(filter.isPluggedTypeIncluded()).isFalse();
 
         assertThat(filter.getFlags()).isEqualTo(BatteryStateFlags.FLAG_BATTERY_STATUS);
     }
@@ -102,6 +127,11 @@ public class BatteryStateTest {
         assertThat(filter.isBatteryDefenderActiveIncluded()).isFalse();
         assertThat(filter.isIncompatibleChargingIncluded()).isFalse();
         assertThat(filter.isPowerSaveIncluded()).isFalse();
+        assertThat(filter.isExtremePowerSaveIncluded()).isFalse();
+        assertThat(filter.isStateUnknownIncluded()).isFalse();
+        assertThat(filter.isShowBatteryPercentSettingIncluded()).isFalse();
+        assertThat(filter.isBatteryTimeRemainingEstimateIncluded()).isFalse();
+        assertThat(filter.isPluggedTypeIncluded()).isFalse();
 
         assertThat(filter.getFlags()).isEqualTo(0);
     }
@@ -112,17 +142,27 @@ public class BatteryStateTest {
                 .setBatteryLevel(80)
                 .setBatteryStatus(BatteryManager.BATTERY_STATUS_CHARGING)
                 .setPluggedIn(true)
+                .setPluggedType(BatteryManager.BATTERY_PLUGGED_USB)
                 .setBatteryDefenderActive(true)
                 .setIncompatibleCharging(true)
                 .setPowerSaveEnabled(true)
+                .setExtremePowerSaveEnabled(true)
+                .setStateUnknown(true)
+                .setShowBatteryPercentSettingEnabled(true)
+                .setBatteryTimeRemainingEstimateMillis(3600000L)
                 .build();
 
         assertThat(state.getBatteryLevel()).isEqualTo(80);
         assertThat(state.getBatteryStatus()).isEqualTo(BatteryManager.BATTERY_STATUS_CHARGING);
         assertThat(state.isPluggedIn()).isTrue();
+        assertThat(state.getPluggedType()).isEqualTo(BatteryManager.BATTERY_PLUGGED_USB);
         assertThat(state.isBatteryDefenderActive()).isTrue();
         assertThat(state.isIncompatibleCharging()).isTrue();
         assertThat(state.isPowerSaveEnabled()).isTrue();
+        assertThat(state.isExtremePowerSaveEnabled()).isTrue();
+        assertThat(state.isStateUnknown()).isTrue();
+        assertThat(state.isShowBatteryPercentSettingEnabled()).isTrue();
+        assertThat(state.getBatteryTimeRemainingEstimateMillis()).isEqualTo(3600000L);
     }
 
     @Test
@@ -130,10 +170,15 @@ public class BatteryStateTest {
         BatteryState state = new BatteryState.Builder()
                 .setBatteryLevel(50)
                 .setBatteryStatus(BatteryManager.BATTERY_STATUS_FULL)
-                .setPluggedIn(false)
+                .setPluggedIn(true)
+                .setPluggedType(BatteryManager.BATTERY_PLUGGED_AC)
                 .setBatteryDefenderActive(false)
                 .setIncompatibleCharging(false)
                 .setPowerSaveEnabled(false)
+                .setExtremePowerSaveEnabled(false)
+                .setStateUnknown(false)
+                .setShowBatteryPercentSettingEnabled(false)
+                .setBatteryTimeRemainingEstimateMillis(-1L)
                 .build();
 
         Parcel parcel = Parcel.obtain();
@@ -146,14 +191,20 @@ public class BatteryStateTest {
         assertThat(parceledState.getBatteryLevel()).isEqualTo(state.getBatteryLevel());
         assertThat(parceledState.getBatteryStatus()).isEqualTo(state.getBatteryStatus());
         assertThat(parceledState.isPluggedIn()).isEqualTo(state.isPluggedIn());
+        assertThat(parceledState.getPluggedType()).isEqualTo(state.getPluggedType());
         assertThat(parceledState.isBatteryDefenderActive())
                 .isEqualTo(state.isBatteryDefenderActive());
         assertThat(parceledState.isIncompatibleCharging())
                 .isEqualTo(state.isIncompatibleCharging());
         assertThat(parceledState.isPowerSaveEnabled()).isEqualTo(state.isPowerSaveEnabled());
+        assertThat(parceledState.isExtremePowerSaveEnabled())
+                .isEqualTo(state.isExtremePowerSaveEnabled());
+        assertThat(parceledState.isStateUnknown()).isEqualTo(state.isStateUnknown());
+        assertThat(parceledState.isShowBatteryPercentSettingEnabled())
+                .isEqualTo(state.isShowBatteryPercentSettingEnabled());
+        assertThat(parceledState.getBatteryTimeRemainingEstimateMillis())
+                .isEqualTo(state.getBatteryTimeRemainingEstimateMillis());
     }
-
-    @Test
     @DisabledOnRavenwood(blockedBy = BatteryManager.class)
     public void testBatteryManagerRegisterCallback_nullParams() {
         BatteryManager bm = new BatteryManager(null, null, null);
@@ -237,6 +288,15 @@ public class BatteryStateTest {
                 } else if (id == BatteryManager.BATTERY_PROPERTY_POWER_SAVE) {
                     prop.setBoolean(false);
                     return 0;
+                } else if (id == BatteryManager.BATTERY_PROPERTY_EXTREME_POWER_SAVE) {
+                    prop.setBoolean(false);
+                    return 0;
+                } else if (id == BatteryManager.BATTERY_PROPERTY_STATE_UNKNOWN) {
+                    prop.setBoolean(false);
+                    return 0;
+                } else if (id == BatteryManager.BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING) {
+                    prop.setBoolean(true);
+                    return 0;
                 }
                 return -1;
             }
@@ -257,6 +317,49 @@ public class BatteryStateTest {
         BatteryManager bm = new BatteryManager(null, null, registrar);
         assertThat(bm.getBooleanProperty(BatteryManager.BATTERY_PROPERTY_PLUGGED_IN)).isTrue();
         assertThat(bm.getBooleanProperty(BatteryManager.BATTERY_PROPERTY_POWER_SAVE)).isFalse();
+        assertThat(bm.getBooleanProperty(
+                BatteryManager.BATTERY_PROPERTY_EXTREME_POWER_SAVE)).isFalse();
+        assertThat(bm.getBooleanProperty(BatteryManager.BATTERY_PROPERTY_STATE_UNKNOWN)).isFalse();
+        assertThat(bm.getBooleanProperty(
+                BatteryManager.BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING)).isTrue();
         assertThat(bm.getBooleanProperty(999)).isFalse();
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = BatteryManager.class)
+    public void testBatteryManagerGetLongProperty() throws Exception {
+        IBatteryPropertiesRegistrar registrar = new IBatteryPropertiesRegistrar.Stub() {
+            @Override
+            public int getProperty(int id, BatteryProperty prop) {
+                if (id == BatteryManager.BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE) {
+                    prop.setLong(3600000L);
+                    return 0;
+                } else if (id == BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE) {
+                    prop.setLong(BatteryManager.BATTERY_PLUGGED_USB);
+                    return 0;
+                }
+                return -1;
+            }
+            @Override
+            public void scheduleUpdate() {}
+            @Override
+            public boolean registerBatteryStateChangedListener(
+                    int filter, IBatteryStateListener listener) {
+                return false;
+            }
+            @Override
+            public boolean unregisterBatteryStateChangedListener(
+                    IBatteryStateListener listener) {
+                return false;
+            }
+        };
+
+        BatteryManager bm = new BatteryManager(null, null, registrar);
+        assertThat(bm.getLongProperty(
+                BatteryManager.BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE))
+                .isEqualTo(3600000L);
+        assertThat(bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE))
+                .isEqualTo((long) BatteryManager.BATTERY_PLUGGED_USB);
+        assertThat(bm.getLongProperty(999)).isEqualTo(Long.MIN_VALUE);
     }
 }
