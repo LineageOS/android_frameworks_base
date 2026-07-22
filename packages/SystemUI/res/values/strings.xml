@@ -252,6 +252,11 @@
     <!-- Tooltip for generic USB device (no known interfaces) [CHAR LIMIT=30] -->
     <string name="usb_known_interface_generic">USB device</string>
 
+    <!-- Info message for untrusted USB device authorization (single device) [CHAR LIMIT=none] -->
+    <string name="usb_untrusted_info_single">If you click allow, sign in within 60 seconds to fully trust this USB device. If you don\'t, you\'ll have to disconnect and reconnect it.</string>
+    <!-- Info message for untrusted USB device authorization (multiple devices) [CHAR LIMIT=none] -->
+    <string name="usb_untrusted_info_multi">If you click allow, sign in within 60 seconds to fully trust these USB devices. If you don\'t, you\'ll have to disconnect and reconnect them.</string>
+
     <!-- Title of the dialog asking the user to allow an app to access a HID device [CHAR LIMIT=none] -->
     <string name="hid_permission_dialog_title">Allow <xliff:g id="app_name" example="Settings">%1$s</xliff:g> to access a human interface device (HID)?</string>
 

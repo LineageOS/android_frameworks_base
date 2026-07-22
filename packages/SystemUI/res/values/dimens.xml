@@ -2350,6 +2350,23 @@
     <dimen name="usb_device_dialog_icon_size">32dp</dimen>
     <!-- Usb Device Dialog values end -->
 
+    <!-- USB authorization dialog values -->
+    <dimen name="usb_auth_dialog_min_width">356dp</dimen>
+    <dimen name="usb_auth_dialog_max_width">520dp</dimen>
+    <dimen name="usb_auth_dialog_max_height">488dp</dimen>
+    <dimen name="usb_auth_dialog_content_bottom_padding">24dp</dimen>
+    <dimen name="usb_auth_dialog_message_text_bottom_padding">12dp</dimen>
+    <dimen name="usb_auth_dialog_listview_vertical_spacing">2dp</dimen>
+    <dimen name="usb_auth_dialog_listview_corner_radius">20dp</dimen>
+    <dimen name="usb_auth_dialog_listitem_height">64dp</dimen>
+    <dimen name="usb_auth_dialog_listitem_horizontal_padding">16dp</dimen>
+    <dimen name="usb_auth_dialog_listitem_horizontal_spacing">12dp</dimen>
+    <dimen name="usb_auth_dialog_listitem_corner_radius">4dp</dimen>
+    <dimen name="usb_auth_dialog_icon_size">22dp</dimen>
+    <dimen name="usb_auth_dialog_untrusted_spacer1">8dp</dimen>
+    <dimen name="usb_auth_dialog_untrusted_spacer2">16dp</dimen>
+    <!-- USB authorization dialog values end -->
+
     <!-- HID Permission Dialog values -->
     <dimen name="hid_permission_dialog_padding_vertical">24dp</dimen>
     <dimen name="hid_permission_dialog_padding_horizontal">24dp</dimen>

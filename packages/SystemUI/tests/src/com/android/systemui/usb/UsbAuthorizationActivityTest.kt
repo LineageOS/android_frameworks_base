@@ -169,6 +169,23 @@ class UsbAuthorizationActivityTest : SysuiTestCase() {
     }
 
     @Test
+    fun testDialogRendersUntrustedTextCorrectly() {
+        whenever(mockHelper.isUntrusted).thenReturn(true)
+        startActivity()
+
+        val untrustedText = context.getString(R.string.usb_untrusted_info_single)
+        composeTestRule.onNodeWithText(untrustedText).assertIsDisplayed()
+
+        whenever(mockHelper.devices).thenReturn(listOf(usbDevice1, usbDevice2))
+        scenario.onActivity { activity ->
+            (activity as? UsbAuthorizationActivityTestable)?.updateAlert()
+        }
+
+        val untrustedMultiple = context.getString(R.string.usb_untrusted_info_multi)
+        composeTestRule.onNodeWithText(untrustedMultiple).assertIsDisplayed()
+    }
+
+    @Test
     fun testClickAllow_triggersAuthorizedAndFinishes() {
         startActivity()
 
