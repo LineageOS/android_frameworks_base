@@ -10903,7 +10903,7 @@ public class RemoteViews implements Parcelable, Filter {
          */
         @FlaggedApi(FLAG_XR_WIDGETS_SUPPORT)
         @NonNull
-        public List<byte[]> getDrawInstructionsBytes() {
+        public List<byte[]> getBytes() {
             final List<byte[]> copy = new ArrayList<>(mInstructions.size());
             for (byte[] instruction : mInstructions) {
                 copy.add(instruction.clone());
