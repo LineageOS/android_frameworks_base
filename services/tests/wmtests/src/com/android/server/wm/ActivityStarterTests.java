@@ -2128,8 +2128,6 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 eq(privilegedPackage), anyLong(), anyInt());
         doReturn(maliciousUid).when(mMockPackageManager).getPackageUid(
                 eq(maliciousPackage), anyLong(), anyInt());
-        doReturn(false).when(mMockPackageManager).isSameApp(eq(privilegedPackage),
-                eq(maliciousUid), anyInt());
         starter.setCallingPackage(maliciousPackage);
         starter.setCallingUid(maliciousUid);
 
