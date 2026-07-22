@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastAny
 import androidx.core.content.res.ResourcesCompat
 import com.android.compose.animation.scene.Back
 import com.android.compose.animation.scene.ContentKey
@@ -392,7 +393,10 @@ private fun InternalSceneContainer(
                             if (
                                 localContext.resources.getBoolean(
                                     R.bool.config_ignoreMouseSwipeInSceneContainer
-                                ) && change.type == PointerType.Mouse
+                                ) &&
+                                    change.type == PointerType.Mouse &&
+                                    !(Flags.nesteddraggableTouchpadPanDrags() &&
+                                        isPanChange(change))
                             ) {
                                 return false
                             }
@@ -489,6 +493,20 @@ private fun rememberSwipeSourceDetector(
         } else {
             dynamicSizeEdgeDetector
         }
+    }
+}
+
+private fun isPanChange(change: PointerInputChange): Boolean {
+    if (change.type != PointerType.Mouse) {
+        return false
+    }
+
+    if (change.panOffset.x != 0f || change.panOffset.y != 0f) {
+        return true
+    }
+
+    return change.historical.fastAny { historicalChange ->
+        return historicalChange.panOffset.x != 0f || historicalChange.panOffset.y != 0f
     }
 }
 
