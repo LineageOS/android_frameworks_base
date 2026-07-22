@@ -45,6 +45,7 @@ public class IncomingClipDataTransferManager {
     private final int mUserId;
     private final ClipDataEncoder mClipDataEncoder;
     private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final TimeoutManager mTimeoutManager;
 
     @GuardedBy("this")
     private IncomingClipDataTransfer mActiveTransfer = null;
@@ -54,12 +55,14 @@ public class IncomingClipDataTransferManager {
             ClipboardWrapper clipboardWrapper,
             int userId,
             @NonNull ClipDataEncoder clipDataEncoder,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger) {
+            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull TimeoutManager timeoutManager) {
         mContext = Objects.requireNonNull(context);
         mClipboardWrapper = Objects.requireNonNull(clipboardWrapper);
         mUserId = userId;
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mTimeoutManager = Objects.requireNonNull(timeoutManager);
     }
 
     /**
@@ -89,6 +92,7 @@ public class IncomingClipDataTransferManager {
 
             mActiveTransfer =
                     new IncomingClipDataTransfer(associationId, encodedClipDescription, itemCount);
+            resetTimer(mActiveTransfer);
 
             int nextItemId = mActiveTransfer.getNextClipDataItemToRequest();
             if (nextItemId != -1) {
@@ -150,8 +154,10 @@ public class IncomingClipDataTransferManager {
                         Binder.restoreCallingIdentity(ident);
                     }
                 }
+                mTimeoutManager.cancelTimer(getTransferKey(mActiveTransfer));
                 mActiveTransfer = null;
             } else {
+                resetTimer(mActiveTransfer);
                 int nextItemId = mActiveTransfer.getNextClipDataItemToRequest();
                 if (nextItemId != -1) {
                     sendRequestMessage(nextItemId);
@@ -164,7 +170,10 @@ public class IncomingClipDataTransferManager {
 
     private void cancelActiveTransfer() {
         synchronized (this) {
-            mActiveTransfer = null;
+            if (mActiveTransfer != null) {
+                mTimeoutManager.cancelTimer(getTransferKey(mActiveTransfer));
+                mActiveTransfer = null;
+            }
         }
     }
 
@@ -185,5 +194,23 @@ public class IncomingClipDataTransferManager {
                     mActiveTransfer.getAssociationId(),
                     new TaskContinuityMessage.Builder().setData(message).build());
         }
+    }
+
+    private String getTransferKey(IncomingClipDataTransfer transfer) {
+        return transfer.getAssociationId() + "_" + transfer.getClipDescription().timestampMs();
+    }
+
+    private void resetTimer(IncomingClipDataTransfer transfer) {
+        String key = getTransferKey(transfer);
+        mTimeoutManager.resetTimer(
+                key,
+                () -> {
+                    synchronized (this) {
+                        if (mActiveTransfer == transfer) {
+                            Slog.w(TAG, "Timeout waiting for transfer to complete for " + key);
+                            cancelActiveTransfer();
+                        }
+                    }
+                });
     }
 }

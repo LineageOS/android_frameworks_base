@@ -28,6 +28,7 @@ import com.android.server.companion.datatransfer.continuity.MultiUserResourceCac
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.TimeoutManager;
 
 import java.util.Objects;
 
@@ -54,7 +55,12 @@ public class UniversalClipboardControllerCache
                         BackgroundThread.getExecutor());
         IncomingClipDataTransferManager incomingClipDataTransferManager =
                 new IncomingClipDataTransferManager(
-                        mContext, clipboardWrapper, userId, mClipDataEncoder, taskContinuityMessenger);
+                        mContext,
+                        clipboardWrapper,
+                        userId,
+                        mClipDataEncoder,
+                        taskContinuityMessenger,
+                        new TimeoutManager(BackgroundThread.getHandler()));
         OutgoingClipDataTransferManager outgoingClipDataTransferManager =
                 new OutgoingClipDataTransferManager(
                         mContext,

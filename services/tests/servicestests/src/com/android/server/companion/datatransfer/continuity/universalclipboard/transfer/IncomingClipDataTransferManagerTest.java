@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.ClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipboardWrapper;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
@@ -62,6 +63,7 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
     @Mock private ClipboardWrapper mMockClipboardWrapper;
     @Mock private ClipDataEncoder mClipDataEncoder;
     @Mock private TaskContinuityMessenger mTaskContinuityMessenger;
+    @Mock private TimeoutManager mMockTimeoutManager;
 
     private IncomingClipDataTransferManager mIncomingClipDataTransferManager;
 
@@ -74,7 +76,8 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
                         mMockClipboardWrapper,
                         USER_ID,
                         mClipDataEncoder,
-                        mTaskContinuityMessenger);
+                        mTaskContinuityMessenger,
+                        mMockTimeoutManager);
     }
 
     @Test
@@ -236,6 +239,78 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
                         .setItem(new EncodedClipDataItem.Builder().setText("text").build())
                         .build();
         mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, subsequentResponse);
+
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+    }
+
+    @Test
+    public void testMaybeStartTransfer_schedulesTimeout() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
+
+        verify(mMockTimeoutManager).resetTimer(eq(ASSOCIATION_ID + "_1000"), any());
+    }
+
+    @Test
+    public void testProcessClipItemResponse_resetsTimeout() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDataItem item = new EncodedClipDataItem.Builder().setText("text").build();
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 2);
+
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(item)
+                        .build();
+
+        mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
+
+        // verify resetTimer called twice: once in start, once in process (since not finished)
+        verify(mMockTimeoutManager, times(2)).resetTimer(eq(ASSOCIATION_ID + "_1000"), any());
+    }
+
+    @Test
+    public void testProcessClipItemResponse_completes_cancelsTimeout() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+        EncodedClipDataItem item = new EncodedClipDataItem.Builder().setText("text").build();
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
+
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(item)
+                        .build();
+
+        mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
+
+        verify(mMockTimeoutManager).cancelTimer(eq(ASSOCIATION_ID + "_1000"));
+    }
+
+    @Test
+    public void testTimeoutRunnable_cancelsActiveTransfer() {
+        EncodedClipDescription description = new EncodedClipDescription("label", 1000L, false);
+
+        mIncomingClipDataTransferManager.maybeStartTransfer(ASSOCIATION_ID, description, 1);
+
+        ArgumentCaptor<Runnable> timeoutActionCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockTimeoutManager).resetTimer(any(), timeoutActionCaptor.capture());
+
+        // Trigger timeout
+        timeoutActionCaptor.getValue().run();
+
+        // Verify transfer is cancelled (subsequent response should be ignored)
+        UniversalClipboardClipItemRequestResponseMessage response =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(description)
+                        .setItemId(0)
+                        .setItem(new EncodedClipDataItem.Builder().setText("text").build())
+                        .build();
+        mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
 
         verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
     }
