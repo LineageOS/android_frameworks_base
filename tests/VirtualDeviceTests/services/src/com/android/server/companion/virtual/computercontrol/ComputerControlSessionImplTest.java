@@ -2636,7 +2636,7 @@ public class ComputerControlSessionImplTest {
 
         // Updating to Insets.NONE should remove the view
         mirror.updateInsets(Insets.NONE);
-        verify(mWindowManager, timeout(UI_THREAD_TIMEOUT_MS)).removeView(any());
+        verify(mWindowManager, timeout(UI_THREAD_TIMEOUT_MS)).removeViewImmediate(any());
     }
 
     @Test
@@ -2651,7 +2651,7 @@ public class ComputerControlSessionImplTest {
 
         mirror.close();
 
-        verify(mWindowManager, timeout(UI_THREAD_TIMEOUT_MS)).removeView(any());
+        verify(mWindowManager, timeout(UI_THREAD_TIMEOUT_MS)).removeViewImmediate(any());
     }
 
     @Test
