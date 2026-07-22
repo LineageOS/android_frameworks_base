@@ -32,6 +32,9 @@ enum class WakeSleepReason(
     /** The user has tapped or double tapped to wake the screen. */
     TAP(isTouch = true, PowerManager.WAKE_REASON_TAP),
 
+    /** The user double tapped the Launcher or Keyguard to sleep the device. */
+    DOUBLE_TAP(isTouch = true, PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP),
+
     /** The user performed some sort of gesture to wake the screen. */
     GESTURE(isTouch = true, PowerManager.WAKE_REASON_GESTURE),
 
@@ -85,6 +88,7 @@ enum class WakeSleepReason(
             return when (reason) {
                 PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON -> POWER_BUTTON
                 PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON -> SLEEP_BUTTON
+                PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP -> DOUBLE_TAP
                 PowerManager.GO_TO_SLEEP_REASON_TIMEOUT -> TIMEOUT
                 PowerManager.GO_TO_SLEEP_REASON_DEVICE_FOLD -> FOLD
                 PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH -> LID_CLOSE

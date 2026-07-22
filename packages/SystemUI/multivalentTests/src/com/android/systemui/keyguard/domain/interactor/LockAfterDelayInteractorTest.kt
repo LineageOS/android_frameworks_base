@@ -248,6 +248,98 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun test_lockTimerIrrelevant_onDoubleTap_ifPowerButtonLocksImmediately() =
+        testScope.runTest {
+            val state by collectValues(underTest.lockAfterDelayState)
+
+            assertThat(state)
+                .isEqualTo(
+                    listOf(
+                        LockAfterDelayTimerState.INACTIVE // Default.
+                    )
+                )
+
+            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
+            runCurrent()
+
+            unlockDeviceAndEnter()
+            kosmos.powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP
+            )
+            runCurrent()
+
+            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+        }
+
+    @Test
+    fun test_lockTimerIrrelevant_onDoubleTapFromDeviceNotEntered_ifPowerButtonDoesNotLockImmediately() =
+        testScope.runTest {
+            val user = kosmos.fakeUserRepository.asMainUser()
+            val state by collectValues(underTest.lockAfterDelayState)
+
+            captureBroadcastReceiver()
+
+            assertThat(state)
+                .isEqualTo(
+                    listOf(
+                        LockAfterDelayTimerState.INACTIVE // Default.
+                    )
+                )
+
+            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+            fakeSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+                TEST_SCREEN_OFF_TIMEOUT_MS,
+                user.id,
+            )
+
+            runCurrent()
+
+            // WHEN the device isn't entered (ie: on lockscreen)
+            kosmos.sceneInteractor.changeScene(Scenes.Lockscreen, "reason")
+            kosmos.powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP
+            )
+            runCurrent()
+
+            // THEN no timer needs to start
+            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+        }
+
+    @Test
+    fun test_lockTimerActiveAndElapses_onDoubleTap_ifPowerButtonDoesNotLockImmediately() =
+        testScope.runTest {
+            val user = kosmos.fakeUserRepository.asMainUser()
+            val state by collectValues(underTest.lockAfterDelayState)
+
+            captureBroadcastReceiver()
+
+            assertThat(state)
+                .isEqualTo(
+                    listOf(
+                        LockAfterDelayTimerState.INACTIVE // Default.
+                    )
+                )
+
+            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+            fakeSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+                user.id,
+            )
+
+            runCurrent()
+
+            unlockDeviceAndEnter(user.id)
+            kosmos.powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP
+            )
+            runCurrent()
+
+            verifyActiveLockTimerEntered()
+        }
+
+    @Test
     fun test_lockTimerActiveAndElapses_onScreenTimeout() =
         testScope.runTest {
             val user = kosmos.fakeUserRepository.asMainUser()

@@ -357,6 +357,14 @@ constructor(
                 }
             }
 
+            WakeSleepReason.DOUBLE_TAP -> {
+                if (authenticationInteractor.getPowerButtonInstantlyLocks()) {
+                    return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "double tap")
+                } else {
+                    return delayLock("double tap")
+                }
+            }
+
             WakeSleepReason.SLEEP_BUTTON ->
                 return LockActionOnSleep(LockType.LOCK_IMMEDIATELY, "sleep button")
 
