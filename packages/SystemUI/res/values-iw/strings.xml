@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"סיבוב אוטומטי"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"מסכים חיצוניים"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"בחירת מסך להרחבת תצוגת המסך"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"סיום"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"הגדרות"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"הצעות"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"מסכים"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"מופעלת תצוגה מורחבת"</string>
@@ -1311,7 +1309,7 @@
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"צפייה ושליטה במסך"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"השירות יוכל לקרוא את כל התוכן במסך ולהציג תוכן מעל אפליקציות אחרות."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"צפייה וביצוע פעולות"</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"התכונה יכולה לעקוב אחרי הפעילות שלך באפליקציות או עם חיישני חומרה, ולבצע בשבילך פעולות."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"השירות יוכל לעקוב אחרי האינטראקציות שלך עם אפליקציות או חיישני חומרה ולבצע בשבילך פעולות."</string>
     <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g>‏ + <xliff:g id="ID_3">^3</xliff:g> הם מקשי הקיצור לשימוש בתכונה <xliff:g id="ID_4">^4</xliff:g>. כך אפשר להתאים אישית את הגופן והריווח ולשמוע הקראה של הטקסט ישירות במכשיר."</string>
     <string name="accessibility_key_gesture_voice_access_dialog_content" msgid="8539054865187379687">"לחיצה על <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"סמל"</annotation>" + <xliff:g id="ID_2">^2</xliff:g>‏ + <xliff:g id="ID_3">^3</xliff:g> מפעילה את תכונת הנגישות <xliff:g id="ID_4">^4</xliff:g>. הפעולה הזו מאפשרת לך לשלוט במכשיר באמצעות הקול."</string>
     <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_title" msgid="4659318395231105188">"מקש הנגישות"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"כפתור הגדרות"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"כפתור למשוב \"אהבתי\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"כפתור למשוב \"לא אהבתי\""</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"בקשת גישה לעזרה אישית"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"‏לתת לאפליקציה &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; הרשאת גישה להקשר האישי?"</string>
 </resources>

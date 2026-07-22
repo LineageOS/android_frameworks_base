@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ಸ್ವಯಂ-ತಿರುಗುವಿಕೆ"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ಬಾಹ್ಯ ಡಿಸ್‌ಪ್ಲೇಗಳು"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಅನ್ನು ವಿಸ್ತರಿಸಲು ಡಿಸ್‌ಪ್ಲೇ ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"ಮುಗಿಯಿತು"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"ಸಲಹೆ ಮಾಡಿರುವುದು"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ಡಿಸ್‌ಪ್ಲೇಗಳು"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"ವಿಸ್ತರಿಸಲಾಗುತ್ತಿದೆ"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಬಟನ್‌"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"ಥಂಬ್ಸ್‌ ಅಪ್‌ ಫೀಡ್‌ಬ್ಯಾಕ್‌ ಬಟನ್‌"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"ಥಂಬ್ಸ್‌ ಡೌನ್‌ ಫೀಡ್‌ಬ್ಯಾಕ್‌ ಬಟನ್‌"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"ವೈಯಕ್ತಿಕ ಸಹಾಯದ ಆ್ಯಕ್ಸೆಸ್ ವಿನಂತಿ"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"ವೈಯಕ್ತಿಕ ಕಾಂಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಆ್ಯಕ್ಸೆಸ್ ಮಾಡಲು &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ಗೆ ಅನುಮತಿಸಬೇಕೆ?"</string>
 </resources>

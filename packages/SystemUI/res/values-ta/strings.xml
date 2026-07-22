@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"தானாகச் சுழற்று"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"வெளிப்புற டிஸ்ப்ளேக்கள்"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"உங்கள் திரையை நீட்டிக்க டிஸ்ப்ளேவைத் தேர்வுசெய்யலாம்"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"முடிந்தது"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"அமைப்புகள்"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"பரிந்துரைக்கப்படுபவை"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"டிஸ்ப்ளேக்கள்"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"நீட்டிக்கிறது"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"அமைப்புகள் பட்டன்"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"தம்ஸ்-அப் வழங்கும் பட்டன்"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"தம்ஸ்-டவுன் வழங்கும் பட்டன்"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"தனிப்பட்ட உதவிக்கான அணுகல் கோரிக்கை"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"தனிப்பட்ட சூழலை அணுக &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
 </resources>

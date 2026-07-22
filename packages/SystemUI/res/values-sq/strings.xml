@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Rrotullim automatik"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Ekranet e jashtme"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Zgjidh një ekran për të zgjeruar ekranin tënd"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"U krye"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"Cilësimet"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Sugjeruar"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Ekranet"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Po zgjerohet"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Butoni i cilësimeve"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Butoni i komentit me gishtat lart"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Butoni i komentit me gishtat poshtë"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"Kërkesë për qasje te ndihma personale"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"Të lejohet që &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; të ketë qasje te konteksti personal?"</string>
 </resources>

@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Аутоматска ротација"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Спољни екрани"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Одаберите монитор да бисте проширили екран"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"Готово"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"Подешавања"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Предлози"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Екрани"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Продужава се"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Дугме Подешавања"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Дугме за повратне информације Свиђа ми се"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Дугме за повратне информације Не свиђа ми се"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"Захтев за приступ личној помоћи"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"Дозвољавате да апликација &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; приступа личном контексту?"</string>
 </resources>
