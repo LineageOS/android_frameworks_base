@@ -909,7 +909,13 @@ class RebootEscrowManager {
             return;
         }
 
-        mStorage.writeRebootEscrow(userId, escrowData.getBlob());
+        try {
+            mStorage.writeRebootEscrow(userId, escrowData.getBlob());
+        } catch (IOException e) {
+            setRebootEscrowReady(false);
+            Slog.e(TAG, "Failed to write reboot escrow file", e);
+            return;
+        }
         mEventLog.addEntry(RebootEscrowEvent.STORED_LSKF_FOR_USER, userId);
 
         setRebootEscrowReady(true);

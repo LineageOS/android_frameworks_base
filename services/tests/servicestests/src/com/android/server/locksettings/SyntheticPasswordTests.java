@@ -28,7 +28,12 @@ import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
 import static com.android.internal.widget.LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_FILE_SIZE;
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_NAME;
+import static com.android.server.locksettings.SyntheticPasswordManager.PASSWORD_DATA_NAME;
+import static com.android.server.locksettings.SyntheticPasswordManager.PASSWORD_METRICS_NAME;
+import static com.android.server.locksettings.SyntheticPasswordManager.SECDISCARDABLE_NAME;
 import static com.android.server.locksettings.SyntheticPasswordManager.SP_BLOB_NAME;
+import static com.android.server.locksettings.SyntheticPasswordManager.SP_HANDLE_NAME;
+import static com.android.server.locksettings.SyntheticPasswordManager.WEAVER_SLOT_NAME;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.decryptProfilePassword;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -40,6 +45,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -82,10 +89,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntFunction;
 
 /**
@@ -1273,7 +1282,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    public void testTieProtectorToParent_gatekeeperFailure() {
+    public void testTieProtectorToParent_gatekeeperFailure() throws Exception {
         mService.initializeSyntheticPassword(PRIMARY_USER_ID);
         mService.initializeSyntheticPassword(MANAGED_PROFILE_USER_ID);
 
@@ -1292,7 +1301,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    public void testDestroyLskfBasedProtector() {
+    public void testDestroyLskfBasedProtector() throws Exception {
         mService.initializeSyntheticPassword(PRIMARY_USER_ID);
         mService.initializeSyntheticPassword(MANAGED_PROFILE_USER_ID);
 
@@ -1662,6 +1671,282 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                     assertNotNull(data);
                     assertEquals((byte) spBlobVersion, data[0]);
                 });
+    }
+
+    private int getWeaverSlotId(int userId, long protectorId) {
+        byte[] array = mStorage.readSyntheticPasswordState(userId, protectorId, WEAVER_SLOT_NAME);
+        return ByteBuffer.wrap(array).getInt(1);
+    }
+
+    private static boolean isAllZeroes(byte[] array) {
+        for (byte b : array) {
+            if (b != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void verifyCredentialNotChangedAndStateClean(
+            int userId, long lskfProtectorId, LockscreenCredential cred) throws Exception {
+
+        assertEquals(
+                "The credential type should not have changed",
+                cred.getType(),
+                mService.getCredentialType(userId));
+
+        if (cred.isNone()) {
+            assertFalse(
+                    "The user should (still) not have a Gatekeeper password handle file",
+                    mSpManager.hasSidForUser(userId));
+        } else {
+            assertTrue(
+                    "The user should (still) have a Gatekeeper password handle file",
+                    mSpManager.hasSidForUser(userId));
+        }
+
+        assertEquals(
+                "The current LSKF-based protector ID should not have changed",
+                lskfProtectorId,
+                mService.getCurrentLskfBasedProtectorId(userId));
+
+        if (!cred.isNone()) {
+            assertTrue(
+                    "A non-None credential should (still) verify successfully",
+                    mService.verifyCredential(cred, userId, /* flags= */ 0).isMatched());
+        }
+        AuthenticationResult result =
+                mSpManager.unlockLskfBasedProtector(
+                        mGateKeeperService, lskfProtectorId, cred, userId, null);
+        assertNotNull(
+                "The LSKF-based protector should (still) be unlockable", result.syntheticPassword);
+
+        // The spblob directory should not contain any files other than the ones associated with the
+        // current LSKF-based protector and the synthetic password itself.
+        assertNoOrphanedFilesLeft(userId);
+
+        // If a new protector had been created or partially created, then its Keystore key should
+        // have been cleaned up (or never created at all).
+        long lastWrittenProtectorId = mStorage.getLastWrittenProtectorId();
+        if (lastWrittenProtectorId != lskfProtectorId) {
+            assertFalse("Leaked Keystore key found", protectorKeyExists(lastWrittenProtectorId));
+        }
+
+        // If Weaver is enabled, then the current LSKF-based protector's Weaver slot should have a
+        // nonzero key and value, and every other Weaver slot should have a zero key.
+        if (mSpManager.isWeaverEnabled()) {
+            int lskfSlotId = getWeaverSlotId(userId, lskfProtectorId);
+            MockWeaverService.WeaverSlot[] slots = mSpManager.getWeaverSlots();
+            assertTrue("There should be multiple Weaver slots", slots.length >= 2);
+            assertTrue(
+                    "Weaver slot ID for the LSKF-based protector should be in-bounds",
+                    lskfSlotId >= 0 && lskfSlotId < slots.length);
+            for (int i = 0; i < slots.length; i++) {
+                if (i == lskfSlotId) {
+                    assertFalse("In-use weaver key should not be zero", isAllZeroes(slots[i].key));
+                    assertFalse(
+                            "In-use weaver value should not be zero", isAllZeroes(slots[i].value));
+                } else {
+                    assertTrue("Other weaver keys should be zero", isAllZeroes(slots[i].key));
+                    // Don't verify that the value is zero, since the slot erasing code writes a
+                    // random value.
+                }
+            }
+            assertEquals(
+                    "Only the weaver slot for the LSKF-based protector should be marked as in-use",
+                    Set.of(lskfSlotId),
+                    mPasswordSlotManager.getUsedSlots());
+        }
+    }
+
+    private record SpAndProtectorId(SyntheticPassword sp, long protectorId) {}
+
+    private SpAndProtectorId initSpAndOptionallySetCred(int userId, LockscreenCredential cred)
+            throws Exception {
+        // Create a new synthetic password with the default "None" LSKF-based protector.
+        SyntheticPassword sp = mService.initializeSyntheticPassword(userId);
+
+        // If 'cred' isn't a None credential, set it. This replaces the LSKF-based protector.
+        if (!cred.isNone()) {
+            assertTrue(mService.setLockCredential(cred, nonePassword(), userId));
+        }
+
+        // Get the current LSKF-based protector ID.
+        long protectorId = mService.getCurrentLskfBasedProtectorId(userId);
+
+        // Before continuing to the actual test, verify that the initial state passes the state
+        // validator. This way any later failure can be attributed to code run after here.
+        verifyCredentialNotChangedAndStateClean(userId, protectorId, cred);
+
+        // Return the SyntheticPassword and the current LSKF-based protector ID.
+        return new SpAndProtectorId(sp, protectorId);
+    }
+
+    private void verifySetLockCredential_cleansUpAfterWriteFailure(
+            LockscreenCredential oldCred, LockscreenCredential newCred, String spStateName)
+            throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final SpAndProtectorId spAndProtectorId = initSpAndOptionallySetCred(userId, oldCred);
+        final long protectorId = spAndProtectorId.protectorId();
+
+        // Arrange for writes to the spStateName state to throw an IOException.
+        IOException ioException = new IOException("injected exception");
+        mStorage.injectWriteSpStateException(ioException, spStateName);
+
+        // Try to change the credential to newCred. It should fail with an IllegalStateException
+        // whose cause is the IOException injected above.
+        try {
+            mService.setLockCredential(newCred, oldCred, userId);
+            fail("Expected setLockCredential to throw an exception");
+        } catch (IllegalStateException e) {
+            // The cause should be the identical (not merely equal) exception.
+            assertTrue(e.getCause() == ioException);
+        }
+
+        // Verify that all state is still as expected. Any new persistent state such as spblob files
+        // or Weaver slots that were created or written to during the setLockCredential() operation
+        // should have been rolled back when the failure occurred.
+        verifyCredentialNotChangedAndStateClean(userId, protectorId, oldCred);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialNoneToPin_cleansUpAfterSpHandleFileWriteFailure()
+            throws Exception {
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                nonePassword(), newPin("1234"), SP_HANDLE_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialNoneToPin_cleansUpAfterSpBlobFileWriteFailure()
+            throws Exception {
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                nonePassword(), newPin("1234"), SP_BLOB_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialPinToPassword_cleansUpAfterSpBlobFileWriteFailure()
+            throws Exception {
+        // This test fails with the Gatekeeper based code path due to the known issue where there's
+        // only one Gatekeeper enrollment per user for the LSKF, not one per protector.
+        assumeTrue(mSpManager.isWeaverEnabled());
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                newPin("1234"), newPassword("password"), SP_BLOB_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialPinToNone_cleansUpAfterSpBlobFileWriteFailure()
+            throws Exception {
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                newPin("1234"), nonePassword(), SP_BLOB_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialNoneToPin_cleansUpAfterPwdFileWriteFailure() throws Exception {
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                nonePassword(), newPin("1234"), PASSWORD_DATA_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialNoneToPin_cleansUpAfterMetricsFileWriteFailure()
+            throws Exception {
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                nonePassword(), newPin("1234"), PASSWORD_METRICS_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialNoneToPin_cleansUpAfterSecdiscardableFileWriteFailure()
+            throws Exception {
+        // The secdiscardable file is written only when Weaver is not enabled.
+        assumeFalse(mSpManager.isWeaverEnabled());
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                nonePassword(), newPin("1234"), SECDISCARDABLE_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testSetLockCredentialNoneToPin_cleansUpAfterWeaverSlotFileWriteFailure()
+            throws Exception {
+        // The Weaver slot file is written only when Weaver is enabled.
+        assumeTrue(mSpManager.isWeaverEnabled());
+        verifySetLockCredential_cleansUpAfterWriteFailure(
+                nonePassword(), newPin("1234"), WEAVER_SLOT_NAME);
+    }
+
+    private void verifyCreateTokenBasedProtector_cleansUpAfterWriteFailure(
+            LockscreenCredential cred, String spStateName) throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final byte[] token = "some-token".getBytes();
+        final SpAndProtectorId spAndProtectorId = initSpAndOptionallySetCred(userId, cred);
+        final SyntheticPassword sp = spAndProtectorId.sp();
+        final long lskfProtectorId = spAndProtectorId.protectorId();
+
+        // Add a pending token.
+        long tokenHandle =
+                mSpManager.addPendingToken(
+                        token, SyntheticPasswordManager.TOKEN_TYPE_STRONG, userId, null);
+
+        // Arrange for writes to the spStateName state to throw an IOException.
+        IOException ioException = new IOException("injected exception");
+        mStorage.injectWriteSpStateException(ioException, spStateName);
+
+        // Try to create a token-based protector. It should return false due to the failure.
+        assertFalse(mSpManager.createTokenBasedProtector(tokenHandle, sp, userId));
+
+        // Verify that the exception actually got thrown, to rule out 'false' being returned for
+        // some other reason before the exception actually happened.
+        assertFalse(
+                "The injected exception should have been thrown",
+                mStorage.isInjectedExceptionPending());
+
+        // Since creating the protector failed, the token should still be pending.
+        assertEquals(Set.of(tokenHandle), mSpManager.getPendingTokensForUser(userId));
+
+        // Remove the pending token so that it won't be activated when the state validator verifies
+        // the credential, which would interfere with the validation done.
+        assertTrue(mSpManager.removePendingToken(tokenHandle, userId));
+
+        // Verify that all state is still as expected. Any new persistent state such as spblob files
+        // or Weaver slots that were created or written to during the createTokenBasedProtector()
+        // operation should have been rolled back when the failure occurred.
+        verifyCredentialNotChangedAndStateClean(userId, lskfProtectorId, cred);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testCreateTokenBasedProtector_cleansUpAfterSpBlobFileWriteFailure()
+            throws Exception {
+        verifyCreateTokenBasedProtector_cleansUpAfterWriteFailure(nonePassword(), SP_BLOB_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testCreateTokenBasedProtectorAfterSettingPin_cleansUpAfterSpBlobFileWriteFailure()
+            throws Exception {
+        verifyCreateTokenBasedProtector_cleansUpAfterWriteFailure(newPin("1234"), SP_BLOB_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testCreateTokenBasedProtector_cleansUpAfterSecdiscardableFileWriteFailure()
+            throws Exception {
+        verifyCreateTokenBasedProtector_cleansUpAfterWriteFailure(
+                nonePassword(), SECDISCARDABLE_NAME);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CHECK_FOR_WRITE_ERRORS_TO_LOCKSETTINGS_FILES)
+    public void testCreateTokenBasedProtector_cleansUpAfterWeaverSlotFileWriteFailure()
+            throws Exception {
+        // The Weaver slot file is written only when Weaver is enabled.
+        assumeTrue(mSpManager.isWeaverEnabled());
+        verifyCreateTokenBasedProtector_cleansUpAfterWriteFailure(nonePassword(), WEAVER_SLOT_NAME);
     }
 
     // b/62213311

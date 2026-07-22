@@ -108,6 +108,11 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
         return mWeaverService.getSumOfFailureCounters();
     }
 
+    /** Returns the Weaver slots. The caller should not modify them. */
+    public MockWeaverService.WeaverSlot[] getWeaverSlots() {
+        return mWeaverService.getSlots();
+    }
+
     /** Injects an exception to be returned by the next getConfig call to Weaver. */
     public void injectWeaverGetConfigException(RemoteException e) {
         mWeaverService.injectGetConfigException(e);
