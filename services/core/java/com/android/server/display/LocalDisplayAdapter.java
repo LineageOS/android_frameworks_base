@@ -843,7 +843,8 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                     }
                 }
 
-                if (getFeatureFlags().isDisplayContentModeManagementEnabled()) {
+                if (com.android.server.display.feature.flags.Flags
+                        .enableDisplayContentModeManagement()) {
                     // Public display with FLAG_OWN_CONTENT_ONLY disabled is allowed to switch the
                     // content mode.
                     if (mIsFirstDisplay

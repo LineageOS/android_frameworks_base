@@ -127,7 +127,7 @@ public class PluginManager {
 
         Set<PluginType<?>> getEnabledPluginTypes(DisplayManagerFlags flags) {
             Set<PluginType<?>> enabledTypes = new HashSet<>();
-            if (flags.isHdrOverrideEnabled()) {
+            if (Flags.enableHdrOverridePluginType()) {
                 enabledTypes.add(PluginType.HDR_BOOST_OVERRIDE);
             }
             if (Flags.enableMaxBrightnessCapOverridePluginType()) {

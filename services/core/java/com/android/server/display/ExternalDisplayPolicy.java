@@ -41,6 +41,7 @@ import com.android.server.display.DisplayManagerService.SyncRoot;
 import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.notifications.DisplayNotificationManager;
 import com.android.server.display.utils.DebugUtils;
+import com.android.server.display.feature.flags.Flags;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -144,7 +145,7 @@ class ExternalDisplayPolicy {
             mDisplayIdsWaitingForBootCompletion.clear();
         }
 
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
+        if (Flags.enableDisplayContentModeManagement()) {
             handleMirrorBuiltInDisplaySettingChangeLocked(/*enableDisplays=*/ false);
         }
 
