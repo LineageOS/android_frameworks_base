@@ -32,9 +32,6 @@ import java.util.Objects;
  */
 @Hide
 public class HidFmqSession implements AutoCloseable {
-    static {
-        System.loadLibrary("hid_jni");
-    }
 
     private static final String TAG = "HidFmqSession";
     private static final Cleaner sCleaner = Cleaner.create();
