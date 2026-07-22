@@ -25,6 +25,18 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
+java_defaults {
+    name: "services_robo_apps_defaults",
+    // Optimize will become true by default in the future,
+    // so opt-out of optimizations for these target robo apps.
+    // We do this since build will fail when the default changes.
+    // There is no point to have a bunch of proguard rules for test apps
+    // and it keeps the build times shorter.
+    optimize: {
+        optimize: false,
+    },
+}
+
 android_app {
     name: "FrameworksServicesLib",
     platform_apis: true,
@@ -62,7 +74,6 @@ android_robolectric_test {
     ],
 
     instrumentation_for: "FrameworksServicesLib",
-
 
     strict_mode: false,
 }

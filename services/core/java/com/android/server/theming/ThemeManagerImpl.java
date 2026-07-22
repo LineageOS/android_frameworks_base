@@ -656,14 +656,17 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void onThemeSettingsChanged(int userId) {
-        mThemeSettingsManager.invalidateCache(userId);
         ContentResolver resolver = mContext.createContextAsUser(UserHandle.of(userId),
                 Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
+        ThemeSettings oldSettings = mThemeSettingsManager.getSettings(userId, resolver);
+
+        mThemeSettingsManager.invalidateCache(userId);
         ThemeSettings userSettings = mThemeSettingsManager.getSettingsOrDefault(userId, resolver);
 
         List<Integer> newSeeds = userSettings.seedColors().stream().map(Color::toArgb).toList();
         mStateManager.onSeedColorChange(userId, newSeeds, true);
         mStateManager.onStyleChange(userId, userSettings.themeStyle());
+        notifySettingsChange(userId, oldSettings, userSettings);
     }
 
     /**

@@ -23,18 +23,22 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
 import com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.keyguardRepository
+import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
+import com.android.systemui.keyguard.shared.model.KeyguardState.DOZING
 import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
 import com.android.systemui.keyguard.shared.model.TransitionState.FINISHED
 import com.android.systemui.keyguard.shared.model.TransitionState.STARTED
 import com.android.systemui.keyguard.shared.model.TransitionStep
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.media.controls.shared.model.MediaDeviceData
 import com.android.systemui.media.mediaOutputDialogManager
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
@@ -47,9 +51,6 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,7 +65,6 @@ import org.mockito.kotlin.verify
 @EnableSceneContainer
 class MediaInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
-    private val testScope = kosmos.testScope
     private val repository by lazy { kosmos.mediaRepository }
 
     private lateinit var underTest: MediaInteractor
@@ -76,7 +76,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun onUpdateIsGutsVisible_valueIsUpdatedVisible() =
-        testScope.runTest {
+        kosmos.runTest {
             assertThat(underTest.isGutsVisible).isFalse()
             underTest.setIsGutsVisible(true)
 
@@ -89,7 +89,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun onUpdateSelectedIndex_valueIsUpdated() =
-        testScope.runTest {
+        kosmos.runTest {
             assertThat(underTest.currentCarouselIndex).isEqualTo(0)
 
             underTest.storeCurrentCarouselIndex(1)
@@ -99,7 +99,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun reorderMedia_resetsIndex_resetsIsGutsVisible() =
-        testScope.runTest {
+        kosmos.runTest {
             underTest.reorderMedia()
 
             assertThat(underTest.isGutsVisible).isFalse()
@@ -109,7 +109,7 @@ class MediaInteractorTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun onOutputDeviceClick_showsOutputDialog() =
-        testScope.runTest {
+        kosmos.runTest {
             val packageName = "com.test.app"
             val appUid = 12345
             val token = MediaSession(context, "TEST").sessionToken
@@ -139,7 +139,7 @@ class MediaInteractorTest : SysuiTestCase() {
     @Test
     @DisableFlags(FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun onOutputDeviceClick_flagDisabled_showsOutputDialogWithoutContext() =
-        testScope.runTest {
+        kosmos.runTest {
             val packageName = "com.test.app"
             val appUid = 12345
             val token = MediaSession(context, "TEST").sessionToken
@@ -168,7 +168,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun disabledDevice_noOutputSwitcherClick() =
-        testScope.runTest {
+        kosmos.runTest {
             val mediaData =
                 kosmos.fakeActiveMediaData.copy(
                     device = MediaDeviceData(name = "Test Device", icon = null, enabled = false)
@@ -194,7 +194,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun onShadeScene_reorderingNotAllowed() =
-        testScope.runTest {
+        kosmos.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Shade))
 
             assertThat(repository.isReorderingAllowed).isFalse()
@@ -202,19 +202,19 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun fromLockscreenToAod_reorderingAllowed() =
-        testScope.runTest {
+        kosmos.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
             assertThat(repository.isReorderingAllowed).isFalse()
 
-            setLockscreenToAodTransition()
+            transitionKeyguard(from = LOCKSCREEN, to = AOD)
 
             assertThat(repository.isReorderingAllowed).isTrue()
         }
 
     @Test
     fun fromGoneToShade_reorderingNotAllowed() =
-        testScope.runTest {
+        kosmos.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Gone))
 
             assertThat(repository.isReorderingAllowed).isTrue()
@@ -226,7 +226,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun fromShadeToGone_reorderingIsAllowed() =
-        testScope.runTest {
+        kosmos.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Shade))
 
             assertThat(repository.isReorderingAllowed).isFalse()
@@ -238,7 +238,7 @@ class MediaInteractorTest : SysuiTestCase() {
 
     @Test
     fun fromShadeToQS_reorderingIsNotAllowed() =
-        testScope.runTest {
+        kosmos.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Shade))
 
             assertThat(repository.isReorderingAllowed).isFalse()
@@ -248,14 +248,36 @@ class MediaInteractorTest : SysuiTestCase() {
             assertThat(repository.isReorderingAllowed).isFalse()
         }
 
-    private suspend fun TestScope.setLockscreenToAodTransition() {
-        kosmos.keyguardRepository.setAodAvailable(true)
-        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-            TransitionStep(from = LOCKSCREEN, to = AOD, value = 0f, transitionState = STARTED)
+    @Test
+    fun isAnimationAllowed() =
+        kosmos.runTest {
+            val isAnimationAllowed by collectLastValue(underTest.isAnimationAllowed)
+
+            transitionKeyguard(from = LOCKSCREEN, to = AOD)
+            assertThat(isAnimationAllowed).isFalse()
+
+            transitionKeyguard(from = AOD, to = LOCKSCREEN)
+            assertThat(isAnimationAllowed).isTrue()
+
+            transitionKeyguard(from = LOCKSCREEN, to = DOZING)
+            assertThat(isAnimationAllowed).isFalse()
+
+            transitionKeyguard(from = DOZING, to = LOCKSCREEN)
+            assertThat(isAnimationAllowed).isTrue()
+        }
+
+    private suspend fun Kosmos.transitionKeyguard(from: KeyguardState, to: KeyguardState) {
+        if (from == AOD || to == AOD) {
+            keyguardRepository.setAodAvailable(true)
+        }
+
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = from, to = to, value = 0f, transitionState = STARTED)
         )
         runCurrent()
-        kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-            TransitionStep(from = LOCKSCREEN, to = AOD, value = 1f, transitionState = FINISHED)
+
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(from = from, to = to, value = 1f, transitionState = FINISHED)
         )
         runCurrent()
     }

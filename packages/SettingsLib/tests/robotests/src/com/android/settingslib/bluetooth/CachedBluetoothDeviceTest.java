@@ -212,6 +212,19 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
+    public void getPairingVariant_defaultError() {
+        assertThat(mCachedDevice.getPairingVariant())
+                .isEqualTo(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+    }
+
+    @Test
+    public void setPairingVariant_updatesPairingVariant() {
+        mCachedDevice.setPairingVariant(BluetoothDevice.PAIRING_VARIANT_PASSKEY_CONFIRMATION);
+        assertThat(mCachedDevice.getPairingVariant())
+                .isEqualTo(BluetoothDevice.PAIRING_VARIANT_PASSKEY_CONFIRMATION);
+    }
+
+    @Test
     public void onProfileStateChanged_testConnectingToDisconnected_policyAllowed_problem() {
         when(mProfileManager.getA2dpProfile()).thenReturn(mA2dpProfile);
         when(mProfileManager.getLeAudioProfile()).thenReturn(mLeAudioProfile);

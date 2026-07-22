@@ -505,6 +505,7 @@ constructor(
                                     Scenes.Communal,
                                     Scenes.Occluded,
                                     Overlays.Bouncer,
+                                    Scenes.Supervision,
                                 ),
                             to = setOf(Scenes.Gone),
                         )

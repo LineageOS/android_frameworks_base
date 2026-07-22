@@ -39,7 +39,7 @@ import com.android.internal.R;
 /**
  * A custom-built layout for the Notification.CallStyle.
  */
-@RemoteViews.RemoteView
+@RemoteViews.NotificationOnlyRemoteView
 public class CallLayout extends NotificationFrameLayout {
     private final PeopleHelper mPeopleHelper = new PeopleHelper();
 

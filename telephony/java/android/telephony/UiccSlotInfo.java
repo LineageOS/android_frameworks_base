@@ -15,7 +15,6 @@
  */
 package android.telephony;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -25,8 +24,6 @@ import android.content.pm.PackageManager;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.TelephonyManager.SimType;
-
-import com.android.internal.telephony.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -289,7 +286,6 @@ public class UiccSlotInfo implements Parcelable {
     /**
      * Returns the currently active sim type on the physical slot.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     public @SimType int getSimType() {
         return mSimType;
     }
@@ -297,7 +293,6 @@ public class UiccSlotInfo implements Parcelable {
     /**
      * Returns an array of the supported sim types on the physical slot.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_SLOT_SWITCHING_2PSIM_1ESIM_CONFIG)
     public @NonNull @SimType int[] getSupportedSimTypes() {
         return mSupportedSimTypes;
     }
@@ -349,10 +344,8 @@ public class UiccSlotInfo implements Parcelable {
                 + mPortList
                 + ", mLogicalSlotAccessRestricted="
                 + mLogicalSlotAccessRestricted);
-        if (Flags.supportSlotSwitching2psim1esimConfig()) {
-            sb.append(", mSimType=").append(mSimType)
-                    .append(", mSupportedSimTypes=").append(Arrays.toString(mSupportedSimTypes));
-        }
+        sb.append(", mSimType=").append(mSimType)
+                .append(", mSupportedSimTypes=").append(Arrays.toString(mSupportedSimTypes));
         sb.append(")");
         return sb.toString();
     }

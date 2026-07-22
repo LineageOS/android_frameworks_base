@@ -28,7 +28,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.Flags.FLAG_NOTIFICATION_SHADE_BLUR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.authController
@@ -37,7 +36,6 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.keyguard.ui.composable.LockscreenScene
 import com.android.systemui.keyguard.ui.lockscreen.content.lockscreenContent
-import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenUserActionsViewModel
 import com.android.systemui.keyguard.ui.viewmodel.lockscreenUserActionsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -61,7 +59,6 @@ import com.android.systemui.shade.ui.viewmodel.shadeSceneContentViewModelFactory
 import com.android.systemui.shade.ui.viewmodel.shadeUserActionsViewModelFactory
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
-import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -71,8 +68,6 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import platform.test.motion.compose.ComposeRecordingSpec
 import platform.test.motion.compose.MotionControl
@@ -109,20 +104,8 @@ class ShadeSceneToLockScreenTransitionTest : SysuiTestCase() {
             override fun create() = kosmos.lockscreenUserActionsViewModel
         }
 
-    private val keyguardStatusBarViewComponentFactory: KeyguardStatusBarViewComponent.Factory =
-        kosmos.keyguardStatusBarViewComponentFactory
-
-    private val keyguardStatusBarViewComponent: KeyguardStatusBarViewComponent =
-        mock<KeyguardStatusBarViewComponent>()
-    private val keyguardStatusBarViewController: KeyguardStatusBarViewController =
-        mock<KeyguardStatusBarViewController>()
-
     @Before
     fun setup() {
-        whenever(keyguardStatusBarViewComponentFactory.build(any(), any()))
-            .thenReturn(keyguardStatusBarViewComponent)
-        whenever(keyguardStatusBarViewComponent.keyguardStatusBarViewController)
-            .thenReturn(keyguardStatusBarViewController)
         whenever(kosmos.authController.scaleFactor).thenReturn(1.5f)
     }
 

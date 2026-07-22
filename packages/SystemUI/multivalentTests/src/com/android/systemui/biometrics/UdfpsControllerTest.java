@@ -18,6 +18,8 @@ package com.android.systemui.biometrics;
 
 import static com.android.systemui.SysuiTestCaseExtKt.testKosmos;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -43,6 +45,8 @@ import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper.RunWithLooper;
 import android.view.LayoutInflater;
 import android.view.Surface;
@@ -56,12 +60,13 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.logging.InstanceIdSequence;
 import com.android.internal.util.LatencyTracker;
 import com.android.keyguard.KeyguardUpdateMonitor;
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor;
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams;
-import com.android.systemui.biometrics.ui.view.UdfpsTouchOverlay;
 import com.android.systemui.biometrics.udfps.SinglePointerTouchProcessor;
+import com.android.systemui.biometrics.ui.view.UdfpsTouchOverlay;
 import com.android.systemui.biometrics.ui.viewmodel.DefaultUdfpsTouchOverlayViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.DeviceEntryUdfpsTouchOverlayViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.PromptUdfpsTouchOverlayViewModel;
@@ -100,10 +105,6 @@ import com.android.systemui.util.time.SystemClock;
 import com.google.android.msdl.domain.MSDLPlayer;
 
 import dagger.Lazy;
-
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
-import com.android.systemui.Flags;
 
 import kotlinx.coroutines.CoroutineScope;
 
@@ -505,5 +506,33 @@ public class UdfpsControllerTest extends SysuiTestCase {
 
         // Ensure the overlay was not recreated.
         verify(mWindowManager, never()).removeView(any());
+    }
+
+    @Test
+    public void isFingerDown_resets_whenTryAodSendFingerUp_andOverlayTouchViewIsNull()
+            throws RemoteException {
+        // GIVEN showUdfpsOverlay returns early because fingerprint detection is not running
+        // on keyguard
+        when(mKeyguardUpdateMonitor.isFingerprintDetectionRunning()).thenReturn(false);
+        mOverlayController.showUdfpsOverlay(
+                TEST_REQUEST_ID,
+                mOpticalProps.sensorId,
+                BiometricRequestConstants.REASON_AUTH_KEYGUARD,
+                mUdfpsOverlayControllerCallback);
+        mFgExecutor.runAllReady();
+
+        // WHEN fingerprint detection starts and an AOD interrupt fires onFingerDown
+        when(mKeyguardUpdateMonitor.isFingerprintDetectionRunning()).thenReturn(true);
+        mUdfpsController.onAodInterrupt(0, 0, 0, 0);
+        mScreenObserverCaptor.getValue().onScreenTurnedOn();
+        assertTrue(mUdfpsController.isFingerDown());
+
+        // WHEN the AOD timeout executes tryAodSendFingerUp
+        mFgExecutor.advanceClockToNext();
+        mFgExecutor.runAllReady();
+
+        // THEN isFingerDown() is reset to FALSE by tryAodSendFingerUp even if
+        // getTouchOverlay() is null
+        assertFalse(mUdfpsController.isFingerDown());
     }
 }

@@ -708,6 +708,56 @@ public class ThemeManagerImplTests {
                 ThemeStyle.EXPRESSIVE);
     }
 
+    @Test
+    public void onThemeSettingsChanged_notifiesListeners() {
+        int userId = 108;
+        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+
+        // Setup: Initial state
+        ThemeSettings initialSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(Color.valueOf(Color.BLUE));
+        mUnderTest.updateThemeSettings(userId, initialSettings);
+
+        final ThemeSettings[] returnedOldSettings = {null};
+        final ThemeSettings[] returnedNewSettings = {null};
+
+        mUnderTest.registerThemeSettingsCallback(userId,
+                new IThemeSettingsCallback.Stub() {
+                    @Override
+                    public void onSettingsChanged(ThemeSettings oldSettings,
+                            ThemeSettings newSettings) {
+                        returnedOldSettings[0] = oldSettings;
+                        returnedNewSettings[0] = newSettings;
+                    }
+                });
+
+        // Simulate external change to settings provider (e.g. by another process)
+        ThemeSettings newSettings = ThemeSettings.builder()
+                .expressive()
+                .buildPreset(Color.valueOf(Color.RED));
+
+        // Mock invalidateCache to simulate the new settings being loaded from disk after cache is
+        // cleared
+        org.mockito.Mockito.doAnswer(invocation -> {
+            mFakeSettingsMap.put(userId, newSettings);
+            return null;
+        }).when(mThemeSettingsManager).invalidateCache(userId);
+
+        // Action
+        mUnderTest.onThemeSettingsChanged(userId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        // Verify listeners notified with correct old and new settings
+        assertThat(returnedOldSettings[0]).isNotNull();
+        assertThat(returnedOldSettings[0].themeStyle()).isEqualTo(initialSettings.themeStyle());
+        assertThat(returnedOldSettings[0].seedColors()).isEqualTo(initialSettings.seedColors());
+
+        assertThat(returnedNewSettings[0]).isNotNull();
+        assertThat(returnedNewSettings[0].themeStyle()).isEqualTo(newSettings.themeStyle());
+        assertThat(returnedNewSettings[0].seedColors()).isEqualTo(newSettings.seedColors());
+    }
+
     // New test porting the persistence verification from ThemeUserLifecycleTest
     @Test
     @EnableFlags(android.content.res.Flags.FLAG_KEEP_THEME_SETTINGS_NULL_ON_BOOT)

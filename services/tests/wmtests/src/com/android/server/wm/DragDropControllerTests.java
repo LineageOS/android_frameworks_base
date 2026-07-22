@@ -874,17 +874,18 @@ public class DragDropControllerTests extends WindowTestsBase {
 
     @Test
     public void testValidateFlags() {
+        final ClipData data = ClipData.newPlainText("label", "text");
         final Session session = getTestSession();
         try {
-            session.validateDragFlags(View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON,
+            session.validateAndSanitizeDragFlags(data, View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON,
                     0 /* callingUid */);
             fail("Expected failure without permission");
         } catch (SecurityException e) {
             // Expected failure
         }
         try {
-            session.validateDragFlags(View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION,
-                    0 /* callingUid */);
+            session.validateAndSanitizeDragFlags(data,
+                    View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION, 0 /* callingUid */);
             fail("Expected failure without permission");
         } catch (SecurityException e) {
             // Expected failure
@@ -895,16 +896,27 @@ public class DragDropControllerTests extends WindowTestsBase {
     public void testValidateFlagsWithPermission() {
         doReturn(PERMISSION_GRANTED).when(mWm.mContext).checkCallingOrSelfPermission(
                 eq(START_TASKS_FROM_RECENTS));
+        final ClipData data = ClipData.newPlainText("label", "text");
         final Session session = createTestSession(mAtm);
         try {
-            session.validateDragFlags(View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON,
-                    0 /* callingUid */);
-            session.validateDragFlags(View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION,
-                    0 /* callingUid */);
+            session.validateAndSanitizeDragFlags(data,
+                    View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON, 0 /* callingUid */);
+            session.validateAndSanitizeDragFlags(data,
+                    View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION, 0 /* callingUid */);
             // Expected pass
         } catch (SecurityException e) {
             fail("Expected no failure with permission");
         }
+    }
+
+    @Test
+    public void testValidateFlags_nullDataDefaultsToLocalDrag() {
+        final Session session = getTestSession();
+        final int flags = View.DRAG_FLAG_GLOBAL | View.DRAG_FLAG_GLOBAL_SAME_APPLICATION
+                | View.DRAG_FLAG_OPAQUE;
+        final int resultFlags = session.validateAndSanitizeDragFlags(null /* data */, flags,
+                0 /* callingUid */);
+        assertEquals(View.DRAG_FLAG_GLOBAL_SAME_APPLICATION | View.DRAG_FLAG_OPAQUE, resultFlags);
     }
 
     @Test
@@ -1305,4 +1317,123 @@ public class DragDropControllerTests extends WindowTestsBase {
             mockSession.finishMocking();
         }
     }
+
+    @Test
+    public void testPerformDrag_secureWindow_localDrag() {
+        final Supplier<SurfaceControl.Transaction> orgFactory = mWm.mTransactionFactory;
+        try {
+            final SurfaceControl.Transaction transaction = spy(new StubTransaction());
+            mWm.mTransactionFactory = () -> transaction;
+            mWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+            startDrag(0, 0, 0 /* local */, ClipData.newPlainText("label", "text"), (surface) -> {
+                verify(transaction).setSecure(surface, true);
+            });
+        } finally {
+            mWm.mTransactionFactory = orgFactory;
+        }
+    }
+
+    @Test
+    public void testPerformDrag_secureWindow_globalDrag() {
+        final Supplier<SurfaceControl.Transaction> orgFactory = mWm.mTransactionFactory;
+        try {
+            final SurfaceControl.Transaction transaction = spy(new StubTransaction());
+            mWm.mTransactionFactory = () -> transaction;
+            mWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+            startDrag(0, 0, View.DRAG_FLAG_GLOBAL, ClipData.newPlainText("label", "text"),
+                    (surface) ->
+                            verify(transaction, never()).setSecure(eq(surface), anyBoolean()));
+        } finally {
+            mWm.mTransactionFactory = orgFactory;
+        }
+    }
+
+    @Test
+    public void testPerformDrag_secureEmbeddedWindow_localDrag() {
+        final Supplier<SurfaceControl.Transaction> orgFactory = mWm.mTransactionFactory;
+        final IBinder clientToken = new Binder();
+        final TestIWindow mockIWindow = mock(TestIWindow.class);
+        when(mockIWindow.asBinder()).thenReturn(clientToken);
+
+        mWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        mWindow /* hostWindow */, TEST_UID, TEST_PID,
+                        TEST_PACKAGE, TYPE_BASE_APPLICATION,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        embeddedWindow.mInputChannelToken = new Binder();
+        mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+
+        try {
+            final SurfaceControl.Transaction transaction = spy(new StubTransaction());
+            mWm.mTransactionFactory = () -> transaction;
+
+            final SurfaceSession appSession = new SurfaceSession();
+            try {
+                final SurfaceControl surface = new SurfaceControl.Builder(appSession).setName(
+                        "drag surface").setBufferSize(100, 100).setFormat(
+                        PixelFormat.TRANSLUCENT).build();
+                assertTrue(mWm.mInputManager.startDragAndDrop(new Binder(), new Binder()));
+                mDragToken = mTarget.performDrag(TEST_PID, TEST_UID, mockIWindow,
+                        0 /* local */, surface,
+                        InputDevice.SOURCE_MOUSE, 0, 0, 0, 0, 0, 0, 0,
+                        ClipData.newPlainText("label", "text"));
+                assertNotNull(mDragToken);
+
+                verify(transaction).setSecure(surface, true);
+            } finally {
+                appSession.kill();
+            }
+        } finally {
+            mWm.mTransactionFactory = orgFactory;
+            mWm.mEmbeddedWindowController.remove(clientToken);
+        }
+    }
+
+    @Test
+    public void testPerformDrag_secureEmbeddedWindow_globalDrag() {
+        final Supplier<SurfaceControl.Transaction> orgFactory = mWm.mTransactionFactory;
+        final IBinder clientToken = new Binder();
+        final TestIWindow mockIWindow = mock(TestIWindow.class);
+        when(mockIWindow.asBinder()).thenReturn(clientToken);
+
+        mWindow.mAttrs.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        mWindow /* hostWindow */, TEST_UID, TEST_PID,
+                        TEST_PACKAGE, TYPE_BASE_APPLICATION,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        embeddedWindow.mInputChannelToken = new Binder();
+        mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+
+        try {
+            final SurfaceControl.Transaction transaction = spy(new StubTransaction());
+            mWm.mTransactionFactory = () -> transaction;
+
+            final SurfaceSession appSession = new SurfaceSession();
+            try {
+                final SurfaceControl surface = new SurfaceControl.Builder(appSession).setName(
+                        "drag surface").setBufferSize(100, 100).setFormat(
+                        PixelFormat.TRANSLUCENT).build();
+                assertTrue(mWm.mInputManager.startDragAndDrop(new Binder(), new Binder()));
+                mDragToken = mTarget.performDrag(TEST_PID, TEST_UID, mockIWindow,
+                        View.DRAG_FLAG_GLOBAL, surface,
+                        InputDevice.SOURCE_MOUSE, 0, 0, 0, 0, 0, 0, 0,
+                        ClipData.newPlainText("label", "text"));
+                assertNotNull(mDragToken);
+
+                verify(transaction, never()).setSecure(eq(surface), anyBoolean());
+            } finally {
+                appSession.kill();
+            }
+        } finally {
+            mWm.mTransactionFactory = orgFactory;
+            mWm.mEmbeddedWindowController.remove(clientToken);
+        }
+    }
 }
+

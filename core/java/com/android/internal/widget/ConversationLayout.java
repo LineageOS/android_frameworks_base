@@ -71,7 +71,7 @@ import java.util.Objects;
  * A custom-built layout for the Notification.MessagingStyle allows dynamic addition and removal
  * messages and adapts the layout accordingly.
  */
-@RemoteViews.RemoteView
+@RemoteViews.NotificationOnlyRemoteView
 public class ConversationLayout extends NotificationFrameLayout
         implements ImageMessageConsumer, IMessagingLayout {
 

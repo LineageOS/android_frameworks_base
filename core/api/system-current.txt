@@ -369,6 +369,7 @@ package android {
     field public static final String PROVISION_DEMO_DEVICE = "android.permission.PROVISION_DEMO_DEVICE";
     field @FlaggedApi("android.content.pm.quarantined_enabled") public static final String QUARANTINE_APPS = "android.permission.QUARANTINE_APPS";
     field public static final String QUERY_ADMIN_POLICY = "android.permission.QUERY_ADMIN_POLICY";
+    field @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") public static final String QUERY_ADVANCED_PROTECTION_FEATURES = "android.permission.QUERY_ADVANCED_PROTECTION_FEATURES";
     field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public static final String QUERY_ALLOWLIST = "android.permission.QUERY_ALLOWLIST";
     field public static final String QUERY_CLONED_APPS = "android.permission.QUERY_CLONED_APPS";
     field public static final String QUERY_DEVICE_STOLEN_STATE = "android.permission.QUERY_DEVICE_STOLEN_STATE";
@@ -2630,6 +2631,7 @@ package android.app.contextualsearch {
     field public static final int ENTRYPOINT_LONG_PRESS_OVERVIEW = 3; // 0x3
     field public static final int ENTRYPOINT_OVERVIEW_ACTION = 4; // 0x4
     field public static final int ENTRYPOINT_OVERVIEW_MENU = 5; // 0x5
+    field @FlaggedApi("android.app.contextualsearch.flags.enable_qs_contextual_search_tile") public static final int ENTRYPOINT_QUICK_SETTINGS_TILE = 12; // 0xc
     field public static final int ENTRYPOINT_SYSTEM_ACTION = 9; // 0x9
     field public static final String EXTRA_ENTRYPOINT = "android.app.contextualsearch.extra.ENTRYPOINT";
     field public static final String EXTRA_FLAG_SECURE_FOUND = "android.app.contextualsearch.extra.FLAG_SECURE_FOUND";
@@ -14528,11 +14530,11 @@ package android.security.advancedprotection {
   }
 
   public final class AdvancedProtectionManager {
-    method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures();
-    method @FlaggedApi("android.security.aapm_api_v2") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures(@NonNull int[]);
-    method @FlaggedApi("android.security.aapm_api_v2") @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public void registerAdvancedProtectionFeatureCallback(@NonNull int[], @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures();
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures(@NonNull int[]);
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public void registerAdvancedProtectionFeatureCallback(@NonNull int[], @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
     method @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public void setAdvancedProtectionEnabled(boolean);
-    method @FlaggedApi("android.security.aapm_api_v2") @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public void unregisterAdvancedProtectionFeatureCallback(@NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public void unregisterAdvancedProtectionFeatureCallback(@NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
     method @FlaggedApi("android.security.aapm_api_v2") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> updateAdvancedProtectionFeaturesProvisioning(@Nullable int[], @Nullable int[]);
     field public static final int FEATURE_ID_DISALLOW_CELLULAR_2G = 0; // 0x0
     field @FlaggedApi("android.security.aapm_feature_disable_debugging_features") public static final int FEATURE_ID_DISALLOW_DEBUGGING_FEATURES = 7; // 0x7
@@ -15948,8 +15950,16 @@ package android.service.personalcontext.hint {
     method @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder setFillEventHistory(@Nullable android.service.autofill.FillEventHistory);
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class BundleHint extends android.service.personalcontext.hint.ContextHint {
+    method @NonNull public android.os.Bundle getDataBundle();
+  }
+
   @FlaggedApi("android.service.personalcontext.public_apis") public static final class BundleHint.Builder {
+    ctor public BundleHint.Builder();
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.hint.BundleHint.Builder addToken(@NonNull android.service.personalcontext.Token);
+    method @NonNull public android.service.personalcontext.hint.BundleHint build();
+    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder setDataBundle(@NonNull android.os.Bundle);
+    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder setHintTypeName(@Nullable String);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class CallHint extends android.service.personalcontext.hint.ContextHint {
@@ -16278,9 +16288,16 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.ActionableInsight build();
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class BundleInsight extends android.service.personalcontext.insight.ContextInsight {
+    method @NonNull public android.os.Bundle getDataBundle();
+  }
+
   @FlaggedApi("android.service.personalcontext.public_apis") public static final class BundleInsight.Builder {
-    method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder addOriginHint(@NonNull android.service.personalcontext.hint.PublishedContextHint);
+    ctor public BundleInsight.Builder();
+    method @Deprecated @NonNull public android.service.personalcontext.insight.BundleInsight.Builder addOriginHint(@NonNull android.service.personalcontext.hint.PublishedContextHint);
     method @Deprecated @NonNull public android.service.personalcontext.insight.BundleInsight.Builder addToken(@NonNull android.service.personalcontext.Token);
+    method @NonNull public android.service.personalcontext.insight.BundleInsight build();
+    method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder setDataBundle(@NonNull android.os.Bundle);
     method @Deprecated @NonNull public android.service.personalcontext.insight.BundleInsight.Builder setInsightTypeName(@Nullable String);
   }
 
@@ -18838,9 +18855,9 @@ package android.telephony {
     field @FlaggedApi("android.security.auto_sim_pin_management") public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_SIM_NOT_PRESENT = 2; // 0x2
     field public static final int SIM_STATE_LOADED = 10; // 0xa
     field public static final int SIM_STATE_PRESENT = 11; // 0xb
-    field @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public static final int SIM_TYPE_EMBEDDED = 2; // 0x2
-    field @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public static final int SIM_TYPE_PHYSICAL = 1; // 0x1
-    field @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public static final int SIM_TYPE_UNKNOWN = -1; // 0xffffffff
+    field public static final int SIM_TYPE_EMBEDDED = 2; // 0x2
+    field public static final int SIM_TYPE_PHYSICAL = 1; // 0x1
+    field public static final int SIM_TYPE_UNKNOWN = -1; // 0xffffffff
     field public static final int SRVCC_STATE_HANDOVER_CANCELED = 3; // 0x3
     field public static final int SRVCC_STATE_HANDOVER_COMPLETED = 1; // 0x1
     field public static final int SRVCC_STATE_HANDOVER_FAILED = 2; // 0x2
@@ -18962,8 +18979,8 @@ package android.telephony {
     method public boolean getIsExtendedApduSupported();
     method @Deprecated public int getLogicalSlotIdx();
     method @NonNull public java.util.Collection<android.telephony.UiccPortInfo> getPorts();
-    method @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public int getSimType();
-    method @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") @NonNull public int[] getSupportedSimTypes();
+    method public int getSimType();
+    method @NonNull public int[] getSupportedSimTypes();
     method public boolean isRemovable();
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int CARD_STATE_INFO_ABSENT = 1; // 0x1
@@ -18975,12 +18992,12 @@ package android.telephony {
 
   public final class UiccSlotMapping implements android.os.Parcelable {
     ctor public UiccSlotMapping(int, int, int);
-    ctor @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public UiccSlotMapping(int, int, int, int);
+    ctor public UiccSlotMapping(int, int, int, int);
     method public int describeContents();
     method @IntRange(from=0) public int getLogicalSlotIndex();
     method @IntRange(from=0) public int getPhysicalSlotIndex();
     method @IntRange(from=0) public int getPortIndex();
-    method @FlaggedApi("com.android.internal.telephony.flags.support_slot_switching_2psim_1esim_config") public int getSimType();
+    method public int getSimType();
     method public void writeToParcel(@Nullable android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.telephony.UiccSlotMapping> CREATOR;
   }

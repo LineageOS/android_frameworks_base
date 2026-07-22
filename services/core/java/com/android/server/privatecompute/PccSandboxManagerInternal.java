@@ -79,7 +79,6 @@ import com.android.server.pm.pkg.AndroidPackage;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -153,6 +152,9 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     @VisibleForTesting
     @GuardedBy("mLock")
     final SparseArray<Set<String>> mPccAllowedPackages = new SparseArray<>();
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    final SparseArray<Set<String>> mRestrictedPccAllowedPackages = new SparseArray<>();
 
     @GuardedBy("mLock")
     final Set<String> mPccAllowedPackagesForTesting = new ArraySet<>();
@@ -377,6 +379,7 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
         RoleManager roleManager = mContext.getSystemService(RoleManager.class);
         Set<String> rolePackages = new ArraySet<>();
+        Set<String> restrictedPackages = new ArraySet<>();
         if (roleManager != null) {
             UserHandle user = UserHandle.of(userId);
             for (String role : getAllowedRoles()) {
@@ -401,6 +404,9 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                             }
                         } else {
                             rolePackages.addAll(holders);
+                            if (isRestrictedRole(role)) {
+                                restrictedPackages.addAll(holders);
+                            }
                         }
                     }
                 } catch (Exception e) {
@@ -424,7 +430,10 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
         synchronized (mLock) {
             oldPackages = mPccAllowedPackages.get(userId);
             mPccAllowedPackages.put(userId, rolePackages);
+            mRestrictedPccAllowedPackages.put(userId, restrictedPackages);
             Slog.d(TAG, "Updated allowed PCC Packages for user " + userId + ": " + rolePackages);
+            Slog.d(TAG, "Updated restricted PCC Packages for user " + userId + ": "
+                    + restrictedPackages);
         }
 
         if (Flags.enablePccAssistantEgress() && oldPackages != null) {
@@ -548,6 +557,55 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     }
 
     /**
+     * Returns whether the given {@code uid} is a restricted Private Compute Core package.
+     *
+     * <p>A restricted PCC package has extra system health restrictions.
+     *
+     * @param uid The UID of the package to check.
+     * @param packageName The name of the package, or {@code null} if it needs to be resolved.
+     *        If the package name cannot be resolved, this method defaults to true for security.
+     */
+    public boolean isRestrictedPccUid(int uid, @Nullable String packageName) {
+        if (!Flags.enablePccAssistantEgress()
+                && !android.permission.flags.Flags.contentRestrictionRoleEnabled()) {
+            return false;
+        }
+        if (!Process.isPrivateComputeCoreUid(uid)) {
+            return false;
+        }
+
+        if (packageName == null) {
+            packageName = mPackageManagerInternal.getNameForUid(uid);
+        }
+
+        if (packageName == null) {
+            Slog.w(TAG, "isRestrictedPccUid: No package name found for uid " + uid);
+            return true;
+        }
+
+        synchronized (mLock) {
+            Set<String> restrictedPackages = mRestrictedPccAllowedPackages.get(
+                    UserHandle.getUserId(uid));
+            if (restrictedPackages != null && restrictedPackages.contains(packageName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean isRestrictedRole(String role) {
+        if (Flags.enablePccAssistantEgress() && ROLE_ASSISTANT.equals(role)) {
+            return true;
+        }
+        if (android.permission.flags.Flags.contentRestrictionRoleEnabled()
+                && ROLE_CONTENT_SAFETY.equals(role)) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Returns {@code true} if the given UID belongs to a package that provides Private Compute
      * services.
      */
@@ -595,7 +653,7 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     }
 
     @VisibleForTesting
-    void addTestAllowedPackage(String packageName) {
+    void addTestAllowedPackage(@NonNull String packageName) {
         synchronized (mLock) {
             mPccAllowedPackagesForTesting.add(packageName);
         }
@@ -805,6 +863,49 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
                 return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                         PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAME_UID,
                         true);
+            }
+
+            if ((Flags.enablePccAssistantEgress()
+                    || android.permission.flags.Flags.contentRestrictionRoleEnabled())
+                    && (associationType == ActivityManagerService.ASSOCIATION_TYPE_PROVIDER
+                    || associationType == ActivityManagerService.ASSOCIATION_TYPE_SERVICE)) {
+
+                boolean callerIsRestricted = isRestrictedPccUid(callerUid, callerPackage);
+                boolean targetIsRestricted = isRestrictedPccUid(targetUid, targetPackage);
+
+                if (callerIsRestricted || targetIsRestricted) {
+                    if (callerIsRestricted
+                            && !isPccTrustedSystemComponent(targetUid, targetPackage)) {
+                        return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                                false);
+                    }
+
+                    if (targetIsRestricted
+                            && !isPccTrustedSystemComponent(callerUid, callerPackage)) {
+                        return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
+                                false);
+                    }
+
+                    // If we reach here, the association is allowed because the other
+                    // component is trusted.
+                    if (callerIsRestricted) {
+                        return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT,
+                                true);
+                    } else { // targetIsRestricted
+                        if (associationType == ActivityManagerService.ASSOCIATION_TYPE_PROVIDER) {
+                            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TRUSTED_PROVIDER,
+                                    true);
+                        } else {
+                            return PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
+                                    PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE,
+                                    true);
+                        }
+                    }
+                }
             }
 
             final boolean callerIsPcc = Process.isPrivateComputeCoreUid(callerUid);

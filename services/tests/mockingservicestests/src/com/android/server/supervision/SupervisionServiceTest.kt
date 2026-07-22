@@ -2103,7 +2103,7 @@ class SupervisionServiceTest {
         Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
         Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
     )
-    fun onUserStarting_appUsage_suspendsAppIfLimitReached() {
+    fun onUserUnlocked_appUsage_suspendsAppIfLimitReached() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         // 1. Set up a time limit policy before user is logged on
         val timeLimitPolicy =
@@ -2125,11 +2125,19 @@ class SupervisionServiceTest {
         clearInvocations(mockUsageStatsManagerInternal)
         clearInvocations(mockNotificationManager)
 
-        // 3. Simulate user starting lifecycle
+        // 3. Simulate user starting lifecycle (before unlock)
         simulateUserStarting(USER_ID)
         awaitServiceThreadIdle()
 
-        // 4. Verify that user starting suspends the package and removes the app usage limit
+        // Verify UsageStatsManagerInternal is not queried and package is not suspended yet
+        verify(mockUsageStatsManagerInternal, never()).getDailyUsageMillis(eq(USER_ID), any())
+        verifyPackageSuspendedBySystemNotCalled()
+
+        // 4. Simulate user unlocked lifecycle
+        simulateUserUnlocked(USER_ID)
+        awaitServiceThreadIdle()
+
+        // 5. Verify that user unlocked suspends the package and removes the app usage limit
         verifyPackageSuspendedBySystem(suspended = true)
         verify(mockUsageStatsManagerInternal)
             .removeAppUsageLimit(
@@ -2137,7 +2145,7 @@ class SupervisionServiceTest {
                 eq(PACKAGE_NAME),
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
             )
-        // 5. Verify that re-applying policies during user startup does not trigger redundant UI
+        // 6. Verify that re-applying policies during user unlock does not trigger redundant UI
         // notifications
         verifyNoNotificationPosted()
     }
@@ -2620,6 +2628,11 @@ class SupervisionServiceTest {
         val userInfo = UserInfo(userId, "tempUser", 0)
         userInfo.preCreated = preCreated
         lifecycle.onUserStarting(TargetUser(userInfo))
+    }
+
+    private fun simulateUserUnlocked(userId: Int) {
+        val userInfo = UserInfo(userId, "tempUser", 0)
+        lifecycle.onUserUnlocked(TargetUser(userInfo))
     }
 
     private fun broadcastProfileOwnerChanged(userId: Int) {

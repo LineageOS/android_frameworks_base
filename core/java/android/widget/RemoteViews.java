@@ -359,7 +359,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @see android.view.LayoutInflater.Filter#onLoadClass(java.lang.Class)
      */
     private static final LayoutInflater.Filter INFLATER_FILTER =
-            (clazz) -> clazz.isAnnotationPresent(RemoteViews.RemoteView.class);
+            (clazz) -> clazz.isAnnotationPresent(RemoteViews.RemoteView.class)
+                    || clazz.isAnnotationPresent(RemoteViews.NotificationOnlyRemoteView.class);
 
     /**
      * Application that hosts the remote views.
@@ -661,6 +662,15 @@ public class RemoteViews implements Parcelable, Filter {
     @Retention(RetentionPolicy.RUNTIME)
     public @interface RemoteView {
     }
+
+    /**
+     * Annotation to be used on views that are only allowed to be inflated by RemoteViews when
+     * explicitly permitted (e.g., for Notifications in SystemUI).
+     */
+    @Target({ElementType.TYPE})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Hide
+    public @interface NotificationOnlyRemoteView {}
 
     /**
      * Exception to send when something goes wrong executing an action
@@ -10893,7 +10903,7 @@ public class RemoteViews implements Parcelable, Filter {
          */
         @FlaggedApi(FLAG_XR_WIDGETS_SUPPORT)
         @NonNull
-        public List<byte[]> getDrawInstructionsBytes() {
+        public List<byte[]> getBytes() {
             final List<byte[]> copy = new ArrayList<>(mInstructions.size());
             for (byte[] instruction : mInstructions) {
                 copy.add(instruction.clone());

@@ -19,6 +19,7 @@ package com.android.systemui.dreams.domain.interactor
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.dreams.dreamOverlayStateController
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
+import com.android.systemui.keyguard.gesture.domain.gestureInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
@@ -30,6 +31,7 @@ val Kosmos.dreamOverlayInteractor by Fixture {
         communalSceneInteractor = communalSceneInteractor,
         dreamOcclusionInteractor = dreamOcclusionInteractor,
         keyguardInteractor = keyguardInteractor,
+        gestureInteractor = gestureInteractor,
         backgroundScope = applicationCoroutineScope,
         bgDispatcher = testDispatcher,
     )

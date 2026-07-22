@@ -936,36 +936,6 @@ public class BackgroundActivityStartController {
                 realCallingUid, realCallingPid, callerApp, originatingPendingIntent,
                 allowBalExemptionForSystemProcess, resultRecord, intent, checkedOptions);
 
-        // In the case of an SDK sandbox calling uid, check if the corresponding app uid has a
-        // visible window.
-        if (Process.isSdkSandboxUid(state.mRealCallingUid)) {
-            int realCallingSdkSandboxUidToAppUid =
-                    Process.getAppUidForSdkSandboxUid(state.mRealCallingUid);
-            // realCallingSdkSandboxUidToAppUid should probably just be used instead (or in addition
-            // to realCallingUid when calculating resultForRealCaller below.
-            if (getService().hasActiveVisibleWindow(realCallingSdkSandboxUidToAppUid)) {
-                state.setResultForRealCaller(new BalVerdict(BAL_ALLOW_SDK_SANDBOX,
-                        "uid in SDK sandbox has visible (non-toast) window").allowNewTask());
-                return allowBasedOnRealCaller(state);
-            }
-        }
-
-        // In the case of a PCC calling uid, check if the corresponding app uid has a
-        // visible window.
-        if (Process.isPrivateComputeCoreUid(state.mRealCallingUid)) {
-            int realCallingAppUid =
-                    getService().mContext.getPackageManager()
-                            .getAppUidForPrivateComputeCoreUid(state.mRealCallingUid);
-
-            if (getService().hasActiveVisibleWindow(realCallingAppUid)) {
-                state.setResultForRealCaller(new BalVerdict(
-                        BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW,
-                        "PCC process's parent app has visible (non-toast) window")
-                        .allowNewTask());
-                return allowBasedOnRealCaller(state);
-            }
-        }
-
         BalVerdict resultForCaller = checkBackgroundActivityStartAllowedByCaller(state);
         state.setResultForCaller(resultForCaller);
 
@@ -1224,6 +1194,7 @@ public class BackgroundActivityStartController {
         boolean basedOnRealCaller = false;
         if (evaluateVisibleOnly) {
             return evaluateChain(state, basedOnRealCaller, mCheckCallerVisible,
+                    mCheckCallerSdkSandbox, mCheckCallerPcc,
                     mCheckCallerNonAppVisible, mCheckCallerProcessAllowsForeground);
         }
         if (state.isPendingIntent()) {
@@ -1234,10 +1205,12 @@ public class BackgroundActivityStartController {
                     mCheckCallerIsAllowlistedComponent, mCheckCallerHasBackgroundPermission,
                     mCheckCallerHasSawPermission, mCheckCallerHasBgStartAppOp,
                     mCheckCallerProcessAllowsBackground, mCheckCallerVisible,
+                    mCheckCallerSdkSandbox, mCheckCallerPcc,
                     mCheckCallerNonAppVisible, mCheckCallerProcessAllowsForeground,
                     mCheckCallerProcessInGracePeriod);
         }
         return evaluateChain(state, basedOnRealCaller, mCheckCallerVisible,
+                mCheckCallerSdkSandbox, mCheckCallerPcc,
                 mCheckCallerNonAppVisible, mCheckCallerNonActivityTop,
                 mCheckCallerProcessAllowsForeground, mCheckCallerIsAllowlistedUid,
                 mCheckCallerIsAllowlistedComponent, mCheckCallerHasBackgroundPermission,
@@ -1288,6 +1261,29 @@ public class BackgroundActivityStartController {
             return new BalVerdict(BAL_ALLOW_VISIBLE_WINDOW,
                     "callingUid has visible non-pinned window")
                     .allowNewTask().setVisibleOrForeground();
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckCallerSdkSandbox = state -> {
+        if (Process.isSdkSandboxUid(state.mCallingUid)) {
+            int appUid = Process.getAppUidForSdkSandboxUid(state.mCallingUid);
+            if (getService().hasActiveVisibleNotPinnedWindow(appUid)) {
+                return new BalVerdict(BAL_ALLOW_SDK_SANDBOX,
+                        "uid in SDK sandbox has visible (non-toast) window").allowNewTask();
+            }
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckCallerPcc = state -> {
+        if (Process.isPrivateComputeCoreUid(state.mCallingUid)) {
+            int appUid = getService().mContext.getPackageManager()
+                    .getAppUidForPrivateComputeCoreUid(state.mCallingUid);
+            if (getService().hasActiveVisibleNotPinnedWindow(appUid)) {
+                return new BalVerdict(BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW,
+                        "PCC process's parent app has visible (non-toast) window").allowNewTask();
+            }
         }
         return BalVerdict.BLOCK;
     };
@@ -1506,9 +1502,11 @@ public class BackgroundActivityStartController {
         boolean basedOnRealCaller = true;
         if (evaluateVisibleOnly) {
             return evaluateChain(state, basedOnRealCaller, mCheckRealCallerVisible,
+                    mCheckRealCallerSdkSandbox, mCheckRealCallerPcc,
                     mCheckRealCallerNonAppVisible, mCheckRealCallerProcessAllowsBalForeground);
         }
         return evaluateChain(state, basedOnRealCaller, mCheckRealCallerVisible,
+                mCheckRealCallerSdkSandbox, mCheckRealCallerPcc,
                 mCheckRealCallerNonAppVisible, mCheckRealCallerProcessAllowsBalForeground,
                 mCheckRealCallerBalPermission, mCheckRealCallerSawPermission,
                 mCheckRealCallerAllowlistedUid, mCheckRealCallerAllowlistedComponent,
@@ -1526,6 +1524,29 @@ public class BackgroundActivityStartController {
             return new BalVerdict(BAL_ALLOW_VISIBLE_WINDOW,
                     "realCallingUid has visible non-pinned window")
                     .allowNewTask().setVisibleOrForeground();
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerSdkSandbox = state -> {
+        if (Process.isSdkSandboxUid(state.mRealCallingUid)) {
+            int appUid = Process.getAppUidForSdkSandboxUid(state.mRealCallingUid);
+            if (getService().hasActiveVisibleNotPinnedWindow(appUid)) {
+                return new BalVerdict(BAL_ALLOW_SDK_SANDBOX,
+                        "uid in SDK sandbox has visible (non-toast) window").allowNewTask();
+            }
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerPcc = state -> {
+        if (Process.isPrivateComputeCoreUid(state.mRealCallingUid)) {
+            int appUid = getService().mContext.getPackageManager()
+                    .getAppUidForPrivateComputeCoreUid(state.mRealCallingUid);
+            if (getService().hasActiveVisibleNotPinnedWindow(appUid)) {
+                return new BalVerdict(BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW,
+                        "PCC process's parent app has visible (non-toast) window").allowNewTask();
+            }
         }
         return BalVerdict.BLOCK;
     };

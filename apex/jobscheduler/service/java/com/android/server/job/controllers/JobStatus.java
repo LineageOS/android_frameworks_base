@@ -311,31 +311,6 @@ public final class JobStatus {
     };
 
     /**
-     * The constraints that we want to log to statsd.
-     *
-     * Constraints that can be inferred from other atoms have been excluded to avoid logging too
-     * much information and to reduce redundancy:
-     *
-     * * CONSTRAINT_CHARGING can be inferred with PluggedStateChanged (Atom #32)
-     * * CONSTRAINT_BATTERY_NOT_LOW can be inferred with BatteryLevelChanged (Atom #30)
-     * * CONSTRAINT_CONNECTIVITY can be partially inferred with ConnectivityStateChanged
-     * (Atom #98) and BatterySaverModeStateChanged (Atom #20).
-     * * CONSTRAINT_DEVICE_NOT_DOZING can be mostly inferred with DeviceIdleModeStateChanged
-     * (Atom #21)
-     * * CONSTRAINT_BACKGROUND_NOT_RESTRICTED can be inferred with BatterySaverModeStateChanged
-     * (Atom #20)
-     * * CONSTRAINT_STORAGE_NOT_LOW can be inferred with LowStorageStateChanged (Atom #130)
-     */
-    private static final int STATSD_CONSTRAINTS_TO_LOG = CONSTRAINT_CONTENT_TRIGGER
-            | CONSTRAINT_DEADLINE
-            | CONSTRAINT_PREFETCH
-            | CONSTRAINT_TIMING_DELAY
-            | CONSTRAINT_WITHIN_QUOTA;
-
-    // TODO(b/129954980): ensure this doesn't spam statsd, especially at boot
-    private static final boolean STATS_LOG_ENABLED = false;
-
-    /**
      * Simple patterns to match some common forms of PII. This is not intended all-encompassing and
      * any clients should aim to do additional filtering.
      */
@@ -2323,18 +2298,6 @@ public final class JobStatus {
         mSatisfiedConstraintsOfInterest = satisfiedConstraints & CONSTRAINTS_OF_INTEREST;
         mReadyDynamicSatisfied = mDynamicConstraints != 0
                 && mDynamicConstraints == (satisfiedConstraints & mDynamicConstraints);
-        if (STATS_LOG_ENABLED && (STATSD_CONSTRAINTS_TO_LOG & constraint) != 0) {
-            FrameworkStatsLog.write(
-                    FrameworkStatsLog.SCHEDULED_JOB_CONSTRAINT_CHANGED,
-                    isProxyJob() ? new int[]{sourceUid, getUid()} : new int[]{sourceUid},
-                    // Given that the source tag is set by the calling app, it should be connected
-                    // to the calling app in the attribution for a proxied job.
-                    isProxyJob() ? new String[]{null, sourceTag} : new String[]{sourceTag},
-                    getBatteryName(), getProtoConstraint(constraint),
-                    state ? FrameworkStatsLog.SCHEDULED_JOB_CONSTRAINT_CHANGED__STATE__SATISFIED
-                            : FrameworkStatsLog
-                                    .SCHEDULED_JOB_CONSTRAINT_CHANGED__STATE__UNSATISFIED);
-        }
 
         mConstraintUpdatedTimesElapsed[mConstraintChangeHistoryIndex] = nowElapsed;
         mConstraintStatusHistory[mConstraintChangeHistoryIndex] = satisfiedConstraints;

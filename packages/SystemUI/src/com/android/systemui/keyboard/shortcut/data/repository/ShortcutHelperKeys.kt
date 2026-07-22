@@ -37,6 +37,7 @@ import android.view.KeyEvent.KEYCODE_BUTTON_START
 import android.view.KeyEvent.KEYCODE_BUTTON_X
 import android.view.KeyEvent.KEYCODE_BUTTON_Y
 import android.view.KeyEvent.KEYCODE_BUTTON_Z
+import android.view.KeyEvent.KEYCODE_CONTEXTUAL_INSERT
 import android.view.KeyEvent.KEYCODE_CTRL_LEFT
 import android.view.KeyEvent.KEYCODE_CTRL_RIGHT
 import android.view.KeyEvent.KEYCODE_DEL
@@ -272,6 +273,10 @@ object ShortcutHelperKeys {
             KEYCODE_MOVE_HOME to { context -> context.getString(R.string.keyboard_key_move_home) },
             KEYCODE_MOVE_END to { context -> context.getString(R.string.keyboard_key_move_end) },
             KEYCODE_INSERT to { context -> context.getString(R.string.keyboard_key_insert) },
+            KEYCODE_CONTEXTUAL_INSERT to
+                { context ->
+                    context.getString(R.string.keyboard_key_quick_insert)
+                },
             KEYCODE_F1 to { _ -> "F1" },
             KEYCODE_F2 to { _ -> "F2" },
             KEYCODE_F3 to { _ -> "F3" },

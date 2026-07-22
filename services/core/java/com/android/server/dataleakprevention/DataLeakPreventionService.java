@@ -40,10 +40,13 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
+import com.android.server.wm.ActivityInterceptorCallback;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,7 +74,6 @@ public final class DataLeakPreventionService {
      */
     private static final long SYNTHETIC_READ_THRESHOLD_MS = 200;
 
-    @SuppressWarnings("UnusedVariable")
     private final Context mContext;
 
     @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
@@ -89,8 +91,16 @@ public final class DataLeakPreventionService {
 
     private final DataLeakPreventionEventReporter mEventReporter;
 
+    private final ActivityInterceptorCallback mActivityInterceptorCallback =
+            new DataLeakPreventionActivityInterceptorCallback();
+
+    @VisibleForTesting
+    final DataLeakPreventionManagerInternal mLocalService =
+            new DataLeakPreventionManagerInternalImpl();
+
+    // No user is managed by default.
     @GuardedBy("getLockObject()")
-    private int mCurrentUserId = -1;
+    private int mCurrentUserId = -1000;
 
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
@@ -99,10 +109,6 @@ public final class DataLeakPreventionService {
     @GuardedBy("getLockObject()")
     @VisibleForTesting
     ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
-
-    @VisibleForTesting
-    final DataLeakPreventionManagerInternal mLocalService =
-            new DataLeakPreventionManagerInternalImpl();
 
     public DataLeakPreventionService(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor());
@@ -193,6 +199,7 @@ public final class DataLeakPreventionService {
 
             handleClipboardEvent(
                     sourceUserId,
+                    targetUserId,
                     eventTime,
                     rule,
                     sourcePackage,
@@ -206,12 +213,17 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isScreenCaptureDataLeakPreventionEnabled(@NonNull List<Integer> userIds) {
-            // TODO: b/522112506 - Evaluate DLP policy.
-            // Fallback to AE policy.
             if (userIds == null || userIds.isEmpty()) {
                 return false;
             }
+
             synchronized (getLockObject()) {
+                // DLP is enabled if ANY of the source app window owners is DLP managed user.
+                if (mCurrentUserId == UserHandle.USER_ALL || userIds.contains(mCurrentUserId)) {
+                    return true;
+                }
+
+                // Fallback to AE policy.
                 if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
                     return true;
                 }
@@ -383,6 +395,7 @@ public final class DataLeakPreventionService {
                             writeEvent.mEventTime.plusMillis(SYNTHETIC_READ_THRESHOLD_MS));
             handleClipboardEvent(
                     currentUserId,
+                    targetUserId,
                     eventTime,
                     rule,
                     sourcePackage,
@@ -524,6 +537,7 @@ public final class DataLeakPreventionService {
 
     private void handleClipboardEvent(
             @UserIdInt int userId,
+            @UserIdInt int destUserId,
             Instant eventTime,
             @NonNull DataLeakPreventionRule rule,
             @NonNull String sourcePackage,
@@ -533,7 +547,13 @@ public final class DataLeakPreventionService {
         if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
             mEventReporter.buildAndReportEvent(
                     DataLeakPreventionEventReporter.createClipboardEventBuilder(
-                            userId, eventTime, rule, sourcePackage, targetPackage, clipData));
+                            userId,
+                            destUserId,
+                            eventTime,
+                            rule,
+                            sourcePackage,
+                            targetPackage,
+                            clipData));
         }
 
         if (!isSyntheticRead
@@ -555,6 +575,17 @@ public final class DataLeakPreventionService {
         @Override
         public void onStart() {
             publishLocalService(DataLeakPreventionManagerInternal.class, mService.mLocalService);
+        }
+
+        @Override
+        public void onBootPhase(int phase) {
+            if (phase == SystemService.PHASE_ACTIVITY_MANAGER_READY) {
+                ActivityTaskManagerInternal activityTaskManagerInternal =
+                        LocalServices.getService(ActivityTaskManagerInternal.class);
+                activityTaskManagerInternal.registerActivityStartInterceptor(
+                        ActivityInterceptorCallback.DATA_LEAK_PREVENTION_ORDERED_ID,
+                        mService.mActivityInterceptorCallback);
+            }
         }
     }
 

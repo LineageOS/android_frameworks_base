@@ -42,7 +42,11 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-/** Tests for [UserProfileContexts]. */
+/**
+ * Tests for [UserProfileContexts].
+ *
+ * Build/Run: atest WMShellUnitTests:UserProfileContextsTest
+ */
 @RunWith(AndroidTestingRunner::class)
 class UserProfileContextsTest : ShellTestCase() {
 
@@ -153,6 +157,29 @@ class UserProfileContextsTest : ShellTestCase() {
 
         assertThat(newContext).isNotNull()
         assertThat(userProfilesContexts[SECOND_USER]).isEqualTo(newContext)
+    }
+
+    @Test
+    fun onUserProfilesChanged_exceptionThrown_ignoresFailedProfile() {
+        val userChangeListener = retrieveUserChangeListener()
+        val newUserContext = createContextForUser(SECOND_USER)
+        userChangeListener.onUserChanged(SECOND_USER, newUserContext)
+
+        doAnswer { invocation ->
+            val userHandle = invocation.getArgument<UserHandle>(0)
+            if (userHandle.identifier == SECOND_PROFILE) {
+                throw IllegalStateException("Test exception")
+            }
+            createContextForUser(userHandle.identifier)
+        }
+        .whenever(baseContext)
+        .createContextAsUser(any<UserHandle>(), anyInt())
+
+        userChangeListener.onUserProfilesChanged(SECOND_PROFILES)
+
+        assertThat(userProfilesContexts[SECOND_USER]).isEqualTo(newUserContext)
+        assertThat(userProfilesContexts[SECOND_PROFILE]).isNull()
+        assertThat(userProfilesContexts[SECOND_PROFILE_2]?.userId).isEqualTo(SECOND_PROFILE_2)
     }
 
     private fun retrieveUserChangeListener(): UserChangeListener {

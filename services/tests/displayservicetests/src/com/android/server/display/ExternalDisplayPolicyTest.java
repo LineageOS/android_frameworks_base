@@ -39,7 +39,15 @@ import android.os.Temperature;
 import android.view.Display;
 import android.view.DisplayInfo;
 
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+
 import androidx.test.filters.SmallTest;
+
+import com.android.server.display.feature.flags.Flags;
+
+import org.junit.Rule;
 
 import com.android.server.display.DisplayManagerService.SyncRoot;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -67,6 +75,9 @@ import java.util.function.Consumer;
 @SmallTest
 @RunWith(TestParameterInjector.class)
 public class ExternalDisplayPolicyTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final int EXTERNAL_DISPLAY_ID = 1;
     private static final Temperature MODERATE_TEMPERATURE = new Temperature(/*value=*/ 40.5f,
         /*type=*/ Temperature.TYPE_SKIN,
@@ -122,7 +133,6 @@ public class ExternalDisplayPolicyTest {
     public void setup() throws Exception {
         MockitoAnnotations.initMocks(this);
         mHandler = new TestHandler(/*callback=*/ null);
-        when(mMockedInjector.getFlags()).thenReturn(mMockedFlags);
         when(mMockedInjector.getLogicalDisplayMapper()).thenReturn(mMockedLogicalDisplayMapper);
         when(mMockedInjector.getThermalService()).thenReturn(mMockedThermalService);
         when(mMockedInjector.getSyncRoot()).thenReturn(mMockedSyncRoot);
@@ -153,6 +163,7 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testTryEnableExternalDisplay_criticalThermalCondition() throws RemoteException {
         // Disallow external displays due to thermals.
         setTemperature(registerThermalListener(), List.of(CRITICAL_TEMPERATURE));
@@ -169,6 +180,7 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testTryDisableExternalDisplay_criticalThermalCondition() throws RemoteException {
         // Disallow external displays due to thermals.
         setTemperature(registerThermalListener(), List.of(CRITICAL_TEMPERATURE));
@@ -257,6 +269,7 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testOnExternalDisplayAvailable_criticalThermalCondition()
             throws RemoteException {
         // Disallow external displays due to thermals.
@@ -273,8 +286,8 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testExternalDisplayNoLongerAutoEnabledWithUpdatedDialogFlag() {
-        when(mMockedFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockedLogicalDisplay.canHostTasksLocked()).thenReturn(true);
         mExternalDisplayPolicy.handleExternalDisplayConnectedLocked(mMockedLogicalDisplay);
         mExternalDisplayPolicy.onBootCompleted();
@@ -282,8 +295,8 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testExternalDisplayAutoEnabledWithLayoutConfiguration() {
-        when(mMockedFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockedLogicalDisplay.canHostTasksLocked()).thenReturn(true);
         when(mMockedLogicalDisplayMapper.isEnabledInLayoutLocked(any())).thenReturn(true);
         mExternalDisplayPolicy.handleExternalDisplayConnectedLocked(mMockedLogicalDisplay);
@@ -292,6 +305,7 @@ public class ExternalDisplayPolicyTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testOnCriticalTemperature_disallowAndAllowExternalDisplay() throws RemoteException {
         final var thermalListener = registerThermalListener();
 

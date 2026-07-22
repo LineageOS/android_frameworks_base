@@ -21,6 +21,7 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
 
 import android.annotation.Nullable;
 import android.app.admin.DeviceAdminReceiver;
+import android.app.admin.DevicePolicyManagerInternal.AdvancedSecurityTelemetrySource;
 import android.app.admin.IAuditLogEventsCallback;
 import android.app.admin.SecurityLog;
 import android.app.admin.SecurityLog.SecurityEvent;
@@ -188,6 +189,10 @@ class SecurityLogMonitor implements Runnable {
     @GuardedBy("mLock")
     @Nullable
     private Consumer<List<SecurityEvent>> mInternalEventsCallback;
+
+    void setAdvancedSecurityTelemetrySource(@Nullable AdvancedSecurityTelemetrySource source) {
+        // TODO(b/532837736): Implement XDR telemetry source registration for security logs
+    }
 
     void stop() {
         Slog.i(TAG, "Stopping security logging.");

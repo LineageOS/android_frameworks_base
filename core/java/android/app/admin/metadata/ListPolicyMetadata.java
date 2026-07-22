@@ -38,6 +38,7 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
     public ListPolicyMetadata(
             @NonNull PolicyIdentifier<List<T>> id,
             @NonNull PolicyMetadata<T> elementMetadata,
+            boolean applyOnFullUsersOnly,
             @Nullable ResolutionMechanismMetadata<List<T>> resolutionMechanism,
             boolean emptyListAllowed,
             int maxListLength,
@@ -50,6 +51,7 @@ public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
                 elementMetadata.getRequiredCrossUserPermission(),
                 elementMetadata.getAllowedDpcTypes(),
                 featureFlag,
+                applyOnFullUsersOnly,
                 resolutionMechanism,
                 null);
 

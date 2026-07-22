@@ -479,6 +479,13 @@ public final class PrintSpoolerService extends Service {
                 + printJobId.flattenToString() + "." + PRINT_FILE_EXTENSION);
     }
 
+    /**
+     * Get the global {@link PrinterId} for the built-in "Save as PDF" printer.
+     */
+    public static PrinterId getPdfPrinterId(Context context) {
+        return new PrinterId(new ComponentName(context, PrintSpoolerService.class), "PDF printer");
+    }
+
     private void addPrintJobLocked(PrintJobInfo printJob) {
         mPrintJobs.add(printJob);
 
@@ -552,7 +559,7 @@ public final class PrintSpoolerService extends Service {
             // We don't know what to do without an identifiable service.
             return;
         }
-        final boolean savedPdf = service.getPackageName().startsWith(this.getPackageName());
+        final boolean savedPdf = printerId.equals(getPdfPrinterId(this));
         final int state = printJob.getState();
 
         // The following values are all optional.
@@ -1569,11 +1576,6 @@ public final class PrintSpoolerService extends Service {
         @Override
         public void setPrintJobCancelling(PrintJobId printJobId, boolean cancelling) {
             PrintSpoolerService.this.setPrintJobCancelling(printJobId, cancelling);
-        }
-
-        @Override
-        public void pruneApprovedPrintServices(List<ComponentName> servicesToKeep) {
-            // TODO(b/519558903): Remove this stub when IPrintSpooler drops support.
         }
 
         @Override

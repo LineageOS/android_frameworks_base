@@ -1047,6 +1047,7 @@
     <!-- Permission required for CTS test - AdvancedProtectionManagerTest -->
     <uses-permission android:name="android.permission.MANAGE_ADVANCED_PROTECTION_MODE"/>
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
+    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_FEATURES" />
     <uses-permission android:name="android.permission.MANAGE_DEVICE_POLICY_MTE" />
 
     <!-- Permission required for CTS test - IntrusionDetectionManagerTest -->

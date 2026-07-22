@@ -128,6 +128,7 @@ class EnumProcessorTest {
                   required_permission: "android.permission.MANAGE_POLICY_SIMPLE_ENUM"
                   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
                   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+                  apply_on_full_users_only: false
                 }
             """
 
@@ -476,6 +477,7 @@ class EnumProcessorTest {
                   }
                   allowed_scopes: POLICY_SCOPE_DEVICE
                   affected_resource: RESOURCE_DEVICE_WIDE
+                  apply_on_full_users_only: false
                 }
             """
 
@@ -548,6 +550,7 @@ class EnumProcessorTest {
                   }
                   allowed_scopes: POLICY_SCOPE_DEVICE
                   affected_resource: RESOURCE_DEVICE_WIDE
+                  apply_on_full_users_only: false
                 }
             """
 

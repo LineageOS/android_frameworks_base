@@ -28,6 +28,7 @@ import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorPropertiesInternal;
 import android.os.Bundle;
 import android.view.SurfaceControlViewHost.SurfacePackage;
+import android.hardware.biometrics.IBiometricSysuiEvents;
 
 /**
  * Communication channel from AuthService to BiometricService.
@@ -163,4 +164,8 @@ interface IBiometricService {
     // Updates the next translation offset for the given requestId.
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     void updateNextTranslationOffset(long requestId, int offset);
+
+    // Registers the SystemUI events receiver for biometric prompts
+    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
+    void registerSysuiEvents(IBiometricSysuiEvents sysui);
 }

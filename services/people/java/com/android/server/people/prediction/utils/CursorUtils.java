@@ -17,6 +17,7 @@
 package com.android.server.people.prediction.utils;
 
 import android.annotation.NonNull;
+import android.util.LongArray;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,19 +33,24 @@ public final class CursorUtils {
 
     private CursorUtils() {}
 
+
     /**
-     * Partitions a list into sublists of default size (CONTENT_PROVIDER_MAX_BATCH_SIZE). Uses
-     * subList views for memory efficiency.
+     * Partitions a primitive {@link LongArray} into chunks of default size
+     * (CONTENT_PROVIDER_MAX_BATCH_SIZE), avoiding boxed {@link Long} allocations.
      */
     @NonNull
-    public static <T> List<List<T>> partition(@NonNull List<T> list) {
-        // Equivalent to ceil(list.size() / CONTENT_PROVIDER_MAX_BATCH_SIZE).
+    public static List<LongArray> partition(@NonNull LongArray array) {
         int capacity =
-                (list.size() + CONTENT_PROVIDER_MAX_BATCH_SIZE - 1)
+                (array.size() + CONTENT_PROVIDER_MAX_BATCH_SIZE - 1)
                         / CONTENT_PROVIDER_MAX_BATCH_SIZE;
-        List<List<T>> parts = new ArrayList<>(capacity);
-        for (int i = 0; i < list.size(); i += CONTENT_PROVIDER_MAX_BATCH_SIZE) {
-            parts.add(list.subList(i, Math.min(i + CONTENT_PROVIDER_MAX_BATCH_SIZE, list.size())));
+        List<LongArray> parts = new ArrayList<>(capacity);
+        for (int i = 0; i < array.size(); i += CONTENT_PROVIDER_MAX_BATCH_SIZE) {
+            int end = Math.min(i + CONTENT_PROVIDER_MAX_BATCH_SIZE, array.size());
+            LongArray chunk = new LongArray(end - i);
+            for (int j = i; j < end; j++) {
+                chunk.add(array.get(j));
+            }
+            parts.add(chunk);
         }
         return parts;
     }

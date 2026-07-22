@@ -16,12 +16,14 @@
 
 package com.android.settingslib.bluetooth
 
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothLeBroadcastAssistant
 import android.bluetooth.BluetoothLeBroadcastMetadata
 import android.bluetooth.BluetoothLeBroadcastReceiveState
 import android.bluetooth.BluetoothLeBroadcastSink
 import android.bluetooth.BluetoothLeBroadcastSinkSettings
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.content.pm.PackageManager
@@ -86,6 +88,13 @@ constructor(
 
     private val callbacks = CopyOnWriteArraySet<Callback>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val reconcileRunnable = Runnable { reconcileLocalSinkState() }
+
+    private fun postReconcile() {
+        mainHandler.removeCallbacks(reconcileRunnable)
+        mainHandler.post(reconcileRunnable)
+    }
+
     private val backgroundThread =
         takeIf { backgroundHandler == null }
             ?.let { HandlerThread("BroadcastSinkControllerBackground").apply { start() } }
@@ -121,7 +130,6 @@ constructor(
         get() = synchronized(lock) { syncedBroadcastId != null }
 
     private var syncedBroadcastId: Int? = null
-    private var isSyncInProgress = false
     private var syncingBroadcastId: Int? = null
 
     private var isRetryScheduled = false
@@ -130,6 +138,27 @@ constructor(
     private var audioRecord: AudioRecord? = null
     private var audioRecordReadThread: Thread? = null
     private var useAudioPolicyForCurrentSync = false
+
+    private val bluetoothCallback =
+        object : BluetoothCallback {
+            override fun onProfileConnectionStateChanged(
+                cachedDevice: CachedBluetoothDevice,
+                state: Int,
+                bluetoothProfile: Int,
+            ) {
+                if (
+                    bluetoothProfile == BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT &&
+                        state == BluetoothAdapter.STATE_DISCONNECTED
+                ) {
+                    Log.d(
+                        TAG,
+                        "onProfileConnectionStateChanged: " +
+                            "BASS disconnected for ${cachedDevice.device}",
+                    )
+                    postReconcile()
+                }
+            }
+        }
 
     private val searchTimeoutRunnable = Runnable {
         Log.w(TAG, "Search timeout reached, stopping search")
@@ -185,15 +214,19 @@ constructor(
     }
 
     private fun clearTargetSessionLocked() {
+        Log.d(
+            TAG,
+            "clearTargetSessionLocked: targetSession cleared (was ${targetSession?.broadcastId})",
+        )
         targetSession = null
         isSearching = false
         targetSourceFound = false
         isSearchTimingOut = false
         isRetryScheduled = false
-        isSyncInProgress = false
         syncingBroadcastId = null
         mainHandler.removeCallbacks(searchTimeoutRunnable)
         mainHandler.removeCallbacks(retryReconcileRunnable)
+        mainHandler.removeCallbacks(reconcileRunnable)
     }
 
     private val captioningManager: CaptioningManager? =
@@ -203,7 +236,7 @@ constructor(
         object : CaptioningManager.CaptioningChangeListener() {
             override fun onSystemAudioCaptioningChanged(enabled: Boolean) {
                 Log.d(TAG, "onSystemAudioCaptioningChanged: enabled=$enabled")
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
         }
 
@@ -233,7 +266,7 @@ constructor(
 
             override fun onSourceRemoved(sink: BluetoothDevice, sourceId: Int, reason: Int) {
                 Log.d(TAG, "assistantCallback onSourceRemoved: device=$sink, sourceId=$sourceId")
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
 
             override fun onSourceRemoveFailed(sink: BluetoothDevice, sourceId: Int, reason: Int) {}
@@ -248,7 +281,7 @@ constructor(
                     "assistantCallback onReceiveStateChanged: device=$sink, " +
                         "paSyncState=${state.paSyncState}, bisSyncState=${state.bisSyncState}",
                 )
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
         }
 
@@ -289,9 +322,12 @@ constructor(
                         isSinkCallbackRegistered = false
                         sinkDisconnected = true
                     }
+                    syncedBroadcastId = null
+                    clearTargetSessionLocked()
                 }
 
                 unregisterAssistantCallback()
+                unregisterAudioPolicy()
 
                 if (sinkDisconnected) {
                     mainHandler.post { callbacks.forEach { it.onSinkProfileDisconnected() } }
@@ -312,7 +348,7 @@ constructor(
             }
             if (registeredNow) {
                 Log.d(TAG, "registerAssistantCallback: registered assistant callback")
-                mainHandler.post { reconcileLocalSinkState() }
+                postReconcile()
             }
         }
     }
@@ -406,11 +442,7 @@ constructor(
             override fun onSourceStreamSynced(broadcastId: Int, reason: Int) {
                 Log.d(TAG, "onSourceStreamSynced: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
-                    if (
-                        !synchronized(lock) {
-                            isSyncInProgress && syncingBroadcastId == broadcastId
-                        }
-                    ) {
+                    if (!synchronized(lock) { syncingBroadcastId == broadcastId }) {
                         Log.d(TAG, "onSourceStreamSynced: Sync not initiated by us, ignoring.")
                         return@post
                     }
@@ -422,16 +454,12 @@ constructor(
                             "onSourceStreamSynced: Sync completed but no longer needed or" +
                                 " ID mismatch. Unsyncing. streamingId=$streamingId",
                         )
-                        synchronized(lock) {
-                            isSyncInProgress = false
-                            syncingBroadcastId = null
-                        }
+                        synchronized(lock) { syncingBroadcastId = null }
                         executeLocalSinkUnsync(broadcastId)
                         return@post
                     }
                     synchronized(lock) {
                         syncedBroadcastId = broadcastId
-                        isSyncInProgress = false
                         syncingBroadcastId = null
                         isRetryScheduled = false
                     }
@@ -443,17 +471,12 @@ constructor(
             override fun onSourceStreamSyncFailed(broadcastId: Int, reason: Int) {
                 Log.e(TAG, "onSourceStreamSyncFailed: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
-                    if (
-                        !synchronized(lock) {
-                            isSyncInProgress && syncingBroadcastId == broadcastId
-                        }
-                    ) {
+                    if (!synchronized(lock) { syncingBroadcastId == broadcastId }) {
                         Log.d(TAG, "onSourceStreamSyncFailed: Sync not initiated by us, ignoring.")
                         return@post
                     }
                     synchronized(lock) {
                         syncedBroadcastId = null
-                        isSyncInProgress = false
                         syncingBroadcastId = null
                     }
                     val streamingId = getStreamingBroadcastId()
@@ -468,7 +491,7 @@ constructor(
                             "onSourceStreamSyncFailed: target changed, reconciling immediately.",
                         )
                         unregisterAudioPolicyIfNeeded()
-                        reconcileLocalSinkState()
+                        postReconcile()
                     } else {
                         Log.d(TAG, "onSourceStreamSyncFailed: Sync failed, cleanup session.")
                         handleSyncFailureAndNotify(broadcastId, reason)
@@ -482,7 +505,7 @@ constructor(
                     synchronized(lock) { syncedBroadcastId = null }
                     unregisterAudioPolicyIfNeeded()
                     callbacks.forEach { it.onSourceStreamUnsynced(broadcastId) }
-                    reconcileLocalSinkState()
+                    postReconcile()
                 }
             }
 
@@ -522,6 +545,9 @@ constructor(
             isMonitoring = true
             captioningManager?.addCaptioningChangeListener(captioningListener)
             registerAssistantCallback()
+            LocalBluetoothManager.getInstance(context, null)
+                ?.eventManager
+                ?.registerCallback(bluetoothCallback)
         }
     }
 
@@ -533,6 +559,9 @@ constructor(
             isMonitoring = false
             captioningManager?.removeCaptioningChangeListener(captioningListener)
             unregisterAssistantCallback()
+            LocalBluetoothManager.getInstance(context, null)
+                ?.eventManager
+                ?.unregisterCallback(bluetoothCallback)
             clearTargetSessionLocked()
         }
     }
@@ -569,10 +598,11 @@ constructor(
             return
         }
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { reconcileLocalSinkState() }
+            postReconcile()
             return
         }
 
+        mainHandler.removeCallbacks(reconcileRunnable)
         synchronized(lock) { isRetryScheduled = false }
         mainHandler.removeCallbacks(retryReconcileRunnable)
 
@@ -589,11 +619,13 @@ constructor(
 
         if (!shouldEvaluateSync) {
             var needStopSearch = false
+            var idToUnsync: Int? = null
             synchronized(lock) {
                 if (isSearching) {
                     isSearching = false
                     needStopSearch = true
                 }
+                idToUnsync = syncedBroadcastId ?: syncingBroadcastId
                 if (targetSession != null) {
                     clearTargetSessionLocked()
                 }
@@ -601,17 +633,16 @@ constructor(
             if (needStopSearch) {
                 stopSearchingInBackground()
             }
-            val syncedId = synchronized(lock) { if (isLocalSinkSynced) syncedBroadcastId else null }
-            if (syncedId != null) {
-                Log.d(TAG, "reconcileLocalSinkState(): Unsync needed, immediate unsync.")
-                executeLocalSinkUnsync(syncedId)
+            idToUnsync?.let { id ->
+                Log.d(TAG, "reconcileLocalSinkState(): Unsync needed for id=$id")
+                executeLocalSinkUnsync(id)
             }
             return
         }
 
         synchronized(lock) {
             if (
-                isLocalSinkSynced &&
+                syncedBroadcastId != null &&
                     syncedBroadcastId == streamingId &&
                     targetSession?.broadcastId == streamingId
             ) {
@@ -622,7 +653,7 @@ constructor(
 
         val oldSyncedId =
             synchronized(lock) {
-                syncedBroadcastId?.takeIf { isLocalSinkSynced && it != streamingId }
+                syncedBroadcastId?.takeIf { it != streamingId }
             }
         if (oldSyncedId != null) {
             Log.d(
@@ -669,7 +700,7 @@ constructor(
             // false).
             // So we must verify we are not currently searching to avoid restarting sync while a
             // search is active.
-            if (!isLocalSinkSynced && !isSearching && !isSyncInProgress) {
+            if (syncedBroadcastId == null && !isSearching && syncingBroadcastId == null) {
                 shouldExecuteSync = true
             }
         }
@@ -872,7 +903,7 @@ constructor(
         val targetId =
             synchronized(lock) {
                 isSearching = false
-                isSyncInProgress = false
+                syncingBroadcastId = null
                 targetSession?.broadcastId
             }
         mainHandler.removeCallbacks(searchTimeoutRunnable)
@@ -918,7 +949,6 @@ constructor(
             Log.d(TAG, "handleSyncResult: Already synced to broadcastId=$broadcastId")
             synchronized(lock) {
                 syncedBroadcastId = broadcastId
-                isSyncInProgress = false
                 syncingBroadcastId = null
             }
             callbacks.forEach { it.onSourceStreamSynced(broadcastId) }
@@ -940,10 +970,7 @@ constructor(
                     "starting fallback search",
             )
 
-            synchronized(lock) {
-                isSyncInProgress = false
-                syncingBroadcastId = null
-            }
+            synchronized(lock) { syncingBroadcastId = null }
             unregisterAudioPolicyIfNeeded()
             startSearchFallback(broadcastId, result)
             return
@@ -957,10 +984,7 @@ constructor(
                     "Retriable error $result"
                 }
             Log.w(TAG, "handleSyncResult: $errorMsg, cleaning up and retrying in 5s...")
-            synchronized(lock) {
-                isSyncInProgress = false
-                syncingBroadcastId = null
-            }
+            synchronized(lock) { syncingBroadcastId = null }
             unregisterAudioPolicyIfNeeded()
             scheduleRetry(broadcastId, result)
             return
@@ -1013,10 +1037,7 @@ constructor(
             return
         }
 
-        synchronized(lock) {
-            isSyncInProgress = true
-            syncingBroadcastId = broadcastId
-        }
+        synchronized(lock) { syncingBroadcastId = broadcastId }
 
         postBinderCallToBackground {
             var setupSuccess = false
@@ -1028,8 +1049,7 @@ constructor(
 
             if (!setupSuccess) {
                 mainHandler.post {
-                    val isOurSync =
-                        synchronized(lock) { isSyncInProgress && syncingBroadcastId == broadcastId }
+                    val isOurSync = synchronized(lock) { syncingBroadcastId == broadcastId }
                     if (isOurSync) {
                         handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
                     }
@@ -1058,8 +1078,7 @@ constructor(
                     } ?: BluetoothStatusCodes.ERROR_UNKNOWN
 
                 mainHandler.post {
-                    val isOurSync =
-                        synchronized(lock) { isSyncInProgress && syncingBroadcastId == broadcastId }
+                    val isOurSync = synchronized(lock) { syncingBroadcastId == broadcastId }
                     if (isOurSync) {
                         handleSyncResult(broadcastId, result, fallbackToSearchOnFailure)
                     }

@@ -123,17 +123,15 @@ import com.android.systemui.statusbar.quickactions.ime.domain.interactor.imeIndi
 import com.android.systemui.statusbar.window.shared.model.StatusBarWindowState
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.wmshell.shellInterface
 import com.android.wm.shell.scrolltotop.fakeScrollToTop
-import com.android.wm.shell.windowdecor.WindowDecorations
 import com.google.common.truth.Truth.assertThat
-import java.util.Optional
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
@@ -1838,16 +1836,15 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     @Test
-    fun onStatusBarHoverChanged_forwardsToWindowDecorations() = kosmos.runTest {
-        val mockWindowDecorations = mock<WindowDecorations>()
-        kosmos.windowDecorations = Optional.of(mockWindowDecorations)
+    fun onStatusBarHoverChanged_forwardsToShellInterface() = kosmos.runTest {
+        val mockShellInterface = shellInterface
 
         val x = 100f
         val y = 200f
 
         underTest.onStatusBarHoverChanged(true, x, y)
 
-        verify(mockWindowDecorations)
+        verify(mockShellInterface)
             .onStatusBarHoverChanged(eq(DEFAULT_DISPLAY), eq(true), eq(x), eq(y))
     }
 

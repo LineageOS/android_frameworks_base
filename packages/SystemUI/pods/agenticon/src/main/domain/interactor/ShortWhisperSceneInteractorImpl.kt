@@ -16,31 +16,26 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 import kotlin.time.Duration
 
 @SysUISingleton
-class WhisperSceneInteractorImpl
+class ShortWhisperSceneInteractorImpl
 @Inject
-constructor(private val repository: WhisperSceneRepository) : WhisperSceneInteractor {
-    override val text: String?
-        get() = repository.text
+constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperSceneInteractor {
+    override val mainContent: EventMainContentModel?
+        get() = repository.mainContent
 
     override val background: UntrustedIconModel?
         get() = repository.background
 
     override val clickAction: EventClickAction?
         get() = repository.clickAction
-
-    override val leadingIcons: List<UntrustedIconModel>?
-        get() = repository.leadingIcons
-
-    override val trailingIcons: List<UntrustedIconModel>?
-        get() = repository.trailingIcons
 
     override val contentDescription: CharSequence?
         get() = repository.contentDescription

@@ -455,7 +455,7 @@ public class BluetoothEventManager {
                 if (!BluetoothUtils.isBluetoothDiagnosisAvailable(context)) {
                     int reason = intent.getIntExtra(BluetoothDevice.EXTRA_UNBOND_REASON,
                             BluetoothDevice.ERROR);
-                    showUnbondMessage(context, cachedDevice.getName(), reason);
+                    showUnbondMessage(context, reason, cachedDevice);
                 }
             }
         }
@@ -466,15 +466,32 @@ public class BluetoothEventManager {
          * @param reason one of the error reasons from
          *               BluetoothDevice.UNBOND_REASON_*
          */
-        private void showUnbondMessage(Context context, String name, int reason) {
-            if (DEBUG) {
+        private void showUnbondMessage(Context context, int reason,
+                @NonNull CachedBluetoothDevice cachedDevice) {
+          String name = cachedDevice.getName();
+          if (DEBUG) {
                 Log.d(TAG, "showUnbondMessage() name : " + name + ", reason : " + reason);
             }
             int errorMsg;
-
             switch (reason) {
                 case BluetoothDevice.UNBOND_REASON_AUTH_FAILED:
-                    errorMsg = R.string.bluetooth_pairing_pin_error_message;
+                    if (Flags.fixIncorrectPairingFailureToastMessage()) {
+                        int pairingVariant = cachedDevice.getPairingVariant();
+                        if (pairingVariant == BluetoothDevice.PAIRING_VARIANT_PIN
+                                || pairingVariant == BluetoothDevice.PAIRING_VARIANT_PASSKEY
+                                || pairingVariant
+                                        == BluetoothDevice.PAIRING_VARIANT_DISPLAY_PIN
+                                || pairingVariant
+                                        == BluetoothDevice.PAIRING_VARIANT_DISPLAY_PASSKEY
+                                || pairingVariant
+                                        == BluetoothDevice.PAIRING_VARIANT_PIN_16_DIGITS) {
+                            errorMsg = R.string.bluetooth_pairing_pin_error_message;
+                        } else {
+                            errorMsg = R.string.bluetooth_pairing_error_message;
+                        }
+                    } else {
+                        errorMsg = R.string.bluetooth_pairing_pin_error_message;
+                    }
                     break;
                 case BluetoothDevice.UNBOND_REASON_AUTH_REJECTED:
                     errorMsg = R.string.bluetooth_pairing_rejected_error_message;

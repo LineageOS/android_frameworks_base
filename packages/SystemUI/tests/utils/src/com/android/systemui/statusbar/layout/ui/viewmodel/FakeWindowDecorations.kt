@@ -16,22 +16,29 @@
 
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
+import com.android.wm.shell.windowdecor.WindowDecorations
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier
 import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallback
-import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles
 import java.util.concurrent.Executor
 
-class FakeAppHandles : AppHandles {
+class FakeWindowDecorations : WindowDecorations {
     private var currentAppHandles: Map<Int, AppHandleIdentifier> = emptyMap()
 
     val listeners = mutableSetOf<AppHandlePositionCallback>()
 
-    override fun addListener(sysuiExecutor: Executor, listener: AppHandlePositionCallback) {
+    override fun addAppHandlePositionListener(
+        sysuiExecutor: Executor,
+        listener: AppHandlePositionCallback,
+    ) {
         listeners.add(listener)
     }
 
-    override fun removeListener(listener: AppHandlePositionCallback) {
+    override fun removeAppHandlePositionListener(listener: AppHandlePositionCallback) {
         listeners.remove(listener)
+    }
+
+    override fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float) {
+        // No-op
     }
 
     fun setAppHandles(handles: Map<Int, AppHandleIdentifier>) {

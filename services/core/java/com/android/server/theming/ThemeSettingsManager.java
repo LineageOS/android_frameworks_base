@@ -245,6 +245,9 @@ public class ThemeSettingsManager {
             if (result.second) {
                 // If the settings were migrated during read, persist them immediately.
                 writeToDisk(userId, contentResolver, result.first);
+                synchronized (mLock) {
+                    mSettingsCache.put(userId, result.first);
+                }
                 Slog.d(TAG, "Persisted migrated theme settings for user " + userId);
             }
             Slog.d(TAG,

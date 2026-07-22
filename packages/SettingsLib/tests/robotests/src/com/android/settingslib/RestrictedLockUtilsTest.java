@@ -853,8 +853,8 @@ public class RestrictedLockUtilsTest {
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_noRestriction_returnsNull() {
         when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
-                .thenReturn(DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY);
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY);
 
         assertThat(
                         RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
@@ -871,9 +871,9 @@ public class RestrictedLockUtilsTest {
             throws PackageManager.NameNotFoundException {
         when(mContext.createPackageContextAsUser(any(), eq(0), any())).thenReturn(mContext);
         when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
                 .thenReturn(
-                        DeviceConnectivityManagement
+                        DeviceConnectivityManagement.Wifi
                                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL);
 
         assertThat(
@@ -903,9 +903,9 @@ public class RestrictedLockUtilsTest {
             throws PackageManager.NameNotFoundException {
         when(mContext.createPackageContextAsUser(any(), eq(0), any())).thenReturn(mContext);
         when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
                 .thenReturn(
-                        DeviceConnectivityManagement
+                        DeviceConnectivityManagement.Wifi
                                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL);
 
         assertThat(
@@ -935,9 +935,9 @@ public class RestrictedLockUtilsTest {
             throws PackageManager.NameNotFoundException {
         when(mContext.createPackageContextAsUser(any(), eq(0), any())).thenReturn(mContext);
         when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
                 .thenReturn(
-                        DeviceConnectivityManagement
+                        DeviceConnectivityManagement.Wifi
                                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL);
 
         assertThat(
@@ -988,7 +988,7 @@ public class RestrictedLockUtilsTest {
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_policyNull() {
         when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
                 .thenReturn(null);
 
         assertThat(
@@ -1005,9 +1005,9 @@ public class RestrictedLockUtilsTest {
     public void checkIfWifiTetheringSecurityLevelIsRestricted_adminIsNotNull()
             throws PackageManager.NameNotFoundException {
         when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
-                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                        DeviceConnectivityManagement.Wifi.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
                 .thenReturn(
-                        DeviceConnectivityManagement
+                        DeviceConnectivityManagement.Wifi
                                 .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL);
 
         when(mContext.createPackageContextAsUser(

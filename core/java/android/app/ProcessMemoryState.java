@@ -153,10 +153,16 @@ public final class ProcessMemoryState implements Parcelable {
      */
     public final long totalProcessDurationMs;
 
+    /**
+     * Whether the process was spawned from the native or legacy zygote variant.
+     */
+    public final int hostingZygoteVariant;
+
     public ProcessMemoryState(int uid, int pid, String processName, int oomScore,
             int procState, boolean hasForegroundServices, int hostingComponentTypes,
             int historicalHostingComponentTypes,
-            long currentTimeInStateMs, long totalProcessDurationMs) {
+            long currentTimeInStateMs, long totalProcessDurationMs,
+            int hostingZygoteVariant) {
         this.uid = uid;
         this.pid = pid;
         this.processName = processName;
@@ -167,6 +173,7 @@ public final class ProcessMemoryState implements Parcelable {
         this.mHistoricalHostingComponentTypes = historicalHostingComponentTypes;
         this.currentTimeInStateMs = currentTimeInStateMs;
         this.totalProcessDurationMs = totalProcessDurationMs;
+        this.hostingZygoteVariant = hostingZygoteVariant;
     }
 
     private ProcessMemoryState(Parcel in) {
@@ -180,6 +187,7 @@ public final class ProcessMemoryState implements Parcelable {
         mHistoricalHostingComponentTypes = in.readInt();
         currentTimeInStateMs = in.readLong();
         totalProcessDurationMs = in.readLong();
+        hostingZygoteVariant = in.readInt();
     }
 
     public static final @android.annotation.NonNull Creator<ProcessMemoryState> CREATOR = new Creator<ProcessMemoryState>() {
@@ -211,5 +219,6 @@ public final class ProcessMemoryState implements Parcelable {
         parcel.writeInt(mHistoricalHostingComponentTypes);
         parcel.writeLong(currentTimeInStateMs);
         parcel.writeLong(totalProcessDurationMs);
+        parcel.writeInt(hostingZygoteVariant);
     }
 }

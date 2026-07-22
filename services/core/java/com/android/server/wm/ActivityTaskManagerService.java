@@ -1722,6 +1722,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
         userId = handleIncomingUser(callingPid, callingUid, userId, "startActivityAndWait");
+        mAmInternal.addCreatorToken(intent, callingPackage);
         // TODO: Switch to user app stacks here.
         getActivityStartController().obtainStarter(intent, "startActivityAndWait")
                 .setCaller(caller)

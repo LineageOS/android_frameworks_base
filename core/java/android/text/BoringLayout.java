@@ -726,22 +726,11 @@ public class BoringLayout extends Layout implements TextUtils.EllipsizeCallback 
                 }
             }
 
-            boolean isFixEnabled = com.android.text.flags.Flags.fixShiftDrawingAmount();
-
-            if (!isFixEnabled && leftShift != 0) {
-                c.translate(leftShift, 0);
-            }
-
             if (c.isHighContrastTextEnabled()) {
                 drawBackground(c);
             }
 
-            float drawX = isFixEnabled ? leftShift : 0;
-            c.drawText(mDirect, drawX, mBottom - mDesc, mPaint);
-
-            if (!isFixEnabled && leftShift != 0) {
-                c.translate(-leftShift, 0);
-            }
+            c.drawText(mDirect, leftShift, mBottom - mDesc, mPaint);
         } else {
             super.draw(c, highlight, highlightpaint, cursorOffset);
         }

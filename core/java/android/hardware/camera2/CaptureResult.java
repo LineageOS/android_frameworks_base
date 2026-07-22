@@ -3041,7 +3041,6 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_AE_PRIORITY)
     public static final Key<Integer> CONTROL_AE_PRIORITY_MODE =
             new Key<Integer>("android.control.aePriorityMode", int.class);
 

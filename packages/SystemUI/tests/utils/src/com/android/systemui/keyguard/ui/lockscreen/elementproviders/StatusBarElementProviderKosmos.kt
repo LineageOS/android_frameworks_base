@@ -24,14 +24,21 @@ import com.android.systemui.keyguard.ui.composable.elements.StatusBarElementProv
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.shade.notificationPanelView
+import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelShowWhenChargingOrSettingFactory
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
 import com.android.systemui.statusbar.ui.viewmodel.keyguardStatusBarViewModelFactory
 import org.mockito.kotlin.mock
 
 val Kosmos.keyguardStatusBarViewComponentFactory by Fixture {
-    mock<KeyguardStatusBarViewComponent.Factory>()
+    KeyguardStatusBarViewComponent.Factory { _, _ -> keyguardStatusBarViewComponent }
 }
+
+val Kosmos.keyguardStatusBarViewComponent by Fixture {
+    KeyguardStatusBarViewComponent { keyguardStatusBarViewController }
+}
+
+val Kosmos.keyguardStatusBarViewController by Fixture { mock<KeyguardStatusBarViewController>() }
 
 val Kosmos.statusBarElementProvider by Fixture {
     StatusBarElementProvider(

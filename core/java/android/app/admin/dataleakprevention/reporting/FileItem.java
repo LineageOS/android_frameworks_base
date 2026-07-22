@@ -21,12 +21,14 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Uri;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Arrays;
 import java.util.Objects;
 
 /** Represents the file being transferred with detailed file metadata. */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class FileItem implements DataTransferItem {
     private final @Nullable String mMimeType;
     private final long mSizeBytes;

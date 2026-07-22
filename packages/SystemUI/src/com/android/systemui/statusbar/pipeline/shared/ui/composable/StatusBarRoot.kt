@@ -321,9 +321,10 @@ fun StatusBarRoot(
             iconManagerFactory = tintedIconManagerFactory,
             iconViewStore = iconViewStore,
             modifier =
-                modifier.forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
-                    position,
-                    size ->
+                modifier.forwardVerticalDragAndSwipeToShadeRootView(
+                    shadeWindowRootView,
+                    touchSlop,
+                ) { position, size ->
                     // This call is needed to make sure the shade is preemptively moved to the
                     // display that the user is currently interacting with.
                     statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
@@ -332,7 +333,19 @@ fun StatusBarRoot(
         return
     }
 
-    Box {
+    Box(
+        modifier =
+            Modifier.thenIf(StatusBarEventForwardingModernization.isEnabled) {
+                Modifier.forwardVerticalDragAndSwipeToShadeRootView(
+                    shadeWindowRootView,
+                    touchSlop,
+                ) { position, size ->
+                    // This call is needed to make sure the shade is preemptively moved to
+                    // the display that the user is currently interacting with.
+                    statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
+                }
+            }
+    ) {
         if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
@@ -479,27 +492,17 @@ fun StatusBarRoot(
                 modifier
                     .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                         Modifier.pointerInput(Unit) {
-                                if (Flags.scrollToTopFeature()) {
-                                    detectTapGesturesStrict(
-                                        onTap = { statusBarViewModel.onStatusBarTap(it.x) },
-                                        onLongPress = {
-                                            statusBarViewModel.onStatusBarLongPressed()
-                                        },
-                                    )
-                                } else {
-                                    detectLongPressGesture {
-                                        statusBarViewModel.onStatusBarLongPressed()
-                                    }
+                            if (Flags.scrollToTopFeature()) {
+                                detectTapGesturesStrict(
+                                    onTap = { statusBarViewModel.onStatusBarTap(it.x) },
+                                    onLongPress = { statusBarViewModel.onStatusBarLongPressed() },
+                                )
+                            } else {
+                                detectLongPressGesture {
+                                    statusBarViewModel.onStatusBarLongPressed()
                                 }
                             }
-                            .forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
-                                position,
-                                size ->
-                                // This call is needed to make sure the shade is preemptively moved
-                                // to
-                                // the display that the user is currently interacting with.
-                                statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
-                            }
+                        }
                     }
                     .drawWithHeadlineScrim(headlineViewModel),
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
@@ -931,7 +934,7 @@ private fun rememberViewWidthAsState(view: View): MutableIntState {
 
 /**
  * A pointer input modifier that intercepts events and forwards them to a provided view if there is
- * a drag or swipe.
+ * a vertical drag or swipe.
  *
  * It works by:
  * 1. Observing pointer events in the 'Initial' pass, before they reach child composables.
@@ -943,7 +946,7 @@ private fun rememberViewWidthAsState(view: View): MutableIntState {
  *    consumes them, preventing any child composables from receiving them.
  */
 @VisibleForTesting
-fun Modifier.forwardDragAndSwipeToShadeRootView(
+fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
     view: View,
     touchSlop: Float,
     onDragStarted: (downPosition: Offset, size: IntSize) -> Unit,
@@ -954,6 +957,7 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
 
             val cachedEvents = mutableListOf<MotionEvent>()
             var isIntercepting = false
+            var isAborted = false
 
             // Always cache the down event.
             currentEvent.motionEvent?.let {
@@ -971,24 +975,36 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
                     if (isIntercepting) {
                         // If we are already intercepting, dispatch and consume.
                         dispatchAndConsume(event, view)
-                    } else {
-                        // If not intercepting, check if we should start.
-                        if (mainChange.exceedsTouchSlop(down.position, touchSlop)) {
+                    } else if (!isAborted) {
+                        val deltaX = mainChange.position.x - down.position.x
+                        val deltaY = mainChange.position.y - down.position.y
+                        val absDeltaX = kotlin.math.abs(deltaX)
+                        val absDeltaY = kotlin.math.abs(deltaY)
+
+                        // Check if we started a vertical swipe. These are forwarded to the shade.
+                        if (absDeltaY > touchSlop && absDeltaY > absDeltaX) {
                             isIntercepting = true
 
                             // The initial down was consumed, but we are now intercepting a drag.
                             // Re-trigger the down callback to ensure the expansion intent is set.
                             onDragStarted(down.position, size)
 
-                            // Slop exceeded. Dispatch the cached events...
+                            // Slop exceeded vertically. Dispatch the cached events...
                             cachedEvents.forEach {
                                 val result = view.dispatchTouchEvent(it)
                                 TouchLogger.logDispatchTouch("StatusBarRoot(cached)", it, result)
                             }
                             // ...and the current event, then consume it.
                             dispatchAndConsume(event, view)
+                        } else if (absDeltaX > touchSlop) {
+                            // If horizontal side swipe exceeds touch slop first, abort interception
+                            // and release cached events.
+                            isAborted = true
+                            cachedEvents.forEach { it.recycle() }
+                            cachedEvents.clear()
                         } else {
-                            // Slop not exceeded, just cache the event.
+                            // Slop not exceeded yet in any dominant direction, just cache the
+                            // event.
                             event.motionEvent?.let {
                                 val copy = MotionEvent.obtain(it)
                                 cachedEvents.add(copy)

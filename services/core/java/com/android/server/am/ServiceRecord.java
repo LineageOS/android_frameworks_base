@@ -1204,12 +1204,10 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
         // notification
         updateFgsHasNotificationPermission();
 
-        if (android.os.Flags.nativeFrameworkPrototype()) {
-            mIsNativeIsolated = ((sInfo.flags & ServiceInfo.FLAG_NATIVE_SERVICE) != 0)
-                && ((sInfo.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) != 0);
-            if (mIsNativeIsolated) {
-                NativeZygoteProcess.prewarmNativeZygote();
-            }
+        mIsNativeIsolated = ((sInfo.flags & ServiceInfo.FLAG_NATIVE_SERVICE) != 0)
+            && ((sInfo.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) != 0);
+        if (mIsNativeIsolated) {
+            NativeZygoteProcess.prewarmNativeZygote();
         }
     }
 

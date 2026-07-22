@@ -18,13 +18,11 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import static com.google.common.truth.Truth.assertThat;
 
+
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +32,7 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
+
 
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
@@ -46,10 +45,13 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.m
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
 
+
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+
+import java.util.List;
 
 import java.util.List;
 
@@ -65,7 +67,6 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     public void setUp() throws Exception {
         mUniversalClipboardController =
                 new UniversalClipboardController(
-                        mMockContext,
                         USER_ID,
                         mMockTaskContinuityMessenger,
                         mMockIncomingClipDataTransferManager,
@@ -186,85 +187,20 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void
-            testOnClipItemRequestResponseReceived_transferManagerReturnsClipData_setsPrimaryClip()
-                    throws Exception {
+    public void testOnClipItemRequestResponseReceived_callsIncomingClipDataTransferManager() {
         int associationId = 1;
-        String text = "received text";
-
-        ClipData mockClipData = ClipData.newPlainText("label", text);
-        PersistableBundle extras = new PersistableBundle();
-        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
-        extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
-        mockClipData.getDescription().setExtras(extras);
-        mockClipData.getDescription().setTimestamp(12345L);
-
-        EncodedClipDescription description = new EncodedClipDescription("label", 12345L, true);
         UniversalClipboardClipItemRequestResponseMessage response =
                 new UniversalClipboardClipItemRequestResponseMessage.Builder()
-                        .setDescription(description)
-                        .setItemId(0)
-                        .setItem(new EncodedClipDataItem.Builder().setText(text).build())
-                        .build();
-
-        when(mMockIncomingClipDataTransferManager.processClipItemResponse(
-                        eq(associationId), eq(response)))
-                .thenReturn(mockClipData);
-
-        mUniversalClipboardController.onMessageReceived(
-                associationId, new TaskContinuityMessage.Builder().setData(response).build());
-
-        ArgumentCaptor<ClipData> clipDataCaptor = ArgumentCaptor.forClass(ClipData.class);
-        verify(mMockIClipboard)
-                .setPrimaryClip(clipDataCaptor.capture(), any(), any(), anyInt(), anyInt());
-
-        ClipData receivedClip = clipDataCaptor.getValue();
-        assertEquals(text, receivedClip.getItemAt(0).getText().toString());
-        assertTrue(
-                receivedClip
-                        .getDescription()
-                        .getExtras()
-                        .getBoolean(ClipDescription.EXTRA_IS_SENSITIVE));
-        assertTrue(
-                receivedClip
-                        .getDescription()
-                        .getExtras()
-                        .getBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE));
-        assertEquals(12345L, receivedClip.getDescription().getTimestamp());
-    }
-
-    @Test
-    public void testOnClipItemRequestResponseReceived_skipIfLocalClipIsNewer() throws Exception {
-        int associationId = 1;
-        long receivedTimestamp = 10000L;
-        long localTimestamp = 20000L;
-
-        ClipData mockClipData = ClipData.newPlainText("label", "text");
-        mockClipData.getDescription().setTimestamp(receivedTimestamp);
-
-        EncodedClipDescription description =
-                new EncodedClipDescription("label", receivedTimestamp, false);
-        UniversalClipboardClipItemRequestResponseMessage response =
-                new UniversalClipboardClipItemRequestResponseMessage.Builder()
-                        .setDescription(description)
+                        .setDescription(new EncodedClipDescription("label", 12345L, false))
                         .setItemId(0)
                         .setItem(new EncodedClipDataItem.Builder().setText("text").build())
                         .build();
 
-        when(mMockIncomingClipDataTransferManager.processClipItemResponse(
-                        eq(associationId), eq(response)))
-                .thenReturn(mockClipData);
-
-        ClipDescription localDescription =
-                new ClipDescription("local", new String[] {"text/plain"});
-        localDescription.setTimestamp(localTimestamp);
-        when(mMockIClipboard.getPrimaryClipDescription(any(), any(), anyInt(), anyInt()))
-                .thenReturn(localDescription);
-
         mUniversalClipboardController.onMessageReceived(
                 associationId, new TaskContinuityMessage.Builder().setData(response).build());
 
-        verify(mMockIClipboard, times(0)).setPrimaryClip(any(), any(), any(), anyInt(), anyInt());
+        verify(mMockIncomingClipDataTransferManager)
+                .processClipItemResponse(eq(associationId), eq(response));
     }
 
     @Test

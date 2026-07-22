@@ -20,9 +20,11 @@ import android.content.res.Resources
 import android.hardware.input.InputManager
 import android.view.KeyEvent.KEYCODE_BRIGHTNESS_DOWN
 import android.view.KeyEvent.KEYCODE_BRIGHTNESS_UP
+import android.view.KeyEvent.KEYCODE_CONTEXTUAL_INSERT
 import android.view.KeyEvent.KEYCODE_EMOJI_PICKER
 import android.view.KeyEvent.KEYCODE_SPACE
 import android.view.KeyEvent.META_CTRL_ON
+import android.view.KeyEvent.META_FUNCTION_ON
 import android.view.KeyEvent.META_META_ON
 import android.view.KeyEvent.META_SHIFT_ON
 import android.view.KeyboardShortcutGroup
@@ -51,7 +53,10 @@ constructor(
         listOf(
             KeyboardShortcutGroup(
                 resources.getString(R.string.shortcut_helper_category_input),
-                backlightShortcuts() + inputLanguageShortcuts() + hardwareShortcuts(deviceId),
+                backlightShortcuts() +
+                    inputLanguageShortcuts() +
+                    capsLockShortcut(deviceId) +
+                    hardwareShortcuts(deviceId),
             )
         )
 
@@ -82,6 +87,21 @@ constructor(
                 command(META_CTRL_ON or META_SHIFT_ON, KEYCODE_SPACE)
             },
         )
+
+    private fun capsLockShortcut(deviceId: Int): List<KeyboardShortcutInfo> {
+        val hasQuickInsert =
+            shortcutHelperKeyGlyph() &&
+                inputManager.deviceHasKeys(deviceId, intArrayOf(KEYCODE_CONTEXTUAL_INSERT))[0]
+        return if (hasQuickInsert) {
+            listOf(
+                shortcutInfo(resources.getString(R.string.input_toggle_caps_lock)) {
+                    command(META_FUNCTION_ON, KEYCODE_CONTEXTUAL_INSERT)
+                }
+            )
+        } else {
+            emptyList()
+        }
+    }
 
     private fun hardwareShortcuts(deviceId: Int): List<KeyboardShortcutInfo> {
         if (shortcutHelperKeyGlyph()) {

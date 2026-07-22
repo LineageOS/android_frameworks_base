@@ -296,3 +296,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_incorrect_pairing_failure_toast_message"
+    namespace: "bluetooth"
+    description: "Display correct toast message when pairing fails using pairing variant"
+    bug: "533333773"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

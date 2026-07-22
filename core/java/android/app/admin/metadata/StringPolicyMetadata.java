@@ -40,6 +40,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
             @Nullable String requiredCrossUserPermission,
             @NonNull Set<Integer> allowedDpcTypes,
             @Nullable String featureFlag,
+            boolean applyOnFullUsersOnly,
             @Nullable ResolutionMechanismMetadata<String> resolutionMechanism,
             boolean emptyStringAllowed,
             boolean unprintableCharactersAllowed,
@@ -54,6 +55,7 @@ public class StringPolicyMetadata extends PolicyMetadata<String> {
                 requiredCrossUserPermission,
                 allowedDpcTypes,
                 featureFlag,
+                applyOnFullUsersOnly,
                 resolutionMechanism,
                 null);
 

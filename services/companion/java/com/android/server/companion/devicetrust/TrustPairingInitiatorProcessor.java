@@ -37,6 +37,7 @@ import static com.android.server.companion.devicetrust.TrustPairingConstants.TRU
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_INIT;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_REQ;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_RSP;
+import static com.android.server.companion.utils.Utils.combineIntArrays;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
 import android.annotation.NonNull;
@@ -273,7 +274,11 @@ public class TrustPairingInitiatorProcessor {
                         associationId, transport.getSessionKey());
                 AssociationInfo updatedAssociation = mAssociationStore.updateAssociation(
                         associationId, a -> new AssociationInfo.Builder(a).setTrusted(true)
-                                .setTrustTypes(state.mTrustTypes).build());
+                                .setTrustTypes(combineIntArrays(a.getTrustTypes(),
+                                        state.mTrustTypes))
+                                .setRequestedTrustTypes(combineIntArrays(
+                                        a.getRequestedTrustTypes(), state.mTrustTypes))
+                                .build());
                 if (state.mCallback != null && updatedAssociation != null) {
                     try {
                         state.mCallback.onDeviceTrusted(updatedAssociation);

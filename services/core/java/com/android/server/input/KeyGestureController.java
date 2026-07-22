@@ -29,11 +29,12 @@ import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_OTHER;
 import static android.view.WindowManagerPolicyConstants.FLAG_INTERACTIVE;
 
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
-import static com.android.hardware.input.Flags.supportPoemInputCustomization;
+import static com.android.hardware.input.Flags.enableContextualInputTrigger;
+import static com.android.hardware.input.Flags.enableCtrlWFallback;
 import static com.android.hardware.input.Flags.enableNew26q2Keycodes;
 import static com.android.hardware.input.Flags.enableNew26q3Keycodes;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
-import static com.android.hardware.input.Flags.enableContextualInputTrigger;
+import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.SCREENSHOT_KEYCHORD_DELAY;
 
 import android.annotation.BinderThread;
@@ -1312,6 +1313,28 @@ final class KeyGestureController {
         final boolean firstDown = down && repeatCount == 0;
 
         switch(keyCode) {
+            case KeyEvent.KEYCODE_CLOSE:
+                if (enableCtrlWFallback() && firstDown) {
+                    handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+                            KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
+                    return true;
+                }
+                break;
+            case KeyEvent.KEYCODE_W:
+                if (enableCtrlWFallback()
+                        && firstDown
+                        && KeyEvent.metaStateHasModifiers(metaState, KeyEvent.META_CTRL_ON)) {
+                    handleKeyGesture(deviceId, new int[]{keyCode}, KeyEvent.META_CTRL_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+                            KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
+                    return true;
+                }
+                break;
             case KeyEvent.KEYCODE_SPACE:
                 if (firstDown) {
                     // Handle keyboard layout switching. (CTRL + SPACE)

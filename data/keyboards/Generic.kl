@@ -458,6 +458,8 @@ key usage 0x0c0201 NEW                       FALLBACK_USAGE_MAPPING
 key usage 0x0c0203 CLOSE                     FALLBACK_USAGE_MAPPING
 key usage 0x0c0208 PRINT                     FALLBACK_USAGE_MAPPING
 key usage 0x0c0227 REFRESH                   FALLBACK_USAGE_MAPPING
+key usage 0x0c022d ZOOM_IN                   FALLBACK_USAGE_MAPPING
+key usage 0x0c022e ZOOM_OUT                  FALLBACK_USAGE_MAPPING
 key usage 0x0c0232 FULLSCREEN                FALLBACK_USAGE_MAPPING
 key usage 0x0c029D LANGUAGE_SWITCH           FALLBACK_USAGE_MAPPING
 key usage 0x0c029F RECENT_APPS               FALLBACK_USAGE_MAPPING

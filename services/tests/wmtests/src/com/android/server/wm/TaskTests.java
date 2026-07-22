@@ -535,7 +535,7 @@ public class TaskTests extends WindowTestsBase {
         final AppCompatAspectRatioOverrides aspectRatioOverrides =
                 activity.mAppCompatController.getAspectRatioOverrides();
         spyOn(aspectRatioOverrides);
-        doReturn(true).when(aspectRatioOverrides).hasFullscreenOverride(any());
+        doReturn(true).when(aspectRatioOverrides).hasFullscreenOverride();
         task.intent = null;
         task.onDescendantActivityAdded(false, activity.getActivityType(), activity);
 

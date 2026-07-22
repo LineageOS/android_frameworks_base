@@ -31,7 +31,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.Flags
 import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.communal.data.repository.fakeCommunalMediaRepository
@@ -45,7 +44,6 @@ import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.ui.composable.lockscreenScene
-import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
@@ -68,16 +66,13 @@ import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
-import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.util.settings.fakeSettings
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 import org.robolectric.annotation.LooperMode
 
 @SmallTest
@@ -89,20 +84,8 @@ import org.robolectric.annotation.LooperMode
 @SystemUiIntegrationTest
 class MediaOnGlanceableHubTest : IntegrationTestBase() {
 
-    private val keyguardStatusBarViewComponentFactory: KeyguardStatusBarViewComponent.Factory =
-        kosmos.keyguardStatusBarViewComponentFactory
-
-    private val keyguardStatusBarViewComponent: KeyguardStatusBarViewComponent =
-        mock<KeyguardStatusBarViewComponent>()
-    private val keyguardStatusBarViewController: KeyguardStatusBarViewController =
-        mock<KeyguardStatusBarViewController>()
-
     @Before
     fun setup() {
-        whenever(keyguardStatusBarViewComponentFactory.build(any(), any()))
-            .thenReturn(keyguardStatusBarViewComponent)
-        whenever(keyguardStatusBarViewComponent.keyguardStatusBarViewController)
-            .thenReturn(keyguardStatusBarViewController)
 
         // Disable tutorial mode to allow showing actual content (like UMO) on the hub.
         kosmos.fakeCommunalTutorialRepository.setTutorialSettingState(
@@ -126,110 +109,105 @@ class MediaOnGlanceableHubTest : IntegrationTestBase() {
     }
 
     @Test
-    fun showingUmoOnGlanceableHub() =
-        kosmos.runTest {
-            setFakeCurrentMediaData(listOf(fakeActiveMediaData))
-            usingMediaInComposeFragment = true
-            enableSingleShade()
+    fun showingUmoOnGlanceableHub() = kosmos.runTest {
+        setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+        usingMediaInComposeFragment = true
+        enableSingleShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        runCurrent()
+        composeTestRule.waitForIdle()
 
-            // Verify we start on Lockscreen
-            composeTestRule.onNode(hasTestTag(LOCKSCREEN_TAG)).assertIsDisplayed()
+        // Verify we start on Lockscreen
+        composeTestRule.onNode(hasTestTag(LOCKSCREEN_TAG)).assertIsDisplayed()
 
-            // Swipes left on Lockscreen to Communal Scene.
-            composeTestRule.swipeLeftFromCenter()
+        // Swipes left on Lockscreen to Communal Scene.
+        composeTestRule.swipeLeftFromCenter()
 
-            // Verify that the UMO shows on Communal Hub.
-            composeTestRule
-                .onNode(
-                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
-                        hasAnyAncestor(hasTestTag(COMMUNAL_HUB_TAG)),
-                    useUnmergedTree = true,
-                )
-                .assertIsDisplayed()
-        }
-
-    @Test
-    fun multipleUmoOnGlanceableHub_showsOnlyOneUmoContainer() =
-        kosmos.runTest {
-            setFakeCurrentMediaData(
-                listOf(fakePausedMediaDataWithCustomActions, fakeActiveMediaData)
+        // Verify that the UMO shows on Communal Hub.
+        composeTestRule
+            .onNode(
+                hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                    hasAnyAncestor(hasTestTag(COMMUNAL_HUB_TAG)),
+                useUnmergedTree = true,
             )
-            usingMediaInComposeFragment = true
-            enableSingleShade()
-
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Swipes left on Lockscreen to Communal Scene.
-            composeTestRule.swipeLeftFromCenter()
-
-            // Verify that the UMO shows on Communal Hub.
-            composeTestRule
-                .onNode(
-                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
-                        hasAnyAncestor(hasTestTag(COMMUNAL_HUB_TAG)),
-                    useUnmergedTree = true,
-                )
-                .assertIsDisplayed()
-
-            // Verify that the second UMO is not displayed directly on the hub grid.
-            composeTestRule
-                .onNode(
-                    hasContentDescription("Second Fake Song", substring = true),
-                    useUnmergedTree = true,
-                )
-                .assertDoesNotExist()
-        }
+            .assertIsDisplayed()
+    }
 
     @Test
-    fun clickPlayPauseOnGlanceableHub_callsAction() =
-        kosmos.runTest {
-            // Set up mock actions.
-            val mockPauseRunnable = mock<Runnable>()
-            val pauseAction = mediaPauseActionButton.copy(action = mockPauseRunnable)
+    fun multipleUmoOnGlanceableHub_showsOnlyOneUmoContainer() = kosmos.runTest {
+        setFakeCurrentMediaData(listOf(fakePausedMediaDataWithCustomActions, fakeActiveMediaData))
+        usingMediaInComposeFragment = true
+        enableSingleShade()
 
-            val customMediaData =
-                fakeActiveMediaData.copy(
-                    semanticActions = MediaButton(playOrPause = pauseAction),
-                    isPlaying = true,
-                )
+        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        runCurrent()
+        composeTestRule.waitForIdle()
 
-            setFakeCurrentMediaData(listOf(customMediaData))
-            usingMediaInComposeFragment = true
-            enableSingleShade()
+        // Swipes left on Lockscreen to Communal Scene.
+        composeTestRule.swipeLeftFromCenter()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+        // Verify that the UMO shows on Communal Hub.
+        composeTestRule
+            .onNode(
+                hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                    hasAnyAncestor(hasTestTag(COMMUNAL_HUB_TAG)),
+                useUnmergedTree = true,
+            )
+            .assertIsDisplayed()
 
-            // Swipes left on Lockscreen to Communal Scene.
-            composeTestRule.swipeLeftFromCenter()
+        // Verify that the second UMO is not displayed directly on the hub grid.
+        composeTestRule
+            .onNode(
+                hasContentDescription("Second Fake Song", substring = true),
+                useUnmergedTree = true,
+            )
+            .assertDoesNotExist()
+    }
 
-            // Verify that the UMO shows on Communal Hub.
-            composeTestRule
-                .onNode(
-                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
-                        hasAnyAncestor(hasTestTag(COMMUNAL_HUB_TAG)),
-                    useUnmergedTree = true,
-                )
-                .assertIsDisplayed()
+    @Test
+    fun clickPlayPauseOnGlanceableHub_callsAction() = kosmos.runTest {
+        // Set up mock actions.
+        val mockPauseRunnable = mock<Runnable>()
+        val pauseAction = mediaPauseActionButton.copy(action = mockPauseRunnable)
 
-            // Verify Pause button is displayed and click it.
-            composeTestRule
-                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC, useUnmergedTree = true)
-                .assertIsDisplayed()
-                .performTouchInput { click() }
-            runCurrent()
-            composeTestRule.waitForIdle()
+        val customMediaData =
+            fakeActiveMediaData.copy(
+                semanticActions = MediaButton(playOrPause = pauseAction),
+                isPlaying = true,
+            )
 
-            // Verify that the mock action was triggered.
-            verify(mockPauseRunnable).run()
-        }
+        setFakeCurrentMediaData(listOf(customMediaData))
+        usingMediaInComposeFragment = true
+        enableSingleShade()
+
+        composeTestRule.setContent { sceneContainerForMediaTesting() }
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Swipes left on Lockscreen to Communal Scene.
+        composeTestRule.swipeLeftFromCenter()
+
+        // Verify that the UMO shows on Communal Hub.
+        composeTestRule
+            .onNode(
+                hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                    hasAnyAncestor(hasTestTag(COMMUNAL_HUB_TAG)),
+                useUnmergedTree = true,
+            )
+            .assertIsDisplayed()
+
+        // Verify Pause button is displayed and click it.
+        composeTestRule
+            .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC, useUnmergedTree = true)
+            .assertIsDisplayed()
+            .performTouchInput { click() }
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Verify that the mock action was triggered.
+        verify(mockPauseRunnable).run()
+    }
 
     @Composable
     private fun sceneContainerForMediaTesting() {

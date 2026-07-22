@@ -457,6 +457,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
             mPackageMonitor.register(mContext, BackgroundThread.getHandler().getLooper(),
                     UserHandle.ALL, true);
+            Slog.i(TAG, "PackageMonitor registered");
             recomputeShouldUseIsolatedProcess();
         }
     }
@@ -2390,7 +2391,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     private void recomputeShouldUseIsolatedProcess() {
         synchronized (mUseIsolatedProcessLock) {
             mShouldUseIsolatedProcess = null;
-            computeShouldUseIsolatedProcessLocked();
+            boolean result = computeShouldUseIsolatedProcessLocked();
+            Slog.i(TAG, "recomputeShouldUseIsolatedProcess result: " + result);
         }
     }
 
@@ -2407,9 +2409,11 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             return true;
         }
         try {
-            ServiceInfo serviceInfo = mContext.getPackageManager().getServiceInfo(
+          // If service is available and enabled, then this means we can use it, otherwise
+          // NameNotFoundException will be thrown.
+            var unused = mContext.getPackageManager().getServiceInfo(
                     mDefaultGatewayComponentName, /* flags= */ 0);
-            mShouldUseIsolatedProcess = (serviceInfo == null || !serviceInfo.isEnabled());
+            mShouldUseIsolatedProcess = false;
         } catch (PackageManager.NameNotFoundException | SecurityException e) {
             Slog.w(TAG, "Failed to get service info for " + mDefaultGatewayComponentName, e);
             mShouldUseIsolatedProcess = true;

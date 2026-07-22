@@ -22,6 +22,7 @@ import static com.android.internal.util.FrameworkStatsLog.UNSAFE_INTENT_EVENT_RE
 import static com.android.server.pm.PackageManagerService.DEBUG_INTENT_MATCHING;
 import static com.android.server.pm.PackageManagerService.TAG;
 
+import androidx.annotation.VisibleForTesting;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -37,6 +38,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Process;
+import android.os.UserHandle;
 import android.security.Flags;
 import android.util.Log;
 import android.util.LogPrinter;
@@ -102,7 +104,8 @@ public class SaferIntentUtils {
     @ChangeId
     @Overridable
     @Disabled
-    private static final long ENFORCE_INTENTS_TO_MATCH_INTENT_FILTERS = 161252188;
+    @VisibleForTesting
+    static final long ENFORCE_INTENTS_TO_MATCH_INTENT_FILTERS = 161252188;
 
     @Nullable
     private static ParsedMainComponent infoToComponent(
@@ -218,10 +221,13 @@ public class SaferIntentUtils {
         final Computer computer = (Computer) args.snapshot;
         ComponentResolverApi resolver = null;
 
-        final boolean enforce = Flags.blockNullActionIntents()
+        final boolean enforceGlobal = Flags.blockNullActionIntents()
                 && args.isChangeEnabled(IntentFilter.BLOCK_NULL_ACTION_INTENTS);
 
+        final boolean enforceForSystem = Flags.blockNullActionIntentsForSystem();
+
         for (int i = componentList.size() - 1; i >= 0; --i) {
+            boolean enforce = enforceGlobal;
             boolean match = true;
 
             Object c = componentList.get(i);
@@ -233,12 +239,25 @@ public class SaferIntentUtils {
                 if (resolver == null) {
                     resolver = computer.getComponentResolver();
                 }
+                ComponentInfo componentInfo = resolveInfo.getComponentInfo();
                 final ParsedMainComponent comp = infoToComponent(
-                        resolveInfo.getComponentInfo(), resolver, args.isReceiver);
+                        componentInfo, resolver, args.isReceiver);
                 if (comp != null && !comp.getIntents().isEmpty()) {
                     match = false;
                 }
+
+                // If the target app has a system UID, we should enforce the null action block.
+                if (UserHandle.isCore(componentInfo.getUid())) {
+                    enforce |= enforceForSystem;
+                }
             } else if (c instanceof IntentFilter) {
+                // If the component is a runtime registered BroadcastReceiver, we should enforce the
+                // null action block if the receiver has a system UID.
+                if (c instanceof BroadcastFilter broadcastFilter) {
+                    if (UserHandle.isCore(broadcastFilter.getOwningUid())) {
+                        enforce |= enforceForSystem;
+                    }
+                }
                 match = false;
             }
 
@@ -289,8 +308,12 @@ public class SaferIntentUtils {
                 ? new LogPrinter(Log.VERBOSE, TAG, Log.LOG_ID_SYSTEM)
                 : null;
 
+        final boolean blockNullActionForSystem = Flags.blockNullActionIntentsForSystem();
+
         for (int i = resolveInfos.size() - 1; i >= 0; --i) {
-            final ComponentInfo info = resolveInfos.get(i).getComponentInfo();
+            final ResolveInfo resolveInfo = resolveInfos.get(i);
+            final ComponentInfo info = resolveInfo.getComponentInfo();
+            final boolean isCoreUid = UserHandle.isCore(info.getUid());
 
             // Skip filter matching when the caller is targeting the same app
             if (computer.isCallerSameApp(info.packageName, args.callingUid)) {
@@ -334,15 +357,21 @@ public class SaferIntentUtils {
             }
 
             boolean blockIntent = false;
+            boolean shouldBlockSystemNullAction =
+                    blockNullActionForSystem && hasNullAction && isCoreUid;
             if (enforceIntentFilter) {
                 if ((hasNullAction && !allowNullAction) || !intentMatchesComponent) {
                     blockIntent = true;
                 }
             }
+            if (shouldBlockSystemNullAction && !allowNullAction) {
+                blockIntent = true;
+            }
 
             if (hasNullAction) {
                 args.reportEvent(
-                        UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__NULL_ACTION_MATCH, blockIntent);
+                        UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__NULL_ACTION_MATCH,
+                        blockIntent);
             } else if (!intentMatchesComponent) {
                 args.reportEvent(
                         UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__EXPLICIT_INTENT_FILTER_UNMATCH,
@@ -354,12 +383,17 @@ public class SaferIntentUtils {
             }
 
             if (blockIntent) {
-                Slog.w(TAG, "Intent does not match component's intent filter: " + args.intent);
-                Slog.w(TAG, "Access blocked: " + comp.getComponentName());
-                if (DEBUG_INTENT_MATCHING) {
-                    Slog.v(TAG, "Component intent filters:");
-                    comp.getIntents().forEach(f -> f.getIntentFilter().dump(logPrinter, "  "));
-                    Slog.v(TAG, "-----------------------------");
+                if (shouldBlockSystemNullAction && !allowNullAction) {
+                    Slog.w(TAG, "Blocking null action intent for core UID, intent: " + args.intent
+                            + ", component: " + comp.getComponentName());
+                } else {
+                    Slog.w(TAG, "Intent does not match component's intent filter: " + args.intent);
+                    Slog.w(TAG, "Access blocked: " + comp.getComponentName());
+                    if (DEBUG_INTENT_MATCHING) {
+                        Slog.v(TAG, "Component intent filters:");
+                        comp.getIntents().forEach(f -> f.getIntentFilter().dump(logPrinter, "  "));
+                        Slog.v(TAG, "-----------------------------");
+                    }
                 }
                 resolveInfos.remove(i);
             }
@@ -387,9 +421,12 @@ public class SaferIntentUtils {
                 && args.isChangeEnabled(ENFORCE_INTENTS_TO_MATCH_INTENT_FILTERS);
         final boolean blockNullAction = Flags.blockNullActionIntents()
                 && args.isChangeEnabled(IntentFilter.BLOCK_NULL_ACTION_INTENTS);
+        final boolean blockNullActionForSystem = Flags.blockNullActionIntentsForSystem();
 
         for (int i = resolveInfos.size() - 1; i >= 0; --i) {
-            final ComponentInfo info = resolveInfos.get(i).getComponentInfo();
+            final ResolveInfo resolveInfo = resolveInfos.get(i);
+            final ComponentInfo info = resolveInfo.getComponentInfo();
+            final boolean isCoreUid = UserHandle.isCore(info.getUid());
 
             // Skip filter matching when the caller is targeting the same app
             if (computer.isCallerSameApp(info.packageName, args.callingUid)) {
@@ -407,8 +444,9 @@ public class SaferIntentUtils {
             if (args.intent.getAction() == null) {
                 args.reportEvent(
                         UNSAFE_INTENT_EVENT_REPORTED__EVENT_TYPE__NULL_ACTION_MATCH,
-                        enforceMatch && blockNullAction);
-                if (blockNullAction) {
+                        (enforceMatch && blockNullAction)
+                                || (blockNullActionForSystem && isCoreUid));
+                if (blockNullAction || (blockNullActionForSystem && isCoreUid)) {
                     // Skip intent filter matching if blocking null action
                     match = false;
                 }
@@ -443,13 +481,23 @@ public class SaferIntentUtils {
                 if (Flags.enforceIntentFilterMatch()) {
                     args.intent.addExtendedFlags(Intent.EXTENDED_FLAG_FILTER_MISMATCH);
                 }
-                if (enforceMatch) {
-                    Slog.w(TAG, "Intent does not match component's intent filter: " + args.intent);
-                    Slog.w(TAG, "Access blocked: " + comp.getComponentName());
-                    if (DEBUG_INTENT_MATCHING) {
-                        Slog.v(TAG, "Component intent filters:");
-                        comp.getIntents().forEach(f -> f.getIntentFilter().dump(logPrinter, "  "));
-                        Slog.v(TAG, "-----------------------------");
+                final boolean blockOnSystemNullAction =
+                        blockNullActionForSystem && isCoreUid && args.intent.getAction() == null;
+                if (enforceMatch || blockOnSystemNullAction) {
+                    if (blockOnSystemNullAction) {
+                        Slog.w(TAG, "Blocking null action intent for core UID, intent: "
+                                + args.intent + ", component: "
+                                + comp.getComponentName());
+                    } else {
+                        Slog.w(TAG, "Intent does not match component's intent filter: "
+                                + args.intent);
+                        Slog.w(TAG, "Access blocked: " + comp.getComponentName());
+                        if (DEBUG_INTENT_MATCHING) {
+                            Slog.v(TAG, "Component intent filters:");
+                            comp.getIntents()
+                                    .forEach(f -> f.getIntentFilter().dump(logPrinter, "  "));
+                            Slog.v(TAG, "-----------------------------");
+                        }
                     }
                     resolveInfos.remove(i);
                 }

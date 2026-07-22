@@ -194,13 +194,15 @@ final class AppLockOverlayController {
      * <p>It applies one of two locking strategies:
      * <ul>
      *     <li><b>Task-level overlay:</b> If a task's primary identity ({@code realActivity})
-     *         belongs to the locked package, a single overlay is placed on the entire task.</li>
+     *         belongs to the locked package, a single overlay is placed on the entire task, and
+     *         its snapshot is removed.</li>
      *     <li><b>Activity-level overlay:</b> If a task contains activities from the locked package
      *         but has a different primary identity (i.e., a shared task), all activities from the
      *         locked package within that task are registered via {@link #registerActivity}. This
      *         complements the just-in-time locking in {@link TaskFragment#resumeTopActivity} by
      *         handling cases where a locked activity becomes visible without being resumed (e.g.,
-     *         under a translucent activity). The listener will then apply an overlay.</li>
+     *         under a translucent activity). The listener will then apply an overlay. Additionally,
+     *         if any locked activity is visually exposed, the task's snapshot is removed.</li>
      * </ul>
      *
      * <p>
@@ -228,20 +230,37 @@ final class AppLockOverlayController {
             if (packageName.equals(task.realActivity.getPackageName())
                     && !topNonFinishingActivity.canShowWhenLocked()) {
                 // Apply task-level overlay only if the task belongs to the locked package, and
-                // the  top activity cannot be shown when locked, i.e. App Lock allows activities
+                // the top activity cannot be shown when locked, i.e. App Lock allows activities
                 // that can be shown when locked to bypass authentication.
                 addLockedByAppLockTaskOverlay(task, packageName, userId);
+                removeTaskSnapshot(task, packageName, userId);
             } else {
                 // Register all locked activities in the task. This sets up a listener that adds an
                 // overlay if the activity becomes visible without being resumed (e.g., under a
                 // translucent activity), a case not covered by the check in
                 // TaskFragment#resumeTopActivity.
+                final AtomicBoolean isOccluded = new AtomicBoolean(false);
+                final AtomicBoolean hasExposedLockedActivity = new AtomicBoolean(false);
+
                 task.forAllActivities(activity -> {
-                    if (!activity.finishing && packageName.equals(activity.packageName)
-                            && activity.mUserId == userId) {
+                    if (activity.finishing) {
+                        return;
+                    }
+                    if (packageName.equals(activity.packageName) && activity.mUserId == userId) {
                         registerActivity(activity);
+                        // A snapshot must be removed if a locked (non-exempt) activity is exposed.
+                        if (!isOccluded.get() && !activity.canShowWhenLocked()) {
+                            hasExposedLockedActivity.set(true);
+                        }
+                    }
+                    if (activity.occludesParent()) {
+                        isOccluded.set(true);
                     }
                 }, /* traverseTopToBottom= */ true);
+
+                if (hasExposedLockedActivity.get()) {
+                    removeTaskSnapshot(task, packageName, userId);
+                }
             }
         }, /* traverseTopToBottom= */ true);
     }
@@ -718,13 +737,28 @@ final class AppLockOverlayController {
             }
 
             if (shouldRemoveSnapshot) {
-                ProtoLog.d(WM_DEBUG_APP_LOCK, "clearAppLockOverlaySnapshots: Removing "
-                        + "snapshot for package=%s, taskId=%d, userId=%d", packageName,
-                        task.mTaskId, userId);
-                getTaskSnapshotController().removeAndDeleteSnapshot(task.mTaskId, userId);
-                task.onSnapshotReleased();
+                removeTaskSnapshot(task, packageName, userId);
             }
         }, /* traverseTopToBottom= */ true);
+    }
+
+    /**
+     * Given a task, removes its snapshot if the task belongs to the given locked package, or if a
+     * visible activity within the task belongs to the locked package (accounting for translucent
+     * activities).
+     *
+     * @param task        the task whose snapshot should be removed.
+     * @param packageName the package name associated with the App Lock.
+     * @param userId      the user ID associated with the App Lock.
+     */
+    private void removeTaskSnapshot(@NonNull Task task, @NonNull String packageName, int userId) {
+        Objects.requireNonNull(task);
+        Objects.requireNonNull(packageName);
+
+        ProtoLog.d(WM_DEBUG_APP_LOCK, "removeTaskSnapshot: Removing snapshot for package=%s, "
+                + "taskId=%d, userId=%d", packageName, task.mTaskId, userId);
+        getTaskSnapshotController().removeAndDeleteSnapshot(task.mTaskId, userId);
+        task.onSnapshotReleased();
     }
 
     /**

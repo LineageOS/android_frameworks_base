@@ -70,6 +70,7 @@ class EnumGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* allowedValues= */ Set.of(
                           1,
@@ -102,6 +103,7 @@ class EnumGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ null,
                       /* allowedValues= */ Set.of(
                           1,
@@ -149,6 +151,7 @@ class EnumGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null,
+                      /* applyOnFullUsersOnly= */ false,
                       /* resolutionMechanism= */ new ResolutionMechanismMetadata.MostRestrictive<Integer>(
                           List.of(
                               new Integer(1),

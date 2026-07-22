@@ -209,7 +209,7 @@ fun NotificationIconsEllipsizingRow(
                 // Add one to account for the overflow dot
                 measurables.take(iconsLimit + 1)
             } else {
-                measurables
+                measurables.toList()
             }
 
         val spacingPx = spacing.roundToPx()
@@ -293,12 +293,12 @@ fun NotificationIconsEllipsizingRow(
 
             visibleIndices.forEachIndexed { listIndex, childIndex ->
                 val animationNode =
-                    measurablesToMeasure[childIndex].parentData
-                        as NotificationsOverflowAnimationNode
+                    measurablesToMeasure.getOrNull(childIndex)?.parentData
+                        as? NotificationsOverflowAnimationNode ?: return@forEachIndexed
                 val key = animationNode.key
                 val visibilityProgress = animationNode.visibilityProgressState.value
                 keyToOffset[key] = accumulatedOffset
-                val placeable = allPlaceables[childIndex]
+                val placeable = allPlaceables.getOrNull(childIndex) ?: return@forEachIndexed
                 val itemSpace =
                     placeable.width +
                         if (
@@ -311,10 +311,11 @@ fun NotificationIconsEllipsizingRow(
             }
 
             measureResult.overflowTargetIndex?.let { index ->
-                val placeable = allPlaceables[index]
+                val placeable = allPlaceables.getOrNull(index) ?: return@let
                 val dotOffset = accumulatedOffset + (dotLayoutSpacePx - placeable.width) / 2f
                 val animationNode =
-                    measurablesToMeasure[index].parentData as NotificationsOverflowAnimationNode
+                    measurablesToMeasure.getOrNull(index)?.parentData
+                        as? NotificationsOverflowAnimationNode ?: return@let
                 val key = animationNode.key
                 keyToOffset[key] = dotOffset
             }
@@ -331,10 +332,11 @@ fun NotificationIconsEllipsizingRow(
             layoutState.previousPositions.putAll(keyToOffset)
 
             fun placeItem(index: Int) {
-                val placeable = allPlaceables[index]
+                val placeable = allPlaceables.getOrNull(index) ?: return
                 val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
                 val animationNode =
-                    measurablesToMeasure[index].parentData as NotificationsOverflowAnimationNode
+                    measurablesToMeasure.getOrNull(index)?.parentData
+                        as? NotificationsOverflowAnimationNode ?: return
                 val key = animationNode.key
 
                 if (crossedKeys.contains(key)) {
@@ -504,15 +506,17 @@ private fun calculateDimensions(
 
     // Account for the overflow dot slot, if present.
     if (overflowTargetIndex != null) {
-        val overflowTarget = iconPlaceables[overflowTargetIndex]
-        totalWidth += dotLayoutSpacePx
-        maxHeight = max(maxHeight, overflowTarget.height)
+        val overflowTarget = iconPlaceables.getOrNull(overflowTargetIndex)
+        if (overflowTarget != null) {
+            totalWidth += dotLayoutSpacePx
+            maxHeight = max(maxHeight, overflowTarget.height)
+        }
     }
 
     // Account for stable, non-exiting visible icons without their scaled spacing contributions.
     var targetVisibleCount = 0
     visibleIconIndices.fastForEach { childIndex ->
-        val placeable = iconPlaceables[childIndex]
+        val placeable = iconPlaceables.getOrNull(childIndex) ?: return@fastForEach
         maxHeight = max(maxHeight, placeable.height)
 
         val animationNode =

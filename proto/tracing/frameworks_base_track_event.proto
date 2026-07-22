@@ -286,6 +286,7 @@ enum ProcStateControllerInconsistentBehavior {
   PROC_STATE_CONTROLLER_INCONSISTENT_BEHAVIOR_BACKUP = 0x8;                      // 1 << 3
   PROC_STATE_CONTROLLER_INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT = 0x10;  // 1 << 4
   PROC_STATE_CONTROLLER_INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY = 0x20;          // 1 << 5
+  PROC_STATE_CONTROLLER_INCONSISTENT_BEHAVIOR_INITIALIZATION_IF_ELSE = 0x40;     // 1 << 6
 }
 // LINT.ThenChange(
 //     /services/core/java/com/android/server/am/psc/ProcStateController.java:InconsistentBehavior)

@@ -72,4 +72,5 @@ flag {
     namespace: "sysui_integrations"
     description: "This flag guards the addition of the new contextual search tile"
     bug: "489888009"
+    is_exported: true
 }

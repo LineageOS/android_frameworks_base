@@ -20,6 +20,7 @@ import static android.service.notification.Flags.applyBrightnessClampingForModes
 import static android.view.Display.STATE_ON;
 
 import static com.android.server.display.feature.flags.Flags.minBrightnessOverrideEnabled;
+import static com.android.server.display.feature.flags.Flags.minmodeCapBrightnessEnabled;
 
 import android.annotation.FloatRange;
 import android.annotation.NonNull;
@@ -390,7 +391,7 @@ public class BrightnessClamperController {
                     handler, context, flags, pluginManager, listener, data));
             modifiers.add(new BrightnessPluginModifier(
                     handler, context, flags, pluginManager, listener, data));
-            if (flags.isMinmodeCapBrightnessEnabled()) {
+            if (minmodeCapBrightnessEnabled()) {
                 modifiers.add(new BrightnessMinModeModifier(handler, context, listener, data));
             }
             modifiers.add(new BrightnessMaxLuxModifier(handler, listener, data));

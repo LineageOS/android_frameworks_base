@@ -146,4 +146,8 @@ public final class BroadcastFilter extends IntentFilter {
         sb.append('}');
         return sb.toString();
     }
+
+    public int getOwningUid() {
+        return owningUid;
+    }
 }

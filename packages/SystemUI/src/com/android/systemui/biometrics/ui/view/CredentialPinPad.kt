@@ -50,7 +50,7 @@ import com.android.systemui.bouncer.ui.viewmodel.PinBouncerButton
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
-import java.lang.Float.min
+import kotlin.math.min
 
 @Composable
 fun CredentialPinPad(
@@ -118,6 +118,7 @@ fun CredentialPinPad(
                             elementId = "delete_button",
                             onPointerDown = {},
                             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+                            foregroundColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier =
                                 if (focusAnythingOnBouncer2()) {
                                     Modifier.onFocusChanged {
@@ -168,6 +169,7 @@ fun CredentialPinPad(
                             elementId = "key_enter",
                             onPointerDown = {},
                             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+                            foregroundColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier =
                                 if (focusAnythingOnBouncer2()) {
                                     Modifier.onFocusChanged {

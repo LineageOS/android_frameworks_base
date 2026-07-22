@@ -940,8 +940,8 @@ public final class HidDevice implements AutoCloseable {
      *
      * @param listener The callback listener to unregister.
      */
-    // Unregistration cleanup APIs omit @RequiresPermission so applications whose runtime permissions
-    // are revoked can cleanly release callbacks inside onStop() or onDestroy() without encountering
+    // Unregistration cleanup APIs omit @RequiresPermission so apps whose runtime permissions are
+    // revoked can cleanly release callbacks inside onStop() or onDestroy() without encountering
     // SecurityException crashes.
     @FlaggedApi(FLAG_ENABLE_HID_API_INPUT_REPORTS)
     public void unregisterEventListener(@NonNull HidEventListener listener) {
@@ -1057,7 +1057,8 @@ public final class HidDevice implements AutoCloseable {
                     int size = Math.min(packet.payload.length, Math.max(0, packet.payloadSize));
                     if (reportAccumulator.size() + size > MAX_REPORT_PAYLOAD_SIZE_BYTES) {
                         Log.e(TAG, "Input report payload exceeded 16KB maximum limit");
-                        notifyListenersOfError(new IllegalStateException("Input report payload exceeded 16KB maximum limit"));
+                        notifyListenersOfError(new IllegalStateException(
+                                "Input report payload exceeded 16KB maximum limit"));
                         reportAccumulator.reset();
                         expectedChunk = 0;
                         continue;

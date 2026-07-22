@@ -68,7 +68,7 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
     }
 }
 
-private fun TransitionBuilder.whisperWiggleTransition() {
+private fun TransitionBuilder.shortWhisperWiggleTransition() {
     spec = tween(durationMillis = 500)
 
     val turningPoint = 0.2f
@@ -84,8 +84,13 @@ private fun TransitionBuilder.whisperWiggleTransition() {
     fractionRange(easing = wiggleEasing) { translate(AgentIconStl.Elements.Icon, x = 60.dp) }
 
     fractionRange(start = turningPoint) {
-        scaleDraw(AgentIconStl.Elements.Whisper, scaleX = 0f, scaleY = 0f, pivot = Offset(0f, 0.5f))
-        fade(AgentIconStl.Elements.Whisper)
+        scaleDraw(
+            AgentIconStl.Elements.ShortWhisper,
+            scaleX = 0f,
+            scaleY = 0f,
+            pivot = Offset(0f, 0.5f),
+        )
+        fade(AgentIconStl.Elements.ShortWhisper)
     }
 
     fractionRange(start = turningPoint + 0.1f, end = max(1f, turningPoint + 0.5f)) {
@@ -96,32 +101,37 @@ private fun TransitionBuilder.whisperWiggleTransition() {
 private val agentIconTransitions = transitions {
     from(
         AgentIconStl.Scenes.Icon,
-        to = AgentIconStl.Scenes.Whisper,
+        to = AgentIconStl.Scenes.ShortWhisper,
         cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
         cujTag = AgentIconStl.CujTags.FROM_ICON,
     ) {
-        whisperWiggleTransition()
+        shortWhisperWiggleTransition()
     }
 
     from(
-        AgentIconStl.Scenes.Whisper,
+        AgentIconStl.Scenes.ShortWhisper,
         to = AgentIconStl.Scenes.Icon,
         cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
         cujTag = AgentIconStl.CujTags.TO_ICON,
     ) {
-        reversed { whisperWiggleTransition() }
+        reversed { shortWhisperWiggleTransition() }
     }
 
     from(
         AgentIconStl.Scenes.Gone,
-        to = AgentIconStl.Scenes.Whisper,
+        to = AgentIconStl.Scenes.ShortWhisper,
         cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
         cujTag = AgentIconStl.CujTags.FROM_GONE,
     ) {
         spec = tween(durationMillis = 500)
 
-        scaleDraw(AgentIconStl.Elements.Whisper, scaleX = 0f, scaleY = 0f, pivot = Offset(0f, 0.5f))
-        fade(AgentIconStl.Elements.Whisper)
+        scaleDraw(
+            AgentIconStl.Elements.ShortWhisper,
+            scaleX = 0f,
+            scaleY = 0f,
+            pivot = Offset(0f, 0.5f),
+        )
+        fade(AgentIconStl.Elements.ShortWhisper)
     }
 
     from(AgentIconStl.Scenes.Gone, to = AgentIconStl.Scenes.Icon) {
@@ -211,7 +221,9 @@ private fun AgentUi(
             )
         }
 
-        scene(AgentIconStl.Scenes.Whisper) { WhisperScene(viewModel.whisperSceneViewModel) }
+        scene(AgentIconStl.Scenes.ShortWhisper) {
+            ShortWhisperScene(viewModel.shortWhisperSceneViewModel)
+        }
     }
 }
 

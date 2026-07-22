@@ -35,6 +35,7 @@ import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 import android.os.Handler;
+import android.os.Trace;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -176,9 +177,11 @@ public class PipUmoMenuView extends PipMenuView {
                     if (allowMenuTimeout) {
                         repostDelayedHide(INITIAL_DISMISS_DELAY);
                     }
+                    Trace.endAsyncSection(TRACE_SECTION_NAME_SHOW_MENU, TRACE_COOKIE_SHOW_MENU);
                 }
             });
 
+            Trace.beginAsyncSection(TRACE_SECTION_NAME_SHOW_MENU, TRACE_COOKIE_SHOW_MENU);
             if (withDelay) {
                 notifyMenuStateChangeStart(menuState, resizeMenuOnShow, () -> {
                     mMenuAnimator.setStartDelay(MENU_SHOW_ON_EXPAND_START_DELAY);

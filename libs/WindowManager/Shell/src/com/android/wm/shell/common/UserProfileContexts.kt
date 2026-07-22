@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.pm.UserInfo
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.Slog
 import android.util.SparseArray
 import androidx.core.util.size
 import com.android.wm.shell.sysui.ShellController
@@ -68,11 +69,22 @@ class UserProfileContexts(
         updateProfilesContexts(userManager.getProfiles(defaultUserId))
     }
 
-    private fun updateProfilesContexts(profiles: List<UserInfo>) {
-        for (profile in profiles) {
+    private fun updateProfilesContexts(rawProfiles: List<UserInfo>) {
+        val profiles = rawProfiles.toMutableList()
+        val profilesIterator = profiles.iterator()
+        while (profilesIterator.hasNext()) {
+            val profile = profilesIterator.next()
             if (profile.id in currentProfilesContext) continue
-            val profileContext = baseContext.createContextAsUser(profile.userHandle, /* flags= */ 0)
-            currentProfilesContext.put(profile.id, profileContext)
+            try {
+                val profileContext =
+                    baseContext.createContextAsUser(profile.userHandle, /* flags= */ 0)
+                currentProfilesContext.put(profile.id, profileContext)
+            } catch (e: IllegalStateException) {
+                // If we failed to create the user context for any reason, just ignore the user as
+                // it may have already been removed in the system
+                Slog.e(TAG, "Failed to recreate context for user=${profile.id}")
+                profilesIterator.remove()
+            }
         }
         val profilesToRemove =
             buildList<Int> {
@@ -94,5 +106,9 @@ class UserProfileContexts(
         return baseContext.createContextAsUser(UserHandle.of(userId), /* flags= */ 0).also {
             currentProfilesContext[userId] = it
         }
+    }
+
+    companion object {
+        private val TAG = "UserProfileCtxs"
     }
 }

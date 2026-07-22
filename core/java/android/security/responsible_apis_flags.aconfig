@@ -57,6 +57,7 @@ flag {
     name: "aapm_feature_disable_insecure_wifi_autojoin_v2"
     namespace: "responsible_apis"
     description: "Android Advanced Protection Mode Feature: Disable Insecure Wifi Autojoin V2"
+    is_exported: true
     bug: "424512082"
 }
 
@@ -135,6 +136,13 @@ flag {
     namespace: "responsible_apis"
     description: "Do not allow intents without an action to match any intent filters"
     bug: "293560872"
+}
+
+flag {
+    name: "block_null_action_intents_for_system"
+    namespace: "backstage_power"
+    description: "Do not allow intents without an action to match any intent filters for system components"
+    bug: "404249613"
 }
 
 flag {

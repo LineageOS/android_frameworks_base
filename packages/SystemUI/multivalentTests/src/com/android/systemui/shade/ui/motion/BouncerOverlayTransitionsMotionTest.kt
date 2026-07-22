@@ -31,7 +31,6 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.featureOfElement
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.authController
 import com.android.systemui.bouncer.ui.composable.Bouncer
@@ -50,7 +49,6 @@ import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.ambientIndicationAreaProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.clockRegionElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.defaultClockFaceLayout
-import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockIconElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockscreenLowerRegionElementProvider
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.lockscreenRootElementProvider
@@ -80,7 +78,6 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.scene.ui.viewmodel.toBouncerTransitionViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
-import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -91,7 +88,6 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import platform.test.motion.compose.ComposeRecordingSpec
@@ -119,20 +115,8 @@ class BouncerOverlayTransitionsMotionTest : SysuiTestCase() {
             override fun create() = kosmos.lockscreenUserActionsViewModel
         }
 
-    private val keyguardStatusBarViewComponentFactory: KeyguardStatusBarViewComponent.Factory =
-        kosmos.keyguardStatusBarViewComponentFactory
-
-    private val keyguardStatusBarViewComponent: KeyguardStatusBarViewComponent =
-        mock<KeyguardStatusBarViewComponent>()
-    private val keyguardStatusBarViewController: KeyguardStatusBarViewController =
-        mock<KeyguardStatusBarViewController>()
-
     @Before
     fun setup() {
-        whenever(keyguardStatusBarViewComponentFactory.build(any(), any()))
-            .thenReturn(keyguardStatusBarViewComponent)
-        whenever(keyguardStatusBarViewComponent.keyguardStatusBarViewController)
-            .thenReturn(keyguardStatusBarViewController)
         whenever(kosmos.authController.scaleFactor).thenReturn(1.5f)
     }
 

@@ -155,6 +155,7 @@ import com.android.server.wm.ActivityMetricsLogger.LaunchingState;
 import com.android.server.wm.BackgroundActivityStartController.BalVerdict;
 import com.android.server.wm.LaunchParamsController.LaunchParams;
 import com.android.server.wm.TaskFragment.EmbeddingCheckResult;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -1230,8 +1231,7 @@ class ActivityStarter {
                             UserHandle.getUserId(callingUid));
                     // Only override callingPackage and callingFeatureId based on package UID check.
                     // This is to prevent spoofing. See b/457742426.
-                    if (pmInternal.isSameApp(launchedFromPackage, callingUid,
-                            UserHandle.getUserId(callingUid))) {
+                    if (UserHandle.isSameAppIdWithPcc(packageUid, callingUid)) {
                         callingPackage = launchedFromPackage;
                         callingFeatureId = sourceRecord.launchedFromFeatureId;
                     }
@@ -2069,6 +2069,8 @@ class ActivityStarter {
         final boolean newTask = targetTask == null;
         mTargetTask = targetTask;
 
+        assignSuggestedDisplayIfNeeded(r, sourceRecord, targetTask);
+
         computeLaunchParams(r, sourceRecord, targetTask);
         final boolean isTaskMoveDisallowed = mLaunchParams.mIsTaskMoveDisallowed;
 
@@ -2375,6 +2377,22 @@ class ActivityStarter {
         mSupervisor.getLaunchParamsController().calculate(task, layout, startActivity, source,
                 options, mRequest, PHASE_DISPLAY, mLaunchParams);
         return getPreferredTaskDisplayAreaOrDefault();
+    }
+
+    /**
+     * Temporarily populates the target DisplayContent in the ActivityRecord if it is null,
+     * so that LaunchParamsModifiers and App Compat checks can evaluate correctly during
+     * launch parameter and intent calculations.
+     */
+    private void assignSuggestedDisplayIfNeeded(ActivityRecord r,
+            ActivityRecord sourceRecord, Task targetTask) {
+        if (Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()) {
+            final TaskDisplayArea preferredTaskDisplayArea = computeSuggestedLaunchDisplayArea(
+                    targetTask, r, sourceRecord, mOptions);
+            if (preferredTaskDisplayArea != null) {
+                r.mDisplayContent = preferredTaskDisplayArea.getDisplayContent();
+            }
+        }
     }
 
     private TaskDisplayArea getPreferredTaskDisplayAreaOrDefault() {
@@ -3402,6 +3420,11 @@ class ActivityStarter {
                 // activity can be embedded.
                 newParent = candidateTf;
             }
+        }
+        // Reset the temporarily populated display before attaching the activity to the hierarchy
+        // so WindowContainer.setParent() triggers onDisplayChanged correctly.
+        if (Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()) {
+            mStartActivity.mDisplayContent = null;
         }
         if (mStartActivity.getTaskFragment() == null
                 || mStartActivity.getTaskFragment() == newParent) {

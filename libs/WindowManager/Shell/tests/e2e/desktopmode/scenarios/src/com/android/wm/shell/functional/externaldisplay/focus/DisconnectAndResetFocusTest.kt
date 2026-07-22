@@ -14,18 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.systemui.agenticon.domain.interactor
+package com.android.wm.shell.functional.externaldisplay.focus
 
-import com.android.systemui.agenticon.shared.model.EventClickAction
-import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import kotlin.time.Duration
+import android.platform.test.annotations.Postsubmit
+import android.platform.test.rule.ScreenRecordRule
+import com.android.wm.shell.scenarios.DisconnectAndResetFocus
+import org.junit.runner.RunWith
+import org.junit.runners.BlockJUnit4ClassRunner
 
-interface WhisperSceneInteractor {
-    val text: String?
-    val background: UntrustedIconModel?
-    val leadingIcons: List<UntrustedIconModel>?
-    val trailingIcons: List<UntrustedIconModel>?
-    val clickAction: EventClickAction?
-    val contentDescription: CharSequence?
-    val currentTimeout: Duration?
-}
+/* Functional test for [DisconnectAndResetFocus]. */
+@RunWith(BlockJUnit4ClassRunner::class)
+@Postsubmit
+@ScreenRecordRule.ScreenRecord
+class DisconnectAndResetFocusTest : DisconnectAndResetFocus()

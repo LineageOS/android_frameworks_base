@@ -2040,10 +2040,13 @@ class Task extends TaskFragment {
         final AppCompatResizeOverrides resizeOverrides = r.mAppCompatController
                 .getResizeOverrides();
         // Pass task's displayContent as activity's displayContent is not attached yet.
+        final boolean hasFullscreenOverride = Flags.usePreferredDisplayForAppCompatOnLaunchBugfix()
+                ? r.mAppCompatController.getAspectRatioOverrides().hasFullscreenOverride()
+                : r.mAppCompatController.getAspectRatioOverrides().hasFullscreenOverride(
+                        mDisplayContent);
         mForceResizeOverride = resizeOverrides.shouldOverrideForceResizeApp()
                 || r.isUniversalResizeable()
-                || r.mAppCompatController.getAspectRatioOverrides()
-                    .hasFullscreenOverride(mDisplayContent);
+                || hasFullscreenOverride;
         mForceNonResizeOverride = resizeOverrides.shouldOverrideForceNonResizeApp();
     }
 

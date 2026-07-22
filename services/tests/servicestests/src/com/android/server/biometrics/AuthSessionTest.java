@@ -63,14 +63,14 @@ import android.hardware.biometrics.ComponentInfoInternal;
 import android.hardware.biometrics.IBiometricAuthenticator;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
-import android.hardware.biometrics.IBiometricSysuiReceiver;
+import android.hardware.biometrics.IBiometricSysuiCallback;
+import android.hardware.biometrics.IBiometricSysuiEvents;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorProperties;
 import android.hardware.fingerprint.FingerprintManager;
 import android.hardware.fingerprint.FingerprintSensorProperties;
 import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.os.Binder;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -87,7 +87,6 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.R;
-import com.android.internal.statusbar.IStatusBarService;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.biometrics.log.BiometricContext;
 import com.android.server.biometrics.log.BiometricFrameworkStatsLogger;
@@ -126,8 +125,8 @@ public class AuthSessionTest {
     @Mock private BiometricService.SettingObserver mSettingObserver;
     @Mock private IBiometricSensorReceiver mSensorReceiver;
     @Mock private IBiometricServiceReceiver mClientReceiver;
-    @Mock private IStatusBarService mStatusBarService;
-    @Mock private IBiometricSysuiReceiver mSysuiReceiver;
+    @Mock private IBiometricSysuiEvents mBiometricSysui;
+    @Mock private IBiometricSysuiCallback mSysuiCallback;
     @Mock private KeyStoreAuthorization mKeyStoreAuthorization;
     @Mock private AuthSession.ClientDeathReceiver mClientDeathReceiver;
     @Mock private BiometricFrameworkStatsLogger mBiometricFrameworkStatsLogger;
@@ -378,7 +377,7 @@ public class AuthSessionTest {
         }
 
         verify(mClientReceiver).onError(anyInt(), anyInt(), anyInt());
-        verify(mStatusBarService).hideAuthenticationDialog(anyLong());
+        verify(mBiometricSysui).hideAuthenticationDialog(anyLong());
     }
 
     @Test
@@ -554,8 +553,17 @@ public class AuthSessionTest {
 
         // fingerprint sensor does not start even if all cookies are received
         assertEquals(STATE_AUTH_STARTED, session.getState());
-        verify(mStatusBarService).showAuthenticationDialog(any(), any(), any(),
-                anyBoolean(), anyBoolean(), anyInt(), anyLong(), any(), anyLong());
+        verify(mBiometricSysui)
+                .showAuthenticationDialog(
+                        any(),
+                        any(),
+                        any(),
+                        anyBoolean(),
+                        anyBoolean(),
+                        anyInt(),
+                        anyLong(),
+                        any(),
+                        anyLong());
 
         // Notify AuthSession that the UI is shown. Then, fingerprint sensor should be started.
         session.onDialogAnimatedIn(startFingerprintNow);
@@ -640,11 +648,11 @@ public class AuthSessionTest {
                 0 /* userId */);
 
         session.onAcquired(0, FingerprintManager.FINGERPRINT_ACQUIRED_PARTIAL, 0);
-        verify(mStatusBarService).onBiometricHelp(anyInt(), eq(ACQUIRED_STRING));
+        verify(mBiometricSysui).onBiometricHelp(anyInt(), eq(ACQUIRED_STRING));
         verify(mClientReceiver).onAcquired(eq(1), eq(ACQUIRED_STRING));
 
         session.onAcquired(0, FingerprintManager.FINGERPRINT_ACQUIRED_VENDOR, 0);
-        verify(mStatusBarService).onBiometricHelp(anyInt(), eq(ACQUIRED_STRING_VENDOR));
+        verify(mBiometricSysui).onBiometricHelp(anyInt(), eq(ACQUIRED_STRING_VENDOR));
         verify(mClientReceiver).onAcquired(
                 eq(FingerprintManager.FINGERPRINT_ACQUIRED_VENDOR_BASE),
                 eq(ACQUIRED_STRING_VENDOR));
@@ -809,7 +817,7 @@ public class AuthSessionTest {
                 session.mPreAuthInfo.eligibleSensors.get(0 /* sensorId */).getCookie(),
                 BiometricConstants.BIOMETRIC_ERROR_LOCKOUT_PERMANENT, 0);
 
-        verify(mStatusBarService).onBiometricError(anyInt(), anyInt(), anyInt());
+        verify(mBiometricSysui).onBiometricError(anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -842,7 +850,7 @@ public class AuthSessionTest {
                 session.mPreAuthInfo.eligibleSensors.get(0 /* sensorId */).getCookie(),
                 BiometricConstants.BIOMETRIC_ERROR_LOCKOUT_PERMANENT, 0);
 
-        verify(mStatusBarService, never()).onBiometricError(anyInt(), anyInt(), anyInt());
+        verify(mBiometricSysui, never()).onBiometricError(anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -866,7 +874,7 @@ public class AuthSessionTest {
 
         // Face succeeds
         session.onAuthenticationSucceeded(1, true, null);
-        verify(mStatusBarService).onBiometricAuthenticated(TYPE_FACE);
+        verify(mBiometricSysui).onBiometricAuthenticated(TYPE_FACE);
         for (BiometricSensor sensor : session.mPreAuthInfo.eligibleSensors) {
             if (sensor.modality == FingerprintSensorProperties.TYPE_POWER_BUTTON) {
                 assertEquals(BiometricSensor.STATE_AUTHENTICATING, sensor.getSensorState());
@@ -875,7 +883,7 @@ public class AuthSessionTest {
 
         // SFPS succeeds
         session.onAuthenticationSucceeded(0, true, null);
-        verify(mStatusBarService).onBiometricAuthenticated(TYPE_FINGERPRINT);
+        verify(mBiometricSysui).onBiometricAuthenticated(TYPE_FINGERPRINT);
     }
 
     @Test
@@ -975,7 +983,7 @@ public class AuthSessionTest {
 
         assertThat(session.getState()).isEqualTo(STATE_AUTH_PAUSED);
         verify(mClientReceiver, never()).onError(anyInt(), anyInt(), anyInt());
-        verify(mStatusBarService, never()).hideAuthenticationDialog(anyLong());
+        verify(mBiometricSysui, never()).hideAuthenticationDialog(anyLong());
     }
 
     @Test
@@ -1159,11 +1167,27 @@ public class AuthSessionTest {
         final WatchRangingHelper watchRangingHelper = new WatchRangingHelper(requestId,
                 mAuthenticationPolicyManager, mHandler, (watchRangingState, errorCode) -> {
         });
-        return new AuthSession(mContext, mBiometricContext, mStatusBarService, mSysuiReceiver,
-                mKeyStoreAuthorization, mRandom, mClientDeathReceiver, preAuthInfo, mToken,
-                requestId, operationId, userId, mSensorReceiver, mClientReceiver, TEST_PACKAGE,
-                promptInfo, false /* debugEnabled */, mFingerprintSensorProps,
-                mBiometricFrameworkStatsLogger, watchRangingHelper);
+        return new AuthSession(
+                mContext,
+                mBiometricContext,
+                mBiometricSysui,
+                mSysuiCallback,
+                mKeyStoreAuthorization,
+                mRandom,
+                mClientDeathReceiver,
+                preAuthInfo,
+                mToken,
+                requestId,
+                operationId,
+                userId,
+                mSensorReceiver,
+                mClientReceiver,
+                TEST_PACKAGE,
+                promptInfo,
+                false /* debugEnabled */,
+                mFingerprintSensorProps,
+                mBiometricFrameworkStatsLogger,
+                watchRangingHelper);
     }
 
     private AuthSession createIdentityCheckAuthSession(List<BiometricSensor> sensors,
@@ -1180,11 +1204,27 @@ public class AuthSessionTest {
         final WatchRangingHelper watchRangingHelper = new WatchRangingHelper(requestId,
                 mAuthenticationPolicyManager, mHandler, (watchRangingState, errorCode) -> {
         });
-        return new AuthSession(mContext, mBiometricContext, mStatusBarService, mSysuiReceiver,
-                mKeyStoreAuthorization, mRandom, mClientDeathReceiver, preAuthInfo, mToken,
-                requestId, operationId, userId, mSensorReceiver, mClientReceiver, TEST_PACKAGE,
-                promptInfo, false /* debugEnabled */, mFingerprintSensorProps,
-                mBiometricFrameworkStatsLogger, watchRangingHelper);
+        return new AuthSession(
+                mContext,
+                mBiometricContext,
+                mBiometricSysui,
+                mSysuiCallback,
+                mKeyStoreAuthorization,
+                mRandom,
+                mClientDeathReceiver,
+                preAuthInfo,
+                mToken,
+                requestId,
+                operationId,
+                userId,
+                mSensorReceiver,
+                mClientReceiver,
+                TEST_PACKAGE,
+                promptInfo,
+                false /* debugEnabled */,
+                mFingerprintSensorProps,
+                mBiometricFrameworkStatsLogger,
+                watchRangingHelper);
     }
 
     private PromptInfo createPromptInfo(@Authenticators.Types int authenticators) {

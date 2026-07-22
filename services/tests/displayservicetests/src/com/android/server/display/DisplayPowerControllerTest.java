@@ -2597,11 +2597,10 @@ public final class DisplayPowerControllerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENSURE_COLOR_FADE_WHEN_TURNING_ON)
     public void testScreenOff_thenTurnOn_ensureColorFade() {
         mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
 
-        // Ensure the feature flag is enabled.
-        when(mDisplayManagerFlagsMock.isEnsureColorFadeWhenTurningOnEnabled()).thenReturn(true);
         // Ensure the initial screen state is OFF.
         when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_OFF);
 

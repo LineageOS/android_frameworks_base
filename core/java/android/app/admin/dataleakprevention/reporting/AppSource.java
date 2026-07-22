@@ -19,12 +19,14 @@ package android.app.admin.dataleakprevention.reporting;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.List;
 import java.util.Objects;
 
 /** Represents an originating pool of applications that sourced the sensitive data. */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class AppSource implements Source {
     private final @NonNull List<AppEntity> mAppEntities;
 

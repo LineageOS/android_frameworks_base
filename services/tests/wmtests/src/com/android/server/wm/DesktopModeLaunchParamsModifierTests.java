@@ -2340,7 +2340,8 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE, Flags.FLAG_ENABLE_STEPPED_CASCADING})
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE, Flags.FLAG_ENABLE_STEPPED_CASCADING,
+            Flags.FLAG_USE_PREFERRED_DISPLAY_FOR_APP_COMPAT_ON_LAUNCH_BUGFIX})
     public void testOptionsBoundsSet_steppedCascading() {
         setupDesktopModeLaunchParamsModifier();
         doReturn(true).when(mTarget).isDesktopModeSupportedOnDisplay(any());
@@ -2367,6 +2368,9 @@ public class DesktopModeLaunchParamsModifierTests extends
 
         // New task to be launched
         final Task launchingTask = createChildTask(rootTask, WINDOWING_MODE_FREEFORM);
+        final ActivityRecord launchingActivity = launchingTask.getTopMostActivity();
+        spyOn(launchingActivity);
+        doReturn(false).when(launchingActivity).isUniversalResizeable();
 
         // ActivityOptions with flexibleLaunchSize. Set some inappropriate launch bounds so that
         // they will be adjusted in Core and we can verify cascading is applied to the adjusted
@@ -3120,7 +3124,8 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE, Flags.FLAG_ENABLE_STEPPED_CASCADING})
+    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE, Flags.FLAG_ENABLE_STEPPED_CASCADING,
+            Flags.FLAG_USE_PREFERRED_DISPLAY_FOR_APP_COMPAT_ON_LAUNCH_BUGFIX})
     public void testOptionsBoundsSet_steppedCascading_resolverOnTop() {
         setupDesktopModeLaunchParamsModifier();
         doReturn(true).when(mTarget).isDesktopModeSupportedOnDisplay(any());
@@ -3147,6 +3152,9 @@ public class DesktopModeLaunchParamsModifierTests extends
 
         // New task to be launched
         final Task launchingTask = createChildTask(rootTask, WINDOWING_MODE_FREEFORM);
+        final ActivityRecord launchingActivity = launchingTask.getTopMostActivity();
+        spyOn(launchingActivity);
+        doReturn(false).when(launchingActivity).isUniversalResizeable();
 
         // Setup the resolver activity on top
         final Task resolverTask = createChildTask(rootTask, WINDOWING_MODE_FULLSCREEN);

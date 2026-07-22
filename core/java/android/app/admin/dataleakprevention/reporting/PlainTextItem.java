@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -29,6 +30,7 @@ import java.util.Objects;
  * or intent extras.
  */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class PlainTextItem implements DataTransferItem {
     private final long mSizeBytes;
     private final @NonNull byte[] mSha256Hash;

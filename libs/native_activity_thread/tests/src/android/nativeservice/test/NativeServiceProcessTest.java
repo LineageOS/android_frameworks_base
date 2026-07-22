@@ -25,9 +25,6 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.nativeservice.simple.ISimpleNativeService;
 import android.os.IBinder;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -41,17 +38,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled({
-    android.os.Flags.FLAG_NATIVE_FRAMEWORK_PROTOTYPE
-})
 public class NativeServiceProcessTest {
     private static final String TAG = "NativeServiceProcessTest";
     private static final String TARGET_PACKAGE = "android.nativeservice.test";
     private static final String NATIVE_SERVICE_CLASS = "android.nativeservice.test.NativeService";
     private ISimpleNativeService mService = null;
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule public final ServiceTestRule mServiceRule = new ServiceTestRule();
 

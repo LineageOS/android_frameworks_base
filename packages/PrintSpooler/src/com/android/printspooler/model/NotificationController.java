@@ -128,6 +128,9 @@ final class NotificationController {
      * @param printJob The completed print job info.
      */
     public void onPrintJobCompleted(PrintJobInfo printJob) {
+        if (isSaveToPdf(printJob)) {
+            return;
+        }
         Notification.Builder builder = new Notification.Builder(mContext, getProgressChannel())
                 .setContentIntent(createContentIntent(printJob.getId()))
                 .setSmallIcon(com.android.internal.R.drawable.ic_print)
@@ -160,6 +163,9 @@ final class NotificationController {
      * @param printJob The canceled print job info.
      */
     public void onPrintJobCanceled(PrintJobInfo printJob) {
+        if (isSaveToPdf(printJob)) {
+            return;
+        }
         Notification.Builder builder = new Notification.Builder(mContext, getProgressChannel())
                 .setContentIntent(createContentIntent(printJob.getId()))
                 .setSmallIcon(com.android.internal.R.drawable.ic_print)
@@ -192,7 +198,7 @@ final class NotificationController {
         final int printJobCount = printJobs.size();
         for (int i = 0; i < printJobCount; i++) {
             PrintJobInfo printJob = printJobs.get(i);
-            if (shouldNotifyForState(printJob.getState())) {
+            if (shouldNotifyForState(printJob.getState()) && !isSaveToPdf(printJob)) {
                 notifyPrintJobs.add(printJob);
             }
         }
@@ -558,6 +564,11 @@ final class NotificationController {
         return state == PrintJobInfo.STATE_QUEUED
                 || state == PrintJobInfo.STATE_STARTED
                 || state == PrintJobInfo.STATE_BLOCKED;
+    }
+
+    private boolean isSaveToPdf(PrintJobInfo printJob) {
+        return printJob.getPrinterId() != null
+                && printJob.getPrinterId().equals(PrintSpoolerService.getPdfPrinterId(mContext));
     }
 
     private static String computeChannel(PrintJobInfo printJob) {

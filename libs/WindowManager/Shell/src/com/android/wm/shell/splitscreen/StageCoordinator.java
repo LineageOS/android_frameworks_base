@@ -36,6 +36,7 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
 import static com.android.wm.shell.Flags.enableAppHandleOnFoldable;
 import static com.android.wm.shell.Flags.enableShellModes;
+import static com.android.wm.shell.Flags.setRemainingSplitStageWindowingModeOnDesktopExit;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_ALIGN_CENTER;
 import static com.android.wm.shell.common.split.SplitLayout.PARALLAX_FLEX_HYBRID;
 import static com.android.wm.shell.common.split.SplitLayout.RESTING_DIM_LAYER;
@@ -1889,15 +1890,32 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
                 getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
 
+        final StageTaskListener targetStage;
         if (exitReason != EXIT_REASON_DESKTOP_MODE) {
-            StageTaskListener toTopStage = stageToTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
+            // For standard exits, stageToTop is the stage remaining on top in fullscreen.
+            targetStage = stageToTop == STAGE_TYPE_MAIN ? mMainStage : mSideStage;
+        } else if (setRemainingSplitStageWindowingModeOnDesktopExit()
+                && stageToTop != STAGE_TYPE_UNDEFINED) {
+            // When exiting because one app (stageToTop) is moved to desktop windowing mode,
+            // the opposite stage is the one remaining and needs its windowing mode set explicitly.
+            targetStage = stageToTop == STAGE_TYPE_MAIN ? mSideStage : mMainStage;
+        } else {
+            targetStage = null;
+        }
+
+        if (targetStage != null) {
             final int targetWindowingMode = getTargetWindowingModeWhenExitSplit(
                     mRootTDAOrganizer, mDisplayId);
-            toTopStage.doForAllChildTaskInfos(taskInfo -> {
-                wct.setWindowingMode(taskInfo.token, targetWindowingMode);
-                ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareExitSplitScreen: toTopStage "
-                                + "ChildTask=%d displayId=%d", taskInfo.taskId, taskInfo.displayId);
-            });
+            targetStage.doForAllChildTaskInfos(
+                    taskInfo -> {
+                        wct.setWindowingMode(taskInfo.token, targetWindowingMode);
+                        ProtoLog.d(
+                                WM_SHELL_SPLIT_SCREEN,
+                                "prepareExitSplitScreen: targetStage "
+                                        + "ChildTask=%d displayId=%d",
+                                taskInfo.taskId,
+                                taskInfo.displayId);
+                    });
         }
 
         // Reparent split root task to default display if `ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX`
@@ -3539,12 +3557,20 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             }
 
             final ArraySet<StageTaskListener> dismissStages = record.getShouldDismissedStage();
-            if (hasEmptyStage() || dismissStages.size() == 1) {
+            if (Flags.transitInvisibleExistenceChangeV2()
+                    && areAllStagesDismissing(dismissStages)
+                    && !record.mContainShowFullscreenChange) {
+                // Note: if all stages are being dismissed, and it's starting a new fullscreen task
+                // on top, we don't handle it. Otherwise, the stages may be dismissed to Home, so
+                // ensure the state is reset before falling back to Launcher remote.
+                mSplitTransitions.setDismissTransition(transition, STAGE_TYPE_UNDEFINED,
+                        EXIT_REASON_APP_FINISHED);
+                startPendingDismissAnimation(mSplitTransitions.mPendingDismiss, info,
+                        startTransaction, finishTransaction);
+            } else if (hasEmptyStage() || dismissStages.size() == 1) {
                 // If the size of dismissStages == 1, one of the task is closed without prepare
                 // pending transition, which could happen if all activities were finished after
                 // finish top activity in a task, so the trigger task is null when handleRequest.
-                // Note if the size of dismissStages == 2, it's starting a new task,
-                // so don't handle it.
                 Log.e(TAG, "Somehow removed the last task in a stage outside of a proper "
                         + "transition.");
                 // This new transition would be merged to current one so we need to clear
@@ -3595,6 +3621,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         return startPendingAnimation(transition, info, startTransaction, finishTransaction,
                 finishCallback);
+    }
+
+    /**
+     * Returns true if both the main and side stages are included in the set of dismissing stages.
+     */
+    private boolean areAllStagesDismissing(ArraySet<StageTaskListener> dismissStages) {
+        return dismissStages.contains(mMainStage) && dismissStages.contains(mSideStage);
     }
 
     static class StageChangeRecord {

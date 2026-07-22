@@ -18,10 +18,10 @@ package android.hardware.biometrics;
 import android.hardware.biometrics.BiometricPromptStyleSpec;
 
 /**
- * Communication channel from AuthController back to BiometricService.
+ * Communication channel from SysUI (AuthController) back to system_server (BiometricService).
  * @hide
  */
-oneway interface IBiometricSysuiReceiver {
+oneway interface IBiometricSysuiCallback {
     // Notifies that the SystemUI dialog has been dismissed.
     void onDialogDismissed(int reason, in byte[] credentialAttestation);
     // Notifies that the user has pressed the "try again" button on SystemUI

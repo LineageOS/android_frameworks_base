@@ -19,11 +19,13 @@ package android.app.admin.dataleakprevention.reporting;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Objects;
 
 /** Represents a virtual or physical storage medium receiving data during a file transfer. */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public final class StorageDestination implements Destination {
     private final @NonNull StorageEntity mStorageEntity;
     private final @UserAffiliatedState int mUserAffiliatedState;

@@ -25,56 +25,71 @@ import android.app.people.Feature;
 import android.app.people.FeatureId;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.UserHandle;
-import android.provider.Telephony;
+import android.provider.Telephony.CanonicalAddressesColumns;
+import android.provider.Telephony.Mms;
+import android.provider.Telephony.MmsSms;
+import android.provider.Telephony.Sms;
+import android.provider.Telephony.Threads;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.IntArray;
 import android.util.Log;
 import android.util.LongArray;
 import android.util.LongSparseArray;
 
-import com.android.internal.content.SelectionBuilder;
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
 import com.android.server.people.prediction.utils.Cursor;
+import com.android.server.people.prediction.utils.CursorUtils;
 import com.android.server.people.prediction.utils.Normalizer;
-import com.google.android.mms.pdu.PduHeaders;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /** Fetcher implementation that retrieves SMS/MMS data using ContentResolver and CursorUtils. */
 public final class SmsFetcher implements Fetcher {
     private static final String TAG = "SmsFetcher";
-
     private static final Duration MESSAGE_RETRIEVAL_WINDOW = Duration.ofDays(30);
-    private static final String[] SMS_PROJECTION =
-            new String[] {
-                Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.BODY, Telephony.Sms.TYPE
-            };
-    private static final String[] MMS_PROJECTION =
-            new String[] {
-                Telephony.Mms._ID,
-                Telephony.Mms.DATE,
-                Telephony.Mms.MESSAGE_BOX,
-                Telephony.Mms.THREAD_ID
-            };
-    private static final String[] MMS_ADDR_PROJECTION =
-            new String[] {Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE};
-    private static final IntArray MMS_ADDR_TYPES =
-            IntArray.wrap(new int[] {PduHeaders.TO, PduHeaders.CC, PduHeaders.BCC});
-    private static final String SMS_SORT_ORDER = Telephony.Sms.DATE + " DESC";
-    private static final String MMS_SORT_ORDER = Telephony.Mms.DATE + " DESC";
+
+    private static final String TRANSPORT_TYPE_SMS = "sms";
+    private static final String TRANSPORT_TYPE_MMS = "mms";
+
+    private static final String COLUMN_NORMALIZED_DATE = "normalized_date";
+    private static final String MESSAGE_SORT_ORDER = COLUMN_NORMALIZED_DATE + " DESC";
+
+    private static final Uri CANONICAL_ADDRESSES_URI =
+            Uri.withAppendedPath(MmsSms.CONTENT_URI, "canonical-addresses");
+
+    private static final Uri COMPLETE_CONVERSATIONS_URI =
+            Uri.withAppendedPath(MmsSms.CONTENT_URI, "complete-conversations");
+
+    private static final String[] THREADS_PROJECTION = new String[] {
+        Threads._ID,
+        Threads.RECIPIENT_IDS
+    };
+
+    private static final String[] CANONICAL_ADDRESSES_PROJECTION = new String[] {
+        CanonicalAddressesColumns._ID,
+        CanonicalAddressesColumns.ADDRESS
+    };
+
+    private static final String[] COMPLETE_CONVERSATIONS_PROJECTION = new String[] {
+        Mms.THREAD_ID,
+        Mms.DATE,
+        MmsSms.TYPE_DISCRIMINATOR_COLUMN,
+        Sms.TYPE,
+        Mms.MESSAGE_BOX
+    };
 
     private SmsFetcher() {}
 
     private static final class FetcherHolder {
-        static final SmsFetcher INSTANCE = new SmsFetcher();
+        @NonNull static final SmsFetcher INSTANCE = new SmsFetcher();
     }
 
     @NonNull
@@ -98,10 +113,10 @@ public final class SmsFetcher implements Fetcher {
         Normalizer normalizer = Normalizer.getInstance(requestContext.systemContext);
         Set<String> targets =
                 targetEntities.stream()
-                        .filter(id -> id.getType() == EntityId.TYPE_PHONE_NUMBER)
+                        .filter(id -> id != null && id.getType() == EntityId.TYPE_PHONE_NUMBER)
                         .map(id -> normalizer.normalizePhoneNumberOrUseRaw(id.getPhoneNumber()))
-                        .filter(java.util.Objects::nonNull)
-                        .collect(Collectors.toSet());
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toCollection(ArraySet::new));
 
         if (targets.isEmpty()) {
             return new EntityStore.Builder();
@@ -110,20 +125,15 @@ public final class SmsFetcher implements Fetcher {
         return fetchInternal(requestContext, targets);
     }
 
+    @NonNull
     @RequiresPermission(Manifest.permission.READ_SMS)
     private static EntityStore.Builder fetchInternal(
             @NonNull RequestContext requestContext, @Nullable Set<String> targets) {
         EntityStore.Builder builder = new EntityStore.Builder();
 
-        if (requestContext.systemContext.checkCallingOrSelfPermission(Manifest.permission.READ_SMS)
+        if (requestContext.callingContext.checkCallingOrSelfPermission(Manifest.permission.READ_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "READ_SMS permission not granted.");
-            return builder;
-        }
-
-        if (UserHandle.getCallingUserId() != UserHandle.USER_SYSTEM) {
-            Log.w(TAG, "SmsFetcher only supports system user for now.");
-            // TODO b/517177831: Support non-system users by relaying user handle.
             return builder;
         }
 
@@ -156,156 +166,257 @@ public final class SmsFetcher implements Fetcher {
         }
     }
 
-    /**
-     * Internal helper class for executing queries on SMS and MMS logs, mainly for holding structs
-     * shared by functions to avoid passing them as arguments repeatedly.
-     */
     private static final class QueryExecutor {
-        private final RequestContext mRequestContext;
-        private final Instant mStartTime;
+        @NonNull private final RequestContext mRequestContext;
+        @NonNull private final Instant mStartTime;
+        @NonNull private final Instant mEndTime;
         @Nullable private final Set<String> mTargetPhones;
-        private final Normalizer mNormalizer;
-        private final ArrayMap<EntityId, LongArray> mTimestampsMap = new ArrayMap<>();
-        private final LongSparseArray<ArraySet<EntityId>> mCachedMmsPhones =
-                new LongSparseArray<>();
+        @NonNull private final Normalizer mNormalizer;
+        @NonNull private final ArrayMap<EntityId, LongArray> mTimestampsMap = new ArrayMap<>();
 
         QueryExecutor(@NonNull RequestContext requestContext, @Nullable Set<String> targetPhones) {
             mRequestContext = requestContext;
             mStartTime = requestContext.requestTime.minus(MESSAGE_RETRIEVAL_WINDOW);
+            mEndTime = requestContext.requestTime;
             mTargetPhones = targetPhones;
             mNormalizer = Normalizer.getInstance(requestContext.systemContext);
         }
 
         @NonNull
         ArrayMap<EntityId, LongArray> execute() {
-            fetchSms();
-            fetchMms();
+            LongSparseArray<ArraySet<Long>> threadToRecipientIdsMap = getActiveThreads();
+            if (threadToRecipientIdsMap.size() == 0) {
+                return mTimestampsMap;
+            }
+
+            ArraySet<Long> uniqueIds = new ArraySet<>();
+            for (int i = 0; i < threadToRecipientIdsMap.size(); i++) {
+                ArraySet<Long> recipientIds = threadToRecipientIdsMap.valueAt(i);
+                for (int j = 0; j < recipientIds.size(); j++) {
+                    uniqueIds.add(recipientIds.valueAt(j));
+                }
+            }
+
+            LongSparseArray<EntityId> recipientIdToPhoneMap = resolveAddresses(uniqueIds);
+
+            LongSparseArray<ArraySet<EntityId>> threadToPhoneEntitiesMap = new LongSparseArray<>();
+            for (int i = 0; i < threadToRecipientIdsMap.size(); i++) {
+                long threadId = threadToRecipientIdsMap.keyAt(i);
+                ArraySet<Long> recipientIds = threadToRecipientIdsMap.valueAt(i);
+                ArraySet<EntityId> phoneEntities = new ArraySet<>();
+                for (int j = 0; j < recipientIds.size(); j++) {
+                    EntityId id = recipientIdToPhoneMap.get(recipientIds.valueAt(j));
+                    if (id != null
+                            && (mTargetPhones == null
+                                    || mTargetPhones.contains(id.getPhoneNumber()))) {
+                        phoneEntities.add(id);
+                    }
+                }
+                if (!phoneEntities.isEmpty()) {
+                    threadToPhoneEntitiesMap.append(threadId, phoneEntities);
+                }
+            }
+
+            if (threadToPhoneEntitiesMap.size() == 0) {
+                return mTimestampsMap;
+            }
+
+            fetchMessagesInBulk(threadToPhoneEntitiesMap);
+
             return mTimestampsMap;
         }
 
-        private void fetchSms() {
-            SelectionBuilder builder = new SelectionBuilder();
-            builder.append(Telephony.Sms.DATE + " >= ?", mStartTime.toEpochMilli());
-            builder.append(Telephony.Sms.TYPE + " = ?", Telephony.Sms.MESSAGE_TYPE_SENT);
+        @NonNull
+        private LongSparseArray<ArraySet<Long>> getActiveThreads() {
+            LongSparseArray<ArraySet<Long>> threadToRecipientIdsMap = new LongSparseArray<>();
+            Uri uri = MmsSms.CONTENT_CONVERSATIONS_URI.buildUpon()
+                    .appendQueryParameter("simple", "true")
+                    .build();
+            String selection = Threads.DATE + " >= ? AND " + Threads.DATE + " < ?";
+            String[] selectionArgs = new String[] {
+                String.valueOf(mStartTime.toEpochMilli()),
+                String.valueOf(mEndTime.toEpochMilli())
+            };
 
-            try (Cursor cursor =
-                    mRequestContext.queryAsCallingUser(
-                            Telephony.Sms.CONTENT_URI,
-                            SMS_PROJECTION,
-                            builder.getSelection(),
-                            builder.getSelectionArgs(),
-                            SMS_SORT_ORDER)) {
-                if (cursor != null) {
-                    processSmsCursor(cursor);
+            try (Cursor cursor = mRequestContext.queryAsCallingUser(
+                    uri, THREADS_PROJECTION, selection, selectionArgs, /* sortOrder= */ null)) {
+                if (cursor == null) {
+                    return threadToRecipientIdsMap;
                 }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to query SMS", e);
-            }
-        }
-
-        private void processSmsCursor(@NonNull Cursor cursor) {
-            while (cursor.moveToNext()) {
-                String address = cursor.getStringOrNull(Telephony.Sms.ADDRESS);
-                Long date = cursor.getLongOrNull(Telephony.Sms.DATE);
-
-                if (address != null && date != null) {
-                    String normalizedAddress = mNormalizer.normalizePhoneNumberOrUseRaw(address);
-                    if (mTargetPhones != null && !mTargetPhones.contains(normalizedAddress)) {
+                int threadIdIdx = cursor.getColumnIndexOrThrow(Threads._ID);
+                int recipientIdsIdx = cursor.getColumnIndexOrThrow(Threads.RECIPIENT_IDS);
+                while (cursor.moveToNext()) {
+                    long threadId = cursor.getLong(threadIdIdx);
+                    String recipientIdsStr = cursor.getString(recipientIdsIdx);
+                    if (TextUtils.isEmpty(recipientIdsStr)) {
                         continue;
                     }
-                    EntityId id = EntityId.phoneNumber(normalizedAddress);
-                    mTimestampsMap.computeIfAbsent(id, k -> new LongArray()).add(date);
-                }
-            }
-        }
-
-        private void fetchMms() {
-            Uri mmsUri = Telephony.Mms.CONTENT_URI;
-            SelectionBuilder builder = new SelectionBuilder();
-            builder.append(Telephony.Mms.DATE + " >= ?", mStartTime.getEpochSecond());
-            builder.append(Telephony.Mms.MESSAGE_BOX + " = ?", Telephony.Mms.MESSAGE_BOX_SENT);
-
-            try (Cursor cursor =
-                    mRequestContext.queryAsCallingUser(
-                            mmsUri,
-                            MMS_PROJECTION,
-                            builder.getSelection(),
-                            builder.getSelectionArgs(),
-                            MMS_SORT_ORDER)) {
-                if (cursor != null) {
-                    processMmsCursor(cursor);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to query MMS", e);
-            }
-        }
-
-        private void processMmsCursor(@NonNull Cursor cursor) {
-            while (cursor.moveToNext()) {
-                Long id = cursor.getLongOrNull(Telephony.Mms._ID);
-                Long date = cursor.getLongOrNull(Telephony.Mms.DATE);
-                Long threadId = cursor.getLongOrNull(Telephony.Mms.THREAD_ID);
-
-                if (id != null && date != null) {
-                    ArraySet<EntityId> entityIds = null;
-                    if (threadId != null) {
-                        entityIds = mCachedMmsPhones.get(threadId);
-                    }
-
-                    if (entityIds == null) {
-                        entityIds = getMmsAddresses(id);
-                        if (threadId != null && !entityIds.isEmpty()) {
-                            mCachedMmsPhones.put(threadId, entityIds);
-                        }
-                    }
-
-                    for (int i = 0; i < entityIds.size(); i++) {
-                        EntityId entityId = entityIds.valueAt(i);
-                        String address = entityId.getPhoneNumber();
-                        String normalizedAddress =
-                                mNormalizer.normalizePhoneNumberOrUseRaw(address);
-                        if (mTargetPhones != null
-                                && normalizedAddress != null
-                                && !mTargetPhones.contains(normalizedAddress)) {
+                    ArraySet<Long> recipientIds = new ArraySet<>();
+                    boolean validThread = true;
+                    for (String idStr : recipientIdsStr.split("\\s+")) {
+                        if (idStr.isEmpty()) {
                             continue;
                         }
-                        EntityId targetEntityId =
-                                normalizedAddress != null
-                                        ? EntityId.phoneNumber(normalizedAddress)
-                                        : entityId;
-                        mTimestampsMap
-                                .computeIfAbsent(targetEntityId, k -> new LongArray())
-                                .add(date * 1000L);
+                        try {
+                            recipientIds.add(Long.parseLong(idStr));
+                        } catch (NumberFormatException e) {
+                            Log.e(TAG, "Failed to parse recipient ID: " + idStr, e);
+                            validThread = false;
+                            break;
+                        }
+                    }
+                    if (validThread && !recipientIds.isEmpty()) {
+                        threadToRecipientIdsMap.put(threadId, recipientIds);
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to query active threads", e);
+            }
+            return threadToRecipientIdsMap;
+        }
+
+        @NonNull
+        private LongSparseArray<EntityId> resolveAddresses(@NonNull ArraySet<Long> recipientIds) {
+            LongSparseArray<EntityId> recipientIdToPhoneMap = new LongSparseArray<>();
+            if (recipientIds.size() == 0) {
+                return recipientIdToPhoneMap;
+            }
+
+            LongArray idsArray = new LongArray(recipientIds.size());
+            for (int i = 0; i < recipientIds.size(); i++) {
+                idsArray.add(recipientIds.valueAt(i));
+            }
+
+            for (LongArray batch : CursorUtils.partition(idsArray)) {
+                String selection = buildInClause(CanonicalAddressesColumns._ID, batch);
+
+                try (Cursor cursor =
+                        mRequestContext.queryAsCallingUser(
+                                CANONICAL_ADDRESSES_URI,
+                                CANONICAL_ADDRESSES_PROJECTION,
+                                selection,
+                                /* selectionArgs= */ null,
+                                /* sortOrder= */ null)) {
+                    if (cursor == null) {
+                        continue;
+                    }
+                    int idIdx = cursor.getColumnIndexOrThrow(CanonicalAddressesColumns._ID);
+                    int addressIdx =
+                            cursor.getColumnIndexOrThrow(CanonicalAddressesColumns.ADDRESS);
+                    while (cursor.moveToNext()) {
+                        long id = cursor.getLong(idIdx);
+                        String address = cursor.getString(addressIdx);
+                        if (TextUtils.isEmpty(address)) {
+                            continue;
+                        }
+                        String normalized =
+                                mNormalizer.normalizePhoneNumberOrUseRaw(address);
+                        recipientIdToPhoneMap.put(id, EntityId.phoneNumber(normalized));
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to query canonical addresses", e);
+                }
+            }
+            return recipientIdToPhoneMap;
+        }
+
+        private void fetchMessagesInBulk(
+                @NonNull LongSparseArray<ArraySet<EntityId>> threadToPhoneEntitiesMap) {
+            LongArray threadIds = new LongArray(threadToPhoneEntitiesMap.size());
+            for (int i = 0; i < threadToPhoneEntitiesMap.size(); i++) {
+                threadIds.add(threadToPhoneEntitiesMap.keyAt(i));
+            }
+
+            for (LongArray batch : CursorUtils.partition(threadIds)) {
+                String dateClause = COLUMN_NORMALIZED_DATE + " >= " + mStartTime.toEpochMilli()
+                        + " AND " + COLUMN_NORMALIZED_DATE + " < " + mEndTime.toEpochMilli();
+                String smsClause = MmsSms.TYPE_DISCRIMINATOR_COLUMN + " = '" + TRANSPORT_TYPE_SMS
+                        + "' AND " + Sms.TYPE + " = " + Sms.MESSAGE_TYPE_SENT;
+                String mmsClause = MmsSms.TYPE_DISCRIMINATOR_COLUMN + " = '" + TRANSPORT_TYPE_MMS
+                        + "' AND " + Mms.MESSAGE_BOX + " = " + Mms.MESSAGE_BOX_SENT;
+                String threadClause = buildInClause(Mms.THREAD_ID, batch);
+
+                String selection = dateClause + " AND (" + smsClause + " OR " + mmsClause
+                        + ") AND " + threadClause;
+
+                try (Cursor cursor = mRequestContext.queryAsCallingUser(
+                        COMPLETE_CONVERSATIONS_URI,
+                        COMPLETE_CONVERSATIONS_PROJECTION,
+                        selection,
+                        /* selectionArgs= */ null,
+                        MESSAGE_SORT_ORDER)) {
+                    if (cursor != null) {
+                        processMergedCursor(cursor, threadToPhoneEntitiesMap);
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to query merged messages in bulk", e);
+                }
+            }
+        }
+
+        private void processMergedCursor(
+                @NonNull Cursor cursor,
+                @NonNull LongSparseArray<ArraySet<EntityId>> threadToPhoneEntitiesMap) {
+            int threadIdIdx = cursor.getColumnIndexOrThrow(Mms.THREAD_ID);
+            int dateIdx = cursor.getColumnIndexOrThrow(Mms.DATE);
+            int transportTypeIdx = cursor.getColumnIndexOrThrow(
+                    MmsSms.TYPE_DISCRIMINATOR_COLUMN);
+            int smsTypeIdx = cursor.getColumnIndexOrThrow(Sms.TYPE);
+            int mmsBoxIdx = cursor.getColumnIndexOrThrow(Mms.MESSAGE_BOX);
+
+            while (cursor.moveToNext()) {
+                long threadId = cursor.getLong(threadIdIdx);
+                long date = cursor.getLong(dateIdx);
+                String transportType = cursor.getString(transportTypeIdx);
+
+                if (transportType == null) {
+                    continue;
+                }
+
+                switch (transportType) {
+                    case TRANSPORT_TYPE_SMS -> {
+                        int type = cursor.getInt(smsTypeIdx);
+                        if (type != Sms.MESSAGE_TYPE_SENT) {
+                            continue;
+                        }
+                    }
+                    case TRANSPORT_TYPE_MMS -> {
+                        int msgBox = cursor.getInt(mmsBoxIdx);
+                        if (msgBox != Mms.MESSAGE_BOX_SENT) {
+                            continue;
+                        }
+                        date = TimeUnit.SECONDS.toMillis(date);
+                    }
+                    default -> {
+                        continue;
+                    }
+                }
+
+                ArraySet<EntityId> recipientEntities = threadToPhoneEntitiesMap.get(threadId);
+                if (recipientEntities != null) {
+                    for (int i = 0; i < recipientEntities.size(); i++) {
+                        mTimestampsMap.computeIfAbsent(
+                                recipientEntities.valueAt(i), k -> new LongArray())
+                                .add(date);
                     }
                 }
             }
         }
 
         @NonNull
-        private ArraySet<EntityId> getMmsAddresses(long mmsId) {
-            ArraySet<EntityId> entityIds = new ArraySet<>();
-            Uri addrUri = Telephony.Mms.Addr.getAddrUriForMessage(String.valueOf(mmsId));
-
-            try (Cursor cursor =
-                    mRequestContext.queryAsCallingUser(
-                            addrUri,
-                            MMS_ADDR_PROJECTION,
-                            /* selection= */ null,
-                            /* selectionArgs= */ null,
-                            /* sortOrder= */ null)) {
-                if (cursor != null) {
-                    while (cursor.moveToNext()) {
-                        String address = cursor.getStringOrNull(Telephony.Mms.Addr.ADDRESS);
-                        Integer type = cursor.getIntOrNull(Telephony.Mms.Addr.TYPE);
-                        if (type != null && MMS_ADDR_TYPES.contains(type) && address != null) {
-                            entityIds.add(EntityId.phoneNumber(address));
-                        }
-                    }
+        private static String buildInClause(
+                @NonNull String column,
+                @NonNull LongArray ids) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(column).append(" IN (");
+            for (int i = 0; i < ids.size(); i++) {
+                sb.append(ids.get(i));
+                if (i < ids.size() - 1) {
+                    sb.append(",");
                 }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to query MMS address for ID: " + mmsId, e);
             }
-            return entityIds;
+            sb.append(")");
+            return sb.toString();
         }
     }
 }

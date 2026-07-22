@@ -100,6 +100,7 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -123,6 +124,7 @@ import com.android.server.wm.BackgroundActivityStartController.BalVerdict;
 import com.android.server.wm.LaunchParamsController.LaunchParams;
 import com.android.server.wm.LaunchParamsController.LaunchParamsModifier;
 import com.android.server.wm.utils.MockTracker;
+import com.android.window.flags.Flags;
 
 import org.junit.Test;
 
@@ -335,6 +337,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
      * Ensures that values specified at launch time are passed to {@link LaunchParamsModifier}
      * when we are laying out a new task.
      */
+    @EnableFlags(Flags.FLAG_USE_PREFERRED_DISPLAY_FOR_APP_COMPAT_ON_LAUNCH_BUGFIX)
     @Test
     public void testCreateTaskLayout() {
         // modifier for validating passed values.
@@ -365,9 +368,9 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                         options, Binder.getCallingPid(), Binder.getCallingUid()))
                 .execute();
 
-        // verify that values are passed to the modifier. Values are passed thrice -- two for
-        // setting initial state, another when task is created.
-        verify(modifier, times(3)).onCalculate(any(), eq(windowLayout), any(), any(), eq(options),
+        // verify that values are passed to the modifier. Values are passed four times -- two for
+        // setting initial state, one for the fallback display area, another when task is created.
+        verify(modifier, times(4)).onCalculate(any(), eq(windowLayout), any(), any(), eq(options),
                 any(), anyInt(), any(), any());
     }
 
@@ -2125,8 +2128,6 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 eq(privilegedPackage), anyLong(), anyInt());
         doReturn(maliciousUid).when(mMockPackageManager).getPackageUid(
                 eq(maliciousPackage), anyLong(), anyInt());
-        doReturn(false).when(mMockPackageManager).isSameApp(eq(privilegedPackage),
-                eq(maliciousUid), anyInt());
         starter.setCallingPackage(maliciousPackage);
         starter.setCallingUid(maliciousUid);
 

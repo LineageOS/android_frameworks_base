@@ -638,14 +638,65 @@ public class BluetoothEventManagerTest {
     }
 
     @Test
-    public void showUnbondMessage_reasonAuthFailed_showCorrectedErrorCode() {
+    public void showUnbondMessage_flagEnabled_variantPin_showsPinError() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_FIX_INCORRECT_PAIRING_FAILURE_TOAST_MESSAGE);
         mIntent = new Intent(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
         mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
         mIntent.putExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE);
-        mIntent.putExtra(BluetoothDevice.EXTRA_UNBOND_REASON,
-                BluetoothDevice.UNBOND_REASON_AUTH_FAILED);
-        when(mCachedDeviceManager.findDevice(mBluetoothDevice)).thenReturn(mCachedDevice1);
-        when(mCachedDevice1.getName()).thenReturn(DEVICE_NAME);
+        mIntent.putExtra(
+                BluetoothDevice.EXTRA_UNBOND_REASON, BluetoothDevice.UNBOND_REASON_AUTH_FAILED);
+        when(mCachedDeviceManager.findDevice(mBluetoothDevice)).thenReturn(mCachedBluetoothDevice);
+        when(mCachedBluetoothDevice.getName()).thenReturn(DEVICE_NAME);
+        when(mCachedBluetoothDevice.getPairingVariant())
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_PIN);
+
+        mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        verify(mErrorListener)
+                .onShowError(
+                        any(Context.class),
+                        eq(DEVICE_NAME),
+                        eq(R.string.bluetooth_pairing_pin_error_message));
+    }
+
+    @Test
+    public void showUnbondMessage_flagEnabled_variantConsent_showsGenericError() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_FIX_INCORRECT_PAIRING_FAILURE_TOAST_MESSAGE);
+        mIntent = new Intent(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+        mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
+        mIntent.putExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE);
+        mIntent.putExtra(
+                BluetoothDevice.EXTRA_UNBOND_REASON, BluetoothDevice.UNBOND_REASON_AUTH_FAILED);
+
+        when(mCachedDeviceManager.findDevice(mBluetoothDevice)).thenReturn(mCachedBluetoothDevice);
+        when(mCachedBluetoothDevice.getName()).thenReturn(DEVICE_NAME);
+        when(mCachedBluetoothDevice.getPairingVariant())
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+
+        mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        verify(mErrorListener)
+                .onShowError(
+                        any(Context.class),
+                        eq(DEVICE_NAME),
+                        eq(R.string.bluetooth_pairing_error_message));
+    }
+
+    @Test
+    public void showUnbondMessage_flagDisabled_variantConsent_showsPinError() {
+        mSetFlagsRule.disableFlags(Flags.FLAG_FIX_INCORRECT_PAIRING_FAILURE_TOAST_MESSAGE);
+        mIntent = new Intent(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+        mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
+        mIntent.putExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE);
+        mIntent.putExtra(
+                BluetoothDevice.EXTRA_UNBOND_REASON, BluetoothDevice.UNBOND_REASON_AUTH_FAILED);
+
+        when(mCachedDeviceManager.findDevice(mBluetoothDevice)).thenReturn(mCachedBluetoothDevice);
+        when(mCachedBluetoothDevice.getName()).thenReturn(DEVICE_NAME);
+        when(mCachedBluetoothDevice.getPairingVariant()).thenReturn(
+                BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
         mContext.sendBroadcast(mIntent);
         shadowOf(Looper.getMainLooper()).idle();

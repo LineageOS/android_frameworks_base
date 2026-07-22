@@ -1085,6 +1085,13 @@
     <dimen name="waterfall_display_right_edge_size">0px</dimen>
     <dimen name="waterfall_display_bottom_edge_size">0px</dimen>
 
+    <!-- Containerization on large screens -->
+    <dimen name="large_screen_container_min_long_edge">1280dp</dimen>
+    <dimen name="large_screen_container_max_long_edge">1440dp</dimen>
+    <dimen name="large_screen_container_min_short_edge">720dp</dimen>
+    <dimen name="large_screen_container_max_short_edge">810dp</dimen>
+    <item name="large_screen_container_size_fraction" format="float" type="dimen">0.72</item>
+
     <dimen name="default_background_blur_radius">100dp</dimen>
     <!-- Blur radius for the user switching dialog background -->
     <dimen name="user_switching_dialog_background_blur">34dp</dimen>

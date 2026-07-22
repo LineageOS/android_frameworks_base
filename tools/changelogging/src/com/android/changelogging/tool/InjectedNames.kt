@@ -49,5 +49,11 @@ object InjectedNames {
         return "$packageName.$companionClassName"
     }
 
+    fun companionClassIsDirtyMethod(nonInstrumentableClassFqn: String) =
+        "${companionClassFqn(nonInstrumentableClassFqn)}.isDirty"
+
+    fun companionClassSetDirtyMethod(nonInstrumentableClassFqn: String) =
+        "${companionClassFqn(nonInstrumentableClassFqn)}.setDirty"
+
     private fun flatFqn(fqn: String) = fqn.substringBefore('<').replace('.', '$')
 }

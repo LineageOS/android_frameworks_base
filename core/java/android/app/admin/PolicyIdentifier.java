@@ -29,6 +29,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.flags.Flags;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -71,6 +72,7 @@ public final class PolicyIdentifier<T> {
      * real production code.
      */
     @NonNull
+    @VisibleForTesting
     public static <U> PolicyIdentifier<U> createForTesting(@NonNull String id) {
         return new PolicyIdentifier<U>(id);
     }

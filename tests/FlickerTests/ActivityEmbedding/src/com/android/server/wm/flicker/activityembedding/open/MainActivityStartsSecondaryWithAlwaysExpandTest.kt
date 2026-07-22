@@ -22,7 +22,6 @@ import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
-import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.activityembedding.ActivityEmbeddingTestBase
 import com.android.server.wm.flicker.helpers.ActivityEmbeddingAppHelper
 import org.junit.FixMethodOrder
@@ -71,7 +70,6 @@ class MainActivityStartsSecondaryWithAlwaysExpandTest(flicker: FlickerTest) :
     @Test
     override fun navBarWindowIsVisibleAtStartAndEnd() {}
 
-    @FlakyTest(bugId = 291575593)
     @Test
     override fun entireScreenCovered() {}
 
@@ -84,7 +82,6 @@ class MainActivityStartsSecondaryWithAlwaysExpandTest(flicker: FlickerTest) :
     override fun statusBarLayerPositionAtStartAndEnd() {}
 
     /** Transition begins with a split. */
-    @FlakyTest(bugId = 286952194)
     @Test
     fun startsWithSplit() {
         flicker.assertWmStart {
@@ -96,7 +93,6 @@ class MainActivityStartsSecondaryWithAlwaysExpandTest(flicker: FlickerTest) :
     }
 
     /** Main activity should become invisible after being covered by always expand activity. */
-    @FlakyTest(bugId = 286952194)
     @Test
     fun mainActivityLayerBecomesInvisible() {
         flicker.assertLayers {
@@ -107,7 +103,6 @@ class MainActivityStartsSecondaryWithAlwaysExpandTest(flicker: FlickerTest) :
     }
 
     /** Secondary activity should become invisible after being covered by always expand activity. */
-    @FlakyTest(bugId = 286952194)
     @Test
     fun secondaryActivityLayerBecomesInvisible() {
         flicker.assertLayers {
@@ -118,7 +113,6 @@ class MainActivityStartsSecondaryWithAlwaysExpandTest(flicker: FlickerTest) :
     }
 
     /** At the end of transition always expand activity is in fullscreen. */
-    @FlakyTest(bugId = 286952194)
     @Test
     fun endsWithAlwaysExpandActivityCoveringFullScreen() {
         flicker.assertWmEnd {
@@ -128,7 +122,6 @@ class MainActivityStartsSecondaryWithAlwaysExpandTest(flicker: FlickerTest) :
     }
 
     /** Always expand activity is on top of the split. */
-    @FlakyTest(bugId = 286952194)
     @Test
     fun endsWithAlwaysExpandActivityOnTop() {
         flicker.assertWmEnd {

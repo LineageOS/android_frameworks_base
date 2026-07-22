@@ -16,6 +16,7 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.util.Log
@@ -67,6 +68,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performTrackpadInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeWithVelocity
@@ -611,6 +613,61 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_NESTEDDRAGGABLE_TOUCHPAD_PAN_DRAGS)
+    fun touchpadPan_flagEnabled() = runSwipeTest {
+        val layoutState = layoutState()
+        setContent { TestContent(layoutState) }
+
+        assertThat(layoutState.transitionState).isIdle()
+        assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
+
+        // Pan down by 56dp (>= DrggableHandler's positional threshold).
+        onRoot().performTrackpadInput {
+            panStart()
+            panMoveBy(Offset(0f, 56.dp.toPx()))
+        }
+
+        // Drag is in progress
+        var transition = assertThat(layoutState.transitionState).isSceneTransition()
+        assertThat(transition).hasFromScene(SceneA)
+        assertThat(transition).hasToScene(SceneC)
+        assertThat(transition).hasProgress(56.dp / LayoutHeight)
+
+        onRoot().performTrackpadInput { panEnd() }
+
+        // Wait for the animation to finish. We should now be in scene C because the drag was
+        // >=56dp.
+        waitForIdle()
+        assertThat(layoutState.transitionState).isIdle()
+        assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
+    }
+
+    @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_NESTEDDRAGGABLE_TOUCHPAD_PAN_DRAGS)
+    fun touchpadPan_flagDisabled() = runSwipeTest {
+        val layoutState = layoutState()
+        setContent { TestContent(layoutState) }
+
+        assertThat(layoutState.transitionState).isIdle()
+        assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
+
+        // Pan down.
+        onRoot().performTrackpadInput {
+            panStart()
+            panMoveBy(Offset(0f, 56.dp.toPx()))
+        }
+
+        // Should NOT start transition
+        assertThat(layoutState.transitionState).isIdle()
+        assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
+
+        onRoot().performTrackpadInput { panEnd() }
+
+        assertThat(layoutState.transitionState).isIdle()
+        assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
     }
 
     @Test

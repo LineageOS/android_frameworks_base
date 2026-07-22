@@ -688,4 +688,36 @@ public class BeatingSegmentAdapterTest {
                         "waveform_with_amplitude_envelope1_bps10_sharpness0.7");
         assertWaveformsMatch(elements, segments);
     }
+
+    @Test
+    public void testCalculatedFrequencyRange_usedByBeatingAdapter() throws Exception {
+        // Frequencies from 30 to 300
+        float[] frequencies = new float[] {30f, 60f, 90f, 120f, 150f, 180f, 210f, 240f, 270f, 300f};
+        // Accelerations: 30Hz and 300Hz are below perception threshold (0.0001g), others are 1.0g
+        float[] accelerations =
+                new float[] {0.0001f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0001f};
+
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(150f, frequencies, accelerations))
+                        .build();
+
+        // Sharpness 0.0 should map to calculated fMin (32.444Hz), not info.getMinFrequencyHz()
+        // (30Hz)
+        List<VibrationEffectSegment> segments = createBeatingSegments(0, 10, 0f);
+        mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+        assertTrue(segments.size() > 0);
+        for (VibrationEffectSegment seg : segments) {
+            assertTrue(seg instanceof PwleSegment);
+            PwleSegment pwle = (PwleSegment) seg;
+            assertEquals(32.444f, pwle.getStartFrequencyHz(), 1e-3f);
+            assertEquals(32.444f, pwle.getEndFrequencyHz(), 1e-3f);
+        }
+    }
 }

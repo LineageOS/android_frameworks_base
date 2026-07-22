@@ -138,7 +138,7 @@ class MutationInstrumentation(
     var scopeVar: String? = null,
     var scopeExtractionExpr: String? = null,
     var valueBackupExpr: String? = null,
-    var collectionSetDirtyExpr: String? = null,
+    var methodSetDirtyExpr: String? = null,
     var fieldSetDirtyExpr: String? = null,
 ) {
 

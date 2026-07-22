@@ -33,19 +33,19 @@ interface IAdvancedProtectionService {
     void unregisterAdvancedProtectionCallback(IAdvancedProtectionCallback callback);
     @EnforcePermission("MANAGE_ADVANCED_PROTECTION_MODE")
     void setAdvancedProtectionEnabled(boolean enabled);
-    @EnforcePermission("MANAGE_ADVANCED_PROTECTION_MODE")
+    @EnforcePermission(anyOf = {"MANAGE_ADVANCED_PROTECTION_MODE", "QUERY_ADVANCED_PROTECTION_FEATURES"})
     List<AdvancedProtectionFeature> getAdvancedProtectionFeatures(in @nullable int[] featureIds);
     @EnforcePermission("MANAGE_ADVANCED_PROTECTION_MODE")
     List<AdvancedProtectionFeature> updateAdvancedProtectionFeaturesProvisioning(
             in @nullable int[] featuresToProvision,
             in @nullable int[] featuresToDeprovision);
-    @EnforcePermission("MANAGE_ADVANCED_PROTECTION_MODE")
+    @EnforcePermission(anyOf = {"MANAGE_ADVANCED_PROTECTION_MODE", "QUERY_ADVANCED_PROTECTION_FEATURES"})
     void registerAdvancedProtectionFeatureCallback(
             in int[] featureIds,
             in IAdvancedProtectionFeatureCallback callback);
-    @EnforcePermission("MANAGE_ADVANCED_PROTECTION_MODE")
+    @EnforcePermission(anyOf = {"MANAGE_ADVANCED_PROTECTION_MODE", "QUERY_ADVANCED_PROTECTION_FEATURES"})
     void unregisterAdvancedProtectionFeatureCallback(
             IAdvancedProtectionFeatureCallback callback);
-    @EnforcePermission("MANAGE_ADVANCED_PROTECTION_MODE")
+    @EnforcePermission(anyOf = {"MANAGE_ADVANCED_PROTECTION_MODE", "QUERY_ADVANCED_PROTECTION_FEATURES"})
     void logDialogShown(int featureId, int type, boolean learnMoreClicked);
 }

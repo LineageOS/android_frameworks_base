@@ -16,6 +16,8 @@
 
 package android.app;
 
+import static com.android.hardware.input.Flags.enableCtrlWFallback;
+
 import android.annotation.CallSuper;
 import android.annotation.DrawableRes;
 import android.annotation.Hide;
@@ -692,6 +694,21 @@ public class Dialog implements DialogInterface, Window.Callback,
             }
         }
 
+        if (enableCtrlWFallback()
+                && (keyCode == KeyEvent.KEYCODE_CLOSE
+                        || (keyCode == KeyEvent.KEYCODE_W && event.isCtrlPressed()))) {
+            if (mCancelable) {
+                cancel();
+            } else if (mWindow.shouldCloseOnTouchOutside()) {
+                dismiss();
+            }
+            // Always consume the close shortcut while the dialog is focused. For non-cancellable
+            // dialogs, this prevents the shortcut from falling back to closing the underlying
+            // task so that the user does not accidentally close the entire task.
+            event.startTracking();
+            return true;
+        }
+
         return false;
     }
 
@@ -717,6 +734,11 @@ public class Dialog implements DialogInterface, Window.Callback,
      */
     @Override
     public boolean onKeyUp(int keyCode, @NonNull KeyEvent event) {
+        if (enableCtrlWFallback()
+                && (keyCode == KeyEvent.KEYCODE_CLOSE || keyCode == KeyEvent.KEYCODE_W)
+                && event.isTracking()) {
+            return true;
+        }
         if (event.isTracking() && !event.isCanceled()) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_BACK:

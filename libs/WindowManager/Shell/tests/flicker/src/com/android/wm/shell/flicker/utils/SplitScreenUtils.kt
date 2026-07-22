@@ -21,6 +21,7 @@ import android.app.UiAutomation
 import android.content.Context
 import android.graphics.Point
 import android.os.SystemClock
+import android.util.Log
 import android.platform.systemui_tapl.ui.Root
 import android.tools.Rotation
 import android.tools.device.apphelpers.IStandardAppHelper
@@ -483,8 +484,36 @@ object SplitScreenUtils {
         assertNotNull("Unable to find the paste button", pasteBtn)
         pasteBtn.click()
 
-        // Verify text
-        if (!textView.text.contentEquals(editText.text)) {
+        // 1. Capture immediate state right after paste click (before any delay)
+        val immediateSourceText = textView.text
+        val immediateEditTextText = editText.text
+        val immediateNpeRisk = (immediateEditTextText == null)
+
+        val logSourceText = immediateSourceText?.take(100)
+        val logEditTextText = immediateEditTextText?.take(100)
+        Log.d(
+            "SplitScreenUtils",
+            "b/537289442 [CURRENT METHOD IMMEDIATE]: sourceText='$logSourceText', " +
+            "editTextText='$logEditTextText', wouldThrowNpe=$immediateNpeRisk"
+        )
+
+        // 2. Test proposed fix polling wait behavior
+        val expectedText = immediateSourceText ?: ""
+        val startWaitTime = SystemClock.uptimeMillis()
+        val proposedFixWouldFindText =
+            device.wait(Until.findObject(By.text(expectedText)), TIMEOUT_MS) != null
+        val waitDurationMs = SystemClock.uptimeMillis() - startWaitTime
+        val textAfterWait = editText.text?.take(100)
+
+        Log.d(
+            "SplitScreenUtils",
+            "b/537289442 [PROPOSED FIX]: foundText=$proposedFixWouldFindText, " +
+            "durationMs=$waitDurationMs, textAfterWait='$textAfterWait'"
+        )
+
+        // 3. Evaluate original check using the IMMEDIATE text captured right after paste
+        //    (no side-effect from wait delay)
+        if (!immediateSourceText.contentEquals(immediateEditTextText)) {
             error("Fail to copy content in split")
         }
     }

@@ -23,13 +23,24 @@ import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
 import com.android.systemui.screencapture.record.smallscreen.shared.model.ScreenRecordingUiState
+import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
 import javax.inject.Inject
 
 @ScreenCaptureUiScope
-class RecordDetailsStateRepository @Inject constructor() {
+class RecordDetailsStateRepository
+@Inject
+constructor(screenRecordingServiceRepository: ScreenRecordingServiceRepository) {
 
     var state: ScreenRecordingUiState by
         mutableStateOf(
-            ScreenRecordingUiState(palette = Palette.Invisible, details = Details.Settings)
+            ScreenRecordingUiState(
+                palette = Palette.Invisible,
+                details =
+                    if (screenRecordingServiceRepository.status.value.isRecording) {
+                        Details.Invisible
+                    } else {
+                        Details.Settings
+                    },
+            )
         )
 }

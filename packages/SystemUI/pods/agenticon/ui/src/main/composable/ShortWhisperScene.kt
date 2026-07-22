@@ -1,0 +1,110 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.ui.composable
+
+import android.text.TextUtils
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.ContentScope
+import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.ui.R
+import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModel
+import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
+
+/**
+ * Renders the agent's short whisper UI on the start-side of the status bar. Contains text and/or
+ * icons, and optional background.
+ */
+// TODO: b/514310130 - Limit number of trailing icons shown if they don't fit.
+@Composable
+fun ContentScope.ShortWhisperScene(
+    viewModel: ShortWhisperSceneViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
+    val text = viewModel.mainContent?.text
+    val isEmptyText = TextUtils.isEmpty(text)
+    Box(
+        modifier =
+            modifier
+                .element(AgentIconStl.Elements.ShortWhisper)
+                .limitWidthToCutout(LocalDisplayCutout.current)
+                // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
+                // center-aligned with the cutout.
+                .clickable(role = Role.Button) { viewModel.launchAgentIntent() }
+                .semantics {
+                    if (!TextUtils.isEmpty(viewModel.contentDescription)) {
+                        contentDescription = viewModel.contentDescription?.toString() ?: ""
+                    } else if (isEmptyText) {
+                        contentDescription = defaultContentDescription
+                    }
+                }
+    ) {
+        Box(modifier = Modifier.height(AgentIconDimensions.WhisperHeight)) {
+            val (backgroundPainter, textColor) = rememberWhisperBackground(viewModel = viewModel)
+            Image(
+                painter = backgroundPainter,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.extraLarge),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterStart,
+            )
+
+            // TODO(b/514310130): Don't transition to scene when whisper doesn't have content
+            if (viewModel.mainContent?.hasData() == true) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    WhisperIcons(viewModel.mainContent?.leadingIcons, viewModel)
+
+                    if (text != null && !isEmptyText) {
+                        Text(
+                            text = text,
+                            color = textColor,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+
+                    WhisperIcons(viewModel.mainContent?.trailingIcons, viewModel)
+                }
+            }
+        }
+    }
+}

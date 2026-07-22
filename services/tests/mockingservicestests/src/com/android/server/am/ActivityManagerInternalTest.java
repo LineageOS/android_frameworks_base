@@ -16,6 +16,8 @@
 
 package com.android.server.am;
 
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
+import static com.android.internal.util.FrameworkStatsLog.PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE;
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -48,11 +50,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.am.psc.PlatformCompatCache;
-import com.android.server.am.psc.ProcessRecordInternal;
-import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.compat.PlatformCompat;
-import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -458,7 +457,11 @@ public class ActivityManagerInternalTest {
         final long stateChangeTime = SystemClock.uptimeMillis() - 2000;
 
         ProcessRecord app = createProcessRecord(pid, uid, processName);
-        app.setStartParams(uid, null, null, startTime, 0);
+        HostingRecord legacyHostingRecord = HostingRecord.byAppZygote(
+                "service", new ComponentName("pkg", "cls"), "pkg", uid, processName,
+                false /* isNativeService */, uid, "caller"
+        );
+        app.setStartParams(uid, legacyHostingRecord, null, startTime, 0);
         app.setLastProcStateChangeTime(stateChangeTime);
 
         mAms.mPidsSelfLocked.doAddInternal(pid, app);
@@ -478,6 +481,8 @@ public class ActivityManagerInternalTest {
         assertThat(state.oomScore).isEqualTo(adj);
         assertThat(state.procState).isEqualTo(procState);
         assertThat(state.hasForegroundServices).isEqualTo(hasFgs);
+        assertThat(state.hostingZygoteVariant).isEqualTo(
+                PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY);
 
         long minExpectedTimeInState = now - stateChangeTime;
         long maxExpectedTimeInState = postCallNow - stateChangeTime + 50;
@@ -488,6 +493,42 @@ public class ActivityManagerInternalTest {
         long maxExpectedDuration = postCallNow - startTime + 50;
         assertThat(state.totalProcessDurationMs).isAtLeast(minExpectedDuration);
         assertThat(state.totalProcessDurationMs).isAtMost(maxExpectedDuration);
+
+        // Clean up mAms internal structures
+        mAms.mPidsSelfLocked.doRemoveInternal(pid, app);
+        mAms.mProcessStateInfoMap.remove(pid);
+    }
+
+    @Test
+    public void testGetMemoryStateForProcessesReturnsCorrectData_nativeZygote() throws Exception {
+        final int pid = 1234;
+        final int uid = 10001;
+        final String processName = "com.test.app";
+        final int adj = 100;
+        final int procState = 2;
+        final boolean hasFgs = true;
+        final long startTime = SystemClock.uptimeMillis() - 5000;
+        final long stateChangeTime = SystemClock.uptimeMillis() - 2000;
+
+        ProcessRecord app = createProcessRecord(pid, uid, processName);
+        HostingRecord nativeHostingRecord = HostingRecord.byAppZygote(
+                "service", new ComponentName("pkg", "cls"), "pkg", uid, processName,
+                true /* isNativeService */, uid, "caller"
+        );
+        app.setStartParams(uid, nativeHostingRecord, null, startTime, 0);
+        app.setLastProcStateChangeTime(stateChangeTime);
+
+        mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        mAms.mProcessStateInfoMap.put(pid, new ActivityManagerService.ProcessStateInfo(
+                adj, procState, hasFgs, stateChangeTime));
+
+        List<ProcessMemoryState> states = mAmi.getMemoryStateForProcesses();
+
+        assertThat(states).isNotNull();
+        assertThat(states).hasSize(1);
+        ProcessMemoryState state = states.get(0);
+        assertThat(state.hostingZygoteVariant).isEqualTo(
+                PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE);
 
         // Clean up mAms internal structures
         mAms.mPidsSelfLocked.doRemoveInternal(pid, app);

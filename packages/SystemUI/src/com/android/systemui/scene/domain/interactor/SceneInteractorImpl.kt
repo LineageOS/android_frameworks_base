@@ -717,6 +717,7 @@ open class SceneInteractorImpl(
             Scenes.QuickSettings,
             Scenes.Shade,
             Scenes.UserSelection,
+            Scenes.Supervision,
             Scenes.Communal -> true
             // THE FOLLOWING SCENES NEVER RENDER ANY CONTENT, THEIR LAYOUT IS ALWAYS TRANSPARENT:
             Scenes.Gone,

@@ -17,6 +17,7 @@
 package android.app.admin.dataleakprevention.reporting;
 
 import android.annotation.FlaggedApi;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Represents the generic structure containing specific contextual data extracted during a transfer
@@ -26,4 +27,5 @@ import android.annotation.FlaggedApi;
  * should not assume a fixed set of implementations.
  */
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+@RavenwoodKeepWholeClass
 public interface Payload {}

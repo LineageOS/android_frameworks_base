@@ -98,6 +98,7 @@ public class AdvancedProtectionServiceTest {
         mPermissionEnforcer = new FakePermissionEnforcer();
         mPermissionEnforcer.grant(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
         mPermissionEnforcer.grant(Manifest.permission.QUERY_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.grant(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
         Mockito.when(mUserManager.getUserInfo(ArgumentMatchers.anyInt()))
                 .thenReturn(new UserInfo(0, "user", UserInfo.FLAG_ADMIN));
     }
@@ -142,7 +143,8 @@ public class AdvancedProtectionServiceTest {
     @EnableFlags(Flags.FLAG_AAPM_API_V2)
     @Test
     public void testEnableProtection_withFeatures_canBeForcedEnabled() throws IOException {
-        // TODO: Fix issue where if a config is not mocked, it does not pull the actual file on test device.
+        // TODO: Fix issue where if a config is not mocked, it does not pull the actual file on test
+        // device.
         mockSystemConfigWithFeatures();
         AdvancedProtectionHook hook = createHook(/* isAvailable */ false, null);
         AdvancedProtectionProvider provider = createProvider();
@@ -168,7 +170,8 @@ public class AdvancedProtectionServiceTest {
     @EnableFlags(Flags.FLAG_AAPM_API_V2)
     @Test
     public void testEnableProtection_withFeatures_canBeForcedDisabled() throws IOException {
-        // TODO: Fix issue where if a config is not mocked, it does not pull the actual file on test device.
+        // TODO: Fix issue where if a config is not mocked, it does not pull the actual file on test
+        // device.
         mockSystemConfigWithFeatures(HOOK_NAME, PROVIDER_NAME);
         AdvancedProtectionHook hook = createHook(/* isAvailable */ true, null);
         AdvancedProtectionProvider provider = createProvider();
@@ -460,7 +463,8 @@ public class AdvancedProtectionServiceTest {
     @EnableFlags(Flags.FLAG_AAPM_API_V2)
     @Test
     public void testGetFeatures_featuresNotAvailableInHookAndConfig() throws IOException {
-        // TODO: Fix issue where if a config is not mocked, it does not pull the actual file on device.
+        // TODO: Fix issue where if a config is not mocked, it does not pull the actual file on
+        // device.
         mockSystemConfigWithFeatures();
         AdvancedProtectionHook hook =
                 createHook(/* isAvailable */ false, /* callbackCaptor */ null);
@@ -799,6 +803,81 @@ public class AdvancedProtectionServiceTest {
                                 new int[] {PROVIDER_ID}, new int[] {HOOK_ID}));
     }
 
+    @EnableFlags({
+        Flags.FLAG_AAPM_API_V2,
+        Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2
+    })
+    @Test
+    public void testGetAdvancedProtectionFeatures_withoutPermission() {
+        AdvancedProtectionService service = createService(null, null);
+        mPermissionEnforcer.revoke(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.revoke(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
+        assertThrows(
+                SecurityException.class,
+                () -> service.getAdvancedProtectionFeatures(new int[] {PROVIDER_ID}));
+    }
+
+    @EnableFlags({
+        Flags.FLAG_AAPM_API_V2,
+        Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2
+    })
+    @Test
+    public void testGetAdvancedProtectionFeatures_withQueryPermission() {
+        AdvancedProtectionService service = createService(null, null);
+        mPermissionEnforcer.revoke(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.grant(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
+        service.getAdvancedProtectionFeatures(new int[] {PROVIDER_ID});
+    }
+
+    @EnableFlags({
+        Flags.FLAG_AAPM_API_V2,
+        Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2
+    })
+    @Test
+    public void testRegisterAdvancedProtectionFeatureCallback_withoutPermission() {
+        AdvancedProtectionService service = createService(null, null);
+        mPermissionEnforcer.revoke(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.revoke(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        service.registerAdvancedProtectionFeatureCallback(
+                                new int[] {PROVIDER_ID},
+                                mock(IAdvancedProtectionFeatureCallback.class)));
+    }
+
+    @EnableFlags({
+        Flags.FLAG_AAPM_API_V2,
+        Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2
+    })
+    @Test
+    public void testRegisterAdvancedProtectionFeatureCallback_withQueryPermission()
+            throws RemoteException {
+        AdvancedProtectionService service = createService(null, null);
+        mPermissionEnforcer.revoke(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.grant(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
+        service.registerAdvancedProtectionFeatureCallback(
+                new int[] {PROVIDER_ID}, mock(IAdvancedProtectionFeatureCallback.class));
+    }
+
+    @EnableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
+    @Test
+    public void testLogDialogShown_withoutPermission() {
+        AdvancedProtectionService service = createService(null, null);
+        mPermissionEnforcer.revoke(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.revoke(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
+        assertThrows(SecurityException.class, () -> service.logDialogShown(PROVIDER_ID, 0, false));
+    }
+
+    @EnableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
+    @Test
+    public void testLogDialogShown_withQueryPermission() {
+        AdvancedProtectionService service = createService(null, null);
+        mPermissionEnforcer.revoke(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE);
+        mPermissionEnforcer.grant(Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES);
+        service.logDialogShown(PROVIDER_ID, 0, false);
+    }
+
     private void assertContainsInAnyOrder(
             List<AdvancedProtectionFeature> features, Integer... featureIds) {
         assertThat(
@@ -905,8 +984,7 @@ public class AdvancedProtectionServiceTest {
     }
 
     private AdvancedProtectionService createService(
-            AdvancedProtectionHook hook,
-            AdvancedProtectionProvider provider) {
+            AdvancedProtectionHook hook, AdvancedProtectionProvider provider) {
         return new AdvancedProtectionService(
                 mContext,
                 createAdvancedProtectionStore(),

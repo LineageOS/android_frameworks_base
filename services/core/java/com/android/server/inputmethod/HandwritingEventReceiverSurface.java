@@ -70,8 +70,7 @@ final class HandwritingEventReceiverSurface {
                         | InputConfig.INTERCEPTS_STYLUS;
 
         Rect bounds = null;
-        if (Flags.adaptiveHandwritingBounds()
-                && !Flags.inheritImeHandwritingSurfaceBoundsFromParentSurface()) {
+        if (!Flags.inheritImeHandwritingSurfaceBoundsFromParentSurface()) {
             mWindowHandle.setTouchableRegionCrop(mInputSurface);
             // Default touchable area to getMaximumWindowMetrics()
             WindowMetrics windowMetrics =  context.getSystemService(WindowManager.class)
@@ -84,19 +83,16 @@ final class HandwritingEventReceiverSurface {
             mWindowHandle.replaceTouchableRegionWithCrop(null /* use this surface's bounds */);
         }
 
-        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-        mWindowHandle.setTrustedOverlay(t, mInputSurface, true);
-        t.setInputWindowInfo(mInputSurface, mWindowHandle);
-        t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE);
-        t.setPosition(mInputSurface, 0, 0);
-        if (Flags.adaptiveHandwritingBounds()) {
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            mWindowHandle.setTrustedOverlay(t, mInputSurface, true);
+            t.setInputWindowInfo(mInputSurface, mWindowHandle);
+            t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE);
+            t.setPosition(mInputSurface, 0, 0);
             // crop to parent surface if null, else bounds.
             t.setCrop(mInputSurface, bounds);
-        } else {
-            t.setCrop(mInputSurface, null /* crop to parent surface */);
+            t.show(mInputSurface);
+            t.apply();
         }
-        t.show(mInputSurface);
-        t.apply();
 
         mIsIntercepting = false;
     }
@@ -106,13 +102,11 @@ final class HandwritingEventReceiverSurface {
         mWindowHandle.ownerUid = imeUid;
         mWindowHandle.inputConfig &= ~InputConfig.SPY;
 
-        if (Flags.adaptiveHandwritingBounds()) {
-            // watch outside touch to finish handwriting.
-            mWindowHandle.inputConfig |= InputConfig.WATCH_OUTSIDE_TOUCH;
+        // watch outside touch to finish handwriting.
+        mWindowHandle.inputConfig |= InputConfig.WATCH_OUTSIDE_TOUCH;
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            t.setInputWindowInfo(mInputSurface, mWindowHandle).apply();
         }
-        new SurfaceControl.Transaction()
-                .setInputWindowInfo(mInputSurface, mWindowHandle)
-                .apply();
         mIsIntercepting = true;
     }
 
@@ -129,16 +123,17 @@ final class HandwritingEventReceiverSurface {
                     displayContext.getSystemService(WindowManager.class).getMaximumWindowMetrics();
             final Rect bounds = windowMetrics.getBounds();
 
-            new SurfaceControl.Transaction()
-                    .setInputWindowInfo(mInputSurface, mWindowHandle)
-                    .setCrop(mInputSurface, bounds)
-                    .apply();
+            try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+                t.setInputWindowInfo(mInputSurface, mWindowHandle)
+                        .setCrop(mInputSurface, bounds)
+                        .apply();
+            }
         } else {
             mWindowHandle.touchableRegion.set(touchableRegion);
 
-            new SurfaceControl.Transaction()
-                    .setInputWindowInfo(mInputSurface, mWindowHandle)
-                    .apply();
+            try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+                t.setInputWindowInfo(mInputSurface, mWindowHandle).apply();
+            }
         }
     }
 
@@ -148,9 +143,9 @@ final class HandwritingEventReceiverSurface {
         } else {
             mWindowHandle.inputConfig &=  ~InputConfig.NOT_TOUCHABLE;
         }
-        new SurfaceControl.Transaction()
-                .setInputWindowInfo(mInputSurface, mWindowHandle)
-                .apply();
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            t.setInputWindowInfo(mInputSurface, mWindowHandle).apply();
+        }
     }
 
     boolean isIntercepting() {
@@ -158,9 +153,9 @@ final class HandwritingEventReceiverSurface {
     }
 
     void remove() {
-        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-        t.remove(mInputSurface);
-        t.apply();
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            t.remove(mInputSurface).apply();
+        }
     }
 
     InputChannel getInputChannel() {

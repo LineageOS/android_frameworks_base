@@ -253,6 +253,66 @@ class MethodMutationInstrumentorTest : TestBase() {
             )
     }
 
+    @Test
+    fun mutationOfNonInstrumentableMutableType() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(RawType.Field("mRect", "android.graphics.Rect", isNested = false)),
+                )
+            )
+
+        val code =
+            """
+            package com.example;
+
+            import android.graphics.Rect;
+
+            class MyClass {
+                Rect mRect;
+                MyClass getOther() { return null; }
+
+                boolean mutateRect(MyClass other) {
+                    mRect.notAMutatorMethod();
+                    mRect.set(0, 0, 10, 10);
+                    mRect.offset(5, 5);
+                    other.mRect.set(1, 1, 2, 2);
+                    getOther().mRect.set(2, 2, 3, 3);
+                    return mRect.setIntersect(null, null);
+                }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, types, Config.NON_INSTRUMENTABLE_TYPES)
+
+        assertThat(instrumentedCode)
+            .isEqualTo(
+                """
+                package com.example;
+
+                import android.graphics.Rect;
+
+                class MyClass {
+                    Rect mRect;
+                    MyClass getOther() { return null; }
+
+                    boolean mutateRect(MyClass other) {
+                        mRect.notAMutatorMethod();
+                        android.graphics.ChangeLog_Rect.setDirty(mRect); mRect.set(0, 0, 10, 10);
+                        android.graphics.ChangeLog_Rect.setDirty(mRect); mRect.offset(5, 5);
+                        android.graphics.ChangeLog_Rect.setDirty(other.mRect); other.mRect.set(1, 1, 2, 2);
+                        com.example.MyClass ${'$'}ChangeLog_scope_0 = getOther(); android.graphics.ChangeLog_Rect.setDirty(${'$'}ChangeLog_scope_0.mRect); ${'$'}ChangeLog_scope_0.mRect.set(2, 2, 3, 3);
+                        android.graphics.ChangeLog_Rect.setDirty(mRect); return mRect.setIntersect(null, null);
+                    }
+                }
+                """
+                    .trimIndent()
+            )
+    }
+
     private fun instrument(
         originalCode: String,
         types: List<RawType> = emptyList(),

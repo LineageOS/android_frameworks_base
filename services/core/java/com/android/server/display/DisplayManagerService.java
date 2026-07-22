@@ -961,7 +961,7 @@ public final class DisplayManagerService extends SystemService {
             });
             handleMinimalPostProcessingAllowedSettingChange();
 
-            if (mFlags.isDisplayContentModeManagementEnabled()) {
+            if (Flags.enableDisplayContentModeManagement()) {
                 if (updateMirrorBuiltInDisplaySettingLocked(
                         /*shouldSendDisplayChangeEvent=*/ true)) {
                     mExternalDisplayPolicy.handleMirrorBuiltInDisplaySettingChangeLocked(
@@ -1037,7 +1037,7 @@ public final class DisplayManagerService extends SystemService {
             if (mIsHdrOutputControlEnabled) {
                 updateHdrConversionModeSettingsLocked();
             }
-            if (mFlags.isDisplayContentModeManagementEnabled()) {
+            if (Flags.enableDisplayContentModeManagement()) {
                 updateMirrorBuiltInDisplaySettingLocked(/*shouldSendDisplayChangeEvent=*/ false);
             }
 
@@ -1385,7 +1385,7 @@ public final class DisplayManagerService extends SystemService {
                     Settings.Secure.getUriFor(
                         Settings.Secure.MINIMAL_POST_PROCESSING_ALLOWED), false, this);
 
-            if (mFlags.isDisplayContentModeManagementEnabled()) {
+            if (Flags.enableDisplayContentModeManagement()) {
                 mContext.getContentResolver().registerContentObserver(
                         Settings.Secure.getUriFor(
                                 MIRROR_BUILT_IN_DISPLAY), false, this, UserHandle.USER_ALL);
@@ -1412,7 +1412,7 @@ public final class DisplayManagerService extends SystemService {
                     return;
                 }
                 synchronized (mSyncRoot) {
-                    if (mFlags.isDisplayContentModeManagementEnabled()) {
+                    if (Flags.enableDisplayContentModeManagement()) {
                         if (updateMirrorBuiltInDisplaySettingLocked(
                                 /*shouldSendDisplayChangeEvent=*/ true)) {
                             mExternalDisplayPolicy.handleMirrorBuiltInDisplaySettingChangeLocked(
@@ -1466,7 +1466,7 @@ public final class DisplayManagerService extends SystemService {
         Slog.i(TAG, "Update mirrorBuiltInDisplaySetting: " + mirrorBuiltInDisplay
                 + ", shouldSendDisplayChangeEvent: " + shouldSendDisplayChangeEvent);
         mMirrorBuiltInDisplay = mirrorBuiltInDisplay;
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
+        if (Flags.enableDisplayContentModeManagement()) {
 
             final AtomicBoolean changed = new AtomicBoolean(false);
             mLogicalDisplayMapper.forEachLocked(logicalDisplay -> {
@@ -2908,8 +2908,9 @@ public final class DisplayManagerService extends SystemService {
         mExternalDisplayPolicy.handleLogicalDisplayDisconnectedLocked(display);
     }
 
+    @GuardedBy("mSyncRoot")
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
-    private void setupLogicalDisplay(LogicalDisplay display) {
+    private void setupLogicalDisplayLocked(LogicalDisplay display) {
         final DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
         final int displayId = display.getDisplayIdLocked();
         final boolean isDefault = displayId == Display.DEFAULT_DISPLAY;
@@ -2952,7 +2953,7 @@ public final class DisplayManagerService extends SystemService {
         mDisplayBrightnesses.append(displayId,
                 new BrightnessPair(brightnessDefault, brightnessDefault));
 
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
+        if (Flags.enableDisplayContentModeManagement()) {
             updateCanHostTasksIfNeededLocked(display, /*shouldSendDisplayChangeEvent=*/ false);
         }
 
@@ -2969,7 +2970,7 @@ public final class DisplayManagerService extends SystemService {
 
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private void handleLogicalDisplayConnectedPreProcessLocked(LogicalDisplay display) {
-        setupLogicalDisplay(display);
+        setupLogicalDisplayLocked(display);
 
         if (ExternalDisplayPolicy.isExternalDisplayLocked(display)) {
             mExternalDisplayPolicy.handleExternalDisplayConnectedLocked(display);
@@ -2982,7 +2983,7 @@ public final class DisplayManagerService extends SystemService {
     }
 
     private boolean isExtendedDisplayAllowed() {
-        if (mFlags.isDisplayContentModeManagementEnabled()) {
+        if (Flags.enableDisplayContentModeManagement()) {
             return true;
         }
         try {
@@ -3095,7 +3096,7 @@ public final class DisplayManagerService extends SystemService {
 
     private void handleLogicalDisplayFrameRateOverridesChangedLocked(
             @NonNull LogicalDisplay display) {
-        int event = (mFlags.isFramerateOverrideTriggersRrCallbacksEnabled())
+        int event = (Flags.framerateOverrideTriggersRrCallbacks())
                 ? DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED
                 : DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED;
         // We don't bother invalidating the display info caches here because any changes to the

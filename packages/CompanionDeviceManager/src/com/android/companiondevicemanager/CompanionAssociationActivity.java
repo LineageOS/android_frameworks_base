@@ -762,8 +762,11 @@ public class CompanionAssociationActivity extends FragmentActivity implements
                     (LinearLayoutManager) mPermissionListRecyclerView.getLayoutManager();
             if (layoutManager == null) return;
 
-            int lastVisibleItemPosition = layoutManager.findLastCompletelyVisibleItemPosition();
-            int firstVisibleItemPosition = layoutManager.findFirstCompletelyVisibleItemPosition();
+            int lastVisibleItemPosition = layoutManager.findLastVisibleItemPosition();
+            int firstVisibleItemPosition = layoutManager.findFirstVisibleItemPosition();
+            if (lastVisibleItemPosition == -1 || firstVisibleItemPosition == -1) {
+                return;
+            }
             int scrollOffset = lastVisibleItemPosition - firstVisibleItemPosition;
             int numItems = mPermissionListRecyclerView.getAdapter().getItemCount();
 

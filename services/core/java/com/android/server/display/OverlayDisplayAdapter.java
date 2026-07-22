@@ -496,7 +496,8 @@ final class OverlayDisplayAdapter extends DisplayAdapter {
                 if (mFlags.mShouldShowSystemDecorations) {
                     mInfo.flags |= DisplayDeviceInfo.FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
                 }
-                if (getFeatureFlags().isDisplayContentModeManagementEnabled()) {
+                if (com.android.server.display.feature.flags.Flags
+                        .enableDisplayContentModeManagement()) {
                     if (!mFlags.mFixedContentMode
                             && !mFlags.mOwnContentOnly
                             && !mFlags.mShouldShowSystemDecorations) {

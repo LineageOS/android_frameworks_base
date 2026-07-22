@@ -98,6 +98,9 @@ import java.util.concurrent.TimeUnit;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
+@EnableFlags(
+    com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
+)
 public class LocalDisplayAdapterTest {
     private static final Long DISPLAY_MODEL = Long.valueOf(0xAAAAAAAAL);
     private static final int PORT_A = 0;
@@ -250,7 +253,6 @@ public class LocalDisplayAdapterTest {
                         new float[]{100, 0, 0, 0}));
         when(mMockDisplayDeviceConfig.isEvenDimmerAvailable()).thenReturn(true);
 
-        doReturn(true).when(mFlags).isDisplayContentModeManagementEnabled();
         initDisplayOffloadSession();
     }
 

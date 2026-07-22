@@ -419,7 +419,20 @@ public abstract class UsageStatsManagerInternal {
                 long usageConsumedMillis,
                 long usageRemainingMillis);
 
-        /** Called when the daily usage limits are reset for all users. */
+        /**
+         * Called when the daily usage limits are reset for all users.
+         *
+         * <p>This callback is triggered both during the normal daily midnight rollover transition
+         * and whenever the system time or timezone changes.
+         *
+         * <p>Upon receiving this callback, listeners should query the current daily usage stats and
+         * re-register existing app usage limits by calling {@link #addAppUsageLimit} in order to
+         * synchronize limit tracking and app block states with the new system time boundaries.
+         *
+         * <p>Note: Implementations MUST offload heavy operations (such as querying database stats
+         * or calling binder IPCs) to their own background thread or executor to avoid blocking
+         * the calling thread.
+         */
         default void onDailyUsageReset() {}
     }
 
@@ -450,6 +463,9 @@ public abstract class UsageStatsManagerInternal {
      * Sets a daily app usage limit.
      *
      * <p>This method replaces any previous limit set for the given package, user and system entity.
+     * Setting the limit automatically queries the underlying usage databases to retrieve the app's
+     * accumulated usage during the current day (starting from local midnight in the current
+     * timezone) as the starting point for tracking.
      *
      * <p>Note: App usage limits are transient and will not survive a device reboot. The caller must
      * re-register the limits upon device boot.

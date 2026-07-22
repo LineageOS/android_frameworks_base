@@ -20,6 +20,7 @@ import android.bpfprogs.flags.Flags;
 import android.content.Context;
 import android.os.Binder;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.util.LongSparseArray;
 import android.util.Slog;
 
@@ -171,6 +172,7 @@ public class PowerAttributionService extends SystemService {
     }
 
     void pollEnergyDataInternal() {
+        Trace.beginSection("PowerAttributionService#pollEnergyDataInternal");
         try {
             // Data is flattened into tuple of (key, energy, duration)
             long[] flattened = nativePollEnergy();
@@ -230,6 +232,8 @@ public class PowerAttributionService extends SystemService {
             }
         } catch (Throwable t) {
             Slog.e(TAG, "Error polling energy data", t);
+        } finally {
+            Trace.endSection();
         }
     }
 

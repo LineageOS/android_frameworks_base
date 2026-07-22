@@ -180,15 +180,7 @@ final class InstallRequest {
     // New install
     InstallRequest(InstallingSession params) {
         mUserId = params.getUser().getIdentifier();
-        mInstallArgs = new InstallArgs(params.mOriginInfo, params.mMoveInfo, params.mObserver,
-                params.mInstallFlags, params.mDevelopmentInstallFlags, params.mInstallSource,
-                params.mVolumeUuid, params.getUser(), null /*instructionSets*/,
-                params.mPackageAbiOverride, params.mPermissionStates,
-                params.mAllowlistedRestrictedPermissions, params.mAutoRevokePermissionsMode,
-                params.mTraceMethod, params.mTraceCookie, params.mSigningDetails,
-                params.mInstallReason, params.mInstallScenario, params.mForceQueryableOverride,
-                params.mDataLoaderType, params.mPackageSource,
-                params.mApplicationEnabledSettingPersistent, params.mDexoptCompilerFilter);
+        mInstallArgs = new InstallArgs(params);
         mPackageLite = params.mPackageLite;
         mPackageMetrics = new PackageMetrics(this);
         mIsInstallInherit = params.mIsInherit;

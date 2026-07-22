@@ -337,6 +337,8 @@ import android.app.admin.DevicePolicyManager.PersonalAppsSuspensionReason;
 import android.app.admin.DevicePolicyManager.PolicyScope;
 import android.app.admin.DevicePolicyManager.ProvisioningPrecondition;
 import android.app.admin.DevicePolicyManagerInternal;
+import android.app.admin.DevicePolicyManagerInternal.AdvancedSecurityTelemetrySource;
+import android.app.admin.DevicePolicyManagerInternal.AdvancedSecurityTelemetrySourceType;
 import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.DevicePolicyState;
@@ -1029,6 +1031,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @GuardedBy("getLockObject()")
     private NetworkLogger mNetworkLogger;
+
+    @GuardedBy("getLockObject()")
+    private AdvancedSecurityTelemetrySource mNetworkTelemetrySource;
 
     private final SetupContentObserver mSetupContentObserver;
     private final DevicePolicyConstantsObserver mConstantsObserver;
@@ -16128,6 +16133,32 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
+        public void registerAdvancedSecurityTelemetrySource(
+                @NonNull AdvancedSecurityTelemetrySourceType type,
+                @Nullable AdvancedSecurityTelemetrySource telemetrySource) {
+            Objects.requireNonNull(type, "type must not be null");
+            if (!android.app.admin.flags.Flags.xdrReportingEnabled()) {
+                Slogf.w(
+                        LOG_TAG,
+                        "registerAdvancedSecurityTelemetrySource called but"
+                                + " xdrReportingEnabled is false");
+                return;
+            }
+            if (type == AdvancedSecurityTelemetrySourceType.SECURITY_LOGS) {
+                mSecurityLogMonitor.setAdvancedSecurityTelemetrySource(telemetrySource);
+            } else if (type == AdvancedSecurityTelemetrySourceType.NETWORK_LOGS) {
+                synchronized (getLockObject()) {
+                    mNetworkTelemetrySource = telemetrySource;
+                    if (mNetworkLogger != null) {
+                        mNetworkLogger.setAdvancedSecurityTelemetrySource(telemetrySource);
+                    }
+                }
+            } else {
+                throw new IllegalArgumentException("Unknown telemetry source type: " + type);
+            }
+        }
+
+        @Override
         public void removePoliciesForAdmins(
                 @UserIdInt int userId, @NonNull List<String> packageNames) {
             mDevicePolicyEngine.removePoliciesForAdmins(userId, packageNames);
@@ -19276,6 +19307,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         mNetworkLogger = new NetworkLogger(this,
                                 mInjector.getPackageManagerInternal(),
                                 getNetworkLoggingEnabledUser(loggingEnabledUserId));
+                        if (mNetworkTelemetrySource != null) {
+                            mNetworkLogger.setAdvancedSecurityTelemetrySource(
+                                    mNetworkTelemetrySource);
+                        }
                     }
                     // TODO(b/515300275): Update startNetworkLogging to be per-user
                     if (!mNetworkLogger.startNetworkLogging()) {
@@ -24922,6 +24957,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         @Override
         public @DpcType int getDpcType(@NonNull CallerIdentity caller) {
             return mDeviceAdmins.getDpcType(caller);
+        }
+
+        @Override
+        public boolean isProfileUser(int userId) {
+            return mUserManager.isProfile(userId);
         }
 
         @Override

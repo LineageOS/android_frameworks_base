@@ -353,7 +353,7 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         final int callingPid = Binder.getCallingPid();
         // Validate and resolve ClipDescription data before clearing the calling identity
         validateAndResolveDragMimeTypeExtras(data, callingUid, callingPid, mPackageName);
-        validateDragFlags(flags, callingUid);
+        flags = validateAndSanitizeDragFlags(data, flags, callingUid);
         final long ident = Binder.clearCallingIdentity();
         try {
             // TODO(b/491220041): Block Drag-n-Drop for visible background users. Re-enable once
@@ -389,10 +389,12 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     }
 
     /**
-     * Validates the given drag flags.
+     * Validates & sanitizes the given drag flags given the requested drag data & caller.
+     *
+     * @return The sanitized drag flags.
      */
     @VisibleForTesting
-    void validateDragFlags(int flags, int callingUid) {
+    int validateAndSanitizeDragFlags(ClipData data, int flags, int callingUid) {
         if ((flags & View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON) != 0
                 || (flags & View.DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION) != 0) {
             if (!mCanStartTasksFromRecents) {
@@ -404,6 +406,11 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                 throw new SecurityException("Caller is not the assistant");
             }
         }
+        if (data == null || data.getDescription() == null) {
+            Slog.w(TAG_WM, "Drag started with null data/description, defaulting to a local drag");
+            flags &= ~View.DRAG_FLAG_GLOBAL;
+        }
+        return flags;
     }
 
     /**
