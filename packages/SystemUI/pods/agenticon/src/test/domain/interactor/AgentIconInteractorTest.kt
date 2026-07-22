@@ -24,6 +24,9 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.data.repository.agentIconRepository
+import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel

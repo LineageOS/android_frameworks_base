@@ -36,6 +36,13 @@ flag {
 }
 
 flag {
+    name: "status_bar_agent_icon_egress"
+    namespace: "systemui"
+    description: "Feature flag for egress indicator in agent icon in the status bar"
+    bug: "532163733"
+}
+
+flag {
     name: "status_bar_settings"
     namespace: "systemui"
     description: "Status Bar settings"

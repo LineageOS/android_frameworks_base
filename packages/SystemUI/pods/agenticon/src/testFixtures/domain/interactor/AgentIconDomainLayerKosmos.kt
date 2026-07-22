@@ -19,14 +19,15 @@ package com.android.systemui.agenticon.domain.interactor
 import android.app.role.roleManager
 import android.content.applicationContext
 import android.content.packageManager
-import android.content.res.mainResources
 import android.content.testableContext
 import android.graphics.drawable.Icon
 import android.provider.Settings
-import com.android.systemui.agenticon.data.repository.AgentIconRepository
-import com.android.systemui.agenticon.data.repository.IconSceneRepository
-import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
+import com.android.systemui.agenticon.data.repository.agentEgressRepository
+import com.android.systemui.agenticon.data.repository.agentIconRepository
 import com.android.systemui.agenticon.data.repository.createPendingIntent
+import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
+import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
@@ -34,18 +35,9 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
-import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.util.settings.fakeSettings
-
-val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
-
-val Kosmos.agentIconRepository by Kosmos.Fixture {
-    AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
-}
-val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
-val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
 
 /** This must be called before [agentIconRepository] is created to take effect. */
 fun Kosmos.setAgentIconClickable(clickable: Boolean) {
@@ -55,7 +47,15 @@ fun Kosmos.setAgentIconClickable(clickable: Boolean) {
     )
 }
 
-val Kosmos.iconSceneInteractor by Kosmos.Fixture {
+val Kosmos.agentEgressInteractor: AgentEgressInteractor by Kosmos.Fixture {
+    AgentEgressInteractorImpl(
+        repository = agentEgressRepository,
+        backgroundScope = backgroundScope,
+        logBuffer = agentIconLogger,
+    )
+}
+
+val Kosmos.iconSceneInteractor: IconSceneInteractor by Kosmos.Fixture {
     IconSceneInteractorImpl(repository = iconSceneRepository)
 }
 
@@ -71,6 +71,7 @@ val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
         iconSceneRepository = iconSceneRepository,
         commandQueue = fakeCommandQueuePodInterface,
         logBuffer = agentIconLogger,
+        agentEgressInteractor = agentEgressInteractor,
         backgroundScope = backgroundScope,
     )
 }
@@ -85,6 +86,8 @@ val Kosmos.realAgentIconInteractor by Kosmos.Fixture {
         logBuffer = agentIconLogger,
     )
 }
+
+val Kosmos.agentIconInteractor by Kosmos.Fixture { realAgentIconInteractor as AgentIconInteractor }
 
 val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
     CurrentAssistantInteractor(

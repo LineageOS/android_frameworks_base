@@ -21,12 +21,12 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.statusbar.commandline.commandRegistry
 
-val Kosmos.agentIconDemoCommandInteractor by
-    Kosmos.Fixture {
-        AgentIconDemoCommandInteractor(
-            applicationContext = applicationContext,
-            backgroundScope = backgroundScope,
-            commandRegistry = commandRegistry,
-            interactor = realAgentIconInteractor,
-        )
-    }
+val Kosmos.agentIconDemoCommandInteractor by Kosmos.Fixture {
+    AgentIconDemoCommandInteractor(
+        applicationContext = applicationContext,
+        backgroundScope = backgroundScope,
+        commandRegistry = commandRegistry,
+        interactor = realAgentIconInteractor,
+        agentEgressInteractor = agentEgressInteractor,
+    )
+}

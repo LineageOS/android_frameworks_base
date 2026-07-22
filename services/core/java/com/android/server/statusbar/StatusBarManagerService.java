@@ -890,6 +890,14 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                 return canSetAgentTaskInternal(packageName, userId);
             }
         }
+
+        @Override
+        public void notePccAppEgress(@NonNull String packageName, int userId) {
+            if (Flags.statusBarAgentIconEgress() && isAgentTaskFeatureSupported()
+                    && packageName != null) {
+                runWithStatusBarIfPresent(bar -> bar.notePccEgressFromApp(packageName, userId));
+            }
+        }
     };
 
     private final GlobalActionsProvider mGlobalActionsProvider = new GlobalActionsProvider() {

@@ -17,6 +17,7 @@
 package com.android.systemui.commandqueue
 
 import android.agenticon.AgentTaskUpdate
+import android.annotation.UserIdInt
 import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
 
@@ -32,8 +33,11 @@ interface CommandQueuePodCallback {
         request: AgentTaskUpdate?,
         callback: IAgentTaskCallback,
         packageName: String,
-        userId: Int,
+        @UserIdInt userId: Int,
     ) {}
+
+    /** @see com.android.server.statusbar.StatusBarManagerInternal.notePccAppEgress */
+    fun notePccAppEgress(packageName: String, @UserIdInt userId: Int) {}
 
     /** @see [com.android.internal.statusbar.IStatusBar.getAgentStateScreenLocation]. */
     fun getAgentStateScreenLocation(displayId: Int, callback: IAgentStateScreenLocationCallback) {}

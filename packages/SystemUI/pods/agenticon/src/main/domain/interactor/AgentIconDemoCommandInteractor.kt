@@ -20,6 +20,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.UserHandle
 import android.provider.AlarmClock
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.CoreStartable
@@ -27,6 +28,7 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -60,6 +62,7 @@ constructor(
     @Background private val backgroundScope: CoroutineScope,
     private val commandRegistry: CommandRegistry,
     private val interactor: AgentIconInteractor,
+    private val agentEgressInteractor: AgentEgressInteractor,
 ) : CoreStartable {
 
     override fun start() {
@@ -84,6 +87,13 @@ constructor(
                     // TODO: b/515407627 - This setter won't work if the default state isn't set.
                     // Add another command for setting default state during demo mode.
                     backgroundScope.launch { interactor.setAgentTask(update) }
+                }
+
+                if (cmd.egress) {
+                    // TODO: b/514310130 - Only set this if demo mode is enabled
+                    agentEgressInteractor.notePccEgressFromApp(
+                        AppEgressModel.Egress(packageName = null, UserHandle.USER_NULL)
+                    )
                 }
             }
 
@@ -217,6 +227,9 @@ class AgentIconCommand(private val callback: Callback) : ParseableCommand(NAME) 
 
     val clear: Boolean by
         flag(longName = "clear", shortName = "c", description = "Clear the agent icon")
+
+    val egress: Boolean by
+        flag(longName = "egress", shortName = "e", description = "Indicate egress is happening")
 
     override fun execute(pw: PrintWriter) {
         callback.onExecute(this)
