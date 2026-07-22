@@ -30,6 +30,16 @@ flag {
 }
 
 flag {
+    name: "enable_a11y_shell_commands"
+    namespace: "accessibility"
+    description: "Whether to enable the magnification and gesture injection adb shell subcommands."
+    bug: "517211015"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_color_daltonizer_in_suw"
     namespace: "accessibility"
     description: "Allows users to control color correction in the SetupWizard Accessibility settings page."
