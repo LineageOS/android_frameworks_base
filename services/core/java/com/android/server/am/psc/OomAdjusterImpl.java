@@ -90,6 +90,7 @@ import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_BACKUP;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_FORCE_IMP;
+import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_INITIALIZATION_IF_ELSE;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_PERSISTENT_POLICY;
 
 import android.annotation.IntDef;
@@ -1290,6 +1291,9 @@ public class OomAdjusterImpl extends OomAdjuster {
         @ProcessCapability int capability = PROCESS_CAPABILITY_NONE;
 
         boolean hasVisibleActivities = false;
+        // b/475982344 Inconsistent behavior in ProcStateController:
+        // ProcStateController splits the series of if-else-if statements into multiple independent
+        // policies and chooses the most important results.
         // LINT.IfChange(computeOomAdjLSP_topAppAndTopState)
         if (app == topApp && PROCESS_STATE_CUR_TOP == PROCESS_STATE_TOP) {
             // The last app on the list is the foreground app.
@@ -1390,6 +1394,37 @@ public class OomAdjusterImpl extends OomAdjuster {
                 reportOomAdjMessageLocked(TAG, "Making empty: " + app);
             }
         }
+
+        // LINT.IfChange(computeOomAdjLSP_traceInitialization)
+        // Trace the inconsistent behavior with ProcStateController: b/475982344.
+        if (ProcessGraph.isTraceEnabled()) {
+            int pscState = MAX_PROCESS_STATE;
+            if (app == topApp) {
+                pscState = Math.min(pscState, PROCESS_STATE_CUR_TOP);
+            }
+            if (app.isRunningRemoteAnimation()) {
+                pscState = Math.min(pscState, PROCESS_STATE_CUR_TOP);
+            }
+            if (app.hasActiveInstrumentation()) {
+                pscState = Math.min(pscState, PROCESS_STATE_FOREGROUND_SERVICE);
+            }
+            if (isReceivingBroadcast(app)) {
+                pscState = Math.min(pscState, PROCESS_STATE_RECEIVER);
+            }
+            if (psr.hasExecutingServices()) {
+                pscState = Math.min(pscState, PROCESS_STATE_SERVICE);
+            }
+            if (pscState < procState) {
+                app.getProcessNode().addProcStateInconsistentBehavior(
+                        INCONSISTENT_BEHAVIOR_INITIALIZATION_IF_ELSE);
+            }
+        }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ProcessEdge_evaluateTopPolicy|
+        //     ProcStateController.java:ProcessEdge_evaluateRunningRemoteAnimationPolicy|
+        //     ProcStateController.java:ProcessEdge_evaluateActiveInstrumentationPolicy|
+        //     ProcStateController.java:ProcessEdge_evaluateReceivingBroadcastPolicy|
+        //     ProcStateController.java:ProcessEdge_evaluateHasExecutingServicesPolicy)
 
         // Examine all non-top activities.
         boolean foregroundActivities = app == topApp;
