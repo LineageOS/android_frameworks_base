@@ -12910,8 +12910,13 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             }
         }
 
-        final boolean isPassword = isAnyPasswordInputType() || hasPasswordTransformationMethod();
-        if (!isPassword && isLaidOut() && isImportantForContentCapture()) {
+        // First check the flag is enabled, then whether the fix is laid out and important.
+        // We delay checking for password input type because it calles into `getInputType` and that
+        // function can be overridden. We should make sure that we are not calling it at an
+        // unexpected time.
+        if (android.view.contentcapture.flags.Flags.ccapiNextEnabled() && isLaidOut()
+                && isImportantForContentCapture() && !hasPasswordTransformationMethod()
+                && !isAnyPasswordInputType()) {
             final ContentCaptureSession session = getContentCaptureSession();
             if (session != null) {
                 ContentCaptureNodeProperties properties = getContentCaptureNodeProperties();
