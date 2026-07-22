@@ -27,6 +27,7 @@ import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.decor.dagger.PerDisplaySystemDecorationsModule
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.data.repository.DisplayStateRepository
 import com.android.systemui.display.data.repository.DisplayStateRepositoryImpl
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
@@ -60,9 +61,7 @@ import kotlinx.coroutines.CoroutineScope
 )
 interface PerDisplaySystemUIModule {
 
-    @Multibinds
-    @DisplayAware
-    fun lifecycleListeners(): Set<SystemUIDisplaySubcomponent.LifecycleListener>
+    @Multibinds @DisplayAware fun lifecycleListeners(): Set<DisplayLifecycleListener>
 
     @Binds
     @PerDisplaySingleton
@@ -86,7 +85,7 @@ interface PerDisplaySystemUIModule {
     @IntoSet
     fun bindDarkIconDispatcherLifecycleListener(
         impl: DarkIconDispatcherImpl
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 
     @Binds
     @DisplayAware

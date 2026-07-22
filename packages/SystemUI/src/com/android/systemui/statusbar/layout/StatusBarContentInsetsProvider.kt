@@ -36,10 +36,10 @@ import com.android.systemui.Dumpable
 import com.android.systemui.StatusBarInsetsCommand
 import com.android.systemui.SysUICutoutInformation
 import com.android.systemui.SysUICutoutProvider
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayAwareStatusBar
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.res.R
@@ -153,7 +153,7 @@ constructor(
     StatusBarContentInsetsProvider,
     ConfigurationController.ConfigurationListener,
     Dumpable,
-    SystemUIDisplaySubcomponent.LifecycleListener {
+    DisplayLifecycleListener {
 
     // Limit cache size as potentially we may connect large number of displays
     // (e.g. network displays)

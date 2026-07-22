@@ -21,16 +21,14 @@ import androidx.core.animation.Animator
 import androidx.core.animation.AnimatorSet
 import androidx.core.animation.PathInterpolator
 import com.android.systemui.Dumpable
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState
 import com.android.systemui.statusbar.policy.CallbackController
 import kotlinx.coroutines.flow.StateFlow
 
 interface SystemStatusAnimationScheduler :
-    CallbackController<SystemStatusAnimationCallback>,
-    Dumpable,
-    SystemUIDisplaySubcomponent.LifecycleListener {
+    CallbackController<SystemStatusAnimationCallback>, Dumpable, DisplayLifecycleListener {
 
     /**
      * The current state of the animation. This can be used from compose functions to coordinate

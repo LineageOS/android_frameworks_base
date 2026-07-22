@@ -29,6 +29,7 @@ import com.android.systemui.common.ui.configurationState
 import com.android.systemui.decor.dagger.ReferenceSystemDecorationsSubcomponentRepository
 import com.android.systemui.decor.dagger.SystemDecorationsSubcomponentRepository
 import com.android.systemui.decor.dagger.systemDecorationsSubcomponentRepository
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
@@ -89,7 +90,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 val Kosmos.displayRepository by Fixture { FakeDisplayRepository() }
 
 val Kosmos.sysUiDefaultDisplaySubcomponentLifecycleListeners by Fixture {
-    mutableSetOf<SystemUIDisplaySubcomponent.LifecycleListener>()
+    mutableSetOf<DisplayLifecycleListener>()
 }
 
 fun Kosmos.createFakeDisplaySubcomponent(
@@ -160,7 +161,7 @@ fun Kosmos.createFakeDisplaySubcomponent(
         override val statusBarIconRefreshInteractor: StatusBarIconRefreshInteractor =
             statusbarIconRefreshInteractorFromConstructor()
 
-        override val lifecycleListeners: Set<SystemUIDisplaySubcomponent.LifecycleListener> =
+        override val lifecycleListeners: Set<DisplayLifecycleListener> =
             sysUiDefaultDisplaySubcomponentLifecycleListeners
 
         override val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel

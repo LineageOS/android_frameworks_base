@@ -19,9 +19,9 @@ package com.android.systemui.statusbar.phone.ongoingcall.domain.interactor
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.ambient.statusbar.shared.flag.OngoingActivityChipsOnDream
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
@@ -64,7 +64,7 @@ constructor(
     keyguardInteractor: KeyguardInteractor,
     @OngoingCallLog private val logBuffer: LogBuffer,
     @Main private val mainCoroutineContext: CoroutineContext,
-) : SystemUIDisplaySubcomponent.LifecycleListener {
+) : DisplayLifecycleListener {
 
     private val logger = Logger(logBuffer, TAG)
 

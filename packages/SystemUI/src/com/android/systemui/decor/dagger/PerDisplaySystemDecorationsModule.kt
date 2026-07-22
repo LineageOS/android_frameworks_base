@@ -16,8 +16,8 @@
 
 package com.android.systemui.decor.dagger
 
+import com.android.systemui.display.DisplayLifecycleListener
 import com.android.systemui.display.dagger.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoSet
@@ -40,5 +40,5 @@ interface PerDisplaySystemDecorationsModule {
     @DisplayAware
     fun systemDecorationsSubcomponentRepositoryAsLifecycleListener(
         impl: SystemDecorationsSubcomponentRepositoryImpl
-    ): SystemUIDisplaySubcomponent.LifecycleListener
+    ): DisplayLifecycleListener
 }
