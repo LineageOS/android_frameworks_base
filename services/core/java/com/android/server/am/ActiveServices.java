@@ -105,6 +105,7 @@ import static android.os.Process.ZYGOTE_POLICY_FLAG_NATIVE_PROCESS;
 
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_FLAGS_32;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_FLAGS_32_TO_64;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_ID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.COMPONENT_NAME;
@@ -4719,6 +4720,7 @@ public final class ActiveServices {
                     .addField(CALLER_PID, callingPid)
                     .addField(BIND_FLAGS_32, getBindFlags32(flags))
                     .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(flags))
+                    .addField(BIND_ID, c.getBindId())
                     .endNested()
                     .endProto()
                     .emit();
@@ -7418,6 +7420,7 @@ public final class ActiveServices {
                 .addField(CALLER_PID, b.client.getPid())
                 .addField(BIND_FLAGS_32, getBindFlags32(c.getFlags()))
                 .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(c.getFlags()))
+                .addField(BIND_ID, c.getBindId())
                 .endNested()
                 .endProto()
                 .emit();
@@ -7564,6 +7567,7 @@ public final class ActiveServices {
                 .addField(COMPONENT_NAME, s.shortInstanceName)
                 .addField(BIND_FLAGS_32, getBindFlags32(c.getFlags()))
                 .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(c.getFlags()))
+                .addField(BIND_ID, c.getBindId())
                 .endNested()
                 .endProto()
                 .emit();
