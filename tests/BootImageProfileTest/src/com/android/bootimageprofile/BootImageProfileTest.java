@@ -90,8 +90,9 @@ public class BootImageProfileTest implements IDeviceTest {
         int numIterations = 60;
         for (int i = 0; i < numIterations; i++) {
             RunUtil.getDefault().sleep(1000);
-            String s = mTestDevice.executeShellCommand("wc -c <" + SYSTEM_SERVER_PROFILE).trim();
-            if (!"0".equals(s)) {
+            CommandResult result =
+                    mTestDevice.executeShellV2Command("wc -c <" + SYSTEM_SERVER_PROFILE);
+            if (result.getExitCode() == 0 && !result.getStdout().trim().equals("0")) {
                 profileSaveCompleted = true;
                 break;
             }
