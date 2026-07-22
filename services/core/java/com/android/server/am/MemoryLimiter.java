@@ -205,11 +205,10 @@ class MemoryLimiter implements AutoCloseable {
 
     /**
      * Every target (process or group) managed by the MemoryLimiter is assigned to a bucket; the
-     * bucket determines the target's limits.  Buckets have no intrinsic order.  Buckets are also
-     * not public and may be reordered or changed at any time, provided the JNI layer is kept
-     * consistent.
+     * bucket determines the target's limits.  Buckets have no intrinsic order.  Buckets are not
+     * public but the association between buckets, limits, and process states is publicly
+     * documented, so care should be taken if they are changed.
      */
-    // LINT.IfChange(bucketTypes)
     /**
      * MemoryLimiter ignores processes in the IGNORED bucket.  Whatever limits may have been set
      * remain unchanged while the target is this bucket.
@@ -247,7 +246,6 @@ class MemoryLimiter implements AutoCloseable {
      * An UNLIMITED process is one that has no memory limits, by policy.
      */
     static final int BUCKET_UNLIMITED = 5;
-    // LINT.ThenChange(/services/core/jni/com_android_server_am_MemoryLimiter.cpp:bucketTypes)
 
     @IntDef(prefix = "BUCKET_", value = {
         BUCKET_IGNORED,
@@ -1305,20 +1303,21 @@ class MemoryLimiter implements AutoCloseable {
 
         /**
          * The callback from the native code when a limit is exceeded.  The type is one of the
-         * LIMIT_TYPE_* constants.  memHigh and swapHigh are the currently-provisioned limits.  The
+         * LIMIT_TYPE_* constants.  The limit is the value of the limit that was breached.  The
          * native layer is not holding any locks when this function is called, so it is safe to
          * call back.  If the pid is zero then this is an over-limit event for the uid group.
          */
         @UsedByNative
-        private void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh,
-                                     long anonSwap) {
+        private void onLimitExceeded(int pid, int uid, int type, long limit, long token) {
             final String pkg = (pid != 0) ? mInjector.getPackageNameForPid(pid)
                                : mInjector.getPackageNameForUid(uid);
 
-            Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s memHigh=%s"
-                            + " swapHigh=%s anonSwap=%s pkg=%s",
-                            pid, uid, limitTypeToString(type), Limits.limStr(memHigh),
-                            Limits.limStr(swapHigh), Limits.limStr(anonSwap), pkg));
+            @TargetBucket int bucket = (int) token;
+
+            Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s limit=%s"
+                            + " bucket=%s pkg=%s",
+                            pid, uid, limitTypeToString(type), Limits.limStr(limit),
+                            bucketName(bucket), pkg));
 
             // TODO (491137082) The limit is no longer a percentage of available memory and a new
             // definition must be found.  For the moment, the percentage is set to zero.
@@ -1326,45 +1325,26 @@ class MemoryLimiter implements AutoCloseable {
 
             // statsd logging is throttled to at most 28 events per day.
             if (shouldLogAtom()) {
-                // TODO: handle LIMIT_IS_DISABLED more gracefully that -1 in the atom.
-                long limit = switch (type) {
-                    case LIMIT_TYPE_MEMORY -> memHigh;
-                    case LIMIT_TYPE_SWAP -> swapHigh;
-                    case LIMIT_TYPE_ANON_SWAP -> anonSwap;
-                    default -> 0;
-                };
-
                 // Only one atom is generated even if multiple processes are affected.
                 FrameworkStatsLog.write(FrameworkStatsLog.MEMORY_LIMITER_OVER_LIMIT_EVENT,
                         uid, limitTypeToAtom(type), percent, limit);
             }
 
-            // Early events are reported only for atom logging.  If this is not an AnonSwap event
-            // then return now.
-            if (type != LIMIT_TYPE_ANON_SWAP) {
-                return;
-            }
-
             // Release all limits.  This call is safe because the native layer is not
             // holding  any locks.
-            configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
-                    LIMIT_IS_DISABLED, BUCKET_UNLIMITED, false);
+            if (type == LIMIT_TYPE_ANON_SWAP) {
+                configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
+                        LIMIT_IS_DISABLED, BUCKET_UNLIMITED, false);
+            }
 
             // Forward to the next handler, which may be a test override.
-            onLimitExceeded(pid, uid, type, memHigh, swapHigh, pkg);
-        }
-
-        // Send a message to kill a single pid.  The only known reason is
-        // "MemoryLimiter:AnonSwap".
-        private void killOnePid(int pid, int uid, String reason) {
-            Message msg = mQueue.obtainMessage(MESSAGE_KILL, pid, uid, reason);
-            mQueue.sendMessageDelayed(msg, KILL_DELAY_MS);
+            onLimitExceeded(pid, uid, type, limit, pkg, bucket);
         }
 
         // This method can be overridden by test clients to capture the full over-limit event
         // without profiling or killing the target.
-        public void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh,
-                String pkg) {
+        public void onLimitExceeded(int pid, int uid, int type, long limit, String pkg,
+                @TargetBucket int bucket) {
             if (type != LIMIT_TYPE_ANON_SWAP) {
                 return;
             }
@@ -1394,6 +1374,13 @@ class MemoryLimiter implements AutoCloseable {
             } else {
                 killOnePid(pid, uid, reason);
             }
+        }
+
+        // Send a message to kill a single pid.  The only known reason is
+        // "MemoryLimiter:AnonSwap".
+        private void killOnePid(int pid, int uid, String reason) {
+            Message msg = mQueue.obtainMessage(MESSAGE_KILL, pid, uid, reason);
+            mQueue.sendMessageDelayed(msg, KILL_DELAY_MS);
         }
 
         @Override
@@ -2077,9 +2064,11 @@ class MemoryLimiter implements AutoCloseable {
      * process's memory events are monitored as well.  If watch is false, the native stops
      * monitoring memory events.
      * Note that the pid can be zero, in which case the object being configured is the UID cgroup.
+     * The token is an opaque long that travels with the limiter in the native side.  The token is
+     * returned to the Java layer by the over-limit event handler.
      */
     private static native void configureLimiter(long service, int pid, int uid, long memHigh,
-            long swapHigh, long anonSwap, @TargetBucket int bucket, boolean watch);
+            long swapHigh, long anonSwap, long token, boolean watch);
 
     /**
      * Fetch the native statistics.  This returns an null pointer if the service pointer is
