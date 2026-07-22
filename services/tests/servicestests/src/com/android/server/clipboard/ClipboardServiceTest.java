@@ -186,7 +186,7 @@ public class ClipboardServiceTest {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
         when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
                 .thenReturn(true);
-        when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString()))
+        when(mDlpmInternal.checkClipboardReadAction(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
         StringBuilder sb = new StringBuilder();
@@ -203,7 +203,7 @@ public class ClipboardServiceTest {
         assertTrue(mService.isCheckOnReadRequired(USER_ID));
         verify(mDlpmInternal).isDataTransferDataLeakPreventionEnabled(USER_ID);
         verify(mDlpmInternal).isCheckOnClipboardReadRequired(anyInt(), anyString(), any());
-        verify(mDlpmInternal).checkClipboardRead(anyString(), anyInt(), anyString());
+        verify(mDlpmInternal).checkClipboardReadAction(anyString(), anyInt(), anyString());
     }
 
     @Test
@@ -212,7 +212,7 @@ public class ClipboardServiceTest {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
         when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
                 .thenReturn(true);
-        when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString()))
+        when(mDlpmInternal.checkClipboardReadAction(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
         StringBuilder sb = new StringBuilder();
@@ -227,7 +227,7 @@ public class ClipboardServiceTest {
                 mBinder.getPrimaryClipDescription(TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
 
         assertNull(result);
-        verify(mDlpmInternal).precheckClipboardRead(anyString(), anyInt(), anyString());
+        verify(mDlpmInternal).precheckClipboardReadAction(anyString(), anyInt(), anyString());
     }
 
     @Test
@@ -235,7 +235,7 @@ public class ClipboardServiceTest {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
         when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
                 .thenReturn(true);
-        when(mDlpmInternal.precheckClipboardRead(anyString(), anyInt(), anyString()))
+        when(mDlpmInternal.precheckClipboardReadAction(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
         StringBuilder sb = new StringBuilder();
@@ -249,7 +249,7 @@ public class ClipboardServiceTest {
         boolean result = mBinder.hasPrimaryClip(TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
 
         assertFalse(result);
-        verify(mDlpmInternal).precheckClipboardRead(anyString(), anyInt(), anyString());
+        verify(mDlpmInternal).precheckClipboardReadAction(anyString(), anyInt(), anyString());
     }
 
     @Test
@@ -257,7 +257,7 @@ public class ClipboardServiceTest {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
         when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
                 .thenReturn(true);
-        when(mDlpmInternal.precheckClipboardRead(anyString(), anyInt(), anyString()))
+        when(mDlpmInternal.precheckClipboardReadAction(anyString(), anyInt(), anyString()))
                 .thenReturn(false);
 
         StringBuilder sb = new StringBuilder();
@@ -271,7 +271,7 @@ public class ClipboardServiceTest {
         boolean result = mBinder.hasClipboardText(TEST_PACKAGE, null, USER_ID, DEVICE_ID_DEFAULT);
 
         assertFalse(result);
-        verify(mDlpmInternal).precheckClipboardRead(anyString(), anyInt(), anyString());
+        verify(mDlpmInternal).precheckClipboardReadAction(anyString(), anyInt(), anyString());
     }
 
     @Test
@@ -279,7 +279,8 @@ public class ClipboardServiceTest {
         mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
         when(mDlpmInternal.isCheckOnClipboardReadRequired(anyInt(), anyString(), any()))
                 .thenReturn(true);
-        when(mDlpmInternal.checkClipboardRead(anyString(), anyInt(), anyString())).thenReturn(true);
+        when(mDlpmInternal.checkClipboardReadAction(anyString(), anyInt(), anyString()))
+                .thenReturn(true);
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 300; i++) sb.append("a");
@@ -296,7 +297,7 @@ public class ClipboardServiceTest {
                         .getText()
                         .toString()
                         .equals(result.getItemAt(0).getText().toString()));
-        verify(mDlpmInternal).checkClipboardRead(anyString(), anyInt(), anyString());
+        verify(mDlpmInternal).checkClipboardReadAction(anyString(), anyInt(), anyString());
     }
 
     @Test

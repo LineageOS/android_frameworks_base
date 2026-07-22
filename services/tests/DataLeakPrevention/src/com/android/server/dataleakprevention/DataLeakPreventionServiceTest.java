@@ -793,78 +793,84 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testCheckClipboardRead_samePackage_returnsTrue() {
+    public void testCheckClipboardReadAction_samePackage_returnsTrue() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testCheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
+    public void testCheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
-    public void testCheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
+    public void testCheckClipboardReadAction_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
-    public void testCheckClipboardRead_noMatchingPrecachedRules_fallsBack_allowed() {
+    public void testCheckClipboardReadAction_noMatchingPrecachedRules_fallsBack_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, "some.other.package", createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testPrecheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
+    public void testPrecheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.precheckClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testPrecheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
+    public void testPrecheckClipboardReadAction_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.precheckClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
