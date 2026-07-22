@@ -38,13 +38,17 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.longThat;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.ActivityManager;
+import android.app.AlarmManager;
+import android.app.role.RoleManager;
 import android.app.AppOpsManager;
 import android.app.IActivityManager;
 import android.app.usage.AppStandbyInfo;
@@ -55,11 +59,16 @@ import android.app.usage.UsageEventsQuery;
 import android.app.usage.UsageStatsManager;
 import android.app.usage.UsageStatsManagerInternal;
 import android.app.usage.UsageStatsManagerInternal.AppUsageLimitListener;
+import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.os.FileUtils;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
@@ -76,13 +85,19 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
+import com.android.server.SystemService;
+import com.android.internal.os.BackgroundThread;
+import com.android.server.IoThread;
 
 import java.io.File;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -126,6 +141,12 @@ public class UsageStatsServiceTest {
     private MockitoSession mMockingSession;
     @Mock
     private Context mContext;
+    @Mock
+    private ContentResolver mContentResolver;
+    @Mock
+    private AlarmManager mAlarmManager;
+    @Mock
+    private RoleManager mRoleManager;
     @Mock
     private PackageManagerInternal mPackageManagerInternal;
     @Mock
@@ -174,6 +195,9 @@ public class UsageStatsServiceTest {
         mInjector = new TestInjector();
         mService = new UsageStatsService(mContext, mInjector);
 
+        when(mContext.getContentResolver()).thenReturn(mContentResolver);
+        when(mContext.getSystemService(AlarmManager.class)).thenReturn(mAlarmManager);
+        when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
         when(mContext.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOpsManager);
         when(mContext.getSystemService(Context.USER_SERVICE)).thenReturn(mUserManager);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
@@ -1247,8 +1271,346 @@ public class UsageStatsServiceTest {
                 .removeAppUsageLimit(anyInt(), anyString(), anyString());
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testBootPhase_SchedulesMidnightAlarm() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                any(AlarmManager.OnAlarmListener.class),
+                any(Handler.class)
+        );
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testBootPhase_FlagDisabled_DoesNotScheduleMidnightAlarm() {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        verify(mAlarmManager, never())
+                .setExact(
+                        eq(AlarmManager.RTC),
+                        anyLong(),
+                        eq("UsageStatsService.MidnightAlarm"),
+                        any(AlarmManager.OnAlarmListener.class),
+                        any(Handler.class));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testMidnightAlarm_ResetsUsageAndReschedules() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        UsageStatsManagerInternal.AppUsageLimitListener listener =
+                mock(UsageStatsManagerInternal.AppUsageLimitListener.class);
+        usmi.registerAppUsageLimitListener(SYSTEM_ENTITY, listener);
+
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                alarmListenerCaptor.capture(),
+                any(Handler.class)
+        );
+
+        spyOn(mService.mAppTimeLimit);
+
+        alarmListenerCaptor.getValue().onAlarm();
+        waitForBackgroundThread();
+
+        verify(mService.mAppTimeLimit).onMidnightReset(anyLong());
+        verify(listener).onDailyUsageReset();
+
+        verify(mAlarmManager, times(2)).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                any(AlarmManager.OnAlarmListener.class),
+                any(Handler.class)
+        );
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testTimeChangedReceiver_CancelsAndReschedulesAlarm() throws Exception {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> filterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        verify(mContext, atLeastOnce()).registerReceiverAsUser(
+                receiverCaptor.capture(),
+                eq(UserHandle.ALL),
+                filterCaptor.capture(),
+                eq(null),
+                any(Handler.class),
+                eq(Context.RECEIVER_NOT_EXPORTED)
+        );
+
+        BroadcastReceiver receiver = null;
+        List<BroadcastReceiver> receivers = receiverCaptor.getAllValues();
+        List<IntentFilter> filters = filterCaptor.getAllValues();
+        for (int i = 0; i < filters.size(); i++) {
+            if (filters.get(i).hasAction(Intent.ACTION_TIME_CHANGED)) {
+                receiver = receivers.get(i);
+                break;
+            }
+        }
+        assertNotNull("TimeChangedReceiver not registered", receiver);
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                alarmListenerCaptor.capture(),
+                any(Handler.class)
+        );
+
+        Intent intent = new Intent(Intent.ACTION_TIME_CHANGED);
+        receiver.onReceive(mContext, intent);
+        waitForIoHandler();
+
+        verify(mAlarmManager).cancel(eq(alarmListenerCaptor.getValue()));
+
+        verify(mAlarmManager, times(2)).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                any(AlarmManager.OnAlarmListener.class),
+                any(Handler.class)
+        );
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testTimeChangedReceiver_MissedRollover_TriggersResetAndReschedules()
+            throws Exception {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> filterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        verify(mContext, atLeastOnce()).registerReceiverAsUser(
+                receiverCaptor.capture(),
+                eq(UserHandle.ALL),
+                filterCaptor.capture(),
+                eq(null),
+                any(Handler.class),
+                eq(Context.RECEIVER_NOT_EXPORTED)
+        );
+
+        BroadcastReceiver receiver = null;
+        List<BroadcastReceiver> receivers = receiverCaptor.getAllValues();
+        List<IntentFilter> filters = filterCaptor.getAllValues();
+        for (int i = 0; i < filters.size(); i++) {
+            if (filters.get(i).hasAction(Intent.ACTION_TIME_CHANGED)) {
+                receiver = receivers.get(i);
+                break;
+            }
+        }
+        assertNotNull("TimeChangedReceiver not registered", receiver);
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                alarmListenerCaptor.capture(),
+                any(Handler.class)
+        );
+
+        // Simulate a time jump forward past the scheduled midnight alarm time.
+        // Set the scheduled time in the past relative to the current time.
+        mService.mMidnightAlarmScheduledTime = System.currentTimeMillis() - 1000;
+
+        spyOn(mService.mAppTimeLimit);
+
+        Intent intent = new Intent(Intent.ACTION_TIME_CHANGED);
+        receiver.onReceive(mContext, intent);
+        waitForIoHandler();
+
+        verify(mService.mAppTimeLimit).onMidnightReset(anyLong());
+        verify(mAlarmManager).cancel(eq(alarmListenerCaptor.getValue()));
+
+        verify(mAlarmManager, times(2)).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                any(AlarmManager.OnAlarmListener.class),
+                any(Handler.class)
+        );
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testTimeChangedReceiver_TimezoneShiftPastMidnight_TriggersResetAndReschedules()
+            throws Exception {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> filterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        verify(mContext, atLeastOnce()).registerReceiverAsUser(
+                receiverCaptor.capture(),
+                eq(UserHandle.ALL),
+                filterCaptor.capture(),
+                eq(null),
+                any(Handler.class),
+                eq(Context.RECEIVER_NOT_EXPORTED)
+        );
+
+        BroadcastReceiver receiver = null;
+        List<BroadcastReceiver> receivers = receiverCaptor.getAllValues();
+        List<IntentFilter> filters = filterCaptor.getAllValues();
+        for (int i = 0; i < filters.size(); i++) {
+            if (filters.get(i).hasAction(Intent.ACTION_TIME_CHANGED)) {
+                receiver = receivers.get(i);
+                break;
+            }
+        }
+        assertNotNull("TimeChangedReceiver not registered", receiver);
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                alarmListenerCaptor.capture(),
+                any(Handler.class)
+        );
+
+        // Simulate timezone shift past midnight by setting the expected next reset date
+        // in mNextResetLocalDate to today's local date.
+        // This ensures the current system time (now) is at or after startOfDay(today),
+        // triggering a daily reset.
+        mService.mNextResetLocalDate = LocalDate.now(ZoneId.systemDefault());
+
+        spyOn(mService.mAppTimeLimit);
+
+        Intent intent = new Intent(Intent.ACTION_TIMEZONE_CHANGED);
+        receiver.onReceive(mContext, intent);
+        waitForIoHandler();
+
+        verify(mService.mAppTimeLimit).onMidnightReset(anyLong());
+        verify(mAlarmManager).cancel(eq(alarmListenerCaptor.getValue()));
+
+        verify(mAlarmManager, times(2)).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                any(AlarmManager.OnAlarmListener.class),
+                any(Handler.class)
+        );
+    }
+
     private void grantQueryAppUsagePermission() {
         when(mContext.checkCallingPermission(android.Manifest.permission.QUERY_APP_USAGE))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testTimeChangedReceiver_InvalidTimezoneExtra_FallsBackToSystemDefault()
+            throws Exception {
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        ArgumentCaptor<BroadcastReceiver> receiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> filterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        verify(mContext, atLeastOnce()).registerReceiverAsUser(
+                receiverCaptor.capture(),
+                eq(UserHandle.ALL),
+                filterCaptor.capture(),
+                eq(null),
+                any(Handler.class),
+                eq(Context.RECEIVER_NOT_EXPORTED)
+        );
+
+        BroadcastReceiver receiver = null;
+        List<BroadcastReceiver> receivers = receiverCaptor.getAllValues();
+        List<IntentFilter> filters = filterCaptor.getAllValues();
+        for (int i = 0; i < filters.size(); i++) {
+            if (filters.get(i).hasAction(Intent.ACTION_TIME_CHANGED)) {
+                receiver = receivers.get(i);
+                break;
+            }
+        }
+        assertNotNull("TimeChangedReceiver not registered", receiver);
+
+        Intent intent = new Intent(Intent.ACTION_TIMEZONE_CHANGED);
+        intent.putExtra(Intent.EXTRA_TIMEZONE, "INVALID/TIMEZONE_NAME");
+
+        // Should fall back to ZoneId.systemDefault() without crashing
+        receiver.onReceive(mContext, intent);
+        waitForIoHandler();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testMidnightAlarm_ListenerThrowsException_ContinuesNotifyingRemainingListeners()
+            throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        UsageStatsManagerInternal.AppUsageLimitListener faultyListener =
+                mock(UsageStatsManagerInternal.AppUsageLimitListener.class);
+        UsageStatsManagerInternal.AppUsageLimitListener validListener =
+                mock(UsageStatsManagerInternal.AppUsageLimitListener.class);
+
+        org.mockito.Mockito.doThrow(new RuntimeException("Test Exception"))
+                .when(faultyListener).onDailyUsageReset();
+
+        usmi.registerAppUsageLimitListener("faulty_entity", faultyListener);
+        usmi.registerAppUsageLimitListener("valid_entity", validListener);
+
+        mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
+
+        ArgumentCaptor<AlarmManager.OnAlarmListener> alarmListenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).setExact(
+                eq(AlarmManager.RTC),
+                anyLong(),
+                eq("UsageStatsService.MidnightAlarm"),
+                alarmListenerCaptor.capture(),
+                any(Handler.class)
+        );
+
+        alarmListenerCaptor.getValue().onAlarm();
+        waitForBackgroundThread();
+
+        verify(faultyListener).onDailyUsageReset();
+        verify(validListener).onDailyUsageReset();
+    }
+
+    private void waitForIoHandler() throws Exception {
+        waitForHandler(IoThread.getHandler(), "mIoHandler");
+    }
+
+    private void waitForBackgroundThread() throws Exception {
+        waitForHandler(BackgroundThread.getHandler(), "BackgroundThread");
+    }
+
+    private void waitForHandler(Handler handler, String name) throws Exception {
+        final CountDownLatch latch = new CountDownLatch(1);
+        handler.post(latch::countDown);
+        if (!latch.await(TIMEOUT, TimeUnit.MILLISECONDS)) {
+            fail("Timed out waiting for " + name);
+        }
     }
 }

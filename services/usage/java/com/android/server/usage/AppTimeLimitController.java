@@ -471,11 +471,23 @@ public class AppTimeLimitController {
 
         @Override
         public void onLimitReached() {
-            super.onLimitReached();
+            final UserData user;
+            final UsageGroupCallback callback;
+            final long timeLimitMs;
+            final long usageTimeMs;
+            final String[] observed;
             synchronized (mLock) {
+                user = mUserRef.get();
+                callback = mLimitReachedCallback;
+                timeLimitMs = mTimeLimitMs;
+                usageTimeMs = mUsageTimeMs;
+                observed = mObserved;
                 // Unregister since the limit has been met and observer was informed.
                 remove();
             }
+            if (user == null || callback == null) return;
+            callback.onLimitReached(
+                    mObserverId, user.userId, timeLimitMs, usageTimeMs, observed);
         }
     }
 
@@ -561,13 +573,17 @@ public class AppTimeLimitController {
     }
 
     class AppUsageLimitGroup extends UsageGroup {
+        @GuardedBy("mLock")
         private long[] mRemainingUsageThresholdMs;
+        @GuardedBy("mLock")
+        private long mLastNotifiedUsageTimeMs;
 
         public AppUsageLimitGroup(UserData user, ObserverAppData observerApp, int observerId,
                 String[] observed, long timeLimitMs, long timeUsedMs,
                 UsageGroupCallback limitReachedCallback) {
             super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
             mUsageTimeMs = timeUsedMs;
+            mLastNotifiedUsageTimeMs = timeUsedMs;
             mRemainingUsageThresholdMs = new long[] { 0L };
         }
 
@@ -577,6 +593,7 @@ public class AppTimeLimitController {
                 UsageGroupCallback limitReachedCallback) {
             super(user, observerApp, observerId, observed, timeLimitMs, limitReachedCallback);
             mUsageTimeMs = timeUsedMs;
+            mLastNotifiedUsageTimeMs = timeUsedMs;
             mRemainingUsageThresholdMs = remainingUsageThresholdMs;
         }
 
@@ -701,6 +718,7 @@ public class AppTimeLimitController {
                     }
                 }
                 if (thresholdReached) {
+                    mLastNotifiedUsageTimeMs = mUsageTimeMs;
                     AppTimeLimitController.this.postInformLimitReachedListenerLocked(this);
                 }
                 if (timeRemainingMs > 0) {
@@ -727,6 +745,7 @@ public class AppTimeLimitController {
                     }
                 }
                 if (thresholdReached) {
+                    mLastNotifiedUsageTimeMs = mUsageTimeMs;
                     AppTimeLimitController.this.postInformLimitReachedListenerLocked(this);
                 }
                 cancelCheckTimeoutLocked(this);
@@ -736,7 +755,7 @@ public class AppTimeLimitController {
                     final UserData user = mUserRef.get();
                     if (user == null) return;
                     final Object[] array = user.currentlyActive.keySet().toArray();
-                    Slog.e(
+                    Slog.w(
                             TAG,
                             "Too many noted usage stops! Observed entities: "
                                     + Arrays.toString(mObserved)
@@ -746,6 +765,43 @@ public class AppTimeLimitController {
             }
         }
 
+        @GuardedBy("mLock")
+        void resetForNewDay(long currentTimeMs) {
+            mUsageTimeMs = 0;
+            mLastNotifiedUsageTimeMs = 0;
+            AppTimeLimitController.this.cancelInformLimitReachedListenerLocked(this);
+            if (mActives > 0) {
+                mLastKnownUsageTimeMs = currentTimeMs;
+                postNextThresholdTimeoutLocked(currentTimeMs, currentTimeMs);
+            }
+        }
+
+        @Override
+        public void onLimitReached() {
+            if (!enableSupervisionPackageUsageApis()) {
+                super.onLimitReached();
+                return;
+            }
+            final UserData user;
+            final UsageGroupCallback callback;
+            final long timeLimitMs;
+            final long lastNotifiedUsageTimeMs;
+            final String[] observed;
+            synchronized (mLock) {
+                user = mUserRef.get();
+                callback = mLimitReachedCallback;
+                timeLimitMs = mTimeLimitMs;
+                lastNotifiedUsageTimeMs = mLastNotifiedUsageTimeMs;
+                observed = mObserved;
+            }
+            if (user == null || callback == null) return;
+            callback.onLimitReached(
+                    mObserverId,
+                    user.userId,
+                    timeLimitMs,
+                    lastNotifiedUsageTimeMs,
+                    observed);
+        }
     }
 
     private class MyHandler extends Handler {
@@ -1209,6 +1265,11 @@ public class AppTimeLimitController {
         mHandler.removeMessages(MyHandler.MSG_CHECK_TIMEOUT, group);
     }
 
+    @GuardedBy("mLock")
+    private void cancelInformLimitReachedListenerLocked(UsageGroup group) {
+        mHandler.removeMessages(MyHandler.MSG_INFORM_LIMIT_REACHED_LISTENER, group);
+    }
+
     /**
      * Add an app usage limit for the specified package.
      *
@@ -1335,6 +1396,25 @@ public class AppTimeLimitController {
             }
         }
         return null;
+    }
+
+    /** Reset app usage limits for a new day. */
+    public void onMidnightReset(long currentTimeMs) {
+        if (!enableSupervisionPackageUsageApis()) {
+            return;
+        }
+        synchronized (mLock) {
+            ObserverAppData observerApp = mObserverApps.get(Process.SYSTEM_UID);
+            if (observerApp != null) {
+                final int size = observerApp.appUsageLimitGroups.size();
+                for (int i = 0; i < size; i++) {
+                    AppUsageLimitGroup group = observerApp.appUsageLimitGroups.valueAt(i);
+                    if (group.mLimitReachedCallback instanceof AppUsageLimitCallback) {
+                        group.resetForNewDay(currentTimeMs);
+                    }
+                }
+            }
+        }
     }
 
     void dump(String[] args, PrintWriter pw) {

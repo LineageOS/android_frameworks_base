@@ -45,6 +45,7 @@ import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
+import android.app.AlarmManager;
 import android.app.AppOpsManager;
 import android.app.IUidObserver;
 import android.app.PendingIntent;
@@ -112,6 +113,7 @@ import android.util.SparseSetArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -124,9 +126,6 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.usage.AppStandbyInternal.AppIdleStateChangeListener;
 import com.android.server.utils.AlarmQueue;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import libcore.util.EmptyArray;
 
 import java.io.BufferedReader;
@@ -141,8 +140,11 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -230,6 +232,7 @@ public class UsageStatsService extends SystemService implements
     static final int MSG_NOTIFY_USAGE_EVENT_LISTENER = 12;
 
     private final Object mLock = new Object();
+    private AlarmManager mAlarmManager;
     private Handler mHandler;
     private Handler mIoHandler;
     AppOpsManager mAppOps;
@@ -261,6 +264,40 @@ public class UsageStatsService extends SystemService implements
     /** Listener for app usage limits. */
     private final Map<String, AppUsageLimitListener> mAppUsageLimitListeners =
             new ConcurrentHashMap<>();
+
+    /**
+     * The wall-clock time (in epoch milliseconds) when the upcoming midnight alarm is scheduled
+     * to be triggered. Storing this allows us to detect when the system time jumps forward
+     * past the scheduled midnight, in which case the daily reset must be triggered manually
+     * since the alarm registration is canceled and rescheduled on time/timezone changes.
+     */
+    @GuardedBy("mLock")
+    @VisibleForTesting
+    long mMidnightAlarmScheduledTime;
+    /**
+     * The local date (in the system timezone at the time of scheduling) of the expected next
+     * daily reset. Storing this allows us to correctly handle timezone changes by checking if
+     * the local midnight reset has already passed in the new timezone.
+     */
+    @GuardedBy("mLock")
+    @VisibleForTesting
+    LocalDate mNextResetLocalDate;
+
+    private final AlarmManager.OnAlarmListener mMidnightAlarmListener =
+            () -> {
+                if (DEBUG) {
+                    Slog.d(
+                            TAG,
+                            "Midnight alarm triggered; resetting daily stats and rescheduling"
+                                    + " next alarm.");
+                }
+                final List<AppUsageLimitListener> listenersToNotify;
+                synchronized (mLock) {
+                    listenersToNotify = resetDailyUsageStatsLocked();
+                }
+                scheduleMidnightAlarm(ZoneId.systemDefault());
+                notifyDailyUsageResetListeners(listenersToNotify);
+            };
 
     private final PackageMonitor mPackageMonitor = new MyPackageMonitor();
 
@@ -453,11 +490,6 @@ public class UsageStatsService extends SystemService implements
         getContext().registerReceiverAsUser(new UidRemovedReceiver(), UserHandle.ALL,
                 new IntentFilter(ACTION_UID_REMOVED), null, /* scheduler= */ mHandler);
 
-        if (enableSupervisionPackageUsageApis()) {
-            IntentFilter tzFilter = new IntentFilter(Intent.ACTION_TIMEZONE_CHANGED);
-            getContext().registerReceiverAsUser(new TimezoneChangedReceiver(), UserHandle.ALL,
-                    tzFilter, null, /* scheduler= */ mHandler);
-        }
 
         mRealTimeSnapshot = SystemClock.elapsedRealtime();
         mSystemTimeSnapshot = System.currentTimeMillis();
@@ -497,6 +529,11 @@ public class UsageStatsService extends SystemService implements
             getSupervisionManagerInternal();
             getShortcutServiceInternal();
             mResponseStatsTracker.onSystemServicesReady(getContext());
+
+            // Register the alarm to reset usage at midnight. This needs to happen after onStart
+            // because AlarmManager is initialized after UsageStatsService.
+            mAlarmManager = getContext().getSystemService(AlarmManager.class);
+            initializeMidnightAlarm();
 
             if (ENABLE_KERNEL_UPDATES && KERNEL_COUNTER_FILE.exists()) {
                 try {
@@ -725,6 +762,162 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
+
+    /**
+     * Resets the daily usage stats for all users and returns a list of listeners to notify.
+     */
+    @GuardedBy("mLock")
+    private List<AppUsageLimitListener> resetDailyUsageStatsLocked() {
+        final long elapsedRealtime = SystemClock.elapsedRealtime();
+        if (DEBUG) {
+            Slog.d(TAG, "resetDailyUsageStatsLocked() at elapsedRealtime: " + elapsedRealtime);
+        }
+        mAppTimeLimit.onMidnightReset(elapsedRealtime);
+        return new ArrayList<>(mAppUsageLimitListeners.values());
+    }
+
+    private void scheduleMidnightAlarm(ZoneId zoneId) {
+        if (mAlarmManager == null) {
+            Slog.e(TAG, "Unable to retrieve AlarmManager, cannot schedule midnight alarm.");
+            return;
+        }
+
+        final long now = System.currentTimeMillis();
+        final LocalDate nextResetDate = Instant.ofEpochMilli(now)
+                .atZone(zoneId)
+                .toLocalDate()
+                .plusDays(1);
+        final long midnight = nextResetDate
+                .atStartOfDay(zoneId)
+                .toInstant()
+                .toEpochMilli();
+        synchronized (mLock) {
+            mNextResetLocalDate = nextResetDate;
+            mMidnightAlarmScheduledTime = midnight;
+        }
+        if (DEBUG) {
+            Slog.d(TAG, "Scheduled next midnight alarm for " + Instant.ofEpochMilli(midnight)
+                    + " (expected date: " + nextResetDate + ") (in " + (midnight - now) + " ms)");
+        }
+
+        mAlarmManager.setExact(AlarmManager.RTC,
+                midnight,
+                "UsageStatsService.MidnightAlarm", mMidnightAlarmListener, mHandler);
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private void initializeMidnightAlarm() {
+        if (!enableSupervisionPackageUsageApis()) {
+            return;
+        }
+        scheduleMidnightAlarm(ZoneId.systemDefault());
+
+        IntentFilter timeFilter = new IntentFilter();
+        timeFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        timeFilter.addAction(Intent.ACTION_TIME_CHANGED);
+        getContext().registerReceiverAsUser(
+                new TimeChangedReceiver(),
+                UserHandle.ALL,
+                timeFilter,
+                /* broadcastPermission= */ null,
+                /* scheduler= */ mHandler,
+                Context.RECEIVER_NOT_EXPORTED);
+    }
+
+    /**
+     * Broadcast receiver for {@link Intent#ACTION_TIME_CHANGED} and
+     * {@link Intent#ACTION_TIMEZONE_CHANGED} broadcasts. Recalculates midnight daily usage
+     * reset boundaries, forces daily resets if a midnight boundary was missed, and reschedules
+     * the midnight alarm.
+     */
+    private final class TimeChangedReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final String action = intent.getAction();
+            if (!Intent.ACTION_TIME_CHANGED.equals(action)
+                    && !Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+                return;
+            }
+            if (DEBUG) {
+                Slog.d(TAG, "TimeChangedReceiver received Action: " + action);
+            }
+            final String tzExtra = intent.getStringExtra(Intent.EXTRA_TIMEZONE);
+            final long now = System.currentTimeMillis();
+
+            if (Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+                mIoHandler.post(() -> {
+                    synchronized (mLock) {
+                        for (int userId : mUserUnlockedStates) {
+                            UserUsageStatsService userService = mUserState.get(userId);
+                            if (userService != null) {
+                                userService.onTimeZoneChanged(now);
+                            }
+                        }
+                    }
+                });
+            }
+
+            List<AppUsageLimitListener> listenersToNotify = null;
+            boolean hasMissedRollover = false;
+            if (mAlarmManager != null) {
+                mAlarmManager.cancel(mMidnightAlarmListener);
+                ZoneId zoneId;
+                try {
+                    zoneId = (tzExtra != null) ? ZoneId.of(tzExtra) : ZoneId.systemDefault();
+                } catch (DateTimeException e) {
+                    Slog.w(TAG, "Failed to parse timezone extra: " + tzExtra
+                            + ", falling back to system default", e);
+                    zoneId = ZoneId.systemDefault();
+                }
+
+                synchronized (mLock) {
+                    if (mMidnightAlarmScheduledTime > 0 && now > mMidnightAlarmScheduledTime) {
+                        hasMissedRollover = true;
+                    } else if (mNextResetLocalDate != null) {
+                        final long nextResetTimeMillisInNewZone =
+                                mNextResetLocalDate
+                                        .atStartOfDay(zoneId)
+                                        .toInstant()
+                                        .toEpochMilli();
+                        if (now >= nextResetTimeMillisInNewZone) {
+                            hasMissedRollover = true;
+                        }
+                    }
+
+                    if (hasMissedRollover) {
+                        Slog.i(TAG, "Time/Timezone changed and rollover missed."
+                                + " Triggering reset.");
+                        listenersToNotify = resetDailyUsageStatsLocked();
+                    } else {
+                        listenersToNotify = new ArrayList<>(mAppUsageLimitListeners.values());
+                    }
+                }
+
+                scheduleMidnightAlarm(zoneId);
+            }
+            notifyDailyUsageResetListeners(listenersToNotify);
+        }
+    }
+
+    private void notifyDailyUsageResetListeners(@Nullable List<AppUsageLimitListener> listeners) {
+        if (listeners == null || listeners.isEmpty()) {
+            return;
+        }
+        if (DEBUG) {
+            Slog.d(TAG, "Notifying " + listeners.size()
+                    + " listeners of daily reset");
+        }
+        for (AppUsageLimitListener listener : listeners) {
+            BackgroundThread.getHandler().post(() -> {
+                try {
+                    listener.onDailyUsageReset();
+                } catch (Exception e) {
+                    Slog.w(TAG, "Failed to notify AppUsageLimitListener: " + listener, e);
+                }
+            });
+        }
+    }
+
     private class UidRemovedReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -751,28 +944,7 @@ public class UsageStatsService extends SystemService implements
         }
     };
 
-    private final class TimezoneChangedReceiver extends BroadcastReceiver {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (!enableSupervisionPackageUsageApis()) {
-                return;
-            }
 
-            if (Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
-                final long now = System.currentTimeMillis();
-                mIoHandler.post(() -> {
-                    synchronized (mLock) {
-                        for (int userId : mUserUnlockedStates) {
-                            UserUsageStatsService userService = mUserState.get(userId);
-                            if (userService != null) {
-                                userService.onTimeZoneChanged(now);
-                            }
-                        }
-                    }
-                });
-            }
-        }
-    }
 
     @Override
     public void onStatsUpdated() {
@@ -3874,6 +4046,9 @@ public class UsageStatsService extends SystemService implements
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             Objects.requireNonNull(listener);
             mAppUsageLimitListeners.put(systemEntity, listener);
+            if (DEBUG) {
+                Slog.d(TAG, "Registered AppUsageLimitListener for system entity: " + systemEntity);
+            }
         }
 
         @Override
@@ -3884,6 +4059,12 @@ public class UsageStatsService extends SystemService implements
 
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             mAppUsageLimitListeners.remove(systemEntity);
+            if (DEBUG) {
+                Slog.d(
+                        TAG,
+                        "Unregistered AppUsageLimitListener for system entity: "
+                                + systemEntity);
+            }
         }
 
         @Override
