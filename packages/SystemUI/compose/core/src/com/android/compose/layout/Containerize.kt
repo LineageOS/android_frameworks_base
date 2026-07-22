@@ -23,10 +23,13 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import com.android.internal.R
 
 /**
  * Applies a container layout to a Composable.
@@ -236,4 +239,15 @@ class ContainerConfig(
     companion object {
         private const val TAG = "ContainerConfig"
     }
+}
+
+@Composable
+fun containerConfig(): ContainerConfig {
+    val sizeFraction =
+        LocalContext.current.resources.getFloat(R.dimen.large_screen_container_size_fraction)
+    val minLongEdge = dimensionResource(R.dimen.large_screen_container_min_long_edge)
+    val minShortEdge = dimensionResource(R.dimen.large_screen_container_min_short_edge)
+    val maxLongEdge = dimensionResource(R.dimen.large_screen_container_max_long_edge)
+    val maxShortEdge = dimensionResource(R.dimen.large_screen_container_max_short_edge)
+    return ContainerConfig(sizeFraction, minLongEdge, minShortEdge, maxLongEdge, maxShortEdge)
 }
