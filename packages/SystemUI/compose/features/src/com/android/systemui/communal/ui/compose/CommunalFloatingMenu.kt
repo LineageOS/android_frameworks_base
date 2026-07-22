@@ -78,7 +78,7 @@ internal object CommunalFloatingMenuDimens {
 
     val ActionButtonCornerRadius = 100.dp
     val ActionButtonHorizontalPadding = 12.dp
-    val ActionButtonVerticalPadding = 8.dp
+    val ActionButtonVerticalPadding = 0.dp
 }
 
 /** Floating menu for communal hub in edit mode. */
