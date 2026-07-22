@@ -57,6 +57,7 @@ object BubbleUtils {
                 wct.reparent(token, null, true /* onTop */)
             }
             if (!toBubble) {
+                wct.setAlwaysOnTop(token, false)
                 wct.setWindowingMode(token, WindowConfiguration.WINDOWING_MODE_UNDEFINED)
                 wct.setInterceptBackPressedOnTaskRoot(token, false)
             }
