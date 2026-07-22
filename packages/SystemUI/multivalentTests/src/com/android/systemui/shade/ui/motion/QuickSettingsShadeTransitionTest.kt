@@ -46,8 +46,8 @@ import com.android.systemui.qs.ui.viewmodel.quickSettingsShadeOverlayActionsView
 import com.android.systemui.qs.ui.viewmodel.quickSettingsShadeOverlayContentViewModelFactory
 import com.android.systemui.runOnMainThreadAndWaitForIdleSync
 import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.sceneTransitionsBuilder
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
@@ -316,7 +316,7 @@ class QuickSettingsShadeTransitionTest() : SysuiTestCase() {
                         viewModel = vm,
                         sceneByKey = mapOf(Scenes.Gone to goneScene),
                         initialSceneKey = Scenes.Gone,
-                        transitionsBuilder = kosmos.sceneContainerTransitions,
+                        transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey =
                             mapOf(Overlays.QuickSettingsShade to quickSettingsShadeOverlay),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
