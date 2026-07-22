@@ -16,7 +16,9 @@
 
 package com.android.server.devicepolicy;
 
+import android.annotation.Nullable;
 import android.app.admin.ConnectEvent;
+import android.app.admin.DevicePolicyManagerInternal.AdvancedSecurityTelemetrySource;
 import android.app.admin.DnsEvent;
 import android.app.admin.NetworkEvent;
 import android.content.pm.PackageManagerInternal;
@@ -232,5 +234,9 @@ final class NetworkLogger {
 
     long forceBatchFinalization() {
         return mNetworkLoggingHandler.forceBatchFinalization();
+    }
+
+    void setAdvancedSecurityTelemetrySource(@Nullable AdvancedSecurityTelemetrySource source) {
+        // TODO(b/532837736): Implement XDR telemetry source registration for network logs
     }
 }
