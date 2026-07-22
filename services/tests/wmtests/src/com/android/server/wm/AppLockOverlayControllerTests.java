@@ -307,6 +307,120 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
+    public void lockActivitiesTasksForAppLock_differentUser_doesNotRemoveSnapshot() {
+        final Task task = createLockedTask(/* isVisible= */ false);
+        task.mUserId = TEST_USER_ID_2; // different user
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_invisibleTask_removesSnapshot() {
+        final Task task = createLockedTask(/* isVisible= */ false);
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController).removeAndDeleteSnapshot(eq(task.mTaskId),
+                eq(TEST_USER_ID_1));
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_targetTaskLocked_removesSnapshot() {
+        final Task task = createLockedTask(/* isVisible= */ false);
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController).removeAndDeleteSnapshot(eq(task.mTaskId),
+                eq(TEST_USER_ID_1));
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_targetTaskCanShowWhenLocked_doesNotRemoveSnapshot() {
+        final Task task = createLockedTask(/* isVisible= */ false);
+        final ActivityRecord topActivity = task.getTopNonFinishingActivity();
+        if (topActivity != null) {
+            topActivity.setShowWhenLocked(true);
+        }
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_mixedTaskTopOpaqueUnlocked_doesNothing() {
+        final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
+        final ActivityRecord topUnlockedOpaqueActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2) // This activity's package is not locked
+                .setTask(mixedStateTask.mTask).build();
+        // occludesParent() returns true for opaque normal activities.
+        spyOn(topUnlockedOpaqueActivity);
+        doReturn(true).when(topUnlockedOpaqueActivity).occludesParent();
+
+        mixedStateTask.mTask.positionChildAt(POSITION_TOP, topUnlockedOpaqueActivity, false);
+        mixedStateTask.mTask.realActivity = TEST_COMPONENT_2; // Make task not target package
+
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_mixedHasTranslucent_removesSnapshot() {
+        final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
+        final ActivityRecord topUnlockedTranslucentActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2) // This activity's package is not locked
+                .setTask(mixedStateTask.mTask).build();
+        // Set it as translucent (so it does not occlude parent)
+        spyOn(topUnlockedTranslucentActivity);
+        doReturn(false).when(topUnlockedTranslucentActivity).occludesParent();
+
+        mixedStateTask.mTask.positionChildAt(POSITION_TOP, topUnlockedTranslucentActivity, false);
+        mixedStateTask.mTask.realActivity = TEST_COMPONENT_2; // Make task not target package
+
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController).removeAndDeleteSnapshot(
+                eq(mixedStateTask.mTask.mTaskId), eq(TEST_USER_ID_1));
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_mixedTaskFinishingLockedActivity_doesNothing() {
+        final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
+        mixedStateTask.mLockedActivity.finishing = true;
+        mixedStateTask.mTask.realActivity = TEST_COMPONENT_2;
+
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
+    }
+
+    @Test
+    public void lockActivitiesTasksForAppLock_mixedTaskCanShowWhenLocked_doesNotRemoveSnapshot() {
+        final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
+        mixedStateTask.mLockedActivity.setShowWhenLocked(true);
+        mixedStateTask.mTask.realActivity = TEST_COMPONENT_2;
+
+        spyOn(mWm.mTaskSnapshotController);
+
+        mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        verify(mWm.mTaskSnapshotController, never()).removeAndDeleteSnapshot(anyInt(), anyInt());
+    }
+
+    @Test
     public void getAppLockTaskVisibilityState_noVisibleTasks_returnsNoVisibleTasks() {
         // GIVEN a task that is invisible
         final Task task = createLockedTask(/* isVisible= */ false);
