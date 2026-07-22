@@ -15,13 +15,13 @@
  */
 package android.app.compat;
 
-import android.app.RavenwoodAppDriver;
+import android.platform.test.ravenwood.RavenwoodDriver;
 
 public class CompatChanges_ravenwood {
     private CompatChanges_ravenwood() {
     }
 
     static void validateChangeId(long changeId) {
-        RavenwoodAppDriver.validateChangeId(changeId);
+        RavenwoodDriver.validateChangeId(changeId);
     }
 }

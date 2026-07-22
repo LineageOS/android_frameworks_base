@@ -195,7 +195,6 @@ public final class MessageQueue {
         return "combined:" + getUseConcurrent();
     }
 
-    @RavenwoodRedirect(bug = 454028089, reason = "change IDs are not initialized when we call it")
     private static boolean computeUseConcurrent() {
         if (CompatChanges.isChangeEnabled(USE_NEW_MESSAGEQUEUE)) {
             return true;

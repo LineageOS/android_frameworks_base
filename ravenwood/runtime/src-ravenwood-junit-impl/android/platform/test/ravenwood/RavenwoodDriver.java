@@ -16,14 +16,18 @@
 
 package android.platform.test.ravenwood;
 
+import static android.os.Build.VERSION_CODES.S;
+import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 import static android.os.UserHandle.SYSTEM;
 
 import static org.junit.Assert.assertThrows;
 
 import android.annotation.Nullable;
 import android.app.ActivityManager_ravenwood;
+import android.app.AppCompatCallbacks;
 import android.app.RavenwoodAppDriver;
 import android.app.UiAutomation_ravenwood;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Typeface;
 import android.icu.util.ULocale;
 import android.os.Binder;
@@ -41,13 +45,16 @@ import android.util.Log;
 import android.util.Log_ravenwood;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.compat.CompatibilityChangeInfo;
 import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.RuntimeInit;
+import com.android.internal.ravenwood.RavenwoodHelperBridge.CompatIdsForTest;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
 import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
 import com.android.server.LocalServices;
+import com.android.server.compat.PlatformCompat;
 
 import org.junit.runner.Description;
 import org.mockito.internal.progress.ThreadSafeMockingProgress;
@@ -56,6 +63,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -118,6 +126,8 @@ public class RavenwoodDriver {
     @GuardedBy("sInitializationLock")
     private static Throwable sExceptionFromGlobalInit;
 
+    private static volatile long[] sAllKnownCompatIds = new long[0];
+
     /**
      * Initialize the global environment.
      */
@@ -166,43 +176,66 @@ public class RavenwoodDriver {
         }
     }
 
+    /**
+     * Initializes the Ravenwood runtime environment for host-side execution.
+     * <p>
+     * The initialization process bootstraps Android framework components on host JVM in the
+     * following phases:
+     * <ol>
+     *   <li><b>Logging and Error Handling:</b>
+     *       Validates bytecode manipulation tools (Mockito), redirects standard log streams to
+     *       {@code Log_ravenwood}, registers JVM shutdown log flush hooks, initializes
+     *       {@link RavenwoodErrorHandler}, and parses test properties into
+     *       {@link RavenwoodEnvironment}.</li>
+     *   <li><b>Initializer Native Library ({@code ravenwood_initializer}):</b>
+     *       Loads {@code ravenwood_initializer} to set up stdout/stderr redirection and override
+     *       native system property functions.</li>
+     *   <li><b>System Properties Setup:</b>
+     *       Initializes Android system properties backed by native layer via
+     *       {@link RavenwoodSystemProperties}.</li>
+     *   <li><b>Runtime Native Libraries ({@code ravenwood_runtime} &amp;
+     *       {@code android_runtime}):</b>
+     *       Loads {@code ravenwood_runtime} and {@code android_runtime}, enables native logging,
+     *       configures {@code ANDROID_LOG_TAGS}, and verifies framework native integrity.</li>
+     *   <li><b>Early Framework and App Compat Bootstrapping:</b>
+     *       Class-initializes essential framework constants (e.g., {@link Build}), loads system
+     *       compatibility rules, and invokes {@link #bootstrapEarlyCompatIds()} using a
+     *       lightweight fake context ({@link RavenwoodBootstrapContext}) to install
+     *       {@link android.app.AppCompatCallbacks} before subsequent components run.
+     *       Additionally preloads system fonts and hyphenation tables.</li>
+     *   <li><b>Services, Networking, Main Thread, and App Lifecycle:</b>
+     *       Enables method tracing, configures HTTP/HTTPS handlers via OkHttp, initializes
+     *       {@link LocalServices} and {@code ActivityManager_ravenwood}, spawns the Ravenwood
+     *       main {@link HandlerThread}/{@link Looper}, allocates read-only shared memory, and
+     *       initializes {@link RavenwoodAppDriver} to simulate app process startup.</li>
+     * </ol>
+     */
     private static void globalInitInner() throws Exception {
+        Log.i(TAG, "globalInitInner()");
+
+        assertMockitoVersion();
+
         var timings = new RavenwoodTimingLogger("Ravenwood globalInitInner()");
 
-        // We haven't initialized liblog yet, so directly write to System.out here.
-        RavenwoodInternalUtils.log(TAG, "globalInitInner()");
-
-        // Registering the exit hook to flush log.
-        Runtime.getRuntime().addShutdownHook(new Thread(RavenwoodLogManager::flush));
-
-        // Parse ravenwood properties and initialize the "environment".
-        // This also unlocks the ability to use android.util.Log.
-        RavenwoodEnvironment.init();
-        Log_ravenwood.setLogLevels(getLogTags());
-        timings.mark("Env & Log Init");
-
+        // Redirect stdout/stdin to the Log API.
+        RuntimeInit.redirectLogStreams();
         // Set up global error handling infrastructure
         RavenwoodErrorHandler.init();
         timings.mark("ErrorHandler Init");
 
-        // Wire up http/https handling to okhttp
-        URL.setURLStreamHandlerFactory(protocol -> switch (protocol) {
-            case "http" -> new com.android.okhttp.HttpHandler();
-            case "https" -> new com.android.okhttp.HttpsHandler();
-            default -> null;
-        });
+        // Parse ravenwood properties and initialize the "environment".
+        RavenwoodEnvironment.init();
+        Log_ravenwood.setLogLevels(getLogTags());
+        timings.mark("Env & Log Init");
 
-        // Some process-wide initialization:
+        // Native process-wide initialization:
         // - maybe redirect stdout/stderr
         // - override native system property functions
         var lib = RavenwoodInternalUtils.getJniLibraryPath(LIBRAVENWOOD_INITIALIZER_NAME);
         System.load(lib);
+        RavenwoodLogManager.refreshShouldAutoFlush();
         RavenwoodRuntimeNative.reloadNativeLibrary(lib);
         timings.mark("Load ravenwood_initializer JNI");
-
-        // Redirect stdout/stdin to the Log API.
-        RuntimeInit.redirectLogStreams();
-        timings.mark("Redirect Log Streams");
 
         dumpRavenwoodProperties();
         dumpCommandLineArgs();
@@ -211,6 +244,10 @@ public class RavenwoodDriver {
         dumpOtherInfo();
         timings.mark("Dumping Info (Env/Props)");
 
+        // Do the basic set up for the android sysprops.
+        RavenwoodSystemProperties.initialize();
+        timings.mark("SystemProperties Init");
+
         // Disable the built-in HostRuntime
         System.setProperty("use_base_native_hostruntime", "false");
 
@@ -218,14 +255,8 @@ public class RavenwoodDriver {
         System.load(RavenwoodInternalUtils.getJniLibraryPath(RAVENWOOD_NATIVE_RUNTIME_NAME));
         timings.mark("Load ravenwood_runtime JNI");
 
-        RavenwoodLogManager.refreshShouldAutoFlush();
-
         // We can start to use native code
         Log_ravenwood.sUseNativeCode = true;
-
-        // Do the basic set up for the android sysprops.
-        RavenwoodSystemProperties.initialize();
-        timings.mark("SystemProperties Init");
 
         // Enable all log levels for native logging, until we'll have a way to change the native
         // side log level at runtime.
@@ -233,11 +264,7 @@ public class RavenwoodDriver {
         // before loadFrameworkNativeCode() (which uses $ANDROID_LOG_TAGS).
         // This would also prevent libbase from crashing the process (b/381112373) because
         // the string format it accepts is very limited.
-        try {
-            Os.setenv("ANDROID_LOG_TAGS", "*:v", true);
-        } catch (ErrnoException e) {
-            throw new RuntimeException(e);
-        }
+        Os.setenv("ANDROID_LOG_TAGS", "*:v", true);
 
         // Make sure libandroid_runtime is loaded.
         RavenwoodNativeLoader.loadFrameworkNativeCode();
@@ -246,13 +273,18 @@ public class RavenwoodDriver {
         // Integrity check.
         RavenwoodIntegrityChecker.onFrameworkNativeInitialized();
 
-        // Start method logging.
-        RavenwoodMethodCallLogger.getInstance().enable(sRawStdOut);
-
         // Touch some references early to ensure they're <clinit>'ed
         Objects.requireNonNull(Build.TYPE);
         Objects.requireNonNull(Build.VERSION.SDK);
         timings.mark("Misc Framework Init");
+
+        // Initialize compatibility rules.
+        CompatibilityRules.loadSystemRules();
+        timings.mark("CompatibilityRules Init");
+
+        // Bootstrap process-local compat IDs early
+        bootstrapEarlyCompatIds();
+        timings.mark("Bootstrap process-local CompatIds");
 
         // Fonts can only be initialized once
         Typeface.init();
@@ -269,11 +301,19 @@ public class RavenwoodDriver {
         // Do it after the framework is initialized.
         dumpFrameworkInfo();
 
+        // Start method logging.
+        RavenwoodMethodCallLogger.getInstance().enable(sRawStdOut);
+
         // This will let AndroidJUnit4 use the original runner.
         System.setProperty("android.junit.runner",
                 "androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner");
 
-        assertMockitoVersion();
+        // Wire up http/https handling to okhttp
+        URL.setURLStreamHandlerFactory(protocol -> switch (protocol) {
+            case "http" -> new com.android.okhttp.HttpHandler();
+            case "https" -> new com.android.okhttp.HttpsHandler();
+            default -> null;
+        });
 
         LocalServices.removeAllServicesForTest();
         ActivityManager_ravenwood.init(SYSTEM.getIdentifier());
@@ -283,10 +323,6 @@ public class RavenwoodDriver {
         mainThread.start();
         Looper.setMainLooperForTest(mainThread.getLooper());
         timings.mark("Main Thread & Services Init");
-
-        // Initialize compatibility rules.
-        CompatibilityRules.loadSystemRules();
-        timings.mark("CompatibilityRules Init");
 
         // Initialize ApplicationSharedMemory
         initApplicationSharedMemory();
@@ -476,5 +512,56 @@ public class RavenwoodDriver {
         ApplicationSharedMemory.setInstance(ApplicationSharedMemory.fromFileDescriptor(
                         gcInstance.getReadOnlyFileDescriptor(), /* mutable= */ false));
         gcInstance.close();
+    }
+
+    private static void bootstrapEarlyCompatIds() {
+        // Register test rules.
+        CompatibilityRules.initRulesForTest(
+                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_1,
+                        "TEST_COMPAT_ID_1", -1, -1, false, false, false, "", false),
+                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_2,
+                        "TEST_COMPAT_ID_2", -1, -1, true, false, false, "", false),
+                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_3,
+                        "TEST_COMPAT_ID_3", -1, S, false, false, false, "", false),
+                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_4,
+                        "TEST_COMPAT_ID_4", -1, UPSIDE_DOWN_CAKE, false, false, false, "", false),
+                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_5,
+                        "TEST_COMPAT_ID_5", -1, -1, false, false, false, "", false)
+        );
+
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = RavenwoodEnvironment.getInstance().getTargetPackageName();
+        appInfo.targetSdkVersion = RavenwoodVmState.getInstance().getTargetSdkVersion();
+
+        // Create a temporary PlatformCompat instance backed by the fake context
+        PlatformCompat bootstrapCompat = new PlatformCompat(new RavenwoodBootstrapContext());
+
+        long[] allKnownCompatIds = bootstrapCompat.getAllChangeIds();
+        var disabledChanges = bootstrapCompat.getDisabledChanges(appInfo);
+        var enabledChanges = bootstrapCompat.getEnabledChanges(appInfo);
+        var loggableChanges = bootstrapCompat.getLoggableChanges(appInfo);
+
+        // TODO: Inside the system server, all the compat-IDs should be enabled,
+        // due to the `AppCompatCallbacks.install(CHANGES_DISABLED_FOR_SYSTEM_UID, ...)` call.
+        // Basically, isChangeEnabled(XXX, SYSTEM_UID) should always return true.
+        AppCompatCallbacks.install(disabledChanges, enabledChanges, loggableChanges, false,
+                appInfo.targetSdkVersion);
+
+        sAllKnownCompatIds = allKnownCompatIds;
+    }
+
+    /**
+     * Throws if a change ID is unknown.
+     */
+    public static void validateChangeId(long changeId) {
+        if (sAllKnownCompatIds.length == 0) {
+            throw new IllegalStateException("@ChangeId's not initialized yet!");
+        }
+        var known = Arrays.binarySearch(sAllKnownCompatIds, changeId) >= 0;
+        if (!known) {
+            throw new IllegalStateException("@ChangeId " + changeId
+                    + " is not known to Ravenwood. Reach out to g/ravenwood to"
+                    + " get it available on Ravenwood");
+        }
     }
 }

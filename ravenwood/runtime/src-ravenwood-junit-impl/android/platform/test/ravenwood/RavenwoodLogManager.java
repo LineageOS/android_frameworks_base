@@ -53,6 +53,9 @@ public class RavenwoodLogManager {
     private static void maybeStartFlusherThread() {
         synchronized (sLock) {
             if (sFlusherExecutor == null) {
+                // When we disable auto-flushing, make sure to call flush() when the JVM stops
+                Runtime.getRuntime().addShutdownHook(new Thread(RavenwoodLogManager::flush));
+
                 sFlusherExecutor = Executors.newSingleThreadScheduledExecutor(runnable -> {
                     Thread t = new Thread(runnable, "RavenwoodLogFlusher");
                     t.setDaemon(true);

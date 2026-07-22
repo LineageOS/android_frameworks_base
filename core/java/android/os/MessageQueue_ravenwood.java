@@ -18,7 +18,6 @@ package android.os;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.platform.test.ravenwood.RavenwoodImplUtils;
-import android.platform.test.ravenwood.RavenwoodVmState;
 import android.util.IndentingPrintWriter;
 
 import com.android.internal.annotations.GuardedBy;
@@ -36,36 +35,6 @@ import java.util.WeakHashMap;
  */
 public class MessageQueue_ravenwood {
     private MessageQueue_ravenwood() {
-    }
-
-    private static boolean targetsAtLeast(int sdkVersion) {
-        return RavenwoodVmState.getInstance().getTargetSdkVersion() >= sdkVersion;
-    }
-
-    /**
-     * Used by the "combined" version.
-     */
-    static boolean computeUseConcurrent() {
-        // On Ravenwood, @ChangeIds are not yet ready when this method is called,
-        // so manually check the test's target SDK version.
-        var def = targetsAtLeast(android.os.Build.VERSION_CODES.BAKLAVA);
-
-        // Use "ravenwood.prop" to explicitly enable/disable for a specific test.
-        return SystemProperties.getBoolean(
-                "ravenwood.android.os.MessageQueue.useConcurrent", def);
-    }
-
-    /**
-     * Used by the "combineddeli" version.
-     */
-    static boolean computeUseDeliQueue(boolean enable) {
-        // On Ravenwood, @ChangeIds are not yet ready when this method is called,
-        // so manually check the test's target SDK version.
-        var def = targetsAtLeast(android.os.Build.VERSION_CODES.BAKLAVA);
-
-        // Use "ravenwood.prop" to explicitly enable/disable for a specific test.
-        return SystemProperties.getBoolean(
-                "ravenwood.android.os.MessageQueue.useDeliQueue", def);
     }
 
     static void onResetForTestCalled() {
