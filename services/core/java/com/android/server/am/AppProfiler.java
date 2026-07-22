@@ -1413,6 +1413,10 @@ public class AppProfiler {
                         // If this application is now in the background and it
                         // had done UI, then give it the special trim level to
                         // have it free UI resources.
+                        // Note: unfreezeTemporarily is omitted here because an app transitioning
+                        // to background is not yet frozen and won't be eligible for freezing until
+                        // after the freezer grace timeout (e.g. 10s), ensuring this binder IPC
+                        // is delivered immediately without requiring an unfreeze call.
                         if ((thread = app.getThread()) != null) {
                             try {
                                 thread.scheduleTrimMemory(
@@ -1426,34 +1430,6 @@ public class AppProfiler {
                 });
     }
 
-    @GuardedBy({"mService", "mProcLock"})
-    private void trimMemoryUiHiddenIfNecessaryLSP(ProcessRecord app) {
-        if ((app.getProcState() >= ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND
-                || app.isSystemNoUi()) && app.mProfile.hasPendingUiClean()) {
-            // If this application is now in the background and it
-            // had done UI, then give it the special trim level to
-            // have it free UI resources.
-            scheduleTrimMemoryLSP(app, ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN,
-                    "Trimming memory of bg-ui ");
-            app.mProfile.setPendingUiClean(false);
-        }
-    }
-
-    @GuardedBy({"mService", "mProcLock"})
-    private void scheduleTrimMemoryLSP(ProcessRecord app, int level, String msg) {
-        IApplicationThread thread;
-        if (app.mProfile.getTrimMemoryLevel() < level && (thread = app.getThread()) != null) {
-            try {
-                if (DEBUG_SWITCH || DEBUG_OOM_ADJ) {
-                    Slog.v(TAG_OOM_ADJ, msg + app.processName + " to " + level);
-                }
-                mService.getCachedAppOptimizer().unfreezeTemporarily(app,
-                        CachedAppOptimizer.UNFREEZE_REASON_TRIM_MEMORY);
-                thread.scheduleTrimMemory(level);
-            } catch (RemoteException e) {
-            }
-        }
-    }
 
     /**
      * Ask a given process to GC right now.
