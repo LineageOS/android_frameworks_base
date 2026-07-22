@@ -60,7 +60,6 @@ val Kosmos.notificationsPlaceholderViewModelFactory by Fixture {
                 mediaCarouselInteractor = mediaCarouselInteractor,
                 wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
                 mediaViewModelFactory = mediaViewModelFactory,
-                context = applicationContext,
             )
         }
     }

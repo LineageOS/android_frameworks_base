@@ -91,20 +91,12 @@ constructor(
     val emptyShadeComposer: EmptyShadeContent,
     val emptyShadeViewModelFactory: EmptyShadeViewModelImpl.Factory,
     private val mediaViewModelFactory: MediaViewModel.Factory,
-    @ShadeDisplayAware private val context: Context,
 ) :
     HydratedActivatable(),
     ActivatableFlowDumper by ActivatableFlowDumperImpl(
         dumpManager = dumpManager,
         tag = "NotificationsPlaceholderViewModel",
     ) {
-
-    // Padding between (top of notif stack scrim background, top of notif stack contents)
-    private val stackTopPadding: Float
-        get() {
-            val resId = R.dimen.notification_side_paddings_single
-            return context.resources.getDimensionPixelSize(resId).toFloat()
-        }
 
     val isEmptyShadeVisible =
         if (EmptyShadeInCompose.isEnabled) {
@@ -156,7 +148,7 @@ constructor(
      * Composables, we should consider moving this clamping logic into a custom transition for the
      * placeholder.
      */
-    fun setStackScrollTop(value: Float) {
+    fun setStackScrollTop(value: Float, stackTopPadding: Float = 0f) {
         val finalValue =
             if (Flags.umoHeadsUp()) {
                 val bounds = placeholderStateStorage.getShadeMediaBounds()
