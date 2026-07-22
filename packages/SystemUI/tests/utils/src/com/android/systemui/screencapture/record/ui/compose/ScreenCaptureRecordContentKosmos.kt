@@ -18,13 +18,9 @@ package com.android.systemui.screencapture.record.ui.compose
 
 import androidx.compose.animation.core.Transition
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.screencapture.record.camera.ui.viewmodel.screenCaptureCameraTransformationViewModelFactory
-import com.android.systemui.screencapture.record.camera.ui.viewmodel.screenCaptureCameraViewModelFactory
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.smallscreen.ui.compose.LegacySmallScreenCaptureRecordContent
-import com.android.systemui.screencapture.record.smallscreen.ui.compose.SmallScreenCaptureRecordContent
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.cameraBackgroundPickerViewModelFactory
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.markupColorPickerViewModelFactory
+import com.android.systemui.screencapture.record.smallscreen.ui.compose.smallScreenCaptureRecordContent
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.smallScreenCaptureRecordViewModelFactory
 import com.android.systemui.screencapture.record.ui.viewmodel.screenCaptureRecordViewModelFactory
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
@@ -43,16 +39,5 @@ fun Kosmos.screenCaptureRecordContent(
                 viewModelFactory = smallScreenCaptureRecordViewModelFactory,
             )
         },
-        smallScreenCaptureRecordContent = {
-            SmallScreenCaptureRecordContent(
-                window = null,
-                visibilityTransition = transition,
-                viewModelFactory = smallScreenCaptureRecordViewModelFactory,
-                cameraBackgroundPickerViewModelFactory = cameraBackgroundPickerViewModelFactory,
-                markupColorPickerViewModelFactory = markupColorPickerViewModelFactory,
-                cameraViewModelFactory = screenCaptureCameraViewModelFactory,
-                cameraTransformationViewModelFactory =
-                    screenCaptureCameraTransformationViewModelFactory,
-            )
-        },
+        smallScreenCaptureRecordContent = { smallScreenCaptureRecordContent(transition) },
     )
