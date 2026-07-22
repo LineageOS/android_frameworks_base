@@ -188,8 +188,8 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         values.put(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME, gatewayPackageName);
 
         int isLimitedData = 0;
-        /* @AuditFeature */ int feature = 0;
-        /* @EntryType */ int entryType = 0;
+        @AuditLogDataEntry.AuditFeature int feature = 0;
+        @AuditLogDataEntry.EntryType int entryType = 0;
         String trigger = null;
         String destinationPackageName = null;
         int destinationUid = -1;
@@ -208,9 +208,6 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
 
         values.put(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA, isLimitedData);
-        // TODO(b/507469257): Once CL 40630856 lands, replace inline block comments with
-        // actual @AuditLogDataEntry.AuditFeature and @AuditLogDataEntry.EntryType
-        // annotations.
         values.put(SqliteAuditLogSchema.COLUMN_FEATURE, feature);
         values.put(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE, entryType);
         values.put(SqliteAuditLogSchema.COLUMN_TRIGGER, trigger);
@@ -398,10 +395,10 @@ class SqliteAuditLogDatabase implements AutoCloseable {
 
                 while (cursor.moveToNext()) {
                     long id = cursor.getLong(idIdx);
-                    int entryType = cursor.getInt(entryTypeIdx);
+                    @AuditLogDataEntry.EntryType int entryType = cursor.getInt(entryTypeIdx);
                     long timestamp = cursor.getLong(timestampIdx);
                     String auditedPkg = cursor.getString(auditedPkgIdx);
-                    int feature = cursor.getInt(featureIdx);
+                    @AuditLogDataEntry.AuditFeature int feature = cursor.getInt(featureIdx);
                     String trigger = cursor.getString(triggerIdx);
                     String destPkg = cursor.getString(destPkgIdx);
                     String egressedQuery = cursor.getString(egressedQueryIdx);
@@ -525,8 +522,11 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             super(
                     new CustomFolderDatabaseContext(context, folder),
                     SqliteAuditLogSchema.DATABASE_NAME,
-                    null,
-                    SqliteAuditLogSchema.DATABASE_VERSION);
+                    SqliteAuditLogSchema.DATABASE_VERSION,
+                    new SQLiteDatabase.OpenParams.Builder()
+                            .setSynchronousMode(SQLiteDatabase.SYNC_MODE_NORMAL)
+                            .addOpenFlags(SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)
+                            .build());
         }
 
         @Override
@@ -545,8 +545,10 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
 
         @Override
-        public void onConfigure(SQLiteDatabase db) {
-            db.enableWriteAheadLogging();
+        public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            // Audit logs are cache-like; wiping on schema upgrade is intentional.
+            db.execSQL(SqliteAuditLogSchema.DROP_TABLE_SQL);
+            onCreate(db);
         }
     }
 

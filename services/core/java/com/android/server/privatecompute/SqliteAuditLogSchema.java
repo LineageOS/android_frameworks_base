@@ -21,7 +21,7 @@ final class SqliteAuditLogSchema {
     private SqliteAuditLogSchema() {}
 
     static final String DATABASE_NAME = "audit_logs.db";
-    static final int DATABASE_VERSION = 1;
+    static final int DATABASE_VERSION = 2;
 
     static final String TABLE_NAME = "audit_logs";
     static final String COLUMN_ID = "id";
@@ -76,7 +76,7 @@ final class SqliteAuditLogSchema {
                     + " TEXT, "
                     + COLUMN_DATA_BUNDLE
                     + " BLOB NOT NULL"
-                    + ");";
+                    + ") STRICT;";
 
     static final String CREATE_INDEX_ENTRY_TYPE_TIMESTAMP_SQL =
             "CREATE INDEX idx_audit_logs_entry_type_timestamp ON "
