@@ -61,6 +61,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.android.internal.R;
@@ -386,8 +387,8 @@ public class AppLockActivity extends Activity {
                         }
                         final boolean success = getPackageManager()
                                 .setPackageAppLockEnabled(packageName, newAppLockEnabled);
-                        showResultToast(success, packageName, packageLabel, newAppLockEnabled);
-                        if (!showSettingsPromoIfNeeded(success, newAppLockEnabled)) {
+                        if (!showSettingsPromoIfNeeded(success, newAppLockEnabled, packageLabel)) {
+                            showResultToast(success, packageName, packageLabel, newAppLockEnabled);
                             if (DEBUG) {
                                 Slog.d(TAG, "Finishing, promo was not shown");
                             }
@@ -461,7 +462,8 @@ public class AppLockActivity extends Activity {
      *         {@code true}, the caller must not finish the activity to allow user interaction with
      *         the dialog.
      */
-    private boolean showSettingsPromoIfNeeded(boolean success, boolean newAppLockEnabled) {
+    private boolean showSettingsPromoIfNeeded(boolean success, boolean newAppLockEnabled,
+            CharSequence packageLabel) {
         if (DEBUG) {
             Slog.d(TAG, "showSettingsPromoIfNeeded() called with success=" + success
                     + ", newAppLockEnabled=" + newAppLockEnabled);
@@ -509,7 +511,7 @@ public class AppLockActivity extends Activity {
             Settings.Secure.putIntForUser(contentResolver,
                     Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
                     Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED, userId);
-            showSettingsPromoDialog(appLockSettingsIntent);
+            showSettingsPromoDialog(appLockSettingsIntent, packageLabel);
             return true;
         } else {
             // Increment enablement count
@@ -526,7 +528,7 @@ public class AppLockActivity extends Activity {
     /**
      * Inflates the bottom-sheet promotion dialog UI into the current activity.
      */
-    private void showSettingsPromoDialog(Intent appLockSettingsIntent) {
+    private void showSettingsPromoDialog(Intent appLockSettingsIntent, CharSequence packageLabel) {
         // Apply a slide-up transition for the promotion dialog to ensure a smooth visual transition
         // after the biometric authentication prompt is dismissed.
         // Disable the transition in test environment.
@@ -536,6 +538,9 @@ public class AppLockActivity extends Activity {
         }
 
         setContentView(R.layout.app_lock_settings_promo_dialog);
+        final TextView descriptionView = findViewById(R.id.app_lock_promo_description);
+        descriptionView.setText(getString(
+                R.string.app_lock_settings_promo_dialog_description, packageLabel));
 
         // Dismiss App Lock settings promotion dialog when the transparent background is tapped.
         final View rootLayout = findViewById(R.id.app_lock_promo_activity_layout);

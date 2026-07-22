@@ -3780,6 +3780,7 @@
   <java-symbol type="id" name="app_lock_promo_dialog_bottom_sheet_divider" />
   <java-symbol type="id" name="app_lock_promo_dialog_scroll_view" />
   <java-symbol type="id" name="app_lock_promo_activity_layout" />
+  <java-symbol type="id" name="app_lock_promo_description" />
   <java-symbol type="id" name="app_lock_settings_promo_dialog_positive_button" />
   <java-symbol type="id" name="app_lock_settings_promo_dialog_negative_button" />
   <java-symbol type="id" name="locked_app_activity_external_display_message_id" />
