@@ -2966,6 +2966,8 @@
     <string name="keyboard_key_move_end">End</string>
     <!-- Name used to refer to the "Insert" key on the keyboard. -->
     <string name="keyboard_key_insert">Insert</string>
+    <!-- Name used to refer to the "Quick Insert" key on the keyboard. -->
+    <string name="keyboard_key_quick_insert">Quick Insert</string>
     <!-- Name used to refer to the "Num Lock" key on the keyboard. -->
     <string name="keyboard_key_num_lock">Num Lock</string>
     <!-- Name used to refer to keys on the numeric pad of the keyboard, e.g. "Numpad 9". -->
@@ -3100,6 +3102,8 @@
     <string name="input_switch_input_language_next">Switch to next language</string>
     <!-- User visible title for the keyboard shortcut that switches input language (previous language). [CHAR LIMIT=70] -->
     <string name="input_switch_input_language_previous">Switch to previous language</string>
+    <!-- User visible title for the keyboard shortcut that toggles Caps Lock. [CHAR LIMIT=70] -->
+    <string name="input_toggle_caps_lock">Enable / Disable Caps Lock</string>
     <!-- User visible title for the keyboard shortcut that accesses emoji. [CHAR LIMIT=70] -->
     <string name="input_access_emoji">Access emoji</string>
     <!-- User visible title for the keyboard shortcut that accesses voice typing. [CHAR LIMIT=70] -->

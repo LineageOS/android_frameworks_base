@@ -23,7 +23,9 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.KeyEvent.KEYCODE_BRIGHTNESS_DOWN
 import android.view.KeyEvent.KEYCODE_BRIGHTNESS_UP
+import android.view.KeyEvent.KEYCODE_CONTEXTUAL_INSERT
 import android.view.KeyEvent.KEYCODE_EMOJI_PICKER
+import android.view.KeyEvent.META_FUNCTION_ON
 import android.view.KeyEvent.META_META_ON
 import android.view.KeyboardShortcutGroup
 import android.view.WindowManager.KeyboardShortcutsReceiver
@@ -60,6 +62,8 @@ class InputShortcutsSourceTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        kosmos.fakeInputManager.addPhysicalKeyboard(TEST_DEVICE_ID)
+        kosmos.fakeInputManager.setSupportedKeys(TEST_DEVICE_ID, listOf(KEYCODE_CONTEXTUAL_INSERT))
         whenever(mockWindowManager.requestImeKeyboardShortcuts(any(), any())).thenAnswer {
             val receiver = it.arguments[0] as KeyboardShortcutsReceiver
             receiver.onKeyboardShortcutsReceived(wmImeShortcutGroups)
@@ -194,6 +198,68 @@ class InputShortcutsSourceTest : SysuiTestCase() {
 
             assertThat(shortcuts).doesNotContain(keyboardBacklightShortcuts[0])
             assertThat(shortcuts).doesNotContain(keyboardBacklightShortcuts[1])
+        }
+
+    @Test
+    @DisableFlags(FLAG_SHORTCUT_HELPER_KEY_GLYPH)
+    fun shortcutGroups_doesNotContainCapsLockShortcutByDefault() =
+        testScope.runTest {
+            wmImeShortcutGroups = null
+
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+
+            assertThat(groups).hasSize(1)
+            assertThat(groups[0].label.toString())
+                .isEqualTo(context.getString(R.string.shortcut_helper_category_input))
+
+            val shortcutLabels = groups[0].items.map { it.label.toString() }
+
+            assertThat(shortcutLabels)
+                .doesNotContain(context.getString(R.string.input_toggle_caps_lock))
+        }
+
+    @Test
+    @EnableFlags(FLAG_SHORTCUT_HELPER_KEY_GLYPH)
+    fun shortcutGroups_flagEnabled_quickInsertPresent_returnsQuickInsertCapsLockShortcut() =
+        testScope.runTest {
+            val deviceIdWithQuickInsert = 5678
+            kosmos.fakeInputManager.addPhysicalKeyboard(deviceIdWithQuickInsert)
+            kosmos.fakeInputManager.setSupportedKeys(
+                deviceIdWithQuickInsert,
+                listOf(KEYCODE_CONTEXTUAL_INSERT),
+            )
+            wmImeShortcutGroups = null
+
+            val groups = source.shortcutGroups(deviceIdWithQuickInsert)
+
+            val shortcuts = groups[0].items.map { c -> Triple(c.label, c.modifiers, c.keycode) }
+
+            val capsLockShortcut =
+                Triple(
+                    context.getString(R.string.input_toggle_caps_lock),
+                    META_FUNCTION_ON,
+                    KEYCODE_CONTEXTUAL_INSERT,
+                )
+
+            assertThat(shortcuts).contains(capsLockShortcut)
+        }
+
+    @Test
+    @EnableFlags(FLAG_SHORTCUT_HELPER_KEY_GLYPH)
+    fun shortcutGroups_flagEnabled_quickInsertNotPresent_doesNotReturnCapsLockShortcut() =
+        testScope.runTest {
+            kosmos.fakeInputManager.removeKeysFromKeyboard(
+                TEST_DEVICE_ID,
+                KEYCODE_CONTEXTUAL_INSERT,
+            )
+            wmImeShortcutGroups = null
+
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+
+            val shortcutLabels = groups[0].items.map { it.label.toString() }
+
+            assertThat(shortcutLabels)
+                .doesNotContain(context.getString(R.string.input_toggle_caps_lock))
         }
 
     companion object {

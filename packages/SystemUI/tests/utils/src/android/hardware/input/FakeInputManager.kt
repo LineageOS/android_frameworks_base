@@ -51,6 +51,10 @@ class FakeInputManager {
             VIRTUAL_KEYBOARD to allKeyCodes.toMutableSet()
         )
 
+    fun setSupportedKeys(deviceId: Int, keyCodes: List<Int>) {
+        supportedKeyCodesByDeviceId[deviceId] = keyCodes.toMutableSet()
+    }
+
     private var inputDeviceListener: InputDeviceListener? = null
     private val customInputGestures: MutableMap<Trigger, InputGestureData> = mutableMapOf()
     var addCustomInputGestureErrorCode = CUSTOM_INPUT_GESTURE_RESULT_ERROR_ALREADY_EXISTS
