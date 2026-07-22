@@ -98,7 +98,6 @@ import android.view.ImeFocusController;
 import android.view.InputChannel;
 import android.view.InputEvent;
 import android.view.InputEventSender;
-import android.view.InsetsController;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewRootImpl;
@@ -2771,55 +2770,43 @@ public final class InputMethodManager {
     }
 
     /**
-     * Returns the IME show animation duration override for a given view tree.
+     * Returns the IME show animation duration override for a given view tree in milliseconds.
      *
      * @param view the view to query the view tree of
-     * @return the duration override, or {@code null} if no override is set or if the view has no
-     *     associated {@link WindowInsetsController}
-     * @see #setImeShowAnimationDurationOverride(View, Duration)
+     * @return the duration override in milliseconds, or {@code -1} if no override is set or if the
+     *     view has no associated {@link WindowInsetsController}
+     * @see #setImeShowAnimationDurationOverrideMillis(View, long)
      */
     @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
-    @Nullable
-    public Duration getImeShowAnimationDurationOverride(@NonNull View view) {
+    public long getImeShowAnimationDurationOverrideMillis(@NonNull View view) {
         Objects.requireNonNull(view, "view must not be null");
 
         var controller = view.getWindowInsetsController();
         if (controller == null) {
-            return null;
+            return WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE;
         }
 
-        var durationMillis = controller.getImeShowAnimationDurationOverride();
-        if (durationMillis == WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE) {
-            return null;
-        }
-
-        return Duration.ofMillis(durationMillis);
+        return controller.getImeShowAnimationDurationOverride();
     }
 
     /**
-     * Returns the IME hide animation duration override for a given view tree.
+     * Returns the IME hide animation duration override for a given view tree in milliseconds.
      *
      * @param view the view to query the view tree of
-     * @return the duration override, or {@code null} if no override is set or if the view has no
-     *     associated {@link WindowInsetsController}
-     * @see #setImeHideAnimationDurationOverride(View, Duration)
+     * @return the duration override in milliseconds, or {@code -1} if no override is set or if the
+     *     view has no associated {@link WindowInsetsController}
+     * @see #setImeHideAnimationDurationOverrideMillis(View, long)
      */
     @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
-    @Nullable
-    public Duration getImeHideAnimationDurationOverride(@NonNull View view) {
+    public long getImeHideAnimationDurationOverrideMillis(@NonNull View view) {
         Objects.requireNonNull(view, "view must not be null");
 
         var controller = view.getWindowInsetsController();
         if (controller == null) {
-            return null;
+            return WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE;
         }
 
-        var durationMillis = controller.getImeHideAnimationDurationOverride();
-        if (durationMillis == WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE) {
-            return null;
-        }
-
-        return Duration.ofMillis(durationMillis);
+        return controller.getImeHideAnimationDurationOverride();
     }
 
     /**
@@ -2832,8 +2819,8 @@ public final class InputMethodManager {
      *
      * <ul>
      *   <li>The value getting clamped to a reasonable range by the system. Call {@link
-     *       #getImeShowAnimationDurationOverride} after calling this setter to obtain the value
-     *       after it has been clamped.
+     *       #getImeShowAnimationDurationOverrideMillis} after calling this setter to obtain the
+     *       value after it has been clamped.
      *   <li>The current {@link android.animation.ValueAnimator#getDurationScale animation duration
      *       scale}.
      *   <li>Whether the relevant window is in multi-window mode, in which case the system directly
@@ -2841,14 +2828,14 @@ public final class InputMethodManager {
      * </ul>
      *
      * @param view the view whose tree the duration override is to be applied to
-     * @param duration the non-negative duration override being set, or {@code null} to clear the
-     *     duration override.
-     * @throws IllegalArgumentException If the provided duration is negative
+     * @param durationMillis the non-negative duration override in milliseconds being set, or
+     *     {@code -1} to clear the duration override.
+     * @throws IllegalArgumentException If the provided duration is negative and not {@code -1}
      */
     @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
-    public void setImeShowAnimationDurationOverride(
-            @NonNull View view, @Nullable Duration duration) {
-        setImeAnimationDurationOverride(view, duration, /* show= */ true);
+    public void setImeShowAnimationDurationOverrideMillis(
+            @NonNull View view, long durationMillis) {
+        setImeAnimationDurationOverrideMillis(view, durationMillis, /* show= */ true);
     }
 
     /**
@@ -2861,8 +2848,8 @@ public final class InputMethodManager {
      *
      * <ul>
      *   <li>The value getting clamped to a reasonable range by the system. Call {@link
-     *       #getImeHideAnimationDurationOverride} after calling this setter to obtain the value
-     *       after it has been clamped.
+     *       #getImeHideAnimationDurationOverrideMillis} after calling this setter to obtain the
+     *       value after it has been clamped.
      *   <li>The current {@link android.animation.ValueAnimator#getDurationScale animation duration
      *       scale}.
      *   <li>Whether the relevant window is in multi-window mode, in which case the system directly
@@ -2870,33 +2857,29 @@ public final class InputMethodManager {
      * </ul>
      *
      * @param view the view whose tree the duration override is to be applied to
-     * @param duration the non-negative duration override being set, or {@code null} to clear the
-     *     duration override.
-     * @throws IllegalArgumentException If the provided duration is negative
+     * @param durationMillis the non-negative duration override in milliseconds being set, or
+     *     {@code -1} to clear the duration override.
+     * @throws IllegalArgumentException If the provided duration is negative and not {@code -1}
      */
     @FlaggedApi(Flags.FLAG_CONFIGURABLE_IME_ANIMATION_DURATION)
-    public void setImeHideAnimationDurationOverride(
-            @NonNull View view, @Nullable Duration duration) {
-        setImeAnimationDurationOverride(view, duration, /* show= */ false);
+    public void setImeHideAnimationDurationOverrideMillis(
+            @NonNull View view, long durationMillis) {
+        setImeAnimationDurationOverrideMillis(view, durationMillis, /* show= */ false);
     }
 
-    private void setImeAnimationDurationOverride(
-            @NonNull View view, @Nullable Duration duration, boolean show) {
+    private void setImeAnimationDurationOverrideMillis(
+            @NonNull View view, long durationMillis, boolean show) {
         Objects.requireNonNull(view, "view must not be null");
         Preconditions.checkArgument(
-                duration == null || !duration.isNegative(),
-                "IME animation duration override must not be negative");
+                durationMillis >= -1,
+                "IME animation duration override must be non-negative or equal to -1");
 
-        if (duration != null && duration.compareTo(MAX_IME_ANIMATION_DURATION_OVERRIDE) > 0) {
-            duration = MAX_IME_ANIMATION_DURATION_OVERRIDE;
+        if (durationMillis > MAX_IME_ANIMATION_DURATION_OVERRIDE.toMillis()) {
+            durationMillis = MAX_IME_ANIMATION_DURATION_OVERRIDE.toMillis();
         }
 
         var controller = view.getWindowInsetsController();
         if (controller != null) {
-            long durationMillis =
-                    duration != null
-                            ? duration.toMillis()
-                            : InsetsController.NO_ANIMATION_DURATION_OVERRIDE;
             if (show) {
                 controller.setImeShowAnimationDurationOverride(durationMillis);
             } else {

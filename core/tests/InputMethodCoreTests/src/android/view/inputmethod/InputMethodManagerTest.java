@@ -20,7 +20,6 @@ import static android.view.Display.DEFAULT_DISPLAY;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.AdditionalMatchers.not;
 import static org.mockito.Mockito.eq;
@@ -44,8 +43,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.time.Duration;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class InputMethodManagerTest {
@@ -67,13 +64,13 @@ public class InputMethodManagerTest {
 
         when(mockInsetsController.getImeShowAnimationDurationOverride()).thenReturn(345L);
         when(mockInsetsController.getImeHideAnimationDurationOverride()).thenReturn(-1L);
-        assertEquals(Duration.ofMillis(345), mImm.getImeShowAnimationDurationOverride(mockView));
-        assertNull(mImm.getImeHideAnimationDurationOverride(mockView));
+        assertEquals(345, mImm.getImeShowAnimationDurationOverrideMillis(mockView));
+        assertEquals(-1, mImm.getImeHideAnimationDurationOverrideMillis(mockView));
 
         when(mockInsetsController.getImeShowAnimationDurationOverride()).thenReturn(-1L);
         when(mockInsetsController.getImeHideAnimationDurationOverride()).thenReturn(876L);
-        assertNull(mImm.getImeShowAnimationDurationOverride(mockView));
-        assertEquals(Duration.ofMillis(876), mImm.getImeHideAnimationDurationOverride(mockView));
+        assertEquals(-1, mImm.getImeShowAnimationDurationOverrideMillis(mockView));
+        assertEquals(876, mImm.getImeHideAnimationDurationOverrideMillis(mockView));
     }
 
     @Test
@@ -82,18 +79,18 @@ public class InputMethodManagerTest {
         var mockInsetsController = mockView.getWindowInsetsController();
         var inOrder = inOrder(mockInsetsController);
 
-        mImm.setImeShowAnimationDurationOverride(mockView, Duration.ofMillis(500));
+        mImm.setImeShowAnimationDurationOverrideMillis(mockView, 500L);
         inOrder.verify(mockInsetsController).setImeShowAnimationDurationOverride(500);
 
-        mImm.setImeHideAnimationDurationOverride(mockView, Duration.ofSeconds(2));
+        mImm.setImeHideAnimationDurationOverrideMillis(mockView, 2000L);
         inOrder.verify(mockInsetsController).setImeHideAnimationDurationOverride(2000);
 
-        mImm.setImeShowAnimationDurationOverride(mockView, null);
+        mImm.setImeShowAnimationDurationOverrideMillis(mockView, -1L);
         inOrder.verify(mockInsetsController)
                 .setImeShowAnimationDurationOverride(
                         WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE);
 
-        mImm.setImeHideAnimationDurationOverride(mockView, null);
+        mImm.setImeHideAnimationDurationOverrideMillis(mockView, -1L);
         inOrder.verify(mockInsetsController)
                 .setImeHideAnimationDurationOverride(
                         WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE);
@@ -107,12 +104,13 @@ public class InputMethodManagerTest {
         var mockInsetsController = mockView.getWindowInsetsController();
         var inOrder = inOrder(mockInsetsController);
 
-        mImm.setImeShowAnimationDurationOverride(mockView, Duration.ofHours(1));
+        mImm.setImeShowAnimationDurationOverrideMillis(mockView, 60L * 60 * 1000 /* 1 hour */);
         inOrder.verify(mockInsetsController)
                 .setImeShowAnimationDurationOverride(
                         InputMethodManager.MAX_IME_ANIMATION_DURATION_OVERRIDE.toMillis());
 
-        mImm.setImeHideAnimationDurationOverride(mockView, Duration.ofDays(3000));
+        mImm.setImeHideAnimationDurationOverrideMillis(
+                mockView, 3000L * 24 * 60 * 60 * 1000 /* 3000 days */);
         inOrder.verify(mockInsetsController)
                 .setImeHideAnimationDurationOverride(
                         InputMethodManager.MAX_IME_ANIMATION_DURATION_OVERRIDE.toMillis());
@@ -127,14 +125,14 @@ public class InputMethodManagerTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> mImm.setImeShowAnimationDurationOverride(mockView, Duration.ofSeconds(-5)));
+                () -> mImm.setImeShowAnimationDurationOverrideMillis(mockView, -5000L));
         verify(mockInsetsController, never())
                 .setImeShowAnimationDurationOverride(
                         not(eq(WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE)));
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> mImm.setImeHideAnimationDurationOverride(mockView, Duration.ofSeconds(-12)));
+                () -> mImm.setImeHideAnimationDurationOverrideMillis(mockView, -12000L));
         verify(mockInsetsController, never())
                 .setImeHideAnimationDurationOverride(
                         not(eq(WindowInsetsController.NO_ANIMATION_DURATION_OVERRIDE)));
