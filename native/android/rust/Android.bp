@@ -29,6 +29,14 @@ rust_bindgen {
     ],
 }
 
+cc_library_static {
+    name: "libmemorybudgetmanager_looper_wrapper",
+    srcs: ["looper_wrapper.cpp"],
+    shared_libs: [
+        "libutils",
+    ],
+}
+
 rust_ffi_static {
     name: "libmemorybudgetmanager_rust",
     crate_name: "memorybudgetmanager",
@@ -41,9 +49,13 @@ rust_ffi_static {
         "memory_budget_service_aidl-rust",
         "libmemorybudgetmanager_bindgen",
     ],
-    // We don't link libandroid here to avoid circular dependency,
-    // as this static library will be linked into libandroid.so which
-    // provides the ALooper symbols.
+    whole_static_libs: [
+        "libmemorybudgetmanager_looper_wrapper",
+    ],
+    shared_libs: [
+        // We link libutils directly for Looper without needing libandroid.so.
+        "libutils",
+    ],
 }
 
 rust_test {
@@ -58,6 +70,9 @@ rust_test {
         "libbinder_rs",
         "memory_budget_service_aidl-rust",
         "libmemorybudgetmanager_bindgen",
+    ],
+    static_libs: [
+        "libmemorybudgetmanager_looper_wrapper",
     ],
     shared_libs: [
         "libandroid",

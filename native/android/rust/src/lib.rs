@@ -41,67 +41,81 @@ pub use memorybudgetmanager_bindgen::{
 // Import variants of AMemoryBudgetResult for easier use.
 use AMemoryBudgetResult::*;
 
-/// A safe, reference-counted wrapper around Android's `ALooper`.
+/// A safe, reference-counted wrapper around Android's `Looper`
 pub struct Looper {
-    ptr: NonNull<c_void>,
+    ptr: NonNull<sys::RustLooper>,
 }
 
-// SAFETY: ALooper is thread-safe by design in Android.
+// SAFETY: Looper is thread-safe by design in Android.
 unsafe impl Send for Looper {}
 unsafe impl Sync for Looper {}
 
 impl Looper {
-    /// Wraps a raw `ALooper` pointer.
-    ///
-    /// Automatically increments the reference count via `ALooper_acquire`.
+    /// Wraps a raw `Looper` pointer.
     ///
     /// # Safety
     ///
-    /// The pointer must reference a valid ALooper instance or null.
+    /// The pointer must reference a valid Looper instance or null.
     pub unsafe fn acquire_raw(ptr: *mut c_void) -> Option<Self> {
+        let ptr = unsafe { sys::RustLooper_fromRaw(ptr) };
         let ptr = NonNull::new(ptr)?;
-        // SAFETY: The caller provides a pointer to a valid instance.
-        unsafe { sys::ALooper_acquire(ptr.as_ptr()) };
         Some(Self { ptr })
     }
 
     /// Gets the looper associated with the current thread, if one exists.
     pub fn for_thread() -> Option<Self> {
-        // SAFETY: Always safe to call.
-        let ptr = unsafe { sys::ALooper_forThread() };
-        // SAFETY: `ALooper_forThread()` returns a valid ALooper instance or null.
-        unsafe { Self::acquire_raw(ptr) }
+        let ptr = unsafe { sys::RustLooper_getForThread() };
+        let ptr = NonNull::new(ptr)?;
+        Some(Self { ptr })
     }
 
     /// Checks if the current executing thread is the one driving this Looper.
     pub fn is_current_thread(&self) -> bool {
-        // SAFETY: Always safe to call.
-        let thread_ptr = unsafe { sys::ALooper_forThread() };
-        self.ptr.as_ptr() == thread_ptr
+        unsafe { sys::RustLooper_isCurrentThread(self.ptr.as_ptr()) }
+    }
+
+    /// Adds a file descriptor to be polled by the looper.
+    pub unsafe fn add_fd(
+        &self,
+        fd: c_int,
+        ident: c_int,
+        events: c_int,
+        callback: sys::Looper_callbackFunc,
+        data: *mut c_void,
+    ) -> c_int {
+        unsafe { sys::RustLooper_addFd(self.ptr.as_ptr(), fd, ident, events, callback, data) }
+    }
+
+    /// Removes a file descriptor from the looper.
+    pub unsafe fn remove_fd(&self, fd: c_int) -> c_int {
+        unsafe { sys::RustLooper_removeFd(self.ptr.as_ptr(), fd) }
     }
 }
 
 impl Clone for Looper {
     fn clone(&self) -> Self {
-        unsafe {
-            sys::ALooper_acquire(self.ptr.as_ptr());
-        }
-        Self { ptr: self.ptr }
+        let ptr = unsafe { sys::RustLooper_clone(self.ptr.as_ptr()) };
+        let ptr = NonNull::new(ptr).expect("RustLooper_clone returned null");
+        Self { ptr }
     }
 }
 
 impl Drop for Looper {
     fn drop(&mut self) {
-        unsafe {
-            sys::ALooper_release(self.ptr.as_ptr());
-        }
+        unsafe { sys::RustLooper_free(self.ptr.as_ptr()) };
     }
 }
 
 mod sys {
     use std::os::raw::{c_int, c_void};
 
-    pub type ALooper_callbackFunc =
+    // Opaque type
+    #[repr(C)]
+    pub struct RustLooper {
+        _unused: [u8; 0],
+    }
+
+    pub type Looper_callbackFunc =
         Option<unsafe extern "C" fn(fd: c_int, events: c_int, data: *mut c_void) -> c_int>;
 
     pub const ALOOPER_POLL_CALLBACK: c_int = -2;
@@ -110,18 +124,20 @@ mod sys {
     pub const ALOOPER_EVENT_HANGUP: c_int = 1 << 3;
 
     unsafe extern "C" {
-        pub fn ALooper_acquire(looper: *mut c_void);
-        pub fn ALooper_release(looper: *mut c_void);
-        pub fn ALooper_forThread() -> *mut c_void;
-        pub fn ALooper_addFd(
-            looper: *mut c_void,
+        pub fn RustLooper_getForThread() -> *mut RustLooper;
+        pub fn RustLooper_fromRaw(ptr: *mut c_void) -> *mut RustLooper;
+        pub fn RustLooper_clone(looper: *mut RustLooper) -> *mut RustLooper;
+        pub fn RustLooper_free(looper: *mut RustLooper);
+        pub fn RustLooper_isCurrentThread(looper: *mut RustLooper) -> bool;
+        pub fn RustLooper_addFd(
+            looper: *mut RustLooper,
             fd: c_int,
             ident: c_int,
             events: c_int,
-            callback: ALooper_callbackFunc,
+            callback: Looper_callbackFunc,
             data: *mut c_void,
         ) -> c_int;
-        pub fn ALooper_removeFd(looper: *mut c_void, fd: c_int) -> c_int;
+        pub fn RustLooper_removeFd(looper: *mut RustLooper, fd: c_int) -> c_int;
     }
 }
 
@@ -705,8 +721,7 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
     let mut success = true;
     if let Some(ref fd) = watcher_inner.package_fd {
         if unsafe {
-            sys::ALooper_addFd(
-                watcher_inner.looper.ptr.as_ptr(),
+            watcher_inner.looper.add_fd(
                 fd.as_raw_fd(),
                 sys::ALOOPER_POLL_CALLBACK,
                 sys::ALOOPER_EVENT_INPUT,
@@ -722,8 +737,7 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
     if success {
         if let Some(ref fd) = watcher_inner.process_fd {
             if unsafe {
-                sys::ALooper_addFd(
-                    watcher_inner.looper.ptr.as_ptr(),
+                watcher_inner.looper.add_fd(
                     fd.as_raw_fd(),
                     sys::ALOOPER_POLL_CALLBACK,
                     sys::ALOOPER_EVENT_INPUT,
@@ -761,13 +775,13 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_destroy(watcher: *mut AMemoryBudge
     if let Some(ref fd) = inner.package_fd {
         // SAFETY: inner.looper is valid, fd is valid.
         unsafe {
-            sys::ALooper_removeFd(inner.looper.ptr.as_ptr(), fd.as_raw_fd());
+            inner.looper.remove_fd(fd.as_raw_fd());
         }
     }
     if let Some(ref fd) = inner.process_fd {
         // SAFETY: inner.looper is valid, fd is valid.
         unsafe {
-            sys::ALooper_removeFd(inner.looper.ptr.as_ptr(), fd.as_raw_fd());
+            inner.looper.remove_fd(fd.as_raw_fd());
         }
     }
 
