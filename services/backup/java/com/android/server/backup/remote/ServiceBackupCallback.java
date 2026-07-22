@@ -30,14 +30,16 @@ import com.android.server.backup.UserBackupManagerService;
 public class ServiceBackupCallback extends IBackupCallback.Stub {
     private final IBackupManager mBackupManager;
     private final int mToken;
+    private final int mUserId;
 
-    public ServiceBackupCallback(IBackupManager backupManager, int token) {
+    public ServiceBackupCallback(IBackupManager backupManager, int token, int userId) {
         mBackupManager = backupManager;
         mToken = token;
+        mUserId = userId;
     }
 
     @Override
     public void operationComplete(long result) throws RemoteException {
-        mBackupManager.opComplete(mToken, result);
+        mBackupManager.opCompleteForUser(mUserId, mToken, result);
     }
 }

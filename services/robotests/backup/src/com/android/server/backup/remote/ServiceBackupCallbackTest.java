@@ -30,12 +30,12 @@ import org.robolectric.RobolectricTestRunner;
 @Presubmit
 public class ServiceBackupCallbackTest {
     @Test
-    public void testOperationComplete_callsBackupManagerOpComplete() throws Exception {
+    public void testOperationComplete_callsBackupManagerOpCompleteForUser() throws Exception {
         IBackupManager backupManager = mock(IBackupManager.class);
-        ServiceBackupCallback callback = new ServiceBackupCallback(backupManager, 0x68e);
+        ServiceBackupCallback callback = new ServiceBackupCallback(backupManager, 0x68e, 10);
 
         callback.operationComplete(7);
 
-        verify(backupManager).opComplete(0x68e, 7);
+        verify(backupManager).opCompleteForUser(10, 0x68e, 7);
     }
 }
