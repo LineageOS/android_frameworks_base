@@ -12,7 +12,6 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.OCCLUDED;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.SCREEN_STATE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.SHOWING;
-import static com.android.server.flags.Flags.resetKeyguardFirstStateDispatchOnServiceConnected;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -271,9 +270,7 @@ public class KeyguardServiceDelegate {
 
             mKeyguardState.userId = mActivityManagerInternal.getCurrentUserId();
 
-            if (resetKeyguardFirstStateDispatchOnServiceConnected()) {
-                mCallback.onKeyguardServiceConnected();
-            }
+            mCallback.onKeyguardServiceConnected();
 
             // Replay the previous KeyguardState for the new KeyguardService.
             mKeyguardService = IKeyguardService.Stub.asInterface(service);
