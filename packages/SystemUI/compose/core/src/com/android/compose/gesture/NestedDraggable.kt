@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.VelocityTracker1D
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
@@ -57,12 +58,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.fastForEach
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import kotlin.math.sign
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -270,11 +273,17 @@ private class NestedDraggableNode(
     CompositionLocalConsumerModifierNode,
     OrientationAware {
     private val nestedScrollDispatcher = NestedScrollDispatcher()
-    private val trackWheelScroll =
-        delegate(SuspendingPointerInputModifierNode { trackWheelScroll() })
+    private val trackNonDragScroll =
+        delegate(SuspendingPointerInputModifierNode { trackNonDragScroll() })
     private val trackDownPositionDelegate =
         delegate(SuspendingPointerInputModifierNode { trackDownPosition() })
     private val detectDragsDelegate = delegate(SuspendingPointerInputModifierNode { detectDrags() })
+    private val detectPansDelegate =
+        if (Flags.nesteddraggableTouchpadPanDrags()) {
+            delegate(SuspendingPointerInputModifierNode { detectPans() })
+        } else {
+            null
+        }
 
     /** The controller created by the nested scroll logic (and *not* the drag logic). */
     private var nestedScrollController: NestedScrollController? = null
@@ -285,7 +294,18 @@ private class NestedDraggableNode(
      * This is use to track the started position of a drag started on a nested scrollable.
      */
     private var lastFirstDown: Offset? = null
+
+    /**
+     * The last pointer position where a touchpad pan was started.
+     *
+     * This is intentionally not reset to null when a pan gesture ends, so if a nested scroll event
+     * arrives *after* PanEnd (similar to b/382665591 for touch drags), the position of the previous
+     * pan start is still known.
+     */
+    private var lastPanStartPosition: Offset? = null
+
     private var lastEventWasScrollWheel: Boolean = false
+    private var lastEventWasTouchpadPan: Boolean = false
 
     /** The pointers currently down, in order of which they were done and mapping to their type. */
     private val pointersDown = linkedMapOf<PointerId, PointerType>()
@@ -313,9 +333,10 @@ private class NestedDraggableNode(
         this.overscrollEffect = overscrollEffect
         this.nestedDragsEnabled = nestedDragsEnabled
 
-        trackWheelScroll.resetPointerInputHandler()
+        trackNonDragScroll.resetPointerInputHandler()
         trackDownPositionDelegate.resetPointerInputHandler()
         detectDragsDelegate.resetPointerInputHandler()
+        detectPansDelegate?.resetPointerInputHandler()
 
         nestedScrollController?.ensureOnDragStoppedIsCalled()
         nestedScrollController = null
@@ -326,15 +347,17 @@ private class NestedDraggableNode(
         pass: PointerEventPass,
         bounds: IntSize,
     ) {
-        trackWheelScroll.onPointerEvent(pointerEvent, pass, bounds)
+        trackNonDragScroll.onPointerEvent(pointerEvent, pass, bounds)
         trackDownPositionDelegate.onPointerEvent(pointerEvent, pass, bounds)
         detectDragsDelegate.onPointerEvent(pointerEvent, pass, bounds)
+        detectPansDelegate?.onPointerEvent(pointerEvent, pass, bounds)
     }
 
     override fun onCancelPointerInput() {
-        trackWheelScroll.onCancelPointerInput()
+        trackNonDragScroll.onCancelPointerInput()
         trackDownPositionDelegate.onCancelPointerInput()
         detectDragsDelegate.onCancelPointerInput()
+        detectPansDelegate?.onCancelPointerInput()
     }
 
     /*
@@ -464,7 +487,7 @@ private class NestedDraggableNode(
                         drag.type,
                     )
                 if (overSlop != 0f) {
-                    onDrag(controller, drag, overSlop, velocityTracker)
+                    onTouchDrag(controller, drag, overSlop, velocityTracker)
                 }
 
                 // If a drag was started, we cancel any other drag started by a nested scrollable.
@@ -477,7 +500,7 @@ private class NestedDraggableNode(
                 val isSuccessful =
                     try {
                         val onDrag = { change: PointerInputChange ->
-                            onDrag(
+                            onTouchDrag(
                                 controller,
                                 change,
                                 change.positionChange().toFloat(),
@@ -511,13 +534,17 @@ private class NestedDraggableNode(
         }
     }
 
-    private fun onDrag(
+    private fun onTouchDrag(
         controller: NestedDraggable.Controller,
         change: PointerInputChange,
         delta: Float,
         velocityTracker: VelocityTracker,
     ) {
         velocityTracker.addPointerInputChange(change)
+        onDrag(controller, delta)
+    }
+
+    private fun onDrag(controller: NestedDraggable.Controller, delta: Float) {
         if (shouldIgnoreDrag(controller)) return
 
         scrollWithOverscroll(delta.toOffset()) { deltaFromOverscroll ->
@@ -638,16 +665,125 @@ private class NestedDraggableNode(
         return preConsumed + consumed + postConsumed
     }
 
+    private suspend fun PointerInputScope.detectPans() {
+        val velocityTracker = DifferentialVelocityTracker()
+
+        val currentContext = currentCoroutineContext()
+        awaitPointerEventScope {
+            while (currentContext.isActive) {
+                val panStart = awaitPanStart()
+                lastPanStartPosition = panStart.position
+
+                val onPanDragDetected = { change: PointerInputChange ->
+                    if (draggable.shouldStartDrag(change)) {
+                        change.consume()
+                    }
+
+                    // If shouldStartDrag() returned false, then we didn't consume the event and
+                    // awaitPanStarted will continue detection.
+                }
+
+                val drag = awaitPanDragOrCancellation(orientation, onPanDragDetected)
+                if (drag == null) {
+                    continue
+                }
+
+                velocityTracker.resetTracking()
+                val initialDelta = totalPanDragDelta(drag, velocityTracker)
+                val sign = initialDelta.toFloat().sign
+                check(sign != 0f) { "pan initial delta sign is equal to 0" }
+
+                val controller =
+                    draggable.onDragStarted(
+                        panStart.position,
+                        sign,
+                        pointersDown = 1,
+                        PointerType.Mouse,
+                    )
+                onDrag(controller, initialDelta.toFloat())
+
+                // If a drag was started, we cancel any other drag started by a nested scrollable.
+                //
+                // Note: we cancel the nested drag here *after* starting the new drag so that in
+                // the STL case, the cancelled drag will not change the current scene of the STL.
+                nestedScrollController?.ensureOnDragStoppedIsCalled()
+                nestedScrollController = null
+
+                val isSuccessful =
+                    try {
+                        panDrag { change: PointerInputChange ->
+                            val delta = totalPanDragDelta(change, velocityTracker)
+                            onDrag(controller, delta.toFloat())
+                            change.consume()
+                        }
+                    } catch (t: Throwable) {
+                        onDragStopped(controller, Velocity.Zero)
+                        throw t
+                    }
+
+                if (isSuccessful) {
+                    val maxVelocity = currentValueOf(LocalViewConfiguration).maximumFlingVelocity
+                    val velocity =
+                        velocityTracker.calculateVelocity(Velocity(maxVelocity, maxVelocity))
+                    onDragStopped(controller, velocity)
+                } else {
+                    onDragStopped(controller, Velocity.Zero)
+                }
+            }
+        }
+    }
+
+    // Compose fills the `panOffset` with `(MotionEvent.AXIS_GESTURE_SCROLL_X_DISTANCE,
+    // MotionEvent.AXIS_GESTURE_SCROLL_Y_DISTANCE)`. NestedDraggable reports "dragDelta" as if a
+    // finger was moved on the touchscreen. For vertical orientation (chosen as an example), moving
+    // a finger *up* means scrolling *down*, so `panOffset`'s y component will be negative.
+    // However, `dragDelta` should be positive (as the corresponding touchscreen finger movement
+    // would be up).
+    //
+    // Note that the system respects the setting `Settings.System#TOUCHPAD_NATURAL_SCROLLING`
+    // - `Settings.System#TOUCHPAD_NATURAL_SCROLLING` enabled (default):
+    //    Panning two fingers up means:
+    //    - scroll down, i.e. panOffset.y < 0
+    //    - resulting vertical dragDelta > 0
+    // - `Settings.System#TOUCHPAD_NATURAL_SCROLLING` disabled:
+    //    Panning two fingers up means:
+    //    - scroll up, i.e. panOffset.y > 0
+    //    - resulting vertical dragDelta < 0
+    private fun panOffsetToDragDelta(panOffset: Offset): Offset = -panOffset
+
+    private fun totalPanDragDelta(
+        change: PointerInputChange,
+        velocityTracker: DifferentialVelocityTracker? = null,
+    ): Offset {
+        var deltaSum: Offset = Offset.Zero
+
+        change.historical.fastForEach { historicalChange ->
+            val delta = panOffsetToDragDelta(historicalChange.panOffset)
+            deltaSum += delta
+            velocityTracker?.addDelta(historicalChange.uptimeMillis, delta)
+        }
+
+        val delta = panOffsetToDragDelta(change.panOffset)
+        deltaSum += delta
+        velocityTracker?.addDelta(change.uptimeMillis, delta)
+        return deltaSum
+    }
+
     /*
      * ===============================
      * ===== Nested scroll logic =====
      * ===============================
      */
 
-    private suspend fun PointerInputScope.trackWheelScroll() {
+    private suspend fun PointerInputScope.trackNonDragScroll() {
         awaitEachGesture {
             val event = awaitPointerEvent(pass = PointerEventPass.Initial)
             lastEventWasScrollWheel = event.type == PointerEventType.Scroll
+            if (Flags.nesteddraggableTouchpadPanDrags()) {
+                lastEventWasTouchpadPan =
+                    event.type == PointerEventType.PanStart ||
+                        event.type == PointerEventType.PanMove
+            }
         }
     }
 
@@ -715,16 +851,29 @@ private class NestedDraggableNode(
             !nestedDragsEnabled ||
                 nestedScrollController != null ||
                 lastEventWasScrollWheel ||
-                lastFirstDown == null ||
+                (lastFirstDown == null && !lastEventWasTouchpadPan) ||
+                (Flags.nesteddraggableTouchpadPanDrags() &&
+                    lastPanStartPosition == null &&
+                    lastEventWasTouchpadPan) ||
                 !condition()
         ) {
             return
         }
 
-        // TODO(b/382665591): Ensure that there is at least one pointer down.
-        val pointersDownCount = pointersDown.size.coerceAtLeast(1)
-        val pointerType = pointersDown.entries.firstOrNull()?.value
-        val startedPosition = checkNotNull(lastFirstDown)
+        val pointersDownCount: Int
+        val pointerType: PointerType?
+        val startedPosition: Offset
+        if (Flags.nesteddraggableTouchpadPanDrags() && lastEventWasTouchpadPan) {
+            pointersDownCount = 1
+            pointerType = PointerType.Mouse
+            startedPosition = checkNotNull(lastPanStartPosition)
+        } else {
+            // TODO(b/382665591): Ensure that there is at least one pointer down.
+            pointersDownCount = pointersDown.size.coerceAtLeast(1)
+            pointerType = pointersDown.entries.firstOrNull()?.value
+            startedPosition = checkNotNull(lastFirstDown)
+        }
+
         nestedScrollController =
             NestedScrollController(
                 overscrollEffect,
@@ -782,5 +931,27 @@ private class NestedDraggableNode(
                 flingCompletable.complete(Unit)
             }
         }
+    }
+}
+
+/** A 2D VelocityTracker which assumes differential input. */
+private class DifferentialVelocityTracker {
+    private val xVelocityTracker = VelocityTracker1D(isDataDifferential = true)
+    private val yVelocityTracker = VelocityTracker1D(isDataDifferential = true)
+
+    fun addDelta(timeMillis: Long, delta: Offset) {
+        xVelocityTracker.addDataPoint(timeMillis, delta.x)
+        yVelocityTracker.addDataPoint(timeMillis, delta.y)
+    }
+
+    fun calculateVelocity(maximumVelocity: Velocity): Velocity {
+        val velocityX = xVelocityTracker.calculateVelocity(maximumVelocity.x)
+        val velocityY = yVelocityTracker.calculateVelocity(maximumVelocity.y)
+        return Velocity(velocityX, velocityY)
+    }
+
+    fun resetTracking() {
+        xVelocityTracker.resetTracking()
+        yVelocityTracker.resetTracking()
     }
 }

@@ -1298,6 +1298,13 @@ flag {
 }
 
 flag {
+    name: "nesteddraggable_touchpad_pan_drags"
+    namespace: "systemui"
+    description: "Touchpad Pan gestures are translated to one-finger drags in NestedDraggable"
+    bug: "481810980"
+}
+
+flag {
     name: "new_screen_record_toolbar"
     namespace: "systemui"
     description: "Enables the new screen record flow."
