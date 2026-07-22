@@ -259,8 +259,8 @@ class ConnectedDisplayConstraintLayoutKeyguardPresentationTest : SysuiTestCase()
         downEvent2.recycle()
         upEvent2.recycle()
 
-        // Verify the interactor was called for the double click
-        verify(touchHandlingInteractor).onDoubleClick()
+        // Verify the interactor was called for the double tap
+        verify(touchHandlingInteractor).onDoubleTap()
     }
 
     @Test

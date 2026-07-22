@@ -116,10 +116,10 @@ constructor(
         interactor.onSceneClick(x, y)
     }
 
-    /** Notifies that the lockscreen has been double clicked. */
-    fun onDoubleClick() {
+    /** Notifies that the lockscreen has been double tapped. */
+    fun onDoubleTap() {
         if (SceneContainerFlag.isEnabled && falsingManager.isFalseDoubleTap()) return
-        interactor.onDoubleClick()
+        interactor.onDoubleTap()
     }
 
     fun openKeyguardSettingsPopupMenu() {

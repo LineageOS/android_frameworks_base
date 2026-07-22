@@ -106,7 +106,7 @@ object KeyguardTouchViewBinder {
                                     return
                                 }
 
-                                viewModel.onDoubleClick()
+                                viewModel.onDoubleTap()
                             }
                         }
 
