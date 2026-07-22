@@ -161,6 +161,14 @@ public class NotificationChildrenContainer extends ViewGroup
 
     private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(this);
 
+    private final AlphaPropagationHelper mAlphaPropagationHelperForBundleHeader =
+            new AlphaPropagationHelper(
+                    combinedAlpha -> {
+                        if (Flags.lockscreenBundleHeaderBlur() && mBundleHeaderViewModel != null) {
+                            mBundleHeaderViewModel.setBlurAlpha(combinedAlpha);
+                        }
+                    });
+
     public NotificationChildrenContainer(Context context) {
         this(context, null);
     }
@@ -706,6 +714,9 @@ public class NotificationChildrenContainer extends ViewGroup
     @Override
     public void onParentAlphaChanged(float alpha) {
         mAlphaPropagationHelper.setParentAlpha(alpha);
+        if (Flags.lockscreenBundleHeaderBlur()) {
+            mAlphaPropagationHelperForBundleHeader.setParentAlpha(alpha);
+        }
     }
 
     /**

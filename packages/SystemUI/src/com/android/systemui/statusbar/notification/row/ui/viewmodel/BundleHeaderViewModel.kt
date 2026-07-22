@@ -50,6 +50,8 @@ interface BundleHeaderViewModel {
 
     val shouldShowBlur: Boolean
 
+    var blurAlpha: Float
+
     fun onHeaderClicked()
 
     fun setExpansionState(isExpanded: Boolean)
