@@ -369,6 +369,7 @@ package android {
     field public static final String PROVISION_DEMO_DEVICE = "android.permission.PROVISION_DEMO_DEVICE";
     field @FlaggedApi("android.content.pm.quarantined_enabled") public static final String QUARANTINE_APPS = "android.permission.QUARANTINE_APPS";
     field public static final String QUERY_ADMIN_POLICY = "android.permission.QUERY_ADMIN_POLICY";
+    field @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") public static final String QUERY_ADVANCED_PROTECTION_FEATURES = "android.permission.QUERY_ADVANCED_PROTECTION_FEATURES";
     field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public static final String QUERY_ALLOWLIST = "android.permission.QUERY_ALLOWLIST";
     field public static final String QUERY_CLONED_APPS = "android.permission.QUERY_CLONED_APPS";
     field public static final String QUERY_DEVICE_STOLEN_STATE = "android.permission.QUERY_DEVICE_STOLEN_STATE";
@@ -14529,11 +14530,11 @@ package android.security.advancedprotection {
   }
 
   public final class AdvancedProtectionManager {
-    method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures();
-    method @FlaggedApi("android.security.aapm_api_v2") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures(@NonNull int[]);
-    method @FlaggedApi("android.security.aapm_api_v2") @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public void registerAdvancedProtectionFeatureCallback(@NonNull int[], @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures();
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> getAdvancedProtectionFeatures(@NonNull int[]);
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public void registerAdvancedProtectionFeatureCallback(@NonNull int[], @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
     method @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public void setAdvancedProtectionEnabled(boolean);
-    method @FlaggedApi("android.security.aapm_api_v2") @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public void unregisterAdvancedProtectionFeatureCallback(@NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
+    method @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin_v2") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE, android.Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES}) public void unregisterAdvancedProtectionFeatureCallback(@NonNull java.util.function.Consumer<java.util.List<android.security.advancedprotection.AdvancedProtectionFeature>>);
     method @FlaggedApi("android.security.aapm_api_v2") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE) public java.util.List<android.security.advancedprotection.AdvancedProtectionFeature> updateAdvancedProtectionFeaturesProvisioning(@Nullable int[], @Nullable int[]);
     field public static final int FEATURE_ID_DISALLOW_CELLULAR_2G = 0; // 0x0
     field @FlaggedApi("android.security.aapm_feature_disable_debugging_features") public static final int FEATURE_ID_DISALLOW_DEBUGGING_FEATURES = 7; // 0x7

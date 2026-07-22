@@ -468,7 +468,11 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
     }
 
     @Override
-    @EnforcePermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @EnforcePermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public void logDialogShown(
             @FeatureId int featureId, @SupportDialogType int type, boolean learnMoreClicked) {
         logDialogShown_enforcePermission();
@@ -575,7 +579,11 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
     }
 
     @Override
-    @EnforcePermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @EnforcePermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public List<AdvancedProtectionFeature> getAdvancedProtectionFeatures(
             @Nullable @FeatureId int[] featureIds) {
         getAdvancedProtectionFeatures_enforcePermission();
@@ -587,7 +595,11 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
     }
 
     @Override
-    @EnforcePermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @EnforcePermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public void registerAdvancedProtectionFeatureCallback(
             @NonNull @FeatureId int[] featureIds,
             @NonNull IAdvancedProtectionFeatureCallback callback)
@@ -603,7 +615,11 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
     }
 
     @Override
-    @EnforcePermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
+    @EnforcePermission(
+            anyOf = {
+                Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE,
+                Manifest.permission.QUERY_ADVANCED_PROTECTION_FEATURES
+            })
     public void unregisterAdvancedProtectionFeatureCallback(
             @NonNull IAdvancedProtectionFeatureCallback callback) {
         unregisterAdvancedProtectionFeatureCallback_enforcePermission();

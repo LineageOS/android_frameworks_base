@@ -4876,6 +4876,13 @@
         android:permissionFlags="allowedInPrivateComputeCore" />
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
 
+    <!-- Allows an application to query the device's advanced protection features state and register feature callbacks.
+         @SystemApi
+         @FlaggedApi(android.security.Flags.FLAG_AAPM_FEATURE_DISABLE_INSECURE_WIFI_AUTOJOIN_V2)
+         @hide -->
+    <permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_FEATURES"
+        android:protectionLevel="signature|privileged" />
+
     <!-- Allows an application to read the state of the IntrusionDetectionService
          @SystemApi
          @hide -->
