@@ -88,8 +88,9 @@ public final class DataLeakPreventionService {
 
     private final DataLeakPreventionEventReporter mEventReporter;
 
+    // No user is managed by default.
     @GuardedBy("getLockObject()")
-    private int mCurrentUserId = -1;
+    private int mCurrentUserId = -1000;
 
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
