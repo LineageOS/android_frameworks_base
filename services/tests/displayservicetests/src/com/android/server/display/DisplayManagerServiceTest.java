@@ -907,8 +907,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testExternalDisplayCountInTopology() throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
@@ -944,8 +944,8 @@ public class DisplayManagerServiceTest {
 
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testVirtualDisplayCountInTopology() throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
@@ -3219,8 +3219,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FRAMERATE_OVERRIDE_TRIGGERS_RR_CALLBACKS)
     public void test_displayChangedNotified_displayInfoFramerateOverridden() {
-        when(mMockFlags.isFramerateOverrideTriggersRrCallbacksEnabled()).thenReturn(false);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerService.BinderService displayManagerBinderService =
@@ -3249,8 +3249,8 @@ public class DisplayManagerServiceTest {
      * list is updated.
      */
     @Test
+    @EnableFlags(Flags.FLAG_FRAMERATE_OVERRIDE_TRIGGERS_RR_CALLBACKS)
     public void test_refreshRateChangedNotified_displayInfoFramerateOverridden() {
-        when(mMockFlags.isFramerateOverrideTriggersRrCallbacksEnabled()).thenReturn(true);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         // Initialize Activity Manager
@@ -5008,9 +5008,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testSetDisplayTopology() {
         manageDisplaysPermission(/* granted= */ true);
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
         DisplayManagerService.BinderService displayManagerBinderService =
@@ -5045,9 +5045,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testShouldNotifyTopologyChanged() {
         manageDisplaysPermission(/* granted= */ true);
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
@@ -5070,9 +5070,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testShouldNotNotifyTopologyChanged_WhenClientIsNotSubscribed() {
         manageDisplaysPermission(/* granted= */ true);
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
@@ -5098,8 +5098,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testMirrorBuiltInDisplay_flagEnabled() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5114,9 +5114,9 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS,
-                         Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE})
+                         Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+                         Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT})
     public void testMirrorBuiltInDisplayTriggersLogicalDisplayUpdate() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         // set mirroring off
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
@@ -5145,8 +5145,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testMirrorBuiltInDisplay_inLockTaskMode() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockActivityTaskManagerInternal.getLockTaskModeState())
                 .thenReturn(ActivityManager.LOCK_TASK_MODE_LOCKED);
 
@@ -5158,8 +5158,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testMirrorBuiltInDisplay_isNotInLockTaskMode() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockActivityTaskManagerInternal.getLockTaskModeState())
                 .thenReturn(ActivityManager.LOCK_TASK_MODE_NONE);
 
@@ -5176,8 +5176,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testMirrorBuiltInDisplay_onLockTaskModeChanged() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         when(mMockActivityTaskManagerInternal.getLockTaskModeState())
                 .thenReturn(ActivityManager.LOCK_TASK_MODE_NONE);
 
@@ -5199,8 +5199,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testMirrorBuiltInDisplay_flagDisabled() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(false);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5214,8 +5214,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testShouldNotNotifyDefaultDisplayChanges_whenMirrorBuiltInDisplayChanges() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5242,8 +5242,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testShouldNotifyNonDefaultDisplayChanges_whenMirrorBuiltInDisplayChanges() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5272,9 +5272,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
+    @EnableFlags({com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY,
+            Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT})
     public void testMirrorBuiltInDisplayChanges_notifiesMultiDisplayListener_flagEnabled() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5302,8 +5302,8 @@ public class DisplayManagerServiceTest {
 
     @Test
     @DisableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testMirrorBuiltInDisplayChanges_doesNotNotifyMultiDisplayListener_flagDisabled() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
 
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
@@ -5761,8 +5761,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testIncludeDefaultDisplayInTopologySwitch_mirrorBuiltInDisplay() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 1);
         Settings.Secure.putInt(mContext.getContentResolver(), INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY,
                 0);
@@ -6936,9 +6936,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void onSystemReady_mirrorSettingDisabled_desktopCanNotBeEntered_enablesSetting()
             throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         setMirrorBuiltInDisplaySettingEnabled(false);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ false);
 
@@ -6948,9 +6948,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void onSystemReady_mirrorSettingDisabled_desktopCanBeEntered_keepsSetting()
             throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         setMirrorBuiltInDisplaySettingEnabled(false);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ true);
 
@@ -6960,9 +6960,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void onSystemReady_mirrorSettingEnabled_desktopCanBeEntered_keepsSetting()
             throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         setMirrorBuiltInDisplaySettingEnabled(true);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ true);
 
@@ -6972,9 +6972,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void onSystemReady_mirrorSettingEnabled_desktopCantBeEntered_keepsSetting()
             throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         setMirrorBuiltInDisplaySettingEnabled(true);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ false);
 
@@ -6984,9 +6984,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void onSettingsChanged_mirrorSettingDisabled_desktopCanNotBeEntered_enablesSetting()
             throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ false);
         mDisplayManager.systemReady(/* safeMode= */ false);
 
@@ -6996,9 +6996,9 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void onSettingsChanged_mirrorSettingDisabled_desktopCanBeEntered_keepsSetting()
             throws Exception {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ true);
         mDisplayManager.systemReady(/* safeMode= */ false);
 
@@ -7008,8 +7008,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void connectionPreference_desktopCanBeEntered_preferenceIsDesktop_keepsPreference() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ true);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
         String displayUniqueId = createFakeDisplayDevice(mDisplayManager).getUniqueId();
@@ -7022,8 +7022,8 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void connectionPreference_desktopCantBeEntered_preferenceIsDesktop_resetsPreference() {
-        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
         mDisplayManager = createDisplayManagerService(/* canEnterDesktopMode= */ false);
         DisplayManagerInternal localService = mDisplayManager.new LocalService();
         String displayUniqueId = createFakeDisplayDevice(mDisplayManager).getUniqueId();
