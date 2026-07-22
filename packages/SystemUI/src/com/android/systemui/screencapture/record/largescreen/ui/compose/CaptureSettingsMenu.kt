@@ -99,6 +99,7 @@ fun CaptureSettingsMenu(viewModel: PreCaptureToolbarViewModel, screenRecordingSe
             onDismissRequest = { showMenu = false },
             offset = DpOffset(x = 0.dp, y = 16.dp),
             shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.padding(vertical = 4.dp),
         ) {
             if (viewModel.showClicksAndKeysSupported) {
                 val showClicksIcon by
@@ -192,6 +193,7 @@ private fun SettingsMenuItem(
             },
         text = { Text(text) },
         onClick = { onCheckedChange(!checked) },
+        shape = RoundedCornerShape(20.dp),
         leadingIcon = {
             leadingIcon?.let {
                 Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
