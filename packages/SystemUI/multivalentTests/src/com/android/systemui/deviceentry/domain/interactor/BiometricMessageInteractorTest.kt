@@ -22,9 +22,8 @@ import android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_HW_UNAVAILA
 import android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_TIMEOUT
 import android.hardware.fingerprint.FingerprintManager
 import android.os.UserHandle
-import android.platform.test.flag.junit.FlagsParameterization
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.biometrics.FaceHelpMessageDebouncer
@@ -57,16 +56,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4
-import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(ParameterizedAndroidJunit4::class)
-class BiometricMessageInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
-
-    init {
-        mSetFlagsRule.setFlagsParameterization(flags)
-    }
+@RunWith(AndroidJUnit4::class)
+class BiometricMessageInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
@@ -79,416 +72,388 @@ class BiometricMessageInteractorTest(flags: FlagsParameterization) : SysuiTestCa
     private val accessibilityRepository by lazy { kosmos.fakeAccessibilityRepository }
 
     @Test
-    fun fingerprintErrorMessage() =
-        testScope.runTest {
-            val fingerprintErrorMessage by collectLastValue(underTest.fingerprintMessage)
+    fun fingerprintErrorMessage() = testScope.runTest {
+        val fingerprintErrorMessage by collectLastValue(underTest.fingerprintMessage)
 
-            // GIVEN fingerprint is allowed
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // GIVEN fingerprint is allowed
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
-            // WHEN authentication status error is FINGERPRINT_ERROR_HW_UNAVAILABLE
-            fingerprintAuthRepository.setAuthenticationStatus(
-                ErrorFingerprintAuthenticationStatus(
-                    msgId = FingerprintManager.FINGERPRINT_ERROR_HW_UNAVAILABLE,
-                    msg = "test",
+        // WHEN authentication status error is FINGERPRINT_ERROR_HW_UNAVAILABLE
+        fingerprintAuthRepository.setAuthenticationStatus(
+            ErrorFingerprintAuthenticationStatus(
+                msgId = FingerprintManager.FINGERPRINT_ERROR_HW_UNAVAILABLE,
+                msg = "test",
+            )
+        )
+        runCurrent()
+
+        // THEN fingerprintErrorMessage is updated
+        assertThat(fingerprintErrorMessage?.message).isEqualTo("test")
+    }
+
+    @Test
+    fun fingerprintLockoutErrorMessage() = testScope.runTest {
+        val fingerprintErrorMessage by collectLastValue(underTest.fingerprintMessage)
+
+        // GIVEN fingerprint is allowed
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN authentication status error is FINGERPRINT_ERROR_HW_UNAVAILABLE
+        fingerprintAuthRepository.setAuthenticationStatus(
+            ErrorFingerprintAuthenticationStatus(
+                msgId = FingerprintManager.FINGERPRINT_ERROR_LOCKOUT,
+                msg = "lockout",
+            )
+        )
+        runCurrent()
+
+        // THEN fingerprintError is updated
+        assertThat(fingerprintErrorMessage).isInstanceOf(FingerprintLockoutMessage::class.java)
+        assertThat(fingerprintErrorMessage?.message).isEqualTo("lockout")
+    }
+
+    @Test
+    fun fingerprintErrorMessage_suppressedError() = testScope.runTest {
+        val fingerprintErrorMessage by collectLastValue(underTest.fingerprintMessage)
+
+        // WHEN authentication status error is FINGERPRINT_ERROR_HW_UNAVAILABLE
+        fingerprintAuthRepository.setAuthenticationStatus(
+            ErrorFingerprintAuthenticationStatus(
+                msgId = FingerprintManager.FINGERPRINT_ERROR_HW_UNAVAILABLE,
+                msg = "test",
+            )
+        )
+        runCurrent()
+
+        // THEN fingerprintErrorMessage isn't update - it's still null
+        assertThat(fingerprintErrorMessage).isNull()
+    }
+
+    @Test
+    fun fingerprintHelpMessage() = testScope.runTest {
+        val fingerprintHelpMessage by collectLastValue(underTest.fingerprintMessage)
+
+        // GIVEN fingerprint is allowed
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN authentication status help is FINGERPRINT_ACQUIRED_IMAGER_DIRTY
+        fingerprintAuthRepository.setAuthenticationStatus(
+            HelpFingerprintAuthenticationStatus(
+                msgId = FingerprintManager.FINGERPRINT_ACQUIRED_IMAGER_DIRTY,
+                msg = "test",
+            )
+        )
+        runCurrent()
+
+        // THEN fingerprintHelpMessage is updated
+        assertThat(fingerprintHelpMessage?.message).isEqualTo("test")
+    }
+
+    @Test
+    fun fingerprintHelpMessage_primaryAuthRequired() = testScope.runTest {
+        val fingerprintHelpMessage by collectLastValue(underTest.fingerprintMessage)
+
+        // GIVEN fingerprint cannot currently be used
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(false)
+
+        // WHEN authentication status help is FINGERPRINT_ACQUIRED_IMAGER_DIRTY
+        fingerprintAuthRepository.setAuthenticationStatus(
+            HelpFingerprintAuthenticationStatus(
+                msgId = FingerprintManager.FINGERPRINT_ACQUIRED_IMAGER_DIRTY,
+                msg = "test",
+            )
+        )
+        runCurrent()
+
+        // THEN fingerprintHelpMessage isn't update - it's still null
+        assertThat(fingerprintHelpMessage).isNull()
+    }
+
+    @Test
+    fun fingerprintFailMessage_nonUdfps() = testScope.runTest {
+        val fingerprintFailMessage by collectLastValue(underTest.fingerprintMessage)
+
+        // GIVEN rear fingerprint (not UDFPS)
+        fingerprintPropertyRepository.setProperties(
+            0,
+            SensorStrength.STRONG,
+            FingerprintSensorType.REAR,
+            mapOf(),
+        )
+
+        // GIVEN fingerprint is allowed
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN authentication status fail
+        fingerprintAuthRepository.setAuthenticationStatus(FailFingerprintAuthenticationStatus)
+        runCurrent()
+
+        // THEN fingerprintFailMessage is updated
+        assertThat(fingerprintFailMessage?.message)
+            .isEqualTo(
+                kosmos.mainResources.getString(
+                    com.android.internal.R.string.fingerprint_error_not_match
                 )
             )
-            runCurrent()
-
-            // THEN fingerprintErrorMessage is updated
-            assertThat(fingerprintErrorMessage?.message).isEqualTo("test")
-        }
+    }
 
     @Test
-    fun fingerprintLockoutErrorMessage() =
-        testScope.runTest {
-            val fingerprintErrorMessage by collectLastValue(underTest.fingerprintMessage)
+    fun fingerprintFailMessage_udfps() = testScope.runTest {
+        val fingerprintFailMessage by collectLastValue(underTest.fingerprintMessage)
 
-            // GIVEN fingerprint is allowed
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // GIVEN UDFPS
+        fingerprintPropertyRepository.setProperties(
+            0,
+            SensorStrength.STRONG,
+            FingerprintSensorType.UDFPS_OPTICAL,
+            mapOf(),
+        )
 
-            // WHEN authentication status error is FINGERPRINT_ERROR_HW_UNAVAILABLE
-            fingerprintAuthRepository.setAuthenticationStatus(
-                ErrorFingerprintAuthenticationStatus(
-                    msgId = FingerprintManager.FINGERPRINT_ERROR_LOCKOUT,
-                    msg = "lockout",
+        // GIVEN fingerprint is allowed
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN authentication status fail
+        fingerprintAuthRepository.setAuthenticationStatus(FailFingerprintAuthenticationStatus)
+        runCurrent()
+
+        // THEN fingerprintFailMessage is updated to udfps message
+        assertThat(fingerprintFailMessage?.message)
+            .isEqualTo(
+                kosmos.mainResources.getString(
+                    com.android.internal.R.string.fingerprint_udfps_error_not_match
                 )
             )
-            runCurrent()
-
-            // THEN fingerprintError is updated
-            assertThat(fingerprintErrorMessage).isInstanceOf(FingerprintLockoutMessage::class.java)
-            assertThat(fingerprintErrorMessage?.message).isEqualTo("lockout")
-        }
+    }
 
     @Test
-    fun fingerprintErrorMessage_suppressedError() =
-        testScope.runTest {
-            val fingerprintErrorMessage by collectLastValue(underTest.fingerprintMessage)
+    fun fingerprintA11yMessage_fps() = testScope.runTest {
+        val fingerprintA11yMessage by collectLastValue(underTest.fingerprintMessage)
 
-            // WHEN authentication status error is FINGERPRINT_ERROR_HW_UNAVAILABLE
-            fingerprintAuthRepository.setAuthenticationStatus(
-                ErrorFingerprintAuthenticationStatus(
-                    msgId = FingerprintManager.FINGERPRINT_ERROR_HW_UNAVAILABLE,
-                    msg = "test",
-                )
-            )
-            runCurrent()
+        // GIVEN UDFPS
+        fingerprintPropertyRepository.setProperties(
+            0,
+            SensorStrength.STRONG,
+            FingerprintSensorType.UDFPS_OPTICAL,
+            mapOf(),
+        )
+        accessibilityRepository.isTouchExplorationEnabled.value = true
 
-            // THEN fingerprintErrorMessage isn't update - it's still null
-            assertThat(fingerprintErrorMessage).isNull()
-        }
+        // GIVEN fingerprint is allowed
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
-    @Test
-    fun fingerprintHelpMessage() =
-        testScope.runTest {
-            val fingerprintHelpMessage by collectLastValue(underTest.fingerprintMessage)
-
-            // GIVEN fingerprint is allowed
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-
-            // WHEN authentication status help is FINGERPRINT_ACQUIRED_IMAGER_DIRTY
-            fingerprintAuthRepository.setAuthenticationStatus(
-                HelpFingerprintAuthenticationStatus(
-                    msgId = FingerprintManager.FINGERPRINT_ACQUIRED_IMAGER_DIRTY,
-                    msg = "test",
-                )
-            )
-            runCurrent()
-
-            // THEN fingerprintHelpMessage is updated
-            assertThat(fingerprintHelpMessage?.message).isEqualTo("test")
-        }
+        // THEN fingerprintA11yMessage is updated to fps message
+        assertThat(fingerprintA11yMessage?.message)
+            .isEqualTo(kosmos.mainResources.getString(R.string.fingerprint_dialog_touch_sensor))
+    }
 
     @Test
-    fun fingerprintHelpMessage_primaryAuthRequired() =
-        testScope.runTest {
-            val fingerprintHelpMessage by collectLastValue(underTest.fingerprintMessage)
+    fun faceFailedMessage_primaryAuthRequired() = testScope.runTest {
+        val faceFailedMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN fingerprint cannot currently be used
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(false)
+        // GIVEN face is not allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
 
-            // WHEN authentication status help is FINGERPRINT_ACQUIRED_IMAGER_DIRTY
-            fingerprintAuthRepository.setAuthenticationStatus(
-                HelpFingerprintAuthenticationStatus(
-                    msgId = FingerprintManager.FINGERPRINT_ACQUIRED_IMAGER_DIRTY,
-                    msg = "test",
-                )
-            )
-            runCurrent()
+        // WHEN authentication status fail
+        faceAuthRepository.setAuthenticationStatus(FailedFaceAuthenticationStatus())
+        runCurrent()
 
-            // THEN fingerprintHelpMessage isn't update - it's still null
-            assertThat(fingerprintHelpMessage).isNull()
-        }
+        // THEN fingerprintFailedMessage doesn't update - it's still null
+        assertThat(faceFailedMessage).isNull()
+    }
 
     @Test
-    fun fingerprintFailMessage_nonUdfps() =
-        testScope.runTest {
-            val fingerprintFailMessage by collectLastValue(underTest.fingerprintMessage)
+    fun faceFailedMessage_faceOnly() = testScope.runTest {
+        val faceFailedMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN rear fingerprint (not UDFPS)
-            fingerprintPropertyRepository.setProperties(
-                0,
-                SensorStrength.STRONG,
-                FingerprintSensorType.REAR,
-                mapOf(),
-            )
+        // GIVEN face is allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
 
-            // GIVEN fingerprint is allowed
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // GIVEN face only enrolled
+        biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+        runCurrent()
 
-            // WHEN authentication status fail
-            fingerprintAuthRepository.setAuthenticationStatus(FailFingerprintAuthenticationStatus)
-            runCurrent()
+        // WHEN authentication status fail
+        faceAuthRepository.setAuthenticationStatus(FailedFaceAuthenticationStatus())
+        runCurrent()
 
-            // THEN fingerprintFailMessage is updated
-            assertThat(fingerprintFailMessage?.message)
-                .isEqualTo(
-                    kosmos.mainResources.getString(
-                        com.android.internal.R.string.fingerprint_error_not_match
-                    )
-                )
-        }
+        // THEN fingerprintFailedMessage is updated
+        assertThat(faceFailedMessage).isNotNull()
+    }
 
     @Test
-    fun fingerprintFailMessage_udfps() =
-        testScope.runTest {
-            val fingerprintFailMessage by collectLastValue(underTest.fingerprintMessage)
+    fun faceHelpMessage_faceOnly() = testScope.runTest {
+        val faceHelpMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN UDFPS
-            fingerprintPropertyRepository.setProperties(
-                0,
-                SensorStrength.STRONG,
-                FingerprintSensorType.UDFPS_OPTICAL,
-                mapOf(),
+        // GIVEN face is allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+
+        // GIVEN face only enrolled
+        biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+
+        // WHEN authentication status help past debouncer
+        faceAuthRepository.setAuthenticationStatus(
+            HelpFaceAuthenticationStatus(
+                msg = "Move left",
+                msgId = FACE_ACQUIRED_TOO_RIGHT,
+                createdAt = 0L,
             )
+        )
+        runCurrent()
+        faceAuthRepository.setAuthenticationStatus(
+            HelpFaceAuthenticationStatus(
+                msg = "Move left",
+                msgId = FACE_ACQUIRED_TOO_RIGHT,
+                createdAt = FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
+            )
+        )
+        runCurrent()
 
-            // GIVEN fingerprint is allowed
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-
-            // WHEN authentication status fail
-            fingerprintAuthRepository.setAuthenticationStatus(FailFingerprintAuthenticationStatus)
-            runCurrent()
-
-            // THEN fingerprintFailMessage is updated to udfps message
-            assertThat(fingerprintFailMessage?.message)
-                .isEqualTo(
-                    kosmos.mainResources.getString(
-                        com.android.internal.R.string.fingerprint_udfps_error_not_match
-                    )
-                )
-        }
+        // THEN fingerprintHelpMessage is updated
+        assertThat(faceHelpMessage).isNotNull()
+    }
 
     @Test
-    fun fingerprintA11yMessage_fps() =
-        testScope.runTest {
-            val fingerprintA11yMessage by collectLastValue(underTest.fingerprintMessage)
+    fun faceHelpMessageShouldDefer() = testScope.runTest {
+        val faceHelpMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN UDFPS
-            fingerprintPropertyRepository.setProperties(
-                0,
-                SensorStrength.STRONG,
-                FingerprintSensorType.UDFPS_OPTICAL,
-                mapOf(),
-            )
-            accessibilityRepository.isTouchExplorationEnabled.value = true
+        // GIVEN face is allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
 
-            // GIVEN fingerprint is allowed
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // GIVEN face only enrolled
+        biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
 
-            // THEN fingerprintA11yMessage is updated to fps message
-            assertThat(fingerprintA11yMessage?.message)
-                .isEqualTo(kosmos.mainResources.getString(R.string.fingerprint_dialog_touch_sensor))
-        }
+        // WHEN all face help messages should be deferred
+        whenever(faceHelpMessageDeferral.shouldDefer(anyInt())).thenReturn(true)
 
-    @Test
-    fun faceFailedMessage_primaryAuthRequired() =
-        testScope.runTest {
-            val faceFailedMessage by collectLastValue(underTest.faceMessage)
+        // WHEN authentication status help
+        faceAuthRepository.setAuthenticationStatus(
+            HelpFaceAuthenticationStatus(msg = "Move left", msgId = FACE_ACQUIRED_TOO_RIGHT)
+        )
+        runCurrent()
 
-            // GIVEN face is not allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
-
-            // WHEN authentication status fail
-            faceAuthRepository.setAuthenticationStatus(FailedFaceAuthenticationStatus())
-            runCurrent()
-
-            // THEN fingerprintFailedMessage doesn't update - it's still null
-            assertThat(faceFailedMessage).isNull()
-        }
+        // THEN fingerprintHelpMessage is NOT updated
+        assertThat(faceHelpMessage).isNull()
+    }
 
     @Test
-    fun faceFailedMessage_faceOnly() =
-        testScope.runTest {
-            val faceFailedMessage by collectLastValue(underTest.faceMessage)
+    fun faceHelpMessage_coEx() = testScope.runTest {
+        val faceHelpMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        // GIVEN face and fingerprint are allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
-            // GIVEN face only enrolled
-            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
-            runCurrent()
+        // GIVEN face only enrolled
+        biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
 
-            // WHEN authentication status fail
-            faceAuthRepository.setAuthenticationStatus(FailedFaceAuthenticationStatus())
-            runCurrent()
+        // WHEN authentication status help
+        faceAuthRepository.setAuthenticationStatus(
+            HelpFaceAuthenticationStatus(msg = "Move left", msgId = FACE_ACQUIRED_TOO_RIGHT)
+        )
+        runCurrent()
 
-            // THEN fingerprintFailedMessage is updated
-            assertThat(faceFailedMessage).isNotNull()
-        }
-
-    @Test
-    fun faceHelpMessage_faceOnly() =
-        testScope.runTest {
-            val faceHelpMessage by collectLastValue(underTest.faceMessage)
-
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-
-            // GIVEN face only enrolled
-            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
-
-            // WHEN authentication status help past debouncer
-            faceAuthRepository.setAuthenticationStatus(
-                HelpFaceAuthenticationStatus(
-                    msg = "Move left",
-                    msgId = FACE_ACQUIRED_TOO_RIGHT,
-                    createdAt = 0L,
-                )
-            )
-            runCurrent()
-            faceAuthRepository.setAuthenticationStatus(
-                HelpFaceAuthenticationStatus(
-                    msg = "Move left",
-                    msgId = FACE_ACQUIRED_TOO_RIGHT,
-                    createdAt = FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
-                )
-            )
-            runCurrent()
-
-            // THEN fingerprintHelpMessage is updated
-            assertThat(faceHelpMessage).isNotNull()
-        }
+        // THEN fingerprintHelpMessage is NOT updated
+        assertThat(faceHelpMessage).isNull()
+    }
 
     @Test
-    fun faceHelpMessageShouldDefer() =
-        testScope.runTest {
-            val faceHelpMessage by collectLastValue(underTest.faceMessage)
+    fun faceErrorMessage_suppressedError() = testScope.runTest {
+        val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
+        faceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
+        )
+        runCurrent()
 
-            // GIVEN face only enrolled
-            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
-
-            // WHEN all face help messages should be deferred
-            whenever(faceHelpMessageDeferral.shouldDefer(anyInt())).thenReturn(true)
-
-            // WHEN authentication status help
-            faceAuthRepository.setAuthenticationStatus(
-                HelpFaceAuthenticationStatus(msg = "Move left", msgId = FACE_ACQUIRED_TOO_RIGHT)
-            )
-            runCurrent()
-
-            // THEN fingerprintHelpMessage is NOT updated
-            assertThat(faceHelpMessage).isNull()
-        }
+        // THEN faceErrorMessage isn't updated - it's still null since it was suppressed
+        assertThat(faceErrorMessage).isNull()
+    }
 
     @Test
-    fun faceHelpMessage_coEx() =
-        testScope.runTest {
-            val faceHelpMessage by collectLastValue(underTest.faceMessage)
+    fun faceErrorMessage() = testScope.runTest {
+        val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN face and fingerprint are allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            biometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // GIVEN face is allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        runCurrent()
 
-            // GIVEN face only enrolled
-            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
+        faceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
+        )
+        runCurrent()
 
-            // WHEN authentication status help
-            faceAuthRepository.setAuthenticationStatus(
-                HelpFaceAuthenticationStatus(msg = "Move left", msgId = FACE_ACQUIRED_TOO_RIGHT)
-            )
-            runCurrent()
-
-            // THEN fingerprintHelpMessage is NOT updated
-            assertThat(faceHelpMessage).isNull()
-        }
+        // THEN faceErrorMessage is updated
+        assertThat(faceErrorMessage?.message).isEqualTo("test")
+    }
 
     @Test
-    fun faceErrorMessage_suppressedError() =
-        testScope.runTest {
-            val faceErrorMessage by collectLastValue(underTest.faceMessage)
+    fun faceError_hwUnavailable_cameraSensorPrivacyEnabledMessage() = testScope.runTest {
+        val isCameraPrivacyInterfering by
+            collectLastValue(kosmos.deviceEntryFaceAuthInteractor.isCameraPrivacyInterfering)
+        assertThat(isCameraPrivacyInterfering).isFalse()
 
-            // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
-            faceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
-            )
-            runCurrent()
+        val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
-            // THEN faceErrorMessage isn't updated - it's still null since it was suppressed
-            assertThat(faceErrorMessage).isNull()
-        }
+        // GIVEN camera sensor privacy is enabled (interfering with face auth)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        runCurrent()
+        kosmos.fakeCameraSensorPrivacyRepository.setEnabled(UserHandle(DEFAULT_SELECTED_USER), true)
+        runCurrent()
+        assertThat(isCameraPrivacyInterfering).isTrue()
 
-    @Test
-    fun faceErrorMessage() =
-        testScope.runTest {
-            val faceErrorMessage by collectLastValue(underTest.faceMessage)
+        // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
+        faceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
+        )
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
 
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            runCurrent()
-
-            // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
-            faceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
-            )
-            runCurrent()
-
-            // THEN faceErrorMessage is updated
-            assertThat(faceErrorMessage?.message).isEqualTo("test")
-        }
+        // THEN faceErrorMessage is updated to camera privacy message
+        assertThat(faceErrorMessage?.message).isNotNull()
+        assertThat(faceErrorMessage?.message).isNotEqualTo("test")
+    }
 
     @Test
-    fun faceError_hwUnavailable_cameraSensorPrivacyEnabledMessage() =
-        testScope.runTest {
-            val isCameraPrivacyInterfering by
-                collectLastValue(kosmos.deviceEntryFaceAuthInteractor.isCameraPrivacyInterfering)
-            assertThat(isCameraPrivacyInterfering).isFalse()
+    fun faceTimeoutErrorMessage() = testScope.runTest {
+        val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
-            val faceErrorMessage by collectLastValue(underTest.faceMessage)
+        // GIVEN face is allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        runCurrent()
 
-            // GIVEN camera sensor privacy is enabled (interfering with face auth)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            runCurrent()
-            kosmos.fakeCameraSensorPrivacyRepository.setEnabled(
-                UserHandle(DEFAULT_SELECTED_USER),
-                true,
-            )
-            runCurrent()
-            assertThat(isCameraPrivacyInterfering).isTrue()
+        // WHEN authentication status error is FACE_ERROR_TIMEOUT
+        faceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_TIMEOUT, msg = "test")
+        )
+        runCurrent()
 
-            // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
-            faceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
-            )
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-
-            // THEN faceErrorMessage is updated to camera privacy message
-            assertThat(faceErrorMessage?.message).isNotNull()
-            assertThat(faceErrorMessage?.message).isNotEqualTo("test")
-        }
+        // THEN faceErrorMessage is updated
+        assertThat(faceErrorMessage).isInstanceOf(FaceTimeoutMessage::class.java)
+        assertThat(faceErrorMessage?.message).isEqualTo("test")
+    }
 
     @Test
-    fun faceTimeoutErrorMessage() =
-        testScope.runTest {
-            val faceErrorMessage by collectLastValue(underTest.faceMessage)
+    fun faceTimeoutDeferredErrorMessage() = testScope.runTest {
+        whenever(faceHelpMessageDeferral.getDeferredMessage()).thenReturn("deferredMessage")
+        val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            runCurrent()
+        // GIVEN face is allowed
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        runCurrent()
 
-            // WHEN authentication status error is FACE_ERROR_TIMEOUT
-            faceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_TIMEOUT, msg = "test")
-            )
-            runCurrent()
+        // WHEN authentication status error is FACE_ERROR_TIMEOUT
+        faceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_TIMEOUT, msg = "test")
+        )
+        runCurrent()
 
-            // THEN faceErrorMessage is updated
-            assertThat(faceErrorMessage).isInstanceOf(FaceTimeoutMessage::class.java)
-            assertThat(faceErrorMessage?.message).isEqualTo("test")
-        }
-
-    @Test
-    fun faceTimeoutDeferredErrorMessage() =
-        testScope.runTest {
-            whenever(faceHelpMessageDeferral.getDeferredMessage()).thenReturn("deferredMessage")
-            val faceErrorMessage by collectLastValue(underTest.faceMessage)
-
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            runCurrent()
-
-            // WHEN authentication status error is FACE_ERROR_TIMEOUT
-            faceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_TIMEOUT, msg = "test")
-            )
-            runCurrent()
-
-            // THEN faceErrorMessage is updated to deferred message instead of timeout message
-            assertThat(faceErrorMessage).isNotInstanceOf(FaceTimeoutMessage::class.java)
-            assertThat(faceErrorMessage?.message).isEqualTo("deferredMessage")
-        }
-
-    companion object {
-        @JvmStatic
-        @Parameters(name = "{0}")
-        fun flagsParameterization() =
-            FlagsParameterization.allCombinationsOf(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
+        // THEN faceErrorMessage is updated to deferred message instead of timeout message
+        assertThat(faceErrorMessage).isNotInstanceOf(FaceTimeoutMessage::class.java)
+        assertThat(faceErrorMessage?.message).isEqualTo("deferredMessage")
     }
 }

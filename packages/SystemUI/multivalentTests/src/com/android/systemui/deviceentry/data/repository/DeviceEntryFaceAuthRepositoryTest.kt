@@ -33,14 +33,13 @@ import android.hardware.face.FaceSensorProperties
 import android.hardware.face.FaceSensorPropertiesInternal
 import android.os.CancellationSignal
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.FlagsParameterization
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.InstanceId.fakeInstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.logging.uiEventLogger
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.faceManager
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
@@ -120,17 +119,11 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4
-import platform.test.runner.parameterized.Parameters
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
-@RunWith(ParameterizedAndroidJunit4::class)
-class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTestCase() {
-
-    init {
-        mSetFlagsRule.setFlagsParameterization(flags)
-    }
+@RunWith(AndroidJUnit4::class)
+class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
     @JvmField @Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
@@ -201,27 +194,26 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
     }
 
     @Test
-    fun faceAuthRunsAndProvidesAuthStatusUpdates() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun faceAuthRunsAndProvidesAuthStatusUpdates() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER.extraInfo = 10
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
-            uiEventIsLogged(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER.extraInfo = 10
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
+        uiEventIsLogged(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
 
-            assertThat(authRunning()).isTrue()
+        assertThat(authRunning()).isTrue()
 
-            val successResult = successResult()
-            authenticationCallback.value.onAuthenticationSucceeded(successResult)
+        val successResult = successResult()
+        authenticationCallback.value.onAuthenticationSucceeded(successResult)
 
-            val response = authStatus() as SuccessFaceAuthenticationStatus
-            assertThat(response.successResult).isEqualTo(successResult)
-            assertThat(authenticated()).isTrue()
-            assertThat(authRunning()).isFalse()
-            assertThat(canFaceAuthRun()).isFalse()
-        }
+        val response = authStatus() as SuccessFaceAuthenticationStatus
+        assertThat(response.successResult).isEqualTo(successResult)
+        assertThat(authenticated()).isTrue()
+        assertThat(authRunning()).isFalse()
+        assertThat(canFaceAuthRun()).isFalse()
+    }
 
     private fun uiEventIsLogged(faceAuthUiEvent: FaceAuthUiEvent) {
         verify(uiEventLogger)
@@ -235,216 +227,204 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
     }
 
     @Test
-    fun faceAuthDoesNotRunWhileItIsAlreadyRunning() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun faceAuthDoesNotRunWhileItIsAlreadyRunning() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
-            clearInvocations(faceManager)
-            clearInvocations(uiEventLogger)
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
+        clearInvocations(faceManager)
+        clearInvocations(uiEventLogger)
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            verifyNoMoreInteractions(faceManager)
-            verifyNoMoreInteractions(uiEventLogger)
-        }
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        verifyNoMoreInteractions(faceManager)
+        verifyNoMoreInteractions(uiEventLogger)
+    }
 
     @Test
-    fun faceLockoutStatusIsPropagated() =
-        testScope.runTest {
-            initCollectors()
-            fakeExecutor.runAllReady()
-            verify(faceManager).addLockoutResetCallback(faceLockoutResetCallback.capture())
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun faceLockoutStatusIsPropagated() = testScope.runTest {
+        initCollectors()
+        fakeExecutor.runAllReady()
+        verify(faceManager).addLockoutResetCallback(faceLockoutResetCallback.capture())
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
 
-            authenticationCallback.value.onAuthenticationError(
-                FACE_ERROR_LOCKOUT_PERMANENT,
-                "face locked out",
+        authenticationCallback.value.onAuthenticationError(
+            FACE_ERROR_LOCKOUT_PERMANENT,
+            "face locked out",
+        )
+
+        assertThat(lockedOut()).isTrue()
+
+        faceLockoutResetCallback.value.onLockoutReset(0)
+        assertThat(lockedOut()).isFalse()
+    }
+
+    @Test
+    fun faceDetectionSupportIsTheCorrectValue() = testScope.runTest {
+        assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl(fmOverride = null).isDetectionSupported)
+            .isFalse()
+
+        whenever(faceManager.sensorPropertiesInternal).thenReturn(listOf())
+        assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isFalse()
+
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = false)))
+        assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isFalse()
+
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(
+                listOf(
+                    createFaceSensorProperties(supportsFaceDetection = false),
+                    createFaceSensorProperties(supportsFaceDetection = true),
+                )
             )
+        assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isFalse()
 
-            assertThat(lockedOut()).isTrue()
-
-            faceLockoutResetCallback.value.onLockoutReset(0)
-            assertThat(lockedOut()).isFalse()
-        }
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(
+                listOf(
+                    createFaceSensorProperties(supportsFaceDetection = true),
+                    createFaceSensorProperties(supportsFaceDetection = false),
+                )
+            )
+        assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isTrue()
+    }
 
     @Test
-    fun faceDetectionSupportIsTheCorrectValue() =
-        testScope.runTest {
-            assertThat(
-                    kosmos.deviceEntryFaceAuthRepositoryImpl(fmOverride = null).isDetectionSupported
-                )
-                .isFalse()
+    fun cancelStopsFaceAuthentication() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            whenever(faceManager.sensorPropertiesInternal).thenReturn(listOf())
-            assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isFalse()
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
 
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = false)))
-            assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isFalse()
+        var wasAuthCancelled = false
+        cancellationSignal.value.setOnCancelListener { wasAuthCancelled = true }
 
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(
-                    listOf(
-                        createFaceSensorProperties(supportsFaceDetection = false),
-                        createFaceSensorProperties(supportsFaceDetection = true),
-                    )
-                )
-            assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isFalse()
-
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(
-                    listOf(
-                        createFaceSensorProperties(supportsFaceDetection = true),
-                        createFaceSensorProperties(supportsFaceDetection = false),
-                    )
-                )
-            assertThat(kosmos.deviceEntryFaceAuthRepositoryImpl().isDetectionSupported).isTrue()
-        }
-
-    @Test
-    fun cancelStopsFaceAuthentication() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
-
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
-
-            var wasAuthCancelled = false
-            cancellationSignal.value.setOnCancelListener { wasAuthCancelled = true }
-
-            underTest.cancel()
-            assertThat(wasAuthCancelled).isTrue()
-            assertThat(authRunning()).isFalse()
-        }
+        underTest.cancel()
+        assertThat(wasAuthCancelled).isTrue()
+        assertThat(authRunning()).isFalse()
+    }
 
     @Test
     fun cancelInvokedWithoutFaceAuthRunningIsANoop() = testScope.runTest { underTest.cancel() }
 
     @Test
-    fun faceDetectionRunsAndPropagatesDetectionStatus() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
-            initCollectors()
+    fun faceDetectionRunsAndPropagatesDetectionStatus() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
+        initCollectors()
 
-            underTest.detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
-            faceDetectIsCalled()
+        underTest.detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
+        faceDetectIsCalled()
 
-            detectionCallback.value.onFaceDetected(1, 1, true)
+        detectionCallback.value.onFaceDetected(1, 1, true)
 
-            val status = detectStatus()!!
-            assertThat(status.sensorId).isEqualTo(1)
-            assertThat(status.userId).isEqualTo(1)
-            assertThat(status.isStrongBiometric).isEqualTo(true)
-            assertThat(faceAuthenticateOptions.value.authenticateReason)
-                .isEqualTo(AUTHENTICATE_REASON_NOTIFICATION_PANEL_CLICKED)
-        }
-
-    @Test
-    fun faceDetectionRunsAndSucceeds_detectRunningStateUpdates() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
-
-            initCollectors()
-
-            underTest.detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
-            faceDetectIsCalled()
-            assertThat(detectRunning()).isTrue()
-
-            detectionCallback.value.onFaceDetected(1, 1, true)
-            assertThat(detectRunning()).isFalse()
-        }
+        val status = detectStatus()!!
+        assertThat(status.sensorId).isEqualTo(1)
+        assertThat(status.userId).isEqualTo(1)
+        assertThat(status.isStrongBiometric).isEqualTo(true)
+        assertThat(faceAuthenticateOptions.value.authenticateReason)
+            .isEqualTo(AUTHENTICATE_REASON_NOTIFICATION_PANEL_CLICKED)
+    }
 
     @Test
-    fun faceDetectionRunsAndCancels_detectRunningStateUpdates() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
-            initCollectors()
+    fun faceDetectionRunsAndSucceeds_detectRunningStateUpdates() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
 
-            underTest.detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
-            faceDetectIsCalled()
-            assertThat(detectRunning()).isTrue()
+        initCollectors()
 
-            underTest.cancel()
-            assertThat(detectRunning()).isFalse()
-        }
+        underTest.detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
+        faceDetectIsCalled()
+        assertThat(detectRunning()).isTrue()
 
-    @Test
-    fun faceDetectDoesNotRunIfDetectionIsNotSupported() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = false)))
-            initCollectors()
-            clearInvocations(faceManager)
-
-            kosmos
-                .deviceEntryFaceAuthRepositoryImpl()
-                .detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
-
-            verify(faceManager, never())
-                .detectFace(any(), any(), any(FaceAuthenticateOptions::class.java))
-            assertThat(detectRunning()).isFalse()
-        }
+        detectionCallback.value.onFaceDetected(1, 1, true)
+        assertThat(detectRunning()).isFalse()
+    }
 
     @Test
-    fun faceAuthShouldWaitAndRunIfTriggeredWhileCancelling() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun faceDetectionRunsAndCancels_detectRunningStateUpdates() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
+        initCollectors()
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
+        underTest.detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
+        faceDetectIsCalled()
+        assertThat(detectRunning()).isTrue()
 
-            // Enter cancelling state
-            underTest.cancel()
-            clearInvocations(faceManager)
-
-            // Auth is while cancelling.
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_ALTERNATE_BIOMETRIC_BOUNCER_SHOWN)
-            // Auth is not started
-            verifyNoMoreInteractions(faceManager)
-
-            // Auth is done cancelling.
-            authenticationCallback.value.onAuthenticationError(
-                FACE_ERROR_CANCELED,
-                "First auth attempt cancellation completed",
-            )
-            val value = authStatus() as ErrorFaceAuthenticationStatus
-            assertThat(value.msgId).isEqualTo(FACE_ERROR_CANCELED)
-            assertThat(value.msg).isEqualTo("First auth attempt cancellation completed")
-
-            faceAuthenticateIsCalled()
-            uiEventIsLogged(FACE_AUTH_TRIGGERED_ALTERNATE_BIOMETRIC_BOUNCER_SHOWN)
-            assertThat(faceAuthenticateOptions.value.authenticateReason)
-                .isEqualTo(AUTHENTICATE_REASON_ALTERNATE_BIOMETRIC_BOUNCER_SHOWN)
-        }
+        underTest.cancel()
+        assertThat(detectRunning()).isFalse()
+    }
 
     @Test
-    fun faceAuthAutoCancelsAfterDefaultCancellationTimeout() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun faceDetectDoesNotRunIfDetectionIsNotSupported() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = false)))
+        initCollectors()
+        clearInvocations(faceManager)
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
+        kosmos
+            .deviceEntryFaceAuthRepositoryImpl()
+            .detect(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
 
-            clearInvocations(faceManager)
-            underTest.cancel()
-            advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.DEFAULT_CANCEL_SIGNAL_TIMEOUT + 1)
+        verify(faceManager, never())
+            .detectFace(any(), any(), any(FaceAuthenticateOptions::class.java))
+        assertThat(detectRunning()).isFalse()
+    }
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
-            assertThat(faceAuthenticateOptions.value.authenticateReason)
-                .isEqualTo(AUTHENTICATE_REASON_SWIPE_UP_ON_BOUNCER)
-        }
+    @Test
+    fun faceAuthShouldWaitAndRunIfTriggeredWhileCancelling() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
+
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
+
+        // Enter cancelling state
+        underTest.cancel()
+        clearInvocations(faceManager)
+
+        // Auth is while cancelling.
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_ALTERNATE_BIOMETRIC_BOUNCER_SHOWN)
+        // Auth is not started
+        verifyNoMoreInteractions(faceManager)
+
+        // Auth is done cancelling.
+        authenticationCallback.value.onAuthenticationError(
+            FACE_ERROR_CANCELED,
+            "First auth attempt cancellation completed",
+        )
+        val value = authStatus() as ErrorFaceAuthenticationStatus
+        assertThat(value.msgId).isEqualTo(FACE_ERROR_CANCELED)
+        assertThat(value.msg).isEqualTo("First auth attempt cancellation completed")
+
+        faceAuthenticateIsCalled()
+        uiEventIsLogged(FACE_AUTH_TRIGGERED_ALTERNATE_BIOMETRIC_BOUNCER_SHOWN)
+        assertThat(faceAuthenticateOptions.value.authenticateReason)
+            .isEqualTo(AUTHENTICATE_REASON_ALTERNATE_BIOMETRIC_BOUNCER_SHOWN)
+    }
+
+    @Test
+    fun faceAuthAutoCancelsAfterDefaultCancellationTimeout() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
+
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
+
+        clearInvocations(faceManager)
+        underTest.cancel()
+        advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.DEFAULT_CANCEL_SIGNAL_TIMEOUT + 1)
+
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
+        assertThat(faceAuthenticateOptions.value.authenticateReason)
+            .isEqualTo(AUTHENTICATE_REASON_SWIPE_UP_ON_BOUNCER)
+    }
 
     @Test
     fun multipleCancelCallsShouldNotCauseMultipleCancellationStatusBeingEmitted() =
@@ -469,106 +449,97 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
         }
 
     @Test
-    fun dumpDoesNotErrorOutWhenFaceManagerOrBypassControllerIsNull() =
-        testScope.runTest {
-            fakeUserRepository.setSelectedUserInfo(primaryUser)
-            underTest.dump(PrintWriter(StringWriter()), emptyArray())
+    fun dumpDoesNotErrorOutWhenFaceManagerOrBypassControllerIsNull() = testScope.runTest {
+        fakeUserRepository.setSelectedUserInfo(primaryUser)
+        underTest.dump(PrintWriter(StringWriter()), emptyArray())
 
-            underTest = kosmos.deviceEntryFaceAuthRepositoryImpl(null, null)
-            fakeUserRepository.setSelectedUserInfo(primaryUser)
+        underTest = kosmos.deviceEntryFaceAuthRepositoryImpl(null, null)
+        fakeUserRepository.setSelectedUserInfo(primaryUser)
 
-            underTest.dump(PrintWriter(StringWriter()), emptyArray())
-        }
-
-    @Test
-    fun authenticateDoesNotRunIfFaceIsNotUsuallyAllowed() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
-            }
-        }
+        underTest.dump(PrintWriter(StringWriter()), emptyArray())
+    }
 
     @Test
-    fun authenticateDoesNotRunIfUserIsInLockdown() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth { biometricSettingsRepository.setIsUserInLockdown(true) }
+    fun authenticateDoesNotRunIfFaceIsNotUsuallyAllowed() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
         }
+    }
+
+    @Test
+    fun authenticateDoesNotRunIfUserIsInLockdown() = testScope.runTest {
+        testGatingCheckForFaceAuth { biometricSettingsRepository.setIsUserInLockdown(true) }
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun authenticateDoesNotRunIfRequiringPrimaryAuthForSecureLockDevice() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                biometricSettingsRepository.setIsSecureLockDeviceEnabled(true)
-            }
+    fun authenticateDoesNotRunIfRequiringPrimaryAuthForSecureLockDevice() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            biometricSettingsRepository.setIsSecureLockDeviceEnabled(true)
         }
+    }
 
     @Test
-    fun authenticateDoesNotRunIfUserSwitchingIsCurrentlyInProgress() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                fakeUserRepository.setSelectedUserInfo(
-                    primaryUser,
-                    SelectionStatus.SELECTION_IN_PROGRESS,
-                )
-            }
+    fun authenticateDoesNotRunIfUserSwitchingIsCurrentlyInProgress() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            fakeUserRepository.setSelectedUserInfo(
+                primaryUser,
+                SelectionStatus.SELECTION_IN_PROGRESS,
+            )
         }
+    }
 
     @Test
-    fun detectDoesNotRunIfUserSwitchingIsCurrentlyInProgress() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                fakeUserRepository.setSelectedUserInfo(
-                    userInfo = primaryUser,
-                    selectionStatus = SelectionStatus.SELECTION_IN_PROGRESS,
-                )
-            }
+    fun detectDoesNotRunIfUserSwitchingIsCurrentlyInProgress() = testScope.runTest {
+        testGatingCheckForDetect {
+            fakeUserRepository.setSelectedUserInfo(
+                userInfo = primaryUser,
+                selectionStatus = SelectionStatus.SELECTION_IN_PROGRESS,
+            )
         }
+    }
 
     @Test
-    fun authenticateDoesNotRunIfKeyguardIsNotShowing() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth { keyguardRepository.setKeyguardShowing(false) }
-        }
+    fun authenticateDoesNotRunIfKeyguardIsNotShowing() = testScope.runTest {
+        testGatingCheckForFaceAuth { keyguardRepository.setKeyguardShowing(false) }
+    }
 
     @Test
-    fun detectDoesNotRunIfKeyguardIsNotShowing() =
-        testScope.runTest {
-            testGatingCheckForDetect { keyguardRepository.setKeyguardShowing(false) }
-        }
+    fun detectDoesNotRunIfKeyguardIsNotShowing() = testScope.runTest {
+        testGatingCheckForDetect { keyguardRepository.setKeyguardShowing(false) }
+    }
 
     @Test
-    fun authenticateDoesNotRunWhenFaceIsDisabled() =
-        testScope.runTest { testGatingCheckForFaceAuth { underTest.setLockedOut(true) } }
+    fun authenticateDoesNotRunWhenFaceIsDisabled() = testScope.runTest {
+        testGatingCheckForFaceAuth { underTest.setLockedOut(true) }
+    }
 
     @Test
     @DisableSceneContainer
-    fun authenticateDoesNotRunWhenKeyguardIsTransitioningToGone() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                keyguardTransitionRepository.sendTransitionStep(
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.GONE,
-                    )
-                )
-            }
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun authenticateDoesNotRunWhenKeyguardIsGone() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                keyguardTransitionRepository.sendTransitionSteps(
+    fun authenticateDoesNotRunWhenKeyguardIsTransitioningToGone() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            keyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    transitionState = TransitionState.STARTED,
                     from = KeyguardState.LOCKSCREEN,
                     to = KeyguardState.GONE,
-                    testScope = testScope,
-                    throughTransitionState = TransitionState.FINISHED,
                 )
-            }
+            )
         }
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun authenticateDoesNotRunWhenKeyguardIsGone() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            keyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.GONE,
+                testScope = testScope,
+                throughTransitionState = TransitionState.FINISHED,
+            )
+        }
+    }
 
     @Test
     @EnableSceneContainer
@@ -593,71 +564,67 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
 
     @Test
     @EnableSceneContainer
-    fun withSceneContainerEnabled_authenticateDoesNotRunWhenLockscreenIsGone() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth(sceneContainerEnabled = true) {
-                kosmos.sceneInteractor.setTransitionState(
-                    MutableStateFlow(ObservableTransitionState.Idle(Scenes.Gone))
-                )
-                runCurrent()
-            }
+    fun withSceneContainerEnabled_authenticateDoesNotRunWhenLockscreenIsGone() = testScope.runTest {
+        testGatingCheckForFaceAuth(sceneContainerEnabled = true) {
+            kosmos.sceneInteractor.setTransitionState(
+                MutableStateFlow(ObservableTransitionState.Idle(Scenes.Gone))
+            )
+            runCurrent()
         }
+    }
 
     @Test
-    fun authenticateDoesNotRunWhenDeviceIsGoingToSleep() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                powerInteractor.setAsleepForTest()
-                keyguardTransitionRepository.sendTransitionStep(
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.AOD,
-                    )
+    fun authenticateDoesNotRunWhenDeviceIsGoingToSleep() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            powerInteractor.setAsleepForTest()
+            keyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    transitionState = TransitionState.STARTED,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.AOD,
                 )
-                runCurrent()
-            }
+            )
+            runCurrent()
         }
+    }
 
     @Test
-    fun authenticateDoesNotRunWhenSecureCameraIsActive() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                bouncerRepository.setAlternateVisible(false)
-                // Keyguard is occluded when secure camera is active.
-                keyguardRepository.setKeyguardOccluded(true)
-                keyguardInteractor.onCameraLaunchDetected(
-                    CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                    isSecureCamera = true,
-                )
-            }
-        }
-
-    @Test
-    fun authenticateRunsWhenSecureCameraIsActiveIfBouncerIsShowing() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun authenticateDoesNotRunWhenSecureCameraIsActive() = testScope.runTest {
+        testGatingCheckForFaceAuth {
             bouncerRepository.setAlternateVisible(false)
-            bouncerRepository.setPrimaryShow(false)
-            kosmos.bouncerIsNotShowing()
-
-            assertThat(canFaceAuthRun()).isTrue()
-
-            // launch secure camera
+            // Keyguard is occluded when secure camera is active.
+            keyguardRepository.setKeyguardOccluded(true)
             keyguardInteractor.onCameraLaunchDetected(
                 CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
                 isSecureCamera = true,
             )
-            keyguardRepository.setKeyguardOccluded(true)
-            runCurrent()
-            assertThat(canFaceAuthRun()).isFalse()
-
-            // but bouncer is shown after that.
-            bouncerRepository.setPrimaryShow(true)
-            kosmos.bouncerIsShowing()
-            assertThat(canFaceAuthRun()).isTrue()
         }
+    }
+
+    @Test
+    fun authenticateRunsWhenSecureCameraIsActiveIfBouncerIsShowing() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
+        bouncerRepository.setAlternateVisible(false)
+        bouncerRepository.setPrimaryShow(false)
+        kosmos.bouncerIsNotShowing()
+
+        assertThat(canFaceAuthRun()).isTrue()
+
+        // launch secure camera
+        keyguardInteractor.onCameraLaunchDetected(
+            CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        keyguardRepository.setKeyguardOccluded(true)
+        runCurrent()
+        assertThat(canFaceAuthRun()).isFalse()
+
+        // but bouncer is shown after that.
+        bouncerRepository.setPrimaryShow(true)
+        kosmos.bouncerIsShowing()
+        assertThat(canFaceAuthRun()).isTrue()
+    }
 
     @Test
     @EnableSceneContainer
@@ -690,270 +657,253 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
         }
 
     @Test
-    fun authenticateDoesNotRunOnUnsupportedPosture() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                biometricSettingsRepository.setIsFaceAuthSupportedInCurrentPosture(false)
-            }
+    fun authenticateDoesNotRunOnUnsupportedPosture() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            biometricSettingsRepository.setIsFaceAuthSupportedInCurrentPosture(false)
         }
+    }
 
     @Test
-    fun authenticateFallbacksToDetectionWhenItCannotRun() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
-            whenever(bypassController.bypassEnabled).thenReturn(true)
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun authenticateFallbacksToDetectionWhenItCannotRun() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
+        whenever(bypassController.bypassEnabled).thenReturn(true)
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            // Flip one precondition to false.
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
-            assertThat(canFaceAuthRun()).isFalse()
-            underTest.requestAuthenticate(
-                FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
-                fallbackToDetection = true,
+        // Flip one precondition to false.
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
+        assertThat(canFaceAuthRun()).isFalse()
+        underTest.requestAuthenticate(
+            FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
+            fallbackToDetection = true,
+        )
+        faceAuthenticateIsNotCalled()
+
+        faceDetectIsCalled()
+    }
+
+    @Test
+    fun authenticateFallbacksToDetectionWhenKeyguardIsAlreadyDismissible() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
+        whenever(bypassController.bypassEnabled).thenReturn(true)
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
+
+        keyguardRepository.setKeyguardDismissible(true)
+        assertThat(canFaceAuthRun()).isFalse()
+        underTest.requestAuthenticate(
+            FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
+            fallbackToDetection = true,
+        )
+        faceAuthenticateIsNotCalled()
+
+        faceDetectIsCalled()
+    }
+
+    @Test
+    fun authenticateFallbacksToDetectionWhenFaceIsLockedOut() = testScope.runTest {
+        whenever(faceManager.sensorPropertiesInternal)
+            .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
+        whenever(bypassController.bypassEnabled).thenReturn(true)
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
+
+        underTest.setLockedOut(true)
+        assertThat(canFaceAuthRun()).isFalse()
+        underTest.requestAuthenticate(
+            FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
+            fallbackToDetection = true,
+        )
+        faceAuthenticateIsNotCalled()
+
+        faceDetectIsCalled()
+    }
+
+    @Test
+    fun authenticateCanRunWhenDisplayIsOffAndAwakeButTransitioningFromOff() = testScope.runTest {
+        initCollectors()
+
+        allPreconditionsToRunFaceAuthAreTrue()
+
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.OFF,
+            testScope,
+        )
+        runCurrent()
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                from = KeyguardState.OFF,
+                to = KeyguardState.LOCKSCREEN,
+                transitionState = TransitionState.STARTED,
             )
-            faceAuthenticateIsNotCalled()
+        )
+        runCurrent()
 
-            faceDetectIsCalled()
-        }
+        displayRepository.setDefaultDisplayOff(true)
+        runCurrent()
 
-    @Test
-    fun authenticateFallbacksToDetectionWhenKeyguardIsAlreadyDismissible() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
-            whenever(bypassController.bypassEnabled).thenReturn(true)
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
-
-            keyguardRepository.setKeyguardDismissible(true)
-            assertThat(canFaceAuthRun()).isFalse()
-            underTest.requestAuthenticate(
-                FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
-                fallbackToDetection = true,
-            )
-            faceAuthenticateIsNotCalled()
-
-            faceDetectIsCalled()
-        }
+        assertThat(canFaceAuthRun()).isTrue()
+    }
 
     @Test
-    fun authenticateFallbacksToDetectionWhenFaceIsLockedOut() =
-        testScope.runTest {
-            whenever(faceManager.sensorPropertiesInternal)
-                .thenReturn(listOf(createFaceSensorProperties(supportsFaceDetection = true)))
-            whenever(bypassController.bypassEnabled).thenReturn(true)
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
-
-            underTest.setLockedOut(true)
-            assertThat(canFaceAuthRun()).isFalse()
-            underTest.requestAuthenticate(
-                FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
-                fallbackToDetection = true,
-            )
-            faceAuthenticateIsNotCalled()
-
-            faceDetectIsCalled()
-        }
-
-    @Test
-    fun authenticateCanRunWhenDisplayIsOffAndAwakeButTransitioningFromOff() =
-        testScope.runTest {
-            initCollectors()
-
-            allPreconditionsToRunFaceAuthAreTrue()
-
+    fun authenticateDoesNotRunWhenDisplayIsOffAndAwake() = testScope.runTest {
+        testGatingCheckForFaceAuth {
+            powerInteractor.onFinishedWakingUp()
             keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.OFF,
+                from = KeyguardState.OFF,
+                to = KeyguardState.LOCKSCREEN,
                 testScope,
-            )
-            runCurrent()
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    from = KeyguardState.OFF,
-                    to = KeyguardState.LOCKSCREEN,
-                    transitionState = TransitionState.STARTED,
-                )
             )
             runCurrent()
 
             displayRepository.setDefaultDisplayOff(true)
-            runCurrent()
-
-            assertThat(canFaceAuthRun()).isTrue()
         }
+    }
 
     @Test
-    fun authenticateDoesNotRunWhenDisplayIsOffAndAwake() =
-        testScope.runTest {
-            testGatingCheckForFaceAuth {
-                powerInteractor.onFinishedWakingUp()
-                keyguardTransitionRepository.sendTransitionSteps(
-                    from = KeyguardState.OFF,
-                    to = KeyguardState.LOCKSCREEN,
-                    testScope,
-                )
-                runCurrent()
+    fun everythingEmitsADefaultValueAndDoesNotErrorOut() = testScope.runTest {
+        initCollectors()
 
-                displayRepository.setDefaultDisplayOff(true)
-            }
-        }
-
-    @Test
-    fun everythingEmitsADefaultValueAndDoesNotErrorOut() =
-        testScope.runTest {
-            initCollectors()
-
-            // Collecting any flows exposed in the public API doesn't throw any error
-            assertThat(authStatus()).isNull()
-            assertThat(detectStatus()).isNull()
-            assertThat(authRunning()).isNotNull()
-            assertThat(detectRunning()).isNotNull()
-            assertThat(bypassEnabled()).isNotNull()
-            assertThat(lockedOut()).isNotNull()
-            assertThat(canFaceAuthRun()).isNotNull()
-            assertThat(authenticated()).isNotNull()
-        }
+        // Collecting any flows exposed in the public API doesn't throw any error
+        assertThat(authStatus()).isNull()
+        assertThat(detectStatus()).isNull()
+        assertThat(authRunning()).isNotNull()
+        assertThat(detectRunning()).isNotNull()
+        assertThat(bypassEnabled()).isNotNull()
+        assertThat(lockedOut()).isNotNull()
+        assertThat(canFaceAuthRun()).isNotNull()
+        assertThat(authenticated()).isNotNull()
+    }
 
     @Test
-    fun isAuthenticatedIsFalseWhenFaceAuthFails() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun isAuthenticatedIsFalseWhenFaceAuthFails() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            triggerFaceAuth(false)
+        triggerFaceAuth(false)
 
-            authenticationCallback.value.onAuthenticationFailed()
+        authenticationCallback.value.onAuthenticationFailed()
 
-            assertThat(authenticated()).isFalse()
-        }
-
-    @Test
-    fun isAuthenticatedIsFalseWhenFaceAuthErrorsOut() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
-
-            triggerFaceAuth(false)
-
-            authenticationCallback.value.onAuthenticationError(-1, "some error")
-
-            assertThat(authenticated()).isFalse()
-        }
+        assertThat(authenticated()).isFalse()
+    }
 
     @Test
-    fun isAuthenticatedIsResetToFalseWhenDeviceStartsGoingToSleep() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun isAuthenticatedIsFalseWhenFaceAuthErrorsOut() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            triggerFaceAuth(false)
+        triggerFaceAuth(false)
 
-            authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
+        authenticationCallback.value.onAuthenticationError(-1, "some error")
 
-            assertThat(authenticated()).isTrue()
+        assertThat(authenticated()).isFalse()
+    }
 
-            powerInteractor.setAsleepForTest()
+    @Test
+    fun isAuthenticatedIsResetToFalseWhenDeviceStartsGoingToSleep() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            assertThat(authenticated()).isFalse()
-        }
+        triggerFaceAuth(false)
+
+        authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
+
+        assertThat(authenticated()).isTrue()
+
+        powerInteractor.setAsleepForTest()
+
+        assertThat(authenticated()).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
-    fun isAuthenticatedIsResetToFalseWhenDeviceIsDreaming() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun isAuthenticatedIsResetToFalseWhenDeviceIsDreaming() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            triggerFaceAuth(false)
+        triggerFaceAuth(false)
 
-            authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
+        authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
 
-            assertThat(authenticated()).isTrue()
+        assertThat(authenticated()).isTrue()
 
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    transitionState = TransitionState.STARTED,
-                    from = KeyguardState.LOCKSCREEN,
-                    to = KeyguardState.DREAMING,
-                )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                transitionState = TransitionState.STARTED,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.DREAMING,
             )
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    transitionState = TransitionState.FINISHED,
-                    from = KeyguardState.LOCKSCREEN,
-                    to = KeyguardState.DREAMING,
-                )
+        )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                transitionState = TransitionState.FINISHED,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.DREAMING,
             )
+        )
 
-            assertThat(authenticated()).isFalse()
-        }
+        assertThat(authenticated()).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun withSceneContainer_isAuthenticatedIsResetToFalseWhenDeviceIsDreaming() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun withSceneContainer_isAuthenticatedIsResetToFalseWhenDeviceIsDreaming() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            triggerFaceAuth(false)
+        triggerFaceAuth(false)
 
-            authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
-            assertThat(authenticated()).isTrue()
-            kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
-                DeviceUnlockStatus(
-                    isUnlocked = true,
-                    deviceUnlockSource = DeviceUnlockSource.FaceWithBypassOrUnlockIntent(0),
-                )
-            runCurrent()
-
-            kosmos.sceneInteractor.changeScene(
-                toScene = Scenes.Dream,
-                loggingReason = "transition for test",
+        authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
+        assertThat(authenticated()).isTrue()
+        kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
+            DeviceUnlockStatus(
+                isUnlocked = true,
+                deviceUnlockSource = DeviceUnlockSource.FaceWithBypassOrUnlockIntent(0),
             )
+        runCurrent()
 
-            assertThat(authenticated()).isFalse()
-        }
+        kosmos.sceneInteractor.changeScene(
+            toScene = Scenes.Dream,
+            loggingReason = "transition for test",
+        )
+
+        assertThat(authenticated()).isFalse()
+    }
 
     @Test
-    fun isAuthenticatedIsResetToFalseWhenDeviceGoesToSleep() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun isAuthenticatedIsResetToFalseWhenDeviceGoesToSleep() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            triggerFaceAuth(false)
+        triggerFaceAuth(false)
 
-            authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
+        authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
 
-            assertThat(authenticated()).isTrue()
+        assertThat(authenticated()).isTrue()
 
-            powerInteractor.setAsleepForTest()
+        powerInteractor.setAsleepForTest()
 
-            assertThat(authenticated()).isFalse()
-        }
+        assertThat(authenticated()).isFalse()
+    }
 
     @Test
-    fun isAuthenticatedIsResetToFalseWhenUserIsSwitching() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun isAuthenticatedIsResetToFalseWhenUserIsSwitching() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            triggerFaceAuth(false)
+        triggerFaceAuth(false)
 
-            authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
+        authenticationCallback.value.onAuthenticationSucceeded(authenticationResult)
 
-            assertThat(authenticated()).isTrue()
+        assertThat(authenticated()).isTrue()
 
-            fakeUserRepository.setSelectedUserInfo(
-                primaryUser,
-                SelectionStatus.SELECTION_IN_PROGRESS,
-            )
+        fakeUserRepository.setSelectedUserInfo(primaryUser, SelectionStatus.SELECTION_IN_PROGRESS)
 
-            assertThat(authenticated()).isFalse()
-        }
+        assertThat(authenticated()).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
@@ -1023,331 +973,300 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
         }
 
     @Test
-    fun detectDoesNotRunWhenFaceIsNotUsuallyAllowed() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
-            }
+    fun detectDoesNotRunWhenFaceIsNotUsuallyAllowed() = testScope.runTest {
+        testGatingCheckForDetect {
+            biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
         }
+    }
 
     @Test
     @DisableSceneContainer
-    fun detectDoesNotRunWhenTransitioningToGone() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                keyguardTransitionRepository.sendTransitionStep(
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.GONE,
-                    )
+    fun detectDoesNotRunWhenTransitioningToGone() = testScope.runTest {
+        testGatingCheckForDetect {
+            keyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    transitionState = TransitionState.STARTED,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.GONE,
                 )
-            }
+            )
         }
+    }
 
     @Test
     @EnableSceneContainer
-    fun withSceneContainer_faceDetectDoesNotRunWhenKeyguardGoingAway() =
-        testScope.runTest {
-            testGatingCheckForDetect(sceneContainerEnabled = true) {
-                kosmos.sceneInteractor.setTransitionState(
-                    MutableStateFlow(
-                        ObservableTransitionState.Transition.hideOverlay(
-                            overlay = Overlays.Bouncer,
-                            toScene = Scenes.Gone,
-                            currentOverlays = flowOf(setOf(Overlays.Bouncer)),
-                            progress = flowOf(.2f),
-                            isInitiatedByUserInput = true,
-                            isUserInputOngoing = flowOf(false),
-                        )
+    fun withSceneContainer_faceDetectDoesNotRunWhenKeyguardGoingAway() = testScope.runTest {
+        testGatingCheckForDetect(sceneContainerEnabled = true) {
+            kosmos.sceneInteractor.setTransitionState(
+                MutableStateFlow(
+                    ObservableTransitionState.Transition.hideOverlay(
+                        overlay = Overlays.Bouncer,
+                        toScene = Scenes.Gone,
+                        currentOverlays = flowOf(setOf(Overlays.Bouncer)),
+                        progress = flowOf(.2f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(false),
                     )
                 )
+            )
 
-                runCurrent()
-            }
+            runCurrent()
         }
+    }
 
     @Test
     @EnableSceneContainer
-    fun withSceneContainer_faceDetectDoesNotRunWhenLockscreenIsGone() =
-        testScope.runTest {
-            testGatingCheckForDetect(sceneContainerEnabled = true) {
-                kosmos.sceneInteractor.setTransitionState(
-                    MutableStateFlow(ObservableTransitionState.Idle(Scenes.Gone))
-                )
+    fun withSceneContainer_faceDetectDoesNotRunWhenLockscreenIsGone() = testScope.runTest {
+        testGatingCheckForDetect(sceneContainerEnabled = true) {
+            kosmos.sceneInteractor.setTransitionState(
+                MutableStateFlow(ObservableTransitionState.Idle(Scenes.Gone))
+            )
 
-                runCurrent()
-            }
-        }
-
-    @Test
-    fun detectDoesNotRunWhenDeviceSleepingStartingToSleep() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                powerInteractor.setAsleepForTest()
-                keyguardTransitionRepository.sendTransitionStep(
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.AOD,
-                    )
-                )
-                runCurrent()
-            }
-        }
-
-    @Test
-    fun detectDoesNotRunWhenSecureCameraIsActive() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                bouncerRepository.setAlternateVisible(false)
-                // Keyguard is occluded when secure camera is active.
-                keyguardRepository.setKeyguardOccluded(true)
-                keyguardInteractor.onCameraLaunchDetected(
-                    CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                    isSecureCamera = true,
-                )
-            }
-        }
-
-    @Test
-    fun disableFaceUnlockLocksOutFaceUnlock() =
-        testScope.runTest {
             runCurrent()
-            initCollectors()
-            assertThat(underTest.isLockedOut.value).isFalse()
+        }
+    }
 
-            underTest.setLockedOut(true)
+    @Test
+    fun detectDoesNotRunWhenDeviceSleepingStartingToSleep() = testScope.runTest {
+        testGatingCheckForDetect {
+            powerInteractor.setAsleepForTest()
+            keyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    transitionState = TransitionState.STARTED,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.AOD,
+                )
+            )
             runCurrent()
-
-            assertThat(underTest.isLockedOut.value).isTrue()
         }
-
-    @Test
-    fun detectDoesNotRunWhenFaceAuthNotSupportedInCurrentPosture() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                biometricSettingsRepository.setIsFaceAuthSupportedInCurrentPosture(false)
-            }
-        }
+    }
 
     @Test
-    fun detectDoesNotRunWhenCurrentUserInLockdown() =
-        testScope.runTest {
-            testGatingCheckForDetect { biometricSettingsRepository.setIsUserInLockdown(true) }
+    fun detectDoesNotRunWhenSecureCameraIsActive() = testScope.runTest {
+        testGatingCheckForDetect {
+            bouncerRepository.setAlternateVisible(false)
+            // Keyguard is occluded when secure camera is active.
+            keyguardRepository.setKeyguardOccluded(true)
+            keyguardInteractor.onCameraLaunchDetected(
+                CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+                isSecureCamera = true,
+            )
         }
+    }
+
+    @Test
+    fun disableFaceUnlockLocksOutFaceUnlock() = testScope.runTest {
+        runCurrent()
+        initCollectors()
+        assertThat(underTest.isLockedOut.value).isFalse()
+
+        underTest.setLockedOut(true)
+        runCurrent()
+
+        assertThat(underTest.isLockedOut.value).isTrue()
+    }
+
+    @Test
+    fun detectDoesNotRunWhenFaceAuthNotSupportedInCurrentPosture() = testScope.runTest {
+        testGatingCheckForDetect {
+            biometricSettingsRepository.setIsFaceAuthSupportedInCurrentPosture(false)
+        }
+    }
+
+    @Test
+    fun detectDoesNotRunWhenCurrentUserInLockdown() = testScope.runTest {
+        testGatingCheckForDetect { biometricSettingsRepository.setIsUserInLockdown(true) }
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun detectDoesNotRunWhenInSecureLockDevicePrimaryAuth() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                biometricSettingsRepository.setIsSecureLockDeviceEnabled(true)
-            }
-        }
+    fun detectDoesNotRunWhenInSecureLockDevicePrimaryAuth() = testScope.runTest {
+        testGatingCheckForDetect { biometricSettingsRepository.setIsSecureLockDeviceEnabled(true) }
+    }
 
     @Test
-    fun detectDoesNotRunWhenBypassIsNotEnabled() =
-        testScope.runTest {
-            runCurrent()
-            verify(bypassController)
-                .registerOnBypassStateChangedListener(bypassStateChangedListener.capture())
+    fun detectDoesNotRunWhenBypassIsNotEnabled() = testScope.runTest {
+        runCurrent()
+        verify(bypassController)
+            .registerOnBypassStateChangedListener(bypassStateChangedListener.capture())
 
-            testGatingCheckForDetect {
-                bypassStateChangedListener.value.onBypassStateChanged(false)
-            }
-        }
+        testGatingCheckForDetect { bypassStateChangedListener.value.onBypassStateChanged(false) }
+    }
 
     @Test
-    fun isBypassEnabledReflectsBypassControllerState() =
-        testScope.runTest {
-            initCollectors()
-            runCurrent()
-            val listeners = captureMany {
-                verify(bypassController, atLeastOnce())
-                    .registerOnBypassStateChangedListener(capture())
-            }
-
-            listeners.forEach { it.onBypassStateChanged(true) }
-            assertThat(bypassEnabled()).isTrue()
-
-            listeners.forEach { it.onBypassStateChanged(false) }
-            assertThat(bypassEnabled()).isFalse()
+    fun isBypassEnabledReflectsBypassControllerState() = testScope.runTest {
+        initCollectors()
+        runCurrent()
+        val listeners = captureMany {
+            verify(bypassController, atLeastOnce()).registerOnBypassStateChangedListener(capture())
         }
+
+        listeners.forEach { it.onBypassStateChanged(true) }
+        assertThat(bypassEnabled()).isTrue()
+
+        listeners.forEach { it.onBypassStateChanged(false) }
+        assertThat(bypassEnabled()).isFalse()
+    }
 
     @Test
-    fun detectDoesNotRunWhenFaceAuthIsCurrentlyAllowedToRun() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            }
-        }
+    fun detectDoesNotRunWhenFaceAuthIsCurrentlyAllowedToRun() = testScope.runTest {
+        testGatingCheckForDetect { biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true) }
+    }
 
     @Test
-    fun detectDoesNotRunIfUdfpsIsRunning() =
-        testScope.runTest {
-            testGatingCheckForDetect {
-                deviceEntryFingerprintAuthRepository.setAvailableFpSensorType(
-                    BiometricType.UNDER_DISPLAY_FINGERPRINT
-                )
-                deviceEntryFingerprintAuthRepository.setIsRunning(true)
-            }
+    fun detectDoesNotRunIfUdfpsIsRunning() = testScope.runTest {
+        testGatingCheckForDetect {
+            deviceEntryFingerprintAuthRepository.setAvailableFpSensorType(
+                BiometricType.UNDER_DISPLAY_FINGERPRINT
+            )
+            deviceEntryFingerprintAuthRepository.setIsRunning(true)
         }
+    }
 
     @Test
     @DisableSceneContainer
-    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromDozing() =
-        testScope.runTest {
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.DOZING,
-                to = KeyguardState.GONE,
-                testScope,
-            )
-            runCurrent()
-            verify(faceManager).scheduleWatchdog()
-        }
+    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromDozing() = testScope.runTest {
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.DOZING,
+            to = KeyguardState.GONE,
+            testScope,
+        )
+        runCurrent()
+        verify(faceManager).scheduleWatchdog()
+    }
 
     @Test
     @DisableSceneContainer
-    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromAod() =
-        testScope.runTest {
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.AOD,
-                to = KeyguardState.GONE,
-                testScope,
-            )
+    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromAod() = testScope.runTest {
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.AOD,
+            to = KeyguardState.GONE,
+            testScope,
+        )
 
-            runCurrent()
-            verify(faceManager).scheduleWatchdog()
-        }
+        runCurrent()
+        verify(faceManager).scheduleWatchdog()
+    }
 
     @Test
     @EnableSceneContainer
-    fun schedulesFaceManagerWatchdogWhenKeyguardIsGone_withSceneContainer() =
-        testScope.runTest {
-            kosmos.sceneInteractor.setTransitionState(
-                MutableStateFlow(
-                    ObservableTransitionState.Transition.ChangeScene(
-                        fromScene = Scenes.Lockscreen,
-                        toScene = Scenes.Gone,
-                        currentScene = flowOf(Scenes.Lockscreen),
-                        currentOverlays = emptySet(),
-                        progress = flowOf(.2f),
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                        isInPreviewStage = flowOf(false),
-                        previewProgress = flowOf(0.0f),
-                    )
+    fun schedulesFaceManagerWatchdogWhenKeyguardIsGone_withSceneContainer() = testScope.runTest {
+        kosmos.sceneInteractor.setTransitionState(
+            MutableStateFlow(
+                ObservableTransitionState.Transition.ChangeScene(
+                    fromScene = Scenes.Lockscreen,
+                    toScene = Scenes.Gone,
+                    currentScene = flowOf(Scenes.Lockscreen),
+                    currentOverlays = emptySet(),
+                    progress = flowOf(.2f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    isInPreviewStage = flowOf(false),
+                    previewProgress = flowOf(0.0f),
                 )
             )
+        )
 
-            runCurrent()
-            verify(faceManager).scheduleWatchdog()
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromLockscreen() =
-        testScope.runTest {
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.GONE,
-                testScope,
-            )
-            runCurrent()
-            verify(faceManager).scheduleWatchdog()
-        }
+        runCurrent()
+        verify(faceManager).scheduleWatchdog()
+    }
 
     @Test
     @DisableSceneContainer
-    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromBouncer() =
-        testScope.runTest {
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.PRIMARY_BOUNCER,
-                to = KeyguardState.GONE,
-                testScope,
-            )
-            runCurrent()
-            verify(faceManager).scheduleWatchdog()
-        }
+    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromLockscreen() = testScope.runTest {
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.GONE,
+            testScope,
+        )
+        runCurrent()
+        verify(faceManager).scheduleWatchdog()
+    }
 
     @Test
-    fun retryFaceIfThereIsAHardwareError() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
-
-            triggerFaceAuth(fallbackToDetect = false)
-            clearInvocations(faceManager)
-
-            authenticationCallback.value.onAuthenticationError(
-                FACE_ERROR_HW_UNAVAILABLE,
-                "HW unavailable",
-            )
-
-            advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.HAL_ERROR_RETRY_TIMEOUT)
-            runCurrent()
-
-            faceAuthenticateIsCalled()
-        }
+    @DisableSceneContainer
+    fun schedulesFaceManagerWatchdogWhenKeyguardIsGoneFromBouncer() = testScope.runTest {
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.PRIMARY_BOUNCER,
+            to = KeyguardState.GONE,
+            testScope,
+        )
+        runCurrent()
+        verify(faceManager).scheduleWatchdog()
+    }
 
     @Test
-    fun queuedAuthOnlyRequestShouldNotBeProcessedIfOnlyDetectionCanBeRun() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun retryFaceIfThereIsAHardwareError() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            // This will prevent auth from running but not detection
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
+        triggerFaceAuth(fallbackToDetect = false)
+        clearInvocations(faceManager)
 
-            runCurrent()
-            assertThat(canFaceAuthRun()).isFalse()
+        authenticationCallback.value.onAuthenticationError(
+            FACE_ERROR_HW_UNAVAILABLE,
+            "HW unavailable",
+        )
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED, false)
-            runCurrent()
+        advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.HAL_ERROR_RETRY_TIMEOUT)
+        runCurrent()
 
-            faceDetectIsNotCalled()
-            faceAuthenticateIsNotCalled()
-
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            faceAuthenticateIsCalled()
-        }
+        faceAuthenticateIsCalled()
+    }
 
     @Test
-    fun retryFaceAuthAfterCancel() =
-        testScope.runTest {
-            initCollectors()
-            allPreconditionsToRunFaceAuthAreTrue()
+    fun queuedAuthOnlyRequestShouldNotBeProcessedIfOnlyDetectionCanBeRun() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            underTest.requestAuthenticate(FaceAuthUiEvent.FACE_AUTH_CAMERA_AVAILABLE_CHANGED)
-            underTest.cancel()
-            clearInvocations(faceManager)
-            underTest.requestAuthenticate(FaceAuthUiEvent.FACE_AUTH_CAMERA_AVAILABLE_CHANGED)
+        // This will prevent auth from running but not detection
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
 
-            advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.DEFAULT_CANCEL_SIGNAL_TIMEOUT)
-            runCurrent()
+        runCurrent()
+        assertThat(canFaceAuthRun()).isFalse()
 
-            assertThat(authRunning()).isEqualTo(true)
-            faceAuthenticateIsCalled()
-        }
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED, false)
+        runCurrent()
 
-    @EnableFlags(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
+        faceDetectIsNotCalled()
+        faceAuthenticateIsNotCalled()
+
+        biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        faceAuthenticateIsCalled()
+    }
+
     @Test
-    fun allFaceAuthStatusesGetPropagated() =
-        testScope.runTest {
-            allPreconditionsToRunFaceAuthAreTrue()
-            val authenticationStatuses by collectValues(underTest.authenticationStatus)
+    fun retryFaceAuthAfterCancel() = testScope.runTest {
+        initCollectors()
+        allPreconditionsToRunFaceAuthAreTrue()
 
-            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
-            faceAuthenticateIsCalled()
+        underTest.requestAuthenticate(FaceAuthUiEvent.FACE_AUTH_CAMERA_AVAILABLE_CHANGED)
+        underTest.cancel()
+        clearInvocations(faceManager)
+        underTest.requestAuthenticate(FaceAuthUiEvent.FACE_AUTH_CAMERA_AVAILABLE_CHANGED)
 
-            val numAcquiredMessages = 5
-            for (i in 1..numAcquiredMessages) {
-                authenticationCallback.value.onAuthenticationAcquired(i)
-                authenticationCallback.value.onAuthenticationHelp(i, "helpText")
-            }
-            assertThat(authenticationStatuses.size).isEqualTo(numAcquiredMessages * 2)
+        advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.DEFAULT_CANCEL_SIGNAL_TIMEOUT)
+        runCurrent()
+
+        assertThat(authRunning()).isEqualTo(true)
+        faceAuthenticateIsCalled()
+    }
+
+    @Test
+    fun allFaceAuthStatusesGetPropagated() = testScope.runTest {
+        allPreconditionsToRunFaceAuthAreTrue()
+        val authenticationStatuses by collectValues(underTest.authenticationStatus)
+
+        underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+        faceAuthenticateIsCalled()
+
+        val numAcquiredMessages = 5
+        for (i in 1..numAcquiredMessages) {
+            authenticationCallback.value.onAuthenticationAcquired(i)
+            authenticationCallback.value.onAuthenticationHelp(i, "helpText")
         }
+        assertThat(authenticationStatuses.size).isEqualTo(numAcquiredMessages * 2)
+    }
 
     private suspend fun TestScope.testGatingCheckForFaceAuth(
         sceneContainerEnabled: Boolean = SceneContainerFlag.isEnabled,
@@ -1568,10 +1487,5 @@ class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTes
         val keyguardSessionId = fakeInstanceId(10)!!
         val primaryUser = UserInfo(primaryUserId, "test user", FLAG_PRIMARY)
         val secondaryUser = UserInfo(2, "secondary user", 0)
-
-        @JvmStatic
-        @Parameters(name = "{0}")
-        fun flagsParameterization() =
-            FlagsParameterization.allCombinationsOf(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
     }
 }

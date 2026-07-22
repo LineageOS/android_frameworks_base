@@ -83,7 +83,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -203,56 +202,35 @@ constructor(
     private var cancelNotReceivedHandlerJob: Job? = null
     private var halErrorRetryJob: Job? = null
 
-    private val _authenticationStatus: MutableStateFlow<FaceAuthenticationStatus?> =
-        MutableStateFlow(null)
-
     /**
      * A stream of [FaceAuthenticationStatus] updates representing the progress (acquired/help) and
      * results (fail/error/success) of face authentication attempts.
      */
-    override val authenticationStatus: Flow<FaceAuthenticationStatus> =
-        if (Flags.faceAuthAvoidDroppedStatuses()) {
-            callbackFlow {
-                val listener =
-                    object : DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener {
-                        override fun onAuthenticationStatusChanged(
-                            status: FaceAuthenticationStatus
-                        ) {
-                            trySendWithFailureLogging(status, "face auth status update")
-                        }
-                    }
-                registerListener(listener)
-                awaitClose { unregisterListener(listener) }
+    override val authenticationStatus: Flow<FaceAuthenticationStatus> = callbackFlow {
+        val listener =
+            object : DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener {
+                override fun onAuthenticationStatusChanged(status: FaceAuthenticationStatus) {
+                    trySendWithFailureLogging(status, "face auth status update")
+                }
             }
-        } else {
-            _authenticationStatus.filterNotNull()
-        }
-    private val _detectionStatus = MutableStateFlow<FaceDetectionStatus?>(null)
+        registerListener(listener)
+        awaitClose { unregisterListener(listener) }
+    }
 
     /**
      * A stream of [FaceDetectionStatus] updates representing the successful result of a face
      * detection attempt.
-     *
-     * When [Flags.faceAuthAvoidDroppedStatuses] is enabled, this flow is backed by a channel via
-     * `receiveAsFlow()`. Because of this, **this flow supports only a single consumer**. Attempting
-     * to collect from this flow concurrently from multiple places will result in an
-     * [IllegalStateException].
      */
-    override val detectionStatus: Flow<FaceDetectionStatus> =
-        if (Flags.faceAuthAvoidDroppedStatuses()) {
-            callbackFlow {
-                val listener =
-                    object : DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener {
-                        override fun onDetectionStatusChanged(status: FaceDetectionStatus) {
-                            trySendWithFailureLogging(status, "face detect update")
-                        }
-                    }
-                registerListener(listener)
-                awaitClose { unregisterListener(listener) }
+    override val detectionStatus: Flow<FaceDetectionStatus> = callbackFlow {
+        val listener =
+            object : DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener {
+                override fun onDetectionStatusChanged(status: FaceDetectionStatus) {
+                    trySendWithFailureLogging(status, "face detect update")
+                }
             }
-        } else {
-            _detectionStatus.filterNotNull()
-        }
+        registerListener(listener)
+        awaitClose { unregisterListener(listener) }
+    }
 
     private val _isLockedOut = MutableStateFlow(false)
     override val isLockedOut: StateFlow<Boolean> = _isLockedOut
@@ -573,12 +551,8 @@ constructor(
             override fun onAuthenticationFailed() {
                 _isCurrentUserAuthenticated.value = false
                 faceAuthLogger.authenticationFailed()
-                if (Flags.faceAuthAvoidDroppedStatuses()) {
-                    listeners.forEach {
-                        it.onAuthenticationStatusChanged(FailedFaceAuthenticationStatus())
-                    }
-                } else {
-                    _authenticationStatus.value = FailedFaceAuthenticationStatus()
+                listeners.forEach {
+                    it.onAuthenticationStatusChanged(FailedFaceAuthenticationStatus())
                 }
                 if (!_isLockedOut.value) {
                     // onAuthenticationError gets invoked before onAuthenticationFailed when the
@@ -589,14 +563,8 @@ constructor(
             }
 
             override fun onAuthenticationAcquired(acquireInfo: Int) {
-                if (Flags.faceAuthAvoidDroppedStatuses()) {
-                    listeners.forEach {
-                        it.onAuthenticationStatusChanged(
-                            AcquiredFaceAuthenticationStatus(acquireInfo)
-                        )
-                    }
-                } else {
-                    _authenticationStatus.value = AcquiredFaceAuthenticationStatus(acquireInfo)
+                listeners.forEach {
+                    it.onAuthenticationStatusChanged(AcquiredFaceAuthenticationStatus(acquireInfo))
                 }
             }
 
@@ -606,11 +574,7 @@ constructor(
                     _isLockedOut.value = true
                 }
                 _isCurrentUserAuthenticated.value = false
-                if (Flags.faceAuthAvoidDroppedStatuses()) {
-                    listeners.forEach { it.onAuthenticationStatusChanged(errorStatus) }
-                } else {
-                    _authenticationStatus.value = errorStatus
-                }
+                listeners.forEach { it.onAuthenticationStatusChanged(errorStatus) }
                 if (errorStatus.isHardwareError()) {
                     faceAuthLogger.hardwareError(errorStatus)
                     handleFaceHardwareError()
@@ -625,26 +589,17 @@ constructor(
             }
 
             override fun onAuthenticationHelp(code: Int, helpStr: CharSequence?) {
-                if (Flags.faceAuthAvoidDroppedStatuses()) {
-                    listeners.forEach {
-                        it.onAuthenticationStatusChanged(
-                            HelpFaceAuthenticationStatus(code, helpStr?.toString())
-                        )
-                    }
-                } else {
-                    _authenticationStatus.value =
+                listeners.forEach {
+                    it.onAuthenticationStatusChanged(
                         HelpFaceAuthenticationStatus(code, helpStr?.toString())
+                    )
                 }
             }
 
             override fun onAuthenticationSucceeded(result: FaceManager.AuthenticationResult) {
                 _isCurrentUserAuthenticated.value = result.userId == currentUserId
-                if (Flags.faceAuthAvoidDroppedStatuses()) {
-                    listeners.forEach {
-                        it.onAuthenticationStatusChanged(SuccessFaceAuthenticationStatus(result))
-                    }
-                } else {
-                    _authenticationStatus.value = SuccessFaceAuthenticationStatus(result)
+                listeners.forEach {
+                    it.onAuthenticationStatusChanged(SuccessFaceAuthenticationStatus(result))
                 }
                 faceAuthLogger.faceAuthSuccess(result)
                 onFaceAuthRequestCompleted()
@@ -655,17 +610,16 @@ constructor(
         if (retryCount < HAL_ERROR_RETRY_MAX) {
             retryCount++
             halErrorRetryJob?.cancel()
-            halErrorRetryJob =
-                applicationScope.launch {
-                    delay(HAL_ERROR_RETRY_TIMEOUT)
-                    if (retryCount < HAL_ERROR_RETRY_MAX) {
-                        faceAuthLogger.attemptingRetryAfterHardwareError(retryCount)
-                        requestAuthenticate(
-                            FaceAuthUiEvent.FACE_AUTH_TRIGGERED_RETRY_AFTER_HW_UNAVAILABLE,
-                            fallbackToDetection = false,
-                        )
-                    }
+            halErrorRetryJob = applicationScope.launch {
+                delay(HAL_ERROR_RETRY_TIMEOUT)
+                if (retryCount < HAL_ERROR_RETRY_MAX) {
+                    faceAuthLogger.attemptingRetryAfterHardwareError(retryCount)
+                    requestAuthenticate(
+                        FaceAuthUiEvent.FACE_AUTH_TRIGGERED_RETRY_AFTER_HW_UNAVAILABLE,
+                        fallbackToDetection = false,
+                    )
                 }
+            }
         }
     }
 
@@ -683,12 +637,8 @@ constructor(
         FaceManager.FaceDetectionCallback { sensorId, userId, isStrong ->
             _isDetectRunning.value = false
             faceAuthLogger.faceDetected()
-            if (Flags.faceAuthAvoidDroppedStatuses()) {
-                listeners.forEach {
-                    it.onDetectionStatusChanged(FaceDetectionStatus(sensorId, userId, isStrong))
-                }
-            } else {
-                _detectionStatus.value = FaceDetectionStatus(sensorId, userId, isStrong)
+            listeners.forEach {
+                it.onDetectionStatusChanged(FaceDetectionStatus(sensorId, userId, isStrong))
             }
         }
 
@@ -837,27 +787,21 @@ constructor(
 
         traceSection("FaceAuthRepository#cancelAuth") { authCancellationSignal?.cancel() }
         cancelNotReceivedHandlerJob?.cancel()
-        cancelNotReceivedHandlerJob =
-            applicationScope.launch {
-                delay(DEFAULT_CANCEL_SIGNAL_TIMEOUT)
-                faceAuthLogger.cancelSignalNotReceived(
-                    _isAuthRunning.value,
-                    _isLockedOut.value,
-                    cancellationInProgress.value,
-                    pendingAuthenticateRequest.value?.uiEvent,
+        cancelNotReceivedHandlerJob = applicationScope.launch {
+            delay(DEFAULT_CANCEL_SIGNAL_TIMEOUT)
+            faceAuthLogger.cancelSignalNotReceived(
+                _isAuthRunning.value,
+                _isLockedOut.value,
+                cancellationInProgress.value,
+                pendingAuthenticateRequest.value?.uiEvent,
+            )
+            listeners.forEach {
+                it.onAuthenticationStatusChanged(
+                    ErrorFaceAuthenticationStatus.cancelNotReceivedError()
                 )
-                if (Flags.faceAuthAvoidDroppedStatuses()) {
-                    listeners.forEach {
-                        it.onAuthenticationStatusChanged(
-                            ErrorFaceAuthenticationStatus.cancelNotReceivedError()
-                        )
-                    }
-                } else {
-                    _authenticationStatus.value =
-                        ErrorFaceAuthenticationStatus.cancelNotReceivedError()
-                }
-                onFaceAuthRequestCompleted()
             }
+            onFaceAuthRequestCompleted()
+        }
         cancellationInProgress.value = true
         _isAuthRunning.value = false
         _isDetectRunning.value = false
@@ -907,10 +851,7 @@ constructor(
         pw.println("  _pendingAuthenticateRequest: ${pendingAuthenticateRequest.value}")
         pw.println("  authCancellationSignal: $authCancellationSignal")
         pw.println("  detectCancellationSignal: $detectCancellationSignal")
-        if (!Flags.faceAuthAvoidDroppedStatuses()) {
-            pw.println("  _authenticationStatus: ${_authenticationStatus.value}")
-            pw.println("  _detectionStatus: ${_detectionStatus.value}")
-        }
+
         pw.println("  currentUserId: $currentUserId")
         pw.println("  keyguardSessionId: $keyguardSessionId")
         pw.println("  lockscreenBypassEnabled: ${keyguardBypassController?.bypassEnabled ?: false}")
@@ -927,11 +868,10 @@ private fun List<Pair<Flow<Boolean>, String>>.andAllFlows(
     tableLogBuffer: TableLogBuffer,
 ): Flow<Boolean> {
     return combine(this.map { it.first }) {
-        val combinedValue =
-            it.reduceIndexed { index, accumulator, current ->
-                tableLogBuffer.logChange(prefix = "", columnName = this[index].second, current)
-                return@reduceIndexed accumulator && current
-            }
+        val combinedValue = it.reduceIndexed { index, accumulator, current ->
+            tableLogBuffer.logChange(prefix = "", columnName = this[index].second, current)
+            return@reduceIndexed accumulator && current
+        }
         tableLogBuffer.logChange(prefix = "", combinedLoggingInfo, combinedValue)
         return@combine combinedValue
     }
