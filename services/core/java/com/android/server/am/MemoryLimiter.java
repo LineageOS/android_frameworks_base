@@ -339,34 +339,39 @@ class MemoryLimiter implements AutoCloseable {
      * native layer.
      */
     @VisibleForTesting
-    record Limits(long memHigh, long swapHigh, @TargetBucket int bucket) {
+    record Limits(long memHigh, long swapHigh, long anonSwap, @TargetBucket int bucket) {
 
-        Limits(long memHigh, long swapHigh, @TargetBucket int bucket) {
+        Limits(long memHigh, long swapHigh, long anonSwap, @TargetBucket int bucket) {
             checkArgument(memHigh >= LIMIT_IS_IGNORED, "Invalid memHigh %d", memHigh);
             checkArgument(swapHigh >= LIMIT_IS_IGNORED, "Invalid swapHigh %d", swapHigh);
+            checkArgument(anonSwap >= LIMIT_IS_IGNORED, "Invalid anonSwap %d", anonSwap);
             this.memHigh = memHigh;
             this.swapHigh = swapHigh;
+            this.anonSwap = anonSwap;
             this.bucket = bucket;
         }
 
         // Construct a Limits with the default bucket (IGNORED).  This is a convenience for when
         // the bucket does not matter, mostly because the result will be passed into
         // ProcessLimits, and ProcessLimits fixes up the bucket information.
-        Limits(long memHigh, long swapHigh) {
-            this(memHigh, swapHigh, BUCKET_IGNORED);
-        }
-
-        // Construct a Limits with a disabled swap limit.  All budget limits can use this
-        // constructor.
-        Limits(long memHigh) {
-            this(memHigh, LIMIT_IS_DISABLED);
+        Limits(long memHigh, long swapHigh, long anonSwap) {
+            this(memHigh, swapHigh, anonSwap, BUCKET_IGNORED);
         }
 
         // Return a Limits object with the specified bucket.  If 'this' has the correct bucket,
         // 'this' is returned.  Otherwise a new Limits object is created with the same memory and
         // swap limits and the correct bucket.
         final Limits withBucket(@TargetBucket int bucket) {
-            return (bucket == this.bucket) ? this : new Limits(this.memHigh, this.swapHigh, bucket);
+            return (bucket == this.bucket) ? this
+                    : new Limits(this.memHigh, this.swapHigh, this.anonSwap, bucket);
+        }
+
+        // Return a Limits object as a budget.  The memHigh is replaced by the input parameter.
+        // Other fields remain the same.
+        final Limits asBudget(long memHigh) {
+            checkArgument(memHigh >= 0, "Invalid memHigh %d", memHigh);
+            return !contains(this.memHigh, memHigh) ? this
+                    : new Limits(memHigh, this.swapHigh, this.anonSwap, this.bucket);
         }
 
         // Return true if the single limit value A contains the limit value B.  A contains B if A
@@ -418,7 +423,7 @@ class MemoryLimiter implements AutoCloseable {
             } else if (b == LIMIT_IS_IGNORED) {
                 return a;
             } else if (a == LIMIT_IS_DISABLED || b == LIMIT_IS_DISABLED) {
-                return a; // LIMIT_IS_DISABLED
+                return LIMIT_IS_DISABLED;
             } else {
                 return a + b;
             }
@@ -426,7 +431,8 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public String toString() {
-            return formatSimple("memHigh=%s swapHigh=%s", limStr(memHigh), limStr(swapHigh));
+            return formatSimple("memHigh=%s swapHigh=%s anonSwap=%s",
+                    limStr(memHigh), limStr(swapHigh), limStr(anonSwap));
         }
     }
 
@@ -437,18 +443,19 @@ class MemoryLimiter implements AutoCloseable {
      * element in B.
      */
     record ProcessLimits(Limits foreground, Limits perceptible, Limits background) {
+        // Shorthand just to make the next three declarations shorter.
+        private static final long DIS = LIMIT_IS_DISABLED;
+        private static final long IGN = LIMIT_IS_IGNORED;
+
         // Three well-known Limits that are shared by all ProcessLimits. The bucket information is
-        // correct.
-        static final Limits sCachedLimits =
-                new Limits(LIMIT_IS_IGNORED, LIMIT_IS_DISABLED, BUCKET_CACHED);
-        static final Limits sUnlimitedLimits =
-                new Limits(LIMIT_IS_DISABLED, LIMIT_IS_DISABLED, BUCKET_UNLIMITED);
-        static final Limits sIgnoredLimits =
-                new Limits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED, BUCKET_IGNORED);
+        // correct.  Cached and Unlimited limits have the same limits but different buckets.
+        static final Limits sCachedLimits = new Limits(DIS, DIS, DIS, BUCKET_CACHED);
+        static final Limits sUnlimitedLimits = new Limits(DIS, DIS, DIS, BUCKET_UNLIMITED);
+        static final Limits sIgnoredLimits = new Limits(IGN, IGN, IGN, BUCKET_IGNORED);
 
         // A convenience declaration for "don't set any limits at all".
         static final ProcessLimits sIgnored =
-                new ProcessLimits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED, LIMIT_IS_IGNORED);
+                new ProcessLimits(sIgnoredLimits, sIgnoredLimits, sIgnoredLimits);
 
         // A convenience declaration for "set everything to max".
         static final ProcessLimits sDisabled =
@@ -465,12 +472,18 @@ class MemoryLimiter implements AutoCloseable {
             this.background = background.withBucket(BUCKET_BACKGROUND);
         }
 
-        // Create the object from the three memory values.  The swap values are ignored, which is
-        // not the same as being disabled.
-        ProcessLimits(long foreground, long perceptible, long background) {
-            this(new Limits(foreground, LIMIT_IS_IGNORED, BUCKET_FOREGROUND),
-                    new Limits(perceptible, LIMIT_IS_IGNORED, BUCKET_PERCEPTIBLE),
-                    new Limits(background, LIMIT_IS_IGNORED, BUCKET_BACKGROUND));
+        // Return a new ProcessLimits that applies the new, lower memory limit.  If the new memory
+        // limit is actually higher than all of the current limits, "this" is returned.  The check
+        // is reference equality, not value equality for this special case.
+        @SuppressWarnings("ReferenceEquality")
+        final ProcessLimits asBudget(long memHigh) {
+            Limits fg = foreground.asBudget(memHigh);
+            Limits pe = perceptible.asBudget(memHigh);
+            Limits bg = background.asBudget(memHigh);
+            if (fg == foreground && pe == perceptible && bg == background) {
+                return this;
+            }
+            return new ProcessLimits(fg, pe, bg);
         }
 
         @NonNull
@@ -1004,7 +1017,7 @@ class MemoryLimiter implements AutoCloseable {
                                     Limits limit = (Limits) msg.obj;
                                     long mem = limit.memHigh;
                                     long swap = limit.swapHigh;
-                                    long anonSwap = Limits.sum(mem, swap);
+                                    long anonSwap = limit.anonSwap;
                                     if (pid == 0) {
                                         swap = LIMIT_IS_IGNORED;
                                     }
@@ -1092,9 +1105,11 @@ class MemoryLimiter implements AutoCloseable {
             mConfiguration = config;
             if (config != null) {
                 // If there is a matching configuration, convert to limits.
-                Limits visible = new Limits(config.memVisible, config.swapVisible);
+                Limits visible = new Limits(config.memVisible, config.swapVisible,
+                        Limits.sum(config.memVisible, config.swapVisible), BUCKET_FOREGROUND);
                 Limits perceptible = ProcessLimits.sUnlimitedLimits;
-                Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
+                Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible,
+                        Limits.sum(config.memNotVisible, config.swapNotVisible), BUCKET_BACKGROUND);
                 mUserAppLimits = new ProcessLimits(visible, perceptible, notVisible);
             } else {
                 // If there is no matching configuration, limits are disabled.  A disabled limit is
@@ -1295,14 +1310,15 @@ class MemoryLimiter implements AutoCloseable {
          * call back.  If the pid is zero then this is an over-limit event for the uid group.
          */
         @UsedByNative
-        private void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh) {
+        private void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh,
+                                     long anonSwap) {
             final String pkg = (pid != 0) ? mInjector.getPackageNameForPid(pid)
                                : mInjector.getPackageNameForUid(uid);
 
             Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s memHigh=%s"
-                            + " swapHigh=%s pkg=%s",
+                            + " swapHigh=%s anonSwap=%s pkg=%s",
                             pid, uid, limitTypeToString(type), Limits.limStr(memHigh),
-                            Limits.limStr(swapHigh), pkg));
+                            Limits.limStr(swapHigh), Limits.limStr(anonSwap), pkg));
 
             // TODO (491137082) The limit is no longer a percentage of available memory and a new
             // definition must be found.  For the moment, the percentage is set to zero.
@@ -1314,7 +1330,7 @@ class MemoryLimiter implements AutoCloseable {
                 long limit = switch (type) {
                     case LIMIT_TYPE_MEMORY -> memHigh;
                     case LIMIT_TYPE_SWAP -> swapHigh;
-                    case LIMIT_TYPE_ANON_SWAP -> memHigh + swapHigh;
+                    case LIMIT_TYPE_ANON_SWAP -> anonSwap;
                     default -> 0;
                 };
 
@@ -1582,11 +1598,7 @@ class MemoryLimiter implements AutoCloseable {
                     return base;
                 }
                 long budget = b.calculateBudgetInBytes(null);
-                if (!base.contains(budget)) {
-                    return base;
-                } else {
-                    return new Limits(budget);
-                }
+                return base.asBudget(budget);
             }
 
             /**
@@ -1715,7 +1727,7 @@ class MemoryLimiter implements AutoCloseable {
                     } else if (limit == LIMIT_IS_DISABLED) {
                         setOverrideLimits(ProcessLimits.sDisabled);
                     } else {
-                        Limits manual = new Limits(limit, limit);
+                        Limits manual = new Limits(limit, limit, Limits.sum(limit, limit));
                         setOverrideLimits(new ProcessLimits(manual, manual, manual));
                     }
                     refreshLimitsLocked();
@@ -1724,16 +1736,17 @@ class MemoryLimiter implements AutoCloseable {
 
             /**
              * Set a budget.  This sets the dynamic budget value.  The budget is constructed as a
-             * limit on memory that is the same in all buckets.  Swap has no limit.
+             * limit on memory that is the same in all buckets.
              */
             @Override
             public void setBudget(long budget) {
                 synchronized (this) {
                     if (budget == LIMIT_IS_IGNORED) {
                         setOverrideLimits(null);
+                    } else if (mManifest != null) {
+                        setOverrideLimits(mManifest.asBudget(budget));
                     } else {
-                        Limits l = new Limits(budget, LIMIT_IS_DISABLED);
-                        setOverrideLimits(new ProcessLimits(l, l, l));
+                        setOverrideLimits(mBaseline.asBudget(budget));
                     }
                     refreshLimitsLocked();
                 }
@@ -1748,6 +1761,11 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         public Limiter newLimiter(int uid, @Nullable String pkg,
                 @Nullable ManifestMemoryBudgets manifest) {
+            if (!Flags.memoryLimiterSetsMemoryBudget()) {
+                // Clear the manifest information if the flag is disabled.  This is more efficient
+                // than flag checks in the various places that check for manifest information.
+                manifest = null;
+            }
             // This is constructing a PID limiter.  Forward the manifest information to the UID
             // limiters.
             if (mInjector.limitUids()) {
