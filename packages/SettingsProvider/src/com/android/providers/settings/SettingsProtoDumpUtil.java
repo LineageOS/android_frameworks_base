@@ -1887,6 +1887,12 @@ class SettingsProtoDumpUtil {
                 SecureSettingsProto.Accessibility
                         .ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED);
         dumpSetting(s, p,
+                Settings.Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED,
+                SecureSettingsProto.Accessibility.ACCESSIBILITY_COLOR_FILTER_ENABLED);
+        dumpSetting(s, p,
+                Settings.Secure.ACCESSIBILITY_COLOR_FILTER,
+                SecureSettingsProto.Accessibility.ACCESSIBILITY_COLOR_FILTER);
+        dumpSetting(s, p,
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_JOYSTICK_ENABLED,
                 SecureSettingsProto.Accessibility
                         .ACCESSIBILITY_MAGNIFICATION_JOYSTICK_ENABLED);

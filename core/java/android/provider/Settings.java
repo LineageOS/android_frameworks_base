@@ -24,6 +24,7 @@ import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZAT
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -9747,9 +9748,10 @@ public final class Settings {
         /**
          * Color filter to apply over the display.
          *
-         * <p>The setting value is stored as a 32-bit ARGB color integer where:
+         * <p>The setting value is stored as a 32-bit ARGB {@link ColorInt} integer where:
          * <ul>
-         * <li>Bits 24-31 (Alpha): The filter intensity/strength (0x00 to 0xFF).
+         * <li>Bits 24-31 (Alpha): The filter intensity percentage level from 0 to 100
+         *     (0x00 to 0x64), representing intensity percentage instead of standard 0-255 alpha.
          * <li>Bits 0-23 (RGB): The base RGB color of the filter (e.g. 0x00FF00 for green,
          *     0xFF0000 for red, 0x0000FF for blue).
          * </ul>
@@ -12903,8 +12905,7 @@ public final class Settings {
          * A few category keys have special meaning and are used for Material You theming.
          *
          * A {@code FabricatedOverlay} containing Material You tonal palettes will be generated
-         * in case {@code android.theme.customization.system_palette} contains a
-         * {@link android.annotation.ColorInt}.
+         * in case {@code android.theme.customization.system_palette} contains a {@link ColorInt}.
          *
          * The strategy used for generating the tonal palettes can be defined with the
          * {@code android.theme.customization.theme_style} key, with one of the following options:
