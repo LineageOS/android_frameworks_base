@@ -121,6 +121,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopTasksLimiter;
 import com.android.wm.shell.desktopmode.DesktopTasksTransitionObserver;
 import com.android.wm.shell.desktopmode.DesktopToHomeAnimation;
+import com.android.wm.shell.desktopmode.DesktopTransitionPlanner;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler;
@@ -895,6 +896,7 @@ public abstract class WMShellModule {
             DesktopModeDragAndDropTransitionHandler desktopModeDragAndDropTransitionHandler,
             ToggleResizeDesktopTaskTransitionHandler toggleResizeDesktopTaskTransitionHandler,
             DragToDesktopTransitionHandler dragToDesktopTransitionHandler,
+            DesktopTransitionPlanner desktopTransitionPlanner,
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             DesktopRepositoryInitializer desktopRepositoryInitializer,
             Optional<DesktopImmersiveController> desktopImmersiveController,
@@ -968,6 +970,7 @@ public abstract class WMShellModule {
                 desktopModeDragAndDropTransitionHandler,
                 toggleResizeDesktopTaskTransitionHandler,
                 dragToDesktopTransitionHandler,
+                desktopTransitionPlanner,
                 desktopImmersiveController,
                 desktopFullscreenRequestHandler,
                 desktopUserRepositories,
@@ -1456,6 +1459,7 @@ public abstract class WMShellModule {
             SyncTransactionQueue syncQueue,
             Transitions transitions,
             Optional<DesktopTasksController> desktopTasksController,
+            DesktopTransitionPlanner desktopTransitionPlanner,
             Optional<DesktopImmersiveController> desktopImmersiveController,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             InteractionJankMonitor interactionJankMonitor,
@@ -1503,6 +1507,7 @@ public abstract class WMShellModule {
                 taskOrganizer, desktopUserRepositories, displayController, shellController,
                 appHandleNotifier,
                 displayInsetsController, syncQueue, transitions, desktopTasksController,
+                desktopTransitionPlanner,
                 desktopImmersiveController,
                 rootTaskDisplayAreaOrganizer, interactionJankMonitor, genericLinksParser,
                 appToWebRepository, assistContentRequester, windowDecorViewHostSupplier,

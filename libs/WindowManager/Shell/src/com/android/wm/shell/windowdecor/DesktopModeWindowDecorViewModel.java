@@ -119,6 +119,7 @@ import com.android.wm.shell.desktopmode.DesktopModeUtils;
 import com.android.wm.shell.desktopmode.DesktopModeVisualIndicator;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition;
+import com.android.wm.shell.desktopmode.DesktopTransitionPlanner;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.ShellDesktopState;
 import com.android.wm.shell.desktopmode.SnapController;
@@ -227,6 +228,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final DisplayController mDisplayController;
     private final SyncTransactionQueue mSyncQueue;
     private final DesktopTasksController mDesktopTasksController;
+    private final DesktopTransitionPlanner mDesktopTransitionPlanner;
     private final Optional<DesktopImmersiveController> mDesktopImmersiveController;
     private final InputManager mInputManager;
     private final InteractionJankMonitor mInteractionJankMonitor;
@@ -338,6 +340,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SyncTransactionQueue syncQueue,
             Transitions transitions,
             Optional<DesktopTasksController> desktopTasksController,
+            DesktopTransitionPlanner desktopTransitionPlanner,
             Optional<DesktopImmersiveController> desktopImmersiveController,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             InteractionJankMonitor interactionJankMonitor,
@@ -397,6 +400,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 syncQueue,
                 transitions,
                 desktopTasksController,
+                desktopTransitionPlanner,
                 desktopImmersiveController,
                 genericLinksParser,
                 appToWebRepository,
@@ -466,6 +470,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SyncTransactionQueue syncQueue,
             Transitions transitions,
             Optional<DesktopTasksController> desktopTasksController,
+            DesktopTransitionPlanner desktopTransitionPlanner,
             Optional<DesktopImmersiveController> desktopImmersiveController,
             AppToWebGenericLinksParser genericLinksParser,
             AppToWebRepository appToWebRepository,
@@ -528,6 +533,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mSyncQueue = syncQueue;
         mTransitions = transitions;
         mDesktopTasksController = desktopTasksController.get();
+        mDesktopTransitionPlanner = desktopTransitionPlanner;
         mDesktopImmersiveController = desktopImmersiveController;
         mMultiInstanceHelper = multiInstanceHelper;
         mShellCommandHandler = shellCommandHandler;
@@ -1154,24 +1160,27 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             return;
         }
         final WindowContainerTransaction wct = new WindowContainerTransaction();
-        if (decoration.getTaskInfo().configuration.windowConfiguration.getWindowingMode()
-                == WINDOWING_MODE_MULTI_WINDOW) {
-            mInteractionJankMonitor.begin(decoration.getTaskSurface(), mContext, mMainHandler,
-                    CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN);
-        } else {
-            mInteractionJankMonitor.begin(decoration.getTaskSurface(), mContext, mMainHandler,
-                    CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU);
+        if (!DesktopTasksController.Companion.useMixpatcher()) {
+            if (decoration.getTaskInfo().configuration.windowConfiguration.getWindowingMode()
+                    == WINDOWING_MODE_MULTI_WINDOW) {
+                mInteractionJankMonitor.begin(decoration.getTaskSurface(), mContext, mMainHandler,
+                        CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN);
+            } else {
+                mInteractionJankMonitor.begin(decoration.getTaskSurface(), mContext, mMainHandler,
+                        CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU);
+            }
         }
         mLatencyTracker.onActionStart(LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_MENU);
         // App sometimes draws before the insets from WindowDecoration#relayout have
         // been added, so they must be added here
         decoration.addCaptionInset(wct);
-        if (mDesktopTasksController.moveTaskToDefaultDeskAndActivate(
-                taskId,
-                wct,
-                source,
-                /* remoteTransition= */ null) == null) {
+        final IBinder transition = mDesktopTasksController.moveTaskToDefaultDeskAndActivate(
+                taskId, wct, source, /* remoteTransition= */ null);
+        if (transition == null) {
             mLatencyTracker.onActionCancel(
+                    LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_MENU);
+        } else if (DesktopTasksController.Companion.useMixpatcher()) {
+            mDesktopTransitionPlanner.trackLatency(transition,
                     LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_MENU);
         }
 

@@ -288,6 +288,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock
     lateinit var toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler
     @Mock lateinit var dragToDesktopTransitionHandler: SpringDragToDesktopTransitionHandler
+    @Mock lateinit var mDesktopTransitionPlanner: DesktopTransitionPlanner
     @Mock lateinit var mMockDesktopImmersiveController: DesktopImmersiveController
     @Mock lateinit var mDesktopFullscreenRequestHandler: DesktopFullscreenRequestHandler
     @Mock lateinit var splitScreenController: SplitScreenController
@@ -626,6 +627,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             dragAndDropTransitionHandler,
             toggleResizeDesktopTaskTransitionHandler,
             dragToDesktopTransitionHandler,
+            mDesktopTransitionPlanner,
             Optional.of(mMockDesktopImmersiveController),
             mDesktopFullscreenRequestHandler,
             userRepositories,

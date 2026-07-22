@@ -70,6 +70,7 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTasksLimiter
+import com.android.wm.shell.desktopmode.DesktopTransitionPlanner
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.SnapController
@@ -138,6 +139,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
     protected val displayInsetsController = mock<DisplayInsetsController>()
     protected val mockSyncQueue = mock<SyncTransactionQueue>()
     protected val mockDesktopTasksController = mock<DesktopTasksController>()
+    protected val mockDesktopTransitionPlanner = mock<DesktopTransitionPlanner>()
     protected val mockDesktopImmersiveController = mock<DesktopImmersiveController>()
     protected val mockInputMonitor = mock<InputMonitor>()
     protected val mockTransitions = mock<Transitions>()
@@ -282,6 +284,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockSyncQueue,
                 mockTransitions,
                 Optional.of(mockDesktopTasksController),
+                mockDesktopTransitionPlanner,
                 Optional.of(mockDesktopImmersiveController),
                 mockGenericLinksParser,
                 mockAppToWebRepository,
