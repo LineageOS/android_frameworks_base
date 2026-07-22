@@ -7784,6 +7784,15 @@
         @hide
     -->
    <permission android:name="android.permission.DEVICE_POWER"
+        android:featureFlag="com.android.launcher3.double_tap_to_sleep"
+        android:protectionLevel="signature|role|module|recents" />
+
+   <!-- @SystemApi Allows low-level access to power management.
+        <p>Not for use by third-party applications.
+        @hide
+    -->
+    <permission android:name="android.permission.DEVICE_POWER"
+        android:featureFlag="!com.android.launcher3.double_tap_to_sleep"
         android:protectionLevel="signature|role|module" />
 
     <!-- Allows toggling battery saver on the system.
