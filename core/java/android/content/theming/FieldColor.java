@@ -50,7 +50,7 @@ public final class FieldColor extends ThemeSettingsField<Color, String> {
 
     @Override
     public String serialize(Color value) {
-        return Integer.toHexString(value.toArgb()).toUpperCase();
+        return String.format("%06X", 0xFFFFFF & value.toArgb());
     }
 
     @Override

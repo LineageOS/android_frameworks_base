@@ -154,10 +154,10 @@ public class ThemeSettingsManagerTests {
         assertThat(settingsJson.has(ThemeSettingsManager.TIMESTAMP)).isTrue();
         assertThat(settingsJson.getLong(ThemeSettingsManager.TIMESTAMP)).isAtLeast(currentTime);
         assertThat(settingsJson.getString(ThemeSettingsManager.OVERLAY_CATEGORY_SYSTEM_PALETTE))
-                .isEqualTo("FF112233");
+                .isEqualTo("112233");
         // For backward compatibility, accent_color must be written with the same value.
         assertThat(settingsJson.getString(ThemeSettingsManager.OVERLAY_CATEGORY_ACCENT_COLOR))
-                .isEqualTo("FF112233");
+                .isEqualTo("112233");
         assertThat(settingsJson.getString(ThemeSettingsManager.OVERLAY_COLOR_SOURCE))
                 .isEqualTo(FieldColorSource.VALUE_PRESET);
         assertThat(settingsJson.getString(ThemeSettingsManager.OVERLAY_CATEGORY_THEME_STYLE))
@@ -182,14 +182,14 @@ public class ThemeSettingsManagerTests {
         JSONObject settingsJson = new JSONObject(settingsString);
 
         assertThat(settingsJson.getString(ThemeSettingsManager.OVERLAY_CATEGORY_SYSTEM_PALETTE))
-                .isEqualTo("FFFF0000");
+                .isEqualTo("FF0000");
         assertThat(settingsJson.getString(ThemeSettingsManager.OVERLAY_CATEGORY_ACCENT_COLOR))
-                .isEqualTo("FF0000FF");
+                .isEqualTo("0000FF");
 
         JSONArray list = settingsJson.getJSONArray(ThemeSettingsManager.OVERLAY_SEED_COLOR_LIST);
         assertThat(list.length()).isEqualTo(2);
-        assertThat(list.getString(0)).isEqualTo("FFFF0000");
-        assertThat(list.getString(1)).isEqualTo("FF0000FF");
+        assertThat(list.getString(0)).isEqualTo("FF0000");
+        assertThat(list.getString(1)).isEqualTo("0000FF");
     }
 
     @Test
