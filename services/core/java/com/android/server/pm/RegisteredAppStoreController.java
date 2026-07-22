@@ -23,6 +23,8 @@ import android.annotation.SuppressLint;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.RegisteredAppStoreTransitionStatus;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.os.Handler;
@@ -320,28 +322,23 @@ public class RegisteredAppStoreController {
     }
 
     /**
-     * Checks if the package has gained registered app store status due to allowlist changes.
+     * Checks the transition status of a Registered App Store package for a user.
      */
-    public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName, int userId) {
+    public @RegisteredAppStoreTransitionStatus int getRegisteredAppStoreTransitionState(
+            @NonNull String packageName, int userId) {
         if (!android.permission.flags.Flags.registeredAppStore()) {
-            return false;
+            return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
         }
         synchronized (mLock) {
             Set<String> gained = mGainedStatusPackages.get(userId);
-            return gained != null && gained.contains(packageName);
-        }
-    }
-
-    /**
-     * Checks if the package has lost registered app store status due to allowlist changes.
-     */
-    public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName, int userId) {
-        if (!android.permission.flags.Flags.registeredAppStore()) {
-            return false;
-        }
-        synchronized (mLock) {
+            if (gained != null && gained.contains(packageName)) {
+                return PackageManager.REGISTERED_APP_STORE_STATUS_GAIN;
+            }
             Set<String> lost = mLostStatusPackages.get(userId);
-            return lost != null && lost.contains(packageName);
+            if (lost != null && lost.contains(packageName)) {
+                return PackageManager.REGISTERED_APP_STORE_STATUS_LOSS;
+            }
+            return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
         }
     }
 
