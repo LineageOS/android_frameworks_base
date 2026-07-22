@@ -111,13 +111,13 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 /**
- * The {@link DreamOverlayService} is responsible for placing an overlay on top of a dream. The
- * dream reaches directly out to the service with a Window reference (via LayoutParams), which the
- * service uses to insert its own child Window into the dream's parent Window.
+ * The {@link DreamOverlayServiceLegacy} is responsible for placing an overlay on top of a dream.
+ * The dream reaches directly out to the service with a Window reference (via LayoutParams), which
+ * the service uses to insert its own child Window into the dream's parent Window.
  */
-public class DreamOverlayService extends android.service.dreams.DreamOverlayService implements
+public class DreamOverlayServiceLegacy extends android.service.dreams.DreamOverlayService implements
         LifecycleOwner {
-    private static final String TAG = "DreamOverlayService";
+    private static final String TAG = "DreamOverlayServiceLegacy";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
     private static final TaskMatcher DREAM_TYPE_MATCHER =
             new TaskMatcher.TopActivityType(WindowConfiguration.ACTIVITY_TYPE_DREAM);
@@ -434,7 +434,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
     }
 
     @Inject
-    public DreamOverlayService(
+    public DreamOverlayServiceLegacy(
             Context context,
             DreamOverlayLifecycleOwner lifecycleOwner,
             @Main DelayableExecutor executor,
@@ -585,7 +585,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
                         mLifecycleOwner,
                         () ->
                                 dreamScopedExecute(
-                                        DreamOverlayService.this::requestExit,
+                                        DreamOverlayServiceLegacy.this::requestExit,
                                         "exiting dream from complications"),
                         new ViewModelStore(),
                         mTouchInsetManager);
@@ -611,7 +611,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             touchHandlers.add(new DismissTouchHandler(new DismissTouchHandler.DismissCallback() {
                 @Override
                 public void onDismissed() {
-                    dreamScopedExecute(DreamOverlayService.this::requestExit,
+                    dreamScopedExecute(DreamOverlayServiceLegacy.this::requestExit,
                             "exiting dream from dismiss touch on preview");
                 }
             }));

@@ -44,14 +44,14 @@ import org.mockito.Mockito.spy
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper(setAsMainLooper = true)
-class DreamOverlayServiceRefactorTest : SysuiTestCase() {
+class SysUiDreamOverlayServiceTest : SysuiTestCase() {
 
     @JvmField @Rule val instantTaskExecutor = InstantTaskExecutorRule()
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private lateinit var testableLooper: TestableLooper
     private val executor = FakeExecutor(FakeSystemClock())
-    private lateinit var service: DreamOverlayServiceRefactor
+    private lateinit var service: SysUiDreamOverlayService
 
     @Before
     @Suppress("DEPRECATION")
@@ -59,7 +59,7 @@ class DreamOverlayServiceRefactorTest : SysuiTestCase() {
         testableLooper = TestableLooper.get(this)
         service =
             spy(
-                DreamOverlayServiceRefactor(
+                SysUiDreamOverlayService(
                     context = context,
                     executor = executor,
                     dreamOverlayInteractor = kosmos.dreamOverlayInteractor,

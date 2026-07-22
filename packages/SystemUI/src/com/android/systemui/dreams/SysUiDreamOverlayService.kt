@@ -32,12 +32,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Refactored Unidirectional Data Flow (UDF) implementation of [DreamOverlayService]. This class is
- * a placeholder for the eventual migration of [DreamOverlayService] to UDF. For now, it will
+ * Refactored Unidirectional Data Flow (UDF) implementation of [DreamOverlayServiceLegacy]. This
+ * class is a placeholder for the eventual migration of the legacy service to UDF. For now, it will
  * contain the skeleton for the refactored service.
  */
 @SysUISingleton
-class DreamOverlayServiceRefactor
+class SysUiDreamOverlayService
 @Inject
 constructor(
     context: Context,

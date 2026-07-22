@@ -21,8 +21,8 @@ import android.app.Service;
 import com.android.systemui.SystemUIService;
 import com.android.systemui.communal.widgets.GlanceableHubWidgetManagerService;
 import com.android.systemui.doze.DozeService;
-import com.android.systemui.dreams.DreamOverlayService;
-import com.android.systemui.dreams.DreamOverlayServiceRefactor;
+import com.android.systemui.dreams.DreamOverlayServiceLegacy;
+import com.android.systemui.dreams.SysUiDreamOverlayService;
 import com.android.systemui.dump.SystemUIAuxiliaryDumpService;
 import com.android.systemui.keyguard.KeyguardService;
 import com.android.systemui.locationbutton.LocationButtonRenderService;
@@ -65,14 +65,14 @@ public abstract class DefaultServiceBinder {
     /** */
     @Binds
     @IntoMap
-    @ClassKey(DreamOverlayService.class)
-    public abstract Service bindDreamOverlayService(DreamOverlayService service);
+    @ClassKey(DreamOverlayServiceLegacy.class)
+    public abstract Service bindDreamOverlayServiceLegacy(DreamOverlayServiceLegacy service);
 
     /** */
     @Binds
     @IntoMap
-    @ClassKey(DreamOverlayServiceRefactor.class)
-    public abstract Service bindDreamOverlayServiceRefactor(DreamOverlayServiceRefactor service);
+    @ClassKey(SysUiDreamOverlayService.class)
+    public abstract Service bindSysUiDreamOverlayService(SysUiDreamOverlayService service);
 
     /** */
     @Binds
