@@ -32,9 +32,13 @@ import android.service.personalcontext.Token;
  * A hint that stores arbitrary data in a {@link Bundle}. Should only be used if there is no
  * appropriate hint type already defined.
  *
+ * <p>Publishing a {@link BundleHint} requires the
+ * {@link android.Manifest.permission#PERSONAL_CONTEXT_PUBLISH_HINTS} permission.
+ *
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that hints play in it.
  */
+@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class BundleHint extends ContextHint {
     private static final String KEY_DATA = "data";
