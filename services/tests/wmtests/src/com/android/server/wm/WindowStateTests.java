@@ -1653,7 +1653,7 @@ public class WindowStateTests extends WindowTestsBase {
 
     @UseTestDisplay(addWindows = {W_ACTIVITY, W_INPUT_METHOD})
     @Test
-    public void testNeedsRelativeLayeringToIme_systemDialog() {
+    public void testNeedsRelativeLayeringToIme_systemDialogAboveIme() {
         WindowState systemDialogWindow = newWindowBuilder("SystemDialog",
                 TYPE_SECURE_SYSTEM_OVERLAY).setDisplay(
                 mDisplayContent).setOwnerCanAddInternalSystemWindow(true).build();
@@ -1661,7 +1661,21 @@ public class WindowStateTests extends WindowTestsBase {
         mAppWindow.getTask().setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
         makeWindowVisible(mImeWindow);
         systemDialogWindow.mAttrs.flags |= FLAG_ALT_FOCUSABLE_IM;
-        assertTrue(systemDialogWindow.needsRelativeLayeringToIme());
+        assertFalse(systemDialogWindow.needsRelativeLayeringToIme());
+    }
+
+    @UseTestDisplay(addWindows = {W_ACTIVITY, W_INPUT_METHOD})
+    @Test
+    public void testNeedsRelativeLayeringToIme_systemOverlayBelowIme() {
+        WindowState systemOverlayWindow = newWindowBuilder("SystemOverlay",
+                TYPE_APPLICATION_OVERLAY).setDisplay(
+                mDisplayContent).setOwnerCanAddInternalSystemWindow(true).build();
+        mDisplayContent.setImeLayeringTarget(mAppWindow);
+        mAppWindow.getTask().setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        makeWindowVisible(mImeWindow);
+        systemOverlayWindow.mAttrs.flags |= FLAG_ALT_FOCUSABLE_IM;
+        systemOverlayWindow.mAttrs.privateFlags |= PRIVATE_FLAG_TRUSTED_OVERLAY;
+        assertTrue(systemOverlayWindow.needsRelativeLayeringToIme());
     }
 
     @UseTestDisplay(addWindows = {W_INPUT_METHOD})
