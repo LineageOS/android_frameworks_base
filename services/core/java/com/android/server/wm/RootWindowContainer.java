@@ -1410,11 +1410,17 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final DisplayContent display = getDisplayContentOrCreate(displayId);
+        final boolean isHsumUser0 = mWmService.mUmInternal.isHeadlessSystemUserMode()
+                && userId == UserHandle.USER_SYSTEM;
+
         final boolean onTop;
-        if (Flags.keyguardDefaultDisplayOnTop()) {
+        if (displayId != DEFAULT_DISPLAY && isHsumUser0) {
+            // In HSUM mode during User 0 (login screen), secondary display home launches
+            // should not steal top display focus from DEFAULT_DISPLAY.
+            onTop = false;
+        } else if (Flags.keyguardDefaultDisplayOnTop()) {
             // If keyguard is showing on the default display, don't try to start on top - the
-            // primary
-            // display keyguard should remain on top to retain keyboard focus.
+            // primary display keyguard should remain on top to retain keyboard focus.
             onTop = !mTaskSupervisor.getKeyguardController().isKeyguardShowing(DEFAULT_DISPLAY);
         } else {
             onTop = true;
