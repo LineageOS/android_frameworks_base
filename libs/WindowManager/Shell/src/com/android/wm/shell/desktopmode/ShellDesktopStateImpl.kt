@@ -58,13 +58,17 @@ class ShellDesktopStateImpl(
      * Determines if a display with [displayId] is an eligible drop target for a window in the
      * context of desktop mode.
      *
-     * A display is considered an eligible target if either:
+     * A display is considered an eligible target if overview is not visible on that display and
+     * either:
      * 1. It already has an active and interactive desktop session.
      * 2. It supports a desktop mode and the home or wallpaper tasks are interactive. 2.1. (Without
      *    a bugfix) It supports desktop mode and the home screen is currently focused.
      * 3. For pinned tasks if display supports desktop mode (behind a flag).
      */
     override fun isEligibleWindowDropTarget(displayId: Int, taskId: Int): Boolean {
+        if (shellController.isOverviewVisible(displayId)) {
+            return false
+        }
         // TODO(b/493524961): Simplify the code during flag cleanup.
         return if (
             Flags.enableInteractivePipFloatOverFullscreenBugfix() &&

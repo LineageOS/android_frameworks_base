@@ -133,6 +133,17 @@ class ShellDesktopStateImplTest : ShellTestCase() {
     }
 
     @Test
+    fun testIsEligibleWindowDropTarget_overviewVisible_returnsFalse() {
+        val taskInfo = TestRunningTaskInfoBuilder().setTaskId(DESK_ID).build()
+        taskInfo.isInteractive = true
+        mockDesktopRepository.stub { on { getActiveDeskId(DISPLAY_ID) } doReturn DESK_ID }
+        mockShellTaskOrganizer.stub { on { getRunningTaskInfo(DESK_ID) } doReturn taskInfo }
+        whenever(mockShellController.isOverviewVisible(DISPLAY_ID)).thenReturn(true)
+
+        assertFalse(mShellDesktopState.isEligibleWindowDropTarget(DISPLAY_ID, taskInfo.taskId))
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PIP_FLOAT_OVER_FULLSCREEN_BUGFIX)
     fun testIsEligibleWindowDropTarget_pinnedTaskWhileDeskAndHomeNotInteractive_returnsTrue() {
         val pinnedTaskInfo = TestRunningTaskInfoBuilder().build()
