@@ -634,6 +634,11 @@
   <java-symbol type="dimen" name="user_icon_size" />
   <java-symbol type="dimen" name="round_scrollbar_width" />
   <java-symbol type="dimen" name="user_switching_dialog_background_blur" />
+  <java-symbol type="dimen" name="large_screen_container_size_fraction" />
+  <java-symbol type="dimen" name="large_screen_container_min_long_edge" />
+  <java-symbol type="dimen" name="large_screen_container_min_short_edge" />
+  <java-symbol type="dimen" name="large_screen_container_max_long_edge" />
+  <java-symbol type="dimen" name="large_screen_container_max_short_edge" />
 
   <java-symbol type="string" name="add_account_button_label" />
   <java-symbol type="string" name="addToDictionary" />

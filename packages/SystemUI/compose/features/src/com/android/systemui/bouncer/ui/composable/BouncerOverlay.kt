@@ -52,6 +52,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.layout.ContainerConfig
 import com.android.compose.layout.containerize
 import com.android.compose.modifiers.thenIf
+import com.android.internal.R
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.BouncerColors.bouncerContainerColor
 import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
@@ -61,7 +62,6 @@ import com.android.systemui.bouncer.ui.viewmodel.FaceAuthRetryButtonViewModel
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -235,10 +235,10 @@ private fun ContentScope.Background(
 @Composable
 private fun containerConfig(): ContainerConfig {
     val sizeFraction =
-        LocalContext.current.resources.getFloat(R.dimen.bouncer_container_size_fraction)
-    val minLongEdge = dimensionResource(R.dimen.bouncer_container_min_long_edge)
-    val minShortEdge = dimensionResource(R.dimen.bouncer_container_min_short_edge)
-    val maxLongEdge = dimensionResource(R.dimen.bouncer_container_max_long_edge)
-    val maxShortEdge = dimensionResource(R.dimen.bouncer_container_max_short_edge)
+        LocalContext.current.resources.getFloat(R.dimen.large_screen_container_size_fraction)
+    val minLongEdge = dimensionResource(R.dimen.large_screen_container_min_long_edge)
+    val minShortEdge = dimensionResource(R.dimen.large_screen_container_min_short_edge)
+    val maxLongEdge = dimensionResource(R.dimen.large_screen_container_max_long_edge)
+    val maxShortEdge = dimensionResource(R.dimen.large_screen_container_max_short_edge)
     return ContainerConfig(sizeFraction, minLongEdge, minShortEdge, maxLongEdge, maxShortEdge)
 }
