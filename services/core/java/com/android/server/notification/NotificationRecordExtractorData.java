@@ -57,27 +57,58 @@ public final class NotificationRecordExtractorData {
     private final boolean mIsAppGroup;
 
     NotificationRecordExtractorData(int position, NotificationRecord r) {
+        this(position,
+                r.getPackageVisibilityOverride(),
+                r.canShowBadge(),
+                r.canBubble(),
+                r.getNotification().isBubbleNotification(),
+                r.getChannel(),
+                r.getGroupKey(),
+                r.getPeopleOverride(),
+                r.getSnoozeCriteria(),
+                r.getUserSentiment(),
+                r.getSuppressedVisualEffects(),
+                r.getSystemGeneratedSmartActions(),
+                r.getSmartReplies(),
+                r.getImportance(),
+                r.getRankingScore(),
+                r.isConversation(),
+                r.getProposedImportance(),
+                r.hasSensitiveContent(),
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule(),
+                r.getSbn().isAppGroup());
+    }
+
+    NotificationRecordExtractorData(int position, int visibility, boolean showBadge,
+            boolean allowBubble, boolean isBubble, NotificationChannel channel, String groupKey,
+            ArrayList<String> overridePeople, ArrayList<SnoozeCriterion> snoozeCriteria,
+            Integer userSentiment, Integer suppressVisually,
+            ArrayList<Notification.Action> systemSmartActions,
+            ArrayList<CharSequence> smartReplies, int importance, float rankingScore,
+            boolean isConversation, int proposedImportance, boolean sensitiveContent,
+            String summarization, int highestPriorityMatchingRule, boolean isAppGroup) {
         mPosition = position;
-        mVisibility = r.getPackageVisibilityOverride();
-        mShowBadge = r.canShowBadge();
-        mAllowBubble = r.canBubble();
-        mIsBubble = r.getNotification().isBubbleNotification();
-        mChannel = r.getChannel();
-        mGroupKey = r.getGroupKey();
-        mOverridePeople = r.getPeopleOverride();
-        mSnoozeCriteria = r.getSnoozeCriteria();
-        mUserSentiment = r.getUserSentiment();
-        mSuppressVisually = r.getSuppressedVisualEffects();
-        mSystemSmartActions = r.getSystemGeneratedSmartActions();
-        mSmartReplies = r.getSmartReplies();
-        mImportance = r.getImportance();
-        mRankingScore = r.getRankingScore();
-        mIsConversation = r.isConversation();
-        mProposedImportance = r.getProposedImportance();
-        mSensitiveContent = r.hasSensitiveContent();
-        mSummarization = r.getSummarization();
-        mHighestPriorityMatchingRule = r.getHighestPriorityMatchingRule();
-        mIsAppGroup = r.getSbn().isAppGroup();
+        mVisibility = visibility;
+        mShowBadge = showBadge;
+        mAllowBubble = allowBubble;
+        mIsBubble = isBubble;
+        mChannel = channel;
+        mGroupKey = groupKey;
+        mOverridePeople = overridePeople;
+        mSnoozeCriteria = snoozeCriteria;
+        mUserSentiment = userSentiment;
+        mSuppressVisually = suppressVisually;
+        mSystemSmartActions = systemSmartActions;
+        mSmartReplies = smartReplies;
+        mImportance = importance;
+        mRankingScore = rankingScore;
+        mIsConversation = isConversation;
+        mProposedImportance = proposedImportance;
+        mSensitiveContent = sensitiveContent;
+        mSummarization = summarization;
+        mHighestPriorityMatchingRule = highestPriorityMatchingRule;
+        mIsAppGroup = isAppGroup;
     }
 
     // Returns whether the provided NotificationRecord differs from the cached data in any way.
