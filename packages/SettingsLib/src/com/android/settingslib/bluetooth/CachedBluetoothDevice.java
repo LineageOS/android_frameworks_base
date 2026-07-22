@@ -119,6 +119,9 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     private LocalBluetoothManager mBluetoothManager;
     private BluetoothAdapter mLocalAdapter;
 
+    // Track the last pairing type triggered
+    private int mPairingVariant = BluetoothDevice.PAIRING_VARIANT_CONSENT;
+
     // Need this since there is no method for getting RSSI
     short mRssi;
 
@@ -2516,6 +2519,14 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         SapProfile sapProfile = mProfileManager.getSapProfile();
         return sapProfile != null && sapProfile.getConnectionStatus(mDevice)
                 == BluetoothProfile.STATE_CONNECTED;
+    }
+
+    public void setPairingVariant(int pairingVariant) {
+        mPairingVariant = pairingVariant;
+    }
+
+    public int getPairingVariant() {
+        return mPairingVariant;
     }
 
     public CachedBluetoothDevice getSubDevice() {
