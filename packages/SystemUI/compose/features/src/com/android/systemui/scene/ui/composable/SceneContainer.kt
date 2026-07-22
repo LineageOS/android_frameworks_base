@@ -78,7 +78,6 @@ import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import kotlinx.coroutines.CoroutineScope
-import platform.test.motion.compose.values.isRunningMotionTest
 
 /**
  * Renders a container of a collection of "scenes" that the user can switch between using certain
@@ -117,7 +116,7 @@ fun SceneContainer(
     onSnap: (idle: TransitionState.Idle) -> Unit,
     modifier: Modifier = Modifier,
     swipeVelocityThreshold: Dp = SceneContainerDefaults.SwipeVelocityThreshold,
-    @VisibleForTesting implicitTestTags: Boolean = isRunningMotionTest,
+    @VisibleForTesting implicitTestTags: Boolean = false,
 ) {
     WithSceneContainerPreloadedResources {
         InternalSceneContainer(
