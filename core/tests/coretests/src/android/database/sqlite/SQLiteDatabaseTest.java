@@ -45,9 +45,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Phaser;
@@ -69,6 +72,8 @@ public class SQLiteDatabaseTest {
 
     private SQLiteDatabase mDatabase;
     private File mDatabaseFile;
+    private WeakReference<SQLiteDatabase> mDbRef;
+    private WeakReference<SQLiteConnectionPool> mPoolRef;
     private static final String DATABASE_FILE_NAME = "database_test.db";
 
     @Before
@@ -710,5 +715,80 @@ public class SQLiteDatabaseTest {
             }
             assertTrue(found);
         }
+    }
+
+    @Test
+    public void testDatabaseLeakThroughThreadLocal() throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        File dbFile = mContext.getDatabasePath("leak_test.db");
+        mContext.deleteDatabase("leak_test.db");
+
+        File dbFile2 = mContext.getDatabasePath("leak_test2.db");
+        mContext.deleteDatabase("leak_test2.db");
+
+        openAndQueryDatabase(dbFile, executor);
+
+        // Trigger GC to clear db1.
+        int dbGcCount = awaitGc(mDbRef);
+
+        // Now run a query on db2 on the same executor thread.
+        // This should access sThreadSessionMap and trigger expunge of the stale entry for db1.
+        {
+            SQLiteDatabase db2 = SQLiteDatabase.openOrCreateDatabase(dbFile2, null);
+            executor.submit(() -> {
+                db2.execSQL("CREATE TABLE t2 (i int);");
+                db2.execSQL("INSERT INTO t2 (i) VALUES (1);");
+            }).get();
+            db2.close();
+        }
+
+        // Trigger GC again. Now that the stale entry should have been expunged,
+        // the pool for db1 should be unreachable and thus GC'ed.
+        int poolGcCount = awaitGc(mPoolRef);
+
+        android.util.Log.i("SQLiteLeakTest",
+                "GC count for DB: " + dbGcCount + ", Pool: " + poolGcCount);
+
+        assertThat(mDbRef.get()).isNull();
+        assertThat(mPoolRef.get()).isNull();
+
+        executor.shutdown();
+        assertTrue("Executor failed to terminate",
+                executor.awaitTermination(1, TimeUnit.SECONDS));
+        assertTrue("Failed to delete leak_test.db",
+                SQLiteDatabase.deleteDatabase(dbFile));
+        assertTrue("Failed to delete leak_test2.db",
+                SQLiteDatabase.deleteDatabase(dbFile2));
+    }
+
+    private int awaitGc(WeakReference<?> ref) {
+        long startTime = System.currentTimeMillis();
+        int iterations = 0;
+        while (ref.get() != null) {
+            if (iterations >= 50 || (System.currentTimeMillis() - startTime) > 5000) {
+                fail("WeakReference failed to be GC'ed in time: " + ref);
+            }
+            Runtime.getRuntime().gc();
+            System.runFinalization();
+            iterations++;
+            Thread.yield();
+        }
+        return iterations;
+    }
+
+    private void openAndQueryDatabase(File dbFile, ExecutorService executor) throws Exception {
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(dbFile, null);
+        mDbRef = new WeakReference<>(db);
+
+        java.lang.reflect.Field poolField =
+                SQLiteDatabase.class.getDeclaredField("mConnectionPoolLocked");
+        poolField.setAccessible(true);
+        SQLiteConnectionPool pool = (SQLiteConnectionPool) poolField.get(db);
+        mPoolRef = new WeakReference<>(pool);
+
+        executor.submit(() -> {
+            db.execSQL("CREATE TABLE t1 (i int);");
+            db.execSQL("INSERT INTO t1 (i) VALUES (1);");
+        }).get();
     }
 }
