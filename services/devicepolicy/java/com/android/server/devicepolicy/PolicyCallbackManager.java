@@ -15,15 +15,19 @@
  */
 package com.android.server.devicepolicy;
 
+import android.app.admin.DevicePolicyManager;
 import android.app.admin.IDevicePolicyValueCallback;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyValue;
+import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.metadata.PolicyTransportValueConvertor;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.util.Log;
+
+import com.android.internal.util.Preconditions;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -36,7 +40,7 @@ class PolicyCallbackManager implements DevicePolicyEngine.PolicyChangeListener {
 
     private final Map<PolicyIdentifier<?>, Set<IDevicePolicyValueCallback>>
             mDeviceWidePolicyCallbacks = new HashMap<>();
-    private final Map<IBinder, DeviceWideDeathRecipient> mDeathRecipients = new HashMap<>();
+    private final Map<IBinder, IBinder.DeathRecipient> mDeathRecipients = new HashMap<>();
     private final Handler mHandler;
 
     PolicyCallbackManager(Handler handler) {
@@ -56,16 +60,31 @@ class PolicyCallbackManager implements DevicePolicyEngine.PolicyChangeListener {
         @Override
         public void binderDied() {
             removeResolvedDeviceWidePolicyCallback(mPolicyIdentifier, mCallback);
-            mCallback.asBinder().unlinkToDeath(this, 0);
         }
     }
 
     public void addResolvedDeviceWidePolicyCallback(
             PolicyIdentifier<?> policyIdentifier, IDevicePolicyValueCallback callback) {
+        Preconditions.checkArgument(
+                GeneratedPolicyMetadata.getPolicyMetadata(policyIdentifier).getAffectedResource()
+                        == DevicePolicyManager.RESOURCE_DEVICE_WIDE,
+                "Policy is not device-wide. Call addResolvedPerUserPolicyCallback instead.");
+
         var deathRecipient = new DeviceWideDeathRecipient(policyIdentifier, callback);
+
+        synchronized (mDeathRecipients) {
+            Preconditions.checkArgument(
+                    !mDeathRecipients.containsKey(callback.asBinder()),
+                    "Callback already registered");
+            mDeathRecipients.put(callback.asBinder(), deathRecipient);
+        }
+
         try {
             callback.asBinder().linkToDeath(deathRecipient, 0);
         } catch (RemoteException e) {
+            synchronized (mDeathRecipients) {
+                mDeathRecipients.remove(callback.asBinder());
+            }
             Log.w(TAG, "Cannot add callback: linkToDeath to listener failed", e);
             return;
         }
@@ -74,7 +93,6 @@ class PolicyCallbackManager implements DevicePolicyEngine.PolicyChangeListener {
             mDeviceWidePolicyCallbacks
                     .computeIfAbsent(policyIdentifier, k -> new HashSet<>())
                     .add(callback);
-            mDeathRecipients.put(callback.asBinder(), deathRecipient);
         }
     }
 
@@ -91,7 +109,10 @@ class PolicyCallbackManager implements DevicePolicyEngine.PolicyChangeListener {
                 mDeviceWidePolicyCallbacks.remove(policyIdentifier);
             }
 
-            var deathRecipient = mDeathRecipients.remove(callback.asBinder());
+            IBinder.DeathRecipient deathRecipient;
+            synchronized (mDeathRecipients) {
+                deathRecipient = mDeathRecipients.remove(callback.asBinder());
+            }
             if (deathRecipient != null) {
                 callback.asBinder().unlinkToDeath(deathRecipient, 0);
             }
@@ -134,6 +155,128 @@ class PolicyCallbackManager implements DevicePolicyEngine.PolicyChangeListener {
                 });
     }
 
+    private final Map<Integer, Map<PolicyIdentifier<?>, Set<IDevicePolicyValueCallback>>>
+            mPerUserPolicyCallbacks = new HashMap<>();
+
+    public void addResolvedPerUserPolicyCallback(
+            PolicyIdentifier<?> policyIdentifier, int userId, IDevicePolicyValueCallback callback) {
+        Preconditions.checkArgument(
+                GeneratedPolicyMetadata.getPolicyMetadata(policyIdentifier).getAffectedResource()
+                        == DevicePolicyManager.RESOURCE_PER_USER,
+                "Policy is not per-user. Call addResolvedDeviceWidePolicyCallback instead.");
+
+        var deathRecipient = new UserDeathRecipient(policyIdentifier, callback);
+
+        synchronized (mDeathRecipients) {
+            Preconditions.checkArgument(
+                    !mDeathRecipients.containsKey(callback.asBinder()),
+                    "Callback already registered");
+            mDeathRecipients.put(callback.asBinder(), deathRecipient);
+        }
+
+        try {
+            callback.asBinder().linkToDeath(deathRecipient, 0);
+        } catch (RemoteException e) {
+            synchronized (mDeathRecipients) {
+                mDeathRecipients.remove(callback.asBinder());
+            }
+            Log.w(TAG, "Cannot add callback: linkToDeath to listener failed", e);
+            return;
+        }
+
+        synchronized (mPerUserPolicyCallbacks) {
+            mPerUserPolicyCallbacks
+                    .computeIfAbsent(userId, k -> new HashMap<>())
+                    .computeIfAbsent(policyIdentifier, k -> new HashSet<>())
+                    .add(callback);
+        }
+    }
+
+    public void removeResolvedPerUserPolicyCallback(
+            PolicyIdentifier<?> policyIdentifier, IDevicePolicyValueCallback callback) {
+        synchronized (mPerUserPolicyCallbacks) {
+            boolean removed = false;
+            for (var userCallbacks : mPerUserPolicyCallbacks.values()) {
+                var callbacks = userCallbacks.get(policyIdentifier);
+                if (callbacks != null && callbacks.remove(callback)) {
+                    removed = true;
+                    if (callbacks.isEmpty()) {
+                        userCallbacks.remove(policyIdentifier);
+                    }
+                }
+            }
+
+            if (!removed) {
+                return;
+            }
+
+            IBinder.DeathRecipient deathRecipient;
+            synchronized (mDeathRecipients) {
+                deathRecipient = mDeathRecipients.remove(callback.asBinder());
+            }
+            if (deathRecipient != null) {
+                callback.asBinder().unlinkToDeath(deathRecipient, 0);
+            }
+        }
+    }
+
+    private final class UserDeathRecipient implements IBinder.DeathRecipient {
+        private final PolicyIdentifier<?> mPolicyIdentifier;
+        private final IDevicePolicyValueCallback mCallback;
+
+        UserDeathRecipient(
+                PolicyIdentifier<?> policyIdentifier, IDevicePolicyValueCallback callback) {
+            mPolicyIdentifier = policyIdentifier;
+            mCallback = callback;
+        }
+
+        @Override
+        public void binderDied() {
+            removeResolvedPerUserPolicyCallback(mPolicyIdentifier, mCallback);
+        }
+    }
+
+    private <T> void sendPerUserPolicyChangedNotifications(
+            PolicyIdentifier<T> policyIdentifier,
+            int userId,
+            PolicyValue<T> newPolicyValue,
+            PolicyValue<T> oldPolicyValue) {
+
+        Set<IDevicePolicyValueCallback> callbacks;
+
+        // Copy the callbacks to avoid holding the lock while sending notifications.
+        synchronized (mPerUserPolicyCallbacks) {
+            var userCallbacks = mPerUserPolicyCallbacks.get(userId);
+            if (userCallbacks == null) {
+                return;
+            }
+            var registeredCallbacks = userCallbacks.get(policyIdentifier);
+            if (registeredCallbacks == null || registeredCallbacks.isEmpty()) {
+                return;
+            }
+            callbacks = registeredCallbacks.stream().collect(Collectors.toUnmodifiableSet());
+        }
+
+        var convertor = PolicyTransportValueConvertor.getInstance(policyIdentifier);
+        var newPolicyTransport =
+                (newPolicyValue != null) ? convertor.toTransport(newPolicyValue.getValue()) : null;
+        var oldPolicyTransport =
+                (oldPolicyValue != null) ? convertor.toTransport(oldPolicyValue.getValue()) : null;
+        mHandler.post(
+                () -> {
+                    for (IDevicePolicyValueCallback callback : callbacks) {
+                        try {
+                            callback.onPolicyValueUpdated(
+                                    /* identifier= */ policyIdentifier.getId(),
+                                    /* newValue= */ newPolicyTransport,
+                                    /* oldValue= */ oldPolicyTransport);
+                        } catch (Exception e) {
+                            Log.w(TAG, "IDevicePolicyValueCallback threw an exception", e);
+                        }
+                    }
+                });
+    }
+
     @Override
     public <T> void onPolicyChanged(
             PolicyDefinition<T> policyDefinition,
@@ -148,8 +291,9 @@ class PolicyCallbackManager implements DevicePolicyEngine.PolicyChangeListener {
         if (userId == UserHandle.USER_ALL) {
             sendDeviceWidePolicyChangedNotifications(
                     policyIdentifier, newPolicyValue, oldPolicyValue);
+        } else {
+            sendPerUserPolicyChangedNotifications(
+                    policyIdentifier, userId, newPolicyValue, oldPolicyValue);
         }
-
-        // TODO(b/455548894): Add support for per-user policies.
     }
 }

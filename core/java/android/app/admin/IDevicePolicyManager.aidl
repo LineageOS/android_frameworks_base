@@ -693,4 +693,6 @@ interface IDevicePolicyManager {
     void removeResolvedDeviceWidePolicyCallback(in String callerPackageName, in String policy, in IDevicePolicyValueCallback callback);
     boolean setKeyPairCertificateWithScope(in ComponentName admin, in String callerPackage, in String alias,
             in byte[] certBuffer, in byte[] certChainBuffer, boolean isUserSelectable, int scope);
+    void addResolvedPerUserPolicyCallback(in String callerPackageName, int userId, in String policy, in IDevicePolicyValueCallback callback);
+    void removeResolvedPerUserPolicyCallback(in String callerPackageName, int userId, in String policy, in IDevicePolicyValueCallback callback);
 }

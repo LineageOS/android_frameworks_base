@@ -25234,7 +25234,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     "Policy streamlining subscriptions is not enabled");
         }
 
+        Preconditions.checkArgument(callback != null, "Callback cannot be null");
+
         PolicyHandler<?> handler = mPolicyHandlers.get(id);
+        Preconditions.checkArgument(handler != null, "Unknown policy");
+
         CallerIdentity caller = getCallerIdentity(callerPackageName);
         handler.checkReadResolvedDeviceWidePermissions(caller);
 
@@ -25266,7 +25270,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     "Policy streamlining subscriptions is not enabled");
         }
 
+        Preconditions.checkArgument(callback != null, "Callback cannot be null");
+
         PolicyHandler<?> handler = mPolicyHandlers.get(id);
+        Preconditions.checkArgument(handler != null, "Unknown policy");
+
         removeResolvedDeviceWidePolicyCallback(
                 getCallerIdentity(callerPackageName), handler, callback);
     }
@@ -25287,6 +25295,84 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         if (mPolicyCallbackManager != null) {
             mPolicyCallbackManager.removeResolvedDeviceWidePolicyCallback(
+                    handler.getKey(), callback);
+        }
+    }
+
+    @Override
+    public void addResolvedPerUserPolicyCallback(
+            String callerPackageName, int userId, String id, IDevicePolicyValueCallback callback) {
+        if (!Flags.policyStreamliningSubscriptions()) {
+            throw new UnsupportedOperationException(
+                    "Policy streamlining subscriptions is not enabled");
+        }
+
+        Preconditions.checkArgument(callback != null, "Callback cannot be null");
+
+        PolicyHandler<?> handler = mPolicyHandlers.get(id);
+        Preconditions.checkArgument(handler != null, "Unknown policy");
+
+        CallerIdentity caller = getCallerIdentity(callerPackageName);
+        handler.checkReadResolvedPerUserPermissions(caller, userId);
+
+        addResolvedPerUserPolicyCallback(caller, userId, handler, callback);
+    }
+
+    private void addResolvedPerUserPolicyCallback(
+            CallerIdentity caller,
+            int userId,
+            PolicyHandler<?> handler,
+            IDevicePolicyValueCallback callback) {
+        if (VERBOSE_LOG) {
+            Slogf.d(
+                    LOG_TAG,
+                    "Subscribing to policy %s changes for user %d from UID %d through generic API",
+                    handler.getKey(),
+                    userId,
+                    caller.getUid());
+        }
+
+        if (mPolicyCallbackManager != null) {
+            mPolicyCallbackManager.addResolvedPerUserPolicyCallback(
+                    handler.getKey(), userId, callback);
+        }
+    }
+
+    @Override
+    public void removeResolvedPerUserPolicyCallback(
+            String callerPackageName, int userId, String id, IDevicePolicyValueCallback callback
+    ) {
+        if (!Flags.policyStreamliningSubscriptions()) {
+            throw new UnsupportedOperationException(
+                    "Policy streamlining subscriptions is not enabled");
+        }
+
+        Preconditions.checkArgument(callback != null, "Callback cannot be null");
+
+        PolicyHandler<?> handler = mPolicyHandlers.get(id);
+        Preconditions.checkArgument(handler != null, "Unknown policy");
+
+        removeResolvedPerUserPolicyCallback(
+                getCallerIdentity(callerPackageName), userId, handler, callback);
+    }
+
+    private void removeResolvedPerUserPolicyCallback(
+            CallerIdentity caller,
+            int userId,
+            PolicyHandler<?> handler,
+            IDevicePolicyValueCallback callback
+    ) {
+        // Not checking permissions, disabling your own callback should always be safe.
+        if (VERBOSE_LOG) {
+            Slogf.d(
+                    LOG_TAG,
+                    "Unsubscribing to user policy %s changes for UID %d through generic API",
+                    handler.getKey(),
+                    caller.getUid());
+        }
+
+        if (mPolicyCallbackManager != null) {
+            mPolicyCallbackManager.removeResolvedPerUserPolicyCallback(
                     handler.getKey(), callback);
         }
     }

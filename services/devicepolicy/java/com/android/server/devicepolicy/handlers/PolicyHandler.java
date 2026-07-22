@@ -142,7 +142,7 @@ public class PolicyHandler<T> {
     }
 
     @NonNull
-    protected PolicyMetadata<T> getPolicyMetadata() {
+    public PolicyMetadata<T> getPolicyMetadata() {
         return mPolicyMetadata;
     }
 

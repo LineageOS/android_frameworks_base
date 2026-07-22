@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.metadata.PolicyTransportValueConvertor;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.util.Log;
 
 import java.util.HashMap;
@@ -29,9 +30,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
-/**
- * Handler for mapping client policy change callbacks to Binder IPC callbacks.
- */
+/** Handler for mapping client policy change callbacks to Binder IPC callbacks. */
 @Hide
 public class PolicyValueCallbackHandler {
     private static final String TAG = "PolicyValueCallbackHandler";
@@ -135,14 +134,22 @@ public class PolicyValueCallbackHandler {
                     }
                 };
 
+        synchronized (mDeviceCallbacks) {
+            mDeviceCallbacks.put(key, ipcCallback);
+        }
+
         try {
             mService.addResolvedDeviceWidePolicyCallback(mPackageName, id.getId(), ipcCallback);
         } catch (RemoteException e) {
+            synchronized (mDeviceCallbacks) {
+                mDeviceCallbacks.remove(key);
+            }
             throw e.rethrowFromSystemServer();
-        }
-
-        synchronized (mDeviceCallbacks) {
-            mDeviceCallbacks.put(key, ipcCallback);
+        } catch (Exception e) {
+            synchronized (mDeviceCallbacks) {
+                mDeviceCallbacks.remove(key);
+            }
+            throw e;
         }
     }
 
@@ -173,6 +180,154 @@ public class PolicyValueCallbackHandler {
             }
 
             mDeviceCallbacks.remove(key);
+        }
+    }
+
+    private static final class UserCallbackKey {
+        private final int mUserId;
+        private final PolicyIdentifier<?> mId;
+        private final ResolvedPerUserPolicyCallback<?> mCallback;
+
+        UserCallbackKey(
+                int userId, PolicyIdentifier<?> id, ResolvedPerUserPolicyCallback<?> callback) {
+            mUserId = userId;
+            mId = id;
+            mCallback = callback;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (o == null || getClass() != o.getClass()) return false;
+            UserCallbackKey that = (UserCallbackKey) o;
+            return mUserId == that.mUserId
+                    && Objects.equals(mId, that.mId)
+                    && Objects.equals(mCallback, that.mCallback);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mUserId, mId, mCallback);
+        }
+    }
+
+    @NonNull
+    private final Map<UserCallbackKey, IDevicePolicyValueCallback> mUserCallbacks = new HashMap<>();
+
+    /**
+     * Listen for changes to the resolved value of a user policy.
+     *
+     * @param userId The user id to subscribe to.
+     * @param id The policy identifier to subscribe to.
+     * @param executor The executor to run the callback on.
+     * @param callback The callback to invoke when the resolved policy value changes.
+     * @param <T> The type of the policy.
+     */
+    public <T> void addResolvedPerUserPolicyCallback(
+            int userId,
+            @NonNull PolicyIdentifier<T> id,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull ResolvedPerUserPolicyCallback<T> callback) {
+
+        if (userId < 0) {
+            throw new IllegalArgumentException("Invalid userId: " + userId);
+        }
+        Objects.requireNonNull(id, "PolicyIdentifier cannot be null");
+        Objects.requireNonNull(callback, "ResolvedPerUserPolicyCallback cannot be null");
+        Objects.requireNonNull(executor, "Executor cannot be null");
+
+        UserCallbackKey key = new UserCallbackKey(userId, id, callback);
+        synchronized (mUserCallbacks) {
+            if (mUserCallbacks.containsKey(key)) {
+                Log.e(TAG, "Callback " + key + " is already registered");
+                return;
+            }
+        }
+
+        IDevicePolicyValueCallback ipcCallback =
+                new IDevicePolicyValueCallback.Stub() {
+                    @Override
+                    public void onPolicyValueUpdated(
+                            String transportId,
+                            PolicyValueTransport newValueTransport,
+                            PolicyValueTransport oldValueTransport) {
+                        if (!id.getId().equals(transportId)) {
+                            throw new IllegalStateException(
+                                    "Identifier mismatch, expected '"
+                                            + id.getId()
+                                            + "' got '"
+                                            + transportId
+                                            + "'.");
+                        }
+
+                        T oldValue = policyValueFromTransport(id, oldValueTransport);
+                        T newValue = policyValueFromTransport(id, newValueTransport);
+
+                        synchronized (mUserCallbacks) {
+                            if (!mUserCallbacks.containsKey(key)) {
+                                return;
+                            }
+                        }
+
+                        executor.execute(
+                                () ->
+                                        callback.onValueChanged(
+                                                id, UserHandle.of(userId), newValue, oldValue));
+                    }
+                };
+
+        synchronized (mUserCallbacks) {
+            mUserCallbacks.put(key, ipcCallback);
+        }
+
+        try {
+            mService.addResolvedPerUserPolicyCallback(
+                    mPackageName, userId, id.getId(), ipcCallback);
+        } catch (RemoteException e) {
+            synchronized (mUserCallbacks) {
+                mUserCallbacks.remove(key);
+            }
+            throw e.rethrowFromSystemServer();
+        } catch (Exception e) {
+            synchronized (mUserCallbacks) {
+                mUserCallbacks.remove(key);
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Remove a previously added user callback.
+     *
+     * @param userId The user id to remove the callback for.
+     * @param id The policy identifier to remove the callback from.
+     * @param callback The callback to remove.
+     * @param <T> The type of the policy value.
+     */
+    public <T> void removeResolvedPerUserPolicyCallback(
+            int userId,
+            @NonNull PolicyIdentifier<T> id,
+            @NonNull ResolvedPerUserPolicyCallback<T> callback) {
+        if (userId < 0) {
+            throw new IllegalArgumentException("Invalid userId: " + userId);
+        }
+        UserCallbackKey key = new UserCallbackKey(userId, id, callback);
+        synchronized (mUserCallbacks) {
+            var ipcCallback = mUserCallbacks.get(key);
+
+            if (ipcCallback == null) {
+                Log.w(TAG, "Callback not found for removal: " + id);
+                return;
+            }
+
+            try {
+                mService.removeResolvedPerUserPolicyCallback(
+                        mPackageName, userId, id.getId(), ipcCallback);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+
+            mUserCallbacks.remove(key);
         }
     }
 }

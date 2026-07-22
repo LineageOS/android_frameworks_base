@@ -19623,6 +19623,7 @@ public class DevicePolicyManager {
      * @param id The policy identifier to subscribe to.
      * @param executor The executor to run the callback on.
      * @param callback The callback to invoke when the resolved policy value changes.
+     * @throws IllegalArgumentException if the policy does not affect a device-wide resource.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS)
     public <T> void addResolvedDeviceWidePolicyCallback(
@@ -19631,6 +19632,9 @@ public class DevicePolicyManager {
             @NonNull ResolvedDeviceWidePolicyCallback<T> callback
     ) {
         throwIfParentInstance("addResolvedDeviceWidePolicyCallback");
+        Objects.requireNonNull(id, "PolicyIdentifier cannot be null");
+        Objects.requireNonNull(executor, "Executor cannot be null");
+        Objects.requireNonNull(callback, "Callback cannot be null");
         if (mService != null) {
             synchronized (sPolicyValueCallbackHandlerLock) {
                 if (sPolicyValueCallbackHandler == null) {
@@ -19660,6 +19664,74 @@ public class DevicePolicyManager {
                 if (sPolicyValueCallbackHandler != null) {
                     sPolicyValueCallbackHandler.removeResolvedDeviceWidePolicyCallback(
                             id, callback);
+                }
+            }
+        }
+    }
+
+    /**
+     * Subscribes to changes to the resolved value of the given per-user policy.
+     *
+     * <p> The callback will be invoked when the resolved policy value changes. It will not
+     * be invoked with the initial value upon registration. Callers should use
+     * {@link #getResolvedPerUserPolicy} to retrieve the current value.
+     *
+     * <p> Can only be applied on a {@link #RESOURCE_PER_USER} policy.
+     *
+     * <p> If the same callback instance is registered multiple times (e.g., for different
+     * policies), the executor provided in each registration will be used for that policy's
+     * updates. Consequently, the callback may be invoked by different executors concurrently.
+     * Note that when registering a callback for the same policy identifier, only the executor
+     * from the first call is taken into account and future registrations are ignored.
+     *
+     * @param <T> The type of the policy.
+     * @param id The policy identifier to subscribe to.
+     * @param executor The executor to run the callback on.
+     * @param callback The callback to invoke when the resolved policy value changes.
+     * @throws IllegalArgumentException if the policy does not affect a per-user resource.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS)
+    @UserHandleAware
+    public <T> void addResolvedPerUserPolicyCallback(
+            @NonNull PolicyIdentifier<T> id,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull ResolvedPerUserPolicyCallback<T> callback
+    ) {
+        throwIfParentInstance("addResolvedPerUserPolicyCallback");
+        Objects.requireNonNull(id, "PolicyIdentifier cannot be null");
+        Objects.requireNonNull(executor, "Executor cannot be null");
+        Objects.requireNonNull(callback, "Callback cannot be null");
+        if (mService != null) {
+            synchronized (sPolicyValueCallbackHandlerLock) {
+                if (sPolicyValueCallbackHandler == null) {
+                    sPolicyValueCallbackHandler =
+                            new PolicyValueCallbackHandler(mContext.getPackageName(), mService);
+                }
+            }
+            sPolicyValueCallbackHandler.addResolvedPerUserPolicyCallback(
+                    myUserId(), id, executor, callback);
+        }
+    }
+
+    /**
+     * Remove a callback for user policy changes.
+     *
+     * @param id The policy identifier to remove the callback from.
+     * @param callback The callback to remove.
+     * @param <T> The type of the policy.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS)
+    @UserHandleAware
+    public <T> void removeResolvedPerUserPolicyCallback(
+            @NonNull PolicyIdentifier<T> id,
+            @NonNull ResolvedPerUserPolicyCallback<T> callback
+    ) {
+        throwIfParentInstance("removeResolvedPerUserPolicyCallback");
+        if (mService != null) {
+            synchronized (sPolicyValueCallbackHandlerLock) {
+                if (sPolicyValueCallbackHandler != null) {
+                    sPolicyValueCallbackHandler.removeResolvedPerUserPolicyCallback(
+                            myUserId(), id, callback);
                 }
             }
         }
