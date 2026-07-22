@@ -21,10 +21,10 @@ import static android.Manifest.permission.ACCESS_CONTEXTUAL_SEARCH;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
-import android.annotation.SuppressLint;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.Activity;
 import android.app.contextualsearch.flags.Flags;
@@ -205,6 +205,13 @@ public final class ContextualSearchManager {
     public static final int ENTRYPOINT_KEYBOARD_SHORTCUT = 11;
 
     /**
+     * Entrypoint to be used from Quick Settings tile.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_QS_CONTEXTUAL_SEARCH_TILE)
+    public static final int ENTRYPOINT_QUICK_SETTINGS_TILE = 12;
+
+    /**
      * The {@link Entrypoint} annotation is used to standardize the entrypoints supported by
      * {@link #startContextualSearch(int entrypoint)} method.
      */
@@ -217,7 +224,8 @@ public final class ContextualSearchManager {
             ENTRYPOINT_OVERVIEW_MENU,
             ENTRYPOINT_SYSTEM_ACTION,
             ENTRYPOINT_LONG_PRESS_META,
-            ENTRYPOINT_KEYBOARD_SHORTCUT
+            ENTRYPOINT_KEYBOARD_SHORTCUT,
+            ENTRYPOINT_QUICK_SETTINGS_TILE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Entrypoint {}
@@ -230,7 +238,8 @@ public final class ContextualSearchManager {
             ENTRYPOINT_OVERVIEW_MENU,
             ENTRYPOINT_SYSTEM_ACTION,
             ENTRYPOINT_LONG_PRESS_META,
-            ENTRYPOINT_KEYBOARD_SHORTCUT
+            ENTRYPOINT_KEYBOARD_SHORTCUT,
+            ENTRYPOINT_QUICK_SETTINGS_TILE
     ));
 
     private static final String TAG = ContextualSearchManager.class.getSimpleName();
