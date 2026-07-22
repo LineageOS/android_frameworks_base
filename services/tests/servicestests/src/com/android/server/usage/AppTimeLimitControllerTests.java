@@ -1482,6 +1482,46 @@ public class AppTimeLimitControllerTests {
                         "Supervision");
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testMidnightReset_InactiveSession() throws Exception {
+        setTime(0L);
+        mController.addAppUsageLimit(
+                USER_ID, PKG_SOC1, 4_000L, 1_000L, "Supervision", new long[] {2_000L, 0L});
+
+        mController.onMidnightReset(10_000L);
+
+        AppTimeLimitController.AppUsageLimitGroup group =
+                (AppTimeLimitController.AppUsageLimitGroup)
+                        mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1);
+        assertNotNull(group);
+        assertEquals(0L, group.getUsageTimeMs());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testMidnightReset_ActiveSession() throws Exception {
+        setTime(0L);
+        mController.addAppUsageLimit(
+                USER_ID, PKG_SOC1, 4_000L, 0L, "Supervision", new long[] {2_000L, 0L});
+
+        startUsage(PKG_SOC1);
+        setTime(3_000L);
+
+        mController.onMidnightReset(3_000L);
+
+        // Verify pre-midnight threshold is not notified upon midnight reset
+        assertFalse(mAppUsageLimitReachedLatch.await(100L, TimeUnit.MILLISECONDS));
+        verify(mListener, times(0))
+                .onAppUsageLimitReached(anyInt(), anyString(), anyLong(), anyLong(), anyString());
+
+        AppTimeLimitController.AppUsageLimitGroup group =
+                (AppTimeLimitController.AppUsageLimitGroup)
+                        mController.getAppUsageLimitGroup(Process.SYSTEM_UID, 1);
+        assertNotNull(group);
+        assertEquals(0L, group.getUsageTimeMs());
+        stopUsage(PKG_SOC1);
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
