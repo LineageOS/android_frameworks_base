@@ -58,6 +58,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -1020,6 +1022,66 @@ public class BinderStatsConsumerServiceTest {
         List<AtomsProto.Atom> actualAtoms = convertToAtoms(mStatsEventCaptor.getAllValues());
         assertTrue("Missing expected metadata atom with scaled_time_monitored_hrs",
                 actualAtoms.contains(expectedMetadataAtom));
+    }
+
+    @Test
+    public void testTop16SpamMatrix_last5MinutesSlidingWindow() {
+        long baseTime = android.os.SystemClock.elapsedRealtime();
+        DroppedBinderStats metadata = new DroppedBinderStats();
+
+        // Send 20 spam entries where methods 13..20 have callCount >= 250 (sec250 = 1)
+        // and methods 1..12 have 125 <= callCount < 250 (sec250 = 0)
+        for (int i = 1; i <= 20; i++) {
+            SingleSecondBinderStats stats = new SingleSecondBinderStats();
+            stats.clientUid = 1000 + i;
+            stats.interfaceDescriptor = "IPriorityQueueSpamTest";
+            stats.aidlMethod = "testMethod" + i;
+            stats.callCount = (i >= 13) ? 260 : 150;
+            stats.durationCount = 0;
+            stats.durationMicrosSum = 100;
+            stats.durationBinIndices = new byte[0];
+            mService.reportSecondGranularityStats(new SingleSecondBinderStats[] {stats}, metadata);
+        }
+
+        // Advance beyond interval and flush twice to process all entries across rate-limit windows
+        mService.maybeFlushOldValues(baseTime + 120_000L);
+        mService.maybeFlushOldValues(baseTime + 120_200L);
+        mService.maybeFlushOldValues(baseTime + 120_400L);
+
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        mService.dumpInternal(pw, new String[0]);
+        pw.flush();
+        String output = sw.toString();
+
+        assertTrue(output.contains("Top 8 Binder Spam (Last 5 Minutes Matrix)"));
+        assertTrue(output.contains("IPriorityQueueSpamTest#testMethod20, "));
+        assertTrue(output.contains("IPriorityQueueSpamTest#testMethod13, "));
+        assertTrue(!output.contains("IPriorityQueueSpamTest#testMethod12, "));
+        assertTrue(!output.contains("IPriorityQueueSpamTest#testMethod1, "));
+
+        // Advance time by 6 minutes (> 5 minutes window) and push 1 new spam entry so the epoch
+        // advances
+        SingleSecondBinderStats trigger = new SingleSecondBinderStats();
+        trigger.clientUid = 9999;
+        trigger.interfaceDescriptor = "IPriorityQueueSpamTest";
+        trigger.aidlMethod = "testMethodExpireTrigger";
+        trigger.callCount = 200;
+        trigger.durationCount = 0;
+        trigger.durationMicrosSum = 100;
+        trigger.durationBinIndices = new byte[0];
+        mService.reportSecondGranularityStats(new SingleSecondBinderStats[] {trigger}, metadata);
+
+        mService.maybeFlushOldValues(baseTime + 120_000L + 6 * 60_000L);
+
+        sw = new StringWriter();
+        pw = new PrintWriter(sw);
+        mService.dumpInternal(pw, new String[0]);
+        pw.flush();
+        String expiredOutput = sw.toString();
+
+        assertTrue(expiredOutput.contains("Top 8 Binder Spam (Last 5 Minutes Matrix)"));
+        assertTrue(!expiredOutput.contains("IPriorityQueueSpamTest#testMethod20, "));
     }
 
     private static List<AtomsProto.Atom> convertToAtoms(List<StatsEvent> statsEvents)
