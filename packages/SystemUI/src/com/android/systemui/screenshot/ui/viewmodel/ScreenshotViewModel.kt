@@ -70,11 +70,7 @@ class ScreenshotViewModel @Inject constructor() {
             }
     }
 
-    fun addAction(
-        actionAppearance: ActionButtonAppearance,
-        showDuringEntrance: Boolean,
-        onClicked: (() -> Unit),
-    ): Int {
+    fun addAction(actionAppearance: ActionButtonAppearance, onClicked: (() -> Unit)): Int {
         val actionList = _actions.value.toMutableList()
         val wrappedOnClicked = {
             if (isAnimating.value) {
@@ -83,8 +79,7 @@ class ScreenshotViewModel @Inject constructor() {
                 onClicked.invoke()
             }
         }
-        val action =
-            ActionButtonViewModel.withNextId(actionAppearance, showDuringEntrance, wrappedOnClicked)
+        val action = ActionButtonViewModel.withNextId(actionAppearance, wrappedOnClicked)
         actionList.add(action)
         _actions.value = actionList
         return action.id
@@ -99,7 +94,6 @@ class ScreenshotViewModel @Inject constructor() {
                     actionList[index].appearance,
                     actionId,
                     visible,
-                    actionList[index].showDuringEntrance,
                     actionList[index].onClicked,
                 )
             _actions.value = actionList
