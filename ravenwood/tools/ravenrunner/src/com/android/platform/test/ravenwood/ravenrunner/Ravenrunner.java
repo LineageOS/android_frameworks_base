@@ -225,51 +225,6 @@ public class Ravenrunner {
         log("Progress bar enabled: " + sProgressEnabled);
         sProgressOpsEnabled = sProgressEnabled && (TerminalUtils.isStdoutTerminal() || IS_TESTING);
 
-        // Setup progress bar if enabled (mimicking Soong UI)
-        if (sProgressEnabled) {
-            sTerminalColumns = TerminalUtils.getTerminalColumns();
-            sTerminalLines = TerminalUtils.getTerminalLines();
-            if (sTerminalLines > 0) {
-                sProgressHeight = Math.min(sMaxProgressHeight, sTerminalLines * 2 / 3);
-                if (sProgressHeight > 0) {
-                    // 1. Print empty lines to scroll the screen and make room
-                    for (int i = 0; i < sProgressHeight; i++) {
-                        System.out.println();
-                    }
-                    System.out.flush();
-
-                    // 2. Set scrolling region (top pane)
-                    int scrollingHeight = sTerminalLines - sProgressHeight;
-                    System.out.print("\u001B[1;" + scrollingHeight + "r");
-
-                    // 3. Move cursor to the last line of the scrolling region
-                    System.out.print("\u001B[" + scrollingHeight + ";1H");
-                    System.out.flush();
-
-                    // Hide cursor
-                    System.out.print("\u001B[?25l");
-                    System.out.flush();
-
-                    // Add shutdown hook to restore terminal on exit
-                    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                        restoreTerminal();
-                    }));
-
-                    // Spawn progress updater thread
-                    if (!IS_TESTING) {
-                        sProgressExecutor = Executors.newSingleThreadScheduledExecutor(
-                                r -> {
-                                    Thread t = new Thread(r);
-                                    t.setDaemon(true);
-                                    return t;
-                                });
-                        sProgressExecutor.scheduleAtFixedRate(
-                                Ravenrunner::updateProgress, 1, 1, TimeUnit.SECONDS);
-                    }
-                }
-            }
-        }
-
         boolean shouldBuild = parser.shouldBuild();
         boolean shouldRun = parser.shouldRun();
 
@@ -328,6 +283,9 @@ public class Ravenrunner {
         } catch (IOException e) {
             System.err.println("Warning: Failed to create ravenrunner.log: " + e.getMessage());
         }
+
+        // Setup special terminal mode right before starting the test
+        setupTerminalMode(sharding);
 
         final AtomicBoolean allPassed = new AtomicBoolean(true);
 
@@ -915,6 +873,54 @@ public class Ravenrunner {
                         + logFile.getAbsolutePath());
             }
             return handle;
+        }
+    }
+
+    private static void setupTerminalMode(int sharding) {
+        // Setup progress bar if enabled (mimicking Soong UI)
+        if (sProgressEnabled) {
+            sTerminalColumns = TerminalUtils.getTerminalColumns();
+            sTerminalLines = TerminalUtils.getTerminalLines();
+            if (sTerminalLines > 0) {
+                int maxHeight = Math.min(sMaxProgressHeight, sTerminalLines * 2 / 3);
+                sProgressHeight = Math.min(maxHeight, sharding + 1);
+                if (sProgressHeight > 0) {
+                    // 1. Print empty lines to scroll the screen and make room
+                    for (int i = 0; i < sProgressHeight; i++) {
+                        System.out.println();
+                    }
+                    System.out.flush();
+
+                    // 2. Set scrolling region (top pane)
+                    int scrollingHeight = sTerminalLines - sProgressHeight;
+                    System.out.print("\u001B[1;" + scrollingHeight + "r");
+
+                    // 3. Move cursor to the last line of the scrolling region
+                    System.out.print("\u001B[" + scrollingHeight + ";1H");
+                    System.out.flush();
+
+                    // Hide cursor
+                    System.out.print("\u001B[?25l");
+                    System.out.flush();
+
+                    // Add shutdown hook to restore terminal on exit
+                    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                        restoreTerminal();
+                    }));
+
+                    // Spawn progress updater thread
+                    if (!IS_TESTING) {
+                        sProgressExecutor = Executors.newSingleThreadScheduledExecutor(
+                                r -> {
+                                    Thread t = new Thread(r);
+                                    t.setDaemon(true);
+                                    return t;
+                                });
+                        sProgressExecutor.scheduleAtFixedRate(
+                                Ravenrunner::updateProgress, 1, 1, TimeUnit.SECONDS);
+                    }
+                }
+            }
         }
     }
 
