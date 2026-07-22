@@ -772,6 +772,10 @@
       "keywords": ["desktop"]
     },
     {
+      "name": "FunctionalTestsDesktopMode-splitscreen-SplitScreenTest",
+      "keywords": ["desktop"]
+    },
+    {
       "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingDesktopWindowingLimitTest",
       "keywords": ["desktop"]
     },
