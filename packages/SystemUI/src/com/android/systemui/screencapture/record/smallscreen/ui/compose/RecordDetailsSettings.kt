@@ -189,11 +189,11 @@ fun RecordDetailsSettings(
             }
             SettingsRow(visible = true, modifier = Modifier.padding(top = 4.dp)) {
                 Crossfade(
-                    targetState = targetViewModel.warningMessageRes,
+                    targetState = targetViewModel.warningMessage ?: "",
                     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                ) { warningMessageRes ->
+                ) { warningMessage ->
                     Text(
-                        text = stringResource(warningMessageRes),
+                        text = warningMessage,
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodySmall,
                         modifier =

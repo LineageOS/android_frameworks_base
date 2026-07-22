@@ -15,9 +15,7 @@
  */
 package com.android.systemui.screencapture.common.shared.model
 
-import android.content.ComponentName
 import android.net.Uri
-import android.os.UserHandle
 import com.android.systemui.screencapture.record.control.shared.model.BooleanSetting
 import com.android.systemui.screencapture.record.control.shared.model.CallerParameters
 import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget
@@ -33,8 +31,7 @@ fun recordingUiParameters(
     shouldShowPostRecording: Boolean = true,
     recordingTargets: Set<Int> = setOf(RecordingTarget.ENTIRE_SCREEN, RecordingTarget.SINGLE_APP),
     @RecordingTarget defaultRecordingTarget: Int? = null,
-    caller: CallerParameters =
-        CallerParameters(ComponentName("test.pkg", "test.cls"), UserHandle.USER_CURRENT),
+    caller: CallerParameters? = null,
     outputUri: Uri? = null,
 ): RecordingUiParameters =
     RecordingUiParameters(
