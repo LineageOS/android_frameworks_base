@@ -24,6 +24,7 @@ import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.VibrationEffectSegment;
+import android.util.Pair;
 import android.util.Slog;
 
 import java.util.ArrayList;
@@ -232,8 +233,16 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             float sharpness,
             long startTimeMillis) {
 
-        float fMin = info.getFrequencyProfile().getMinFrequencyHz();
-        float fMax = info.getFrequencyProfile().getMaxFrequencyHz();
+        Pair<Float, Float> frequencyRangeHz =
+                VibrationAdapterUtil.calculateFrequencyRangeHz(info.getFrequencyProfile());
+        float fMin =
+                frequencyRangeHz != null
+                        ? frequencyRangeHz.first
+                        : info.getFrequencyProfile().getMinFrequencyHz();
+        float fMax =
+                frequencyRangeHz != null
+                        ? frequencyRangeHz.second
+                        : info.getFrequencyProfile().getMaxFrequencyHz();
         float f0 = info.getResonantFrequencyHz();
 
         if (Float.isNaN(f0)) {
