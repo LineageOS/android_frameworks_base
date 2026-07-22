@@ -4436,15 +4436,6 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
             return false;
         }
 
-        // Return false if the flag is set to false, because flagged API is not supposed to be
-        // called if the flag is not set.
-        // However, there is a risk that the flag has been previously enabled on the device
-        // and a SIM enrolled in automatic PIN management. In that case, the user need to have
-        // kept the PIN out-of-band.
-        if (!android.security.Flags.autoSimPinManagement()) {
-            return false;
-        }
-
         // NOTE: Instead of querying the TelephonyManager, it is possible to store whether the PIN
         // is platform-managed or not in the SimData class. The upside of doing so is that no
         // queries are performed into the TelephonyManager for the check.

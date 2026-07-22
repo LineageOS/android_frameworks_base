@@ -1803,10 +1803,6 @@ public class SettingsBackupAgent extends BackupAgentHelper {
             return new byte[0];
         }
 
-        if (!android.security.Flags.autoSimPinManagement()) {
-            return new byte[0];
-        }
-
         if (!isEncryptedOrDeviceToDevice) {
             Log.w(TAG, "Refusing to back up PINs to unencrypted backup");
             return new byte[0];
@@ -1846,10 +1842,6 @@ public class SettingsBackupAgent extends BackupAgentHelper {
                 || !packageManager.hasSystemFeature(
                 PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)) {
             Log.i(TAG, "Skipping restoring platform-managed PINs; no telephony feature.");
-            return;
-        }
-
-        if (!android.security.Flags.autoSimPinManagement()) {
             return;
         }
 
