@@ -963,13 +963,6 @@ flag {
 }
 
 flag {
-    name: "enable_per_display_desktop_wallpaper_activity"
-    namespace: "lse_desktop_experience"
-    description: "Enables having a DesktopWallpaperActivity at a per-display level."
-    bug: "381935663"
-}
-
-flag {
     name: "enable_pinned_window_trusted_overlay"
     namespace: "lse_desktop_experience"
     description: "Enables setting pinned window as trusted overlay."

@@ -17,10 +17,8 @@
 package com.android.wm.shell.desktopmode.multidesks
 
 import android.os.UserManager
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display.DEFAULT_DISPLAY
-import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
 import android.window.DisplayAreaInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -30,12 +28,10 @@ import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
-import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
 import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentRepository
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
-import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
@@ -45,8 +41,6 @@ import kotlinx.coroutines.test.TestScope
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -101,13 +95,14 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = null, // Should still find the task in the desk since it is the active one.
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = null, // Should still find the task in the desk since it is the active one.
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -117,13 +112,14 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpTouchFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = 5,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = 5,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE_AND_REMOVE)
     }
@@ -133,13 +129,14 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = 5,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = 5,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -149,13 +146,14 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(SECONDARY_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = SECONDARY_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = 5,
-            displayId = SECONDARY_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = 5,
+                displayId = SECONDARY_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
     }
@@ -170,13 +168,14 @@ class DeskExitPolicyTest : ShellTestCase() {
             displayId = DEFAULT_DISPLAY,
         )
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = 5,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = 5,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
     }
@@ -191,13 +190,14 @@ class DeskExitPolicyTest : ShellTestCase() {
             displayId = DEFAULT_DISPLAY,
         )
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = 5,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = 5,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
     }
@@ -212,13 +212,14 @@ class DeskExitPolicyTest : ShellTestCase() {
             displayId = SECONDARY_DISPLAY,
         )
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = 5,
-            displayId = SECONDARY_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = 5,
+                displayId = SECONDARY_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
     }
@@ -228,14 +229,15 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpTouchFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceRemoveDesk = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceRemoveDesk = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE_AND_REMOVE)
     }
@@ -245,14 +247,15 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceRemoveDesk = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceRemoveDesk = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE_AND_REMOVE)
     }
@@ -262,14 +265,15 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(SECONDARY_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = SECONDARY_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = SECONDARY_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceRemoveDesk = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = SECONDARY_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceRemoveDesk = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE_AND_REMOVE)
     }
@@ -279,14 +283,15 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpTouchFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceExitDesktop = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceExitDesktop = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE_AND_REMOVE)
     }
@@ -296,14 +301,15 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceExitDesktop = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceExitDesktop = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -313,14 +319,15 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDesktopFirstDisplay(SECONDARY_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = SECONDARY_DISPLAY)
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = SECONDARY_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceExitDesktop = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = SECONDARY_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceExitDesktop = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -335,14 +342,15 @@ class DeskExitPolicyTest : ShellTestCase() {
             displayId = DEFAULT_DISPLAY,
         )
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceExitDesktop = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceExitDesktop = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -357,14 +365,15 @@ class DeskExitPolicyTest : ShellTestCase() {
             displayId = DEFAULT_DISPLAY,
         )
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceExitDesktop = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceExitDesktop = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -379,14 +388,15 @@ class DeskExitPolicyTest : ShellTestCase() {
             displayId = SECONDARY_DISPLAY,
         )
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = SECONDARY_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-            forceExitDesktop = true,
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = SECONDARY_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+                forceExitDesktop = true,
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
     }
@@ -398,21 +408,21 @@ class DeskExitPolicyTest : ShellTestCase() {
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
         desktopState.shouldShowHomeBehindDesktop = true
 
-        val action = policy.getDeskExitAction(
-            triggerTaskId = 101,
-            deskId = DESK_ID,
-            displayId = DEFAULT_DISPLAY,
-            userId = USER_ID,
-            triggerSite = "Test",
-        )
+        val action =
+            policy.getDeskExitAction(
+                triggerTaskId = 101,
+                deskId = DESK_ID,
+                displayId = DEFAULT_DISPLAY,
+                userId = USER_ID,
+                triggerSite = "Test",
+            )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
     }
 
     private fun setUpTouchFirstDisplay(displayId: Int) {
         val tdaInfo = DisplayAreaInfo(MockToken().token(), displayId, 0)
-        tdaInfo.configuration.windowConfiguration.windowingMode =
-            TOUCH_FIRST_DISPLAY_WINDOWING_MODE
+        tdaInfo.configuration.windowConfiguration.windowingMode = TOUCH_FIRST_DISPLAY_WINDOWING_MODE
         whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)).thenReturn(tdaInfo)
     }
 
