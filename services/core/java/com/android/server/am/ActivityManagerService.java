@@ -5835,9 +5835,6 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     @Override
     public final void attachNativeApplication(IBinder nativeThread, long startSeq) {
-        if (!android.os.Flags.nativeFrameworkPrototype()) {
-            throw new SecurityException("Unsupported application interface");
-        }
         if (nativeThread == null) {
             throw new SecurityException("Null application interface");
         }
