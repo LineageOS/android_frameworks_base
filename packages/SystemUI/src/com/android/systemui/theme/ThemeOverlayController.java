@@ -255,7 +255,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                 && mHeadlessSystemUserMode.isHeadlessSystemUserMode();
     }
 
-    private void handleUserChanged(int newUser) {
+    private void handleUserChanging(int newUser) {
         mCurrentUser = newUser;
 
         UiModeManager uiModeManager = mUiModeManagerProvider.forUser(
@@ -278,7 +278,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private final UserTracker.Callback mUserTrackerCallback =
             new UserTracker.Callback() {
                 @Override
-                public void onUserChanged(int newUser, @NonNull Context userContext) {
+                public void onUserChanging(int newUser, @NonNull Context userContext) {
                     if (isNeutralSpaceEnabled()
                             && mCurrentUser == UserHandle.USER_SYSTEM
                             && newUser != UserHandle.USER_SYSTEM
@@ -287,7 +287,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                         return;
                     }
 
-                    handleUserChanged(newUser);
+                    handleUserChanging(newUser);
                 }
             };
 
@@ -464,7 +464,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                         && mCurrentUser == UserHandle.USER_SYSTEM
                         && unlockedUserId != UserHandle.USER_SYSTEM) {
                     Log.i(TAG, "User unlocked: " + unlockedUserId + ", updating current user.");
-                    handleUserChanged(unlockedUserId);
+                    handleUserChanging(unlockedUserId);
                 }
             }
         }
