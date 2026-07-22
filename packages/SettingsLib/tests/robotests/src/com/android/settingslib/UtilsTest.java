@@ -103,7 +103,9 @@ public class UtilsTest {
     @After
     public void reset() {
         Settings.Secure.putInt(
-                mContext.getContentResolver(), Utils.INCOMPATIBLE_CHARGER_WARNING_DISABLED, 0);
+                mContext.getContentResolver(),
+                Settings.Secure.INCOMPATIBLE_CHARGER_WARNING_DISABLED,
+                0);
     }
 
     @Test
@@ -542,7 +544,9 @@ public class UtilsTest {
     public void containsIncompatibleChargers_disableWarning_returnFalse() {
         setupIncompatibleCharging();
         Settings.Secure.putInt(
-                mContext.getContentResolver(), Utils.INCOMPATIBLE_CHARGER_WARNING_DISABLED, 1);
+                mContext.getContentResolver(),
+                Settings.Secure.INCOMPATIBLE_CHARGER_WARNING_DISABLED,
+                1);
 
         assertThat(Utils.containsIncompatibleChargers(mContext, TAG)).isFalse();
     }

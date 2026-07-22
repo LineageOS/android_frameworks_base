@@ -75,8 +75,6 @@ public class Utils {
 
     private static final String TAG = "Utils";
 
-    public static final String INCOMPATIBLE_CHARGER_WARNING_DISABLED =
-            "incompatible_charger_warning_disabled";
     public static final String KEY_WIRELESS_INCOMPATIBLE_CHARGING_STATE =
             "wireless_incompatible_charging_state";
 
@@ -795,7 +793,9 @@ public class Utils {
         try {
             // Whether the incompatible charger warning is disabled or not
             if (Settings.Secure.getInt(
-                            context.getContentResolver(), INCOMPATIBLE_CHARGER_WARNING_DISABLED, 0)
+                            context.getContentResolver(),
+                            Settings.Secure.INCOMPATIBLE_CHARGER_WARNING_DISABLED,
+                            0)
                     == 1) {
                 Log.d(tag, "containsIncompatibleChargers: disabled");
                 return false;
