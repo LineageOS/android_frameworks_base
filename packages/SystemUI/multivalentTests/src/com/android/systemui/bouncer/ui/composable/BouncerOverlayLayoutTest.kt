@@ -19,6 +19,7 @@ package com.android.systemui.bouncer.ui.composable
 import androidx.test.filters.SmallTest
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.layout.ContainerLayout
+import com.android.compose.layout.calculateContainerLayout
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.ui.composable.BouncerOverlayLayout.BELOW_USER_SWITCHER
 import com.android.systemui.bouncer.ui.composable.BouncerOverlayLayout.BESIDE_USER_SWITCHER
@@ -242,7 +243,7 @@ class BouncerOverlayLayoutTest : SysuiTestCase() {
                         )
                     )
                     .isEqualTo(expectedLayout)
-                assertThat(calculateContainerLayoutInternal(windowSizeClass))
+                assertThat(calculateContainerLayout(windowSizeClass))
                     .isEqualTo(expectedContainerLayout)
             }
         }
