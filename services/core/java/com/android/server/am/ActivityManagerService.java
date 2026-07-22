@@ -6622,7 +6622,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (target instanceof PendingIntentRecord) {
             final PendingIntentRecord originalRecord = (PendingIntentRecord) target;
 
-            addCreatorToken(intent, originalRecord.getPackageName());
+            addCreatorToken(intent, originalRecord.getPackageName(), true);
 
             // In multi-display scenarios, there can be background users who execute the
             // PendingIntent. In these scenarios, we don't want to use the foreground user as the
@@ -19730,6 +19730,11 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        public void addCreatorToken(Intent intent, String creatorPackage, boolean alwaysStamp) {
+            ActivityManagerService.this.addCreatorToken(intent, creatorPackage, alwaysStamp);
+        }
+
+        @Override
         public boolean hasServiceBindingOrProviderUse(int uid, int clientUid) {
             synchronized (mGlobalLock) {
                 return hasServiceBindingOrProviderUseLocked(uid, clientUid);
@@ -21631,6 +21636,19 @@ public class ActivityManagerService extends IActivityManager.Stub
      * @param intent The given intent
      */
     public void addCreatorToken(@Nullable Intent intent, String creatorPackage) {
+        addCreatorToken(intent, creatorPackage, false);
+    }
+
+    /**
+     * Add a creator token for all embedded intents (stored as extra) of the given intent.
+     *
+     * @param intent The given intent
+     * @param creatorPackage the package name of the creator app.
+     * @param alwaysStamp if true, always stamp the creator token even if the creator is same as
+     *                    target.
+     */
+    public void addCreatorToken(@Nullable Intent intent, String creatorPackage,
+            boolean alwaysStamp) {
         if (!preventIntentRedirect()) return;
         if (intent == null) return;
 
@@ -21655,8 +21673,8 @@ public class ActivityManagerService extends IActivityManager.Stub
         String targetPackage = intent.getComponent() != null
                 ? intent.getComponent().getPackageName()
                 : null;
-        final boolean isCreatorSameAsTarget = creatorPackage != null && creatorPackage.equals(
-                targetPackage);
+        final boolean isCreatorSameAsTarget = !alwaysStamp && creatorPackage != null
+                && creatorPackage.equals(targetPackage);
         final boolean noExtraIntentKeys =
                 intent.getExtraIntentKeys() == null || intent.getExtraIntentKeys().isEmpty();
         final int creatorUid = noExtraIntentKeys ? DEFAULT_INTENT_CREATOR_UID : callingUid;
