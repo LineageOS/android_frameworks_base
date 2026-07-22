@@ -366,7 +366,7 @@ public class TrustAgentWrapper {
             // 'token' is secret; never log it.
             if (DEBUG) Slogf.d(TAG, "addEscrowToken(userId=%d)", userId);
 
-            if (mContext.getResources()
+            if (!mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_allowEscrowTokenForTrustAgent)) {
                 throw new SecurityException("Escrow token API is not allowed.");
             }
@@ -380,7 +380,7 @@ public class TrustAgentWrapper {
         public void isEscrowTokenActive(long handle, int userId) {
             if (DEBUG) Slogf.d(TAG, "isEscrowTokenActive(handle=%016x, userId=%d)", handle, userId);
 
-            if (mContext.getResources()
+            if (!mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_allowEscrowTokenForTrustAgent)) {
                 throw new SecurityException("Escrow token API is not allowed.");
             }
@@ -394,7 +394,7 @@ public class TrustAgentWrapper {
         public void removeEscrowToken(long handle, int userId) {
             if (DEBUG) Slogf.d(TAG, "removeEscrowToken(handle=%016x, userId=%d)", handle, userId);
 
-            if (mContext.getResources()
+            if (!mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_allowEscrowTokenForTrustAgent)) {
                 throw new SecurityException("Escrow token API is not allowed.");
             }
@@ -409,7 +409,7 @@ public class TrustAgentWrapper {
             // 'token' is secret; never log it.
             if (DEBUG) Slogf.d(TAG, "unlockUserWithToken(handle=%016x, userId=%d)", handle, userId);
 
-            if (mContext.getResources()
+            if (!mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_allowEscrowTokenForTrustAgent)) {
                 throw new SecurityException("Escrow token API is not allowed.");
             }
