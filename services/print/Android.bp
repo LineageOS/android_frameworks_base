@@ -18,7 +18,10 @@ java_library_static {
     name: "services.print",
     defaults: ["platform_service_defaults"],
     srcs: [":services.print-sources"],
-    libs: ["services.core"],
+    libs: [
+        "services.core",
+        "android.print.flags-aconfig-java",
+    ],
     lint: {
         baseline_filename: "lint-baseline.xml",
     },
