@@ -19,11 +19,14 @@ package com.android.wm.shell.desktopmode
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Rect
+import android.os.Handler
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
@@ -35,6 +38,7 @@ import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.DeskToFullscreenBoundsChange
 import com.android.wm.shell.shared.animation.SlideInFromDeskToFullscreenAnimator.SlideInConfig
+import com.android.wm.shell.shared.animation.start
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
@@ -52,6 +56,8 @@ constructor(
     @param:DynamicOverride private val desksOrganizer: DesksOrganizer,
     @param:ShellAnimationThread private val animExecutor: ShellExecutor,
     @param:ShellMainThread private val mainExecutor: ShellExecutor,
+    private val interactionJankMonitor: InteractionJankMonitor,
+    @param:ShellAnimationThread private val animHandler: Handler,
 ) : Transitions.TransitionHandler {
 
     // This handler only animates and doesn't handle anything itself.
@@ -86,6 +92,18 @@ constructor(
                         WM_SHELL_DESKTOP_MODE,
                         "%s: startAnimation aborted: displayId is null",
                         TAG,
+                    )
+                    return false
+                }
+
+        val displayContext =
+            displayController.getDisplayContext(displayId)
+                ?: run {
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "%s: startAnimation aborted: displayContext is null for displayId=%d",
+                        TAG,
+                        displayId,
                     )
                     return false
                 }
@@ -129,6 +147,12 @@ constructor(
             slideInConfig,
         )
 
+        interactionJankMonitor.begin(
+            changes.fullscreenChange.leash,
+            displayContext,
+            animHandler,
+            CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
+        )
         setupStartTransaction(startTransaction, slideInConfig)
         setupFinishTransaction(finishTransaction, slideInConfig, fullscreenEndBounds, deskEndBounds)
 
@@ -151,7 +175,7 @@ constructor(
                 logger = logDebug,
             )
 
-        animExecutor.execute { animator.start() }
+        animExecutor.execute { animator.start(interactionJankMonitor) }
 
         return true
     }

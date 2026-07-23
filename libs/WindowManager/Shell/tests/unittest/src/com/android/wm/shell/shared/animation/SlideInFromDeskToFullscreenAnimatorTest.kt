@@ -27,6 +27,7 @@ import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopTestHelpers
@@ -165,6 +166,87 @@ class SlideInFromDeskToFullscreenAnimatorTest : ShellTestCase() {
         assertThat(isAnimationEnded).isTrue()
         verify(mockTransaction, atLeastOnce())
             .setPosition(fullscreenChange.leash, FULLSCREEN_END_BOUNDS.left.toFloat(), 0f)
+    }
+
+    @Test
+    fun startAnimation_waitAnimationEnd_callsJankMonitorEnd() {
+        val mockInteractionJankMonitor = mock<InteractionJankMonitor>()
+        val cuj = com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE
+
+        val fullscreenTask = createFullscreenTask()
+        val fullscreenChange = createChange(fullscreenTask, TRANSIT_TO_FRONT)
+
+        val boundsChange =
+            DeskToFullscreenBoundsChange(
+                fullscreenChange = fullscreenChange,
+                deskChange = null,
+                deskTasks = emptyList(),
+            )
+
+        val slideInConfig =
+            SlideInConfig(
+                changes = boundsChange,
+                fullscreenStartBounds = FULLSCREEN_START_BOUNDS,
+                fullscreenEndBounds = FULLSCREEN_END_BOUNDS,
+                deskStartBounds = DESK_START_BOUNDS,
+                deskEndBounds = DESK_END_BOUNDS,
+            )
+
+        val animator =
+            SlideInFromDeskToFullscreenAnimator.createAnimator(
+                config = slideInConfig,
+                transactionSupplier = transactionSupplier,
+                onAnimationEnd = onAnimationEnd,
+                logger = logger,
+            )
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            animator.start(mockInteractionJankMonitor, cuj)
+        }
+        val isAnimationEnded = onAnimationEndedLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
+
+        assertThat(isAnimationEnded).isTrue()
+        verify(mockInteractionJankMonitor).end(cuj)
+    }
+
+    @Test
+    fun startAnimation_cancelAnimation_callsJankMonitorCancel() {
+        val mockInteractionJankMonitor = mock<InteractionJankMonitor>()
+        val cuj = com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE
+
+        val fullscreenTask = createFullscreenTask()
+        val fullscreenChange = createChange(fullscreenTask, TRANSIT_TO_FRONT)
+
+        val boundsChange =
+            DeskToFullscreenBoundsChange(
+                fullscreenChange = fullscreenChange,
+                deskChange = null,
+                deskTasks = emptyList(),
+            )
+
+        val slideInConfig =
+            SlideInConfig(
+                changes = boundsChange,
+                fullscreenStartBounds = FULLSCREEN_START_BOUNDS,
+                fullscreenEndBounds = FULLSCREEN_END_BOUNDS,
+                deskStartBounds = DESK_START_BOUNDS,
+                deskEndBounds = DESK_END_BOUNDS,
+            )
+
+        val animator =
+            SlideInFromDeskToFullscreenAnimator.createAnimator(
+                config = slideInConfig,
+                transactionSupplier = transactionSupplier,
+                onAnimationEnd = onAnimationEnd,
+                logger = logger,
+            )
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            animator.start(mockInteractionJankMonitor, cuj)
+            animator.cancel()
+        }
+
+        verify(mockInteractionJankMonitor).cancel(cuj)
     }
 
     private companion object {

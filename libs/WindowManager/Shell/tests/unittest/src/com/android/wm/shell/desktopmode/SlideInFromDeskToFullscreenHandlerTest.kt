@@ -19,6 +19,8 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.content.Context
+import android.os.Handler
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
@@ -28,6 +30,8 @@ import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestSyncExecutor
@@ -62,10 +66,14 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
             on { width() } doReturn DISPLAY_WIDTH
             on { height() } doReturn DISPLAY_HEIGHT
         }
+    private val mockContext = mock<Context>()
     private val mockDisplayController =
         mock<DisplayController> {
             on { it.getDisplayLayout(DEFAULT_DISPLAY) } doReturn mockDisplayLayout
+            on { it.getDisplayContext(DEFAULT_DISPLAY) } doReturn mockContext
         }
+    private val mockInteractionJankMonitor = mock<InteractionJankMonitor>()
+    private val mockAnimHandler = mock<Handler>()
     private val mockStartTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val mockFinishTransaction =
@@ -92,6 +100,8 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 desksOrganizer = mockDesksOrganizer,
                 animExecutor = testExecutor,
                 mainExecutor = testExecutor,
+                interactionJankMonitor = mockInteractionJankMonitor,
+                animHandler = mockAnimHandler,
             )
         mockToken = MockToken.token()
     }
@@ -197,6 +207,13 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
         val isAnimationEnded = onAnimationEndedLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
 
         assertThat(isAnimationEnded).isTrue()
+        verify(mockInteractionJankMonitor)
+            .begin(
+                fullscreenChange.leash,
+                mockContext,
+                mockAnimHandler,
+                CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
+            )
         verify(mockStartTransaction)
             .setPosition(fullscreenChange.leash, -mockDisplayLayout.width().toFloat(), 0f)
         verify(mockStartTransaction).setAlpha(fullscreenChange.leash, 0f)
