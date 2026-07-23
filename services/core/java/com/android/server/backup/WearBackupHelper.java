@@ -43,7 +43,7 @@ public class WearBackupHelper extends BlobBackupHelper {
     @Override
     protected void applyRestoredPayload(String key, byte[] payload) {
         if (KEY_WEAR_BACKUP.equals(key) && mWearBackupInternal != null) {
-            mWearBackupInternal.applyRestoredPayload(payload);
+            mWearBackupInternal.applyRestoredPayload(payload, getLogger());
         }
     }
 }

@@ -28,5 +28,5 @@ public interface WearBackupInternal {
     byte[] getBackupPayload(BackupRestoreEventLogger logger);
 
     /** Applies the restored payload */
-    void applyRestoredPayload(byte[] payload);
+    void applyRestoredPayload(byte[] payload, BackupRestoreEventLogger logger);
 }
