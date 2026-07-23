@@ -191,7 +191,11 @@ public final class CallHint extends ContextHint {
          * Adds a token to the resulting {@link CallHint}.
          *
          * @param token the token to add
+         *
+         * @deprecated {@link Token} is no longer used
          */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        @Deprecated
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);

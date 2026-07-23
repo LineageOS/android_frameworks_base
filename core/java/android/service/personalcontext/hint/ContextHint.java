@@ -60,7 +60,7 @@ import java.util.UUID;
  * @see BundleHint for a general-purpose hint container.
  */
 
-@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@SystemApi
 public abstract class ContextHint {
     private static final String TAG = "ContextHint";
 
@@ -195,7 +195,6 @@ public abstract class ContextHint {
      * Gets the type name of the hint. For {@link BundleHint} this is the type name that was
      * provided in the builder. For all other hints it is the canonical class name.
      */
-    @SystemApi
     @NonNull
     public String getHintTypeName() {
         return getClass().getCanonicalName();
@@ -211,7 +210,6 @@ public abstract class ContextHint {
     }
 
     /** Returns the unique ID of this hint. */
-    @SystemApi
     public final @NonNull UUID getHintId() {
         return mId;
     }
@@ -222,22 +220,37 @@ public abstract class ContextHint {
      * @deprecated {@link Token} is no longer used
      */
     @Deprecated
-    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public final Set<Token> getTokens() {
         return mTokens;
     }
 
-    /** Gets the time this hint was created. */
+    /**
+     * Gets the time this hint was created.
+     *
+     * @deprecated Use {@link #getCreationTimeMillis()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public final Instant getCreationTime() {
         return mCreationTime;
     }
 
     /**
+     * Gets the time this hint was created in milliseconds since epoch.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public final long getCreationTimeMillis() {
+        return mCreationTime.toEpochMilli();
+    }
+
+    /**
      * Gets the package name of the package that published this hint. This is null for hints that
      * have not been published yet.
      */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Nullable
     public String getPublishingPackage() {
         return mPublishingPackage;
@@ -246,7 +259,11 @@ public abstract class ContextHint {
     /**
      * Gets the time when the hint was published. This is null for hints that have not been
      * published yet.
+     *
+     * @deprecated Use {@link #getPublishedTimeMillis()} instead.
      */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Nullable
     public Instant getPublishedTime() {
         if (mPublishedTimestamp.toEpochMilli() == 0) return null;
@@ -254,10 +271,20 @@ public abstract class ContextHint {
     }
 
     /**
+     * Gets the time when the hint was published in milliseconds since epoch. This is 0 for
+     * hints that have not been published yet.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getPublishedTimeMillis() {
+        return mPublishedTimestamp.toEpochMilli();
+    }
+
+    /**
      * Gets the attribution hints used to create this hint. This is empty for hints that have not
      * been published yet.
      */
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<ContextHint> getAttributionHints() {
         return mAttributionHints;
     }
