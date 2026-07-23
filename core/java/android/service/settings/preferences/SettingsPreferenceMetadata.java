@@ -260,13 +260,11 @@ public final class SettingsPreferenceMetadata implements Parcelable {
         mExtras = Objects.requireNonNullElseGet(in.readBundle(), Bundle::new);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mKey);

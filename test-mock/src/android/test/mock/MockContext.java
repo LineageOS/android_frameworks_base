@@ -127,8 +127,8 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
+    @NonNull
     public String getOpPackageName() {
         throw new UnsupportedOperationException();
     }
@@ -391,7 +391,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @SystemApi
     @Override
     public void sendBroadcast(Intent intent, String receiverPermission, Bundle options) {
         throw new UnsupportedOperationException();
@@ -416,7 +415,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @SystemApi
     @Override
     public void sendOrderedBroadcast(Intent intent, String receiverPermission,
             Bundle options, BroadcastReceiver resultReceiver, Handler scheduler, int initialCode, String initialData,
@@ -662,7 +660,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             UserHandle user) {
@@ -997,7 +994,6 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean isUiContext() {
         throw new UnsupportedOperationException();

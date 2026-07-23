@@ -520,7 +520,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public int hashCode() {
         final int prime = 31;
@@ -541,7 +540,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public boolean equals(@Nullable Object obj) {
         if (this == obj) {
@@ -584,7 +582,6 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @NonNull
     @Override
     public String toString() {

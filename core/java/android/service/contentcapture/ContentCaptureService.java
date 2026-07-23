@@ -333,7 +333,6 @@ public abstract class ContentCaptureService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null, true);
     }
 
-    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {

@@ -16,7 +16,6 @@
 
 package android.inputmethodservice;
 
-import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -590,7 +589,6 @@ public class KeyboardView extends View implements View.OnClickListener {
     /**
      * Popup keyboard close button clicked.
      */
-    @Hide
     public void onClick(View v) {
         dismissPopupKeyboard();
     }

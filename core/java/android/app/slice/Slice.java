@@ -516,7 +516,6 @@ public final class Slice implements Parcelable {
     /**
      * @return A string representation of this slice.
      */
-    @Hide
     public String toString() {
         return toString("");
     }

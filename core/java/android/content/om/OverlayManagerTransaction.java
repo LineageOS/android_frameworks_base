@@ -129,7 +129,6 @@ public final class OverlayManagerTransaction implements Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public String toString() {
         return String.format("OverlayManagerTransaction { mRequests = %s }", mRequests);

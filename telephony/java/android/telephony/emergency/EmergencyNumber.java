@@ -286,7 +286,6 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
         mEmergencyCallRouting = source.readInt();
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(mNumber);
@@ -487,7 +486,6 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
         return mEmergencyCallRouting;
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

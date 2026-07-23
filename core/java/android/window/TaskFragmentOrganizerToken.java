@@ -44,13 +44,11 @@ public final class TaskFragmentOrganizerToken implements Parcelable {
         return mRealToken.asBinder();
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeStrongInterface(mRealToken);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

@@ -16,7 +16,6 @@
 
 package android.app.motioncues;
 
-import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -108,13 +107,11 @@ public final class MotionCuesSettings implements Parcelable {
                 }
             };
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mHorizontalSpacingDp);

@@ -192,7 +192,6 @@ public final class BackNavigationInfo implements Parcelable {
         mTargetDisplayId = in.readInt();
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
@@ -319,7 +318,6 @@ public final class BackNavigationInfo implements Parcelable {
         return mCustomAnimationInfo;
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

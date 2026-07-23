@@ -133,7 +133,6 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
     private String mFileProviderAuthorityCache = null;
     private String mMiddlewarePackageNameCache = null;
 
-    @Hide
     @Override
     public void onReceive(Context context, Intent intent) {
         verifyPermissionIntegrity(context);

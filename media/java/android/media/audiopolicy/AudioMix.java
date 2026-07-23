@@ -327,7 +327,6 @@ public class AudioMix implements Parcelable {
         return mVirtualDeviceId == deviceId;
     }
 
-    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -342,7 +341,6 @@ public class AudioMix implements Parcelable {
             && tokenMatch;
     }
 
-    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(mRouteFlags, mRule, mMixType, mFormat, mToken);

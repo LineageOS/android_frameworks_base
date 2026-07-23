@@ -140,7 +140,6 @@ public final class PackageOverride {
         return new PackageOverride(in.readLong(), in.readLong(), in.readBoolean());
     }
 
-    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -150,13 +149,11 @@ public final class PackageOverride {
                 && mEnabled == that.mEnabled;
     }
 
-    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(mMinVersionCode, mMaxVersionCode, mEnabled);
     }
 
-    @Hide
     @Override
     public String toString() {
         if (mMinVersionCode == Long.MIN_VALUE && mMaxVersionCode == Long.MAX_VALUE) {

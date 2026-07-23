@@ -18,7 +18,6 @@ package android.app.motioncues;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -91,13 +90,11 @@ public final class MotionCuesVisualStyle implements Parcelable {
         return mShapeRes;
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mColor);

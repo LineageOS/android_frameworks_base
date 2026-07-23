@@ -3892,7 +3892,6 @@ public abstract class Connection extends Conferenceable {
                     '}';
         }
 
-        @Hide
         @Override
         public void writeToParcel(Parcel dest, int flags) {
             dest.writeByte((byte) (mIsBlocked ? 1 : 0));

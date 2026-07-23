@@ -425,7 +425,6 @@ import android.util.Log;
         // only use RemoteControlClient.editMetadata() to get a MetadataEditor instance
         private MetadataEditor() { }
 
-        @Hide
         public Object clone() throws CloneNotSupportedException {
             throw new CloneNotSupportedException();
         }

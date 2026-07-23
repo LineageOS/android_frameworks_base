@@ -201,7 +201,6 @@ public abstract class WindowProviderService extends Service implements WindowPro
         return context.createTokenContext(mWindowToken, display);
     }
 
-    @Hide
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(newBase);

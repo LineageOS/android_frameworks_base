@@ -1107,7 +1107,6 @@ public final class ApplicationStartInfo implements Parcelable {
         };
     }
 
-    @Hide
     @Override
     public boolean equals(@Nullable Object other) {
         if (other == null || !(other instanceof ApplicationStartInfo)) {

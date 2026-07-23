@@ -690,7 +690,6 @@ public final class PowerProfileInfo implements Parcelable {
         return mString.toString();
     }
 
-    @Hide
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -709,7 +708,6 @@ public final class PowerProfileInfo implements Parcelable {
                 mMaxPowerMw == profile.mMaxPowerMw;
     }
 
-    @Hide
     @Override
     public int hashCode() {
         return java.util.Objects.hash(mName, mPowerProfileType, mMinVoltageMv, mMaxVoltageMv,

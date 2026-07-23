@@ -135,7 +135,6 @@ public final class LinkCapacityEstimate implements Parcelable {
     /**
      * {@link Parcelable#writeToParcel}
      */
-    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mDownlinkCapacityKbps);
         dest.writeInt(mUplinkCapacityKbps);

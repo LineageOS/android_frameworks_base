@@ -231,7 +231,6 @@ public abstract class DisplayAddress implements Parcelable {
                 };
     }
 
-    @Hide
     @SuppressLint("UnflaggedApi")
     @Override
     public int describeContents() {

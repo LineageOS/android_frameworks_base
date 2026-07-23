@@ -437,7 +437,6 @@ public class ImsService extends Service {
         }
     };
 
-    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if(SERVICE_INTERFACE.equals(intent.getAction())) {

@@ -122,7 +122,6 @@ public abstract class DataLoaderService extends Service {
         return null;
     }
 
-    @Hide
     public final @NonNull IBinder onBind(@NonNull Intent intent) {
         return (IBinder) mBinder;
     }

@@ -190,7 +190,6 @@ public final class CallForwardingInfo implements Parcelable {
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeString(mNumber);
@@ -206,7 +205,6 @@ public final class CallForwardingInfo implements Parcelable {
         mTimeSeconds = in.readInt();
     }
 
-    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -222,7 +220,6 @@ public final class CallForwardingInfo implements Parcelable {
                 && mTimeSeconds == other.mTimeSeconds;
     }
 
-    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(mEnabled, mNumber, mReason, mTimeSeconds);
@@ -241,7 +238,6 @@ public final class CallForwardingInfo implements Parcelable {
                 }
             };
 
-    @Hide
     @Override
     public String toString() {
         return "[CallForwardingInfo: enabled=" + mEnabled

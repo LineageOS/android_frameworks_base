@@ -128,7 +128,6 @@ public final class ValidationProbeEvent implements IpConnectivityLog.Event {
         }
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeLong(durationMs);
@@ -136,7 +135,6 @@ public final class ValidationProbeEvent implements IpConnectivityLog.Event {
         out.writeInt(returnCode);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

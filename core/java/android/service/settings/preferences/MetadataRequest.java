@@ -17,7 +17,6 @@
 package android.service.settings.preferences;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -36,12 +35,10 @@ import com.android.settingslib.flags.Flags;
 public final class MetadataRequest implements Parcelable {
     private MetadataRequest() {}
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

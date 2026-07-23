@@ -185,7 +185,6 @@ public class HubEndpointSession implements AutoCloseable {
         return Objects.hash(mId, mServiceDescriptor, mInitiator, mDestination);
     }
 
-    @Hide
     protected void finalize() throws Throwable {
         try {
             // Note that guard could be null if the constructor threw.

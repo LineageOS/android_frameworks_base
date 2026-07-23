@@ -17,7 +17,6 @@
 package android.service.carrier;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -285,7 +284,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
         }
     }
 
-    @Hide
     @Override
     public void close() {
         disconnect();

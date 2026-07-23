@@ -2786,7 +2786,6 @@ public class ActivityOptions extends ComponentOptions {
         return super.isPendingIntentBackgroundActivityLaunchAllowed();
     }
 
-    @Hide
     @Override
     public String toString() {
         return "ActivityOptions(" + hashCode() + "), mPackageName=" + mPackageName

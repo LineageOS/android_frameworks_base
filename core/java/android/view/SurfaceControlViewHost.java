@@ -442,7 +442,6 @@ public class SurfaceControlViewHost {
         ViewRootImpl.addConfigCallback(mConfigChangedCallback);
     }
 
-    @Hide
     @Override
     protected void finalize() throws Throwable {
         if (mReleased) {

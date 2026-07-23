@@ -138,7 +138,6 @@ public final class GetValueResult implements Parcelable {
                 SettingsPreferenceMetadata.class);
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResultCode);
@@ -146,7 +145,6 @@ public final class GetValueResult implements Parcelable {
         dest.writeParcelable(mMetadata, flags);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

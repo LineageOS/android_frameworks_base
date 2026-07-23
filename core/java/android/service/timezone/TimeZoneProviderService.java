@@ -391,7 +391,6 @@ public abstract class TimeZoneProviderService extends Service {
      */
     public abstract void onStopUpdates();
 
-    @Hide
     @Override
     protected void dump(FileDescriptor fd, PrintWriter writer, String[] args) {
         synchronized (mLock) {

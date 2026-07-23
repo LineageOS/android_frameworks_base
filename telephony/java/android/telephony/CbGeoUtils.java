@@ -134,7 +134,6 @@ public class CbGeoUtils {
             return "(" + lat + "," + lng + ")";
         }
 
-        @Hide
         @Override
         public boolean equals(Object o) {
             if (o == this) {
@@ -301,7 +300,6 @@ public class CbGeoUtils {
             return str;
         }
 
-        @Hide
         @Override
         public boolean equals(Object o) {
             if (o == this) {
@@ -380,7 +378,6 @@ public class CbGeoUtils {
             return str;
         }
 
-        @Hide
         @Override
         public boolean equals(Object o) {
             if (o == this) {

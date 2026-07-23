@@ -66,13 +66,11 @@ public final class IpReachabilityEvent implements IpConnectivityLog.Event {
         this.eventType = in.readInt();
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(eventType);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;
