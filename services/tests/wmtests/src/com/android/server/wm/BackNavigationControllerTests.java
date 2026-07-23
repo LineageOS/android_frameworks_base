@@ -812,6 +812,7 @@ public class BackNavigationControllerTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_DELEGATE_EMBEDDED_WINDOW_FOCUS_TO_HOST)
     public void registerCallbackFromEmbeddedWindow() {
         final WindowState window = newWindowBuilder("TestWindow", TYPE_APPLICATION).build();
         addToWindowMap(window, true);
@@ -826,13 +827,14 @@ public class BackNavigationControllerTests extends WindowTestsBase {
 
         final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
         final Session mockSession = mock(Session.class);
+        final IBinder clientToken = mock(IBinder.class);
         final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
-                new EmbeddedWindowController.EmbeddedWindow(mockSession, mWm, mock(IBinder.class),
+                new EmbeddedWindowController.EmbeddedWindow(mockSession, mWm, clientToken,
                         null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
                         "" /* callingPackage */, TYPE_APPLICATION_OVERLAY, 0 /* displayId */,
                         inputTransferToken, "inputHandleName", true /* isFocusable */);
         InputChannel channel = embeddedWindow.openInputChannel();
-        mWm.mEmbeddedWindowController.add(mock(IBinder.class), embeddedWindow);
+        mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
 
         final IOnBackInvokedCallback embedCallback = createOnBackInvokedCallback();
         embeddedWindow.setOnBackInvokedCallbackInfo(
@@ -841,6 +843,8 @@ public class BackNavigationControllerTests extends WindowTestsBase {
                         OnBackInvokedDispatcher.PRIORITY_DEFAULT,
                         /* isAnimationCallback = */ false, OVERRIDE_UNDEFINED));
         // Simulate embedded window grant input focus while the focus window remain unchange.
+        doReturn(true).when(mDefaultDisplay.mTransitionController).hasTransientLaunch(
+                mDefaultDisplay);
         mWm.grantEmbeddedWindowFocus(mockSession, inputTransferToken, true /* grantFocus */);
         BackNavigationInfo backNavigationInfo1 = startBackNavigation();
         assertThat(backNavigationInfo1.getOnBackInvokedCallback()).isEqualTo(embedCallback);
@@ -852,7 +856,59 @@ public class BackNavigationControllerTests extends WindowTestsBase {
         // Simulate embedded window lost input focus while the focus window remain unchange.
         mWm.grantEmbeddedWindowFocus(mockSession, inputTransferToken, false /* grantFocus */);
         BackNavigationInfo backNavigationInfo2 = startBackNavigation();
+        assertThat(backNavigationInfo2).isNotNull();
         assertThat(backNavigationInfo2.getOnBackInvokedCallback()).isEqualTo(windowCallback);
+        mWm.mEmbeddedWindowController.remove(clientToken);
+        doReturn(false).when(mDefaultDisplay.mTransitionController).hasTransientLaunch(
+                mDefaultDisplay);
+        channel.dispose();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELEGATE_EMBEDDED_WINDOW_FOCUS_TO_HOST)
+    public void startBackNavigation_standaloneEmbeddedWindow_windowNull() {
+        final InputTransferToken inputTransferToken = mock(InputTransferToken.class);
+        final Session mockSession = mock(Session.class);
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mockSession, mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY, 0 /* displayId */,
+                        inputTransferToken, "inputHandleName", true /* isFocusable */);
+        InputChannel channel = embeddedWindow.openInputChannel();
+        mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+
+        final IOnBackInvokedCallback embedCallback = createOnBackInvokedCallback();
+        embeddedWindow.setOnBackInvokedCallbackInfo(
+                new OnBackInvokedCallbackInfo(
+                        embedCallback,
+                        OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                        /* isAnimationCallback = */ false, OVERRIDE_UNDEFINED));
+
+        // When window is null and embedded window has focus, it should route to
+        // embedded window if transient recents transition is running.
+        doReturn(true).when(mDefaultDisplay.mTransitionController).hasTransientLaunch(
+                mDefaultDisplay);
+        embeddedWindow.setIsFocused(true);
+        BackNavigationInfo backNavigationInfo = startBackNavigation();
+        assertThat(backNavigationInfo).isNotNull();
+        assertThat(backNavigationInfo.getOnBackInvokedCallback()).isEqualTo(embedCallback);
+
+        // When transient launch is not running, should return null even if focused.
+        backNavigationInfo.onBackNavigationFinished(false);
+        mBackNavigationController.clearBackAnimations(true);
+        doReturn(false).when(mDefaultDisplay.mTransitionController).hasTransientLaunch(
+                mDefaultDisplay);
+        assertThat(startBackNavigation()).isNull();
+
+        // When embedded window loses focus while transient launch is running, return null.
+        doReturn(true).when(mDefaultDisplay.mTransitionController).hasTransientLaunch(
+                mDefaultDisplay);
+        embeddedWindow.setIsFocused(false);
+        assertThat(startBackNavigation()).isNull();
+        mWm.mEmbeddedWindowController.remove(clientToken);
+        doReturn(false).when(mDefaultDisplay.mTransitionController).hasTransientLaunch(
+                mDefaultDisplay);
         channel.dispose();
     }
 

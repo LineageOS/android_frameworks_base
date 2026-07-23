@@ -27,7 +27,10 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import android.os.IBinder;
+import android.platform.test.annotations.EnableFlags;
 import android.window.InputTransferToken;
+
+import com.android.window.flags.Flags;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -143,5 +146,29 @@ public final class EmbeddedWindowControllerTest extends WindowTestsBase {
         embeddedWindow.setInputFeatures(INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH);
 
         assertTrue(embeddedWindow.receiveFocusFromTapOutside());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELEGATE_EMBEDDED_WINDOW_FOCUS_TO_HOST)
+    public void testGetTopFocusedStandaloneEmbeddedWindow() {
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+
+        // Initially not focused, should return null
+        assertNull(mWm.mEmbeddedWindowController.getTopFocusedStandaloneEmbeddedWindow(
+                mDefaultDisplay.mDisplayId));
+
+        // When focused and standalone (no host window state), should return the embedded window
+        embeddedWindow.setIsFocused(true);
+        assertEquals(embeddedWindow,
+                mWm.mEmbeddedWindowController.getTopFocusedStandaloneEmbeddedWindow(
+                        mDefaultDisplay.mDisplayId));
+        mWm.mEmbeddedWindowController.remove(clientToken);
     }
 }
