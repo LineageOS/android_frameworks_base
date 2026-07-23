@@ -73,7 +73,7 @@ import com.android.systemui.keyguard.ui.binder.KeyguardChipbarViewBinder;
 import com.android.systemui.keyguard.ui.binder.SideFpsProgressBarViewBinder;
 import com.android.systemui.keyguard.ui.transitions.BlurConfig;
 import com.android.systemui.keyguard.ui.transitions.DeviceEntryIconTransitionModule;
-import com.android.systemui.keyguard.ui.view.AlternateBouncerWindowViewBinder;
+import com.android.systemui.keyguard.ui.view.DeviceEntryWindowViewBinder;
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombinedViewModelModule;
 import com.android.systemui.log.SessionTracker;
 import com.android.systemui.navigationbar.NavigationModeController;
@@ -284,8 +284,8 @@ public interface KeyguardModule {
     /***/
     @Binds
     @IntoMap
-    @ClassKey(AlternateBouncerWindowViewBinder.class)
-    CoreStartable bindsAlternateBouncerWindowViewBinder(AlternateBouncerWindowViewBinder binder);
+    @ClassKey(DeviceEntryWindowViewBinder.class)
+    CoreStartable bindsDeviceEntryWindowViewBinder(DeviceEntryWindowViewBinder binder);
 
     /** A silly lint rule made me write this, this is a self-documenting function! */
     @Binds
