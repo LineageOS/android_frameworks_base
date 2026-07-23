@@ -79,7 +79,6 @@ public abstract class SoundTriggerDetectionService extends Service {
 
     private Handler mHandler;
 
-    @Hide
     @Override
     protected final void attachBaseContext(Context base) {
         super.attachBaseContext(base);
@@ -199,7 +198,6 @@ public abstract class SoundTriggerDetectionService extends Service {
         }
     }
 
-    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         return new ISoundTriggerDetectionService.Stub() {

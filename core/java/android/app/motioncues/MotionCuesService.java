@@ -17,7 +17,6 @@
 package android.app.motioncues;
 
 import android.Manifest;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -91,7 +90,6 @@ public abstract class MotionCuesService extends Service {
     /**
      * Called by the system when SystemUI binds to this service.
      */
-    @Hide
     @Override
     @RequiresPermission(Manifest.permission.BIND_MOTION_CUES_SERVICE)
     @Nullable
@@ -130,7 +128,6 @@ public abstract class MotionCuesService extends Service {
     /**
      * Called when the SystemUI client unbinds from this service.
     */
-    @Hide
     @Override
     public final boolean onUnbind(@Nullable Intent intent) {
         Log.i(TAG, "Client unbound");

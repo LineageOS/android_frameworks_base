@@ -2692,6 +2692,7 @@ package android.app.motioncues {
     method @Nullable @RequiresPermission(android.Manifest.permission.BIND_MOTION_CUES_SERVICE) public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onClientConnected();
     method public abstract void onClientDisconnected();
+    method public final boolean onUnbind(@Nullable android.content.Intent);
     method public final void updateBubblePixelPos(float, float);
     method public final void updateMotionCuesVisualStyle(@NonNull android.app.motioncues.MotionCuesVisualStyle);
     field public static final String EXTRA_API_CALLBACK = "android.app.motioncues.extra.API_CALLBACK";
@@ -9825,6 +9826,7 @@ package android.media.soundtrigger {
 
   public abstract class SoundTriggerDetectionService extends android.app.Service {
     ctor public SoundTriggerDetectionService();
+    method protected final void attachBaseContext(android.content.Context);
     method public final android.os.IBinder onBind(android.content.Intent);
     method @MainThread public void onConnected(@NonNull java.util.UUID, @Nullable android.os.Bundle);
     method @MainThread public void onDisconnected(@NonNull java.util.UUID, @Nullable android.os.Bundle);
@@ -15044,6 +15046,7 @@ package android.service.autofill {
 
   public abstract class InlineSuggestionRenderService extends android.app.Service {
     ctor public InlineSuggestionRenderService();
+    method protected final void dump(@NonNull java.io.FileDescriptor, @NonNull java.io.PrintWriter, @NonNull String[]);
     method @Nullable public final android.os.IBinder onBind(@NonNull android.content.Intent);
     method @NonNull public android.os.Bundle onGetInlineSuggestionsRendererInfo();
     method @Nullable public android.view.View onRenderSuggestion(@NonNull android.service.autofill.InlinePresentation, int, int);

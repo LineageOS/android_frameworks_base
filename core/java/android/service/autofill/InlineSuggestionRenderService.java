@@ -323,7 +323,6 @@ public abstract class InlineSuggestionRenderService extends Service {
         }
     }
 
-    @Hide
     @Override
     protected final void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw,
             @NonNull String[] args) {
