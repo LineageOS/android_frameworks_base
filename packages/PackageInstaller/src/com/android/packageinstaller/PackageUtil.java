@@ -437,11 +437,6 @@ public class PackageUtil {
         if (!isVersionTwoEnabled(context)) {
             return false;
         }
-        // Only enable registered app store UI on the version that is greater than Cinnamon Bun 1
-        if (Build.VERSION.SDK_INT_FULL <= Build.VERSION_CODES_FULL.CINNAMON_BUN_1) {
-            Log.d(LOG_TAG, "The OS version doesn't support registered app store");
-            return false;
-        }
         return android.permission.flags.Flags.registeredAppStore();
     }
 
