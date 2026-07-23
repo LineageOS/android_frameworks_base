@@ -179,3 +179,12 @@ flag {
     bug: "495861185"
     is_exported: true
 }
+
+#OWNER=aarthibc TARGET=27Q2
+flag {
+    name: "deprecate_bluetooth_class_of_device"
+    namespace: "bluetooth"
+    description: "Feature flag gating the deprecation of the BLUETOOTH_CLASS_OF_DEVICE setting."
+    bug: "537457194"
+    is_exported: true
+}
