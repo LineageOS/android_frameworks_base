@@ -514,6 +514,7 @@ public class LockedAppActivityTest {
             assertThat(scenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
             if (activityMode == ActivityMode.INTERCEPT) {
                 assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+                assertThat(mTestInjector.wasFinishingWhenIntentSent()).isTrue();
             } else {
                 assertThat(mTestInjector.wasTargetIntentSent()).isFalse();
             }
@@ -624,6 +625,7 @@ public class LockedAppActivityTest {
             verify(mIAppLockManager).setAppLockEnabledPackageSuccessfullyAuthenticated(
                     TEST_PACKAGE_NAME, TEST_USER_ID);
             assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isTrue();
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
         }
     }
@@ -723,6 +725,24 @@ public class LockedAppActivityTest {
                     BiometricPrompt.BIOMETRIC_ERROR_CANCELED, "User canceled");
 
             verifyPackageNotUnlockedAndDoesNotSendTargetIntent();
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void authError_inInterceptMode_withInTargetTaskExtra_movesTaskToBackAndFinishes()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT);
+        intent.putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            // Mock an authentication error.
+            captureAuthenticationCallback().onAuthenticationError(
+                    BiometricPrompt.BIOMETRIC_ERROR_CANCELED, "User canceled");
+
+            verifyPackageNotUnlockedAndDoesNotSendTargetIntent();
+            assertThat(mTestInjector.wasTaskMovedToBack()).isTrue();
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
         }
     }
@@ -1282,6 +1302,7 @@ public class LockedAppActivityTest {
 
     private class TestLockedAppActivityInjector extends LockedAppActivity.Injector {
         private int mTargetIntentSentCount = 0;
+        private boolean mWasFinishingWhenIntentSent = false;
         private int mThemeResId = 0;
         private boolean mIsTranslucent = false;
         private int mSetContentViewCount = 0;
@@ -1290,6 +1311,7 @@ public class LockedAppActivityTest {
         private IntentSender mOriginalIntentSender;
         private boolean mReturnNullForRootView = false;
         private boolean mHasWindowFocus = true;
+        private boolean mWasTaskMovedToBack = false;
 
         @Override
         public void setTheme(Activity activity, int resId) {
@@ -1372,11 +1394,16 @@ public class LockedAppActivityTest {
         public void sendTargetIntent(Activity activity, @NonNull IntentSender target) {
             if (target.equals(mOriginalIntentSender)) {
                 mTargetIntentSentCount++;
+                mWasFinishingWhenIntentSent = activity.isFinishing();
             }
         }
 
         boolean wasTargetIntentSent() {
             return mTargetIntentSentCount > 0;
+        }
+
+        boolean wasFinishingWhenIntentSent() {
+            return mWasFinishingWhenIntentSent;
         }
 
         int getTargetIntentSentCount() {
@@ -1413,6 +1440,15 @@ public class LockedAppActivityTest {
 
         void setHasWindowFocus(boolean hasFocus) {
             mHasWindowFocus = hasFocus;
+        }
+
+        @Override
+        public void moveTaskToBack(Activity activity, boolean nonRoot) {
+            mWasTaskMovedToBack = true;
+        }
+
+        boolean wasTaskMovedToBack() {
+            return mWasTaskMovedToBack;
         }
     }
 }

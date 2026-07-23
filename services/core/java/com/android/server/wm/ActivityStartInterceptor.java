@@ -441,6 +441,16 @@ class ActivityStartInterceptor {
                 FLAG_IMMUTABLE);
         mIntent = LockedAppActivity.createLockedAppActivityIntent(launchingPackage, mUserId,
                 target);
+
+        if (mActivityOptions == null) {
+            mActivityOptions = ActivityOptions.makeBasic();
+        }
+        mActivityOptions.setTaskOverlay(/* taskOverlay= */ true, /* canResume= */ true);
+        if (mInTask != null) {
+            mActivityOptions.setLaunchTaskId(mInTask.mTaskId);
+            mIntent.putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true);
+        }
+
         mCallingPid = mRealCallingPid;
         mCallingUid = mRealCallingUid;
         mResolvedType = null;
