@@ -569,7 +569,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         };
 
         mHbmController = createHbmControllerLocked(hbmMetadata, modeChangeCallback);
-        mHbmController.disableHdrBoost();
 
         mDisplayBrightnessController =
                 new DisplayBrightnessController(context, mDisplayId,
@@ -1471,8 +1470,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         // here instead of having HbmController listen to the brightness setting because certain
         // brightness sources (such as an app override) are not saved to the setting, but should be
         // reflected in HBM calculations.
-        mHbmController.onHdrBoostApplied(
-                clampedState.getHdrBrightness() != DisplayBrightnessState.BRIGHTNESS_NOT_SET);
         mHbmController.onBrightnessChanged(brightnessState, unthrottledBrightnessState,
                 clampedState.getBrightnessMaxReason());
 

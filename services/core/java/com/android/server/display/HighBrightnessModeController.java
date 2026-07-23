@@ -38,7 +38,6 @@ import com.android.internal.display.BrightnessSynchronizer;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.display.DisplayManagerService.Clock;
 import com.android.server.display.config.HighBrightnessModeData;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.DebugUtils;
 
@@ -103,14 +102,6 @@ class HighBrightnessModeController {
      */
     @Nullable
     private HighBrightnessModeMetadata mHighBrightnessModeMetadata;
-
-    /**
-     * If {@link DisplayManagerFlags#useNewHdrBrightnessModifier()} is ON, hdr boost is handled by
-     * {@link com.android.server.display.brightness.clamper.HdrBrightnessModifier} and should be
-     * disabled in this class. After flag is cleaned up, this field together with HDR handling
-     * should be cleaned up from this class.
-     */
-    private boolean mHdrBoostDisabled = false;
 
     HighBrightnessModeController(Handler handler, int width, int height, IBinder displayToken,
             String displayUniqueId, float brightnessMin, float brightnessMax,
@@ -333,7 +324,6 @@ class HighBrightnessModeController {
         pw.println("  mBrightnessMax=" + mBrightnessMax);
         pw.println("  remainingTime=" + calculateRemainingTime(mClock.uptimeMillis()));
         pw.println("  width*height=" + mWidth + "*" + mHeight);
-        pw.println("  mHdrBoostDisabled=" + mHdrBoostDisabled);
 
         if (mHighBrightnessModeMetadata != null) {
             pw.println("  mRunningStartTimeMillis="
@@ -405,23 +395,6 @@ class HighBrightnessModeController {
 
     boolean deviceSupportsHbm() {
         return mState.getHbmData() != null && mHighBrightnessModeMetadata != null;
-    }
-
-    void disableHdrBoost() {
-        mHdrBoostDisabled = true;
-        unregisterHdrListener();
-    }
-    /**
-     * Hdr boost can be applied by
-     * {@link com.android.server.display.brightness.clamper.HdrBrightnessModifier}, in this case
-     * HBMController should not consume HBM time budget
-     */
-    void onHdrBoostApplied(boolean applied) {
-        // We need to update mIsHdrLayerPresent flag only if HDR boost is controlled  by other
-        // component and disabled here
-        if (mHdrBoostDisabled) {
-            mState.setHdrLayerPresent(applied);
-        }
     }
 
     private long calculateRemainingTime(long currentTime) {
@@ -575,9 +548,6 @@ class HighBrightnessModeController {
     }
 
     private void registerHdrListener(IBinder displayToken) {
-        if (mHdrBoostDisabled) {
-            return;
-        }
         if (mRegisteredDisplayToken == displayToken) {
             return;
         }
