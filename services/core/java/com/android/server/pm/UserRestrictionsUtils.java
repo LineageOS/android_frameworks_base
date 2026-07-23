@@ -180,7 +180,8 @@ public class UserRestrictionsUtils {
     );
 
     /**
-     * User restrictions that are set to {@code true} when supervision is enabled.
+     * User restrictions that are set on supervised users to {@code true} when supervision
+     * is enabled.
      *
      * TODO(b/517181945): In the future, we may want to differentiate/diff default vs.
      * PIN-overridable supervision restrictions.
@@ -188,13 +189,20 @@ public class UserRestrictionsUtils {
      * <p>See {@link SupervisionManager#isSupervisionEnabled()}.
      */
     // LINT.IfChange(default_supervision_restrictions)
-    public static final Set<String> DEFAULT_SUPERVISION_RESTRICTIONS =
-            Sets.newArraySet(
-                    UserManager.DISALLOW_FACTORY_RESET,
-                    UserManager.DISALLOW_CONFIG_DATE_TIME,
-                    UserManager.DISALLOW_ADD_USER,
-                    UserManager.DISALLOW_REMOVE_USER,
-                    UserManager.DISALLOW_GRANT_ADMIN);
+    public static @NonNull Set<String> getDefaultSupervisionRestrictions() {
+        Set<String> restrictions = Sets.newArraySet(
+                UserManager.DISALLOW_FACTORY_RESET,
+                UserManager.DISALLOW_CONFIG_DATE_TIME,
+                UserManager.DISALLOW_ADD_USER,
+                UserManager.DISALLOW_REMOVE_USER,
+                UserManager.DISALLOW_GRANT_ADMIN);
+        // TODO: Once enableDevOptionsRestrictionOverride is rolled out, turn this back into
+        // the DEFAULT_SUPERVISION_RESTRICTIONS static final constant.
+        if (android.app.supervision.flags.Flags.enableDevOptionsRestrictionOverride()) {
+            restrictions.add(UserManager.DISALLOW_DEBUGGING_FEATURES);
+        }
+        return restrictions;
+    }
     // LINT.ThenChange(/packages/SettingsLib/src/com/android/settingslib/RestrictedPreferenceHelper.java:default_supervision_restrictions)
 
     /**

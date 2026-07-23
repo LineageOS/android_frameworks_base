@@ -78,6 +78,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.Settings
 import android.provider.Settings.Secure.BROWSER_CONTENT_FILTERS_ENABLED
 import android.provider.Settings.Secure.SEARCH_CONTENT_FILTERS_ENABLED
+import android.test.mock.MockContentResolver
 import android.util.StatsEvent
 import android.util.Xml
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -85,6 +86,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.frameworks.mockingservicestests.R as ServicestestsR
 import com.android.internal.R as R
 import com.android.internal.util.FrameworkStatsLog
+import com.android.internal.util.test.FakeSettingsProvider
 import com.android.server.LocalServices
 import com.android.server.SystemService
 import com.android.server.SystemService.TargetUser
@@ -242,6 +244,7 @@ class SupervisionServiceTest {
     @After
     @Throws(Exception::class)
     fun tearDown() {
+        FakeSettingsProvider.clearSettingsProvider()
         PropertyInvalidatedCache.setTestMode(false)
     }
 
@@ -948,7 +951,7 @@ class SupervisionServiceTest {
         setSupervisionEnabledForUser(USER_ID, true)
         awaitServiceThreadIdle()
 
-        UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
+        UserRestrictionsUtils.getDefaultSupervisionRestrictions().forEach { restriction ->
             verify(mockDpmInternal)
                 .setUserRestrictionForUser(
                     SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
@@ -1004,6 +1007,99 @@ class SupervisionServiceTest {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES,
+        Flags.FLAG_ENABLE_DEV_OPTIONS_RESTRICTION_OVERRIDE,
+    )
+    fun maybeApplyUserRestrictions_flagDevOptionsOverrideEnabled_devSettingsEnabled_disallowDebuggingFalse() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.google.android.gms.supervision"),
+        )
+        setSupervisionEnabledForUser(USER_ID, true)
+
+        clearInvocations(mockDpmInternal)
+        Settings.Global.putInt(
+            context.contentResolver,
+            Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+            1,
+        )
+        simulateUserStarting(USER_ID)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_DEBUGGING_FEATURES),
+                eq(false),
+                eq(USER_ID),
+            )
+
+        Settings.Global.putInt(
+            context.contentResolver,
+            Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+            0,
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES,
+        Flags.FLAG_ENABLE_DEV_OPTIONS_RESTRICTION_OVERRIDE,
+    )
+    fun maybeApplyUserRestrictions_flagDevOptionsOverrideEnabled_devSettingsDisabled_disallowDebuggingTrue() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.google.android.gms.supervision"),
+        )
+        Settings.Global.putInt(
+            context.contentResolver,
+            Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+            0,
+        )
+
+        clearInvocations(mockDpmInternal)
+        setSupervisionEnabledForUser(USER_ID, true)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_DEBUGGING_FEATURES),
+                eq(true),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @DisableFlags(Flags.FLAG_ENABLE_DEV_OPTIONS_RESTRICTION_OVERRIDE)
+    fun maybeApplyUserRestrictions_flagDevOptionsOverrideDisabled_doesNotSetDisallowDebugging() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf("com.google.android.gms.supervision"),
+        )
+
+        clearInvocations(mockDpmInternal)
+        setSupervisionEnabledForUser(USER_ID, true)
+        awaitServiceThreadIdle()
+
+        verify(mockDpmInternal, never())
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_DEBUGGING_FEATURES),
+                any<Boolean>(),
+                any<Int>(),
+            )
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     fun maybeApplyUserRestrictions_flagEnabled_supervisedSecondaryUser_skipsMainUserRestrictions() {
         addDefaultAndTestUsers()
@@ -1018,7 +1114,7 @@ class SupervisionServiceTest {
         setSupervisionEnabledForUser(USER_ID_SECONDARY, true)
         awaitServiceThreadIdle()
 
-        UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
+        UserRestrictionsUtils.getDefaultSupervisionRestrictions().forEach { restriction ->
             if (UserRestrictionsUtils.isMainUserOnly(restriction)) {
                 verify(mockDpmInternal, never())
                     .setUserRestrictionForUser(
@@ -1049,7 +1145,7 @@ class SupervisionServiceTest {
         setSupervisionRecoveryInfo(state = STATE_PENDING)
         awaitServiceThreadIdle()
 
-        UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
+        UserRestrictionsUtils.getDefaultSupervisionRestrictions().forEach { restriction ->
             verify(mockDpmInternal)
                 .setUserRestrictionForUser(
                     eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
@@ -3091,6 +3187,16 @@ private class SupervisionContextWrapper(
 ) : ContextWrapper(context) {
     val interceptors = mutableListOf<Pair<BroadcastReceiver, IntentFilter>>()
     val permissions = mutableMapOf<String, Int>()
+    val mockContentResolver = MockContentResolver(context)
+
+    init {
+        FakeSettingsProvider.clearSettingsProvider()
+        mockContentResolver.addProvider(Settings.AUTHORITY, FakeSettingsProvider())
+    }
+
+    override fun getContentResolver(): android.content.ContentResolver {
+        return mockContentResolver
+    }
 
     override fun getSystemService(name: String): Any? {
         var ret =
