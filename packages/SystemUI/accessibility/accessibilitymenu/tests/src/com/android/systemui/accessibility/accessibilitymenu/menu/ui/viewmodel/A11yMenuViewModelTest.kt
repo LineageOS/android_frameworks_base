@@ -23,6 +23,7 @@ import android.os.UserManager
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.accessibility.accessibilitymenu.R
 import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut.ShortcutId
 import com.android.systemui.accessibility.accessibilitymenu.menu.domain.interactor.SystemActions
 import com.android.systemui.accessibility.accessibilitymenu.menu.domain.repository.MenuSettingsRepository
@@ -33,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -65,6 +67,7 @@ class A11yMenuViewModelTest {
                 settingsRepository = fakeSettingsRepository,
                 shortcutRepository = ShortcutRepositoryImpl(),
                 scope = testScope,
+                backgroundScope = testScope,
                 backgroundDispatcher = testDispatcher,
                 uptimeMillisProvider = { fakeUptimeMillis },
             )
@@ -93,6 +96,160 @@ class A11yMenuViewModelTest {
 
         assertThat(viewModel.uiState.value.isVisible).isFalse()
         assertThat(viewModel.uiState.value.shortcuts).isEmpty()
+    }
+
+    @Test
+    fun shortcutClicked_power_hidesMenuAndPerformsAction() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_POWER_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastGlobalAction)
+            .isEqualTo(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+    }
+
+    @Test
+    fun shortcutClicked_recent_hidesMenuAndPerformsAction() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_RECENT_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastGlobalAction)
+            .isEqualTo(AccessibilityService.GLOBAL_ACTION_RECENTS)
+    }
+
+    @Test
+    fun shortcutClicked_quickSetting_hidesMenuAndPerformsAction() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_QUICKSETTING_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastGlobalAction)
+            .isEqualTo(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+    }
+
+    @Test
+    fun shortcutClicked_notification_hidesMenuAndPerformsAction() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_NOTIFICATION_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastGlobalAction)
+            .isEqualTo(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+    }
+
+    @Test
+    fun shortcutClicked_brightnessUp_showsSnackbarAndDoesNotHideMenu() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_BRIGHTNESS_UP_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isTrue()
+        val snackbarText = viewModel.uiState.value.snackbarText as? TextResource.Resource
+        assertThat(snackbarText).isNotNull()
+        assertThat(snackbarText?.resId).isEqualTo(R.string.brightness_percentage_label)
+        assertThat(snackbarText?.args).isNotEmpty()
+    }
+
+    @Test
+    fun shortcutClicked_brightnessDown_showsSnackbarAndDoesNotHideMenu() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_BRIGHTNESS_DOWN_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isTrue()
+        val snackbarText = viewModel.uiState.value.snackbarText as? TextResource.Resource
+        assertThat(snackbarText).isNotNull()
+        assertThat(snackbarText?.resId).isEqualTo(R.string.brightness_percentage_label)
+        assertThat(snackbarText?.args).isNotEmpty()
+    }
+
+    @Test
+    fun shortcutClicked_volumeUp_showsSnackbarAndDoesNotHideMenu() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_VOLUME_UP_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isTrue()
+        val snackbarText = viewModel.uiState.value.snackbarText as? TextResource.Resource
+        assertThat(snackbarText).isNotNull()
+        assertThat(snackbarText?.resId).isEqualTo(R.string.music_volume_percentage_label)
+        assertThat(snackbarText?.args).isNotEmpty()
+    }
+
+    @Test
+    fun shortcutClicked_volumeDown_showsSnackbarAndDoesNotHideMenu() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_VOLUME_DOWN_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isTrue()
+        val snackbarText = viewModel.uiState.value.snackbarText as? TextResource.Resource
+        assertThat(snackbarText).isNotNull()
+        assertThat(snackbarText?.resId).isEqualTo(R.string.music_volume_percentage_label)
+        assertThat(snackbarText?.args).isNotEmpty()
+    }
+
+    @Test
+    fun shortcutClicked_assistant_hidesMenuAndStartsActivity() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_ASSISTANT_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastStartedIntent?.action)
+            .isEqualTo(Intent.ACTION_VOICE_COMMAND)
+        assertThat(fakeSystemActions.lastStartedIntent?.flags)
+            .isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+
+    @Test
+    fun shortcutClicked_a11ySetting_hidesMenuAndStartsActivity() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_A11YSETTING_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastStartedIntent?.action)
+            .isEqualTo(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        assertThat(fakeSystemActions.lastStartedIntent?.flags)
+            .isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    }
+
+    @Test
+    fun shortcutClicked_lockScreen_hidesMenuAndPerformsActionAfterDelay() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+        // Reset after ToggleMenu because opening the menu triggers
+        // GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
+        fakeSystemActions.lastGlobalAction = -1
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_LOCKSCREEN_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastGlobalAction).isEqualTo(-1)
+        testScope.advanceUntilIdle()
+        assertThat(fakeSystemActions.lastGlobalAction)
+            .isEqualTo(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+    }
+
+    @Test
+    fun shortcutClicked_screenshot_hidesMenuAndPerformsActionAfterDelay() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+        // Reset after ToggleMenu because opening the menu triggers
+        // GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
+        fakeSystemActions.lastGlobalAction = -1
+
+        viewModel.handleEvent(A11yMenuUiEvent.ShortcutClicked(ShortcutId.ID_SCREENSHOT_VALUE))
+
+        assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(fakeSystemActions.lastGlobalAction).isEqualTo(-1)
+        testScope.advanceUntilIdle()
+        assertThat(fakeSystemActions.lastGlobalAction)
+            .isEqualTo(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
     }
 
     @Test
@@ -305,7 +462,7 @@ class A11yMenuViewModelTest {
         }
 
         override fun startActivity(intent: Intent, flags: Int): Boolean {
-            lastStartedIntent = intent
+            lastStartedIntent = Intent(intent).apply { addFlags(flags) }
             return true
         }
 
