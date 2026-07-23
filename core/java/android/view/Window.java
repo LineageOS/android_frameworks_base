@@ -839,6 +839,12 @@ public abstract class Window {
     @Hide
     public final void destroy() {
         mDestroyed = true;
+        synchronized (this) {
+            if (mWindowStyle != null) {
+                mWindowStyle.recycle();
+                mWindowStyle = null;
+            }
+        }
         onDestroy();
     }
 

@@ -655,7 +655,11 @@ public class RestrictionsManager {
             if (attrSet != null) {
                 TypedArray a = appContext.obtainStyledAttributes(attrSet,
                         com.android.internal.R.styleable.RestrictionEntry);
-                return loadRestriction(appContext, a, xml);
+                try {
+                    return loadRestriction(appContext, a, xml);
+                } finally {
+                    a.recycle();
+                }
             }
         }
         return null;
