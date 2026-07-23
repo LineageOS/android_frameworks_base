@@ -48,13 +48,12 @@ import android.app.AppGlobals;
 import android.app.AppOpsManager;
 import android.app.AppOpsManagerInternal;
 import android.app.BroadcastOptions;
-import android.app.IApplicationThread;
-import android.app.IServiceConnection;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.app.StatsManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.admin.DevicePolicyManagerInternal.OnCrossProfileWidgetProvidersChangeListener;
+import android.app.compat.CompatChanges;
 import android.app.job.JobScheduler;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
@@ -65,15 +64,15 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetManagerInternal;
 import android.appwidget.AppWidgetProviderInfo;
 import android.appwidget.PendingHostUpdate;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledSince;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.Intent.FilterComparison;
 import android.content.IntentFilter;
 import android.content.IntentSender;
-import android.content.ServiceConnection;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
@@ -83,7 +82,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
-import android.content.pm.ServiceInfo;
 import android.content.pm.ShortcutServiceInternal;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
@@ -101,7 +99,6 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerExecutor;
-import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.PersistableBundle;
@@ -157,7 +154,6 @@ import com.android.internal.os.SomeArgs;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.internal.widget.IRemoteViewsFactory;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
@@ -183,8 +179,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -195,10 +189,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
-import android.os.Build;
-import android.compat.annotation.ChangeId;
-import android.compat.annotation.EnabledSince;
-import android.app.compat.CompatChanges;
 
 class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBackupProvider,
         OnCrossProfileWidgetProvidersChangeListener {
@@ -1043,14 +1033,14 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                         }
                         for (int j = 0; j < pendingIdsCount; j++) {
                             sendDeletedIntentLocked(provider.id.componentName,
-                                provider.id.getProfile(),
+                                    provider.id.profile(),
                                 provider.pendingDeletedWidgetIds.get(j));
                         }
                         provider.pendingDeletedWidgetIds.clear();
                         if (widgetCount == 0) {
                             sendDisabledIntentLocked(provider);
                         }
-                        saveGroupStateAsync(provider.id.getProfile().getIdentifier());
+                        saveGroupStateAsync(provider.id.profile().getIdentifier());
                     }
                 }
             }
@@ -2983,7 +2973,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         long totalMemoryUsage = bitmapCacheMemoryUsage + widget.views.estimateIconMemoryUsage();
         if (CompatChanges.isChangeEnabled(ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT,
                 widget.provider.id.componentName.getPackageName(),
-                widget.provider.id.getProfile())) {
+                widget.provider.id.profile())) {
             if (totalMemoryUsage > mMaxWidgetBitmapMemory) {
                 widget.views = null;
                 throw new IllegalArgumentException("RemoteViews for widget update exceeds"
@@ -3347,7 +3337,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                     new ProviderId(
                             UNKNOWN_UID,
                             componentName,
-                            /* profileId= */ providerId.getProfile().getIdentifier());
+                            /* profileId= */ providerId.profile().getIdentifier());
             existing = lookupProviderLocked(restoredProviderId);
         }
 
@@ -3454,7 +3444,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         intent.setComponent(p.id.componentName);
         // Placing a widget is something users expect to be UX-responsive, so mark this
         // broadcast as interactive
-        sendBroadcastAsUser(intent, p.id.getProfile(), true);
+        sendBroadcastAsUser(intent, p.id.profile(), true);
     }
 
     private void sendEnableIntentLocked(Provider p) {
@@ -3462,13 +3452,13 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         intent.setComponent(p.id.componentName);
         // Enabling the widget is something users expect to be UX-responsive, so mark this
         // broadcast as interactive
-        sendBroadcastAsUser(intent, p.id.getProfile(), true);
+        sendBroadcastAsUser(intent, p.id.profile(), true);
     }
 
     private void sendUpdateIntentLocked(Provider provider, int[] appWidgetIds,
             boolean interactive) {
         Intent intent = createUpdateIntentLocked(provider, appWidgetIds);
-        sendBroadcastAsUser(intent, provider.id.getProfile(), interactive);
+        sendBroadcastAsUser(intent, provider.id.profile(), interactive);
     }
 
     private Intent createUpdateIntentLocked(Provider provider, int[] appWidgetIds) {
@@ -3479,7 +3469,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
     }
 
     private void sendDeletedIntentLocked(Widget widget) {
-        sendDeletedIntentLocked(widget.provider.id.componentName, widget.provider.id.getProfile(),
+        sendDeletedIntentLocked(widget.provider.id.componentName, widget.provider.id.profile(),
                 widget.appWidgetId);
     }
 
@@ -3496,7 +3486,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_DISABLED);
         intent.setComponent(provider.id.componentName);
         // Cleanup after disable isn't an interactive UX case
-        sendBroadcastAsUser(intent, provider.id.getProfile(), false);
+        sendBroadcastAsUser(intent, provider.id.profile(), false);
     }
 
     public void sendOptionsChangedIntentLocked(Widget widget) {
@@ -3506,7 +3496,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, widget.options);
         // The user's changed the options, so seeing them take effect promptly is
         // an interactive UX expectation
-        sendBroadcastAsUser(intent, widget.provider.id.getProfile(), true);
+        sendBroadcastAsUser(intent, widget.provider.id.profile(), true);
     }
 
     @GuardedBy("mLock")
@@ -4944,27 +4934,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         }
     }
 
-    private void bindService(Intent intent, ServiceConnection connection,
-            UserHandle userHandle) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            mContext.bindServiceAsUser(intent, connection,
-                    Context.BIND_AUTO_CREATE | Context.BIND_FOREGROUND_SERVICE_WHILE_AWAKE,
-                    userHandle);
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-    }
-
-    private void unbindService(ServiceConnection connection) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            mContext.unbindService(connection);
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-    }
-
     /**
      * Callback functions that add/update/remove widget providers in respect to
      * changes in a specific child profile (e.g. deleting a work profile)
@@ -5024,18 +4993,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             }
         } finally {
             Binder.restoreCallingIdentity(token);
-        }
-        return false;
-    }
-
-    private boolean isProfileWithUnlockedParent(int userId) {
-        UserInfo userInfo = mUserManager.getUserInfo(userId);
-        if (userInfo != null && userInfo.isProfile()) {
-            UserInfo parentInfo = mUserManager.getProfileParent(userId);
-            if (parentInfo != null
-                    && mUserManager.isUserUnlockingOrUnlocked(parentInfo.getUserHandle())) {
-                return true;
-            }
         }
         return false;
     }
@@ -5381,7 +5338,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         StrictMode.ThreadPolicy oldPolicy = StrictMode.allowThreadDiskReads();
         try {
             for (Provider provider : mProviders) {
-                if (provider.id.getProfile().getIdentifier() != profileId) {
+                if (provider.id.profile().getIdentifier() != profileId) {
                     continue;
                 }
                 AtomicFile previewsFile = getWidgetPreviewsFile(provider);
@@ -5788,28 +5745,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             }
         }
 
-        public void enforceServiceExistsAndRequiresBindRemoteViewsPermission(
-                ComponentName componentName, int userId) {
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                ServiceInfo serviceInfo = mPackageManager.getServiceInfo(componentName,
-                        PackageManager.GET_PERMISSIONS, userId);
-                if (serviceInfo == null) {
-                    throw new SecurityException("Service " + componentName
-                            + " not installed for user " + userId);
-                }
-                if (!android.Manifest.permission.BIND_REMOTEVIEWS.equals(serviceInfo.permission)) {
-                    throw new SecurityException("Service " + componentName
-                            + " in user " + userId + "does not require "
-                            + android.Manifest.permission.BIND_REMOTEVIEWS);
-                }
-            } catch (RemoteException re) {
-                // Local call - shouldn't happen.
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-        }
-
         public void enforceModifyAppWidgetBindPermissions(String packageName) {
             mContext.enforceCallingPermission(
                     android.Manifest.permission.MODIFY_APPWIDGET_BIND_PERMISSIONS,
@@ -6071,7 +6006,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         int tag = TAG_UNDEFINED; // for use while saving state (the index)
 
         public int getUserId() {
-            return id.getProfile().getIdentifier();
+            return id.profile().getIdentifier();
         }
 
         public boolean isInPackageForUser(String packageName, int userId) {
@@ -6247,13 +6182,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         }
     }
 
-    static final class ProviderId {
-        final int uid;
-        final ComponentName componentName;
-        final UserHandle profile;
-
+    record ProviderId(int uid, ComponentName componentName, UserHandle profile) {
         ProviderId(int uid, ComponentName componentName) {
-            this(uid, componentName, UserHandle.getUserId(uid));
+            this(uid, componentName, UserHandle.of(UserHandle.getUserId(uid)));
             if (uid == UNKNOWN_UID) {
                 Slog.w(TAG, "ProviderId created with UNKNOWN_UID for " + componentName);
             }
@@ -6267,56 +6198,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
          *     restored providers with the {@code UNKNOWN_UID} and same component name.
          */
         ProviderId(int uid, ComponentName componentName, int profileId) {
-            this.uid = uid;
-            this.componentName = componentName;
-            this.profile = UserHandle.of(profileId);
-        }
-
-        public UserHandle getProfile() {
-            return profile;
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) {
-                return true;
-            }
-            if (obj == null) {
-                return false;
-            }
-            if (getClass() != obj.getClass()) {
-                return false;
-            }
-            ProviderId other = (ProviderId) obj;
-            if (uid != other.uid)  {
-                return false;
-            }
-            if (componentName == null) {
-                if (other.componentName != null) {
-                    return false;
-                }
-            } else if (!componentName.equals(other.componentName)) {
-                return false;
-            } else if (profile != other.profile) {
-                return false;
-            }
-            return true;
-        }
-
-        @Override
-        public int hashCode() {
-            int result = uid;
-            result = 31 * result + ((componentName != null)
-                    ? componentName.hashCode() : 0);
-            result = 31 * result + profile.getIdentifier();
-            return result;
-        }
-
-        @Override
-        public String toString() {
-            return "ProviderId{uid:" + uid + ", app:"
-                    + UserHandle.getAppId(uid) + ", cmp:" + componentName + ", profile:" + profile
-                    + '}';
+            this(uid, componentName, UserHandle.of(profileId));
         }
     }
 
@@ -6418,61 +6300,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
         }
     }
 
-    private static final class HostId {
-        final int uid;
-        final int hostId;
-        final String packageName;
-
-        public HostId(int uid, int hostId, String packageName) {
-            this.uid = uid;
-            this.hostId = hostId;
-            this.packageName = packageName;
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) {
-                return true;
-            }
-            if (obj == null) {
-                return false;
-            }
-            if (getClass() != obj.getClass()) {
-                return false;
-            }
-            HostId other = (HostId) obj;
-            if (uid != other.uid)  {
-                return false;
-            }
-            if (hostId != other.hostId) {
-                return false;
-            }
-            if (packageName == null) {
-                if (other.packageName != null) {
-                    return false;
-                }
-            } else if (!packageName.equals(other.packageName)) {
-                return false;
-            }
-            return true;
-        }
-
-        @Override
-        public int hashCode() {
-            int result = uid;
-            result = 31 * result + hostId;
-            result = 31 * result + ((packageName != null)
-                    ? packageName.hashCode() : 0);
-            return result;
-        }
-
-        @Override
-        public String toString() {
-            return "HostId{user:" + UserHandle.getUserId(uid) + ", app:"
-                    + UserHandle.getAppId(uid) + ", hostId:" + hostId
-                    + ", pkg:" + packageName + '}';
-        }
-    }
+    private record HostId(int uid, int hostId, String packageName) { }
 
     // These can be any constants that would not collide with a resource id.
     private static final int ID_VIEWS_UPDATE = 0;
