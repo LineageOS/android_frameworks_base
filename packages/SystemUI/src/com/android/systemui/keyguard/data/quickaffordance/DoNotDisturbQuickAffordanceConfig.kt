@@ -34,6 +34,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.shared.Flags
 import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -131,9 +132,13 @@ class DoNotDisturbQuickAffordanceConfig(
 
     override suspend fun getPickerScreenState(): KeyguardQuickAffordanceConfig.PickerScreenState {
         return if (isAvailable.value) {
-            KeyguardQuickAffordanceConfig.PickerScreenState.Default(
-                configureIntent = Intent(Settings.ACTION_ZEN_MODE_SETTINGS)
-            )
+            if (Flags.appLaunchQuickAffordances()) {
+                KeyguardQuickAffordanceConfig.PickerScreenState.Default()
+            } else {
+                KeyguardQuickAffordanceConfig.PickerScreenState.Default(
+                    configureIntent = Intent(Settings.ACTION_ZEN_MODE_SETTINGS)
+                )
+            }
         } else {
             KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice
         }
