@@ -1598,6 +1598,12 @@ public final class Choreographer {
          */
         public long getFrameTimeNanos() {
             checkInCallback();
+            return noMoreResync() ? mAnimationTime : mFrameTimeNanos;
+        }
+
+        @Hide
+        public long getFrameTimeNanosForInput() {
+            checkInCallback();
             return mFrameTimeNanos;
         }
 
