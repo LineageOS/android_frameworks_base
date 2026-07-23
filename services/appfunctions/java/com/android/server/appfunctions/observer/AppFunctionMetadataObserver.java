@@ -44,8 +44,11 @@ import com.android.server.appfunctions.VisibilityHelper;
 import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
 import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Manages AppSearch observer registrations and notification routing for all users.
@@ -207,16 +210,18 @@ public class AppFunctionMetadataObserver
     }
 
     @Override
-    public void onAllowlistChanged(@NonNull String agentPackageName) {
+    public CompletableFuture<Void> onAllowlistChanged(@NonNull String agentPackageName) {
         if (!Flags.enableAllowlistInGetStateApi()) {
-            return;
+            return CompletableFuture.completedFuture(null);
         }
         requireNonNull(agentPackageName);
+        List<CompletableFuture<Void>> futures = new ArrayList<>();
         synchronized (mRoutersLock) {
             for (int i = 0; i < mInternalCallbackRouters.size(); i++) {
                 InternalObserverCallbackRouter router = mInternalCallbackRouters.valueAt(i);
-                router.onAllowlistChanged(agentPackageName);
+                futures.add(router.onAllowlistChanged(agentPackageName));
             }
         }
+        return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]));
     }
 }

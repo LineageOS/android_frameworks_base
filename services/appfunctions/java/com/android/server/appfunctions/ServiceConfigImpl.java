@@ -45,7 +45,7 @@ public class ServiceConfigImpl implements ServiceConfig {
 
     static final String DEVICE_CONFIG_PROPERTY_ALLOWLIST_CACHE_SIZE =
             "app_function_allowlist_cache_size";
-    static final int DEFAULT_APP_FUNCTION_ALLOWLIST_CACHE_SIZE = 5;
+    static final int DEFAULT_APP_FUNCTION_ALLOWLIST_CACHE_SIZE = 500;
 
     @Override
     public long getExecuteAppFunctionCancellationTimeoutMillis() {

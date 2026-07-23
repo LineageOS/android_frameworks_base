@@ -85,7 +85,7 @@ public interface AppFunctionAllowlistReader {
     /** Listener to be notified when allowlist changes. */
     interface AllowlistChangeListener {
         /** Called when allowlist changes for a agent package. */
-        void onAllowlistChanged(@NonNull String agentPackage);
+        CompletableFuture<Void> onAllowlistChanged(@NonNull String agentPackage);
     }
 
     /**
