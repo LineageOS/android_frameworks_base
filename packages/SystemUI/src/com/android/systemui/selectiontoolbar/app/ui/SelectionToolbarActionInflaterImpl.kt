@@ -35,6 +35,7 @@ open class SelectionToolbarActionInflaterImpl @Inject constructor() :
         menuItem: ToolbarMenuItem?,
         iconTextSpacing: Int,
         showIcon: Boolean,
+        isPositionedBelowToolbar: Boolean,
     ): View? {
         val menuItemButton =
             LayoutInflater.from(context).inflate(R.layout.floating_popup_menu_button, null)

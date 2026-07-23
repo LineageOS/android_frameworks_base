@@ -26,7 +26,6 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.Region
 import android.graphics.drawable.AnimatedVectorDrawable
-import android.graphics.drawable.Drawable.ConstantState
 import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
@@ -456,6 +455,7 @@ class RemoteSelectionToolbar(
         menuItems = incomingItems
         viewPortOnScreen.set(showInfo.viewPortOnScreen)
 
+        val oldIsPositionedBelowSelection = isPositionedBelowSelection
         if (showInfo.layoutRequired) {
             layoutMenuItems(menuItems!!, showInfo.suggestedWidth)
         }
@@ -465,6 +465,10 @@ class RemoteSelectionToolbar(
         }
         cancelOverflowAnimations()
         refreshCoordinatesAndOverflowDirection(showInfo.contentRect)
+        if (oldIsPositionedBelowSelection != isPositionedBelowSelection) {
+            layoutMenuItems(menuItems!!, showInfo.suggestedWidth)
+            refreshCoordinatesAndOverflowDirection(showInfo.contentRect)
+        }
         preparePopupContent()
 
         if (!this.isShowing) {
@@ -931,7 +935,12 @@ class RemoteSelectionToolbar(
             val showMain = (mainPanelSize?.height ?: 0) > 0
             applyPanelStyle(mainPanel, if (showMain) defaultPanelStyle else null)
             val showStacked = stackedPanelSize.height > 0
-            applyPanelStyle(stackedPanel, if (showStacked) defaultPanelStyle else null)
+            val stackedPanelStyle =
+                selectionToolbarActionInflater.getStackedPanelStyle(
+                    assistMenuItem,
+                    defaultPanelStyle,
+                )
+            applyPanelStyle(stackedPanel, if (showStacked) stackedPanelStyle else null)
             mainPanel.alpha = 1f
             mainPanel.visibility = View.VISIBLE
             stackedPanel.alpha = 1f
@@ -1121,6 +1130,7 @@ class RemoteSelectionToolbar(
                     menuItem,
                     iconTextSpacing,
                     showIcon,
+                    isPositionedBelowSelection,
                 )
             if (menuItemButtonNullable == null) {
                 menuItemButtonNullable =
@@ -1314,7 +1324,7 @@ class RemoteSelectionToolbar(
         if (style != null) {
             view.background = style.backgroundState?.newDrawable(view.context.resources)
             view.elevation = style.elevation
-            view.clipToOutline = true
+            view.clipToOutline = style.clipToOutline
         } else {
             view.background = null
             view.elevation = 0f
@@ -1641,9 +1651,14 @@ class RemoteSelectionToolbar(
 
         val showInfo = lastShowInfo
         if (showInfo != null) {
+            val oldIsPositionedBelowSelection = isPositionedBelowSelection
             layoutMenuItems(currentItems, showInfo.suggestedWidth)
             if (isShowing) {
                 refreshCoordinatesAndOverflowDirection(showInfo.contentRect)
+                if (oldIsPositionedBelowSelection != isPositionedBelowSelection) {
+                    layoutMenuItems(currentItems, showInfo.suggestedWidth)
+                    refreshCoordinatesAndOverflowDirection(showInfo.contentRect)
+                }
                 preparePopupContent()
                 val widgetInfo = createWidgetInfo()
                 surfaceControlViewHost?.relayout(popupWidth, popupHeight)
@@ -1843,6 +1858,7 @@ class RemoteSelectionToolbar(
                         menuItem,
                         iconTextSpacing,
                         showIcon,
+                        isPositionedBelowSelection,
                     )
                 if (menuItemButtonNullable == null) {
                     menuItemButtonNullable =
@@ -1966,5 +1982,3 @@ internal class SelectionTextClassifier(
         executor.shutdown()
     }
 }
-
-private data class PanelStyle(val elevation: Float, val backgroundState: ConstantState?)
