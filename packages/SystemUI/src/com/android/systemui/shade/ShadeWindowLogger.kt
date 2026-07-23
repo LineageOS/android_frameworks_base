@@ -123,6 +123,21 @@ class ShadeWindowLogger @Inject constructor(@param:ShadeWindowLog private val bu
         )
     }
 
+    fun logConfigChangeWidthAdjustWhenVisible(originalWidth: Int, newWidth: Int) {
+        buffer.log(
+            TAG,
+            DEBUG,
+            {
+                int1 = originalWidth
+                int2 = newWidth
+            },
+            {
+                "Config changed while visible. SceneWindowRootView width" +
+                    " updating from $int1 to $int2 (bug fix triggered)."
+            },
+        )
+    }
+
     fun logSetLaunchingActivity(isLaunching: Boolean, logMessage: String) {
         buffer.log(
             TAG,
