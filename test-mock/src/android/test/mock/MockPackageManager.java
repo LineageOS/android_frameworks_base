@@ -17,6 +17,8 @@
 package android.test.mock;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RemovedFromApi;
@@ -157,7 +159,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public boolean arePermissionsIndividuallyControlled() {
         return false;
@@ -228,7 +230,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public List<PackageInfo> getInstalledPackagesAsUser(int flags, int userId) {
         throw new UnsupportedOperationException();
@@ -249,7 +251,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public String getPermissionControllerPackageName() {
         throw new UnsupportedOperationException();
@@ -270,48 +272,45 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void grantRuntimePermission(String packageName, String permissionName,
             UserHandle user) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void revokeRuntimePermission(String packageName, String permissionName,
             UserHandle user) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public int getPermissionFlags(String permissionName, String packageName, UserHandle user) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void updatePermissionFlags(String permissionName, String packageName,
             int flagMask, int flagValues, UserHandle user) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public @NonNull Set<String> getWhitelistedRestrictedPermissions(
             @NonNull String packageName, @PermissionWhitelistFlags int whitelistFlags) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean addWhitelistedRestrictedPermission(@NonNull String packageName,
             @NonNull String permission, @PermissionWhitelistFlags int whitelistFlags) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean removeWhitelistedRestrictedPermission(@NonNull String packageName,
             @NonNull String permission, @PermissionWhitelistFlags int whitelistFlags) {
@@ -324,13 +323,13 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void addOnPermissionsChangeListener(OnPermissionsChangedListener listener) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void removeOnPermissionsChangeListener(OnPermissionsChangedListener listener) {
         throw new UnsupportedOperationException();
@@ -356,7 +355,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @TestApi
     @Override
     public String[] getNamesForUids(int uid[]) {
         throw new UnsupportedOperationException();
@@ -376,43 +375,39 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @TestApi
     @Override
     public List<ApplicationInfo> getInstalledApplicationsAsUser(int flags, int userId) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public List<InstantAppInfo> getInstantApps() {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public Drawable getInstantAppIcon(String packageName) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public byte[] getInstantAppCookie() {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean isInstantApp() {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean isInstantApp(String packageName) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public int getInstantAppCookieMaxBytes() {
         throw new UnsupportedOperationException();
@@ -700,7 +695,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void setUpdateAvailable(String packageName, boolean updateAvailable) {
         throw new UnsupportedOperationException();
@@ -932,12 +927,14 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public @NonNull String getServicesSystemSharedLibraryPackageName() {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public @NonNull String getSharedSystemSharedLibraryPackageName() {
@@ -988,7 +985,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public String[] setPackagesSuspended(String[] packageNames, boolean hidden,
             PersistableBundle appExtras, PersistableBundle launcherExtras, String dialogMessage) {
@@ -1020,13 +1017,13 @@ public class MockPackageManager extends PackageManager {
         return false;
     }
 
-    @Hide
+    @SystemApi
     @Override
     public int installExistingPackage(String packageName) throws NameNotFoundException {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public int installExistingPackage(String packageName, int installReason)
             throws NameNotFoundException {
@@ -1051,25 +1048,25 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void verifyIntentFilter(int id, int verificationCode, List<String> outFailedDomains) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public int getIntentVerificationStatusAsUser(String packageName, int userId) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public boolean updateIntentVerificationStatusAsUser(String packageName, int status, int userId) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public List<IntentFilterVerificationInfo> getIntentFilterVerifications(String packageName) {
         throw new UnsupportedOperationException();
@@ -1086,7 +1083,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public String getDefaultBrowserPackageNameAsUser(int userId) {
         throw new UnsupportedOperationException();
@@ -1098,7 +1095,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public boolean setDefaultBrowserPackageNameAsUser(String packageName, int userId) {
         throw new UnsupportedOperationException();
@@ -1116,12 +1113,12 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean isDeviceUpgrading() {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public void addCrossProfileIntentFilter(IntentFilter filter, int sourceUserId, int targetUserId,
@@ -1129,13 +1126,13 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public void clearCrossProfileIntentFilters(int sourceUserId) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     public PackageInstaller getPackageInstaller() {
         throw new UnsupportedOperationException();
     }
@@ -1156,18 +1153,18 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @TestApi
     public int getInstallReason(String packageName, UserHandle user) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public ComponentName getInstantAppResolverSettingsComponent() {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public ComponentName getInstantAppInstallerComponent() {
         throw new UnsupportedOperationException();
@@ -1178,25 +1175,28 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void registerDexModule(String dexModulePath,
             @Nullable DexModuleRegisterCallback callback) {
         throw new UnsupportedOperationException();
     }
 
+    @SystemApi
     @Hide
     @Override
     public ArtManager getArtManager() {
         throw new UnsupportedOperationException();
     }
 
+    @SystemApi
     @Hide
     @Override
     public void setHarmfulAppWarning(String packageName, CharSequence warning) {
         throw new UnsupportedOperationException();
     }
 
+    @SystemApi
     @Hide
     @Override
     public CharSequence getHarmfulAppWarning(String packageName) {

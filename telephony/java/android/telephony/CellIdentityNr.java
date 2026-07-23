@@ -19,6 +19,7 @@ package android.telephony;
 import static android.text.TextUtils.formatSimple;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -98,7 +99,7 @@ public final class CellIdentityNr extends CellIdentity {
         updateGlobalCellId();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public @NonNull CellIdentityNr sanitizeLocationInfo() {
         return new CellIdentityNr(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE, mNrArfcn,
@@ -120,7 +121,7 @@ public final class CellIdentityNr extends CellIdentity {
     /**
      * @return a CellLocation object for this CellIdentity.
      */
-    @Hide
+    @SystemApi
     @NonNull
     @Override
     public CellLocation asCellLocation() {

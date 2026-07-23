@@ -19,6 +19,7 @@ package android.telephony;
 import static android.text.TextUtils.formatSimple;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -138,7 +139,7 @@ public final class CellIdentityLte extends CellIdentity {
                 cid.mMncStr, cid.mAlphaLong, cid.mAlphaShort, cid.mAdditionalPlmns, cid.mCsgInfo);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public @NonNull CellIdentityLte sanitizeLocationInfo() {
         return new CellIdentityLte(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE,
@@ -290,7 +291,7 @@ public final class CellIdentityLte extends CellIdentity {
      *   CID = CI field
      *   PSC = 0.
      */
-    @Hide
+    @SystemApi
     @NonNull
     @Override
     public GsmCellLocation asCellLocation() {

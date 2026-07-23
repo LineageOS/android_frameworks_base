@@ -19,6 +19,7 @@ package android.telephony;
 import static android.text.TextUtils.formatSimple;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -108,7 +109,7 @@ public final class CellIdentityGsm extends CellIdentity {
         return new CellIdentityGsm(this);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public @NonNull CellIdentityGsm sanitizeLocationInfo() {
         return new CellIdentityGsm(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE,
@@ -226,7 +227,7 @@ public final class CellIdentityGsm extends CellIdentity {
         return CellInfo.UNAVAILABLE;
     }
 
-    @Hide
+    @SystemApi
     @NonNull
     @Override
     public GsmCellLocation asCellLocation() {
