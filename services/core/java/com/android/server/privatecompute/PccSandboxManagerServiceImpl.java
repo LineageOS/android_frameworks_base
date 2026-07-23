@@ -93,11 +93,11 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
 
-import java.io.BufferedOutputStream;
-import java.io.DataOutputStream;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -150,6 +150,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     @VisibleForTesting final Object mAuditModeLock = new Object();
     private final ExecutorService mExecutorService;
+    private final ExecutorService mIoExecutorService;
 
     private PccSandboxManagerInternal mInternal;
     private final PccSandboxManagerNativeImpl mNativeImpl = new PccSandboxManagerNativeImpl();
@@ -191,6 +192,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
+        mIoExecutorService = mInjector.getIoExecutorService();
         mRateLimiter = new AssistantQueryEgressRateLimiter();
         mContentProtectionHandler = new ContentProtectionHandler(mContext, mExecutorService);
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
@@ -338,6 +340,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         ExecutorService getExecutorService() {
+            return Executors.newSingleThreadExecutor();
+        }
+
+        ExecutorService getIoExecutorService() {
             return Executors.newSingleThreadExecutor();
         }
 
@@ -1508,26 +1514,21 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
             final int userId = UserHandle.getUserId(callingUid);
 
-            mExecutorService.execute(
+            mIoExecutorService.execute(
                     () -> {
-                        try (DataOutputStream outputStream =
-                                new DataOutputStream(
-                                        new BufferedOutputStream(
+                        try (BufferedWriter writer =
+                                new BufferedWriter(
+                                        new OutputStreamWriter(
                                                 new ParcelFileDescriptor.AutoCloseOutputStream(
-                                                        targetPfd)))) {
-                            List<AuditLogEntry> entries;
+                                                        targetPfd),
+                                                StandardCharsets.UTF_8))) {
                             try (SqliteAuditLogDatabase db =
                                     new SqliteAuditLogDatabase(
                                             mContext,
                                             mInjector.getAuditLogFilesDirectory(userId),
                                             0)) {
-                                entries = db.read();
+                                db.exportToJson(writer);
                             }
-                            outputStream.writeInt(AuditLogFileWriter.AUDIT_FILE_FORMAT_VERSION);
-                            for (AuditLogEntry entry : entries) {
-                                outputStream.write(entry.toByteArray());
-                            }
-                            outputStream.flush();
                         } catch (Exception e) {
                             if (callback != null) {
                                 try {

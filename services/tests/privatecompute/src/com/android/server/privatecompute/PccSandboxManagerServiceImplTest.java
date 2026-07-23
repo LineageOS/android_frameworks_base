@@ -94,6 +94,8 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.server.LocalServices;
 import com.android.server.privatecompute.PccSandboxManagerServiceImpl.Injector;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -106,6 +108,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.io.File;
 import java.io.FileDescriptor;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -201,6 +204,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getBackgroundLooper()).thenReturn(mBackgroundLooper);
         when(mInjector.getElapsedRealtime()).thenReturn(TEST_ELAPSED_REALTIME);
         when(mInjector.getExecutorService()).thenAnswer(inv -> newDirectExecutorService());
+        when(mInjector.getIoExecutorService()).thenAnswer(inv -> newDirectExecutorService());
         when(mInjector.getAuditLogFilesDirectory(anyInt())).thenReturn(mAuditLogDirUser1);
         when(mInjector.getAuditLogFilesDirectory(eq(10))).thenReturn(mAuditLogDirUser2);
         doCallRealMethod().when(mInjector).deleteAuditLogFiles(anyInt());
@@ -1546,14 +1550,19 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        when(mInjector.auditModeEnabled()).thenReturn(true);
         when(mPackageManager.checkPermission(
                         eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         mAuditLogDirUser1.mkdirs();
-        File logFile = new File(mAuditLogDirUser1, "audit_log.0.bin");
-        logFile.createNewFile();
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString("key", "val");
+        mService.writeToAuditLogInternal(bundle, "com.android.settings", 0, TEST_UID);
 
         File exportFile = new File(mAuditLogDirUser1, "export_test.bin");
         ParcelFileDescriptor pfd =
@@ -1565,6 +1574,11 @@ public class PccSandboxManagerServiceImplTest {
         mService.exportAuditLogData(pfd, callback);
 
         verify(callback).onSuccess();
+
+        String jsonStr = Files.readString(exportFile.toPath());
+        JSONObject jsonObject = new JSONObject(jsonStr);
+        JSONArray jsonArray = jsonObject.getJSONArray("entries");
+        assertTrue(jsonArray.length() > 0);
     }
 
     @Test
