@@ -35,8 +35,13 @@ import android.util.Slog;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Implementation of the {@link IAppLockManager} binder interface.
@@ -121,6 +126,21 @@ public final class AppLockService extends IAppLockManager.Stub {
         }
         logDebug("isAppLockSupportedForUser: userId=" + userId);
         return mLocalService.isAppLockSupportedForUser(userId);
+    }
+
+    @PermissionManuallyEnforced
+    @Override
+    public List<String> getPackagesWithVisibleAppLockOverlay(int userId) {
+        enforceSystemOrRootUid("getPackagesWithVisibleAppLockOverlay");
+        logDebug("getPackagesWithVisibleAppLockOverlay: userId=" + userId);
+        final ActivityTaskManagerInternal atmInternal = LocalServices.getService(
+                ActivityTaskManagerInternal.class);
+        if (atmInternal == null) {
+            Slog.e(TAG, "ActivityTaskManagerInternal is null");
+            return Collections.emptyList();
+        }
+        final Set<String> packages = atmInternal.getPackagesWithVisibleAppLockOverlay(userId);
+        return packages != null ? new ArrayList<>(packages) : Collections.emptyList();
     }
 
     private void enforceSystemOrRootUid(String methodName) {

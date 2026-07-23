@@ -40,6 +40,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Arrays;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
@@ -205,5 +207,26 @@ public class AppLockManagerTest {
 
         assertThrows(RuntimeException.class,
                 () -> mAppLockManager.isAppLockSupportedForUser(TEST_USER_ID));
+    }
+
+    @Test
+    public void getPackagesWithVisibleAppLockOverlay_delegatesToService() throws RemoteException {
+        when(mService.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID)).thenReturn(Arrays.asList(
+                TEST_PACKAGE_NAME));
+
+        final Set<String> packages = mAppLockManager.getPackagesWithVisibleAppLockOverlay(
+                TEST_USER_ID);
+        assertThat(packages).containsExactly(TEST_PACKAGE_NAME);
+        verify(mService).getPackagesWithVisibleAppLockOverlay(TEST_USER_ID);
+    }
+
+    @Test
+    public void getPackagesWithVisibleAppLockOverlay_remoteException_rethrows()
+            throws RemoteException {
+        when(mService.getPackagesWithVisibleAppLockOverlay(anyInt())).thenThrow(
+                new RemoteException());
+
+        assertThrows(RuntimeException.class, () -> mAppLockManager
+                .getPackagesWithVisibleAppLockOverlay(TEST_USER_ID));
     }
 }

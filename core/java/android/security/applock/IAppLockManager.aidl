@@ -60,4 +60,10 @@ interface IAppLockManager {
      */
     @PermissionManuallyEnforced
     boolean isAppLockSupportedForUser(int userId);
+
+    /**
+     * @see AppLockManager#getPackagesWithVisibleAppLockOverlay(int)
+     */
+    @PermissionManuallyEnforced
+    List<String> getPackagesWithVisibleAppLockOverlay(int userId);
 }
