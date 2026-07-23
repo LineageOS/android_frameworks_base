@@ -46,7 +46,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -54,6 +55,7 @@ import java.util.List;
 
 public class VibrationFallbackAdapterTest {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     private static final float TEST_RESONANT_FREQUENCY = 150f;
     private static final float TEST_Q_FACTOR = 20f;
@@ -97,7 +99,6 @@ public class VibrationFallbackAdapterTest {
 
     @Before
     public void setUp() {
-        MockitoAnnotations.initMocks(this);
         when(mSettings.getFallbackEffects()).thenReturn(mFallbackEffects);
         when(mSettings.getPrimitiveWaveformFallbackEffects())
                 .thenReturn(mPrimitiveWaveformFallbackEffects);
