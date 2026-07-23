@@ -16,7 +16,6 @@
 
 package android.telephony.ims;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -27,8 +26,6 @@ import android.os.Parcelable;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.ims.stub.ImsRegistrationImplBase;
 import android.util.ArraySet;
-
-import com.android.internal.telephony.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -145,7 +142,6 @@ public final class ImsRegistrationAttributes implements Parcelable {
          * registration procedure in 3GPP TS 24.229.
          * @param address The P-CSCF address.
          */
-        @FlaggedApi(Flags.FLAG_PCSCF_ADDRESS)
         public @NonNull Builder setPcscfAddress(@NonNull String address) {
             mPcscfAddress = address;
             return this;
@@ -346,7 +342,6 @@ public final class ImsRegistrationAttributes implements Parcelable {
      * @return The current Proxy-CSCF(P-CSCF) address which UE registers with based on the
      * registration procedure in 3GPP TS 24.229; otherwise, null if the address is not set.
      */
-    @FlaggedApi(Flags.FLAG_PCSCF_ADDRESS)
     public @Nullable String getPcscfAddress() {
         return mPcscfAddress;
     }
