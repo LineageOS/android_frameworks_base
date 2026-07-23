@@ -112,6 +112,7 @@ import com.android.server.FgThread;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
+import com.android.server.SystemService.TargetUser;
 import com.android.server.ondeviceintelligence.callbacks.ListenableDownloadCallback;
 import com.android.server.ondeviceintelligence.callbacks.ListenableStreamingResponseCallback;
 import com.android.server.ondeviceintelligence.executors.InferenceServiceExecutor;
@@ -454,12 +455,16 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             }
         } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
             updateCachedBackends();
-
             mPackageMonitor.register(mContext, BackgroundThread.getHandler().getLooper(),
                     UserHandle.ALL, true);
             Slog.i(TAG, "PackageMonitor registered");
             recomputeShouldUseIsolatedProcess();
         }
+    }
+
+    @Override
+    public void onUserUnlocked(@NonNull TargetUser user) {
+        updateCachedBackends();
     }
 
     private void onDeviceConfigChange(@NonNull Set<String> keys) {
