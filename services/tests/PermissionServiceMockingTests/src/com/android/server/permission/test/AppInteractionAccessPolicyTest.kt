@@ -28,8 +28,6 @@ import android.app.AppInteractionManager.ACCESS_FLAG_USER_DENIED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
 import android.app.appfunctions.AppFunctionService
 import android.content.IntentFilter
-import android.content.pm.SignedPackage
-import android.content.pm.SigningDetails
 import android.os.UserHandle
 import android.util.ArrayMap
 import com.android.internal.pm.pkg.component.ParsedIntentInfo
@@ -38,8 +36,8 @@ import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutableUserState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy
-import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener
+import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy
+import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener
 import com.android.server.permission.access.immutable.*
 import com.android.server.pm.pkg.AndroidPackage
 import com.android.server.pm.pkg.PackageState
@@ -50,13 +48,12 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito
-import org.mockito.Mockito.eq
 
-class AppIdAppInteractionAccessPolicyTest {
+class AppInteractionAccessPolicyTest {
 
     private lateinit var oldState: MutableAccessState
     private lateinit var newState: MutableAccessState
-    private val appIdAppInteractionPolicy = AppIdAppInteractionAccessPolicy()
+    private val appInteractionPolicy = AppInteractionAccessPolicy()
 
     private val listener = object : OnAppInteractionAccessFlagsChangedListener {
         val responses = mutableListOf<Int>()
@@ -76,7 +73,6 @@ class AppIdAppInteractionAccessPolicyTest {
         installedUsers: List<Int> = listOf(USER_ID_0),
         isAgent: Boolean = false,
         isTarget: Boolean = false,
-        cert: ByteArray? = null,
     ): PackageState = mock {
         whenever(this.appId).thenReturn(appId)
         whenever(this.packageName).thenReturn(packageName)
@@ -91,7 +87,7 @@ class AppIdAppInteractionAccessPolicyTest {
         whenever(this.getUserStateOrDefault(Mockito.intThat { !installedUsers.contains(it) }))
             .thenReturn(uninstalledState)
 
-        val androidPackage = if (isAgent || isTarget || cert != null) {
+        val androidPackage = if (isAgent || isTarget) {
             Mockito.mock(AndroidPackage::class.java)
         } else {
             null
@@ -111,12 +107,6 @@ class AppIdAppInteractionAccessPolicyTest {
             val service: ParsedService = mock { whenever(this.intents).thenReturn(listOf(intent)) }
             whenever(androidPackage!!.services).thenReturn(listOf(service))
         }
-        if (cert != null) {
-            val signingDetails: SigningDetails = mock {
-                whenever(this.hasSha256Certificate(eq(cert))).thenReturn(true)
-            }
-            whenever(androidPackage!!.signingDetails).thenReturn(signingDetails)
-        }
         whenever(this.androidPackage).thenReturn(androidPackage)
     }
 
@@ -126,13 +116,9 @@ class AppIdAppInteractionAccessPolicyTest {
         createUserState(USER_ID_0)
         createUserState(USER_ID_1)
         oldState.mutateExternalState().setPackageStates(ArrayMap())
-        oldState.mutateExternalState().setInteractorAllowlist(setOf(
-            SignedPackage(AGENT_PKG_NAME, null),
-            SignedPackage(OTHER_AGENT_PKG_NAME, null)
-        ))
         listener.responses.clear()
         listener.updates = 0
-        appIdAppInteractionPolicy.listener = listener
+        appInteractionPolicy.listener = listener
     }
 
     private fun createUserState(userId: Int) {
@@ -193,7 +179,7 @@ class AppIdAppInteractionAccessPolicyTest {
     private inline fun mutateState(action: MutateStateScope.() -> Unit) {
         newState = oldState.toMutable()
         MutateStateScope(oldState, newState).action()
-        with (appIdAppInteractionPolicy) {
+        with (appInteractionPolicy) {
             GetStateScope(newState).onStateMutated()
         }
     }
@@ -218,7 +204,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         val flags: Int
         GetStateScope(oldState).apply {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 flags = getAccessFlags(
                     AGENT_APP_ID,
                     USER_ID_0,
@@ -238,7 +224,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
@@ -258,7 +244,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0, 0,
@@ -278,7 +264,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
@@ -310,7 +296,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(target)
 
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
@@ -345,7 +331,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
 
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_USER_GRANTED, 0)
@@ -358,7 +344,7 @@ class AppIdAppInteractionAccessPolicyTest {
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -376,7 +362,7 @@ class AppIdAppInteractionAccessPolicyTest {
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME)
         addPackageState(agent)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -397,7 +383,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -417,7 +403,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -437,7 +423,7 @@ class AppIdAppInteractionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -451,27 +437,6 @@ class AppIdAppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testUpdateAccessFlags_agentNotInAllowlist() {
-        oldState.mutateExternalState().setInteractorAllowlist(emptySet())
-        val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        addPackageState(agent)
-        addPackageState(target)
-        mutateState {
-            with(appIdAppInteractionPolicy) {
-                updateAccessFlags(
-                    AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
-                    ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
-                )
-            }
-        }
-
-        assertWithMessage("Non allowlisted agents should not have flags set")
-            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
-    }
-
-    @Test
     fun testUpdateAccessFlags_validFlagsSet() {
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
@@ -480,29 +445,7 @@ class AppIdAppInteractionAccessPolicyTest {
 
         val flags = ACCESS_FLAG_USER_GRANTED or ACCESS_FLAG_PREGRANTED
         mutateState {
-            with(appIdAppInteractionPolicy) {
-                updateAccessFlags(
-                    AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
-                    flags or ACCESS_FLAG_MASK_USER, flags
-                )
-            }
-        }
-        assertWithMessage("Valid flags for valid app IDs should have flags set")
-            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(flags)
-    }
-
-    @Test
-    fun testUpdateAccessFlags_validFlagsSet_agentAllowlistNotEnforced() {
-        oldState.mutateExternalState().setInteractorAllowlist(null)
-        val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        addPackageState(agent)
-        addPackageState(target)
-
-        val flags = ACCESS_FLAG_USER_GRANTED or ACCESS_FLAG_PREGRANTED
-        mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     flags or ACCESS_FLAG_MASK_USER, flags
@@ -517,7 +460,6 @@ class AppIdAppInteractionAccessPolicyTest {
     @Test
     fun testUpdateAccessFlags_callsListenerIfChanged() {
         createUserState(USER_ID_1)
-        oldState.mutateExternalState().setInteractorAllowlist(null)
         val agent = mockPackageState(
             AGENT_APP_ID,
             AGENT_PKG_NAME,
@@ -535,7 +477,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, UserHandle.getUid(USER_ID_1, TARGET_APP_ID), ACCESS_FLAG_PREGRANTED)
         listener.responses.clear()
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, USER_ID_1,
                    ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -549,7 +491,7 @@ class AppIdAppInteractionAccessPolicyTest {
         listener.updates = 0
 
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, USER_ID_1,
                     ACCESS_FLAG_PREGRANTED, 0
@@ -579,7 +521,7 @@ class AppIdAppInteractionAccessPolicyTest {
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
         addPackageState(notTarget)
         addPackageState(target)
-        val targets = with(appIdAppInteractionPolicy) {
+        val targets = with(appInteractionPolicy) {
             GetStateScope(oldState).getTargetPackageNames(0)
         }
         assertWithMessage("Expected target with AppFunctionService to be included in target list")
@@ -593,15 +535,11 @@ class AppIdAppInteractionAccessPolicyTest {
 
     @Test
     fun testGetInteractorPackageNames_needPermission() {
-        oldState.mutateExternalState().setInteractorAllowlist(setOf(
-            SignedPackage(AGENT_PKG_NAME, null),
-            SignedPackage(TARGET_PKG_NAME, null)
-        ))
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         val notAgent = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(agent)
         addPackageState(notAgent)
-        val targets = with(appIdAppInteractionPolicy) {
+        val targets = with(appInteractionPolicy) {
             GetStateScope(oldState).getInteractorPackageNames(0)
         }
         assertWithMessage("Expected agent to be included in agents list")
@@ -614,55 +552,14 @@ class AppIdAppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testGetInteractorPackageNames_needAllowlistIfAllowlistEnabled() {
-        oldState.mutateExternalState().setInteractorAllowlist(setOf())
+    fun testGetInteractorPackageNames() {
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         addPackageState(agent)
-        val targets = with(appIdAppInteractionPolicy) {
-            GetStateScope(oldState).getInteractorPackageNames(0)
-        }
-        assertWithMessage("Non allowlisted apps should not be included in agents list")
-            .that(targets)
-            .doesNotContain(AGENT_PKG_NAME)
-    }
-
-    @Test
-    fun testGetInteractorPackageNames_allowlistEnforcesCertificate() {
-        val cert = byteArrayOf(1, 2, 3, 4)
-        oldState.mutateExternalState().setInteractorAllowlist(setOf(
-            SignedPackage(AGENT_PKG_NAME, cert),
-            SignedPackage(OTHER_AGENT_PKG_NAME, byteArrayOf(1))
-        ))
-        val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true, cert = cert)
-        val agentWithWrongCert = mockPackageState(
-            OTHER_AGENT_APP_ID,
-            OTHER_AGENT_PKG_NAME,
-            isAgent = true,
-            cert = byteArrayOf(1, 2)
-        )
-        addPackageState(agent)
-        addPackageState(agentWithWrongCert)
-        val targets = with(appIdAppInteractionPolicy) {
-            GetStateScope(oldState).getInteractorPackageNames(0)
-        }
-        assertWithMessage("Apps with matching certs should be included in the agents list")
-            .that(targets)
-            .contains(AGENT_PKG_NAME)
-        assertWithMessage("Apps with non matching certs shouldn't be included in the agents list")
-            .that(targets)
-            .doesNotContain(OTHER_AGENT_PKG_NAME)
-    }
-
-    @Test
-    fun testGetInteractorPackageNames_dontNeedAllowlistIfNotEnabled() {
-        oldState.mutateExternalState().setInteractorAllowlist(null)
-        val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
-        addPackageState(agent)
-        val targets = with(appIdAppInteractionPolicy) {
+        val targets = with(appInteractionPolicy) {
             GetStateScope(oldState).getInteractorPackageNames(0)
         }
         assertWithMessage(
-            "Apps with EXECUTE_APP_FUNCTIONS should be included if allowlist isn't enabled"
+            "Apps with EXECUTE_APP_FUNCTIONS should be included"
         ).that(targets)
             .contains(AGENT_PKG_NAME)
     }
@@ -683,7 +580,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onAppIdRemoved(AGENT_APP_ID)
             }
         }
@@ -710,7 +607,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, OTHER_TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onAppIdRemoved(TARGET_APP_ID)
             }
         }
@@ -748,7 +645,7 @@ class AppIdAppInteractionAccessPolicyTest {
         assertWithMessage("expected to find in old").that(oldState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
         mutateState {
             assertWithMessage("expected to find in new").that(newState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onPackageUninstalled(AGENT_PKG_NAME, AGENT_APP_ID, USER_ID_0)
             }
         }
@@ -788,7 +685,7 @@ class AppIdAppInteractionAccessPolicyTest {
             installedUsers = listOf(USER_ID_1)
         ))
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onPackageUninstalled(TARGET_PKG_NAME, TARGET_APP_ID, USER_ID_0)
             }
         }
@@ -826,7 +723,7 @@ class AppIdAppInteractionAccessPolicyTest {
         mutateState {
             removePackageState(agent, newState)
             assertWithMessage("expected to find in new").that(newState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onPackageRemoved(AGENT_PKG_NAME, AGENT_APP_ID)
             }
         }
@@ -860,7 +757,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, targetUid, ACCESS_FLAG_USER_GRANTED)
         mutateState {
             removePackageState(target, newState)
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onPackageRemoved(TARGET_PKG_NAME, TARGET_APP_ID)
             }
         }
@@ -888,7 +785,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onUserRemoved(USER_ID_0)
             }
         }
@@ -898,56 +795,7 @@ class AppIdAppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testOnAgentRemovedFromAllowlist_flagsCleared() {
-        val agent = mockPackageState(
-            AGENT_APP_ID,
-            AGENT_PKG_NAME,
-            installedUsers = listOf(USER_ID_1, USER_ID_0)
-        )
-        val target = mockPackageState(
-            TARGET_APP_ID,
-            TARGET_PKG_NAME,
-            installedUsers = listOf(USER_ID_1, USER_ID_0)
-        )
-        val targetUid = UserHandle.getUid(USER_ID_1, TARGET_APP_ID)
-        addPackageState(agent)
-        addPackageState(target)
-        setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
-        setAccessFlags(AGENT_APP_ID, USER_ID_1, targetUid, ACCESS_FLAG_USER_GRANTED)
-        mutateState {
-            with(appIdAppInteractionPolicy) {
-                onInteractorAllowlistChanged(setOf())
-            }
-        }
-        assertWithMessage("all flags for an agent should be cleared when it is removed from the allowlist")
-            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
-        assertWithMessage("all flags for an agent should be cleared when it is removed from the allowlist")
-            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, targetUid, newState))
-            .isEqualTo(0)
-    }
-
-    @Test
-    fun testOnAllowlistEnabled_invalidAgentFlagsCleared() {
-        oldState.mutateExternalState().setInteractorAllowlist(null)
-        val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME)
-        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
-        addPackageState(agent)
-        addPackageState(target)
-        setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
-        mutateState {
-            with(appIdAppInteractionPolicy) {
-                onInteractorAllowlistChanged(setOf())
-            }
-        }
-        assertWithMessage("all flags for a non allowlisted agent should be cleared when the allowlist is enabled")
-            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
-    }
-
-    @Test
     fun testOnPackageAdded_invalidAgentFlagsCleared() {
-        oldState.mutateExternalState().setInteractorAllowlist(null)
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         val notAgent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = false)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
@@ -956,7 +804,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         mutateState {
             addPackageState(notAgent, newState)
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onPackageAdded(notAgent)
             }
         }
@@ -967,7 +815,6 @@ class AppIdAppInteractionAccessPolicyTest {
 
     @Test
     fun testOnPackageAdded_invalidTargetFlagsCleared() {
-        oldState.mutateExternalState().setInteractorAllowlist(null)
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
         val notTarget = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = false)
@@ -983,7 +830,7 @@ class AppIdAppInteractionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         mutateState {
             addPackageState(notTarget, newState)
-            with(appIdAppInteractionPolicy) {
+            with(appInteractionPolicy) {
                 onPackageAdded(notTarget)
                 // Should be a no op
                 onPackageAdded(otherTarget)

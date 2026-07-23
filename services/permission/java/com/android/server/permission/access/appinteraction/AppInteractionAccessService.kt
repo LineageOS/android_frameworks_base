@@ -66,7 +66,7 @@ import java.util.function.Consumer
 
 class AppInteractionAccessService(private val service: AccessCheckingService) :
     AppInteractionAccessServiceInterface {
-    private val policy = service.getPolicy(AppIdAppInteractionAccessPolicy::class.java)
+    private val policy = service.getPolicy(AppInteractionAccessPolicy::class.java)
     // TODO(b/522801985): re-enabled once pregrant policy is finalized
     // private val pregrants = AppInteractionAccessPregrant(this)
 
@@ -564,8 +564,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     }
 
     private class OnAccessChangeListeners(looper: Looper) :
-        Handler(looper),
-        AppIdAppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener {
+        Handler(looper), AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener {
         private val listeners =
             SparseArray<RemoteCallbackList<IOnAppInteractionAccessChangeListener>>()
 

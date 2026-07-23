@@ -21,14 +21,14 @@ import android.permission.flags.Flags
 import com.android.server.permission.access.MutateStateScope
 import com.android.server.pm.pkg.PackageState
 
-class AppIdAppInteractionAccessUpgrade(private val policy: AppIdAppInteractionAccessPolicy) {
+class AppInteractionAccessUpgrade(private val policy: AppInteractionAccessPolicy) {
     fun MutateStateScope.upgradePackageState(
         packageState: PackageState,
         userId: Int,
         version: Int,
     ) {
         // Version 21 is the first package version with app functions enabled. When updating to it,
-        // pregrant all existing agents and targets
+        // pregrant all existing interactors and targets
         if (Flags.appInteractionAccessControlEnabled() && version < 21) {
             with(policy) {
                 if (!isValidInteractor(packageState, userId)) {

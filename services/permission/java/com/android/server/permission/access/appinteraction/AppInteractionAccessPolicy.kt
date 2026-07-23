@@ -31,7 +31,6 @@ import android.app.AppInteractionManagerInternal.ACCESS_ALLOWED
 import android.app.AppInteractionManagerInternal.ACCESS_DENIED
 import android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE
 import android.app.appfunctions.AppFunctionService
-import android.content.pm.SignedPackage
 import android.os.UserHandle
 import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
@@ -49,10 +48,10 @@ import com.android.server.permission.access.util.hasAnyBit
 import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 
-class AppIdAppInteractionAccessPolicy : Policy() {
-    private val persistence = AppIdAppInteractionAccessPersistence()
+class AppInteractionAccessPolicy : Policy() {
+    private val persistence = AppInteractionAccessPersistence()
 
-    private val upgrade = AppIdAppInteractionAccessUpgrade(this)
+    private val upgrade = AppInteractionAccessUpgrade(this)
 
     @Volatile var listener: OnAppInteractionAccessFlagsChangedListener? = null
 
@@ -206,31 +205,7 @@ class AppIdAppInteractionAccessPolicy : Policy() {
         ) {
             return false
         }
-
-        if (state.externalState.interactorAllowlist == null) {
-            return true
-        }
-
-        return state.externalState.interactorAllowlist?.any {
-            isAllowlistedInteractor(it, packageState)
-        } == true
-    }
-
-    fun isAllowlistedInteractor(
-        allowedInteractor: SignedPackage,
-        possibleInteractor: PackageState,
-    ): Boolean {
-        if (
-            !(allowedInteractor.isWildcardPackageName ||
-                allowedInteractor.packageName == possibleInteractor.packageName)
-        ) {
-            return false
-        }
-
-        return !allowedInteractor.hasCertificateDigest() ||
-            possibleInteractor.androidPackage
-                ?.signingDetails
-                ?.hasSha256Certificate(allowedInteractor.certificateDigest) == true
+        return true
     }
 
     private fun isValidTarget(packageState: PackageState, userId: Int): Boolean {
@@ -252,36 +227,6 @@ class AppIdAppInteractionAccessPolicy : Policy() {
 
     override fun GetStateScope.onStateMutated() {
         listener?.onStateMutated()
-    }
-
-    override fun MutateStateScope.onInteractorAllowlistChanged(
-        interactorAllowlist: Set<SignedPackage>?
-    ) {
-        if (interactorAllowlist == null) {
-            // if the allowlist is null, then it isn't enforced, don't clean up state
-            return
-        }
-
-        if (interactorAllowlist.any { it.isWildcardPackageName }) {
-            return
-        }
-
-        val allowlistedAppIds = MutableIntSet()
-        interactorAllowlist.forEachIndexed { _, signedPackage ->
-            allowlistedAppIds.add(
-                newState.externalState.packageStates[signedPackage.packageName]?.appId
-                    ?: return@forEachIndexed
-            )
-        }
-        newState.userStates.forEachIndexed { userIndex, userId, _ ->
-            val appIdAppInteractionAccessFlags =
-                newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags()
-            appIdAppInteractionAccessFlags.forEachReversedIndexed { appIdIndex, appId, _ ->
-                if (appId !in allowlistedAppIds) {
-                    appIdAppInteractionAccessFlags.removeAt(appIdIndex)
-                }
-            }
-        }
     }
 
     override fun MutateStateScope.onUserRemoved(userId: Int) {
@@ -421,7 +366,7 @@ class AppIdAppInteractionAccessPolicy : Policy() {
     }
 
     companion object {
-        private val LOG_TAG = AppIdAppInteractionAccessPolicy::class.java.simpleName
+        private val LOG_TAG = AppInteractionAccessPolicy::class.java.simpleName
 
         // Grant logic ordering goes as follows: OTHER flags override USER flags.
         // If no other DENIED flags are applied, PREGRANTED or UPGRADE flag means granted.

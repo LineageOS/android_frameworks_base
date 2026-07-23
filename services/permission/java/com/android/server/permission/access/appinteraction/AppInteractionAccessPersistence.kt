@@ -27,7 +27,6 @@ import com.android.server.permission.access.AppIdAppInteractionAccessFlags
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutableAppIdAppInteractionAccessFlags
 import com.android.server.permission.access.WriteMode
-import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.util.attributeInt
 import com.android.server.permission.access.util.forEachTag
@@ -35,7 +34,7 @@ import com.android.server.permission.access.util.getAttributeIntOrThrow
 import com.android.server.permission.access.util.tag
 import com.android.server.permission.access.util.tagName
 
-class AppIdAppInteractionAccessPersistence {
+class AppInteractionAccessPersistence {
     fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
         when (tagName) {
             TAG_APP_ID_APP_INTERACTION_ACCESSES -> parseAppIdAppInteractionAccesses(state, userId)
@@ -151,7 +150,7 @@ class AppIdAppInteractionAccessPersistence {
     }
 
     companion object {
-        private val LOG_TAG = AppIdAppInteractionAccessPersistence::class.java.simpleName
+        private val LOG_TAG = AppInteractionAccessPersistence::class.java.simpleName
 
         private const val TAG_APP_ID = "app-id"
         private const val TAG_APP_ID_APP_INTERACTION_ACCESSES = "app-id-app-interaction-accesses"
