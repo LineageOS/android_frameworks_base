@@ -27,6 +27,7 @@ import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageWithMetadata;
 import android.content.pm.SigningDetails;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.UserHandle;
@@ -54,6 +55,7 @@ import java.util.function.Consumer;
 @Hide
 public class RegisteredAppStoreAllowlistConnector {
     private static final String TAG = "RegisteredAppStoreAllowlistConnector";
+    private static final boolean DEBUG = Build.IS_DEBUGGABLE;
 
     public interface Listener {
         /**
@@ -369,16 +371,30 @@ public class RegisteredAppStoreAllowlistConnector {
         synchronized (mLock) {
             UserState userState = mUserStates.get(userId);
             if (userState == null) {
+                if (DEBUG) {
+                    Slog.i(TAG, "Package " + packageName + " is not in allowlist for user "
+                            + userId + " because there is no allowlist for this user");
+                }
                 return false;
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             if (record == null) {
+                if (DEBUG) {
+                    Slog.i(TAG, "Package " + packageName + " is not in allowlist for user "
+                            + userId);
+                }
                 return false;
             }
             allowlistedPkg = record.getSignedPackage();
         }
 
-        return matchesSignature(allowlistedPkg, signingDetails, cachedDigests, cachedPastDigests);
+        final boolean signatureMatch = matchesSignature(allowlistedPkg, signingDetails,
+                cachedDigests, cachedPastDigests);
+        if (DEBUG) {
+            Slog.i(TAG, "Package " + packageName + " is in allowlist for user " + userId
+                    + ", signature check result: " + (signatureMatch ? "match" : "mismatch"));
+        }
+        return signatureMatch;
     }
 
     static boolean matchesSignature(@NonNull SignedPackage signedPackage,
