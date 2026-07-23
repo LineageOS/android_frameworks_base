@@ -131,6 +131,7 @@ import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAwareModule;
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator;
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolatorImpl;
+import com.android.systemui.shared.clocks.ClockAssetManager;
 import com.android.systemui.shared.condition.Monitor;
 import com.android.systemui.smartspace.dagger.SmartspaceModule;
 import com.android.systemui.startable.Dependencies;
@@ -386,6 +387,9 @@ public abstract class SystemUIModule {
     static BackupManager provideBackupManager(@Application Context context) {
         return new BackupManager(context);
     }
+
+    @BindsOptionalOf
+    abstract ClockAssetManager optionalClockAssetManager();
 
     @BindsOptionalOf
     abstract CommandQueue optionalCommandQueue();
