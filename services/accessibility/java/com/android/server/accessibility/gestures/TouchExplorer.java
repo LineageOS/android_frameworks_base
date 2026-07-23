@@ -62,7 +62,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.accessibility.AccessibilityLogUtil;
-import com.android.server.accessibility.AccessibilityManagerService;
+import com.android.server.accessibility.AccessibilitySystemSupport;
 import com.android.server.accessibility.BaseEventStreamTransformation;
 import com.android.server.accessibility.EventStreamTransformation;
 import com.android.server.accessibility.Flags;
@@ -152,7 +152,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
     private final EventDispatcher mDispatcher;
 
     // Handle to the accessibility manager service.
-    private final AccessibilityManagerService mAms;
+    private final AccessibilitySystemSupport mSystemSupport;
 
 
     // Context in which this explorer operates.
@@ -162,49 +162,50 @@ public class TouchExplorer extends BaseEventStreamTransformation
     private Region mTouchExplorationPassthroughRegion;
     private int mDisplayId = Display.INVALID_DISPLAY;
 
-/**
+    /**
      * Creates a new instance.
      *
      * @param context A context handle for accessing resources.
-     * @param service The service to notify touch interaction and gesture completed and to perform
-     *                action.
+     * @param systemSupport The system support to notify touch interaction and gesture completed
+     *                      and to perform action.
      */
-    public TouchExplorer(Context context, AccessibilityManagerService service) {
-        this(context, service, null);
+    public TouchExplorer(Context context, AccessibilitySystemSupport systemSupport) {
+        this(context, systemSupport, null);
     }
 
     /**
      * Creates a new instance.
      *
      * @param context A context handle for accessing resources.
-     * @param service The service to notify touch interaction and gesture completed and to perform
-     *     action.
+     * @param systemSupport The system support to notify touch interaction and gesture completed
+     *                      and to perform action.
      * @param detector The gesture detector to handle accessibility touch event. If null the default
      *     one created in place, or for testing purpose.
      */
     public TouchExplorer(
-            Context context, AccessibilityManagerService service, GestureManifold detector) {
-        this(context, service, detector, null);
+            Context context, AccessibilitySystemSupport systemSupport, GestureManifold detector) {
+        this(context, systemSupport, detector, null);
     }
 
     /**
      * Creates a new instance.
      *
      * @param context A context handle for accessing resources.
-     * @param service The service to notify touch interaction and gesture completed and to perform
-     *                action.
+     * @param systemSupport The system support to notify touch interaction and gesture completed
+     *                      and to perform action.
      * @param detector The gesture detector to handle accessibility touch event. If null,
      *                 a default gesture detector will be created.
      * @param handler Handler for delayed messages. If null, a main thread handler will be created.
      */
-    public TouchExplorer(Context context, AccessibilityManagerService service,
+    public TouchExplorer(Context context, AccessibilitySystemSupport systemSupport,
             GestureManifold detector, Handler handler) {
         mContext = context;
         mDisplayId = context.getDisplayId();
-        mAms = service;
-        mState = new TouchState(mDisplayId, mAms);
+        mSystemSupport = systemSupport;
+        mState = new TouchState(mDisplayId, mSystemSupport);
         mReceivedPointerTracker = mState.getReceivedPointerTracker();
-        mDispatcher = new EventDispatcher(context, mDisplayId, mAms, super.getNext(), mState);
+        mDispatcher = new EventDispatcher(
+                context, mDisplayId, mSystemSupport, super.getNext(), mState);
         mDetermineUserIntentTimeout = ViewConfiguration.getDoubleTapTimeout();
         mDoubleTapSlop = ViewConfiguration.get(context).getScaledDoubleTapSlop();
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
@@ -276,7 +277,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
 
         // Go to initial state.
         mState.clear();
-        mAms.onTouchInteractionEnd(mDisplayId);
+        mSystemSupport.onTouchInteractionEnd(mDisplayId);
     }
 
     @Override
@@ -329,7 +330,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
             // Note that the delay for sending GESTURE_DETECTION_END remains in place.
             mSendTouchInteractionEndDelayed.cancel();
             if (mState.isServiceDetectingGestures()) {
-                mAms.sendMotionEventToListeningServices(rawEvent);
+                mSystemSupport.sendMotionEventToListeningServices(rawEvent);
             }
         } else {
             Slog.e(LOG_TAG, "Illegal state: " + mState);
@@ -404,7 +405,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
             Slog.i(LOG_TAG, "Double tap. event="
                     + event + ";rawEvent=" + rawEvent + ";policyFlags=" + policyFlags);
         }
-        mAms.onTouchInteractionEnd(mDisplayId);
+        mSystemSupport.onTouchInteractionEnd(mDisplayId);
         // Remove pending event deliveries.
         if (Flags.sendHoverExitOnGestureInterruption()) {
             cancelPendingHoverEvents(policyFlags);
@@ -430,8 +431,8 @@ public class TouchExplorer extends BaseEventStreamTransformation
         mSendTouchInteractionEndDelayed.cancel();
         // Try to use the standard accessibility API to click
         final int userId = enableConcurrentUiAutomation()
-                ? mAms.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
-        if (!mAms.performActionOnAccessibilityFocusedItem(
+                ? mSystemSupport.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
+        if (!mSystemSupport.performActionOnAccessibilityFocusedItem(
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK, userId)) {
             Slog.e(LOG_TAG, "ACTION_CLICK failed. Dispatching motion events to simulate click.");
             if (event != null && rawEvent != null) {
@@ -559,7 +560,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
      * first finger touching the screen.
      */
     private void handleActionDown(MotionEvent event, MotionEvent rawEvent, int policyFlags) {
-        mAms.onTouchInteractionStart(mDisplayId);
+        mSystemSupport.onTouchInteractionStart(mDisplayId);
         // If we still have not notified the user for the last
         // touch, we figure out what to do. If were waiting
         // we resent the delayed callback and wait again.
@@ -607,7 +608,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
             mSendTouchInteractionEndDelayed.cancel();
         }
         if (mState.isServiceDetectingGestures()) {
-            mAms.sendMotionEventToListeningServices(rawEvent);
+            mSystemSupport.sendMotionEventToListeningServices(rawEvent);
         }
     }
 
@@ -634,7 +635,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 break;
             case ACTION_POINTER_UP:
                 if (mState.isServiceDetectingGestures()) {
-                    mAms.sendMotionEventToListeningServices(rawEvent);
+                    mSystemSupport.sendMotionEventToListeningServices(rawEvent);
                 }
                 break;
             case ACTION_UP:
@@ -667,7 +668,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 break;
             case ACTION_POINTER_UP:
                 if (mState.isServiceDetectingGestures()) {
-                    mAms.sendMotionEventToListeningServices(rawEvent);
+                    mSystemSupport.sendMotionEventToListeningServices(rawEvent);
                 }
                 break;
             default:
@@ -691,7 +692,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
             sendHoverExitAndTouchExplorationGestureEndIfNeeded(policyFlags);
         }
         if (mState.isServiceDetectingGestures()) {
-            mAms.sendMotionEventToListeningServices(rawEvent);
+            mSystemSupport.sendMotionEventToListeningServices(rawEvent);
         }
     }
 
@@ -705,7 +706,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         final int pointerIndex = event.findPointerIndex(pointerId);
         int pointerIdBits = (1 << pointerId);
         if (mState.isServiceDetectingGestures()) {
-            mAms.sendMotionEventToListeningServices(rawEvent);
+            mSystemSupport.sendMotionEventToListeningServices(rawEvent);
             mSendHoverEnterAndMoveDelayed.addEvent(event, rawEvent);
             return;
         }
@@ -848,9 +849,9 @@ public class TouchExplorer extends BaseEventStreamTransformation
      */
     private void handleActionUp(MotionEvent event, MotionEvent rawEvent, int policyFlags) {
         if (mState.isServiceDetectingGestures() && mState.isTouchInteracting()) {
-            mAms.sendMotionEventToListeningServices(rawEvent);
+            mSystemSupport.sendMotionEventToListeningServices(rawEvent);
         }
-        mAms.onTouchInteractionEnd(mDisplayId);
+        mSystemSupport.onTouchInteractionEnd(mDisplayId);
         final int pointerId = event.getPointerId(event.getActionIndex());
         final int pointerIdBits = (1 << pointerId);
         if (mSendHoverEnterAndMoveDelayed.isPending()) {
@@ -988,7 +989,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                     }
                 }
                 if (mState.isServiceDetectingGestures()) {
-                    mAms.sendMotionEventToListeningServices(rawEvent);
+                    mSystemSupport.sendMotionEventToListeningServices(rawEvent);
                     return;
                 }
                 // We are in dragging state so we have two pointers and another one
@@ -1002,7 +1003,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 }
                 if (mState.isServiceDetectingGestures()) {
                     // Allow the service to judge whether this is dragging or delegation
-                    mAms.sendMotionEventToListeningServices(rawEvent);
+                    mSystemSupport.sendMotionEventToListeningServices(rawEvent);
                     computeDraggingPointerIdIfNeeded(event);
                     mDispatcher.sendMotionEvent(
                             event, ACTION_MOVE, rawEvent, pointerIdBits, policyFlags);
@@ -1035,7 +1036,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                         break;
                     default:
                         if (mState.isServiceDetectingGestures()) {
-                            mAms.sendMotionEventToListeningServices(rawEvent);
+                            mSystemSupport.sendMotionEventToListeningServices(rawEvent);
                             return;
                         }
                         mState.startDelegating();
@@ -1070,7 +1071,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                     mDispatcher.sendMotionEvent(
                             event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
                 }
-                mAms.onTouchInteractionEnd(mDisplayId);
+                mSystemSupport.onTouchInteractionEnd(mDisplayId);
                 // Announce the end of a new touch interaction.
                 mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
 
@@ -1099,7 +1100,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
                         event, event.getAction(), rawEvent, ALL_POINTER_ID_BITS, policyFlags);
 
                 // Announce the end of a the touch interaction.
-                mAms.onTouchInteractionEnd(mDisplayId);
+                mSystemSupport.onTouchInteractionEnd(mDisplayId);
                 mDispatcher.clear();
                 mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
 
@@ -1113,7 +1114,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
     }
 
     private void endGestureDetection(boolean interactionEnd) {
-        mAms.onTouchInteractionEnd(mDisplayId);
+        mSystemSupport.onTouchInteractionEnd(mDisplayId);
 
         // Announce the end of the gesture recognition.
         mDispatcher.sendAccessibilityEvent(TYPE_GESTURE_DETECTION_END);
@@ -1838,7 +1839,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         if (DEBUG) {
             Slog.d(LOG_TAG, "Dispatching gesture event:" + gestureEvent.toString());
         }
-        mAms.onGesture(gestureEvent);
+        mSystemSupport.onGesture(gestureEvent);
     }
 
     @Override
