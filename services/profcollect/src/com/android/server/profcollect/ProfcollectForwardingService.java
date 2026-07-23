@@ -506,7 +506,14 @@ public final class ProfcollectForwardingService extends SystemService {
         BackgroundThread.get().getThreadHandler().post(() -> {
             IProfCollectd profcollect = sIProfcollect;
             if (profcollect == null) {
-                return;
+                // Attempt to reconnect to the native service, guarded by the feature flag.
+                if (Flags.enableProfcollectServiceUploader()) {
+                    pfs.tryConnectNativeService();
+                    profcollect = sIProfcollect;
+                }
+                if (profcollect == null) {
+                    return;
+                }
             }
             String reportName;
             String reportUuid;
