@@ -971,6 +971,8 @@ static ConsumerPolicyBuilder createConsumerPolicyBuilder(jint notificationPolicy
     }
     if (canOverwrite) {
         policy.setOverwritable();
+    } else {
+        policy.setNonOverwritable();
     }
     return policy;
 }
