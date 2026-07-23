@@ -174,6 +174,7 @@ class NormalAppLayerController(
         val canMoveToDesktop = isDesktopModeSupportedOnDisplay && !isDesktopWindow
         val displayId = taskInfo.displayId
         val deskId = desktopRepository.getActiveDeskId(displayId)
+        val controller = desktopTasksController!!
 
         if (canMoveToDesktop && deskId != null) {
             ProtoLog.v(
@@ -181,14 +182,14 @@ class NormalAppLayerController(
                 "Normal layer is an active desk with id=%d",
                 deskId,
             )
-            desktopTasksController!!.moveTaskToDeskAndActivate(
-                taskId = taskInfo.taskId,
-                deskId = deskId,
-                userId = taskInfo.userId,
-                wct = wct,
-                transitionSource = LAYER_SWITCH,
-                targetTransition = transition,
-            )
+            val runOnTransitStart =
+                controller.moveRunningTaskToDeskAndActivate(
+                    taskInfo,
+                    deskId = deskId,
+                    wct = wct,
+                    transitionSource = LAYER_SWITCH,
+                )
+            runOnTransitStart.invoke(transition)
             if (taskInfo.isFocused) {
                 // If task is focused, we need to propagate the reorder to parents to ensure
                 // the focus is kept.
@@ -224,12 +225,17 @@ class NormalAppLayerController(
                     "request. Trying to move to the default desk as a fallback.",
                 displayId,
             )
-            desktopTasksController!!.moveTaskToDefaultDeskAndActivate(
-                taskId = taskInfo.taskId,
-                wct = wct,
-                transitionSource = LAYER_SWITCH,
-                targetTransition = transition,
-            )
+            val deskId = controller.getOrCreateDefaultDeskId(displayId, taskInfo.userId)
+            if (deskId != null) {
+                val runOnTransitStart =
+                    controller.moveRunningTaskToDeskAndActivate(
+                        taskInfo,
+                        deskId = deskId,
+                        wct = wct,
+                        transitionSource = LAYER_SWITCH,
+                    )
+                runOnTransitStart.invoke(transition)
+            }
         }
 
         if (isDesktopWindow) {

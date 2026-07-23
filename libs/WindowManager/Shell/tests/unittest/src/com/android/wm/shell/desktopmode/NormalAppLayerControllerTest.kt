@@ -50,7 +50,6 @@ import org.mockito.Mock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -87,6 +86,10 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         shellDesktopState.homeOrDesktopWallpaperInteractive = true
         whenever(userRepositories.getProfile(USER_ID_0)).thenReturn(desktopRepository)
         normalAppLayerController = createController(desktopTasksController)
+        whenever(
+                desktopTasksController.moveRunningTaskToDeskAndActivate(any(), any(), any(), any())
+            )
+            .thenReturn { _ -> }
     }
 
     @Test
@@ -96,24 +99,13 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         whenever(desktopRepository.isActiveTask(TASK_ID_0)).thenReturn(false)
         whenever(desktopRepository.getActiveDeskId(DISPLAY_ID_0)).thenReturn(DESK_ID_0)
 
-        val wct =
-            normalAppLayerController.moveTaskToNormalLayer(
-                TRANSITION_TOKEN,
-                makeTaskInfo(TASK_ID_0, DISPLAY_ID_0, USER_ID_0),
-                callback,
-            )
+        val task = makeTaskInfo(TASK_ID_0, DISPLAY_ID_0, USER_ID_0)
+        val wct = normalAppLayerController.moveTaskToNormalLayer(TRANSITION_TOKEN, task, callback)
 
         assertNotNull(wct)
+
         verify(desktopTasksController)
-            .moveTaskToDeskAndActivate(
-                taskId = eq(TASK_ID_0),
-                deskId = eq(DESK_ID_0),
-                userId = eq(USER_ID_0),
-                wct = any(),
-                transitionSource = eq(LAYER_SWITCH),
-                remoteTransition = isNull(),
-                targetTransition = eq(TRANSITION_TOKEN),
-            )
+            .moveRunningTaskToDeskAndActivate(eq(task), eq(DESK_ID_0), any(), eq(LAYER_SWITCH))
         assertCallbackSuccess()
     }
 
@@ -123,22 +115,12 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         setupDesktopModeSupportedOnDisplay(displayId = DISPLAY_ID_0, isSupported = true)
         whenever(desktopRepository.getActiveDeskId(DISPLAY_ID_0)).thenReturn(null)
 
-        val wct =
-            normalAppLayerController.moveTaskToNormalLayer(
-                TRANSITION_TOKEN,
-                makeTaskInfo(TASK_ID_0, DISPLAY_ID_0, USER_ID_0),
-                callback,
-            )
+        val task = makeTaskInfo(TASK_ID_0, DISPLAY_ID_0, USER_ID_0)
+        val wct = normalAppLayerController.moveTaskToNormalLayer(TRANSITION_TOKEN, task, callback)
 
         assertNotNull(wct)
         verify(desktopTasksController)
-            .moveTaskToDefaultDeskAndActivate(
-                eq(TASK_ID_0),
-                any(),
-                eq(LAYER_SWITCH),
-                isNull(),
-                eq(TRANSITION_TOKEN),
-            )
+            .moveRunningTaskToDeskAndActivate(eq(task), any(), any(), eq(LAYER_SWITCH))
         assertCallbackSuccess()
     }
 
