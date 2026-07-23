@@ -25,13 +25,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.people.ui.compose.PeopleScreen
 import com.android.systemui.people.ui.viewmodel.PeopleViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 
 /** People Tile Widget configuration activity that shows the user their conversation tiles. */
@@ -59,7 +59,7 @@ constructor(private val viewModelFactory: PeopleViewModel.Factory) : ComponentAc
         // because otherwise onTileRefreshRequested() will be called after the first composition,
         // which will trigger a new recomposition and redraw, affecting the GPU memory (see
         // b/276871425).
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.onTileRefreshRequested() }
         }
 

@@ -10,11 +10,11 @@ import android.os.Parcel
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +33,7 @@ constructor(
     private val featureFlags: FeatureFlags,
 ) : LifecycleService() {
     private var listener: IWalletCardsUpdatedListener? = null
-    private var scope: CoroutineScope = this.lifecycleScope
+    private var scope: CoroutineScope = this.sysuiLifecycleScope
 
     @VisibleForTesting
     constructor(

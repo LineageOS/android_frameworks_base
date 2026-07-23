@@ -19,12 +19,12 @@ package com.android.systemui.util.kotlin
 import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import java.util.function.Consumer
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext

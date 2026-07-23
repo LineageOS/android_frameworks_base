@@ -33,7 +33,7 @@ import kotlinx.coroutines.channels.Channel
  *       private val serializer = IpcSerializer()
  *
  *       // Need to invoke process() in order to actually process IPCs sent over the serializer.
- *       override fun onStart(...) = lifecycleScope.launch {
+ *       override fun onStart(...) = sysuiLifecycleScope.launch {
  *         serializer.process()
  *       }
  *
