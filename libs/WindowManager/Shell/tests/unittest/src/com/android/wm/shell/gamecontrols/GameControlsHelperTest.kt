@@ -82,8 +82,13 @@ class GameControlsHelperTest : ShellTestCase() {
         whenever(mockResources.getString(R.string.config_gameControlsSystemFeature))
             .thenReturn("some.feature")
         whenever(mockPackageManager.hasSystemFeature("some.feature")).thenReturn(true)
-        whenever(mockPackageManager.queryBroadcastReceivers(any<Intent>(), any<Int>()))
-            .thenReturn(listOf(mockResolveInfo))
+        whenever(
+            mockPackageManager.queryBroadcastReceiversAsUser(
+                any<Intent>(),
+                any<PackageManager.ResolveInfoFlags>(),
+                any<UserHandle>(),
+            )
+        ).thenReturn(listOf(mockResolveInfo))
         whenever(mockResources.getString(R.string.config_gameControlsIntentReceiverPackage))
             .thenReturn("com.test.package")
         whenever(mockResources.getString(R.string.config_gameControlsIntentAction))
@@ -133,8 +138,13 @@ class GameControlsHelperTest : ShellTestCase() {
 
     @Test
     fun shouldShowGameControlsButton_returnsFalse_whenNoBroadcastReceiver() {
-        whenever(mockPackageManager.queryBroadcastReceivers(any<Intent>(), any<Int>()))
-            .thenReturn(emptyList())
+        whenever(
+            mockPackageManager.queryBroadcastReceiversAsUser(
+                any<Intent>(),
+                any<PackageManager.ResolveInfoFlags>(),
+                any<UserHandle>(),
+            )
+        ).thenReturn(emptyList())
 
         assertThat(GameControlsHelper.shouldShowGameControlsButton(mockContext, mockTaskInfo))
             .isFalse()

@@ -102,7 +102,11 @@ object GameControlsHelper {
         if (intent == null) {
             return false
         }
-        return context.packageManager.queryBroadcastReceivers(intent, /* flags= */ 0).isNotEmpty()
+        return context.packageManager.queryBroadcastReceiversAsUser(
+            intent,
+            PackageManager.ResolveInfoFlags.of(0),
+            UserHandle.of(taskInfo.userId),
+        ).isNotEmpty()
     }
 
     private fun gameControlsButtonFlagEnabled(): Boolean {
