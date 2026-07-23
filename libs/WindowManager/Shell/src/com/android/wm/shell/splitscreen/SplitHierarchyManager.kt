@@ -43,6 +43,7 @@ class SplitHierarchyManager(
     fun getRootForDisplay(displayId: Int): Container? = rootsPerDisplay[displayId]
     fun getNodesForRoot(root: Container): MutableList<Container>? = nodeRoots[root]
     fun getRegisteredDisplays(): List<Int> = rootsPerDisplay.keys.toList()
+    fun getRootsPerDisplay(): Map<Int, Container> = rootsPerDisplay
 
     /**
      * Creates the root SplitMode container and its child node root tasks for a given display ID.

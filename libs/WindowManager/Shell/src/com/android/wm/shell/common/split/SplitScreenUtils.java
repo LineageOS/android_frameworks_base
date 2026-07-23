@@ -40,6 +40,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.RoundedCorner;
 import android.window.DesktopExperienceFlags;
 import android.window.DisplayAreaInfo;
@@ -217,6 +218,24 @@ public class SplitScreenUtils {
         } else {
             return isLandscape;
         }
+    }
+
+    /**
+     * Returns whether left/right split is supported based on display bounds and density.
+     */
+    public static boolean isLeftRightSplit(Context context, int displayId,
+            @Nullable RectF displayBounds, Rect rootBounds) {
+        final RectF bounds = displayBounds != null ? displayBounds : new RectF(rootBounds);
+        final float density = context.getResources().getDisplayMetrics().density;
+        final float smallestEdgeDp = Math.min(bounds.width(), bounds.height()) / density;
+        final boolean isLargeScreen = smallestEdgeDp >= LARGE_SCREEN_MIN_EDGE_DP;
+        final boolean isLandscape = bounds.width() >= bounds.height();
+        return isLeftRightSplit(
+                allowLeftRightSplitInPortrait(context.getResources()),
+                isLargeScreen,
+                isLandscape,
+                displayId
+        );
     }
 
     /**
