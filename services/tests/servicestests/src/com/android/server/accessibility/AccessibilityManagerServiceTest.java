@@ -5064,4 +5064,49 @@ public class AccessibilityManagerServiceTest {
         assertThat(atmsUidCaptor.getValue().size()).isGreaterThan(0);
         assertThat(atmsUidCaptor.getValue().get(0)).isEqualTo(testUid);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void onUserStateChangedLocked_concurrentUiAutomation_filtersDisplaysForBackgroundUser() {
+        assumeTrue(UserManager.isVisibleBackgroundUsersEnabled());
+
+        final int foregroundUserId = 100;
+        final int backgroundUserId = 101;
+        final int foregroundDisplayId = 0;
+        final int backgroundDisplayId = 1;
+
+        final AccessibilityUserState bgUserState = new AccessibilityUserState(
+                backgroundUserId, mTestableContext, mA11yms, new Object());
+        synchronized (mA11yms.getLock()) {
+            mA11yms.mCurrentUserId = foregroundUserId;
+            mA11yms.mUserStates.put(backgroundUserId, bgUserState);
+        }
+
+        // Setup display list
+        mTestDisplayManagerWrapper.mDisplays = createFakeDisplayList(
+                Display.TYPE_INTERNAL, Display.TYPE_EXTERNAL);
+
+        // Mock the background user's display visibility
+        when(mProxyManager.canRetrieveInteractiveWindowsLocked()).thenReturn(true);
+        when(mProxyManager.isProxyedDisplay(anyInt())).thenReturn(false);
+        when(mMockUserManagerInternal.isUserVisible(eq(foregroundUserId), eq(foregroundDisplayId)))
+                .thenReturn(true);
+        when(mMockUserManagerInternal.isUserVisible(eq(foregroundUserId), eq(backgroundDisplayId)))
+                .thenReturn(false);
+        when(mMockUserManagerInternal.isUserVisible(eq(backgroundUserId), eq(foregroundDisplayId)))
+                .thenReturn(false);
+        when(mMockUserManagerInternal.isUserVisible(eq(backgroundUserId), eq(backgroundDisplayId)))
+                .thenReturn(true);
+
+        synchronized (mA11yms.getLock()) {
+            mA11yms.onUserStateChangedLocked(bgUserState);
+        }
+
+        // Verify startTrackingWindows is called ONLY for the background user's display
+        verify(mMockA11yWindowManager)
+                .startTrackingWindows(eq(backgroundDisplayId), anyBoolean());
+        verify(mMockA11yWindowManager, never())
+                .startTrackingWindows(eq(foregroundDisplayId), anyBoolean());
+    }
 }

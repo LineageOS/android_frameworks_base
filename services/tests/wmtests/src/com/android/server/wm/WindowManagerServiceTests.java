@@ -3886,5 +3886,55 @@ public class WindowManagerServiceTests extends WindowTestsBase {
             mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
         }
     }
+
+    /**
+     * Verifies that {@link WindowManagerInternal#getFocusedWindowToken()} delegates to
+     * {@link AccessibilityController#getFocusedWindowToken()}.
+     */
+    @Test
+    public void testGetFocusedWindowToken_delegatesToAccessibilityController() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+        final IBinder expectedToken = new Binder();
+
+        spyOn(mWm.mAccessibilityController);
+        doReturn(expectedToken).when(mWm.mAccessibilityController).getFocusedWindowToken();
+
+        final IBinder actualToken = wmInternal.getFocusedWindowToken();
+
+        assertThat(actualToken).isEqualTo(expectedToken);
+        verify(mWm.mAccessibilityController).getFocusedWindowToken();
+    }
+
+    /**
+     * Verifies that {@link WindowManagerInternal#getFocusedWindowTokenFromWindowStates()}
+     * returns the client IBinder of the currently focused window.
+     */
+    @Test
+    public void testGetFocusedWindowTokenFromWindowStates_withFocusedWindow_returnsClientBinder() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+        final WindowState window = newWindowBuilder("focusedWindow", TYPE_APPLICATION).build();
+
+        mDisplayContent.mCurrentFocus = window;
+
+        final IBinder token = wmInternal.getFocusedWindowTokenFromWindowStates();
+        assertThat(token).isEqualTo(window.mClient.asBinder());
+    }
+
+    /**
+     * Verifies that {@link WindowManagerInternal#getFocusedWindowTokenFromWindowStates()}
+     * returns {@code null} when there is no focused window.
+     */
+    @Test
+    public void testGetFocusedWindowTokenFromWindowStates_noFocusedWindow_returnsNull() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+
+        mDisplayContent.mCurrentFocus = null;
+
+        final IBinder token = wmInternal.getFocusedWindowTokenFromWindowStates();
+        assertThat(token).isNull();
+    }
 }
 

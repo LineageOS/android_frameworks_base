@@ -830,6 +830,14 @@ public class AccessibilityNodeInfo implements Parcelable {
      */
     public static final int FOCUS_ACCESSIBILITY = 2;
 
+    @Hide
+    @IntDef(prefix = { "FOCUS_" }, value = {
+            FOCUS_INPUT,
+            FOCUS_ACCESSIBILITY
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface FocusType {}
+
     // Movement granularities.
 
     /**

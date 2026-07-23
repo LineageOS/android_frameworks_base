@@ -43,6 +43,7 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IntArray;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.view.Display;
@@ -51,6 +52,7 @@ import android.view.WindowInfo;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeInfo.FocusType;
 import android.view.accessibility.AccessibilityWindowAttributes;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.IAccessibilityInteractionConnection;
@@ -182,12 +184,20 @@ public class AccessibilityWindowManager {
             if (connection == null) {
                 return;
             }
+            final boolean isOwner;
+            if (enableConcurrentUiAutomation()) {
+                // Prevent cross-user window tampering by strictly enforcing process boundaries,
+                // bypassing the legacy App ID math that can be exploited by concurrent users.
+                isOwner = callingUid == connection.getActualCallingUid();
+            } else {
+                final int resolvedUid = UserHandle.getUid(resolvedUserId,
+                        UserHandle.getAppId(callingUid));
+                isOwner = resolvedUid == connection.getUid();
+            }
+
             // It is expected that the system UID might set window attributes for windows from a
             // different UID.
-            final int resolvedUid = UserHandle.getUid(resolvedUserId,
-                    UserHandle.getAppId(callingUid));
-            if (resolvedUid != connection.getUid()
-                    && callingUid != android.os.Process.SYSTEM_UID) {
+            if (!isOwner && callingUid != Process.SYSTEM_UID) {
                 throw new SecurityException("Calling UID " + callingUid
                         + " does not own windowId " + windowId);
             }
@@ -527,11 +537,33 @@ public class AccessibilityWindowManager {
 
                 if (forceSend || shouldUpdateWindowsLocked(windows)) {
                     final UserWindowsState userWindowsState = getUserWindowsStateLocked(userId);
-                    userWindowsState.mTopFocusedDisplayId = topFocusedDisplayId;
-                    if (!isProxyed(topFocusedDisplayId)) {
-                        userWindowsState.mLastNonProxyTopFocusedDisplayId = topFocusedDisplayId;
+                    if (enableConcurrentUiAutomation()) {
+                        final int focusedDisplayUser =
+                                (topFocusedDisplayId != Display.INVALID_DISPLAY)
+                                        ? getUserAssignedToDisplayLocked(topFocusedDisplayId)
+                                        : UserHandle.USER_NULL;
+                        if (focusedDisplayUser == userId) {
+                            userWindowsState.mTopFocusedDisplayId = topFocusedDisplayId;
+                            if (!isProxyed(topFocusedDisplayId)) {
+                                userWindowsState.mLastNonProxyTopFocusedDisplayId =
+                                        topFocusedDisplayId;
+                            }
+                            userWindowsState.mTopFocusedWindowToken = topFocusedWindowToken;
+                        } else if (userWindowsState.mTopFocusedDisplayId
+                                != Display.INVALID_DISPLAY) {
+                            // If the top focused display is invalid or belongs to another user,
+                            // clear the focused window token and display ID for this user
+                            // if they previously had focus.
+                            userWindowsState.mTopFocusedWindowToken = null;
+                            userWindowsState.mTopFocusedDisplayId = Display.INVALID_DISPLAY;
+                        }
+                    } else {
+                        userWindowsState.mTopFocusedDisplayId = topFocusedDisplayId;
+                        if (!isProxyed(topFocusedDisplayId)) {
+                            userWindowsState.mLastNonProxyTopFocusedDisplayId = topFocusedDisplayId;
+                        }
+                        userWindowsState.mTopFocusedWindowToken = topFocusedWindowToken;
                     }
-                    userWindowsState.mTopFocusedWindowToken = topFocusedWindowToken;
 
                     if (DEBUG) {
                         Slogf.d(LOG_TAG, "onAccessibilityWindowsChanged(): updating windows for "
@@ -2080,7 +2112,7 @@ public class AccessibilityWindowManager {
      * {@link AccessibilityNodeInfo#FOCUS_ACCESSIBILITY}
      * @return The focused windowId
      */
-    public int getFocusedWindowId(int focusType) {
+    public int getFocusedWindowId(@FocusType int focusType) {
         return getFocusedWindowId(focusType, Display.INVALID_DISPLAY);
     }
 
@@ -2093,7 +2125,7 @@ public class AccessibilityWindowManager {
      *                  will be returned.
      * @return The focused windowId
      */
-    public int getFocusedWindowId(int focusType, int displayId) {
+    public int getFocusedWindowId(@FocusType int focusType, int displayId) {
         synchronized (mLock) {
             if (displayId == Display.INVALID_DISPLAY || displayId == Display.DEFAULT_DISPLAY
                     || !mHasProxy) {
@@ -2110,7 +2142,7 @@ public class AccessibilityWindowManager {
     }
 
     @GuardedBy("mLock")
-    private int getDefaultFocusLocked(int focusType) {
+    private int getDefaultFocusLocked(@FocusType int focusType) {
         final UserWindowsState userWindowsState =
                 getUserWindowsStateLocked(mAccessibilityUserManager.getCurrentUserIdLocked());
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
@@ -2122,7 +2154,7 @@ public class AccessibilityWindowManager {
     }
 
     @GuardedBy("mLock")
-    private int getProxyFocusLocked(int focusType, DisplayWindowsObserver observer) {
+    private int getProxyFocusLocked(@FocusType int focusType, DisplayWindowsObserver observer) {
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
             if (enableConcurrentUiAutomation()) {
                 final int userId = getUserAssignedToDisplayLocked(observer.mDisplayId);
@@ -2262,6 +2294,13 @@ public class AccessibilityWindowManager {
         for (int i = 0; i < count; i++) {
             final DisplayWindowsObserver observer = mDisplayWindowsObservers.valueAt(i);
             if (observer != null) {
+                if (enableConcurrentUiAutomation()) {
+                    // To preserve multi-display user isolation, hide displays that are not
+                    // explicitly assigned to the requesting user session.
+                    if (getUserAssignedToDisplayLocked(observer.mDisplayId) != userId) {
+                        continue;
+                    }
+                }
                 if (!observer.mIsProxy && (displayTypes & DISPLAY_TYPE_DEFAULT) != 0) {
                     displayList.add(observer.mDisplayId);
                 } else if (observer.mIsProxy && (displayTypes & DISPLAY_TYPE_PROXY) != 0) {
@@ -2306,9 +2345,39 @@ public class AccessibilityWindowManager {
         // When useInputReportedFocusForAccessibility() is enabled, we use the focused input target
         // as reported from input, which may not be reported as the focused window state if the
         // focused input target is an embedded window
-        final IBinder token = Flags.useInputReportedFocusForAccessibility()
-                ? mWindowManagerInternal.getFocusedWindowToken()
-                : mWindowManagerInternal.getFocusedWindowTokenFromWindowStates();
+        IBinder token = null;
+        if (enableConcurrentUiAutomation()) {
+            final IntArray displayIds = new IntArray();
+            synchronized (mLock) {
+                // We must use getValidDisplayList() rather than mDisplayWindowsObservers
+                // because window manager can report focus on displays that aren't actively
+                // tracked by accessibility yet.
+                final List<Display> validDisplays =
+                        mAccessibilityUserManager.getValidDisplayList();
+                for (int i = 0; i < validDisplays.size(); i++) {
+                    int displayId = validDisplays.get(i).getDisplayId();
+                    if (getUserAssignedToDisplayLocked(displayId) == userId) {
+                        displayIds.add(displayId);
+                    }
+                }
+            }
+            for (int i = 0; i < displayIds.size(); i++) {
+                final int displayId = displayIds.get(i);
+                token = Flags.useInputReportedFocusForAccessibility()
+                        ? mWindowManagerInternal.getFocusedWindowToken(displayId)
+                        : mWindowManagerInternal.getFocusedWindowTokenFromWindowStates(displayId);
+                if (token != null) {
+                    break;
+                }
+            }
+        } else {
+            token = Flags.useInputReportedFocusForAccessibility()
+                    ? mWindowManagerInternal.getFocusedWindowToken()
+                    : mWindowManagerInternal.getFocusedWindowTokenFromWindowStates();
+        }
+        if (token == null) {
+            return AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        }
         synchronized (mLock) {
             return findWindowIdLocked(userId, token);
         }
