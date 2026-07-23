@@ -1660,16 +1660,22 @@ public class SupervisionService extends ISupervisionManager.Stub {
     final class SupervisionPackageMonitor extends PackageMonitor {
         @Override
         public void onPackageAppeared(String packageName, int reason) {
-            handlePackageHiddenStateChange(packageName);
+            final int userId = getChangingUserId();
+            Policy policy = handlePackageHiddenStateChange(packageName, userId);
+            if (Flags.enableSupervisionPackageUsageApis()) {
+                if (policy != null) {
+                    applyPolicy(userId, policy);
+                }
+            }
         }
 
         @Override
         public void onPackageDisappeared(String packageName, int reason) {
-            handlePackageHiddenStateChange(packageName);
+            handlePackageHiddenStateChange(packageName, getChangingUserId());
         }
 
-        private void handlePackageHiddenStateChange(String packageName) {
-            final int userId = getChangingUserId();
+        private Policy handlePackageHiddenStateChange(String packageName, int userId) {
+            Policy policy = null;
             final boolean isHidden =
                     mPackageManager.getApplicationHiddenSettingAsUser(
                             packageName, UserHandle.of(userId));
@@ -1677,6 +1683,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
             boolean shouldPostNotification = false;
             synchronized (getLockObject()) {
                 final SupervisionUserData data = getUserDataLocked(userId);
+                if (Flags.enableSupervisionPackageUsageApis() && !data.supervisionEnabled) {
+                    return null;
+                }
+
                 final PolicyKey policyKey =
                         PolicyKey.builder()
                                 .setType(Policy.PACKAGE_POLICY_IDENTIFIER)
@@ -1685,7 +1695,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 final PolicyData policyData = data.policies.get(policyKey);
 
                 if (policyData == null) {
-                    return;
+                    return null;
                 }
 
                 if (policyData.policy instanceof PackageUsagePolicy pp) {
@@ -1695,6 +1705,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
                         policyData.hasPendingNotification = false;
                     }
                 }
+                policy = policyData.policy;
             }
 
             // Post the notification if needed, after releasing the lock.
@@ -1702,6 +1713,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 mNotificationHelper.postApplicationHiddenNotification(
                         userId, packageName, isHidden);
             }
+
+            return policy;
         }
     }
 
