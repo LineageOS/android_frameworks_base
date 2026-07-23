@@ -52,6 +52,7 @@ import androidx.test.filters.LargeTest;
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
+import com.android.server.am.MemoryLimiter.TargetBucket;
 import com.android.server.am.PmgdConfigReader.WatchedProcess;
 
 import org.junit.After;
@@ -232,7 +233,7 @@ public class MemoryLimiterTest {
 
         // A single over-limit event.  The limit is configured limit in bytes.  The percent is the
         // percentage of available memory represented by the limit.
-        record Event(int pid, int uid, int limit, long memHigh, long swapHigh) {}
+        record Event(int pid, int uid, int type, long limit, @TargetBucket int bucket) {}
 
         // The events received by this controller.
         final ArrayList<Event> mEvents = new ArrayList<>();
@@ -279,35 +280,25 @@ public class MemoryLimiterTest {
             }
         }
 
-        // Match the n'th event.  Fail the test if there is no match.  This is a shorter test that
-        // does not check the reported limits value.
-        void expect(int index, int pid, int uid, int type) {
+        void expectAnonSwap(int index, LimiterTarget helper, long expected) {
             final Event event = mEvents.get(index);
-            assertThat(event.pid).isEqualTo(pid);
-            assertThat(event.uid).isEqualTo(uid);
-            assertThat(event.limit).isEqualTo(type);
-        }
-
-        void expect(int index, TestApp helper, int type, Limits expected) {
-            final Event event = mEvents.get(index);
-            assertThat(event.pid).isAnyOf(0, helper.getPid());
-            assertThat(event.uid).isEqualTo(helper.getUid());
-            assertThat(event.limit).isEqualTo(type);
-            assertThat(event.memHigh).isEqualTo(expected.memHigh());
-            if (event.pid != 0) {
-                assertThat(event.swapHigh).isEqualTo(expected.swapHigh());
-            } else {
-                assertThat(event.swapHigh).isEqualTo(MemoryLimiter.LIMIT_IS_DISABLED);
-            }
+            assertThat(event.pid).isAnyOf(0, helper.mPid);
+            assertThat(event.uid).isEqualTo(helper.mUid);
+            assertThat(event.type).isEqualTo(MemoryLimiter.LIMIT_TYPE_ANON_SWAP);
+            assertThat(event.limit).isEqualTo(expected);
         }
 
         // Capture an actual event.
         @Override
-        public void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh,
-                String pkg) {
+        public void onLimitExceeded(int pid, int uid, int type, long limit, String pkg,
+                @TargetBucket int bucket) {
+            if (type != MemoryLimiter.LIMIT_TYPE_ANON_SWAP) {
+                // The test only evaluates AnonSwap events.
+                return;
+            }
             synchronized (mLock) {
                 mLatch.countDown();
-                mEvents.add(new Event(pid, uid, type, memHigh, swapHigh));
+                mEvents.add(new Event(pid, uid, type, limit, bucket));
             }
         }
 
@@ -443,7 +434,7 @@ public class MemoryLimiterTest {
                 // There should be one event in the controller: AnonSwap
                 assertThat(controller.eventCount()).isEqualTo(1);
                 // The anon+swap limit.
-                controller.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP, limitsFG);
+                controller.expectAnonSwap(0, helper, limitsFG.anonSwap());
 
                 // The memory.high and memory.swap.high limits have been released.
                 helper.expectLimits(MEM_MAX, MEM_MAX);
@@ -629,9 +620,7 @@ public class MemoryLimiterTest {
                 // There should be one event in the controller: AnonSwap.  The memHigh value is
                 // the budget but the anon+swap limit is the baseline from the ceilings.
                 assertThat(controller.eventCount()).isEqualTo(1);
-                controller.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP,
-                        new Limits(memFg, SWAP_FG, MEM_FG + SWAP_FG,
-                                MemoryLimiter.BUCKET_FOREGROUND));
+                controller.expectAnonSwap(0, helper, MEM_FG + SWAP_FG);
             }
         }
     }
@@ -731,7 +720,7 @@ public class MemoryLimiterTest {
                 // Wait for the AnonRss event.
                 assertTrue(controller.await());
                 assertThat(controller.eventCount()).isEqualTo(1);
-                controller.expect(0, 0, group.mUid, MemoryLimiter.LIMIT_TYPE_ANON_SWAP);
+                controller.expectAnonSwap(0, group, limitsFG.anonSwap());
 
                 extra.exit();
                 helper.exit();
@@ -860,7 +849,7 @@ public class MemoryLimiterTest {
                 // There should be one event in the controller: AnonSwap
                 assertThat(controller.eventCount()).isEqualTo(1);
                 // The anon+swap limit.
-                controller.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP, limitsFG);
+                controller.expectAnonSwap(0, helper, limitsFG.anonSwap());
 
                 // The memory.high and memory.swap.high limits have been released.
                 helper.expectLimits(MEM_MAX, MEM_MAX);
