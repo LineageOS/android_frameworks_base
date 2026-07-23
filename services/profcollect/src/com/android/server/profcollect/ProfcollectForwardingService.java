@@ -572,7 +572,7 @@ public final class ProfcollectForwardingService extends SystemService {
         Context context = pfs.getContext();
         String uploaderPackage = context.getResources().getString(
                 R.string.config_profcollectUploaderServicePackage);
-        String uploaderAction = "android.os.action.UPLOAD_SYSTEM_SNAPSHOT";
+        String uploaderAction = "android.os.action.DEBUG_FILE_UPLOAD";
 
         if (uploaderPackage.isEmpty()) {
             Log.e(LOG_TAG, "Uploader package is empty; falling back to legacy broadcast");
