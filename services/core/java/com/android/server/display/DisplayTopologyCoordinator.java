@@ -159,7 +159,8 @@ class DisplayTopologyCoordinator {
             // non-default display is added, remove the default display from the topology.
             if (info.displayId != Display.DEFAULT_DISPLAY
                     && !mShouldIncludeDefaultDisplayInTopology.getAsBoolean()
-                    && mTopology.hasMultipleDisplays()) {
+                    && mTopology.hasMultipleDisplays()
+                    && mTopology.containsDisplay(Display.DEFAULT_DISPLAY)) {
                 onDisplayRemoved(Display.DEFAULT_DISPLAY);
                 // onDisplayRemoved will send the update, so no need to send it here.
             } else {
