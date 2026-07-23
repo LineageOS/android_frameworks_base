@@ -297,7 +297,6 @@ public class Notifier {
                     return;
                 }
                 for (PowerManagerService.WakeLock wakeLock : wakeLocks) {
-
                     // We only care about changing the attribution if an associated UID is cached
                     // in the worksource. If the owner is cached, the complete wakelock needs to
                     // be disabled which is done via PowerManagerService
@@ -305,26 +304,39 @@ public class Notifier {
                         continue;
                     }
 
-                    WorkSource workSource = wakeLock.mWorkSource;
-                    if (workSource != null && (workSource.size() <= 1
-                            || (workSource.getWorkChains() != null
-                            && workSource.getWorkChains().size() <= 1))) {
+                    if (shouldDisableWakelockEntirely(wakeLock)) {
                         wakeLock.setAttributedUidCached(cached);
-                        if (mWakeLockChangedListener != null) {
-                            final WakeLockChangedListener listener = mWakeLockChangedListener;
-                            mHandler.post(() -> listener.onWakeLockStateChanged(wakeLock));
-                        }
-                        continue;
+                        notifyPmsWakelockStateChanged(wakeLock);
+                    } else {
+                        updateSharedWakelockAttribution(wakeLock, uid, cached);
                     }
-                    onWakeLockChanging(wakeLock.mFlags, wakeLock.mTag, wakeLock.mPackageName,
-                            wakeLock.mOwnerUid, wakeLock.mOwnerPid, workSource,
-                            wakeLock.mHistoryTag,
-                            wakeLock.mCallback, wakeLock.mFlags, wakeLock.mTag,
-                            wakeLock.mPackageName, wakeLock.mOwnerUid, wakeLock.mOwnerPid,
-                            workSource, wakeLock.mHistoryTag, wakeLock.mCallback,
-                            /* isCached */ true, cached, uid);
                 }
             }
+        }
+
+        private boolean shouldDisableWakelockEntirely(PowerManagerService.WakeLock wakeLock) {
+            WorkSource ws = wakeLock.mWorkSource;
+            return ws != null && (ws.size() <= 1
+                    || (ws.getWorkChains() != null && ws.getWorkChains().size() <= 1));
+        }
+
+        private void notifyPmsWakelockStateChanged(PowerManagerService.WakeLock wakeLock) {
+            if (mWakeLockChangedListener != null) {
+                final WakeLockChangedListener listener = mWakeLockChangedListener;
+                mHandler.post(() -> listener.onWakeLockStateChanged(wakeLock));
+            }
+        }
+
+        private void updateSharedWakelockAttribution(PowerManagerService.WakeLock wakeLock,
+                int uid, boolean cached) {
+            WorkSource workSource = wakeLock.mWorkSource;
+            onWakeLockChanging(wakeLock.mFlags, wakeLock.mTag, wakeLock.mPackageName,
+                    wakeLock.mOwnerUid, wakeLock.mOwnerPid, workSource,
+                    wakeLock.mHistoryTag,
+                    wakeLock.mCallback, wakeLock.mFlags, wakeLock.mTag,
+                    wakeLock.mPackageName, wakeLock.mOwnerUid, wakeLock.mOwnerPid,
+                    workSource, wakeLock.mHistoryTag, wakeLock.mCallback,
+                    /* isCached */ true, cached, uid);
         }
 
         @Override
