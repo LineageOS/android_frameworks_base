@@ -2861,6 +2861,7 @@ public class CachedBluetoothDeviceTest {
     public void disconnect_withAutomotiveProjectionAndForceDisconnectFlags_callsDisconnectAcl() {
         when(mUiModeManager.getActiveProjectionTypes())
                 .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+        when(mDevice.getUuids()).thenReturn(new ParcelUuid[]{ANDROID_AUTO_UUID});
 
         mCachedDevice.disconnect();
         verify(mDevice).disconnectAcl(BluetoothDevice.TRANSPORT_BREDR);
@@ -3316,6 +3317,41 @@ public class CachedBluetoothDeviceTest {
                 .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
 
         assertThat(mCachedDevice.isAndroidAuto()).isTrue();
+    }
+
+    @Test
+    public void isAutomotiveProjection_withUuidAndProjection_returnsTrue() {
+        when(mDevice.getUuids()).thenReturn(new ParcelUuid[]{ANDROID_AUTO_UUID});
+        when(mUiModeManager.getActiveProjectionTypes())
+                .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+
+        assertThat(mCachedDevice.isAutomotiveProjection()).isTrue();
+    }
+
+    @Test
+    public void isAutomotiveProjection_withUuidButNoProjection_returnsFalse() {
+        when(mDevice.getUuids()).thenReturn(new ParcelUuid[]{ANDROID_AUTO_UUID});
+        when(mUiModeManager.getActiveProjectionTypes())
+                .thenReturn(UiModeManager.PROJECTION_TYPE_NONE);
+
+        assertThat(mCachedDevice.isAutomotiveProjection()).isFalse();
+    }
+
+    @Test
+    public void isAutomotiveProjection_withProjectionButNoUuid_returnsFalse() {
+        when(mDevice.getUuids()).thenReturn(new ParcelUuid[0]);
+        when(mUiModeManager.getActiveProjectionTypes())
+                .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+
+        assertThat(mCachedDevice.isAutomotiveProjection()).isFalse();
+    }
+
+    @Test
+    public void isAutomotiveProjection_uiModeManagerNull_returnsFalse() {
+        when(mDevice.getUuids()).thenReturn(new ParcelUuid[]{ANDROID_AUTO_UUID});
+        doReturn(null).when(mContext).getSystemService(UiModeManager.class);
+
+        assertThat(mCachedDevice.isAutomotiveProjection()).isFalse();
     }
 
     @Test
