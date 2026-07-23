@@ -7592,8 +7592,8 @@ public class TelephonyManager {
             ITelephony telephony = getITelephony();
             if (telephony != null) {
                 return telephony.iccTransmitApduLogicalChannelByPort(slotIndex,
-                        getFirstActivePortIndex(slotIndex), channel, cla, instruction,
-                        p1, p2, p3, data);
+                        getFirstActivePortIndex(slotIndex), getOpPackageName(), channel, cla,
+                        instruction, p1, p2, p3, data);
             }
         } catch (RemoteException ex) {
         }
@@ -7637,7 +7637,7 @@ public class TelephonyManager {
             ITelephony telephony = getITelephony();
             if (telephony != null) {
                 response = telephony.iccTransmitApduLogicalChannelByPort(slotIndex, portIndex,
-                        channel, cla, instruction, p1, p2, p3, data);
+                        getOpPackageName(), channel, cla, instruction, p1, p2, p3, data);
             } else {
                 throw new IllegalStateException("telephony service is null.");
             }
@@ -7711,8 +7711,8 @@ public class TelephonyManager {
         try {
             ITelephony telephony = getITelephony();
             if (telephony != null)
-                return telephony.iccTransmitApduLogicalChannel(subId, channel, cla,
-                    instruction, p1, p2, p3, data);
+                return telephony.iccTransmitApduLogicalChannel(subId, getOpPackageName(), channel,
+                        cla, instruction, p1, p2, p3, data);
         } catch (RemoteException ex) {
         }
         return "";
