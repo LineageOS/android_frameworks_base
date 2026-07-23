@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"planšetdatorā"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televizora"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ierīces"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"Vai izveidot savienojumu pārī ar ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Pārliecinieties, ka tālāk norādītais PIN kods atbilst ierīcē &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; rādītajam PIN kodam."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vai apstiprināt PIN, lai savienotu pārī lietotni &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; un ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Lietotne varēs skatīt jūsu ierīces un mijiedarboties ar tām, lai izmantotu tādas funkcijas kā palīdzība jums uzdevumu izpildē, pat ja konkrētā ierīce ir bloķēta. Funkcijas varat ieslēgt vai izslēgt Android iestatījumos."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vai apstiprināt PIN, lai savienotu pārī ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekrāna automatizācija"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Skatīt jūsu atļauto lietotņu ekrāna saturu un mijiedarboties ar to, lai palīdzētu jums izpildīt uzdevumus, pat ja ekrāns ir bloķēts."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktīva palīdzība"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Tiek izmantots lietotnes ekrāna saturs, lai jūs varētu skatīt ieteikumus."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Vairāku ierīču autentifikācija"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Atļaujiet uzticamai ierīcei autentificēt un atbloķēt šo ierīci."</string>
 </resources>

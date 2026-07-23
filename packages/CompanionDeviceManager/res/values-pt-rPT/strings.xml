@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"dispositivo"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"Sincronizar com o &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Confirme que o código PIN abaixo corresponde ao PIN apresentado no &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Confirmar o PIN para sincronizar a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; com o dispositivo &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"A app vai poder ver e interagir com os seus dispositivos para usar funcionalidades como ajudar a concluir tarefas, mesmo quando o dispositivo está bloqueado. Pode ativar ou desativar funcionalidades nas definições do Android."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Confirmar o PIN para sincronizar com o dispositivo &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatização do ecrã"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Veja e interaja com o conteúdo do ecrã das apps que autorizou para ajudar a concluir tarefas, mesmo que o ecrã esteja bloqueado."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Assistência proativa"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Usa o conteúdo do ecrã de uma app para que possa ver sugestões."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Autenticação multidispositivos"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Permita que um dispositivo fidedigno faça a autenticação e desbloqueie este dispositivo."</string>
 </resources>

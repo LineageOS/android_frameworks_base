@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"태블릿"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"기기"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; 기기와 페어링하시겠습니까?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"아래 PIN 코드가 &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;에 표시된 PIN과 일치하는지 확인하세요."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; 앱을 &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; 기기와 페어링하려면 PIN을 확인하세요"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"앱에서 기기를 보고 상호작용하여 기기가 잠겨 있는 경우에도 작업을 완료하도록 돕는 등의 기능을 사용할 수 있습니다. Android 설정에서 기능을 사용 설정하거나 사용 중지할 수 있습니다."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; 기기와 페어링하려면 PIN을 확인하세요"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"화면 자동화"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"화면이 잠겨 있어도 작업을 완료하도록 돕기 위해 사용자가 허용한 앱의 화면 콘텐츠를 보고 상호작용합니다."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"능동적 지원"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"추천을 표시할 수 있도록 앱의 화면 콘텐츠를 사용합니다."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"교차 기기 인증"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"신뢰할 수 있는 기기에서 이 기기를 인증하고 잠금을 해제할 수 있도록 허용합니다."</string>
 </resources>

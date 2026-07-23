@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ਟੈਬਲੈੱਟ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ਟੀਵੀ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ਡੀਵਾਈਸ"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"ਕੀ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ਨਾਲ ਜੋੜਾਬੱਧ ਕਰਨਾ ਹੈ?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"ਤਸਦੀਕ ਕਰੋ ਕਿ ਹੇਠਾਂ ਦਿੱਤਾ ਪਿੰਨ ਕੋਡ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; \'ਤੇ ਦਿਖਾਏ ਗਏ ਪਿੰਨ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ।"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"ਕੀ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ਨਾਲ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ਐਪ ਨੂੰ ਜੋੜਾਬੱਧ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰਨੀ ਹੈ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"ਡੀਵਾਈਸ ਲਾਕ ਹੋਣ \'ਤੇ ਵੀ, ਐਪ ਕਾਰਜਾਂ ਨੂੰ ਪੂਰਾ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਨ ਵਰਗੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ ਤੁਹਾਡੇ ਡੀਵਾਈਸਾਂ ਨੂੰ ਦੇਖ ਸਕੇਗੀ ਅਤੇ ਉਨ੍ਹਾਂ ਨਾਲ ਅੰਤਰਕਿਰਿਆ ਕਰ ਸਕੇਗੀ। ਤੁਸੀਂ ਆਪਣੀਆਂ Android ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਜਾ ਕੇ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਨੂੰ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।"</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ਕੀ ਆਪਣੇ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ਨਾਲ ਜੋੜਾਬੱਧ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰਨੀ ਹੈ?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ਸਕ੍ਰੀਨ ਆਟੋਮੇਸ਼ਨ"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"ਇਸ ਵੱਲੋਂ ਕਾਰਜ ਪੂਰੇ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਨ ਲਈ, ਉਨ੍ਹਾਂ ਐਪਾਂ ਦੀ ਸਕ੍ਰੀਨ ਸਮੱਗਰੀ ਨੂੰ ਦੇਖਿਆ ਜਾ ਸਕਦਾ ਹੈ ਅਤੇ ਉਨ੍ਹਾਂ ਨਾਲ ਅੰਤਰਕਿਰਿਆ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਆਗਿਆ ਦਿੱਤੀ ਹੈ, ਭਾਵੇਂ ਸਕ੍ਰੀਨ ਲਾਕ ਹੋਵੇ।"</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ਚੁਸਤ ਸਹਾਇਤਾ"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ਇਸ ਵੱਲੋਂ ਐਪ ਦੀ ਸਕ੍ਰੀਨ ਸਮੱਗਰੀ ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਸੁਝਾਅ ਦੇਖ ਸਕੋ।"</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ਕ੍ਰਾਸ-ਡੀਵਾਈਸ ਪ੍ਰਮਾਣੀਕਰਨ"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ਇਸ ਡੀਵਾਈਸ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਅਤੇ ਅਣਲਾਕ ਕਰਨ ਲਈ ਕਿਸੇ ਭਰੋਸੇਯੋਗ ਡੀਵਾਈਸ ਨੂੰ ਆਗਿਆ ਦਿਓ।"</string>
 </resources>
