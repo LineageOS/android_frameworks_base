@@ -31,8 +31,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
-import com.android.systemui.Flags.FLAG_COMMUNAL_RESPONSIVE_GRID
-import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.data.repository.fakePackageChangeRepository
 import com.android.systemui.common.shared.model.PackageInstallSession
@@ -298,12 +296,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         appWidgetId = communalWidgetItemEntry.widgetId.value,
                         providerInfo = providerInfoA,
                         rank = communalItemRankEntry.rank,
-                        spanY =
-                            if (communalResponsiveGrid()) {
-                                communalWidgetItemEntry.spanYNew
-                            } else {
-                                communalWidgetItemEntry.spanY
-                            },
+                        spanY = communalWidgetItemEntry.spanYNew,
                     )
                 )
 
@@ -368,13 +361,13 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         appWidgetId = 1,
                         providerInfo = providerInfoA,
                         rank = 1,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     ),
                     CommunalWidgetContentModel.Available(
                         appWidgetId = 2,
                         providerInfo = providerInfoB,
                         rank = 2,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     ),
                 )
         }
@@ -417,13 +410,13 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         appWidgetId = 1,
                         providerInfo = providerInfoA,
                         rank = 1,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     ),
                     CommunalWidgetContentModel.Available(
                         appWidgetId = 2,
                         providerInfo = providerInfoB,
                         rank = 2,
-                        spanY = if (communalResponsiveGrid()) 2 else 6,
+                        spanY = 2,
                     ),
                 )
 
@@ -438,13 +431,13 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         // Verify that provider info updated
                         providerInfo = providerInfoC,
                         rank = 1,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     ),
                     CommunalWidgetContentModel.Available(
                         appWidgetId = 2,
                         providerInfo = providerInfoB,
                         rank = 2,
-                        spanY = if (communalResponsiveGrid()) 2 else 6,
+                        spanY = 2,
                     ),
                 )
         }
@@ -948,7 +941,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         appWidgetId = 1,
                         providerInfo = providerInfoA,
                         rank = 1,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     ),
                     CommunalWidgetContentModel.Pending(
                         appWidgetId = 2,
@@ -956,7 +949,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         componentName = ComponentName("pk_2", "cls_2"),
                         icon = fakeIcon,
                         user = mainUser,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     ),
                 )
         }
@@ -1000,7 +993,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         componentName = ComponentName("pk_1", "cls_1"),
                         icon = fakeIcon,
                         user = mainUser,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     )
                 )
 
@@ -1018,30 +1011,13 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
                         appWidgetId = 1,
                         providerInfo = providerInfoA,
                         rank = 1,
-                        spanY = if (communalResponsiveGrid()) 1 else 3,
+                        spanY = 1,
                     )
                 )
         }
 
     @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun updateWidgetSpanY_updatesWidgetInDaoAndRequestsBackup_fixed() =
-        kosmos.runTest {
-            val widgetId = 1
-            val newSpanY = 6
-            val widgetIdToRankMap = emptyMap<Int, Int>()
-
-            underTest.resizeWidget(widgetId, newSpanY, widgetIdToRankMap)
-            runCurrent()
-
-            verify(communalWidgetDao)
-                .resizeWidget(widgetId, SpanValue.Fixed(newSpanY), widgetIdToRankMap)
-            verify(backupManager).dataChanged()
-        }
-
-    @Test
-    @EnableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun updateWidgetSpanY_updatesWidgetInDaoAndRequestsBackup_responsive() =
+    fun updateWidgetSpanY_updatesWidgetInDaoAndRequestsBackup() =
         kosmos.runTest {
             val widgetId = 1
             val newSpanY = 6
@@ -1077,7 +1053,7 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(FLAG_COMMUNAL_RESPONSIVE_GRID)
+            return FlagsParameterization.allCombinationsOf()
         }
 
         val PROVIDER_INFO_REQUIRES_CONFIGURATION =

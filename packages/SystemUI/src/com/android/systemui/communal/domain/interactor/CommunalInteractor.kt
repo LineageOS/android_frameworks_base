@@ -27,7 +27,6 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
-import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.doNotUseRunBlocking
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.communal.data.repository.CommunalMediaRepository
@@ -37,9 +36,6 @@ import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.domain.model.CommunalContentModel.WidgetContent
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
 import com.android.systemui.communal.shared.model.CommunalContentSize
-import com.android.systemui.communal.shared.model.CommunalContentSize.FixedSize.FULL
-import com.android.systemui.communal.shared.model.CommunalContentSize.FixedSize.HALF
-import com.android.systemui.communal.shared.model.CommunalContentSize.FixedSize.THIRD
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.communal.shared.model.CommunalWidgetContentModel
 import com.android.systemui.communal.widgets.EditWidgetsActivityStarter
@@ -531,14 +527,14 @@ constructor(
     /** A list of tutorial content to be displayed in the communal hub in tutorial mode. */
     val tutorialContent: List<CommunalContentModel.Tutorial> =
         listOf(
-            CommunalContentModel.Tutorial(id = 0, FULL),
-            CommunalContentModel.Tutorial(id = 1, THIRD),
-            CommunalContentModel.Tutorial(id = 2, THIRD),
-            CommunalContentModel.Tutorial(id = 3, THIRD),
-            CommunalContentModel.Tutorial(id = 4, HALF),
-            CommunalContentModel.Tutorial(id = 5, HALF),
-            CommunalContentModel.Tutorial(id = 6, HALF),
-            CommunalContentModel.Tutorial(id = 7, HALF),
+            CommunalContentModel.Tutorial(id = 0, CommunalContentSize.Responsive(6)),
+            CommunalContentModel.Tutorial(id = 1, CommunalContentSize.Responsive(2)),
+            CommunalContentModel.Tutorial(id = 2, CommunalContentSize.Responsive(2)),
+            CommunalContentModel.Tutorial(id = 3, CommunalContentSize.Responsive(2)),
+            CommunalContentModel.Tutorial(id = 4, CommunalContentSize.Responsive(3)),
+            CommunalContentModel.Tutorial(id = 5, CommunalContentSize.Responsive(3)),
+            CommunalContentModel.Tutorial(id = 6, CommunalContentSize.Responsive(3)),
+            CommunalContentModel.Tutorial(id = 7, CommunalContentSize.Responsive(3)),
         )
 
     /**
@@ -571,12 +567,8 @@ constructor(
 
                 // Order by creation time descending.
                 ongoingContent.sortByDescending { it.createdTimestampMillis }
-                // Resize the items.
-                if (!communalResponsiveGrid()) {
-                    ongoingContent.resizeItems()
-                }
 
-                // Return the sorted and resized items.
+                // Return the sorted items.
                 ongoingContent
             }
             .flowOn(bgDispatcher)
@@ -597,40 +589,6 @@ constructor(
                 is CommunalWidgetContentModel.Pending -> true
             }
         }
-    }
-
-    // Dynamically resizes the height of items in the list of ongoing items such that they fit in
-    // columns in as compact a space as possible.
-    //
-    // Currently there are three possible sizes. When the total number is 1, size for that  content
-    // is [FULL], when the total number is 2, size for each is [HALF], and 3, size for  each is
-    // [THIRD].
-    //
-    // This algorithm also respects each item's minimum size. All items in a column will have the
-    // same size, and all items in a column will be no smaller than any item's minimum size.
-    private fun List<CommunalContentModel.Ongoing>.resizeItems() {
-        fun resizeColumn(c: List<CommunalContentModel.Ongoing>) {
-            if (c.isEmpty()) return
-            val newSize = CommunalContentSize.toSize(span = FULL.span / c.size)
-            c.forEach { item -> item.size = newSize }
-        }
-
-        val column = mutableListOf<CommunalContentModel.Ongoing>()
-        var available = FULL.span
-
-        forEach { item ->
-            if (available < item.minSize.span) {
-                resizeColumn(column)
-                column.clear()
-                available = FULL.span
-            }
-
-            column.add(item)
-            available -= item.minSize.span
-        }
-
-        // Make sure to resize the final column.
-        resizeColumn(column)
     }
 
     companion object {
