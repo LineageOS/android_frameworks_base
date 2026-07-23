@@ -387,6 +387,16 @@ flag {
 }
 
 flag {
+    name: "ui_automation_suppress_exception_on_disconnect"
+    namespace: "accessibility"
+    description: "Downgrades the exception thrown on a failed disconnect to an error log."
+    bug: "534799297"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "volume_shortcut_silent_for_magnification"
     namespace: "accessibility"
     description: "Makes the volume shortcut not play a sound when triggering Magnification"

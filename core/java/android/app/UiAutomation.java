@@ -449,7 +449,11 @@ public final class UiAutomation {
             // Calling out without a lock held.
             mUiAutomationConnection.disconnect();
         } catch (RemoteException re) {
-            throw new RuntimeException("Error while disconnecting " + this, re);
+            if (android.view.accessibility.Flags.uiAutomationSuppressExceptionOnDisconnect()) {
+                Log.e(LOG_TAG, "Error while disconnecting " + this, re);
+            } else {
+                throw new RuntimeException("Error while disconnecting " + this, re);
+            }
         } finally {
             if (mRemoteCallbackThread != null) {
                 mRemoteCallbackThread.quit();
