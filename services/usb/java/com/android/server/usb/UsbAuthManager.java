@@ -177,6 +177,10 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
     // Is timer active for devices that need to persist after login?
     boolean mPersistAfterLoginTimerActive = false;
 
+    // Signal from activity manager that we've completed boot and can start user interaction.
+    @GuardedBy("mLock")
+    private boolean mBootCompleted = false;
+
     // Set of devices that are waiting to ask for user input.
     @GuardedBy("mLock")
     private ArrayMap<String, UsbAuthDeviceInfo> mPendingAskDevices = new ArrayMap<>();
@@ -385,8 +389,17 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
         listenForService();
     }
 
-    // Take actions after ActivityManager is ready.
-    void systemReady() {
+    // Take actions after system is ready.
+    void bootCompleted() {
+        synchronized (mLock) {
+            mBootCompleted = true;
+
+            // Clear any pending ask or allow persist device requests. These will be handled below
+            // by directly querying the list of pending devices.
+            mPendingAskDevices.clear();
+            mPendingAllowPersistedDevices.clear();
+        }
+
         if (mNotificationManager == null) {
             mNotificationManager = mContext.getSystemService(NotificationManager.class);
 
@@ -766,7 +779,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
     }
 
     // Check if ask device can send immediate response (persisted) or queue up for
-    // user interaction.
+    // user interaction (if booted).
     void checkAskDevice(String deviceAddress) {
         boolean sendAuthorization = false;
         boolean sendAskRequest = false;
@@ -792,7 +805,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                 sendAuthorization = true;
                 deviceInfo = mPendingAskDevices.remove(deviceAddress);
                 status = UsbAuthorizationStatus.AUTHORIZED;
-            } else if (device != null) {
+            } else if (device != null && mBootCompleted) {
                 sendAskRequest = true;
             }
         }

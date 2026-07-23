@@ -275,7 +275,7 @@ public class UsbAuthManagerTest {
                         mHandler,
                         mAtomicFile);
         mDeviceProvisionedListener.setAuthManager(mUsbAuthManager);
-        mUsbAuthManager.systemReady();
+        mUsbAuthManager.bootCompleted();
     }
 
     @After
@@ -766,16 +766,19 @@ public class UsbAuthManagerTest {
     }
 
     @Test
-    public void testBooted_processAwaitingOnSystemReady() throws Exception {
+    public void testBooted_processAwaitingOnBootCompleted() throws Exception {
         TestData fake0 = mTestData.get(FAKE0);
         TestData fake1 = mTestData.get(FAKE1);
+        TestData fake2 = mTestData.get(FAKE2);
+
+        // Intercept the start dialog activity and do nothing.
+        doNothing().when(mContext).startActivityAsUser(any(), any());
 
         addConnectedDevice(fake0);
         addConnectedDevice(fake1);
-        mUsbAuthManager.usbDeviceAdded(fake0.deviceAddress);
-        mUsbAuthManager.usbDeviceAdded(fake1.deviceAddress);
+        addConnectedDevice(fake2);
 
-        List<UsbAuthDeviceInfo> askList = List.of(fake0.deviceInfo);
+        List<UsbAuthDeviceInfo> askList = List.of(fake0.deviceInfo, fake2.deviceInfo);
         List<UsbAuthDeviceInfo> allowPersistList = List.of(fake1.deviceInfo);
 
         // Persist the fake used for ask (so we can just check authorization result).
@@ -787,15 +790,24 @@ public class UsbAuthManagerTest {
         // We should be starting in booted state.
         verify(mService).setSystemState(UsbAuthorizationSystemState.BOOTED);
 
-        // No device should have been authorized at this point.
+        // Add the devices.
+        mUsbAuthManager.usbDeviceAdded(fake0.deviceAddress);
+        mUsbAuthManager.usbDeviceAdded(fake1.deviceAddress);
+        mUsbAuthManager.usbDeviceAdded(fake2.deviceAddress);
+
+        // No device should have been authorized at this point and we shouldn't have started any
+        // alerts.
         verify(mService, never()).setAuthorizationStatus(any(), anyInt());
+        verify(mContext, never()).startActivityAsUser(any(), any());
 
-        // Trigger system ready which will get the pending devices and run callback handling.
-        mUsbAuthManager.systemReady();
+        // Trigger boot completed which will get the pending devices and run callback handling.
+        mUsbAuthManager.bootCompleted();
 
-        // Ask device should be authorized and allowPersist device should be denied.
+        // Devices should result in authorized, denied and starting an alert.
         verify(mService).setAuthorizationStatus(fake0.deviceInfo, AUTHORIZED);
         verify(mService).setAuthorizationStatus(fake1.deviceInfo, DENIED);
+        verify(mService, never()).setAuthorizationStatus(eq(fake2.deviceInfo), anyInt());
+        verify(mContext).startActivityAsUser(any(), any());
     }
 
     @Test
