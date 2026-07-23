@@ -7207,13 +7207,6 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    @Override
-    @android.annotation.EnforcePermission(MODIFY_AUDIO_SETTINGS_PRIVILEGED)
-    public int getInternalRingerMode() {
-        super.getInternalRingerMode_enforcePermission();
-        return getRingerModeInternal();
-    }
-
     private void ensureValidRingerMode(int ringerMode) {
         if (!isValidRingerMode(ringerMode)) {
             throw new IllegalArgumentException("Bad ringer mode " + ringerMode);
