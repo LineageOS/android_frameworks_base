@@ -1049,6 +1049,45 @@ public class AbstractAccessibilityServiceConnectionTest {
                 AccessibilityAction.ACTION_CLICK, AccessibilityAction.ACTION_EXPAND);
     }
 
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_FIX_BAD_TOKEN_EXCEPTION_ON_TEARDOWN)
+    public void onDisplayRemoved_teardown_removesTokenWithPost() {
+        IBinder mockToken = mock(IBinder.class);
+        mServiceConnection.mOverlayWindowTokens.put(Display.DEFAULT_DISPLAY, mockToken);
+
+        mServiceConnection.onDisplayRemoved(Display.DEFAULT_DISPLAY);
+
+        // verify it's removed immediately from local cache
+        assertThat(mServiceConnection.mOverlayWindowTokens.get(Display.DEFAULT_DISPLAY)).isNull();
+
+        // verify it posts to handler, so not removed immediately from wm
+        verify(mMockWindowManagerInternal, never()).removeWindowToken(
+                any(), anyBoolean(), anyBoolean(), anyInt());
+
+        // execute pending messages
+        mHandler.sendLastMessage();
+
+        verify(mMockWindowManagerInternal).removeWindowToken(
+                eq(mockToken), eq(true), eq(true), eq(Display.DEFAULT_DISPLAY));
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_FIX_BAD_TOKEN_EXCEPTION_ON_TEARDOWN)
+    public void onDisplayRemoved_legacy_removesTokenFromWindowManagerDirectly() {
+        IBinder mockToken = mock(IBinder.class);
+        mServiceConnection.mOverlayWindowTokens.put(Display.DEFAULT_DISPLAY, mockToken);
+
+        mServiceConnection.onDisplayRemoved(Display.DEFAULT_DISPLAY);
+
+        // verify it's removed immediately from local cache
+        assertThat(mServiceConnection.mOverlayWindowTokens.get(Display.DEFAULT_DISPLAY)).isNull();
+
+        // verify it calls wm synchronously
+        verify(mMockWindowManagerInternal).removeWindowToken(
+                eq(mockToken), eq(true), eq(true), eq(Display.DEFAULT_DISPLAY));
+    }
+
     private static class TestAccessibilityServiceConnection
             extends AbstractAccessibilityServiceConnection {
         int mResolvedUserId;

@@ -60,8 +60,11 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.WindowManagerImpl;
+import android.view.WindowManagerWrapper;
 import android.view.accessibility.AccessibilityCache;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityInteractionClient;
@@ -847,6 +850,7 @@ public abstract class AccessibilityService extends Service {
     private IBinder mWindowToken;
 
     private WindowManager mWindowManager;
+    private WindowManagerImpl mWindowManagerImpl;
 
     /** List of magnification controllers, mapping from displayId -> MagnificationController. */
     private final SparseArray<MagnificationController> mMagnificationControllers =
@@ -2675,11 +2679,44 @@ public abstract class AccessibilityService extends Service {
         // Guarantee that we always return the same window manager instance.
         if (WINDOW_SERVICE.equals(name)) {
             if (mWindowManager == null) {
-                mWindowManager = (WindowManager) getBaseContext().getSystemService(name);
-                final WindowManagerImpl wm = (WindowManagerImpl) mWindowManager;
-                // Set e default token obtained from the connection to ensure client could use
-                // accessibility overlay.
-                wm.setDefaultToken(mWindowToken);
+                if (android.view.accessibility.Flags.fixBadTokenExceptionOnTeardown()) {
+                    final WindowManager delegate =
+                            (WindowManager) getBaseContext().getSystemService(name);
+                    if (delegate instanceof WindowManagerImpl) {
+                        mWindowManagerImpl = (WindowManagerImpl) delegate;
+                        // Set the default token obtained from the connection to ensure
+                        // client could use accessibility overlay.
+                        mWindowManagerImpl.setDefaultToken(mWindowToken);
+                    }
+
+                    mWindowManager = new WindowManagerWrapper(delegate) {
+                        @Override
+                        public void addView(View view, ViewGroup.LayoutParams params) {
+                            if (AccessibilityService.this.mWindowToken == null) {
+                                Log.w(LOG_TAG, "Ignoring addView because service is tearing down.");
+                                return;
+                            }
+                            super.addView(view, params);
+                        }
+
+                        @Override
+                        public void updateViewLayout(View view, ViewGroup.LayoutParams params) {
+                            if (AccessibilityService.this.mWindowToken == null) {
+                                Log.w(LOG_TAG,
+                                        "Ignoring updateViewLayout because service is tearing "
+                                                + "down.");
+                                return;
+                            }
+                            super.updateViewLayout(view, params);
+                        }
+                    };
+                } else {
+                    mWindowManager = (WindowManager) getBaseContext().getSystemService(name);
+                    final WindowManagerImpl wm = (WindowManagerImpl) mWindowManager;
+                    // Set the default token obtained from the connection to ensure client could use
+                    // accessibility overlay.
+                    wm.setDefaultToken(mWindowToken);
+                }
             }
             return mWindowManager;
         }
@@ -2821,9 +2858,15 @@ public abstract class AccessibilityService extends Service {
 
                 // The client may have already obtained the window manager, so
                 // update the default token on whatever manager we gave them.
-                if (mWindowManager != null) {
-                    final WindowManagerImpl wm = (WindowManagerImpl) mWindowManager;
-                    wm.setDefaultToken(mWindowToken);
+                if (android.view.accessibility.Flags.fixBadTokenExceptionOnTeardown()) {
+                    if (mWindowManagerImpl != null) {
+                        mWindowManagerImpl.setDefaultToken(mWindowToken);
+                    }
+                } else {
+                    if (mWindowManager != null) {
+                        final WindowManagerImpl wm = (WindowManagerImpl) mWindowManager;
+                        wm.setDefaultToken(mWindowToken);
+                    }
                 }
             }
 
