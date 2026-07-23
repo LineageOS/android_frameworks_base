@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util.kotlin
+package com.android.systemui.packagemanager
 
 import android.annotation.UserHandleAware
 import android.annotation.WorkerThread

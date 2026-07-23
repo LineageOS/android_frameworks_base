@@ -716,6 +716,7 @@ pod_monolith_api_modules = [
     "com.android.systemui.notifications.visualalerts.briefs.shared_api",
     "com.android.systemui.notifications.visualalerts.headsup_api",
     "com.android.systemui.notifications.visualalerts_api",
+    "com.android.systemui.packagemanager_api",
     "com.android.systemui.qs.panels.data_api",
     "com.android.systemui.qs.panels.domain_api",
     "com.android.systemui.qs.panels.shared_api",
