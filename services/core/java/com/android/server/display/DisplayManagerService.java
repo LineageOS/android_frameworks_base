@@ -201,8 +201,8 @@ import android.view.DisplayEventReceiver;
 import android.view.DisplayInfo;
 import android.view.Surface;
 import android.view.SurfaceControl;
-import android.view.WindowId;
 import android.view.SurfaceControl.RefreshRateRange;
+import android.view.WindowId;
 import android.window.DisplayWindowPolicyController;
 import android.window.InputTransferToken;
 import android.window.ScreenCapture;
@@ -914,10 +914,10 @@ public final class DisplayManagerService extends SystemService {
                 && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
             // If there are multiple displays in the topology, restore the saved topology
             // immediately.
-            mDisplayTopologyCoordinator.reloadTopologies(
+            mDisplayTopologyCoordinator.reloadUserTopologies(
                     to.getUserIdentifier(), /* isUserSwitching= */ true);
         } else {
-            scheduleTopologiesReload(to.getUserIdentifier(), /* isUserSwitching= */ true);
+            scheduleUserTopologiesReload(to.getUserIdentifier(), /* isUserSwitching= */ true);
         }
         mLogicalDisplayMapper.forEachLocked(logicalDisplay ->
                 configurePreferredDisplayModeLocked(logicalDisplay, to.getUserIdentifier()));
@@ -975,10 +975,11 @@ public final class DisplayManagerService extends SystemService {
                         && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
                     // If there are multiple displays in the topology, restore the saved topology
                     // immediately.
-                    mDisplayTopologyCoordinator.reloadTopologies(
+                    mDisplayTopologyCoordinator.reloadUserTopologies(
                             to.getUserIdentifier(), /* isUserSwitching= */ true);
                 } else {
-                    scheduleTopologiesReload(to.getUserIdentifier(), /* isUserSwitching= */ true);
+                    scheduleUserTopologiesReload(to.getUserIdentifier(),
+                            /* isUserSwitching= */ true);
                 }
             }
         }
@@ -1080,10 +1081,10 @@ public final class DisplayManagerService extends SystemService {
                 && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
             // If there are multiple displays in the topology, restore the saved topology
             // immediately.
-            mDisplayTopologyCoordinator.reloadTopologies(mCurrentUserId,
-                    /* isUserSwitching= */ false);
+            mDisplayTopologyCoordinator.loadTopologies();
         } else {
-            scheduleTopologiesReload(mCurrentUserId, /* isUserSwitching= */ false);
+            Slog.d(TAG, "Scheduling topologies load");
+            BackgroundThread.getHandler().post(mDisplayTopologyCoordinator::loadTopologies);
         }
 
         mSecondaryDisplayPolicy.forceEnableMirrorBuiltInDisplaySettingIfNeeded();
@@ -1145,12 +1146,12 @@ public final class DisplayManagerService extends SystemService {
         return mDisplayNotificationManager;
     }
 
-    private void scheduleTopologiesReload(final int userId, final boolean isUserSwitching) {
+    private void scheduleUserTopologiesReload(final int userId, final boolean isUserSwitching) {
         // Need background thread due to xml files read operations not allowed on Display thread
-        Slog.d(TAG, "Scheduling topologies reload, userId=" + userId + " isUserSwitching="
+        Slog.d(TAG, "Scheduling user topologies reload, userId=" + userId + " isUserSwitching="
                 + isUserSwitching);
         BackgroundThread.getHandler().post(() ->
-                mDisplayTopologyCoordinator.reloadTopologies(
+                mDisplayTopologyCoordinator.reloadUserTopologies(
                         userId, isUserSwitching));
     }
 
@@ -7750,7 +7751,7 @@ public final class DisplayManagerService extends SystemService {
         public void reloadTopologies(final int userId) {
             // Reload topologies only if the userId matches the current user id.
             if (userId == mCurrentUserId) {
-                scheduleTopologiesReload(mCurrentUserId, /*isUserSwitching=*/ false);
+                scheduleUserTopologiesReload(mCurrentUserId, /*isUserSwitching=*/ false);
             }
         }
     }

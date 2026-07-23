@@ -47,6 +47,16 @@ flag {
 }
 
 flag {
+    name: "last_used_topologies_store"
+    namespace: "display_manager"
+    description: "Keep a store of the last used topologies for new users and the headless system user."
+    bug: "490083257"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "skip_transition_phase_for_docked_device_state"
     namespace: "display_manager"
     description: "Skip the transition phase when entering the docked device state."
