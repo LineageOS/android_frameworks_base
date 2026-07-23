@@ -1118,6 +1118,70 @@ public class PowerManagerServiceTest {
     }
 
     @Test
+    public void testPartialSleepWakelock_allowsTransitionToDozeWhenAwake() {
+        createService();
+        startSystem();
+        manageSleeplockPermission(true);
+
+        assertWithMessage("Device is not setup as awake")
+                .that(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(WAKEFULNESS_AWAKE);
+
+        final String tag = "sleeplock1";
+        final String packageName = "pkg.name";
+        final IBinder token = new Binder();
+        final int flags = PowerManager.PARTIAL_SLEEP_WAKE_LOCK;
+        mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, packageName,
+                null /* workSource */, null /* historyTag */, Display.INVALID_DISPLAY,
+                null /* callback */);
+        advanceTime(1000);
+
+        // Transition to doze while awake (e.g. on screen timeout)
+        mService.dozePowerGroupLocked(Display.DEFAULT_DISPLAY_GROUP, mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, 1000,
+                /* allowSleepToDozeTransition= */ false);
+        advanceTime(1000);
+
+        assertWithMessage("Device did not transition to dozing while awake with sleeplock")
+                .that(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(WAKEFULNESS_DOZING);
+
+        mService.getBinderServiceInstance().releaseWakeLock(token, /* flags= */ 0);
+    }
+
+    @Test
+    public void testPartialSleepWakelock_allowsTransitionToDreamWhenAwake() {
+        createService();
+        startSystem();
+        manageSleeplockPermission(true);
+        setDreamPolicyAllowedAlways();
+
+        assertWithMessage("Device is not setup as awake")
+                .that(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(WAKEFULNESS_AWAKE);
+
+        final String tag = "sleeplock1";
+        final String packageName = "pkg.name";
+        final IBinder token = new Binder();
+        final int flags = PowerManager.PARTIAL_SLEEP_WAKE_LOCK;
+        mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, packageName,
+                null /* workSource */, null /* historyTag */, Display.INVALID_DISPLAY,
+                null /* callback */);
+        advanceTime(1000);
+
+        // Transition to dream while awake (e.g. on screen timeout with dream enabled)
+        mService.dreamPowerGroupLocked(Display.DEFAULT_DISPLAY_GROUP,
+                mClock.now(), /* uid= */ 1000, /* allowWake= */ false);
+        advanceTime(1000);
+
+        assertWithMessage("Device did not transition to dreaming while awake with sleeplock")
+                .that(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(WAKEFULNESS_DREAMING);
+
+        mService.getBinderServiceInstance().releaseWakeLock(token, /* flags= */ 0);
+    }
+
+    @Test
     public void testPartialSleepWakelock_multiplePowerGroups() {
         manageSleeplockPermission(true);
         // setup
