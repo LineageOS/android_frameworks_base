@@ -37,7 +37,6 @@ import static com.android.server.job.JobSchedulerService.sElapsedRealtimeClock;
 import static com.android.server.job.controllers.FlexibilityController.FLEXIBLE_CONSTRAINTS;
 import static com.android.server.job.controllers.FlexibilityController.FcConfig.DEFAULT_FALLBACK_FLEXIBILITY_DEADLINES;
 import static com.android.server.job.controllers.FlexibilityController.FcConfig.DEFAULT_UNSEEN_CONSTRAINT_GRACE_PERIOD_MS;
-import static com.android.server.job.controllers.FlexibilityController.FcConfig.KEY_APPLIED_CONSTRAINTS;
 import static com.android.server.job.controllers.FlexibilityController.FcConfig.KEY_DEADLINE_PROXIMITY_LIMIT;
 import static com.android.server.job.controllers.FlexibilityController.FcConfig.KEY_FALLBACK_FLEXIBILITY_DEADLINE;
 import static com.android.server.job.controllers.FlexibilityController.FcConfig.KEY_FALLBACK_FLEXIBILITY_DEADLINES;
@@ -48,7 +47,6 @@ import static com.android.server.job.controllers.FlexibilityController.SYSTEM_WI
 import static com.android.server.job.controllers.JobStatus.CONSTRAINT_BATTERY_NOT_LOW;
 import static com.android.server.job.controllers.JobStatus.CONSTRAINT_CHARGING;
 import static com.android.server.job.controllers.JobStatus.CONSTRAINT_CONNECTIVITY;
-import static com.android.server.job.controllers.JobStatus.CONSTRAINT_CONTENT_TRIGGER;
 import static com.android.server.job.controllers.JobStatus.CONSTRAINT_FLEXIBLE;
 import static com.android.server.job.controllers.JobStatus.CONSTRAINT_IDLE;
 import static com.android.server.job.controllers.JobStatus.NO_LATEST_RUNTIME;
@@ -83,6 +81,8 @@ import android.net.NetworkRequest;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.telephony.TelephonyManager;
 import android.telephony.UiccSlotMapping;
@@ -93,6 +93,7 @@ import android.util.SparseArray;
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
+import com.android.server.job.Flags;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.job.JobStore;
@@ -101,6 +102,7 @@ import libcore.junit.util.compat.CoreCompatChangeRule;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
@@ -119,7 +121,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
 
+@EnableFlags(Flags.FLAG_FLEX_EVERYTHING)
 public class FlexibilityControllerTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final String SOURCE_PACKAGE = "com.android.frameworks.mockingservicestests";
     private static final int SOURCE_USER_ID = 0;
     private static final long FROZEN_TIME = 100L;
@@ -226,7 +232,6 @@ public class FlexibilityControllerTest {
                         + ",200=50|60|70|80"
                         + ",100=50|60|70|80");
         setDeviceConfigLong(KEY_DEADLINE_PROXIMITY_LIMIT, 0L);
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, FLEXIBLE_CONSTRAINTS);
         waitForQuietModuleThread();
 
         verify(mContext).registerReceiver(receiverCaptor.capture(),
@@ -308,118 +313,6 @@ public class FlexibilityControllerTest {
             assertEquals(Integer.bitCount(FLEXIBLE_CONSTRAINTS),
                     defaultPercentsToDrop.valueAt(i).length);
         }
-    }
-
-    @Test
-    public void testAppliedConstraints() {
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, FLEXIBLE_CONSTRAINTS);
-
-        // Add connectivity to require 4 constraints
-        JobStatus connJs = createJobStatus("testAppliedConstraints",
-                createJob(0).setRequiredNetworkType(NETWORK_TYPE_ANY));
-        JobStatus nonConnJs = createJobStatus("testAppliedConstraints",
-                createJob(1).setRequiredNetworkType(NETWORK_TYPE_NONE));
-
-        mFlexibilityController.maybeStartTrackingJobLocked(connJs, null);
-        mFlexibilityController.maybeStartTrackingJobLocked(nonConnJs, null);
-
-        assertEquals(4, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(3, nonConnJs.getNumAppliedFlexibleConstraints());
-
-        mFlexibilityController.setConstraintSatisfied(
-                CONSTRAINT_BATTERY_NOT_LOW, true,
-                JobSchedulerService.sElapsedRealtimeClock.millis() - HOUR_IN_MILLIS);
-        mFlexibilityController.setConstraintSatisfied(
-                CONSTRAINT_CHARGING, false,
-                JobSchedulerService.sElapsedRealtimeClock.millis() - HOUR_IN_MILLIS);
-        mFlexibilityController.setConstraintSatisfied(
-                CONSTRAINT_IDLE, false,
-                JobSchedulerService.sElapsedRealtimeClock.millis() - HOUR_IN_MILLIS);
-        mFlexibilityController.setConstraintSatisfied(
-                CONSTRAINT_CONNECTIVITY, true,
-                JobSchedulerService.sElapsedRealtimeClock.millis() - HOUR_IN_MILLIS);
-        connJs.setTransportAffinitiesSatisfied(true);
-
-        synchronized (mFlexibilityController.mLock) {
-            assertFalse(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertFalse(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS,
-                CONSTRAINT_BATTERY_NOT_LOW | CONSTRAINT_CONNECTIVITY);
-        waitForQuietModuleThread();
-
-        // Only battery-not-low (which is satisfied) applies to the non-connectivity job, so it
-        // should be able to run.
-        assertEquals(2, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(1, nonConnJs.getNumAppliedFlexibleConstraints());
-        synchronized (mFlexibilityController.mLock) {
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, CONSTRAINT_BATTERY_NOT_LOW);
-        waitForQuietModuleThread();
-
-        assertEquals(1, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(1, nonConnJs.getNumAppliedFlexibleConstraints());
-        synchronized (mFlexibilityController.mLock) {
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, CONSTRAINT_CONNECTIVITY);
-        waitForQuietModuleThread();
-
-        // No constraints apply to the non-connectivity job, so it should be able to run.
-        assertEquals(1, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(0, nonConnJs.getNumAppliedFlexibleConstraints());
-        synchronized (mFlexibilityController.mLock) {
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, CONSTRAINT_CHARGING);
-        waitForQuietModuleThread();
-
-        assertEquals(1, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(1, nonConnJs.getNumAppliedFlexibleConstraints());
-        synchronized (mFlexibilityController.mLock) {
-            assertFalse(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertFalse(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, 0);
-        waitForQuietModuleThread();
-
-        // No constraints apply, so they should be able to run.
-        assertEquals(0, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(0, nonConnJs.getNumAppliedFlexibleConstraints());
-        synchronized (mFlexibilityController.mLock) {
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-
-        // Invalid constraint to apply.
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, CONSTRAINT_CONTENT_TRIGGER);
-        waitForQuietModuleThread();
-
-        // No constraints apply, so they should be able to run.
-        assertEquals(0, connJs.getNumAppliedFlexibleConstraints());
-        assertEquals(0, nonConnJs.getNumAppliedFlexibleConstraints());
-        synchronized (mFlexibilityController.mLock) {
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(connJs));
-            assertTrue(mFlexibilityController.hasEnoughSatisfiedConstraintsLocked(nonConnJs));
-        }
-    }
-
-    @Test
-    public void testOnConstantsUpdated_AppliedConstraints() {
-        JobStatus js = createJobStatus("testDefaultFlexibilityConfig", createJob(0));
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, 0);
-        assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(js));
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, FLEXIBLE_CONSTRAINTS);
-        assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(js));
     }
 
     @Test
@@ -1924,9 +1817,6 @@ public class FlexibilityControllerTest {
 
         mFlexibilityController.maybeStartTrackingJobLocked(js, null);
         assertTrue(js.isConstraintSatisfied(CONSTRAINT_FLEXIBLE));
-
-        setDeviceConfigInt(KEY_APPLIED_CONSTRAINTS, FLEXIBLE_CONSTRAINTS);
-        assertFalse(mFlexibilityController.isEnabled());
 
         ArrayList<ArraySet<JobStatus>> jobs =
                 mFlexibilityController.mFlexibilityTracker.getArrayList();

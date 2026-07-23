@@ -66,6 +66,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
+import com.android.server.job.Flags;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.utils.AlarmQueue;
 
@@ -137,7 +138,24 @@ public final class FlexibilityController extends StateController {
 
     /** Set of constraints that will be used in the flex policy. */
     @GuardedBy("mLock")
-    private int mAppliedConstraints = FcConfig.DEFAULT_APPLIED_CONSTRAINTS;
+    private int mAppliedConstraints;
+
+    /**
+     * Returns the constraints defined by the Aconfig flags.
+     */
+    private int getFlagsAppliedConstraints(int supportedFlexConstraints) {
+        if (Flags.flexEverything()) {
+            return supportedFlexConstraints;
+        } else if (Flags.flexChargingOriented()) {
+            return (CONSTRAINT_CHARGING | CONSTRAINT_BATTERY_NOT_LOW) & supportedFlexConstraints;
+        } else if (Flags.flexPreferredConnectivityOriented()) {
+            // Connectivity constraint is to apply ethernet and wifi network constraints
+            // if job requires connectivity but does not specify metered or unmetered connectivity.
+            return (CONSTRAINT_CONNECTIVITY | CONSTRAINT_BATTERY_NOT_LOW)
+                    & supportedFlexConstraints;
+        }
+        return 0;
+    }
 
     private long mMinTimeBetweenFlexibilityAlarmsMs =
             FcConfig.DEFAULT_MIN_TIME_BETWEEN_FLEXIBILITY_ALARMS_MS;
@@ -328,9 +346,6 @@ public final class FlexibilityController extends StateController {
     @GuardedBy("mLock")
     private final ArraySet<String> mPackagesToCheck = new ArraySet<>();
 
-    @GuardedBy("mLock")
-    private boolean mLocalOverride;
-
     public FlexibilityController(
             JobSchedulerService service, PrefetchController prefetchController) {
         super(service);
@@ -344,9 +359,11 @@ public final class FlexibilityController extends StateController {
             // TODO(236261941): handle devices without a battery
             mSupportedFlexConstraints = FLEXIBLE_CONSTRAINTS;
         }
-        mFlexibilityEnabled = (mAppliedConstraints & mSupportedFlexConstraints) != 0;
-        mFlexibilityTracker = new FlexibilityTracker(Integer.bitCount(mSupportedFlexConstraints));
         mFcConfig = new FcConfig();
+        mAppliedConstraints = getFlagsAppliedConstraints(mSupportedFlexConstraints)
+                & mFcConfig.APPLIED_CONSTRAINTS;
+        mFlexibilityEnabled = mAppliedConstraints != 0;
+        mFlexibilityTracker = new FlexibilityTracker(Integer.bitCount(mSupportedFlexConstraints));
         mFlexibilityAlarmQueue = new FlexibilityAlarmQueue(
                 mContext, AppSchedulingModuleThread.get().getLooper());
         mPercentsToDropConstraints =
@@ -356,19 +373,36 @@ public final class FlexibilityController extends StateController {
 
         if (mFlexibilityEnabled) {
             mSpecialAppTracker.startTracking();
+            mPrefetchController.registerPrefetchChangedListener(mPrefetchChangedListener);
         }
+    }
+
+    @GuardedBy("mLock")
+    private boolean updateAppliedConstraintsLocked() {
+        final int newAppliedConstraints = getFlagsAppliedConstraints(mSupportedFlexConstraints)
+                & mFcConfig.APPLIED_CONSTRAINTS;
+        if (mAppliedConstraints != newAppliedConstraints) {
+            mAppliedConstraints = newAppliedConstraints;
+            final boolean newFlexibilityEnabled = mAppliedConstraints != 0;
+            if (mFlexibilityEnabled != newFlexibilityEnabled) {
+                mFlexibilityEnabled = newFlexibilityEnabled;
+                if (mFlexibilityEnabled) {
+                    mPrefetchController.registerPrefetchChangedListener(mPrefetchChangedListener);
+                    mSpecialAppTracker.startTracking();
+                } else {
+                    mPrefetchController.unRegisterPrefetchChangedListener(
+                            mPrefetchChangedListener);
+                    mSpecialAppTracker.stopTracking();
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     @Override
     public void onSystemServicesReady() {
         mSpecialAppTracker.onSystemServicesReady();
-    }
-
-    @Override
-    public void startTrackingLocked() {
-        if (mFlexibilityEnabled) {
-            mPrefetchController.registerPrefetchChangedListener(mPrefetchChangedListener);
-        }
     }
 
     /**
@@ -379,7 +413,7 @@ public final class FlexibilityController extends StateController {
     public void maybeStartTrackingJobLocked(JobStatus js, JobStatus lastJob) {
         if (js.hasFlexibilityConstraint()) {
             final long nowElapsed = sElapsedRealtimeClock.millis();
-            if (mSupportedFlexConstraints == 0) {
+            if (!mFlexibilityEnabled) {
                 js.setFlexibilityConstraintSatisfied(nowElapsed, true);
                 return;
             }
@@ -1070,9 +1104,7 @@ public final class FlexibilityController extends StateController {
                         final long nowElapsed = sElapsedRealtimeClock.millis();
                         final ArraySet<JobStatus> changedJobs = new ArraySet<>();
 
-                        final int numAppliedSystemWideConstraints = Integer.bitCount(
-                                mAppliedConstraints & SYSTEM_WIDE_FLEXIBLE_CONSTRAINTS);
-                        for (int o = 0; o <= numAppliedSystemWideConstraints; ++o) {
+                        for (int o = 0; o < mFlexibilityTracker.size(); ++o) {
                             final ArraySet<JobStatus> jobsByNumConstraints = mFlexibilityTracker
                                     .getJobsByNumRequiredConstraints(o);
 
@@ -1172,7 +1204,7 @@ public final class FlexibilityController extends StateController {
         static final String KEY_UNSEEN_CONSTRAINT_GRACE_PERIOD_MS =
                 FC_CONFIG_PREFIX + "unseen_constraint_grace_period_ms";
 
-        static final int DEFAULT_APPLIED_CONSTRAINTS = 0;
+        static final int DEFAULT_APPLIED_CONSTRAINTS = FLEXIBLE_CONSTRAINTS;
         @VisibleForTesting
         static final long DEFAULT_DEADLINE_PROXIMITY_LIMIT_MS = 15 * MINUTE_IN_MILLIS;
         @VisibleForTesting
@@ -1303,20 +1335,8 @@ public final class FlexibilityController extends StateController {
                     APPLIED_CONSTRAINTS =
                             properties.getInt(key, DEFAULT_APPLIED_CONSTRAINTS)
                                     & mSupportedFlexConstraints;
-                    if (mAppliedConstraints != APPLIED_CONSTRAINTS) {
-                        mAppliedConstraints = APPLIED_CONSTRAINTS;
+                    if (updateAppliedConstraintsLocked()) {
                         mShouldReevaluateConstraints = true;
-                        if (mAppliedConstraints != 0) {
-                            mFlexibilityEnabled = true;
-                            mPrefetchController
-                                    .registerPrefetchChangedListener(mPrefetchChangedListener);
-                            mSpecialAppTracker.startTracking();
-                        } else {
-                            mFlexibilityEnabled = false;
-                            mPrefetchController
-                                    .unRegisterPrefetchChangedListener(mPrefetchChangedListener);
-                            mSpecialAppTracker.stopTracking();
-                        }
                     }
                     break;
                 case KEY_RESCHEDULED_JOB_DEADLINE_MS:
@@ -1932,27 +1952,6 @@ public final class FlexibilityController extends StateController {
         }
     }
 
-    /**
-     * If {@code override} is true, uses {@code appliedConstraints} for flex policy evaluation,
-     * overriding anything else that was set. If {@code override} is false, any previous calls
-     * will be discarded and the policy will be reset to the normal default policy.
-     */
-    public void setLocalPolicyForTesting(boolean override, int appliedConstraints) {
-        synchronized (mLock) {
-            final boolean recheckJobs = mLocalOverride != override
-                    || mAppliedConstraints != appliedConstraints;
-            mLocalOverride = override;
-            if (mLocalOverride) {
-                mAppliedConstraints = appliedConstraints;
-            } else {
-                mAppliedConstraints = mFcConfig.APPLIED_CONSTRAINTS;
-            }
-            if (recheckJobs) {
-                mHandler.obtainMessage(MSG_CHECK_ALL_JOBS).sendToTarget();
-            }
-        }
-    }
-
     @Override
     @GuardedBy("mLock")
     public void dumpConstants(IndentingPrintWriter pw) {
@@ -1962,9 +1961,6 @@ public final class FlexibilityController extends StateController {
     @Override
     @GuardedBy("mLock")
     public void dumpControllerStateLocked(IndentingPrintWriter pw, Predicate<JobStatus> predicate) {
-        if (mLocalOverride) {
-            pw.println("Local override active");
-        }
         pw.print("Applied Flexible Constraints:");
         JobStatus.dumpConstraints(pw, mAppliedConstraints);
         pw.println();
