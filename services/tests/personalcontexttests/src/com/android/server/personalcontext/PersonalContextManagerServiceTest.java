@@ -488,9 +488,14 @@ public class PersonalContextManagerServiceTest {
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
 
-        // Resource value is false.
+        // Resource value and secure settings are false.
         mContext.getOrCreateTestableResources()
                 .addOverride(R.bool.config_personalContextPerAppSettingDefault, false);
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                0,
+                USER_ID_1);
 
         boolean result =
                 mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
@@ -503,6 +508,27 @@ public class PersonalContextManagerServiceTest {
                         true);
 
         result = mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_APP_SETTING_RESOURCE_DEFAULT)
+    public void testIsPersonalContextModeEnabled_resourceFalseSettingTrue_returnsTrue() {
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
+                .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
+
+        // Resource value is false.
+        mContext.getOrCreateTestableResources()
+                .addOverride(R.bool.config_personalContextPerAppSettingDefault, false);
+        // Secure setting returns true.
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                1,
+                USER_ID_1);
+
+        boolean result =
+                mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
         assertThat(result).isTrue();
     }
 
