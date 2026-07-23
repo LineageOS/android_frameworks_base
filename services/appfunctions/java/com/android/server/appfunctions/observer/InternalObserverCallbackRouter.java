@@ -46,8 +46,10 @@ import com.android.server.appfunctions.ServiceConfig;
 import com.android.server.appfunctions.VisibilityHelper;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -616,35 +618,41 @@ class InternalObserverCallbackRouter {
         }
     }
 
-    void onAllowlistChanged(@NonNull String callingPackage) {
+    @NonNull
+    CompletableFuture<Void> onAllowlistChanged(@NonNull String callingPackage) {
         if (!Flags.enableAllowlistInGetStateApi()) {
-            return;
+            return CompletableFuture.completedFuture(null);
         }
+        List<CompletableFuture<Void>> futures = new ArrayList<>();
         mInternalCallbacks.broadcast(
                 (callback, cookie) -> {
                     if (cookie instanceof CallerIdentity callerIdentity) {
                         if (callerIdentity.getCallingPackageName().equals(callingPackage)) {
-                            getAppFunctionPackages()
-                                    .whenComplete(
-                                            (appFunctionPackages, exception) -> {
-                                                if (exception != null) {
-                                                    Slog.e(
-                                                            TAG,
-                                                            "Failed to get app function packages"
-                                                                    + " for notifying allowlist"
-                                                                    + " changes.",
-                                                            exception);
-                                                    return;
-                                                }
-                                                filterAndNotifyPackages(
-                                                        appFunctionPackages,
-                                                        callerIdentity,
-                                                        callback,
-                                                        "onAllowlistChanged");
-                                            });
+                            CompletableFuture<Void> future =
+                                    getAppFunctionPackages()
+                                            .thenAcceptAsync(
+                                                    (appFunctionPackages) ->
+                                                            filterAndNotifyPackages(
+                                                                    appFunctionPackages,
+                                                                    callerIdentity,
+                                                                    callback,
+                                                                    "onAllowlistChanged"),
+                                                    mExecutor)
+                                            .exceptionally(
+                                                    (exception) -> {
+                                                        Slog.e(
+                                                                TAG,
+                                                                "Failed to get app function"
+                                                                        + " packages for notifying"
+                                                                        + " allowlist changes.",
+                                                                exception);
+                                                        return null;
+                                                    });
+                            futures.add(future);
                         }
                     }
                 });
+        return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]));
     }
 
     private final class IBinderFrozenStateCallback implements IBinder.FrozenStateChangeCallback {
