@@ -6819,7 +6819,23 @@
   <java-symbol type="xml" name="carrier_pins" />
   <!-- NPU Manager -->
   <java-symbol type="string" name="config_defaultNpuModelLoadingPolicy" />
-
   <java-symbol type="string" name="config_defaultHelpPackage" />
+
+  <!-- Registered App Store (RAS) transition dialog symbols -->
+  <java-symbol type="layout" name="ras_lost_dialog" />
+  <java-symbol type="string" name="ras_lost_dialog_message" />
+  <java-symbol type="string" name="ras_lost_detail_risk" />
+  <java-symbol type="id" name="ras_dialog_message" />
+  <java-symbol type="id" name="ras_dialog_settings_message" />
+  <java-symbol type="id" name="ras_dialog_button" />
+
+  <java-symbol type="layout" name="ras_gained_dialog" />
+  <java-symbol type="string" name="ras_gained_detail_developer" />
+  <java-symbol type="string" name="ras_gained_detail_developer_generic" />
+  <java-symbol type="string" name="ras_gained_detail_learn_more" />
+  <java-symbol type="string" name="ras_gained_detail_terms" />
+  <java-symbol type="id" name="ras_dialog_developer_message" />
+  <java-symbol type="id" name="ras_dialog_learn_more_message" />
+  <java-symbol type="id" name="ras_dialog_terms_message" />
 </resources>
 
