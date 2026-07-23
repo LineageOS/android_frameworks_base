@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.content.Intent;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
@@ -102,7 +103,10 @@ public class ContextUnderstanderServiceTest {
                 };
         service.setExecutor(Runnable::run);
 
-        final IUnderstander understander = (IUnderstander) service.onBind(null);
+        final Intent intent = new Intent();
+        intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, true);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(intent);
         final IOpCallback opCallback = mock(IOpCallback.Stub.class);
 
         understander.understand(
