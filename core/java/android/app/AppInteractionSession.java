@@ -49,6 +49,11 @@ import java.util.function.Consumer;
  * session can be used to keep track of the user consent for the lifetime of the session. Temporary
  * consent (e.g., "allow this time") persists for the lifetime of the session.
  *
+ * <p>The session will be automatically closed when reaching the maximum allowed lifetime. The
+ * session owner will be notified of the close event via the {@link
+ * AppInteractionSession.LifecycleListener#onAppInteractionSessionClosed} with {@link
+ * AppInteractionSession#CLOSE_REASON_TIMEOUT}.
+ *
  * @see AppInteractionManager#createSession
  */
 @FlaggedApi(FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
@@ -385,7 +390,8 @@ public final class AppInteractionSession implements AutoCloseable {
                 @NonNull Consumer<IntentSender> onStartIntentSenderCallback,
                 @NonNull List<String> additionalTargetPackages,
                 @NonNull Bundle extras) {
-            mOnStartIntentSenderCallbackExecutor = Objects.requireNonNull(onStartIntentSenderCallbackExecutor);
+            mOnStartIntentSenderCallbackExecutor =
+                    Objects.requireNonNull(onStartIntentSenderCallbackExecutor);
             mOnStartIntentSenderCallback = Objects.requireNonNull(onStartIntentSenderCallback);
             mAdditionalTargetPackages = Objects.requireNonNull(additionalTargetPackages);
             mExtras = Objects.requireNonNull(extras);
@@ -483,7 +489,8 @@ public final class AppInteractionSession implements AutoCloseable {
                     throw new IllegalStateException("OnStartIntentSenderCallback is not set.");
                 }
                 if (mOnStartIntentSenderCallbackExecutor == null) {
-                    throw new IllegalStateException("OnStartIntentSenderCallbackExecutor is not set.");
+                    throw new IllegalStateException(
+                            "OnStartIntentSenderCallbackExecutor is not set.");
                 }
                 return new UpdateParams(
                         mOnStartIntentSenderCallbackExecutor,
