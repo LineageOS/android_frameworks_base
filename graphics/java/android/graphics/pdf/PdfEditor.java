@@ -16,6 +16,8 @@
 
 package android.graphics.pdf;
 
+import static java.lang.ref.Reference.reachabilityFence;
+
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,8 +35,16 @@ import libcore.io.IoUtils;
 
 import java.io.IOException;
 
+
 /**
  * Class for editing PDF files.
+ * All methods with a parameter of type {@link RectCart} instead of {@link Rect} use different
+ * coordinate system than Android Graphics. The origin (0,0) is in the left bottom corner instead
+ * of the left top corner. Also, vertical axis increases upwards, while the horizontal axis
+ * increases to the right (Cartesian coordinate system). Transformation matrices are not affected
+ * by this coordinate system change with a single exception: rotations have opposite sign compared
+ * to standard Android Graphics. You can safely use {@link Matrix}, just remember to adjust
+ * rotation angle signs.
  */
 @Hide
 public final class PdfEditor {
@@ -127,6 +137,36 @@ public final class PdfEditor {
 
     /**
      * Sets a transformation and clip for a given page. The transformation matrix if
+     * non-null must be affine as per {@link android.graphics.Matrix#isAffine()}.
+     *
+     * @param pageIndex The page whose transform to set.
+     * @param transform The transformation to apply.
+     * @param clip The clip to apply.
+     */
+    public void setTransformAndClip(int pageIndex, @Nullable Matrix transform,
+            @NonNull RectCart clip) {
+        throwIfClosed();
+        throwIfPageNotInDocument(pageIndex);
+        throwIfNotNullAndNotAffine(transform);
+        throwIfClippingBoxNull(clip);
+
+        if (transform == null) {
+            transform = Matrix.IDENTITY_MATRIX;
+        }
+
+        synchronized (sPdfiumLock) {
+            try {
+                nativeSetTransformAndClip2(mNativeDocument, pageIndex, transform.ni(),
+                        clip.left, clip.top, clip.right, clip.bottom);
+            } finally {
+                reachabilityFence(this);
+                reachabilityFence(transform);
+            }
+        }
+    }
+
+    /**
+     * Sets a transformation and clip for a given page. The transformation matrix if
      * non-null must be affine as per {@link android.graphics.Matrix#isAffine()}. If
      * the clip is null, then no clipping is performed.
      *
@@ -138,7 +178,7 @@ public final class PdfEditor {
             @Nullable Rect clip) {
         throwIfClosed();
         throwIfPageNotInDocument(pageIndex);
-        throwIfNotNullAndNotAfine(transform);
+        throwIfNotNullAndNotAffine(transform);
         if (transform == null) {
             transform = Matrix.IDENTITY_MATRIX;
         }
@@ -159,7 +199,7 @@ public final class PdfEditor {
     }
 
     /**
-     * Gets the size of a given page in mils (1/72").
+     * Gets the size of a given page in points (1/72").
      *
      * @param pageIndex The page index.
      * @param outSize The size output.
@@ -171,6 +211,26 @@ public final class PdfEditor {
 
         synchronized (sPdfiumLock) {
             nativeGetPageSize(mNativeDocument, pageIndex, outSize);
+        }
+    }
+
+    /**
+     * Gets the media box of a given page in points (1/72").
+     *
+     * @param pageIndex The page index.
+     * @param outMediaBox The media box output.
+     */
+    public boolean getPageMediaBox(int pageIndex, @NonNull RectCart outMediaBox) {
+        throwIfClosed();
+        throwIfOutMediaBoxNull(outMediaBox);
+        throwIfPageNotInDocument(pageIndex);
+
+        synchronized (sPdfiumLock) {
+            try {
+                return nativeGetPageMediaBox2(mNativeDocument, pageIndex, outMediaBox);
+            } finally {
+                reachabilityFence(this);
+            }
         }
     }
 
@@ -191,6 +251,27 @@ public final class PdfEditor {
     }
 
     /**
+     * Sets the media box of a given page in points (1/72").
+     *
+     * @param pageIndex The page index.
+     * @param mediaBox The media box.
+     */
+    public void setPageMediaBox(int pageIndex, @NonNull RectCart mediaBox) {
+        throwIfClosed();
+        throwIfMediaBoxNull(mediaBox);
+        throwIfPageNotInDocument(pageIndex);
+
+        synchronized (sPdfiumLock) {
+            try {
+                nativeSetPageMediaBox2(mNativeDocument, pageIndex,
+                        mediaBox.left, mediaBox.top, mediaBox.right, mediaBox.bottom);
+            } finally {
+                reachabilityFence(this);
+            }
+        }
+    }
+
+    /**
      * Sets the media box of a given page in mils (1/72").
      *
      * @param pageIndex The page index.
@@ -207,6 +288,26 @@ public final class PdfEditor {
     }
 
     /**
+     * Gets the crop box of a given page in points (1/72").
+     *
+     * @param pageIndex The page index.
+     * @param outCropBox The crop box output.
+     */
+    public boolean getPageCropBox(int pageIndex, @NonNull RectCart outCropBox) {
+        throwIfClosed();
+        throwIfOutCropBoxNull(outCropBox);
+        throwIfPageNotInDocument(pageIndex);
+
+        synchronized (sPdfiumLock) {
+            try {
+                return nativeGetPageCropBox2(mNativeDocument, pageIndex, outCropBox);
+            } finally {
+                reachabilityFence(this);
+            }
+        }
+    }
+
+    /**
      * Gets the crop box of a given page in mils (1/72").
      *
      * @param pageIndex The page index.
@@ -219,6 +320,27 @@ public final class PdfEditor {
 
         synchronized (sPdfiumLock) {
             return nativeGetPageCropBox(mNativeDocument, pageIndex, outCropBox);
+        }
+    }
+
+    /**
+     * Sets the crop box of a given page in points (1/72").
+     *
+     * @param pageIndex The page index.
+     * @param cropBox The crop box.
+     */
+    public void setPageCropBox(int pageIndex, @NonNull RectCart cropBox) {
+        throwIfClosed();
+        throwIfCropBoxNull(cropBox);
+        throwIfPageNotInDocument(pageIndex);
+
+        synchronized (sPdfiumLock) {
+            try {
+                nativeSetPageCropBox2(mNativeDocument, pageIndex,
+                        cropBox.left, cropBox.top, cropBox.right, cropBox.bottom);
+            } finally {
+                reachabilityFence(this);
+            }
         }
     }
 
@@ -320,9 +442,9 @@ public final class PdfEditor {
         }
     }
 
-    private void throwIfNotNullAndNotAfine(Matrix matrix) {
+    private void throwIfNotNullAndNotAffine(Matrix matrix) {
         if (matrix != null && !matrix.isAffine()) {
-            throw new IllegalStateException("Matrix must be afine");
+            throw new IllegalStateException("Matrix must be affine");
         }
     }
 
@@ -332,9 +454,21 @@ public final class PdfEditor {
         }
     }
 
+    private void throwIfOutMediaBoxNull(RectCart outMediaBox) {
+        if (outMediaBox == null) {
+            throw new NullPointerException("outMediaBox cannot be null");
+        }
+    }
+
     private void throwIfOutMediaBoxNull(Rect outMediaBox) {
         if (outMediaBox == null) {
             throw new NullPointerException("outMediaBox cannot be null");
+        }
+    }
+
+    private void throwIfMediaBoxNull(RectCart mediaBox) {
+        if (mediaBox == null) {
+            throw new NullPointerException("mediaBox cannot be null");
         }
     }
 
@@ -344,15 +478,33 @@ public final class PdfEditor {
         }
     }
 
+    private void throwIfOutCropBoxNull(RectCart outCropBox) {
+        if (outCropBox == null) {
+            throw new NullPointerException("outCropBox cannot be null");
+        }
+    }
+
     private void throwIfOutCropBoxNull(Rect outCropBox) {
         if (outCropBox == null) {
             throw new NullPointerException("outCropBox cannot be null");
         }
     }
 
+    private void throwIfCropBoxNull(RectCart cropBox) {
+        if (cropBox == null) {
+            throw new NullPointerException("cropBox cannot be null");
+        }
+    }
+
     private void throwIfCropBoxNull(Rect cropBox) {
         if (cropBox == null) {
             throw new NullPointerException("cropBox cannot be null");
+        }
+    }
+
+    private void throwIfClippingBoxNull(RectCart clipBox) {
+        if (clipBox == null) {
+            throw new NullPointerException("clipping box cannot be null");
         }
     }
 
@@ -363,14 +515,24 @@ public final class PdfEditor {
     private static native void nativeWrite(long documentPtr, int fd);
     private static native void nativeSetTransformAndClip(long documentPtr, int pageIndex,
             long transformPtr, int clipLeft, int clipTop, int clipRight, int clipBottom);
+    private static native void nativeSetTransformAndClip2(long documentPtr, int pageIndex,
+            long transformPtr, int clipLeft, int clipTop, int clipRight, int clipBottom);
     private static native void nativeGetPageSize(long documentPtr, int pageIndex, Point outSize);
     private static native boolean nativeGetPageMediaBox(long documentPtr, int pageIndex,
             Rect outMediaBox);
+    private static native boolean nativeGetPageMediaBox2(long documentPtr, int pageIndex,
+            RectCart outMediaBox);
     private static native void nativeSetPageMediaBox(long documentPtr, int pageIndex,
             Rect mediaBox);
+    private static native void nativeSetPageMediaBox2(long documentPtr, int pageIndex,
+            int left, int top, int right, int bottom);
     private static native boolean nativeGetPageCropBox(long documentPtr, int pageIndex,
             Rect outMediaBox);
+    private static native boolean nativeGetPageCropBox2(long documentPtr, int pageIndex,
+            RectCart outMediaBox);
     private static native void nativeSetPageCropBox(long documentPtr, int pageIndex,
             Rect mediaBox);
+    private static native void nativeSetPageCropBox2(long documentPtr, int pageIndex,
+            int left, int top, int right, int bottom);
     private static native boolean nativeScaleForPrinting(long documentPtr);
 }
