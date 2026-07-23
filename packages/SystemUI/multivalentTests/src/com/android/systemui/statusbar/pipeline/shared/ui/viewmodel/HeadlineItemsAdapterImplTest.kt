@@ -424,6 +424,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
             listOf(
                 OngoingActivityChipModel.Active(
                     key = "visible_chip_key",
+                    notificationKey = "visible_chip_key",
                     icon = null,
                     content = OngoingActivityChipModel.Content.Text("Visible Chip"),
                     colors = ColorsModel.SystemThemed,
@@ -432,6 +433,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
                 ),
                 OngoingActivityChipModel.Active(
                     key = "visible_hun_key",
+                    notificationKey = "visible_hun_key",
                     icon = null,
                     content = OngoingActivityChipModel.Content.Text("Visible HUN"),
                     colors = ColorsModel.SystemThemed,
