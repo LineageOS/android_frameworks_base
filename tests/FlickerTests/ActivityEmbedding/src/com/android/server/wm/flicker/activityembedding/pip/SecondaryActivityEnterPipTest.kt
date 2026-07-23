@@ -26,7 +26,6 @@ import android.tools.flicker.FlickerTestFactory
 import android.tools.flicker.subject.layers.LayersTraceSubject
 import android.tools.traces.component.ComponentNameMatcher
 import android.tools.traces.component.ComponentNameMatcher.Companion.TRANSITION_SNAPSHOT
-import androidx.test.filters.FlakyTest
 import com.android.server.wm.flicker.activityembedding.ActivityEmbeddingTestBase
 import com.android.server.wm.flicker.helpers.ActivityEmbeddingAppHelper
 import org.junit.FixMethodOrder
@@ -145,7 +144,6 @@ class SecondaryActivityEnterPipTest(flicker: FlickerTest) :
     }
 
     /** During the transition Secondary Activity shrinks to the bottom right corner. */
-    @FlakyTest(bugId = 315605409)
     @Test
     fun secondaryLayerShrinks() {
         flicker.assertLayers {
