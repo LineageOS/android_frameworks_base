@@ -2344,8 +2344,6 @@ public class ChooserActivity extends ResolverActivity implements
             }
         }
 
-        // TODO(b/148230574): Currently AppPredictor fetches only the same-profile app targets.
-        // Make AppPredictor work cross-profile.
         Context contextAsUser = createContextAsUser(userHandle, 0 /* flags */);
         final IntentFilter filter = getTargetIntentFilter();
         Bundle extras = new Bundle();
