@@ -183,6 +183,53 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Exit status: 0
 
+=== SCENARIO: Package Filtering ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+2 tests found in RavenRunnerRavenTest2
+Finding tests in RavenRunnerRavenTest2...
+#RAVENRUNNER-UNSTABLE-END
+Running 2 test classes with sharding=1
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest2
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32mPASSED[0m: 2 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B [1;32mPASSED[0m: 1 [1;31mFAILED[0m: 2 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Intentional failure for testing
+	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Another intentional failure for testing
+	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail2(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testPass [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32mPASSED[0m: 2 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B [1;32mPASSED[0m: 1 [1;31mFAILED[0m: 2 [90mSKIPPED[0m: 0
+
+[1;36mFailed test methods:[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [1;31mFAILED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [1;31mFAILED[0m
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 1
+
 === SCENARIO: Method Filtering ===
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
@@ -458,50 +505,30 @@ Exit status: 1
 
 === SCENARIO: Progress Bar Enabled ===
 Progress bar enabled: true
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-[1;14r[14;1H[?25l[1;36mRavenrunner log dir: file://[LOG_DIR][0m
-#RAVENRUNNER-UNSTABLE-START
-1 tests found in RavenRunnerRavenTest1
+[1;38r[38;1H[?25l#RAVENRUNNER-UNSTABLE-START
 Finding tests in RavenRunnerRavenTest1...
+1 tests found in RavenRunnerRavenTest1
+[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH!!  file://[LOG_DIR]/RavenRunnerRavenTest4_worker_1.log[0m
+[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH!!  file://[LOG_DIR]/RavenRunnerRavenTest4_worker_1.log[0m
+Module start: RavenRunnerRavenTest4
+RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4#testCrash [36mSTARTED[0m
 #RAVENRUNNER-UNSTABLE-END
 Running 1 test classes with sharding=1
 #RAVENRUNNER-UNSTABLE-START
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8Module start: RavenRunnerRavenTest1
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
-7[15;1H[J[15;1H[90mCompleted 0/1 classes, 1 running[0m[16;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8Module start: RavenRunnerRavenTest1
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1[90m ...[0m8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+7[39;1H[J[39;1H[90mCompleted 0/1 classes, 1 running[0m[40;1H  [RavenRunnerRavenTest1] com.android.ravenwoodtest.ravenrunner.manual.Test1#...8RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
 RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
-7[15;1H[J[15;1H[90mCompleted 1/1 classes, 0 running[0m8
+7[39;1H[J[39;1H[90mCompleted 1/1 classes, 0 running[0m8
 #RAVENRUNNER-UNSTABLE-END
-[15;1H[J[r[15;1H[?25h
+[39;1H[J[r[39;1H[?25h
 [1;36mAll tests finished!![0m
 RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
 

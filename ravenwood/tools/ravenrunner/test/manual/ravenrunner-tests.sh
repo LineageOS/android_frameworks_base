@@ -112,6 +112,11 @@ run_scenario "Class Filtering (Passing) with Log Path" \
     RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A \
     -t --no-progress --colors --show-log-path --no-process-reuse
 
+# Scenario 3B: Run package filter
+run_scenario "Package Filtering" \
+    RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual \
+    -t --no-progress --colors --no-process-reuse
+
 # Scenario 4: Run specific test method
 run_scenario "Method Filtering" \
     RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass \
