@@ -26,6 +26,7 @@ import android.hardware.usb.IUsbManager
 import android.hardware.usb.UsbAuthorizationStatus
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import android.os.Bundle
 import android.os.RemoteException
 import android.provider.Settings
 import android.util.ArrayMap
@@ -354,6 +355,25 @@ constructor(
             0xff -> R.string.usb_known_interface_vendor_specific
             else -> R.string.usb_known_interface_generic
         }
+    }
+
+    fun saveState(outState: Bundle) {
+        outState.putBoolean("untrusted", untrusted)
+        val devicesList = ArrayList(pendingDevices.values.map { it.first })
+        outState.putParcelableArrayList("devices", devicesList)
+    }
+
+    fun restoreState(savedState: Bundle) {
+        untrusted = savedState.getBoolean("untrusted", false)
+        val restoredDevices = savedState.getParcelableArrayList("devices", UsbDevice::class.java)
+        if (restoredDevices != null) {
+            pendingDevices.clear()
+            restoredDevices.forEach { device ->
+                val knownInterfaces = getKnownInterfaces(device)
+                pendingDevices[device.deviceName] = Pair(device, knownInterfaces)
+            }
+        }
+        updater.updateAlert()
     }
 }
 

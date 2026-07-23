@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.usb.UsbAuthorizationStatus
 import android.hardware.usb.UsbDevice
+import android.os.Bundle
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,6 +41,7 @@ import com.android.systemui.statusbar.phone.SystemUIDialogManager
 import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
@@ -48,9 +50,12 @@ import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.mockito.Mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 
 @RunWith(AndroidTestingRunner::class)
 @TestableLooper.RunWithLooper
@@ -232,5 +237,24 @@ class UsbAuthorizationActivityTest : SysuiTestCase() {
 
         composeTestRule.onNodeWithText("Device 1").assertIsDisplayed()
         composeTestRule.onNodeWithText("Device 10").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun testRecreate_savesAndRestoresState() {
+        startActivity()
+
+        verify(mockHelper).newDeviceIntent(any())
+        verify(mockHelper, never()).restoreState(any())
+
+        scenario.recreate()
+
+        val bundleCaptor = argumentCaptor<Bundle>()
+        verify(mockHelper).saveState(bundleCaptor.capture())
+        verify(mockHelper).restoreState(eq(bundleCaptor.firstValue))
+
+        // Verify no response was sent during recreate
+        verify(mockHelper, never()).sendResponse(any())
+
+        scenario.onActivity { activity -> assertFalse(activity.isFinishing) }
     }
 }

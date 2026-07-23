@@ -20,10 +20,14 @@ import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.hardware.usb.IUsbManager
+import android.hardware.usb.IUsbSerialReader
 import android.hardware.usb.UsbAuthorizationStatus
+import android.hardware.usb.UsbConfiguration
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
+import android.os.Bundle
+import android.os.Parcelable
 import android.provider.Settings
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -406,6 +410,87 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
         val description = helper.getDeviceDescription(usbDevice1)
         assertEquals(UsbIconType.STORAGE, description.iconType)
         assertEquals(R.string.usb_known_interface_storage, description.supportingTextResId)
+    }
+
+    @Test
+    fun testSaveAndRestoreState() {
+        val serialReader =
+            object : IUsbSerialReader.Stub() {
+                override fun getSerial(packageName: String): String {
+                    return "123456"
+                }
+            }
+
+        val usbInterface1 = UsbInterface(0, 0, "audio_if", 0x01, 0, 0)
+        usbInterface1.setEndpoints(emptyArray<Parcelable>())
+
+        val usbInterface2 = UsbInterface(1, 0, "hid_if", 0x03, 0x01, 0x01) // Keyboard
+        usbInterface2.setEndpoints(emptyArray<Parcelable>())
+
+        val config = UsbConfiguration(0, "config1", 0, 0)
+        config.setInterfaces(arrayOf(usbInterface1, usbInterface2))
+
+        val realDevice =
+            UsbDevice.Builder(
+                    "device1",
+                    123, // vendor
+                    456, // product
+                    0, // class
+                    0, // subclass
+                    0, // protocol
+                    "mfg",
+                    "prod",
+                    "1.0",
+                    arrayOf(config),
+                    "123456", // serial
+                    false, // audio playback
+                    false, // audio capture
+                    false, // midi
+                    false, // video playback
+                    false, // video capture
+                )
+                .build(serialReader)
+
+        val intent = createDeviceIntent(realDevice)
+        intent.putExtra(UsbAuthorizationHelper.EXTRA_UNTRUSTED, true)
+        helper.newDeviceIntent(intent)
+
+        // Verify initial state
+        assertTrue(helper.isUntrusted)
+        val initialDevices = helper.devices
+        assertEquals(1, initialDevices.size)
+        val initialKnownInterfaces = helper.getKnownInterfacesForDevice(realDevice)
+        assertEquals(2, initialKnownInterfaces?.size)
+
+        // Save state
+        val bundle = Bundle()
+        helper.saveState(bundle)
+
+        // Create a new helper instance
+        val newHelper =
+            UsbAuthorizationHelper(
+                context.resources,
+                usbManager,
+                globalSettings,
+                broadcastDispatcher,
+                alertUpdater,
+                parentActivity,
+            )
+
+        // Restore state
+        newHelper.restoreState(bundle)
+
+        // Verify restored state
+        assertTrue(newHelper.isUntrusted)
+        val restoredDevices = newHelper.devices
+        assertEquals(1, restoredDevices.size)
+        assertEquals(realDevice.deviceName, restoredDevices[0].deviceName)
+
+        val restoredKnownInterfaces = newHelper.getKnownInterfacesForDevice(restoredDevices[0])
+        assertNotNull(restoredKnownInterfaces)
+        assertEquals(2, restoredKnownInterfaces?.size)
+        assertTrue(restoredKnownInterfaces?.contains(KnownInterfaceType.AUDIO) == true)
+        assertTrue(restoredKnownInterfaces?.contains(KnownInterfaceType.KEYBOARD) == true)
     }
 
     private fun createDeviceIntent(device: UsbDevice): Intent {

@@ -127,7 +127,11 @@ constructor(
 
         try {
             helper = factory.create(this, this)
-            helper?.newDeviceIntent(intent)
+            if (savedInstanceState != null) {
+                helper?.restoreState(savedInstanceState)
+            } else {
+                helper?.newDeviceIntent(intent)
+            }
             updateAlert()
             showDialog()
         } catch (e: IllegalStateException) {
@@ -135,6 +139,11 @@ constructor(
             helper = null
             finish()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        helper?.saveState(outState)
     }
 
     private fun showDialog() {
