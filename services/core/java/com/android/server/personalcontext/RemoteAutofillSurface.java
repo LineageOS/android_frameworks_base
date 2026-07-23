@@ -17,7 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.app.assist.ActivityId;
-import android.service.personalcontext.insight.destination.RemoteAutofillDestinationSpec;
+import android.service.personalcontext.destination.RemoteAutofillDestinationSpec;
 import android.view.autofill.AutofillId;
 
 import java.util.UUID;

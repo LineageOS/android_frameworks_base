@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
-import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.service.personalcontext.insight.BundleInsight;
@@ -25,8 +24,6 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ListInsight;
 import android.service.personalcontext.insight.MapInsight;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.util.function.Function;
 
 /**
@@ -41,36 +38,27 @@ import java.util.function.Function;
 public abstract class DestinationSpec {
     // TODO(b/516534291): Make this public.
 
-    /** Enumeration of destination spec types. */
-    @Hide
-    @IntDef(
-            prefix = {"DESTINATION_SPEC_TYPE_"},
-            value = {
-                    DESTINATION_SPEC_TYPE_UNKNOWN,
-                    DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN,
-                    DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL,
-                    DESTINATION_SPEC_TYPE_CATCH_ALL,
-                    DESTINATION_SPEC_TYPE_NOTIFICATION,
-                    DESTINATION_SPEC_TYPE_HALO_WHISPER,
-                    DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL,
-                    DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL,
-            })
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface DestinationSpecType {}
-
-    static final int DESTINATION_SPEC_TYPE_UNKNOWN = -1;
-    static final int DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN = 1;
-    static final int DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL = 2;
-    static final int DESTINATION_SPEC_TYPE_CATCH_ALL = 3;
-    static final int DESTINATION_SPEC_TYPE_NOTIFICATION = 4;
-    static final int DESTINATION_SPEC_TYPE_HALO_WHISPER = 5;
-    static final int DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL = 6;
-    static final int DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL = 7;
+    static final int DESTINATION_SPEC_TYPE_UNKNOWN =
+            ContextDestination.DESTINATION_UNKNOWN;
+    static final int DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN =
+            ContextDestination.DESTINATION_LEGACY_RENDER_TOKEN;
+    static final int DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL =
+            ContextDestination.DESTINATION_LEGACY_CATCH_ALL;
+    static final int DESTINATION_SPEC_TYPE_UNIVERSAL =
+            ContextDestination.DESTINATION_UNIVERSAL;
+    static final int DESTINATION_SPEC_TYPE_NOTIFICATION =
+            ContextDestination.DESTINATION_NOTIFICATION;
+    static final int DESTINATION_SPEC_TYPE_SCREEN_WHISPER =
+            ContextDestination.DESTINATION_SCREEN_WHISPER;
+    static final int DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL =
+            ContextDestination.DESTINATION_REMOTE_AUTOFILL;
+    static final int DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL =
+            ContextDestination.DESTINATION_AUGMENTED_AUTOFILL;
 
     private final int mType;
 
     /** Constructor for use by subclasses. */
-    DestinationSpec(@DestinationSpecType int type) {
+    DestinationSpec(@ContextDestination.Destination int type) {
         mType = type;
     }
 
@@ -98,11 +86,11 @@ public abstract class DestinationSpec {
             case DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN ->
                     LegacyRenderTokenDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL -> LegacyCatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_CATCH_ALL -> CatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_UNIVERSAL -> CatchAllDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_NOTIFICATION -> NotificationDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL ->
                     AugmentedAutofillDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_HALO_WHISPER ->
+            case DESTINATION_SPEC_TYPE_SCREEN_WHISPER ->
                     HaloWhisperDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL ->
                     RemoteAutofillDestinationSpec.INSTANCE;

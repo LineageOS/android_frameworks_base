@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.component.client;
-
 import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
@@ -25,10 +24,10 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
-import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.understander.ContextUnderstanderService;

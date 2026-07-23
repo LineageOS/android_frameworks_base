@@ -14,27 +14,22 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
-/**
- * Destination spec for a renderer that uses RenderTokens. There is no structure documentation, and
- * this is an internal {@link DestinationSpec}, to support legacy flows that use
- * {@link android.service.personalcontext.RenderToken}. This class is not visible to third parties
- * because it is only used to support legacy, pre-public release OEM implementations that still use
- * {@link android.service.personalcontext.RenderToken} instead of {@link ContextDestination}.
- *
- */
+/** Destination spec for an unknown renderer. Accepts any kind of {@link ContextInsight}. */
 @Hide
-public final class LegacyRenderTokenDestinationSpec extends DestinationSpec {
-    public static final LegacyRenderTokenDestinationSpec INSTANCE =
-            new LegacyRenderTokenDestinationSpec();
+public final class UnknownDestinationSpec extends DestinationSpec {
+    // TODO(b/516534291): Make this public.
 
-    private LegacyRenderTokenDestinationSpec() {
-        super(DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN);
+    @Hide
+    public static final UnknownDestinationSpec INSTANCE = new UnknownDestinationSpec();
+
+    private UnknownDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_UNKNOWN);
     }
 
     @Override

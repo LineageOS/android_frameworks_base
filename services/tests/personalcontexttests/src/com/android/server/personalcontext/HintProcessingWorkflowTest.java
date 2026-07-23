@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -29,12 +28,12 @@ import static org.mockito.Mockito.verify;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 
+import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.DestinationSpec;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.destination.ContextDestination;
-import android.service.personalcontext.insight.destination.DestinationSpec;
 import android.util.Pair;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;

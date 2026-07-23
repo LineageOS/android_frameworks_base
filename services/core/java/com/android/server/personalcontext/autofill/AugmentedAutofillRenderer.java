@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.autofill;
-
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +31,9 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.builtin.IAutofillInsightConverterService;
 import android.service.personalcontext.builtin.InlineAutofillData;
+import android.service.personalcontext.destination.AugmentedAutofillDestinationSpec;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.insight.destination.AugmentedAutofillDestinationSpec;
 import android.text.TextUtils;
 import android.util.Slog;
 

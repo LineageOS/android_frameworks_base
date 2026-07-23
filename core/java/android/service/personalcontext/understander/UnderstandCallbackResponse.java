@@ -15,13 +15,12 @@
  */
 
 package android.service.personalcontext.understander;
-
 import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.insight.destination.ContextDestination;
 
 import androidx.annotation.NonNull;
 

@@ -14,23 +14,26 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
 /**
- * Destination spec for insights that will be rendered in the remote autofill (floating
- * suggestions).
+ * Destination spec for the catch-all renderer for legacy understanders.
+ *
+ * This destination spec is intentionally hidden and will not be exposed. It is only meant to be
+ * used when destination-aware understanders have strongly typed destinations and the legacy
+ * understanders did not have any RenderTokens (indicating the secondary renderers).
  */
 @Hide
-public final class RemoteAutofillDestinationSpec extends DestinationSpec {
-    public static final RemoteAutofillDestinationSpec INSTANCE =
-            new RemoteAutofillDestinationSpec();
+public final class LegacyCatchAllDestinationSpec extends DestinationSpec {
+    public static final LegacyCatchAllDestinationSpec INSTANCE =
+            new LegacyCatchAllDestinationSpec();
 
-    private RemoteAutofillDestinationSpec() {
-        super(DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL);
+    private LegacyCatchAllDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL);
     }
 
     /**
@@ -39,8 +42,6 @@ public final class RemoteAutofillDestinationSpec extends DestinationSpec {
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // TODO(b/510874345): Implement validation for Remote Autofill insights.
-        // For now, accept any insight.
         return true;
     }
 }

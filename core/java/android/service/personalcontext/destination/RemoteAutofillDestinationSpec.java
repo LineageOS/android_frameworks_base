@@ -14,21 +14,23 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
 /**
- * Destination spec for insights that will be rendered in the whisper.
+ * Destination spec for insights that will be rendered in the remote autofill (floating
+ * suggestions).
  */
 @Hide
-public final class HaloWhisperDestinationSpec extends DestinationSpec {
-    public static final HaloWhisperDestinationSpec INSTANCE = new HaloWhisperDestinationSpec();
+public final class RemoteAutofillDestinationSpec extends DestinationSpec {
+    public static final RemoteAutofillDestinationSpec INSTANCE =
+            new RemoteAutofillDestinationSpec();
 
-    private HaloWhisperDestinationSpec() {
-        super(DESTINATION_SPEC_TYPE_HALO_WHISPER);
+    private RemoteAutofillDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL);
     }
 
     /**
@@ -37,7 +39,7 @@ public final class HaloWhisperDestinationSpec extends DestinationSpec {
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // TODO(b/510874345): Implement validation for Halo Whisper insights.
+        // TODO(b/510874345): Implement validation for Remote Autofill insights.
         // For now, accept any insight.
         return true;
     }
