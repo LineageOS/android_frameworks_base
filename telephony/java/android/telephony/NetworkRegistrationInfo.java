@@ -948,7 +948,6 @@ public final class NetworkRegistrationInfo implements Parcelable {
     }
 
     @Override
-    @SystemApi
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(mDomain);
         dest.writeInt(mTransportType);
