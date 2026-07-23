@@ -186,7 +186,9 @@ public class KeyValueAdbBackupEngine {
 
             IBackupCallback callback =
                     new ServiceBackupCallback(
-                            mBackupManagerService.getBackupManagerBinder(), token);
+                            mBackupManagerService.getBackupManagerBinder(),
+                            token,
+                            mBackupManagerService.getUserId());
             // Start backup and wait for BackupManagerService to get callback for success or timeout
             agent.doBackup(
                     mSavedState,
