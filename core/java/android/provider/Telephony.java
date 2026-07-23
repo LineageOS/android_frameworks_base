@@ -4774,6 +4774,53 @@ public final class Telephony {
     }
 
     /**
+     * Constants for Segmented Carrier Privileges provider.
+     */
+    @Hide
+    public static final class CarrierPrivileges {
+        /** Not instantiable. */
+        private CarrierPrivileges() {}
+
+        /** The {@code content://} style URI for this provider. */
+        @NonNull
+        public static final Uri CONTENT_URI = Uri.parse("content://carrier_privileges/all");
+
+        /**
+         * The authority string for the CarrierPrivileges Provider
+         */
+        @Hide
+        public static final String AUTHORITY = "carrier_privileges";
+
+        /**
+         * Column for unique carrier id.
+         *
+         * <p>Type: INTEGER
+         */
+        public static final String COLUMN_CARRIER_ID = "carrier_id";
+
+        /**
+         * Column for package name.
+         *
+         * <p>Type: TEXT
+         */
+        public static final String COLUMN_PACKAGE_NAME = "package_name";
+
+        /**
+         * Column for certificate hash.
+         *
+         * <p>Type: BLOB
+         */
+        public static final String COLUMN_CERTIFICATE_HASH = "certificate_hash";
+
+        /**
+         * Column for allowed segments.
+         *
+         * <p>Type: TEXT
+         */
+        public static final String COLUMN_ALLOWED_SEGMENTS = "allowed_segments";
+    }
+
+    /**
      * Contains SIM Information
      */
     @Hide
