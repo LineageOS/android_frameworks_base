@@ -545,6 +545,7 @@ public class AudioService extends IAudioService.Stub
     private static final int MSG_PERSIST_VOLUME_MUTE = 57;
     private static final int MSG_PERSIST_VOLUME_GROUP_MUTE = 58;
     private static final int MSG_UPDATE_CAMERA_SOUND_FORCED_METRICS = 59;
+    private static final int MSG_INIT_ROUTING_STRATEGY_DEFAULT = 60;
 
     /**
      * Messages handled by the {@link SoundDoseHelper}, do not exceed
@@ -1998,6 +1999,30 @@ public class AudioService extends IAudioService.Stub
                         System.INPUT_GAIN_INDEX_SETTINGS);
     }
 
+    /** Called by handling of MSG_INIT_ROUTING_STRATEGY_DEFAULT */
+    @android.annotation.RequiresPermission(anyOf = {
+            android.Manifest.permission.MODIFY_AUDIO_ROUTING,
+            android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED,
+            android.Manifest.permission.QUERY_AUDIO_STATE})
+    /*package*/ void onInitRoutingStrategyDefault() {
+        final boolean deprioritizeHdmi = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_deprioritizeHdmiAudioDefault);
+        if (isPlatformTelevision() || !deprioritizeHdmi) {
+            return;
+        }
+        final AudioDeviceAttributes hdmiAda = new AudioDeviceAttributes(
+                AudioSystem.DEVICE_OUT_HDMI, /*address ignore*/ "");
+        final AudioAttributes mediaAa = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .build();
+        final AudioProductStrategy mediaAps =
+                AudioProductStrategy.getAudioProductStrategyForAudioAttributes(
+                        mediaAa, true);
+        if (mediaAps != null) {
+            mDeviceBroker.setDeviceAsNonDefaultForStrategySync(mediaAps.getId(), hdmiAda);
+        }
+    }
+
     private SubscriptionManager.OnSubscriptionsChangedListener mSubscriptionChangedListener =
             new SubscriptionManager.OnSubscriptionsChangedListener() {
                 @Override
@@ -2186,6 +2211,12 @@ public class AudioService extends IAudioService.Stub
         synchronized (mSupportedSystemUsagesLock) {
             AudioSystem.setSupportedSystemUsages(mSupportedSystemUsages);
         }
+
+        // Dispatched asynchronously on mAudioHandler to avoid blocking system_server
+        // initialization during onSystemReady() and to ensure native AudioPolicyService
+        // product strategies are ready.
+        sendMsg(mAudioHandler, MSG_INIT_ROUTING_STRATEGY_DEFAULT,
+                SENDMSG_REPLACE, 0, 0, null, 0);
     }
 
     //-----------------------------------------------------------------
@@ -12423,6 +12454,10 @@ public class AudioService extends IAudioService.Stub
 
                 case MSG_UPDATE_CAMERA_SOUND_FORCED_METRICS:
                     mCameraMetricsHelper.updateCameraSoundForcedStatus();
+                    break;
+
+                case MSG_INIT_ROUTING_STRATEGY_DEFAULT:
+                    onInitRoutingStrategyDefault();
                     break;
 
                 case MusicFxHelper.MSG_EFFECT_CLIENT_GONE:

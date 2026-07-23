@@ -42,6 +42,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -94,6 +95,7 @@ import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -1340,5 +1342,76 @@ public class AudioServiceTest {
                 mAudioService.getStreamVolume(STREAM_MUSIC));
         Assert.assertEquals("STREAM_ACCESSIBILITY volume should be 5", 5,
                 mAudioService.getStreamVolume(AudioSystem.STREAM_ACCESSIBILITY));
+    }
+
+    @Test
+    public void testOnInitRoutingStrategyDefault_nonTvPlatform() throws Exception {
+        Log.i(TAG, "running testOnInitRoutingStrategyDefault_nonTvPlatform");
+        NoOpAudioSystemAdapter testAudioSystem = new NoOpAudioSystemAdapter();
+        testAudioSystem.configurePlatformType(AudioSystem.PLATFORM_DEFAULT);
+        AudioSystemAdapter spyAudioSystem = spy(testAudioSystem);
+
+        AudioService defaultAudioService = new AudioService(
+                mContext, spyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+
+        defaultAudioService.onInitRoutingStrategyDefault();
+
+        final AudioDeviceAttributes hdmiAda = new AudioDeviceAttributes(
+                AudioSystem.DEVICE_OUT_HDMI, "");
+        verify(spyAudioSystem, times(1))
+                .setDevicesRoleForStrategy(anyInt(), eq(AudioSystem.DEVICE_ROLE_DISABLED),
+                        eq(List.of(hdmiAda)));
+    }
+
+    @Test
+    public void testOnInitRoutingStrategyDefault_tvPlatform() throws Exception {
+        Log.i(TAG, "running testOnInitRoutingStrategyDefault_tvPlatform");
+        NoOpAudioSystemAdapter testAudioSystem = new NoOpAudioSystemAdapter();
+        testAudioSystem.configurePlatformType(AudioSystem.PLATFORM_TELEVISION);
+        AudioSystemAdapter spyAudioSystem = spy(testAudioSystem);
+
+        AudioService tvAudioService = new AudioService(
+                mContext, spyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+
+        tvAudioService.onInitRoutingStrategyDefault();
+
+        verify(spyAudioSystem, never())
+                .setDevicesRoleForStrategy(anyInt(), eq(AudioSystem.DEVICE_ROLE_DISABLED), any());
+    }
+
+    @Test
+    public void testOnInitRoutingStrategyDefault_nonTvPlatform_disabledByConfig()
+            throws Exception {
+        Log.i(TAG, "running testOnInitRoutingStrategyDefault_nonTvPlatform_disabledByConfig");
+        Resources mockResources = spy(mContext.getResources());
+        doReturn(false).when(mockResources).getBoolean(
+                com.android.internal.R.bool.config_deprioritizeHdmiAudioDefault);
+        Context customContext = new ContextWrapper(mContext) {
+            @Override
+            public Resources getResources() {
+                return mockResources;
+            }
+        };
+
+        NoOpAudioSystemAdapter testAudioSystem = new NoOpAudioSystemAdapter();
+        testAudioSystem.configurePlatformType(AudioSystem.PLATFORM_DEFAULT);
+        AudioSystemAdapter spyAudioSystem = spy(testAudioSystem);
+
+        AudioService defaultAudioService = new AudioService(
+                customContext, spyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+
+        defaultAudioService.onInitRoutingStrategyDefault();
+
+        verify(spyAudioSystem, never())
+                .setDevicesRoleForStrategy(anyInt(), eq(AudioSystem.DEVICE_ROLE_DISABLED), any());
     }
 }
