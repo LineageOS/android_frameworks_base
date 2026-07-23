@@ -42,9 +42,6 @@ import android.app.job.JobInfo;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManagerInternal;
 import android.app.usage.UsageStatsManagerInternal.UsageEventListener;
-import android.compat.annotation.ChangeId;
-import android.compat.annotation.Disabled;
-import android.compat.annotation.Overridable;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -55,7 +52,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.RemoteException;
-import android.os.ServiceManager;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
@@ -76,7 +72,6 @@ import com.android.internal.util.ArrayUtils;
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.LocalServices;
 import com.android.server.PowerAllowlistInternal;
-import com.android.server.compat.PlatformCompat;
 import com.android.server.job.ConstantsProto;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.job.StateControllerProto;
@@ -107,8 +102,7 @@ import java.util.function.Predicate;
  *
  * Jobs are throttled while an app is not in a TOP or BOUND_TOP state. All jobs are allowed to run
  * freely when an app enters the TOP or BOUND_TOP state and are restricted when the app leaves those
- * states. However, jobs that are started while the app is in the TOP state do not count towards any
- * quota and are not restricted regardless of the app's state change.
+ * states.
  *
  * Jobs will not be throttled when the device is charging. The device is considered to be charging
  * once the {@link BatteryManager#ACTION_CHARGING} intent has been broadcast.
@@ -137,36 +131,6 @@ public final class QuotaController extends StateController {
     private static int hashLong(long val) {
         return (int) (val ^ (val >>> 32));
     }
-
-    /**
-     * When enabled this change id overrides the default quota policy enforcement to the jobs
-     * running in the foreground process state.
-     */
-    // TODO: b/379681266 - Might need some refactoring for a better app-compat strategy.
-    @VisibleForTesting
-    @ChangeId
-    @Disabled // Disabled by default
-    @Overridable // The change can be overridden in user build
-    static final long OVERRIDE_QUOTA_ENFORCEMENT_TO_FGS_JOBS = 341201311L;
-
-    /**
-     * When enabled this change id overrides the default quota policy enforcement policy
-     * the jobs started when app was in the TOP state.
-     */
-    @VisibleForTesting
-    @ChangeId
-    @Disabled // Disabled by default
-    @Overridable // The change can be overridden in user build.
-    static final long OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS = 374323858L;
-
-    /**
-     * When enabled this change id overrides the default quota parameters adjustment.
-     */
-    @VisibleForTesting
-    @ChangeId
-    @Disabled // Disabled by default
-    @Overridable // The change can be overridden in user build.
-    static final long OVERRIDE_QUOTA_ADJUST_DEFAULT_CONSTANTS = 378129159L;
 
     @VisibleForTesting
     static class ExecutionStats {
@@ -337,13 +301,6 @@ public final class QuotaController extends StateController {
     /** List of UIDs currently in the foreground. */
     private final SparseBooleanArray mForegroundUids = new SparseBooleanArray();
 
-    /**
-     * List of jobs that started while the UID was in the TOP state. There will usually be no more
-     * than {@value JobConcurrencyManager#MAX_STANDARD_JOB_CONCURRENCY} running at once, so an
-     * ArraySet is fine.
-     */
-    private final ArraySet<JobStatus> mTopStartedJobs = new ArraySet<>();
-
     /** Current set of UIDs on the temp allowlist. */
     private final SparseBooleanArray mTempAllowlistCache = new SparseBooleanArray();
 
@@ -371,13 +328,13 @@ public final class QuotaController extends StateController {
 
     /** How much time each app will have to run jobs within their standby bucket window. */
     private final long[] mAllowedTimePerPeriodMs = new long[]{
-            QcConstants.DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS,
+            QcConstants.DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS,
             QcConstants.DEFAULT_ALLOWED_TIME_PER_PERIOD_WORKING_MS,
             QcConstants.DEFAULT_ALLOWED_TIME_PER_PERIOD_FREQUENT_MS,
             QcConstants.DEFAULT_ALLOWED_TIME_PER_PERIOD_RARE_MS,
             0, // NEVER
             QcConstants.DEFAULT_ALLOWED_TIME_PER_PERIOD_RESTRICTED_MS,
-            QcConstants.DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS
+            QcConstants.DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS
     };
 
     /**
@@ -434,13 +391,13 @@ public final class QuotaController extends StateController {
      * minutes to run its jobs.
      */
     private final long[] mBucketPeriodsMs = new long[]{
-            QcConstants.DEFAULT_LEGACY_WINDOW_SIZE_ACTIVE_MS,
-            QcConstants.DEFAULT_LEGACY_WINDOW_SIZE_WORKING_MS,
-            QcConstants.DEFAULT_LEGACY_WINDOW_SIZE_FREQUENT_MS,
+            QcConstants.DEFAULT_LATEST_WINDOW_SIZE_ACTIVE_MS,
+            QcConstants.DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS,
+            QcConstants.DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS,
             QcConstants.DEFAULT_WINDOW_SIZE_RARE_MS,
             0, // NEVER
             QcConstants.DEFAULT_WINDOW_SIZE_RESTRICTED_MS,
-            QcConstants.DEFAULT_LEGACY_WINDOW_SIZE_EXEMPTED_MS
+            QcConstants.DEFAULT_LATEST_WINDOW_SIZE_EXEMPTED_MS
     };
 
     /** The maximum period any bucket can have. */
@@ -494,7 +451,7 @@ public final class QuotaController extends StateController {
      */
     private final long[] mEJLimitsMs = new long[]{
             QcConstants.DEFAULT_EJ_LIMIT_ACTIVE_MS,
-            QcConstants.DEFAULT_LEGACY_EJ_LIMIT_WORKING_MS,
+            QcConstants.DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS,
             QcConstants.DEFAULT_EJ_LIMIT_FREQUENT_MS,
             QcConstants.DEFAULT_EJ_LIMIT_RARE_MS,
             0, // NEVER
@@ -520,7 +477,7 @@ public final class QuotaController extends StateController {
      * Length of time used to split an app's top time into chunks.
      */
     private long mEJTopAppTimeChunkSizeMs =
-            QcConstants.DEFAULT_LEGACY_EJ_TOP_APP_TIME_CHUNK_SIZE_MS;
+            QcConstants.DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS;
 
     /**
      * How much EJ quota to give back to an app based on the number of top app time chunks it had.
@@ -530,7 +487,7 @@ public final class QuotaController extends StateController {
     /**
      * How much EJ quota to give back to an app based on each non-top user interaction.
      */
-    private long mEJRewardInteractionMs = QcConstants.DEFAULT_LEGACY_EJ_REWARD_INTERACTION_MS;
+    private long mEJRewardInteractionMs = QcConstants.DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS;
 
     /**
      * How much EJ quota to give back to an app based on each notification seen event.
@@ -547,8 +504,6 @@ public final class QuotaController extends StateController {
      * granted for each user.
      */
     private final SparseSetArray<String> mSystemInstallers = new SparseSetArray<>();
-
-    private final PlatformCompat mPlatformCompat;
 
     /** An app has reached its quota. The message should contain a {@link UserPackage} object. */
     @VisibleForTesting
@@ -600,11 +555,6 @@ public final class QuotaController extends StateController {
 
         PowerAllowlistInternal pai = LocalServices.getService(PowerAllowlistInternal.class);
         pai.registerTempAllowlistChangeListener(new TempAllowlistTracker());
-
-        mPlatformCompat = (PlatformCompat)
-                ServiceManager.getService(Context.PLATFORM_COMPAT_SERVICE);
-        mPlatformCompat.registerListener(OVERRIDE_QUOTA_ADJUST_DEFAULT_CONSTANTS,
-                (packageName) -> handleQuotaDefaultConstantsCompatChange());
 
         try {
             ActivityManager.getService().registerUidObserver(new QcUidObserver(),
@@ -666,20 +616,12 @@ public final class QuotaController extends StateController {
             Slog.d(TAG, "Prepping for " + jobStatus.toShortString());
         }
 
-        final int uid = jobStatus.getSourceUid();
-        if ((mPlatformCompat.isChangeEnabledByUid(
-                OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS, uid)) && mTopAppCache.get(uid)) {
-            if (DEBUG) {
-                Slog.d(TAG, jobStatus.toShortString() + " is top started job");
-            }
-            mTopStartedJobs.add(jobStatus);
-            // Top jobs won't count towards quota so there's no need to involve the Timer.
-            return;
-        } else if (jobStatus.shouldTreatAsUserInitiatedJob()) {
+        if (jobStatus.shouldTreatAsUserInitiatedJob()) {
             // User-initiated jobs won't count towards quota.
             return;
         }
 
+        final int uid = jobStatus.getSourceUid();
         final int userId = jobStatus.getSourceUserId();
         final String packageName = jobStatus.getSourcePackageName();
         final SparseArrayMap<String, Timer> timerMap =
@@ -704,10 +646,6 @@ public final class QuotaController extends StateController {
             if (timer != null) {
                 timer.stopTrackingJob(jobStatus);
             }
-        }
-        if (mPlatformCompat.isChangeEnabledByUid(
-                OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS, jobStatus.getSourceUid())) {
-            mTopStartedJobs.remove(jobStatus);
         }
     }
 
@@ -817,16 +755,6 @@ public final class QuotaController extends StateController {
         }
     }
 
-    /** @return true if the job was started while the app was in the TOP state. */
-    private boolean isTopStartedJobLocked(@NonNull final JobStatus jobStatus) {
-        if (mPlatformCompat.isChangeEnabledByUid(
-                OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS, jobStatus.getSourceUid())) {
-            return mTopStartedJobs.contains(jobStatus);
-        }
-
-        return false;
-    }
-
     /** Returns the maximum amount of time this job could run for. */
     @GuardedBy("mLock")
     public long getMaxJobExecutionTimeMsLocked(@NonNull final JobStatus jobStatus) {
@@ -845,7 +773,6 @@ public final class QuotaController extends StateController {
             // the need for these exceptions.
             // TODO: re-evaluate the need for these exceptions
             final boolean isInPrivilegedState = mTopAppCache.get(jobStatus.getSourceUid())
-                    || isTopStartedJobLocked(jobStatus)
                     || isUidInForeground(jobStatus.getSourceUid());
             final boolean isJobImportant =
                     jobStatus.getEffectivePriority() >= JobInfo.PRIORITY_HIGH;
@@ -865,7 +792,7 @@ public final class QuotaController extends StateController {
                     getTimeUntilEJQuotaConsumedLocked(
                             jobStatus.getSourceUserId(), jobStatus.getSourcePackageName()));
         }
-        if (mTopAppCache.get(jobStatus.getSourceUid()) || isTopStartedJobLocked(jobStatus)) {
+        if (mTopAppCache.get(jobStatus.getSourceUid())) {
             return Math.max(mEJLimitsMs[ACTIVE_INDEX] / 2,
                     getTimeUntilEJQuotaConsumedLocked(
                             jobStatus.getSourceUserId(), jobStatus.getSourcePackageName()));
@@ -902,7 +829,7 @@ public final class QuotaController extends StateController {
         //   1. the app is currently in the foreground
         //   2. the app overall is within its quota
         //   3. It's on the temp allowlist (or within the grace period)
-        if (isTopStartedJobLocked(jobStatus) || isUidInForeground(jobStatus.getSourceUid())) {
+        if (isUidInForeground(jobStatus.getSourceUid())) {
             return true;
         }
 
@@ -942,11 +869,10 @@ public final class QuotaController extends StateController {
     boolean isWithinQuotaLocked(@NonNull final JobStatus jobStatus) {
         final int standbyBucket = jobStatus.getEffectiveStandbyBucket();
         // A job is within quota if one of the following is true:
-        //   1. it was started while the app was in the TOP state
+        //   1. it is a user-initiated job
         //   2. the app is currently in the foreground
         //   3. the app overall is within its quota
         if (jobStatus.shouldTreatAsUserInitiatedJob()
-                || isTopStartedJobLocked(jobStatus)
                 || isUidInForeground(jobStatus.getSourceUid())) {
             return true;
         }
@@ -1105,8 +1031,7 @@ public final class QuotaController extends StateController {
     private long getAllowedTimePerPeriodMsLocked(final int userId, @NonNull final String pkgName,
             final int standbyBucket) {
         final long baseLimitMs = mAllowedTimePerPeriodMs[standbyBucket];
-        if (!isCompatOverridedForQuotaConstantAdjustment()
-                && standbyBucket == EXEMPTED_INDEX
+        if (standbyBucket == EXEMPTED_INDEX
                 && mSystemInstallers.contains(userId, pkgName)) {
             return baseLimitMs + mAllowedTimePeriodAdditionaInstallerMs;
         }
@@ -1476,21 +1401,9 @@ public final class QuotaController extends StateController {
         }
     }
 
-    void handleQuotaDefaultConstantsCompatChange() {
-        synchronized (mLock) {
-            final boolean isCompatEnabled = isCompatOverridedForQuotaConstantAdjustment();
-            mQcConstants.adjustDefaultBucketWindowSizes(isCompatEnabled);
-            mQcConstants.adjustDefaultEjLimits(isCompatEnabled);
-            mQcConstants.mShouldReevaluateConstraints = true;
-            onConstantsUpdatedLocked();
-        }
-    }
-
     void processQuotaConstantsAdjustment() {
-        if (!isCompatOverridedForQuotaConstantAdjustment()) {
-            mQcConstants.adjustDefaultBucketWindowSizes(false);
-            mQcConstants.adjustDefaultEjLimits(false);
-        }
+        mQcConstants.adjustDefaultBucketWindowSizes();
+        mQcConstants.adjustDefaultEjLimits();
     }
 
     @VisibleForTesting
@@ -1514,11 +1427,6 @@ public final class QuotaController extends StateController {
             stats.jobCountInRateLimitingWindow += count;
             stats.bgJobCountInWindow += count;
         }
-    }
-
-    private boolean isCompatOverridedForQuotaConstantAdjustment() {
-        return mPlatformCompat.isChangeEnabledByPackageName(
-                OVERRIDE_QUOTA_ADJUST_DEFAULT_CONSTANTS, "android", UserHandle.USER_SYSTEM);
     }
 
     private void incrementTimingSessionCountLocked(final int userId,
@@ -1745,13 +1653,7 @@ public final class QuotaController extends StateController {
             final JobStatus js = jobs.valueAt(i);
             final boolean isWithinEJQuota =
                     js.isRequestedExpeditedJob() && isWithinEJQuotaLocked(js);
-            if (isTopStartedJobLocked(js)) {
-                // Job was started while the app was in the TOP state so we should allow it to
-                // finish.
-                if (js.setQuotaConstraintSatisfied(nowElapsed, true)) {
-                    changedJobs.add(js);
-                }
-            } else if (realStandbyBucket != EXEMPTED_INDEX && realStandbyBucket != ACTIVE_INDEX
+            if (realStandbyBucket != EXEMPTED_INDEX && realStandbyBucket != ACTIVE_INDEX
                     && realStandbyBucket == js.getEffectiveStandbyBucket()
                     && !mService.isCurrentlyRunningLocked(js)) {
                 // An app in the ACTIVE bucket may be out of quota while the job could be in quota
@@ -2154,15 +2056,6 @@ public final class QuotaController extends StateController {
                 if (DEBUG) {
                     Slog.v(TAG, "Timer ignoring " + jobStatus.toShortString()
                             + " because it's user-initiated");
-                }
-                return;
-            }
-            if (isTopStartedJobLocked(jobStatus)) {
-                // We intentionally don't pay attention to fg state changes after a TOP job has
-                // started.
-                if (DEBUG) {
-                    Slog.v(TAG,
-                            "Timer ignoring " + jobStatus.toShortString() + " because isTop");
                 }
                 return;
             }
@@ -2703,12 +2596,8 @@ public final class QuotaController extends StateController {
 
     @VisibleForTesting
     @ProcessState
-    int getProcessStateQuotaFreeThreshold(int uid) {
-        if (!mPlatformCompat.isChangeEnabledByUid(OVERRIDE_QUOTA_ENFORCEMENT_TO_FGS_JOBS, uid)) {
-            return ActivityManager.PROCESS_STATE_BOUND_TOP;
-        }
-
-        return ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+    int getProcessStateQuotaFreeThreshold() {
+        return ActivityManager.PROCESS_STATE_BOUND_TOP;
     }
 
     private class QcHandler extends Handler {
@@ -2848,7 +2737,7 @@ public final class QuotaController extends StateController {
                                 isQuotaFree = true;
                             } else {
                                 final boolean reprocess;
-                                if (procState <= getProcessStateQuotaFreeThreshold(uid)) {
+                                if (procState <= getProcessStateQuotaFreeThreshold()) {
                                     reprocess = !mForegroundUids.get(uid);
                                     mForegroundUids.put(uid, true);
                                     isQuotaFree = true;
@@ -3193,12 +3082,6 @@ public final class QuotaController extends StateController {
         static final String KEY_EJ_GRACE_PERIOD_TOP_APP_MS =
                 QC_CONSTANT_PREFIX + "ej_grace_period_top_app_ms";
 
-        // Legacy default time each app will have to run jobs within EXEMPTED bucket
-        private static final long DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS =
-                10 * 60 * 1000L; // 10 minutes
-        // Legacy default time each app will have to run jobs within ACTIVE bucket
-        private static final long DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS =
-                10 * 60 * 1000L; // 10 minutes
         private static final long DEFAULT_ALLOWED_TIME_PER_PERIOD_WORKING_MS =
                 10 * 60 * 1000L; // 10 minutes
         private static final long DEFAULT_ALLOWED_TIME_PER_PERIOD_FREQUENT_MS =
@@ -3221,21 +3104,6 @@ public final class QuotaController extends StateController {
 
         private static final long DEFAULT_IN_QUOTA_BUFFER_MS =
                 30 * 1000L; // 30 seconds
-        // Legacy default window size for EXEMPTED bucket
-        // EXEMPT apps can run jobs at any time
-        private static final long DEFAULT_LEGACY_WINDOW_SIZE_EXEMPTED_MS =
-                DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS;
-        // Legacy default window size for ACTIVE bucket
-        // ACTIVE apps can run jobs at any time
-        private static final long DEFAULT_LEGACY_WINDOW_SIZE_ACTIVE_MS =
-                DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS;
-        // Legacy default window size for WORKING bucket
-        private static final long DEFAULT_LEGACY_WINDOW_SIZE_WORKING_MS =
-                2 * 60 * 60 * 1000L; // 2 hours
-        // Legacy default window size for FREQUENT bucket
-        private static final long DEFAULT_LEGACY_WINDOW_SIZE_FREQUENT_MS =
-                8 * 60 * 60 * 1000L; // 8 hours
-
         private static final long DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS =
                 4 * 60 * 60 * 1000L; // 4 hours
         private static final long DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS =
@@ -3260,10 +3128,10 @@ public final class QuotaController extends StateController {
         private static final int DEFAULT_MAX_JOB_COUNT_EXEMPTED =
                 75; // 75/window = 450/hr = 1/session
         private static final int DEFAULT_MAX_JOB_COUNT_ACTIVE = DEFAULT_MAX_JOB_COUNT_EXEMPTED;
-        private static final int DEFAULT_MAX_JOB_COUNT_WORKING = // 120/window = 60/hr = 12/session
-                (int) (60.0 * DEFAULT_LEGACY_WINDOW_SIZE_WORKING_MS / HOUR_IN_MILLIS);
-        private static final int DEFAULT_MAX_JOB_COUNT_FREQUENT = // 200/window = 25/hr = 25/session
-                (int) (25.0 * DEFAULT_LEGACY_WINDOW_SIZE_FREQUENT_MS / HOUR_IN_MILLIS);
+        private static final int DEFAULT_MAX_JOB_COUNT_WORKING = // 240/window = 60/hr = 12/session
+                (int) (60.0 * DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS / HOUR_IN_MILLIS);
+        private static final int DEFAULT_MAX_JOB_COUNT_FREQUENT = // 300/window = 25/hr = 25/session
+                (int) (25.0 * DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS / HOUR_IN_MILLIS);
         private static final int DEFAULT_MAX_JOB_COUNT_RARE = // 48/window = 2/hr = 16/session
                 (int) (2.0 * DEFAULT_WINDOW_SIZE_RARE_MS / HOUR_IN_MILLIS);
         private static final int DEFAULT_MAX_JOB_COUNT_RESTRICTED = 10;
@@ -3284,7 +3152,6 @@ public final class QuotaController extends StateController {
         // TODO(267949143): set a different limit for headless system apps
         private static final long DEFAULT_EJ_LIMIT_EXEMPTED_MS = 60 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_EJ_LIMIT_ACTIVE_MS = 30 * MINUTE_IN_MILLIS;
-        private static final long DEFAULT_LEGACY_EJ_LIMIT_WORKING_MS = DEFAULT_EJ_LIMIT_ACTIVE_MS;
         private static final long DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS = 15 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_EJ_LIMIT_FREQUENT_MS = 10 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_EJ_LIMIT_RARE_MS = DEFAULT_EJ_LIMIT_FREQUENT_MS;
@@ -3292,12 +3159,9 @@ public final class QuotaController extends StateController {
         private static final long DEFAULT_EJ_LIMIT_ADDITION_SPECIAL_MS = 15 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_EJ_LIMIT_ADDITION_INSTALLER_MS = 30 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_EJ_WINDOW_SIZE_MS = 24 * HOUR_IN_MILLIS;
-        private static final long DEFAULT_LEGACY_EJ_TOP_APP_TIME_CHUNK_SIZE_MS =
-                30 * SECOND_IN_MILLIS;
         private static final long DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS =
                 5 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_EJ_REWARD_TOP_APP_MS = 10 * SECOND_IN_MILLIS;
-        private static final long DEFAULT_LEGACY_EJ_REWARD_INTERACTION_MS = 15 * SECOND_IN_MILLIS;
         private static final long DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS = 5 * SECOND_IN_MILLIS;
         private static final long DEFAULT_EJ_REWARD_NOTIFICATION_SEEN_MS = 0;
         private static final long DEFAULT_EJ_GRACE_PERIOD_TEMP_ALLOWLIST_MS = 3 * MINUTE_IN_MILLIS;
@@ -3308,13 +3172,13 @@ public final class QuotaController extends StateController {
          * bucket window.
          */
         public long ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS =
-                DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS;
+                DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS;
         /**
          * How much time each app in the active bucket will have to run jobs within their standby
          * bucket window.
          */
         public long ALLOWED_TIME_PER_PERIOD_ACTIVE_MS =
-                DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS;
+                DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS;
         /**
          * How much time each app in the working set bucket will have to run jobs within their
          * standby bucket window.
@@ -3349,28 +3213,28 @@ public final class QuotaController extends StateController {
          * expected to run only {@link #ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS} within the past
          * WINDOW_SIZE_MS.
          */
-        public long WINDOW_SIZE_EXEMPTED_MS = DEFAULT_LEGACY_WINDOW_SIZE_EXEMPTED_MS;
+        public long WINDOW_SIZE_EXEMPTED_MS = DEFAULT_LATEST_WINDOW_SIZE_EXEMPTED_MS;
 
         /**
          * The quota window size of the particular standby bucket. Apps in this standby bucket are
          * expected to run only {@link #ALLOWED_TIME_PER_PERIOD_ACTIVE_MS} within the past
          * WINDOW_SIZE_MS.
          */
-        public long WINDOW_SIZE_ACTIVE_MS = DEFAULT_LEGACY_WINDOW_SIZE_ACTIVE_MS;
+        public long WINDOW_SIZE_ACTIVE_MS = DEFAULT_LATEST_WINDOW_SIZE_ACTIVE_MS;
 
         /**
          * The quota window size of the particular standby bucket. Apps in this standby bucket are
          * expected to run only {@link #ALLOWED_TIME_PER_PERIOD_WORKING_MS} within the past
          * WINDOW_SIZE_MS.
          */
-        public long WINDOW_SIZE_WORKING_MS = DEFAULT_LEGACY_WINDOW_SIZE_WORKING_MS;
+        public long WINDOW_SIZE_WORKING_MS = DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS;
 
         /**
          * The quota window size of the particular standby bucket. Apps in this standby bucket are
          * expected to run only {@link #ALLOWED_TIME_PER_PERIOD_FREQUENT_MS} within the past
          * WINDOW_SIZE_MS.
          */
-        public long WINDOW_SIZE_FREQUENT_MS = DEFAULT_LEGACY_WINDOW_SIZE_FREQUENT_MS;
+        public long WINDOW_SIZE_FREQUENT_MS = DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS;
 
         /**
          * The quota window size of the particular standby bucket. Apps in this standby bucket are
@@ -3531,7 +3395,7 @@ public final class QuotaController extends StateController {
          * standby bucket can only have expedited job sessions totalling EJ_LIMIT (without factoring
          * in any rewards or free EJs).
          */
-        public long EJ_LIMIT_WORKING_MS = DEFAULT_LEGACY_EJ_LIMIT_WORKING_MS;
+        public long EJ_LIMIT_WORKING_MS = DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS;
 
         /**
          * The total expedited job session limit of the particular standby bucket. Apps in this
@@ -3578,7 +3442,7 @@ public final class QuotaController extends StateController {
         /**
          * Length of time used to split an app's top time into chunks.
          */
-        public long EJ_TOP_APP_TIME_CHUNK_SIZE_MS = DEFAULT_LEGACY_EJ_TOP_APP_TIME_CHUNK_SIZE_MS;
+        public long EJ_TOP_APP_TIME_CHUNK_SIZE_MS = DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS;
 
         /**
          * How much EJ quota to give back to an app based on the number of top app time chunks it
@@ -3589,7 +3453,7 @@ public final class QuotaController extends StateController {
         /**
          * How much EJ quota to give back to an app based on each non-top user interaction.
          */
-        public long EJ_REWARD_INTERACTION_MS = DEFAULT_LEGACY_EJ_REWARD_INTERACTION_MS;
+        public long EJ_REWARD_INTERACTION_MS = DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS;
 
         /**
          * How much EJ quota to give back to an app based on each notification seen event.
@@ -3607,32 +3471,18 @@ public final class QuotaController extends StateController {
          */
         public long EJ_GRACE_PERIOD_TOP_APP_MS = DEFAULT_EJ_GRACE_PERIOD_TOP_APP_MS;
 
-        void adjustDefaultBucketWindowSizes(boolean useLegacyQuotaConstants) {
-            if (useLegacyQuotaConstants) {
-                ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS =
-                        DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS;
-                ALLOWED_TIME_PER_PERIOD_ACTIVE_MS =
-                        DEFAULT_LEGACY_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS;
-                ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS =
-                        DEFAULT_ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS;
+        void adjustDefaultBucketWindowSizes() {
+            ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS =
+                    DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS;
+            ALLOWED_TIME_PER_PERIOD_ACTIVE_MS =
+                    DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS;
+            ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS =
+                    DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS;
 
-                WINDOW_SIZE_EXEMPTED_MS = DEFAULT_LEGACY_WINDOW_SIZE_EXEMPTED_MS;
-                WINDOW_SIZE_ACTIVE_MS = DEFAULT_LEGACY_WINDOW_SIZE_ACTIVE_MS;
-                WINDOW_SIZE_WORKING_MS = DEFAULT_LEGACY_WINDOW_SIZE_WORKING_MS;
-                WINDOW_SIZE_FREQUENT_MS = DEFAULT_LEGACY_WINDOW_SIZE_FREQUENT_MS;
-            } else {
-                ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS =
-                        DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS;
-                ALLOWED_TIME_PER_PERIOD_ACTIVE_MS =
-                        DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_ACTIVE_MS;
-                ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS =
-                        DEFAULT_CURRENT_ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS;
-
-                WINDOW_SIZE_EXEMPTED_MS = DEFAULT_LATEST_WINDOW_SIZE_EXEMPTED_MS;
-                WINDOW_SIZE_ACTIVE_MS = DEFAULT_LATEST_WINDOW_SIZE_ACTIVE_MS;
-                WINDOW_SIZE_WORKING_MS = DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS;
-                WINDOW_SIZE_FREQUENT_MS = DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS;
-            }
+            WINDOW_SIZE_EXEMPTED_MS = DEFAULT_LATEST_WINDOW_SIZE_EXEMPTED_MS;
+            WINDOW_SIZE_ACTIVE_MS = DEFAULT_LATEST_WINDOW_SIZE_ACTIVE_MS;
+            WINDOW_SIZE_WORKING_MS = DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS;
+            WINDOW_SIZE_FREQUENT_MS = DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS;
 
             mAllowedTimePerPeriodMs[EXEMPTED_INDEX] = Math.min(MAX_PERIOD_MS,
                     Math.max(MINUTE_IN_MILLIS, ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS));
@@ -3658,15 +3508,10 @@ public final class QuotaController extends StateController {
                             ALLOWED_TIME_PER_PERIOD_ADDITION_INSTALLER_MS);
         }
 
-        void adjustDefaultEjLimits(boolean useLegacyQuotaConstants) {
-            EJ_LIMIT_WORKING_MS = useLegacyQuotaConstants ? DEFAULT_LEGACY_EJ_LIMIT_WORKING_MS
-                    : DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS;
-            EJ_TOP_APP_TIME_CHUNK_SIZE_MS = useLegacyQuotaConstants
-                    ? DEFAULT_LEGACY_EJ_TOP_APP_TIME_CHUNK_SIZE_MS :
-                    DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS;
-            EJ_REWARD_INTERACTION_MS = useLegacyQuotaConstants
-                    ? DEFAULT_LEGACY_EJ_REWARD_INTERACTION_MS
-                    : DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS;
+        void adjustDefaultEjLimits() {
+            EJ_LIMIT_WORKING_MS = DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS;
+            EJ_TOP_APP_TIME_CHUNK_SIZE_MS = DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS;
+            EJ_REWARD_INTERACTION_MS = DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS;
 
             // The limit must be in the range [15 minutes, active limit].
             mEJLimitsMs[WORKING_INDEX] = Math.max(15 * MINUTE_IN_MILLIS,
@@ -3691,7 +3536,6 @@ public final class QuotaController extends StateController {
 
         public void processConstantLocked(@NonNull DeviceConfig.Properties properties,
                 @NonNull String key) {
-            final boolean isCompatEnabled = isCompatOverridedForQuotaConstantAdjustment();
 
             switch (key) {
                 case KEY_ALLOWED_TIME_PER_PERIOD_EXEMPTED_MS:
@@ -3862,9 +3706,7 @@ public final class QuotaController extends StateController {
                     // We don't need to re-evaluate execution stats or constraint status for this.
                     EJ_TOP_APP_TIME_CHUNK_SIZE_MS =
                             properties.getLong(key,
-                                    !isCompatEnabled
-                                    ? DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS
-                                    : DEFAULT_LEGACY_EJ_TOP_APP_TIME_CHUNK_SIZE_MS);
+                                    DEFAULT_CURRENT_EJ_TOP_APP_TIME_CHUNK_SIZE_MS);
                     // Limit chunking to be in the range [1 millisecond, 15 minutes] per event.
                     long newChunkSizeMs = Math.min(15 * MINUTE_IN_MILLIS,
                             Math.max(1, EJ_TOP_APP_TIME_CHUNK_SIZE_MS));
@@ -3901,9 +3743,7 @@ public final class QuotaController extends StateController {
                     // We don't need to re-evaluate execution stats or constraint status for this.
                     EJ_REWARD_INTERACTION_MS =
                             properties.getLong(key,
-                                    !isCompatEnabled
-                                    ? DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS
-                                    : DEFAULT_LEGACY_EJ_REWARD_INTERACTION_MS);
+                                    DEFAULT_CURRENT_EJ_REWARD_INTERACTION_MS);
                     // Limit interaction reward to be in the range [5 seconds, 15 minutes] per
                     // event.
                     mEJRewardInteractionMs = Math.min(15 * MINUTE_IN_MILLIS,
@@ -3941,8 +3781,6 @@ public final class QuotaController extends StateController {
                 return;
             }
             mExecutionPeriodConstantsUpdated = true;
-
-            final boolean isCompatEnabled = isCompatOverridedForQuotaConstantAdjustment();
 
             // Query the values as an atomic set.
             final DeviceConfig.Properties properties = DeviceConfig.getProperties(
@@ -3982,19 +3820,15 @@ public final class QuotaController extends StateController {
             MAX_EXECUTION_TIME_MS = properties.getLong(KEY_MAX_EXECUTION_TIME_MS,
                     DEFAULT_MAX_EXECUTION_TIME_MS);
             WINDOW_SIZE_EXEMPTED_MS = properties.getLong(KEY_WINDOW_SIZE_EXEMPTED_MS,
-                    !isCompatEnabled ? DEFAULT_LATEST_WINDOW_SIZE_EXEMPTED_MS
-                                     : DEFAULT_LEGACY_WINDOW_SIZE_EXEMPTED_MS);
+                    DEFAULT_LATEST_WINDOW_SIZE_EXEMPTED_MS);
             WINDOW_SIZE_ACTIVE_MS = properties.getLong(KEY_WINDOW_SIZE_ACTIVE_MS,
-                    !isCompatEnabled ? DEFAULT_LATEST_WINDOW_SIZE_ACTIVE_MS
-                                     : DEFAULT_LEGACY_WINDOW_SIZE_ACTIVE_MS);
+                    DEFAULT_LATEST_WINDOW_SIZE_ACTIVE_MS);
             WINDOW_SIZE_WORKING_MS =
                     properties.getLong(KEY_WINDOW_SIZE_WORKING_MS,
-                            !isCompatEnabled ? DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS
-                                             : DEFAULT_LEGACY_WINDOW_SIZE_WORKING_MS);
+                            DEFAULT_CURRENT_WINDOW_SIZE_WORKING_MS);
             WINDOW_SIZE_FREQUENT_MS =
                     properties.getLong(KEY_WINDOW_SIZE_FREQUENT_MS,
-                            !isCompatEnabled ? DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS
-                                             : DEFAULT_LEGACY_WINDOW_SIZE_FREQUENT_MS);
+                            DEFAULT_CURRENT_WINDOW_SIZE_FREQUENT_MS);
             WINDOW_SIZE_RARE_MS = properties.getLong(KEY_WINDOW_SIZE_RARE_MS,
                     DEFAULT_WINDOW_SIZE_RARE_MS);
             WINDOW_SIZE_RESTRICTED_MS =
@@ -4161,8 +3995,6 @@ public final class QuotaController extends StateController {
             }
             mEJLimitConstantsUpdated = true;
 
-            final boolean isCompatEnabled = isCompatOverridedForQuotaConstantAdjustment();
-
             // Query the values as an atomic set.
             final DeviceConfig.Properties properties = DeviceConfig.getProperties(
                     DeviceConfig.NAMESPACE_JOB_SCHEDULER,
@@ -4177,8 +4009,7 @@ public final class QuotaController extends StateController {
             EJ_LIMIT_ACTIVE_MS = properties.getLong(
                     KEY_EJ_LIMIT_ACTIVE_MS, DEFAULT_EJ_LIMIT_ACTIVE_MS);
             EJ_LIMIT_WORKING_MS = properties.getLong(
-                    KEY_EJ_LIMIT_WORKING_MS, !isCompatEnabled ? DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS
-                                                              : DEFAULT_LEGACY_EJ_LIMIT_WORKING_MS);
+                    KEY_EJ_LIMIT_WORKING_MS, DEFAULT_CURRENT_EJ_LIMIT_WORKING_MS);
             EJ_LIMIT_FREQUENT_MS = properties.getLong(
                     KEY_EJ_LIMIT_FREQUENT_MS, DEFAULT_EJ_LIMIT_FREQUENT_MS);
             EJ_LIMIT_RARE_MS = properties.getLong(
@@ -4591,9 +4422,6 @@ public final class QuotaController extends StateController {
                 js.printUniqueId(pw);
                 pw.print(" from ");
                 UserHandle.formatUid(pw, js.getSourceUid());
-                if (mTopStartedJobs.contains(js)) {
-                    pw.print(" (TOP)");
-                }
                 pw.println();
 
                 pw.increaseIndent();
@@ -4748,7 +4576,7 @@ public final class QuotaController extends StateController {
                         StateControllerProto.QuotaController.TrackedJob.EFFECTIVE_STANDBY_BUCKET,
                         js.getEffectiveStandbyBucket());
                 proto.write(StateControllerProto.QuotaController.TrackedJob.IS_TOP_STARTED_JOB,
-                        mTopStartedJobs.contains(js));
+                        false);
                 proto.write(StateControllerProto.QuotaController.TrackedJob.HAS_QUOTA,
                         js.isConstraintSatisfied(JobStatus.CONSTRAINT_WITHIN_QUOTA));
                 proto.write(StateControllerProto.QuotaController.TrackedJob.REMAINING_QUOTA_MS,
