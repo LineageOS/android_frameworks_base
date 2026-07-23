@@ -75,7 +75,7 @@ import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewMod
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 
 private val PREVIEW_MIN_HEIGHT = 140.dp
-private val PREVIEW_MAX_HEIGHT = 224.dp
+internal val PREVIEW_MAX_HEIGHT = 224.dp
 
 @Composable
 fun ShareContentSelector(

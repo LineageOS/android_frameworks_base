@@ -52,7 +52,7 @@ private val LIST_WIDTH_112 = 112.dp
 private val LIST_WIDTH_200 = 200.dp
 
 private val PREVIEW_WIDTH_296 = 296.dp
-private val PREVIEW_WIDTH_352 = 352.dp
+internal val PREVIEW_WIDTH_352 = 352.dp
 
 private val BREAKPOINT_520 = 520.dp
 private val BREAKPOINT_600 = 600.dp

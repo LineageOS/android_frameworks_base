@@ -61,9 +61,8 @@ import kotlin.math.sqrt
 
 // Max height is set to ~4.6 items (48dp each) to cut off the last item and signal scrollability.
 // Matches PREVIEW_MAX_HEIGHT in ShareContentSelector.kt
-private val LIST_MAX_HEIGHT = 224.dp
-// Matches ICON_CONTAINER_SIZE in LargeScreenCaptureShareScreenContent.kt
-private val ICON_CONTAINER_SIZE = 24.dp
+private val LIST_MAX_HEIGHT = PREVIEW_MAX_HEIGHT
+internal val ICON_CONTAINER_SIZE = 24.dp
 /**
  * The size of a pictogram icon (e.g. favicon) centered within the circular mask. Calculated as
  * container size / sqrt(2) to ensure square icons fit without clipping corners.
