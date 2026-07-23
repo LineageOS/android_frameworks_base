@@ -179,6 +179,9 @@ constructor(
                                         state.toContent == Scenes.Gone) ->
                                     HeightSuppressionState.All
 
+                                state.isTransitioningBetween(Scenes.Gone, Scenes.QuickSettings) ->
+                                    HeightSuppressionState.None
+
                                 state.isTransitioningFromOrTo(Scenes.QuickSettings) &&
                                     !state.isTransitioning(to = Scenes.Shade) ->
                                     HeightSuppressionState.EndHeightOnly
@@ -209,6 +212,9 @@ constructor(
                                     (state.toContent == Overlays.Bouncer ||
                                         state.toContent == Scenes.Gone) ->
                                     HeightSuppressionState.All
+
+                                state.isTransitioningBetween(Scenes.Gone, Scenes.QuickSettings) ->
+                                    HeightSuppressionState.None
 
                                 state.isTransitioningFromOrTo(Scenes.QuickSettings) &&
                                     !state.isTransitioning(to = Scenes.Shade) ->
