@@ -16,6 +16,7 @@
 package com.android.server.companion.utils;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 import android.companion.AssociationInfo;
 import android.os.PersistableBundle;
@@ -76,6 +77,7 @@ public class AssociationDiskStoreTest {
         assertEquals(1, association.getSystemDataSyncFlags());
         assertEquals(0, association.getTransportFlags());
         assertEquals("1234", association.getDeviceId().getCustomId());
+        assertNotNull(association.getObfuscatedId());
         assertEquals(2, association.getPackagesToNotify().size());
         assertEquals(Set.of("NEARBY_DEVICES"),
                 associationWithExtraPerms.getExtraPermissions());

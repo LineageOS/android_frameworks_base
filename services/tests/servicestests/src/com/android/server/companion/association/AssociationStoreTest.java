@@ -78,4 +78,23 @@ public class AssociationStoreTest {
         verify(listener).onAssociationChanged(anyInt(), captor.capture());
         assertEquals("00:00:00:00:00:01", captor.getValue().getDeviceMacAddress().toString());
     }
+
+    @Test
+    public void testGetAssociationByObfuscatedId() {
+        AssociationInfo assoc = new AssociationInfo.Builder(1, 10, "package")
+                .setDeviceMacAddress(MacAddress.fromString("00:00:00:00:00:00"))
+                .setObfuscatedId("obfuscated_id_123")
+                .build();
+
+        mAssociationStore.addAssociation(assoc);
+
+        AssociationInfo found = mAssociationStore.getAssociationByObfuscatedId(
+                10, "obfuscated_id_123");
+        assertEquals(assoc, found);
+
+        org.junit.Assert.assertNull(
+                mAssociationStore.getAssociationByObfuscatedId(10, "wrong_id"));
+        org.junit.Assert.assertNull(
+                mAssociationStore.getAssociationByObfuscatedId(99, "obfuscated_id_123"));
+    }
 }

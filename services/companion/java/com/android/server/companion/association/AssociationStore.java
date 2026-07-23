@@ -46,6 +46,8 @@ import com.android.internal.util.CollectionUtils;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -481,6 +483,28 @@ public class AssociationStore {
 
         for (AssociationInfo ai : associationsForPackage) {
             if (ai.getDeviceId() != null && ai.getDeviceId().equals(deviceId)) {
+                return ai;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the association by obfuscated id.
+     */
+    @Nullable
+    public AssociationInfo getAssociationByObfuscatedId(
+            int userId, String obfuscatedId) {
+        if (obfuscatedId == null) {
+            return null;
+        }
+        final byte[] targetBytes = obfuscatedId.getBytes(StandardCharsets.UTF_8);
+        final List<AssociationInfo> associationsForUser = getAssociationsByUser(userId);
+
+        for (AssociationInfo ai : associationsForUser) {
+            if (MessageDigest.isEqual(targetBytes,
+                    ai.getObfuscatedId().getBytes(StandardCharsets.UTF_8))) {
                 return ai;
             }
         }

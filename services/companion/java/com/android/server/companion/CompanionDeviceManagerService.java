@@ -44,6 +44,7 @@ import static com.android.server.companion.utils.PermissionsUtils.enforceCallerC
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOr;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOrCanInteractWithUserId;
 import static com.android.server.companion.utils.PermissionsUtils.enforceMessagePermissions;
+import static com.android.server.companion.utils.AssociationUtils.generateObfuscatedId;
 import static com.android.server.companion.utils.PermissionsUtils.enforceValidServiceName;
 import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 
@@ -145,6 +146,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -988,6 +990,15 @@ public class CompanionDeviceManagerService extends SystemService {
             getAssociationByDeviceId_enforcePermission();
 
             return mAssociationStore.getAssociationByDeviceId(userId, deviceId);
+        }
+
+        @Override
+        @EnforcePermission(ACCESS_COMPANION_INFO)
+        public AssociationInfo getAssociationByObfuscatedId(int userId, String obfuscatedId) {
+            getAssociationByObfuscatedId_enforcePermission();
+            enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
+
+            return mAssociationStore.getAssociationByObfuscatedId(userId, obfuscatedId);
         }
 
         @Override

@@ -37,7 +37,11 @@ import com.android.internal.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -110,6 +114,8 @@ public final class AssociationInfo implements Parcelable {
     private final int mTransportFlags;
     @Nullable
     private final DeviceId mDeviceId;
+    @NonNull
+    private final String mObfuscatedId;
     @Nullable
     private final List<String> mPackagesToNotify;
     /**
@@ -170,6 +176,9 @@ public final class AssociationInfo implements Parcelable {
         mTransportFlags = builder.mTransportFlags;
         mDeviceIcon = builder.mDeviceIcon;
         mDeviceId = builder.mDeviceId;
+        mObfuscatedId = builder.mObfuscatedId != null
+                ? builder.mObfuscatedId
+                : generateObfuscatedId();
         mPackagesToNotify = builder.mPackagesToNotify;
         mMetadata = builder.mMetadata;
         mTimeMetadataSentMs = builder.mTimeMetadataSentMs;
@@ -211,6 +220,25 @@ public final class AssociationInfo implements Parcelable {
     @Nullable
     public DeviceId getDeviceId() {
         return mDeviceId;
+    }
+
+    /**
+     * Association owner app can give this id to other apps to execute actions e.g. request remote
+     * device authentication on this association without revealing the actual association
+     * information.
+     *
+     * @return A system generated obfuscated id for this association.
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    @NonNull
+    public String getObfuscatedId() {
+        return mObfuscatedId;
+    }
+
+    private static String generateObfuscatedId() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
     }
 
     /**
@@ -554,6 +582,11 @@ public final class AssociationInfo implements Parcelable {
         if (!(o instanceof AssociationInfo)) return false;
         final AssociationInfo that = (AssociationInfo) o;
 
+        final byte[] thisObfuscatedIdBytes = mObfuscatedId != null
+                ? mObfuscatedId.getBytes(StandardCharsets.UTF_8) : null;
+        final byte[] thatObfuscatedIdBytes = that.mObfuscatedId != null
+                ? that.mObfuscatedId.getBytes(StandardCharsets.UTF_8) : null;
+
         return mId == that.mId
                 && mUserId == that.mUserId
                 && mSelfManaged == that.mSelfManaged
@@ -572,6 +605,7 @@ public final class AssociationInfo implements Parcelable {
                 && mTransportFlags == that.mTransportFlags
                 && isSameIcon(mDeviceIcon, that.mDeviceIcon)
                 && Objects.equals(mDeviceId, that.mDeviceId)
+                && MessageDigest.isEqual(thisObfuscatedIdBytes, thatObfuscatedIdBytes)
                 && Objects.equals(mPackagesToNotify, that.mPackagesToNotify)
                 && BaseBundle.kindofEquals(mMetadata, that.mMetadata)
                 && mTimeMetadataSentMs == that.mTimeMetadataSentMs
@@ -592,7 +626,8 @@ public final class AssociationInfo implements Parcelable {
         return Objects.hash(mId, mUserId, mPackageName, mDeviceMacAddress, mDisplayName,
                 mDeviceProfile, mAssociatedDevice, mSelfManaged, mNotifyOnDeviceNearby, mRevoked,
                 mPending, mTrusted, mTimeApprovedMs, mLastTimeConnectedMs, mSystemDataSyncFlags,
-                mTransportFlags, mDeviceIcon, mDeviceId, mPackagesToNotify, mMetadata,
+                mTransportFlags, mDeviceIcon, mDeviceId, mObfuscatedId,
+                mPackagesToNotify, mMetadata,
                 mExtraPermissions, mRemoteAiAgentSupported, Arrays.hashCode(mTrustTypes),
                 Arrays.hashCode(mRequestedTrustTypes));
     }
@@ -634,6 +669,13 @@ public final class AssociationInfo implements Parcelable {
             dest.writeInt(0);
         }
 
+        if (mObfuscatedId != null) {
+            dest.writeInt(1);
+            dest.writeString8(mObfuscatedId);
+        } else {
+            dest.writeInt(0);
+        }
+
         dest.writeStringList(mPackagesToNotify);
         dest.writePersistableBundle(mMetadata);
         dest.writeLong(mTimeMetadataSentMs);
@@ -671,6 +713,11 @@ public final class AssociationInfo implements Parcelable {
             mDeviceId = in.readTypedObject(DeviceId.CREATOR);
         } else {
             mDeviceId = null;
+        }
+        if (in.readInt() == 1) {
+            mObfuscatedId = in.readString8();
+        } else {
+            mObfuscatedId = generateObfuscatedId();
         }
         mPackagesToNotify = in.createStringArrayList();
         mMetadata = in.readPersistableBundle();
@@ -719,6 +766,7 @@ public final class AssociationInfo implements Parcelable {
         private int mTransportFlags;
         private Icon mDeviceIcon;
         private DeviceId mDeviceId;
+        private String mObfuscatedId;
         private List<String> mPackagesToNotify;
         private PersistableBundle mMetadata = new PersistableBundle(); // Empty bundle by default.
         private long mTimeMetadataSentMs;
@@ -763,6 +811,7 @@ public final class AssociationInfo implements Parcelable {
             mTransportFlags = info.mTransportFlags;
             mDeviceIcon = info.mDeviceIcon;
             mDeviceId = info.mDeviceId;
+            mObfuscatedId = info.mObfuscatedId;
             mPackagesToNotify = info.mPackagesToNotify;
             mMetadata = info.mMetadata;
             mTimeMetadataSentMs = info.mTimeMetadataSentMs;
@@ -776,6 +825,14 @@ public final class AssociationInfo implements Parcelable {
         @NonNull
         public Builder setDeviceId(@Nullable DeviceId deviceId) {
             mDeviceId = deviceId;
+            return this;
+        }
+
+        @TestApi
+        @NonNull
+        @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+        public Builder setObfuscatedId(@NonNull String obfuscatedId) {
+            mObfuscatedId = Objects.requireNonNull(obfuscatedId);
             return this;
         }
 

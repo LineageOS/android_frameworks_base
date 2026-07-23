@@ -32,6 +32,7 @@ import static com.android.server.companion.utils.DataStoreUtils.fileToByteArray;
 import static com.android.server.companion.utils.DataStoreUtils.isEndOfTag;
 import static com.android.server.companion.utils.DataStoreUtils.isStartOfTag;
 import static com.android.server.companion.utils.DataStoreUtils.writeToFileSafely;
+import static com.android.server.companion.utils.AssociationUtils.generateObfuscatedId;
 import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 
 import android.annotation.NonNull;
@@ -44,6 +45,7 @@ import android.graphics.drawable.Icon;
 import android.net.MacAddress;
 import android.os.Environment;
 import android.os.PersistableBundle;
+import android.text.TextUtils;
 import android.util.AtomicFile;
 import android.util.Slog;
 import android.util.Xml;
@@ -64,6 +66,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -213,6 +216,7 @@ public final class AssociationDiskStore {
     private static final String XML_ATTR_CUSTOM_DEVICE_ID = "custom_device_id";
     private static final String XML_ATTR_MAC_ADDRESS_DEVICE_ID = "mac_address_device_id";
     private static final String XML_ATTR_KEY_DEVICE_ID = "key_device_id";
+    private static final String XML_ATTR_OBFUSCATED_ID = "obfuscated_id";
     private static final String XML_ATTR_PACKAGE_TO_NOTIFY = "package_to_notify";
     private static final String XML_ATTR_METADATA = "metadata";
     private static final String XML_ATTR_TIME_METADATA_SENT = "time_metadata_sent";
@@ -561,6 +565,10 @@ public final class AssociationDiskStore {
         final long timeMetadataSent = readLongAttribute(parser, XML_ATTR_TIME_METADATA_SENT, 0L);
         final boolean isRemoteAiAgentSupported = readBooleanAttribute(parser,
                 XML_ATTR_AI_AGENT_SUPPORTED, false);
+        String obfuscatedId = readStringAttribute(parser, XML_ATTR_OBFUSCATED_ID);
+        if (TextUtils.isEmpty(obfuscatedId)) {
+            obfuscatedId = generateObfuscatedId();
+        }
 
         // Read nested tags
         DeviceId deviceId = null;
@@ -599,6 +607,7 @@ public final class AssociationDiskStore {
                 .setTransportFlags(transportFlags)
                 .setDeviceIcon(deviceIcon)
                 .setDeviceId(deviceId)
+                .setObfuscatedId(obfuscatedId)
                 .setPackagesToNotify(packagesToNotify)
                 .setMetadata(metadata)
                 .setTimeMetadataSent(timeMetadataSent)
@@ -634,8 +643,11 @@ public final class AssociationDiskStore {
         // Manually move to the END tag of XML_TAG_DEVICE_ID.
         parser.nextTag();
 
-        return new DeviceId.Builder().setCustomId(customDeviceId).setMacAddress(macAddress).setKey(
-                key).build();
+        return new DeviceId.Builder()
+                .setCustomId(customDeviceId)
+                .setMacAddress(macAddress)
+                .setKey(key)
+                .build();
     }
 
     private static PersistableBundle readMetadata(@NonNull TypedXmlPullParser parser)
@@ -689,6 +701,7 @@ public final class AssociationDiskStore {
         }
         writeBooleanAttribute(serializer, XML_ATTR_AI_AGENT_SUPPORTED,
                 a.isRemoteAiAgentSupported());
+        writeStringAttribute(serializer, XML_ATTR_OBFUSCATED_ID, a.getObfuscatedId());
 
         if (a.getDeviceId() != null) {
             writeDeviceId(serializer, a);
