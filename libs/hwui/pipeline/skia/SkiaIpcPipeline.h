@@ -125,11 +125,13 @@ private:
     SurfaceComposerClient::Transaction* mSyncTransaction GUARDED_BY(mLock) = nullptr;
     std::function<void(SurfaceComposerClient::Transaction*)> mTransactionReadyCallback
             GUARDED_BY(mLock);
+    gui::OoprTransaction mOoprTransaction;
 
     std::mutex mLock;
 
     uint64_t mWidth = 0;
     uint64_t mHeight = 0;
+    uint64_t mCurrentFrameId = 0;
 
     OoprClient* mOoprClient;
 
