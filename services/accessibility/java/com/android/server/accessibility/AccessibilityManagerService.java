@@ -1650,10 +1650,16 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 state = 0;
             }
             final boolean global;
-            // If the client is from a process that runs across users such as
-            // the system UI or the system we add it to the global state that
-            // is shared across users.
-            if (mSecurityPolicy.isCallerInteractingAcrossUsers(userId)) {
+            // If the client is from a process that runs across users (such as the system UI)
+            // AND the client is requesting a global/current user target, we add it to the
+            // global client list. Explicit per-user requests (e.g. for a specific background
+            // user) are registered under that user's per-user client list, even if the caller
+            // has cross-user permissions (such as Shell).
+            final boolean isGlobalTarget = userId == UserHandle.USER_ALL
+                    || userId == UserHandle.USER_CURRENT
+                    || userId == UserHandle.USER_CURRENT_OR_SELF;
+            if (mSecurityPolicy.isCallerInteractingAcrossUsers(userId)
+                    && (!Flags.enableConcurrentUiAutomation() || isGlobalTarget)) {
                 global = true;
                 mGlobalClients.register(callback, client);
             } else {
@@ -2250,13 +2256,18 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
 
         synchronized (mLock) {
-            changeCurrentUserForTestAutomationIfNeededLocked(userId);
+            if (!Flags.enableConcurrentUiAutomation()) {
+                changeCurrentUserForTestAutomationIfNeededLocked(userId);
+            }
             getUiAutomationManagerLocked(userId)
                     .registerUiTestAutomationServiceLocked(owner, serviceClient,
                     mContext, accessibilityServiceInfo, sIdCounter++, mMainHandler,
                     mSecurityPolicy, this, getTraceManager(), mWindowManagerService,
                     getSystemActionPerformer(), mA11yWindowManager, flags);
-            onUserStateChangedLocked(getCurrentUserStateLocked());
+            final AccessibilityUserState userState = Flags.enableConcurrentUiAutomation()
+                    ? getUserStateLocked(userId)
+                    : getCurrentUserStateLocked();
+            onUserStateChangedLocked(userState);
         }
     }
 
@@ -2272,21 +2283,28 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             // getCallingUserId() because a privileged caller (e.g., Shell) might be
             // unregistering a service that was registered for another user.
             UiAutomationManager uiAutomationManager = null;
+            int targetUserId = UserHandle.USER_NULL;
             for (int i = 0; i < mUserStates.size(); i++) {
                 AccessibilityUserState userState = mUserStates.valueAt(i);
                 if (userState.mUiAutomationManager.ownsServiceClient(serviceClient)) {
                     uiAutomationManager = userState.mUiAutomationManager;
+                    targetUserId = userState.mUserId;
                     break;
                 }
             }
             if (uiAutomationManager == null) {
-                uiAutomationManager = getUiAutomationManagerLocked(UserHandle.getCallingUserId());
+                targetUserId = UserHandle.getCallingUserId();
+                uiAutomationManager = getUiAutomationManagerLocked(targetUserId);
             }
             uiAutomationManager.unregisterUiTestAutomationServiceLocked(serviceClient);
-            restoreCurrentUserAfterTestAutomationIfNeededLocked();
+
+            if (!Flags.enableConcurrentUiAutomation()) {
+                restoreCurrentUserAfterTestAutomationIfNeededLocked();
+            }
         }
     }
 
+    // TODO(b/433826890): remove the workaround
     // TODO(b/255426725): temporary workaround to support visible background users for UiAutomation
     @GuardedBy("mLock")
     private void changeCurrentUserForTestAutomationIfNeededLocked(@UserIdInt int userId) {
@@ -2313,6 +2331,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         switchUser(userId);
     }
 
+    // TODO(b/433826890): remove the workaround
     // TODO(b/255426725): temporary workaround to support visible background users for UiAutomation
     @GuardedBy("mLock")
     private void restoreCurrentUserAfterTestAutomationIfNeededLocked() {
@@ -3896,7 +3915,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     private void sendStateToAllClients(int clientState, int userId) {
-        sendStateToClients(clientState, mGlobalClients);
+        if (!Flags.enableConcurrentUiAutomation()
+                || userId == getCurrentUserId()) {
+            sendStateToClients(clientState, mGlobalClients);
+        }
         sendStateToClients(clientState, userId);
     }
 
