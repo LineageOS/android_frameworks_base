@@ -753,16 +753,6 @@ flag {
 }
 
 flag {
-    name: "expandable_use_modifier_implementation"
-    namespace: "systemui"
-    description: "Default the Compose Expandable to the new modifier implementation."
-    bug: "428899288"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "expanded_audio_detailed_view"
     namespace: "systemui"
     description: "Enables the expanded audio detailed view and entry point."
