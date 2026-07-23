@@ -1383,12 +1383,12 @@ public class BlobStoreManagerService extends SystemService {
     }
 
     private void forEachBlob(Consumer<BlobMetadata> consumer) {
-        synchronized (mBlobsMap) {
+        synchronized (mBlobsLock) {
             forEachBlobLocked(consumer);
         }
     }
 
-    @GuardedBy("mBlobsMap")
+    @GuardedBy("mBlobsLock")
     private void forEachBlobLocked(Consumer<BlobMetadata> consumer) {
         for (int blobIdx = 0, count = mBlobsMap.size(); blobIdx < count; ++blobIdx) {
             final BlobMetadata blobMetadata = mBlobsMap.valueAt(blobIdx);
@@ -1396,7 +1396,7 @@ public class BlobStoreManagerService extends SystemService {
         }
     }
 
-    @GuardedBy("mBlobsMap")
+    @GuardedBy("mBlobsLock")
     private void forEachBlobLocked(BiConsumer<BlobHandle, BlobMetadata> consumer) {
         for (int blobIdx = 0, count = mBlobsMap.size(); blobIdx < count; ++blobIdx) {
             final BlobHandle blobHandle = mBlobsMap.keyAt(blobIdx);
