@@ -106,8 +106,8 @@ mod sys {
 
     pub const ALOOPER_POLL_CALLBACK: c_int = -2;
     pub const ALOOPER_EVENT_INPUT: c_int = 1 << 0;
+    pub const ALOOPER_EVENT_ERROR: c_int = 1 << 2;
     pub const ALOOPER_EVENT_HANGUP: c_int = 1 << 3;
-    pub const ALOOPER_EVENT_ERROR: c_int = 1 << 4;
 
     unsafe extern "C" {
         pub fn ALooper_acquire(looper: *mut c_void);
