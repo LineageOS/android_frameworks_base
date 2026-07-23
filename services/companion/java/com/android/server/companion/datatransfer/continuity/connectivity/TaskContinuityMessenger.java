@@ -268,6 +268,11 @@ public class TaskContinuityMessenger {
     }
 
     private void onMessageReceived(int associationId, byte[] data) {
+        if (getAssociationInfo(associationId) == null) {
+            Slog.v(TAG, "Received message for association " + associationId
+                    + " which does not belong to user " + mUserId + ", ignoring.");
+            return;
+        }
         Slog.v(TAG, "Received message from association id: " + associationId);
         try {
             TaskContinuityMessage taskContinuityMessage =

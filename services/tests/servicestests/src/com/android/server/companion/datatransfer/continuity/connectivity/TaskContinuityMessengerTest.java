@@ -157,6 +157,31 @@ public class TaskContinuityMessengerTest {
     }
 
     @Test
+    public void testOnMessageReceived_associationFromOtherUser_ignoresMessage() throws Exception {
+        // Start listening
+        ArgumentCaptor<IOnMessageReceivedListener> listenerCaptor =
+                ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
+        mTaskContinuityMessenger.addListener(mMockListener);
+        verify(mMockCompanionDeviceManagerServiceInternal, times(1))
+                .addOnMessageReceivedListener(
+                        eq(MESSAGE_ONEWAY_TASK_CONTINUITY), listenerCaptor.capture());
+        IOnMessageReceivedListener listener = listenerCaptor.getValue();
+
+        // Connect association for OTHER user
+        int foreignAssociationId = 2;
+        notifyAssociationsChanged(
+                createAssociationInfo(
+                        foreignAssociationId, CompanionDeviceManager.FLAG_TASK_CONTINUITY, false));
+
+        // Send message to the listener for the foreign association
+        listener.onMessageReceived(foreignAssociationId, Proto.toBytes(TEST_MESSAGE));
+        TestableLooper.get(this).processAllMessages();
+
+        // Verify listener was NOT notified
+        verify(mMockListener, never()).onMessageReceived(eq(foreignAssociationId), any());
+    }
+
+    @Test
     public void testSendMessage_associationSupportsTaskContinuity_sendsMessageToAssociation()
             throws RemoteException, IOException {
         int associationId = 1;
