@@ -152,6 +152,12 @@ public interface ActivityStarter {
     void postStartActivityDismissingKeyguard(PendingIntent intent);
 
     /**
+     * Similar to {@link #postStartActivityDismissingKeyguard(PendingIntent)}, but also specifies a
+     * {@code fillInIntent}.
+     */
+    void postStartActivityDismissingKeyguard(PendingIntent intent, @Nullable Intent fillInIntent);
+
+    /**
      * Similar to {@link #postStartActivityDismissingKeyguard(PendingIntent)}, but also specifies an
      * animation controller that should be used for the activity launch animation.
      */
