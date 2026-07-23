@@ -105,7 +105,7 @@ class NormalAppLayerControllerTest : ShellTestCase() {
 
         assertNotNull(wct)
         verify(desktopTasksController)
-            .moveTaskToDesk(
+            .moveTaskToDeskAndActivate(
                 taskId = eq(TASK_ID_0),
                 deskId = eq(DESK_ID_0),
                 userId = eq(USER_ID_0),
@@ -113,8 +113,6 @@ class NormalAppLayerControllerTest : ShellTestCase() {
                 transitionSource = eq(LAYER_SWITCH),
                 remoteTransition = isNull(),
                 targetTransition = eq(TRANSITION_TOKEN),
-                taskIdToMinimize = isNull(),
-                activateDesk = eq(true),
             )
         assertCallbackSuccess()
     }
