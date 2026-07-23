@@ -1027,7 +1027,9 @@ private fun UserSwitcherDropdown(viewModel: BouncerOverlayContentViewModel, widt
     val dropdownItems by viewModel.userSwitcherDropdown.collectAsStateWithLifecycle(emptyList())
     val (isDropdownExpanded, setDropdownExpanded) = remember { mutableStateOf(false) }
 
-    dropdownItems.firstOrNull()?.let { firstDropdownItem ->
+    val currentDropdownItem =
+        dropdownItems.firstOrNull { it.isSelected } ?: dropdownItems.firstOrNull()
+    currentDropdownItem?.let { item ->
         Box {
             PlatformButton(
                 modifier =
@@ -1047,7 +1049,7 @@ private fun UserSwitcherDropdown(viewModel: BouncerOverlayContentViewModel, widt
                 },
             ) {
                 val context = LocalContext.current
-                val userName = getUsernameWithFallback(firstDropdownItem.text.loadText(context))
+                val userName = getUsernameWithFallback(item.text.loadText(context))
                 Text(
                     text = userName,
                     style = MaterialTheme.typography.headlineSmall,
