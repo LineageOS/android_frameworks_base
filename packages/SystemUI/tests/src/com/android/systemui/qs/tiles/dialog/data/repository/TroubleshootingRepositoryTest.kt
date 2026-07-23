@@ -110,7 +110,8 @@ class TroubleshootingRepositoryTest : SysuiTestCase() {
                 putString(KEY_CLASS_NAME, "com.android.settings.TroubleActivity")
                 putString(KEY_ACTION_OF_PREFERENCE_UI_FOOTER, "com.android.settings.ACTION")
             }
-        whenever(connection.diagnosticUiInfos).thenReturn(mapOf(ISSUE_SUBJECT_IS_WIFI to bundle))
+        whenever(connection.getDiagnosticUiInfos())
+            .thenReturn(mapOf(ISSUE_SUBJECT_IS_WIFI to bundle))
         troubleshootingRepository.startListening()
 
         val extra = NetworkTroubleshootingExtra.Wifi(ssid = "TestSSID", networkId = 123)

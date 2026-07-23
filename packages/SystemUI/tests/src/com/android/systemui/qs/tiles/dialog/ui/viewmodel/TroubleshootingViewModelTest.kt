@@ -118,7 +118,7 @@ class TroubleshootingViewModelTest : SysuiTestCase() {
                 )
             )
             .thenReturn(true)
-        whenever(connection.diagnosticUiInfos)
+        whenever(connection.getDiagnosticUiInfos())
             .thenReturn(mapOf(ISSUE_SUBJECT_IS_WIFI to testIntentBundle))
 
         repository.startListening()
@@ -144,7 +144,7 @@ class TroubleshootingViewModelTest : SysuiTestCase() {
                 )
             )
             .thenReturn(true)
-        whenever(connection.diagnosticUiInfos)
+        whenever(connection.getDiagnosticUiInfos())
             .thenReturn(mapOf(ISSUE_SUBJECT_IS_CELLULAR to testIntentBundle))
 
         repository.startListening()
