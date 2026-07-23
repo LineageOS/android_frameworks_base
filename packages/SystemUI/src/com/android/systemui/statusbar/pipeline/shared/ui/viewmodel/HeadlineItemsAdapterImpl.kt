@@ -168,7 +168,16 @@ private fun ongoingActivityChip(
     activityStarter: ActivityStarter,
 ): HeadlineChipItemViewModel =
     HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(chip.notificationKey ?: chip.key),
+        key =
+            HeadlineItemKey.HeadlineChipItemKey(
+                key = chip.notificationKey ?: chip.key,
+                cujTag =
+                    if (chip.notificationKey != null) {
+                        "notif:${chip.managingPackageName ?: "unknown"}"
+                    } else {
+                        chip.key
+                    },
+            ),
         startContents = chip.startContents(),
         endContents = chip.endContents(),
         expandable = chip.expandable ?: Expandable.empty(),
@@ -212,7 +221,7 @@ private fun mediaChip(
             isPlaying = interactor.state == MediaSessionState.Playing,
         )
     return HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(interactor.sessionId),
+        key = HeadlineItemKey.HeadlineChipItemKey(interactor.sessionId, cujTag = "media"),
         startContents = listOf(startContent),
         endContents = listOf(endContent),
         expandable = expandable,

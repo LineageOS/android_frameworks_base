@@ -86,6 +86,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -120,6 +121,7 @@ import com.android.compose.modifiers.skipToLookaheadSize
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionSource
@@ -223,6 +225,31 @@ fun Headline(
                             )
                         }
                         .collect { viewModel.uiBounds = it }
+                }
+
+                val view = LocalView.current
+                LaunchedEffect(sceneState.state, view) {
+                    val jankMonitor = InteractionJankMonitor.getInstance()
+                    var activeCuj: Int? = null
+                    try {
+                        snapshotFlow { sceneState.state.transitionState }
+                            .collect { state ->
+                                when (state) {
+                                    is TransitionState.Transition -> {
+                                        activeCuj?.let { jankMonitor.cancel(it) }
+                                        val (cuj, tag) = state.resolveHeadlineCuj()
+                                        jankMonitor.begin(view, cuj, tag)
+                                        activeCuj = cuj
+                                    }
+                                    is TransitionState.Idle -> {
+                                        activeCuj?.let { jankMonitor.end(it) }
+                                        activeCuj = null
+                                    }
+                                }
+                            }
+                    } finally {
+                        activeCuj?.let { jankMonitor.cancel(it) }
+                    }
                 }
 
                 SceneTransitionLayout(

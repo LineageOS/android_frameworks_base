@@ -143,6 +143,8 @@ sealed interface HeadlineItemContent {
 
 sealed interface HeadlineItemKey {
     val key: Any
+    val cujTag: String
+        get() = key.toString()
 
     /** Convert this [HeadlineItemKey] into the associated [SceneKey]. */
     fun toSceneKey(): SceneKey = toSceneKey(key.toString())
@@ -152,15 +154,17 @@ sealed interface HeadlineItemKey {
     }
 
     /** A key associated to a [HeadlineItemViewModel]. */
-    @JvmInline
-    value class HeadlineChipItemKey(override val key: Any) : HeadlineItemKey {
+    data class HeadlineChipItemKey(
+        override val key: Any,
+        override val cujTag: String = key.toString(),
+    ) : HeadlineItemKey {
         override fun toString(): String {
             return "HeadlineChipItemKey(key=$key)"
         }
     }
 
-    @JvmInline
-    value class HeadlineBriefItemKey(override val key: Any) : HeadlineItemKey {
+    data class HeadlineBriefItemKey(override val key: Any, override val cujTag: String = "brief") :
+        HeadlineItemKey {
         override fun toString(): String {
             return "HeadlineBriefItemKey(key=$key)"
         }
@@ -171,6 +175,7 @@ sealed interface HeadlineItemKey {
      * should be collapsed.
      */
     object None : HeadlineItemKey {
+        override val cujTag: String = "none"
         override val key: Any =
             object : Any() {
                 override fun toString(): String {
