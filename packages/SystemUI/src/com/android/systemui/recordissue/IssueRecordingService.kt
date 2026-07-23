@@ -39,6 +39,8 @@ import com.android.systemui.screenrecord.service.ComponentService
 import com.android.systemui.screenrecord.shared.model.ScreenRecording
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.settings.UserContextProvider
+import com.android.systemui.util.settings.GlobalSettings
+import com.android.systemui.util.settings.SecureSettings
 import com.android.traceur.MessageConstants.INTENT_EXTRA_TRACE_TYPE
 import com.android.traceur.PresetTraceConfigs
 import com.android.traceur.TraceConfig
@@ -62,6 +64,8 @@ constructor(
     iActivityManager: IActivityManager,
     screenRecordingStartTimeStore: ScreenRecordingStartTimeStore,
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
+    secureSettings: SecureSettings,
+    globalSettings: GlobalSettings,
 ) : ComponentService() {
 
     private val traceurConnection: TraceurConnection = traceurConnectionProvider.create()
@@ -80,6 +84,8 @@ constructor(
             userContextProvider,
             screenRecordingStartTimeStore,
             screenRecordingServiceInteractor,
+            secureSettings,
+            globalSettings,
         )
 
     /**
