@@ -1659,9 +1659,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 brightnessState);
         final boolean evenDimmerModeOn =
                 mCdsi != null && mCdsi.getReduceBrightColorsActivatedForEvenDimmer();
-        mTempBrightnessEvent.setPercent(Math.round(
+        mTempBrightnessEvent.setPercent((float)Math.round(
                 1000.0f * com.android.internal.display.BrightnessUtils.convertLinearToGamma(
-                        brightnessOnAvailableScale) / 10)); // rounded to one dp
+                        brightnessOnAvailableScale)) / 10); // rounded to one dp
         mTempBrightnessEvent.setUnclampedBrightness(unthrottledBrightnessState);
         mTempBrightnessEvent.setPhysicalDisplayId(mUniqueDisplayId);
         mTempBrightnessEvent.setPhysicalDisplayName(mPhysicalDisplayName);
