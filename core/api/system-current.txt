@@ -15762,6 +15762,12 @@ package android.service.personalcontext {
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void unregisterUnderstanderCallback(@NonNull android.service.personalcontext.PersonalContextManager.UnderstanderCallback);
     field public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER = "android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER";
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_AUGMENTED_AUTOFILL = 16; // 0x10
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_NOTIFICATION = 2; // 0x2
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_REMOTE_AUTOFILL = 8; // 0x8
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_UNIVERSAL = 1; // 0x1
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_UNKNOWN = 0; // 0x0
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_TYPE";
     field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
@@ -16595,9 +16601,20 @@ package android.service.personalcontext.understander {
     method public void onHandleEvent(@NonNull String, @NonNull android.service.personalcontext.insight.interaction.InsightEvent);
     method public void onHandleUserFeedback(@NonNull android.service.personalcontext.insight.PublishedContextInsight, @NonNull android.os.Bundle);
     method @NonNull public abstract android.service.personalcontext.hint.HintFilter onInitializeFilter();
-    method @NonNull @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS) public abstract java.util.List<android.service.personalcontext.insight.ContextInsight> onUnderstand(@NonNull java.util.List<android.service.personalcontext.hint.PublishedContextHint>);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult onUnderstand(@NonNull android.service.personalcontext.understander.UnderstandRequest);
+    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS) public java.util.List<android.service.personalcontext.insight.ContextInsight> onUnderstand(@NonNull java.util.List<android.service.personalcontext.hint.PublishedContextHint>);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandRequest {
+    method public int getDestinations();
+    method @NonNull public java.util.Set<android.service.personalcontext.hint.ContextHint> getHints();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {
+    ctor public UnderstandResult(@NonNull android.service.personalcontext.understander.UnderstandRequest);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult setResponseForDestination(int, @NonNull android.service.personalcontext.insight.ContextInsight);
   }
 
 }

@@ -29,8 +29,10 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
+import android.service.personalcontext.destination.NotificationDestinationSpec;
 import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -128,12 +130,13 @@ public class ContextUnderstanderServiceTest {
     }
 
     @Test
-    public void testOnUnderstandWithDestinations() throws RemoteException {
+    public void testOnUnderstandWithUnderstandRequest() throws RemoteException {
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextHint hint2 = new BundleHint.Builder().build();
 
-        final ContextDestination dest1 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
-        final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
+        final ContextDestination dest1 =
+                new ContextDestination(NotificationDestinationSpec.INSTANCE);
+        final ContextDestination dest2 = new ContextDestination(CatchAllDestinationSpec.INSTANCE);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
 
@@ -155,12 +158,12 @@ public class ContextUnderstanderServiceTest {
                     }
 
                     @Override
-                    public Map<ContextDestination, ContextInsight> onUnderstand(
-                            @NonNull Set<ContextHint> hints,
-                            @NonNull Set<ContextDestination> destinations) {
-                        capturedHints.addAll(hints);
-                        return Map.of(
-                                new ArrayList<>(destinations).getFirst(), generatedInsight);
+                    public UnderstandResult onUnderstand(UnderstandRequest request) {
+                        capturedHints.addAll(request.getHints());
+                        return new UnderstandResult(request)
+                                .setResponseForDestination(
+                                        Integer.lowestOneBit(request.getDestinations()),
+                                        generatedInsight);
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -237,11 +240,7 @@ public class ContextUnderstanderServiceTest {
 
         final Map<ContextDestination, ContextInsight> insights =
                 insightCaptor.getValue().getInsights();
-        assertThat(insights).hasSize(2);
-        assertThat(insights.get(dest1))
-                .isInstanceOf(android.service.personalcontext.insight.NoResultInsight.class);
-        assertThat(insights.get(dest2))
-                .isInstanceOf(android.service.personalcontext.insight.NoResultInsight.class);
+        assertThat(insights).isEmpty();
     }
 
     @Test

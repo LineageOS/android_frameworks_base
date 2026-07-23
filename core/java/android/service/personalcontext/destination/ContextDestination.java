@@ -17,12 +17,12 @@
 package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
-import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.service.personalcontext.PersonalContextManager;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
+import androidx.annotation.NonNull;
+
 import java.util.Objects;
 import java.util.UUID;
 
@@ -41,45 +41,13 @@ import java.util.UUID;
 public final class ContextDestination implements Parcelable {
     // TODO(b/516534291): Make this public.
 
-    @Hide
-    @IntDef(
-            prefix = {"DESTINATION_"},
-            value = {
-                DESTINATION_UNKNOWN,
-                DESTINATION_LEGACY_RENDER_TOKEN,
-                DESTINATION_LEGACY_CATCH_ALL,
-                DESTINATION_UNIVERSAL,
-                DESTINATION_NOTIFICATION,
-                DESTINATION_SCREEN_WHISPER,
-                DESTINATION_REMOTE_AUTOFILL,
-                DESTINATION_AUGMENTED_AUTOFILL,
-            })
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface Destination {}
 
-    @Hide
-    public static final int DESTINATION_UNKNOWN = -1;
-    @Hide
-    public static final int DESTINATION_LEGACY_RENDER_TOKEN = 1;
-    @Hide
-    public static final int DESTINATION_LEGACY_CATCH_ALL = 2;
-    @Hide
-    public static final int DESTINATION_UNIVERSAL = 3;
-    @Hide
-    public static final int DESTINATION_NOTIFICATION = 4;
-    @Hide
-    public static final int DESTINATION_SCREEN_WHISPER = 5;
-    @Hide
-    public static final int DESTINATION_REMOTE_AUTOFILL = 6;
-    @Hide
-    public static final int DESTINATION_AUGMENTED_AUTOFILL = 7;
 
     private static final String TAG = "ContextDestination";
 
     private final UUID mId;
     private final DestinationSpec mDestinationSpec;
 
-    @Hide
     public ContextDestination(DestinationSpec destinationSpec) {
         mId = UUID.randomUUID();
         mDestinationSpec = destinationSpec;
@@ -91,7 +59,7 @@ public final class ContextDestination implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mId.toString());
         mDestinationSpec.writeToParcel(dest);
     }
@@ -102,6 +70,14 @@ public final class ContextDestination implements Parcelable {
      */
     public DestinationSpec getDestinationSpec() {
         return mDestinationSpec;
+    }
+
+    /**
+     * Gets the destination type.
+     */
+    @PersonalContextManager.Destination
+    public int getDestinationType() {
+        return mDestinationSpec.getType();
     }
 
     @Override
@@ -120,7 +96,7 @@ public final class ContextDestination implements Parcelable {
         return Objects.hash(mId);
     }
 
-    public static final Creator<ContextDestination> CREATOR = new Creator<>() {
+    public static final @NonNull Creator<ContextDestination> CREATOR = new Creator<>() {
         @Override
         public ContextDestination createFromParcel(Parcel in) {
             return new ContextDestination(in);
