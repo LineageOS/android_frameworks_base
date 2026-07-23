@@ -49,7 +49,6 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Pair;
@@ -94,7 +93,6 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     private final @NonNull Context mContext;
     private final @NonNull InputDeviceRemapper mInputDeviceRemapper;
     private final @NonNull InputDataStore mInputDataStore;
-    private final @NonNull AllowedPeripheralAppsManager mAllowedAppsManager;
     private final @NonNull NativeInputManagerService mNative;
     private final @NonNull KeyGestureController mKeyGestureController;
 
@@ -122,14 +120,12 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     PeripheralCustomizationController(@NonNull Context context,
             @NonNull InputDeviceRemapper inputDeviceRemapper, @NonNull Looper ioLooper,
             @NonNull InputDataStore inputDataStore,
-            @NonNull AllowedPeripheralAppsManager allowedAppsManager,
             @NonNull NativeInputManagerService nativeService,
             @NonNull KeyGestureController keyGestureController) {
         mContext = context;
         mInputDeviceRemapper = inputDeviceRemapper;
         mIoHandler = new Handler(ioLooper, this::handleIoMessage);
         mInputDataStore = inputDataStore;
-        mAllowedAppsManager = allowedAppsManager;
         mNative = nativeService;
         mKeyGestureController = keyGestureController;
     }
@@ -271,16 +267,6 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         return packageName;
     }
 
-    private void enforceApprovedApp(int vendorId, int callingUid) {
-        if (mAllowedAppsManager.isAppAllowed(vendorId, callingUid)) {
-            return;
-        }
-
-        throw new SecurityException(TextUtils.formatSimple(
-                "Calling UID %d is not approved for peripheral customizations on vendor %04x",
-                callingUid, vendorId));
-    }
-
     @NonNull
     private CustomizationTrigger createCustomizationTrigger(int vendorId, int productId,
             @NonNull AidlCustomizationTrigger aidlTrigger) {
@@ -323,7 +309,6 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     public void addPeripheralCustomization(@UserIdInt int userId,
             AidlPeripheralCustomizationData data, int callingUid, int callingPid) {
-        enforceApprovedApp(data.vendorId, callingUid);
         Objects.requireNonNull(data, "AidlPeripheralCustomizationData must not be null");
         Objects.requireNonNull(data.trigger, "trigger must not be null");
         Objects.requireNonNull(data.action, "action must not be null");
@@ -549,8 +534,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
-            @NonNull AidlCustomizationTrigger trigger, int callingUid) {
-        enforceApprovedApp(vendorId, callingUid);
+            @NonNull AidlCustomizationTrigger trigger) {
         List<InputDevice> devices = getDevices(vendorId, productId);
 
         CustomizationTrigger customizationTrigger = createCustomizationTrigger(
@@ -642,7 +626,6 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
             int productId, int callingUid) {
-        enforceApprovedApp(vendorId, callingUid);
         List<InputDevice> devices = getDevices(vendorId, productId);
         removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices, callingUid);
     }
@@ -661,9 +644,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     @Nullable
     public AidlPeripheralCustomizationData getPeripheralCustomization(@UserIdInt int userId,
-            int vendorId, int productId, @NonNull AidlCustomizationTrigger trigger,
-            int callingUid) {
-        enforceApprovedApp(vendorId, callingUid);
+            int vendorId, int productId, @NonNull AidlCustomizationTrigger trigger) {
         validateAndGetDevices(vendorId, productId);
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
@@ -701,8 +682,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     @NonNull
     public List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(
-            @UserIdInt int userId, int vendorId, int productId, int callingUid) {
-        enforceApprovedApp(vendorId, callingUid);
+            @UserIdInt int userId, int vendorId, int productId) {
         validateAndGetDevices(vendorId, productId);
         List<AidlPeripheralCustomizationData> customizations = new ArrayList<>();
 
@@ -996,15 +976,5 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         // Use registerReceiverAsUser if this is a system service to catch all user uninstalls
         mContext.registerReceiverAsUser(
                 mReceiver, UserHandle.ALL, filter, null, BackgroundThread.getHandler());
-    }
-
-    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
-            @NonNull byte[] certificateDigest) {
-        mAllowedAppsManager.addAllowedPeripheralApp(vendorId, packageName,
-                certificateDigest);
-    }
-
-    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
-        mAllowedAppsManager.removeAllowedPeripheralApp(vendorId, packageName);
     }
 }

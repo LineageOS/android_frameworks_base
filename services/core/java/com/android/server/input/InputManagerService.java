@@ -570,8 +570,7 @@ public class InputManagerService extends IInputManager.Stub
                 NativeInputManagerService nativeService,
                 KeyGestureController keyGestureController) {
             return new PeripheralCustomizationController(mContext, inputDeviceRemapper, mIoLooper,
-                    inputDataStore, new AllowedPeripheralAppsManager(mContext), nativeService,
-                    keyGestureController);
+                    inputDataStore, nativeService, keyGestureController);
         }
     }
 
@@ -3656,8 +3655,7 @@ public class InputManagerService extends IInputManager.Stub
         }
         Objects.requireNonNull(trigger);
         mPeripheralCustomizationController.removePeripheralCustomization(
-                UserHandle.getCallingUserId(), vendorId, productId, trigger,
-                Binder.getCallingUid());
+                UserHandle.getCallingUserId(), vendorId, productId, trigger);
     }
 
     @Override
@@ -3709,8 +3707,7 @@ public class InputManagerService extends IInputManager.Stub
         }
         Objects.requireNonNull(trigger);
         return mPeripheralCustomizationController.getPeripheralCustomization(
-                UserHandle.getCallingUserId(), vendorId, productId, trigger,
-                Binder.getCallingUid());
+                UserHandle.getCallingUserId(), vendorId, productId, trigger);
     }
 
     @Override
@@ -3723,32 +3720,7 @@ public class InputManagerService extends IInputManager.Stub
                     "Input customization APIs are not available on this configuration.");
         }
         return mPeripheralCustomizationController.getAllPeripheralCustomizations(
-                UserHandle.getCallingUserId(), vendorId, productId, Binder.getCallingUid());
-    }
-
-    @Override
-    @EnforcePermission(Manifest.permission.HARDWARE_TEST)
-    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
-            @NonNull byte[] certificateDigest) {
-        super.addAllowedPeripheralApp_enforcePermission();
-        if (!supportPoemInputCustomization()) {
-            throw new IllegalStateException(
-                    "Input customization APIs are not available on this configuration.");
-        }
-        mPeripheralCustomizationController.addAllowedPeripheralApp(
-                vendorId, packageName, certificateDigest);
-    }
-
-    @Override
-    @EnforcePermission(Manifest.permission.HARDWARE_TEST)
-    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
-        super.removeAllowedPeripheralApp_enforcePermission();
-        if (!supportPoemInputCustomization()) {
-            throw new IllegalStateException(
-                    "Input customization APIs are not available on this configuration.");
-        }
-        mPeripheralCustomizationController.removeAllowedPeripheralApp(
-                vendorId, packageName);
+                UserHandle.getCallingUserId(), vendorId, productId);
     }
 
     @Override

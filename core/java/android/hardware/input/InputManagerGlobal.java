@@ -2020,29 +2020,4 @@ public final class InputManagerGlobal {
             throw e.rethrowFromSystemServer();
         }
     }
-
-    /**
-     * @see InputManager#addAllowedPeripheralApp(int, String, byte[])
-     */
-    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
-    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
-            @NonNull byte[] certificateDigest) {
-        try {
-            mIm.addAllowedPeripheralApp(vendorId, packageName, certificateDigest);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * @see InputManager#removeAllowedPeripheralApp(int, String)
-     */
-    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
-    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
-        try {
-            mIm.removeAllowedPeripheralApp(vendorId, packageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
 }

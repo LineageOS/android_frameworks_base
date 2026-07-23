@@ -1983,7 +1983,6 @@ package android.hardware.input {
   }
 
   public final class InputManager {
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.HARDWARE_TEST) public void addAllowedPeripheralApp(int, @NonNull String, @NonNull byte[]);
     method @FlaggedApi("com.android.input.flags.device_associations") @RequiresPermission("android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY") public void addUniqueIdAssociationByDescriptor(@NonNull String, @NonNull String);
     method @RequiresPermission("android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY") public void addUniqueIdAssociationByPort(@NonNull String, @NonNull String);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void clearAllControllerAxisRemappings(@NonNull android.hardware.input.InputDeviceIdentifier);
@@ -2002,7 +2001,6 @@ package android.hardware.input {
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void remapControllerButton(@NonNull android.hardware.input.InputDeviceIdentifier, int, int);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void remapControllerButtonToAxis(@NonNull android.hardware.input.InputDeviceIdentifier, int, int);
     method @RequiresPermission(android.Manifest.permission.REMAP_MODIFIER_KEYS) public void remapModifierKey(int, int);
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.HARDWARE_TEST) public void removeAllowedPeripheralApp(int, @NonNull String);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void removeControllerAxisRemapping(@NonNull android.hardware.input.InputDeviceIdentifier, int);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void removeControllerButtonRemapping(@NonNull android.hardware.input.InputDeviceIdentifier, int);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void removeControllerButtonToAxisRemapping(@NonNull android.hardware.input.InputDeviceIdentifier, int);

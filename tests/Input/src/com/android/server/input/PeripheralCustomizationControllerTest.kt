@@ -144,7 +144,6 @@ class PeripheralCustomizationControllerTest {
     @Mock private lateinit var mInputDevice1: InputDevice
     @Mock private lateinit var mInputDevice2: InputDevice
     @Mock private lateinit var mPackageManager: PackageManager
-    @Mock private lateinit var mAllowedAppsManager: AllowedPeripheralAppsManager
     @Mock private lateinit var mNative: NativeInputManagerService
     @Mock private lateinit var mKeyGestureController: KeyGestureController
     @Mock private lateinit var mUgmInternal: UriGrantsManagerInternal
@@ -185,14 +184,11 @@ class PeripheralCustomizationControllerTest {
                 mInputDeviceRemapper,
                 Looper.getMainLooper(),
                 testDataStore.getDataStore(),
-                mAllowedAppsManager,
                 mNative,
                 mKeyGestureController,
             )
         mPeripheralCustomizationController.systemRunning()
         mPeripheralCustomizationController.setCurrentUserId(USER_ID)
-
-        `when`(mAllowedAppsManager.isAppAllowed(anyInt(), anyInt())).thenReturn(true)
 
         `when`(mInputDevice1.vendorId).thenReturn(TEST_VENDOR_ID)
         `when`(mInputDevice1.productId).thenReturn(TEST_PRODUCT_ID)
@@ -220,7 +216,6 @@ class PeripheralCustomizationControllerTest {
     fun tearDown() {
         try {
             if (::mPeripheralCustomizationController.isInitialized) {
-                `when`(mAllowedAppsManager.isAppAllowed(anyInt(), anyInt())).thenReturn(true)
                 mPeripheralCustomizationController.removeAllPeripheralCustomizations(
                     USER_ID,
                     TEST_VENDOR_ID,
@@ -459,7 +454,6 @@ class PeripheralCustomizationControllerTest {
             TEST_VENDOR_ID,
             TEST_PRODUCT_ID,
             trigger.getAidlTrigger(),
-            TEST_CALLING_UID,
         )
 
         val identifier = mInputDevice1.identifier
@@ -508,7 +502,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
         assertNotNull(result)
         assertEquals(trigger.getAidlTrigger(), result?.trigger)
@@ -566,7 +559,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
         )
 
@@ -576,7 +568,6 @@ class PeripheralCustomizationControllerTest {
             TEST_VENDOR_ID,
             TEST_PRODUCT_ID,
             trigger.getAidlTrigger(),
-            TEST_CALLING_UID,
         )
 
         // Verify removed
@@ -586,7 +577,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
         )
     }
@@ -622,7 +612,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
         )
 
@@ -641,7 +630,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
         )
     }
@@ -707,7 +695,6 @@ class PeripheralCustomizationControllerTest {
             TEST_VENDOR_ID,
             TEST_PRODUCT_ID,
             trigger.getAidlTrigger(),
-            TEST_CALLING_UID,
         )
 
         verifyNoMoreInteractions(mInputDeviceRemapper)
@@ -781,7 +768,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNotNull("Customization should not be null after being added", result)
@@ -803,7 +789,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNull(result)
@@ -853,7 +838,6 @@ class PeripheralCustomizationControllerTest {
                 USER_ID,
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                TEST_CALLING_UID,
             )
 
         assertThat(results).containsExactly(data1, data2)
@@ -866,7 +850,6 @@ class PeripheralCustomizationControllerTest {
                 USER_ID,
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                TEST_CALLING_UID,
             )
 
         assertThat(results).isEmpty()
@@ -942,7 +925,6 @@ class PeripheralCustomizationControllerTest {
             TEST_VENDOR_ID,
             TEST_PRODUCT_ID,
             localTrigger.getAidlTrigger(),
-            TEST_CALLING_UID,
         )
         TestUtils.flushLoopers(mainLooperManager)
         verify(mInputDeviceRemapper)
@@ -1130,7 +1112,6 @@ class PeripheralCustomizationControllerTest {
                     USER_ID,
                     TEST_VENDOR_ID,
                     TEST_PRODUCT_ID,
-                    TEST_CALLING_UID,
                 )
             )
             .hasSize(1)
@@ -1150,67 +1131,11 @@ class PeripheralCustomizationControllerTest {
                     USER_ID,
                     TEST_VENDOR_ID,
                     TEST_PRODUCT_ID,
-                    TEST_CALLING_UID,
                 )
             )
             .isEmpty()
         verify(mKeyGestureController)
             .unregisterPeripheralCustomizations(eq(USER_ID), eq(TEST_DEVICE_ID_1))
-    }
-
-    @Test
-    fun testAddPeripheralCustomization_appNotAllowed_throwsException() {
-        `when`(mAllowedAppsManager.isAppAllowed(anyInt(), anyInt())).thenReturn(false)
-        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-
-        assertThrows(SecurityException::class.java) {
-            mPeripheralCustomizationController.addPeripheralCustomization(
-                USER_ID,
-                AidlPeripheralCustomizationData().apply {
-                    vendorId = TEST_VENDOR_ID
-                    productId = TEST_PRODUCT_ID
-                    this.trigger = trigger.getAidlTrigger()
-                    action =
-                        AidlCustomizationAction.simpleAction(
-                            AidlSimpleAction().apply {
-                                actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
-                            }
-                        )
-                },
-                TEST_CALLING_UID,
-                TEST_CALLING_PID,
-            )
-        }
-    }
-
-    @Test
-    fun testRemovePeripheralCustomization_appNotAllowed_throwsException() {
-        `when`(mAllowedAppsManager.isAppAllowed(anyInt(), anyInt())).thenReturn(false)
-        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-
-        assertThrows(SecurityException::class.java) {
-            mPeripheralCustomizationController.removePeripheralCustomization(
-                USER_ID,
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
-            )
-        }
-    }
-
-    @Test
-    fun testRemoveAllPeripheralCustomizations_appNotAllowed_throwsException() {
-        `when`(mAllowedAppsManager.isAppAllowed(anyInt(), anyInt())).thenReturn(false)
-
-        assertThrows(SecurityException::class.java) {
-            mPeripheralCustomizationController.removeAllPeripheralCustomizations(
-                USER_ID,
-                TEST_VENDOR_ID,
-                TEST_PRODUCT_ID,
-                TEST_CALLING_UID,
-            )
-        }
     }
 
     @Test
@@ -1428,7 +1353,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNotNull(result)
@@ -1475,7 +1399,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNotNull(result)
@@ -1526,7 +1449,6 @@ class PeripheralCustomizationControllerTest {
                 USER_ID,
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                TEST_CALLING_UID,
             )
 
         assertNotNull(results)
@@ -1563,7 +1485,6 @@ class PeripheralCustomizationControllerTest {
             TEST_VENDOR_ID,
             TEST_PRODUCT_ID,
             trigger.getAidlTrigger(),
-            TEST_CALLING_UID,
         )
 
         val result =
@@ -1572,7 +1493,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNull("Customization should be removed", result)
@@ -1635,7 +1555,6 @@ class PeripheralCustomizationControllerTest {
                 USER_ID,
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
-                TEST_CALLING_UID,
             )
 
         assertNotNull(results)
@@ -1675,7 +1594,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNotNull(result)
@@ -1777,7 +1695,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNotNull(result)
@@ -1813,7 +1730,6 @@ class PeripheralCustomizationControllerTest {
                 TEST_VENDOR_ID,
                 TEST_PRODUCT_ID,
                 trigger.getAidlTrigger(),
-                TEST_CALLING_UID,
             )
 
         assertNotNull(result)

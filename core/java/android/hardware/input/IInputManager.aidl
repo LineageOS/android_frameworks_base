@@ -437,14 +437,4 @@ interface IInputManager {
                     + "android.Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)")
     List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(int vendorId,
             int productId);
-
-    @EnforcePermission("HARDWARE_TEST")
-    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
-            + "android.Manifest.permission.HARDWARE_TEST)")
-    void addAllowedPeripheralApp(int vendorId, String packageName, in byte[] certificateDigest);
-
-    @EnforcePermission("HARDWARE_TEST")
-    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
-            + "android.Manifest.permission.HARDWARE_TEST)")
-    void removeAllowedPeripheralApp(int vendorId, String packageName);
 }
