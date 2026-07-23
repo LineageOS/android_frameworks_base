@@ -158,7 +158,7 @@ flag {
     name: "deprecate_legacy_show_password"
     namespace: "text"
     description: "Feature flag gating the deprecation of the legacy Settings.System.TEXT_SHOW_PASSWORD setting."
-    bug: "453646234"
+    bug: "534610152"
     is_exported: true
 }
 
