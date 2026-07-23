@@ -49,25 +49,40 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     @Nullable
     private final PendingIntent mClickAction;
 
-    private AgentTaskState(
-            Icon icon,
-            CharSequence contentDescription,
-            boolean shouldLoopAnimation,
-            boolean shouldInterruptPreviousAnimation,
-            PendingIntent clickAction) {
-        mIcon = icon;
-        mContentDescription = contentDescription;
+    /**
+     * Performs validation and scaling of icon
+     *
+     * @throws IllegalStateException if the click action is non {@code null} and does not target
+     * an activity.
+     */private AgentTaskState(
+             @NonNull Icon icon,
+             @NonNull CharSequence contentDescription,
+             boolean shouldLoopAnimation,
+             boolean shouldInterruptPreviousAnimation,
+             @Nullable PendingIntent clickAction
+    ) {
+        mIcon = Objects.requireNonNull(icon);
+        mContentDescription = Objects.requireNonNull(contentDescription);
         mShouldLoopAnimation = shouldLoopAnimation;
         mShouldInterruptPreviousAnimation = shouldInterruptPreviousAnimation;
         mClickAction = clickAction;
+
+        if (mClickAction != null && !mClickAction.isActivity()) {
+            throw new IllegalStateException("PendingIntent must target an Activity");
+        }
+
+        int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+        mIcon.scaleDownIfNecessary(maxSize, maxSize);
     }
 
     private AgentTaskState(Parcel in) {
-        mIcon = in.readTypedObject(Icon.CREATOR);
-        mContentDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
-        mShouldLoopAnimation = in.readBoolean();
-        mShouldInterruptPreviousAnimation = in.readBoolean();
-        mClickAction = in.readTypedObject(PendingIntent.CREATOR);
+        this(
+            /* icon= */ in.readTypedObject(Icon.CREATOR),
+            /* contentDescription= */ TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in),
+            /* shouldLoopAnimation= */ in.readBoolean(),
+            /* shouldInterruptPreviousAnimation= */ in.readBoolean(),
+            /* clickAction= */ in.readTypedObject(PendingIntent.CREATOR)
+        );
     }
 
     /**
@@ -431,8 +446,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          */
         @NonNull
         public AgentTaskState build() {
-            int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
-            mIcon.scaleDownIfNecessary(maxSize, maxSize);
+            // Icon scaling done on build
             return new AgentTaskState(
                     mIcon,
                     mContentDescription,

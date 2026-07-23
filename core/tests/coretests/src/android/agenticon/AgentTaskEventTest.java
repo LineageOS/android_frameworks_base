@@ -29,6 +29,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
+import android.text.TextUtils;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -38,6 +39,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -219,5 +221,28 @@ public class AgentTaskEventTest {
         event.checkPermissionForIcons(consumer);
 
         assertThat(consumer.mAccepted).containsExactly(leadingIcon, trailingIcon);
+    }
+
+    @Test
+    public void testBadParcel_nullIconInList() {
+        Parcel parcel = Parcel.obtain();
+        TextUtils.writeToParcel("test", parcel, 0); // text
+        parcel.writeTypedObject(null, 0); // background
+        ArrayList<Icon> leadingIcons = new ArrayList<>();
+        leadingIcons.add(null);
+        parcel.writeTypedList(leadingIcons, 0); // leading icons
+        ArrayList<Icon> trailingIcons = new ArrayList<>();
+        parcel.writeTypedList(trailingIcons, 0); // trailing icons
+        parcel.writeTypedObject(null, 0); // click action
+        TextUtils.writeToParcel("content_description", parcel, 0); // content description
+        parcel.writeTypedObject(null, 0); // extra content
+
+        parcel.setDataPosition(0);
+        assertThrows(
+                NullPointerException.class,
+                () -> AgentTaskEvent.CREATOR.createFromParcel(parcel)
+        );
+
+        parcel.recycle();
     }
 }
