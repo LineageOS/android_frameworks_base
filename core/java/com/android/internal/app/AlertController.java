@@ -1026,12 +1026,13 @@ public class AlertController {
         public RecycleListView(Context context, AttributeSet attrs) {
             super(context, attrs);
 
-            final TypedArray ta = context.obtainStyledAttributes(
-                    attrs, R.styleable.RecycleListView);
-            mPaddingBottomNoButtons = ta.getDimensionPixelOffset(
-                    R.styleable.RecycleListView_paddingBottomNoButtons, -1);
-            mPaddingTopNoTitle = ta.getDimensionPixelOffset(
-                    R.styleable.RecycleListView_paddingTopNoTitle, -1);
+            try (TypedArray ta = context.obtainStyledAttributes(
+                    attrs, R.styleable.RecycleListView)) {
+                mPaddingBottomNoButtons = ta.getDimensionPixelOffset(
+                        R.styleable.RecycleListView_paddingBottomNoButtons, -1);
+                mPaddingTopNoTitle = ta.getDimensionPixelOffset(
+                        R.styleable.RecycleListView_paddingTopNoTitle, -1);
+            }
         }
 
         public void setHasDecor(boolean hasTitle, boolean hasButtons) {

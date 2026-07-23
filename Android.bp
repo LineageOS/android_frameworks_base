@@ -590,6 +590,10 @@ java_library {
         warning_checks: [
             "FlaggedApi",
         ],
+        error_checks: [
+            "RecycleLeaks",
+            "UnsafeRecycle",
+        ],
     },
     header_jar_override: "framework-minus-apex-headers",
     jarjar_prefix: "com.android.internal.hidden_from_bootclasspath",

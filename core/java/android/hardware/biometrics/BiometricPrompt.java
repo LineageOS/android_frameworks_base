@@ -2061,9 +2061,13 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                 // preference, since it is possible that the same prompt configuration be used
                 // without a crypto object later.
                 Parcel parcel = Parcel.obtain();
-                mPromptInfo.writeToParcel(parcel, 0 /* flags */);
-                parcel.setDataPosition(0);
-                promptInfo = new PromptInfo(parcel);
+                try {
+                    mPromptInfo.writeToParcel(parcel, 0 /* flags */);
+                    parcel.setDataPosition(0);
+                    promptInfo = new PromptInfo(parcel);
+                } finally {
+                    parcel.recycle();
+                }
                 if (promptInfo.getAuthenticators() == Authenticators.EMPTY_SET) {
                     promptInfo.setAuthenticators(Authenticators.BIOMETRIC_STRONG);
                 }
