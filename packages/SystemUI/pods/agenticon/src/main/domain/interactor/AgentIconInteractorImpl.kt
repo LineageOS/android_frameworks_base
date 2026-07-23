@@ -24,6 +24,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor.Companion.withWhisperTimeout
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
@@ -40,7 +41,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -157,18 +157,13 @@ constructor(
     override suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
 
-        if (!isAgentIconSettingEnabled) {
-            return SetAgentTaskResultModel.Error(
-                "User has disabled Agent Icon setting; " +
-                    "see `SecureSettings.STATUS_BAR_AGENT_ICON_ENABLED`."
-            )
-        }
-
-        if (defaultState == null) {
-            return SetAgentTaskResultModel.Error(
-                "No default state was provided in manifest; " +
-                    "see `StatusBarManager.ACTION_AGENT_TASK_MAIN`."
-            )
+        val possibleError = isErrorState()
+        if (possibleError != null) {
+            logger.d({ "Error when processing $str1: $str2" }) {
+                str1 = request.toString()
+                str2 = possibleError.toString()
+            }
+            return possibleError
         }
 
         return if (request == null) {
@@ -186,7 +181,17 @@ constructor(
     }
 
     override suspend fun publishContextualEvent(event: AgentContextualEventModel): Boolean {
-        if (!StatusBarAgentIcon.isEnabled || !isAgentIconSettingEnabled || defaultState == null) {
+        if (!StatusBarAgentIcon.isEnabled) {
+            logger.d("Processing contextual event with flag disabled")
+            return false
+        }
+
+        val possibleError = isErrorState()
+        if (possibleError != null) {
+            logger.d({ "Error when processing $str1: $str2" }) {
+                str1 = event.toString()
+                str2 = possibleError.toString()
+            }
             return false
         }
 
@@ -230,7 +235,7 @@ constructor(
             } else {
                 AgentIconInteractor.TASK_WHISPER_DURATION
             }
-        val timeout = duration + 5.seconds
+        val timeout = duration.withWhisperTimeout()
 
         shortWhisperSceneRepository.setToTaskEvent(event, timeout)
 
@@ -373,6 +378,23 @@ constructor(
                 )
             else -> this
         }
+    }
+
+    private fun isErrorState(): SetAgentTaskResultModel.Error? {
+        if (!isAgentIconSettingEnabled) {
+            return SetAgentTaskResultModel.Error(
+                "User has disabled Agent Icon setting; " +
+                    "see `SecureSettings.STATUS_BAR_AGENT_ICON_ENABLED`."
+            )
+        }
+
+        if (defaultState == null) {
+            return SetAgentTaskResultModel.Error(
+                "No default state was provided in manifest; " +
+                    "see `StatusBarManager.ACTION_AGENT_TASK_MAIN`."
+            )
+        }
+        return null
     }
 }
 
