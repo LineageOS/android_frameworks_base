@@ -150,6 +150,14 @@ object CustomizableTriggers {
     fun getAllActionOptions(context: Context): List<ActionOption> {
         val actions = mutableListOf(
             ActionOption.System(
+                SimpleCustomizationAction.TYPE_DO_NOTHING,
+                context.getString(R.string.action_do_nothing),
+            ),
+            ActionOption.System(
+                SimpleCustomizationAction.TYPE_PARTIAL_SCREENSHOT,
+                context.getString(R.string.action_partial_screenshot),
+            ),
+            ActionOption.System(
                 SimpleCustomizationAction.TYPE_SHOW_DESKTOP,
                 context.getString(R.string.action_show_desktop),
             ),
