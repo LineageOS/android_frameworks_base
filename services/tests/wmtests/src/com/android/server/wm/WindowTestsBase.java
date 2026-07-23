@@ -584,6 +584,11 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         return statusBar;
     }
 
+    int nextPid() {
+        final int numPid = mAtm.mProcessMap.getPidMap().size();
+        return numPid > 0 ? mAtm.mProcessMap.getPidMap().keyAt(numPid - 1) + 1 : 1;
+    }
+
     Session getTestSession() {
         if (mTestSession != null) {
             return mTestSession;
@@ -607,8 +612,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         if (pid == 0) {
             // See SystemServicesTestRule#addProcess, pid 0 isn't added to the map. So generate
             // a non-zero pid to initialize it.
-            final int numPid = mAtm.mProcessMap.getPidMap().size();
-            pid = numPid > 0 ? mAtm.mProcessMap.getPidMap().keyAt(numPid - 1) + 1 : 1;
+            pid = nextPid();
             r.app.setPid(pid);
             mAtm.mProcessMap.put(pid, r.app);
         } else {
