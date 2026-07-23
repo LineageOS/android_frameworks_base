@@ -19,6 +19,7 @@ package com.android.systemui.screencapture.record.ui.viewmodel
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.view.Display
 import androidx.compose.runtime.derivedStateOf
@@ -70,6 +71,9 @@ constructor(
     val canEdit: Boolean by derivedStateOf { editIntent != null }
     val canShare: Boolean by derivedStateOf { shareIntent != null }
 
+    var isEditAvailable: Boolean by mutableStateOf(false)
+        private set
+
     override suspend fun onActivated() {
         coroutineScope {
             postRecordingActionsInteractor.openInParentIntent
@@ -79,6 +83,13 @@ constructor(
             postRecordingActionsInteractor.viewIntent.onEach { viewIntent = it }.launchIn(this)
             postRecordingActionsInteractor.editIntent.onEach { editIntent = it }.launchIn(this)
         }
+        isEditAvailable = isIntentAvailable(Intent.ACTION_EDIT, videoUri, MIME_TYPE)
+    }
+
+    private fun isIntentAvailable(action: String, uri: Uri, mimeType: String): Boolean {
+        val intent = Intent(action).setDataAndType(uri, mimeType)
+        return context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) !=
+            null
     }
 
     fun new() {
