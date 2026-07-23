@@ -101,29 +101,33 @@ public class ShortcutParser {
     private Shortcut parseShortcut(XmlResourceParser parser)
             throws IOException, XmlPullParserException {
         final TypedArray sa = mResources.obtainAttributes(mAttrs, R.styleable.Shortcut);
-        Shortcut c = new Shortcut();
+        try {
+            Shortcut c = new Shortcut();
 
-        final boolean enabled = sa.getBoolean(R.styleable.Shortcut_enabled, true);
-        if (!enabled) return null;
-        final String id = sa.getString(R.styleable.Shortcut_shortcutId);
-        final int iconResId = sa.getResourceId(R.styleable.Shortcut_icon, 0);
-        final int titleResId = sa.getResourceId(R.styleable.Shortcut_shortcutShortLabel, 0);
+            final boolean enabled = sa.getBoolean(R.styleable.Shortcut_enabled, true);
+            if (!enabled) return null;
+            final String id = sa.getString(R.styleable.Shortcut_shortcutId);
+            final int iconResId = sa.getResourceId(R.styleable.Shortcut_icon, 0);
+            final int titleResId = sa.getResourceId(R.styleable.Shortcut_shortcutShortLabel, 0);
 
-        c.pkg = mPkg;
-        c.icon = Icon.createWithResource(mPkg, iconResId);
-        c.id = id;
-        c.label = mResources.getString(titleResId);
-        c.name = mName;
-        int type;
-        while ((type = parser.next()) != XmlPullParser.END_TAG) {
-            if (type != XmlPullParser.START_TAG) {
-                continue;
+            c.pkg = mPkg;
+            c.icon = Icon.createWithResource(mPkg, iconResId);
+            c.id = id;
+            c.label = mResources.getString(titleResId);
+            c.name = mName;
+            int type;
+            while ((type = parser.next()) != XmlPullParser.END_TAG) {
+                if (type != XmlPullParser.START_TAG) {
+                    continue;
+                }
+                if (parser.getName().equals(INTENT)) {
+                    c.intent = Intent.parseIntent(mResources, parser, mAttrs);
+                }
             }
-            if (parser.getName().equals(INTENT)) {
-                c.intent = Intent.parseIntent(mResources, parser, mAttrs);
-            }
+            return c.intent != null ? c : null;
+        } finally {
+            sa.recycle();
         }
-        return c.intent != null ? c : null;
     }
 
     public static class Shortcut {
