@@ -30,16 +30,6 @@ flag {
 }
 
 flag {
-    name: "enable_determining_advanced_details_header_with_metadata"
-    namespace: "pixel_cross_device_control"
-    description: "Use metadata instead of device type to determine whether a bluetooth device should use advanced details header."
-    bug: "328556903"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_determining_spatial_audio_attributes_by_profile"
     namespace: "cross_device_experiences"
     description: "Use bluetooth profile connection policy to determine spatial audio attributes"
