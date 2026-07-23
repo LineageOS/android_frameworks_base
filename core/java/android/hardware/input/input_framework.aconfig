@@ -267,6 +267,16 @@ flag {
 }
 
 flag {
+    name: "meta_questions_shortcut"
+    namespace: "input"
+    description: "Enables Meta + ? (Shift + /) keyboard shortcut to open the Help app"
+    bug: "514836369"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_virtual_touchpad_api"
     namespace: "input"
     description: "Enables the create virtual touchpad API"

@@ -687,6 +687,17 @@ class TestPhoneWindowManager {
         doReturn(mPackageManager).when(mContext).getPackageManager();
     }
 
+    void overrideResolveActivityAsUser(ResolveInfo resolveInfo) {
+        doReturn(resolveInfo).when(mPackageManager)
+                .resolveActivityAsUser(any(Intent.class), anyInt(), anyInt());
+        doReturn(resolveInfo).when(mPackageManager)
+                .resolveActivityAsUser(any(Intent.class), any(), anyInt());
+        doReturn(resolveInfo).when(mPackageManager)
+                .resolveActivityAsUser(any(), any(), anyInt(), anyInt());
+        doReturn(resolveInfo).when(mPackageManager)
+                .resolveActivityAsUser(any(), any(), any(), anyInt());
+    }
+
     void overrideInjectKeyEvent() {
         doReturn(true).when(mInputManager).injectInputEvent(any(KeyEvent.class), anyInt());
     }

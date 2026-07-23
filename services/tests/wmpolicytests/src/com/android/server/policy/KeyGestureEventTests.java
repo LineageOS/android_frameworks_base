@@ -24,17 +24,26 @@ import static android.view.KeyEvent.KEYCODE_M;
 import static android.view.KeyEvent.KEYCODE_P;
 import static android.view.KeyEvent.KEYCODE_U;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.hardware.input.Flags.FLAG_META_QUESTIONS_SHORTCUT;
 import static com.android.server.policy.PhoneWindowManager.DOUBLE_TAP_HOME_RECENT_SYSTEM_UI;
 import static com.android.server.policy.PhoneWindowManager.LONG_PRESS_HOME_ALL_APPS;
 import static com.android.server.policy.PhoneWindowManager.LONG_PRESS_HOME_ASSIST;
 import static com.android.server.policy.PhoneWindowManager.LONG_PRESS_HOME_NOTIFICATION_PANEL;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.KeyGestureEvent;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
@@ -48,9 +57,11 @@ import com.android.internal.annotations.Keep;
 import junitparams.JUnitParamsRunner;
 import junitparams.Parameters;
 
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 
 @Presubmit
 @MediumTest
@@ -635,5 +646,43 @@ public class KeyGestureEventTests extends ShortcutKeyTestBase {
         );
         mPhoneWindowManager.assertDismissKeyguardToLaunchActivity(
                 new ComponentName("com.test", "com.test.BookmarkTest"));
+    }
+
+    @Test
+    @EnableFlags(FLAG_META_QUESTIONS_SHORTCUT)
+    public void testKeyGestureLaunchHelp_HelpAppAvailable() {
+        doReturn("com.google.android.desktop.tips").when(mResources)
+                .getString(com.android.internal.R.string.config_defaultHelpPackage);
+
+        ComponentName tipsComponent = new ComponentName("com.google.android.desktop.tips",
+                "com.google.android.desktop.tips.MainActivity");
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
+        resolveInfo.activityInfo.packageName = tipsComponent.getPackageName();
+        resolveInfo.activityInfo.name = tipsComponent.getClassName();
+        mPhoneWindowManager.overrideResolveActivityAsUser(resolveInfo);
+
+        sendKeyGestureEventComplete(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_HELP);
+        mPhoneWindowManager.moveTimeForward(100);
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mContext, timeout(500)).startActivityAsUser(intentCaptor.capture(), any(),
+                any(UserHandle.class));
+        Intent launchedIntent = intentCaptor.getValue();
+        Assert.assertEquals(tipsComponent, launchedIntent.getComponent());
+    }
+
+    @Test
+    @EnableFlags(FLAG_META_QUESTIONS_SHORTCUT)
+    public void testKeyGestureLaunchHelp_HelpAppNotAvailable() {
+        doReturn("com.google.android.desktop.tips").when(mResources)
+                .getString(com.android.internal.R.string.config_defaultHelpPackage);
+
+        mPhoneWindowManager.overrideResolveActivityAsUser(null);
+
+        sendKeyGestureEventComplete(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_HELP);
+        mPhoneWindowManager.moveTimeForward(100);
+
+        verify(mContext, never()).startActivityAsUser(any(), any(), any());
     }
 }

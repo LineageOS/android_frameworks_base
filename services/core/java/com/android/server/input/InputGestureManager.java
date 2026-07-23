@@ -26,6 +26,7 @@ import static com.android.hardware.input.Flags.enableContextualSearchDesktopEntr
 import static com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
+import static com.android.hardware.input.Flags.metaQuestionsShortcut;
 import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 import static com.android.window.flags.Flags.enableKeyboardShortcutMoveFocusedWindowToDesk;
 
@@ -469,6 +470,17 @@ final class InputGestureManager {
                             KeyEvent.KEYCODE_BACK,
                             KeyEvent.META_META_ON | KeyEvent.META_SHIFT_ON,
                             KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE,
+                            /* allowCaptureByFocusedWindow = */ true
+                    ));
+        }
+        if (metaQuestionsShortcut()
+                && !mContext.getResources().getString(
+                        com.android.internal.R.string.config_defaultHelpPackage).isEmpty()) {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_SLASH,
+                            KeyEvent.META_META_ON | KeyEvent.META_SHIFT_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_HELP,
                             /* allowCaptureByFocusedWindow = */ true
                     ));
         }
