@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"স্থানীয় স্টোরেজ"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"ইন্টারনাল স্টোরেজ"</string>
     <string name="root_documents" msgid="5695037589229175941">"দস্তাবেজগুলি"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"কাজ করে না এমন স্টোরেজ"</string>
 </resources>
