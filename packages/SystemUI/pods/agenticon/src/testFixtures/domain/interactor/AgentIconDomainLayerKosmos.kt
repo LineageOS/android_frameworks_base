@@ -35,6 +35,7 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.util.settings.fakeSettings
@@ -121,14 +122,30 @@ val Kosmos.defaultAgentIconState by Kosmos.Fixture {
     )
 }
 
+/**
+ * Enable the agenticon setting for the current user, and start the agentIcon repository and
+ * interactor
+ */
 fun Kosmos.enableAgentIconSetting() {
-    fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
+    fakeSettings.putIntForUser(
+        Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+        1,
+        userRepository.getSelectedUserInfo().userHandle.identifier,
+    )
     agentIconRepository.start()
     realAgentIconInteractor.start()
 }
 
+/**
+ * Disable the agenticon setting for the current user, and start the agentIcon repository and
+ * interactor
+ */
 fun Kosmos.disableAgentIconSetting() {
-    fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 0)
+    fakeSettings.putIntForUser(
+        Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+        0,
+        userRepository.getSelectedUserInfo().userHandle.identifier,
+    )
     agentIconRepository.start()
     realAgentIconInteractor.start()
 }
