@@ -16223,7 +16223,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    @Hide
+    @TestApi
     protected void resetResolvedDrawables() {
         super.resetResolvedDrawables();
         mLastLayoutDirection = -1;

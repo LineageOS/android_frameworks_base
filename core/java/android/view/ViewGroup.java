@@ -3584,7 +3584,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return super.restoreFocusInCluster(direction);
     }
 
-    @Hide
+    @TestApi
     @Override
     public boolean restoreFocusNotInCluster() {
         if (mFocusedInCluster != null) {

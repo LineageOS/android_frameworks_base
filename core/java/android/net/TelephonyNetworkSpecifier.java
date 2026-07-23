@@ -17,6 +17,7 @@
 package android.net;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -95,9 +96,9 @@ public final class TelephonyNetworkSpecifier extends NetworkSpecifier implements
                 .toString();
     }
 
-    @Hide
+    @SystemApi
     @Override
-    public boolean canBeSatisfiedBy(NetworkSpecifier other) {
+    public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
         // Although the only caller, NetworkCapabilities, already handled the case of
         // MatchAllNetworkSpecifier, we do it again here in case the API will be used by others.
         // TODO(b/154959809): consider implementing bi-directional specifier instead.

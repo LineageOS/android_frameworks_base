@@ -17,6 +17,7 @@
 package android.test.mock;
 
 import android.annotation.Hide;
+import android.annotation.TestApi;
 import android.annotation.NonNull;
 import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
@@ -218,7 +219,7 @@ public class MockContext extends Context {
     /**
      * {@inheritDoc Context#getCrateDir()}
      */
-    @Hide
+    @TestApi
     @Override
     public File getCrateDir(@NonNull String crateId) {
         throw new UnsupportedOperationException();
@@ -605,7 +606,7 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @TestApi
     @Override
     public List<IntentFilter> getRegisteredIntentFilters(BroadcastReceiver receiver) {
         throw new UnsupportedOperationException();
@@ -821,21 +822,20 @@ public class MockContext extends Context {
         return null;
     }
 
-    @Hide
     @Override
     public Context createContextForSplit(String splitName)
             throws PackageManager.NameNotFoundException {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public Context createPackageContextAsUser(String packageName, int flags, UserHandle user)
             throws PackageManager.NameNotFoundException {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public Context createContextAsUser(UserHandle user, @CreatePackageOptions int flags) {
         throw new UnsupportedOperationException();
@@ -888,18 +888,21 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public int getDisplayId() {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public void updateDisplay(int displayId) {
         throw new UnsupportedOperationException();
     }
 
+    @TestApi
     @Hide
     @Override
     public void updateDeviceId(int deviceId) {
@@ -931,7 +934,7 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public File getPreloadsFileCache() { throw new UnsupportedOperationException(); }
 

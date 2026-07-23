@@ -19,6 +19,7 @@ package android.test.mock;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.content.AttributionSource;
 import android.content.ContentProvider;
 import android.content.ContentProviderOperation;
@@ -347,7 +348,7 @@ public class MockContentProvider extends ContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method call");
     }
 
-    @Hide
+    @SystemApi
     @Override
     public int checkUriPermission(@NonNull Uri uri, int uid, @Intent.AccessUriMode int modeFlags) {
         throw new UnsupportedOperationException("unimplemented mock method call");

@@ -1072,7 +1072,7 @@ public abstract class VibrationEffect implements Parcelable {
             return new Event(new Composed(segmentsForEvent, -1), eventStartTime);
         }
 
-        @Hide
+        @TestApi
         @Override
         @Nullable
         public long[] computeCreateWaveformOffOnTimingsOrNull() {
@@ -1940,7 +1940,7 @@ public abstract class VibrationEffect implements Parcelable {
                     "VendorEffect do not support being represented as a sequence of events.");
         }
 
-        @Hide
+        @TestApi
         @Override
         @Nullable
         public long[] computeCreateWaveformOffOnTimingsOrNull() {

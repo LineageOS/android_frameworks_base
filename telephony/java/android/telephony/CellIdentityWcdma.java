@@ -19,6 +19,7 @@ package android.telephony;
 import static android.text.TextUtils.formatSimple;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -110,7 +111,7 @@ public final class CellIdentityWcdma extends CellIdentity {
                 cid.mMncStr, cid.mAlphaLong, cid.mAlphaShort, cid.mAdditionalPlmns, cid.mCsgInfo);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public @NonNull CellIdentityWcdma sanitizeLocationInfo() {
         return new CellIdentityWcdma(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE,
@@ -238,7 +239,7 @@ public final class CellIdentityWcdma extends CellIdentity {
         return mCsgInfo;
     }
 
-    @Hide
+    @SystemApi
     @NonNull
     @Override
     public GsmCellLocation asCellLocation() {
