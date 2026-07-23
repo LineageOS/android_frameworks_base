@@ -41,6 +41,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.os.ServiceSpecificException;
 import android.os.SystemProperties;
 import android.os.UpdateEngine;
 import android.os.UpdateEngineCallback;
@@ -235,7 +236,7 @@ public final class ProfcollectForwardingService extends SystemService {
         }
         try {
             sIProfcollect.registerProviderStatusCallback(mProviderStatusCallback);
-        } catch (RemoteException e) {
+        } catch (RemoteException | ServiceSpecificException e) {
             Log.e(LOG_TAG, "Failed to register provider status callback: " + e.getMessage());
         }
     }
@@ -246,7 +247,7 @@ public final class ProfcollectForwardingService extends SystemService {
         }
         try {
             return !sIProfcollect.get_supported_provider().isEmpty();
-        } catch (RemoteException e) {
+        } catch (RemoteException | ServiceSpecificException e) {
             Log.e(LOG_TAG, "Failed to get supported provider: " + e.getMessage());
             return false;
         }
@@ -449,7 +450,7 @@ public final class ProfcollectForwardingService extends SystemService {
             String reportName;
             try {
                 reportName = pfs.sIProfcollect.report(pfs.mUsageSetting) + ".zip";
-            } catch (RemoteException e) {
+            } catch (RemoteException | ServiceSpecificException e) {
                 Log.e(LOG_TAG, "Failed to create report: " + e.getMessage());
                 return;
             }
