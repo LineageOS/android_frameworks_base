@@ -34,6 +34,7 @@ import com.android.systemui.screencapture.common.domain.interactor.screenCapture
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureLabelInteractor
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureThumbnailInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
@@ -79,7 +80,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Assert
             with(viewModel) {
                 assertThat(captureItem).isEqualTo(fakeTask)
-                assertThat(icon).isNull()
+                assertThat(icon).isEqualTo(CaptureIcon.Loading)
                 assertThat(label).isNull()
                 assertThat(thumbnail).isNull()
                 assertThat(backgroundColorOpaque).isEqualTo(Color(0xFF123456))
@@ -115,7 +116,7 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Assert
             with(viewModel) {
                 assertThat(captureItem).isEqualTo(fakeTask)
-                assertThat(icon).isNull()
+                assertThat(icon).isEqualTo(CaptureIcon.Loading)
                 assertThat(label).isNull()
                 assertThat(thumbnail).isNull()
                 assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
@@ -152,7 +153,12 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             // Assert
             with(viewModel) {
                 assertThat(captureItem).isEqualTo(fakeTask)
-                assertThat(icon).isEqualTo(fakeScreenCaptureIconRepository.fakeIcon)
+                val expectedIcon =
+                    CaptureIcon.BitmapIcon(
+                        fakeScreenCaptureIconRepository.fakeIcon.getOrThrow(),
+                        CaptureIcon.IconStyle.Avatar,
+                    )
+                assertThat(icon).isEqualTo(expectedIcon)
                 assertThat(label).isEqualTo(fakeScreenCaptureLabelRepository.fakeLabel)
                 assertThat(thumbnail)
                     .isEqualTo(fakeScreenCaptureThumbnailRepository.defaultFakeThumbnail)
@@ -198,13 +204,14 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             viewModel.activateIn(testScope)
 
             // Record all states the icon takes
-            val iconStates = mutableListOf<Result<Bitmap>?>()
+            val iconStates = mutableListOf<CaptureIcon>()
             val job = backgroundScope.launch {
                 snapshotFlow { viewModel.icon }.collect { state -> iconStates.add(state) }
             }
 
             // We need to wait for the repository to be ready to provide a new value
-            val updatedIcon = Result.success<Bitmap>(mock())
+            val updatedIconBitmap: Bitmap = mock()
+            val updatedIcon = Result.success(updatedIconBitmap)
             val iconLoadingDeferred = CompletableDeferred<Result<Bitmap>>()
             fakeScreenCaptureIconRepository.onLoadIcon = { component: ComponentName ->
                 if (component == fakeComponent2) iconLoadingDeferred.await()
@@ -221,16 +228,23 @@ class RecentTaskViewModelTest : SysuiTestCase() {
             assertThat(viewModel.backgroundColorOpaque).isEqualTo(Color(0xFF654321))
 
             // 3. The icon is still the old one (or at least not null/failure)
-            assertThat(viewModel.icon).isEqualTo(fakeScreenCaptureIconRepository.fakeIcon)
+            val initialIcon =
+                CaptureIcon.BitmapIcon(
+                    fakeScreenCaptureIconRepository.fakeIcon.getOrThrow(),
+                    CaptureIcon.IconStyle.Avatar,
+                )
+            assertThat(viewModel.icon).isEqualTo(initialIcon)
 
             // 4. Now let the new icon load
             iconLoadingDeferred.complete(updatedIcon)
 
             // 5. The icon eventually updated to the new one
-            assertThat(viewModel.icon).isEqualTo(updatedIcon)
+            val expectedUpdatedIcon =
+                CaptureIcon.BitmapIcon(updatedIconBitmap, CaptureIcon.IconStyle.Avatar)
+            assertThat(viewModel.icon).isEqualTo(expectedUpdatedIcon)
 
-            // 6. CRITICAL: The icon never became null or transitioned through an empty state.
-            assertThat(iconStates.all { it != null && it.isSuccess }).isTrue()
+            // 6. CRITICAL: The icon never became Loading or transitioned through an Error state.
+            assertThat(iconStates.all { it is CaptureIcon.BitmapIcon }).isTrue()
 
             job.cancel()
         }

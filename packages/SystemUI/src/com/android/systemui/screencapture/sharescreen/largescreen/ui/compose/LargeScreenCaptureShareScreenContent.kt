@@ -42,10 +42,11 @@ import javax.inject.Inject
 
 // Dimensions for system bitmap capture.
 // Must match PREVIEW_WIDTH_352 in PreShareUI.kt, PREVIEW_MAX_HEIGHT in ShareContentSelector.kt
-// and ITEM_ICON_SIZE in ShareContentList.kt.
+// and ICON_CONTAINER_SIZE in ShareContentList.kt.
 private val PREVIEW_WIDTH = 352.dp
 private val PREVIEW_MAX_HEIGHT = 224.dp
-private val ICON_SIZE = 24.dp
+// The bounding box for item icons.
+private val ICON_CONTAINER_SIZE = 24.dp
 
 private val EMPHASIZED_DECELERATE = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 private val STANDARD_EASING = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
@@ -64,7 +65,7 @@ constructor(
         val density = LocalDensity.current
         val thumbnailWidthPx = with(density) { PREVIEW_WIDTH.toPx().toInt() }
         val thumbnailHeightPx = with(density) { PREVIEW_MAX_HEIGHT.toPx().toInt() }
-        val iconSizePx = with(density) { ICON_SIZE.toPx().toInt() }
+        val iconSizePx = with(density) { ICON_CONTAINER_SIZE.toPx().toInt() }
 
         val screenCaptureShareScreenViewModel: ScreenCaptureShareScreenViewModel =
             rememberViewModel("ScreenCaptureShareScreenViewModel") {

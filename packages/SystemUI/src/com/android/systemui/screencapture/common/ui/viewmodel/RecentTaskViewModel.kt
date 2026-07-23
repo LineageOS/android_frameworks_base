@@ -30,6 +30,7 @@ import com.android.systemui.screencapture.common.domain.interactor.ScreenCapture
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureThumbnailInteractor
 import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -49,7 +50,7 @@ constructor(
     private val captureItemState = mutableStateOf(initialCaptureItem)
     override val captureItem: ScreenCaptureRecentTask by captureItemState
 
-    override var icon by mutableStateOf<Result<Bitmap>?>(null)
+    override var icon by mutableStateOf<CaptureIcon>(CaptureIcon.Loading)
         private set
 
     override var label by mutableStateOf<Result<CharSequence>?>(null)
@@ -71,7 +72,9 @@ constructor(
             .collectLatest { currentItem ->
                 coroutineScope {
                     launchTraced("RecentTaskViewModel#icon") {
-                        icon = iconInteractor.loadIcon(currentItem)
+                        iconInteractor.loadIcon(currentItem).getOrNull()?.let {
+                            icon = CaptureIcon.BitmapIcon(it, CaptureIcon.IconStyle.Avatar)
+                        }
                     }
                     launchTraced("RecentTaskViewModel#label") {
                         label = labelInteractor.loadLabel(currentItem)

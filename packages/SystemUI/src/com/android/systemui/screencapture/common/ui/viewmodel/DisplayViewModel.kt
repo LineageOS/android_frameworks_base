@@ -17,6 +17,11 @@
 package com.android.systemui.screencapture.common.ui.viewmodel
 
 import android.graphics.Bitmap
+import android.view.Display
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Monitor
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +33,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureThumbnailInteractor
 import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -44,8 +50,15 @@ constructor(
     private val captureItemState = mutableStateOf(initialCaptureItem)
     override val captureItem: ScreenCaptureDisplay by captureItemState
 
-    override val icon: Result<Bitmap>? =
-        Result.failure(IllegalArgumentException("Displays do not support icons"))
+    override val icon: CaptureIcon by derivedStateOf {
+        val imageVector =
+            when (captureItem.type) {
+                Display.TYPE_INTERNAL -> Icons.Default.Computer
+                Display.TYPE_EXTERNAL -> Icons.Default.Monitor
+                else -> Icons.Default.Devices
+            }
+        CaptureIcon.ImageVectorIcon(imageVector, CaptureIcon.IconStyle.Pictogram)
+    }
 
     override val label: Result<CharSequence>? by derivedStateOf {
         Result.success(captureItem.label)

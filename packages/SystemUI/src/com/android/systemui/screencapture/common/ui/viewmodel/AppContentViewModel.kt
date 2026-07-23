@@ -30,6 +30,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.model.CaptureItem
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import com.android.systemui.util.kotlin.collectDirect
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -41,13 +42,14 @@ class AppContentViewModel
 @AssistedInject
 constructor(
     @Assisted initialCaptureItem: ScreenCaptureAppContent,
+    @Assisted("iconSizePx") private val iconSizePx: Int,
     @param:Application private val context: Context,
 ) : CaptureItemViewModel, HydratedActivatable() {
 
     private val captureItemState = mutableStateOf(initialCaptureItem)
     override val captureItem: ScreenCaptureAppContent by captureItemState
 
-    override var icon by mutableStateOf<Result<Bitmap>?>(null)
+    override var icon by mutableStateOf<CaptureIcon>(CaptureIcon.Loading)
         private set
 
     override val label: Result<CharSequence>? by derivedStateOf {
@@ -78,28 +80,30 @@ constructor(
                             ?: try {
                                 context.packageManager
                                     .getApplicationIcon(currentItem.packageName)
-                                    .toBitmap()
+                                    .toBitmap(iconSizePx, iconSizePx)
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
                                 null
                             }
 
-                    icon =
-                        if (bitmap != null) {
-                            Result.success(bitmap)
-                        } else {
-                            Result.failure(
-                                IllegalStateException(
-                                    "No icon available for ${currentItem.packageName}"
-                                )
-                            )
-                        }
+                    if (bitmap != null) {
+                        val style =
+                            if (currentItem.icon != null) {
+                                CaptureIcon.IconStyle.Pictogram
+                            } else {
+                                CaptureIcon.IconStyle.Avatar
+                            }
+                        icon = CaptureIcon.BitmapIcon(bitmap, style)
+                    }
                 }
             }
     }
 
     @AssistedFactory
     interface Factory {
-        fun create(captureItem: ScreenCaptureAppContent): AppContentViewModel
+        fun create(
+            captureItem: ScreenCaptureAppContent,
+            @Assisted("iconSizePx") iconSizePx: Int,
+        ): AppContentViewModel
     }
 }

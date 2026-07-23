@@ -32,6 +32,7 @@ import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptu
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureAppContentInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
 import com.android.systemui.screencapture.common.repository.FakeAppContentProjectionCallback
+import com.android.systemui.screencapture.common.ui.viewmodel.CaptureItemViewModel.CaptureIcon
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import java.lang.ref.WeakReference
@@ -75,7 +76,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
         )
     }
     private val Kosmos.fakeAppContentViewModel by Kosmos.Fixture {
-        appContentViewModelFactory.create(fakeAppContent)
+        appContentViewModelFactory.create(fakeAppContent, 50)
     }
 
     @Test
@@ -130,7 +131,7 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             // Assert
             with(result) {
                 assertThat(captureItem).isSameInstanceAs(fakeAppContent)
-                assertThat(icon?.isFailure).isTrue()
+                assertThat(icon).isEqualTo(CaptureIcon.Loading)
                 assertThat(label?.getOrNull()).isEqualTo("FakeLabel")
                 assertThat(thumbnail?.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
                 assertThat(backgroundColorOpaque).isEqualTo(Color.Black)
