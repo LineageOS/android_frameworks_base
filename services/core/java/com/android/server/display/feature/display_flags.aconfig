@@ -390,3 +390,14 @@ flag {
     description: "Enables the min brightness override."
     bug: "522683316"
 }
+
+flag {
+    name: "enable_display_resolution_recovery"
+    namespace: "display_manager"
+    description: "Enables display resolution recovery when the active mode is unmapped."
+    bug: "507177835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
