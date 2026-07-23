@@ -720,4 +720,43 @@ public class BeatingSegmentAdapterTest {
             assertEquals(32.444f, pwle.getEndFrequencyHz(), 1e-3f);
         }
     }
+
+    @Test
+    public void testAmplitudeFallback_shouldFallbackToOnOffDirectlyTrue_usesMaxAmplitude()
+            throws Exception {
+        VibrationSettings mockSettingsFalse = mock(VibrationSettings.class);
+        when(mockSettingsFalse.shouldFallbackToOnOffDirectly()).thenReturn(false);
+        BeatingSegmentAdapter adapterFalse = new BeatingSegmentAdapter(mockSettingsFalse);
+
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        // First obtain the amplitude waveform to find its maximum amplitude
+        List<VibrationEffectSegment> ampSegments = createBeatingSegments(4, 10, 0.3f);
+        adapterFalse.adaptToVibrator(info, ampSegments, -1, 0);
+        float expectedMaxAmplitude = 0f;
+        for (VibrationEffectSegment seg : ampSegments) {
+            if (seg instanceof StepSegment step) {
+                expectedMaxAmplitude = Math.max(expectedMaxAmplitude, step.getAmplitude());
+            }
+        }
+        assertTrue(expectedMaxAmplitude > 0f && expectedMaxAmplitude <= 1f);
+
+        // Now test with shouldFallbackToOnOffDirectly = true
+        VibrationSettings mockSettingsTrue = mock(VibrationSettings.class);
+        when(mockSettingsTrue.shouldFallbackToOnOffDirectly()).thenReturn(true);
+        BeatingSegmentAdapter adapterTrue = new BeatingSegmentAdapter(mockSettingsTrue);
+
+        List<VibrationEffectSegment> onOffSegments = createBeatingSegments(4, 10, 0.3f);
+        adapterTrue.adaptToVibrator(info, onOffSegments, -1, 0);
+
+        assertTrue(onOffSegments.size() > 0);
+        for (VibrationEffectSegment seg : onOffSegments) {
+            assertTrue(seg instanceof StepSegment);
+            StepSegment step = (StepSegment) seg;
+            assertTrue(step.getAmplitude() == 0f || step.getAmplitude() == expectedMaxAmplitude);
+        }
+    }
 }

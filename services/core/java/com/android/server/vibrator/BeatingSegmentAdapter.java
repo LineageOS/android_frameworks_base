@@ -194,12 +194,6 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             tracker.addReason("converted Beating to advanced PWLE segments");
             return convertToAdvancedPwle(rdpPoints, info, beatsPerSec, sharpness, startTimeMillis);
         } else if (info.hasAmplitudeControl()) {
-            if (settings != null && settings.shouldFallbackToOnOffDirectly()) {
-                tracker.addReason(
-                        "OEM configuration requires Beating to fallback directly to On/Off");
-                return convertToWaveformOnOff(
-                        beatingSegments, beatsPerSec, startTimeMillis, maxDurationMs);
-            }
             tracker.addReason(
                     "device lacks envelope support or frequency profile (requires "
                             + "CAP_COMPOSE_PWLE_EFFECTS_V2, CAP_FREQUENCY_CONTROL, "
@@ -208,13 +202,31 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             List<ControlPoint> rdpPoints = runRdp(beatingSegments, beatsPerSec, maxDurationMs);
             List<BasicPwleSegment> basicPwleSegments =
                     convertToBasicPwle(rdpPoints, sharpness, startTimeMillis);
-            return convertToWaveformWithAmplitude(
-                    basicPwleSegments, startTimeMillis, info, tracker);
+            List<StepSegment> amplitudeWaveform =
+                        convertToWaveformWithAmplitude(
+                                basicPwleSegments, startTimeMillis, info, tracker);
+            if (settings != null && settings.shouldFallbackToOnOffDirectly()) {
+                tracker.addReason(
+                        "OEM configuration requires Beating to fallback directly to On/Off");
+                float maxAmplitude = getMaxAmplitude(amplitudeWaveform);
+                return convertToWaveformOnOff(
+                        beatingSegments,
+                        beatsPerSec,
+                        startTimeMillis,
+                        maxDurationMs,
+                        maxAmplitude > 0f ? maxAmplitude : 1f);
+            }
+
+            return amplitudeWaveform;
         } else {
             tracker.addReason(
                     "device lacks amplitude control (applied On/Off fallback for Beating)");
             return convertToWaveformOnOff(
-                    beatingSegments, beatsPerSec, startTimeMillis, maxDurationMs);
+                    beatingSegments,
+                    beatsPerSec,
+                    startTimeMillis,
+                    maxDurationMs,
+                    1f);
         }
     }
 
@@ -374,6 +386,14 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                 tracker);
     }
 
+    private static float getMaxAmplitude(List<StepSegment> segments) {
+        float maxAmplitude = 0f;
+        for (StepSegment step : segments) {
+            maxAmplitude = Math.max(maxAmplitude, step.getAmplitude());
+        }
+        return maxAmplitude;
+    }
+
     /**
      * Fallback for devices without amplitude control or envelope effects. Converts a beating
      * pattern into a sequence of ON/OFF StepSegments (binary vibration). Calculates the required
@@ -383,7 +403,8 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             List<BeatingSegment> beatingSegments,
             float beatsPerSec,
             long startTimeMillis,
-            long maxDurationMs) {
+            long maxDurationMs,
+            float onAmplitude) {
 
         // 1. Identify silent intervals based on consecutive 0-amplitude points
         List<float[]> silentIntervals = new ArrayList<>();
@@ -419,7 +440,7 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                     Math.min(
                             (int) Math.rint((i + 1) * (1000.0 / beatsPerSec / 2.0)),
                             effectDuration);
-            float phaseAmp = (i % 2 == 0) ? 1f : 0f;
+            float phaseAmp = (i % 2 == 0) ? onAmplitude : 0f;
 
             float cursor = cumTime;
 
