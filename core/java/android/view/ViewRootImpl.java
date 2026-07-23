@@ -11928,7 +11928,8 @@ public final class ViewRootImpl implements ViewParent,
             Trace.traceBegin(TRACE_TAG_VIEW, mTag);
             try {
                 mConsumeBatchedInputScheduled = false;
-                long frameTime = frameData.getFrameTimeNanos();
+                long frameTime = android.view.flags.Flags.noMoreResync()
+                        ? frameData.getFrameTimeNanosForInput() : frameData.getFrameTimeNanos();
                 if (doConsumeBatchedInput(frameTime)) {
                     // If we consumed a batch here, we want to go ahead and schedule the
                     // consumption of batched input events on the next frame. Otherwise, we would
