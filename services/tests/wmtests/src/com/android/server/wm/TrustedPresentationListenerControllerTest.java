@@ -30,11 +30,13 @@ import static org.mockito.Mockito.verify;
 
 import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.graphics.Region;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.InputConfig;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Pair;
 import android.util.Size;
 import android.view.InputApplicationHandle;
@@ -43,11 +45,13 @@ import android.window.ITrustedPresentationListener;
 import android.window.TrustedPresentationThresholds;
 import android.window.WindowInfosListener;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.window.flags.Flags;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -64,8 +68,11 @@ import java.util.concurrent.TimeUnit;
  */
 @SmallTest
 @Presubmit
-@RunWith(WindowTestRunner.class)
-public class TrustedPresentationListenerControllerTest extends WindowTestsBase {
+@RunWith(AndroidJUnit4.class)
+public class TrustedPresentationListenerControllerTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private TrustedPresentationListenerController mController;
     private TestListener mListener;
@@ -664,6 +671,189 @@ public class TrustedPresentationListenerControllerTest extends WindowTestsBase {
 
         mListener.await();
         mListener.assertExitedTrustedState(LISTENER_ID);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public void testComputeTpl_verifiedTransparentRegion() throws Exception {
+        var thresholds = new TrustedPresentationThresholds(
+                0.5f /* minAlpha */, 0.5f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION);
+        mController.registerListener(mWindowToken, mListener, thresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        // Host window occludes 60% of the embedded window (Rect 0,0,100,60)
+        InputWindowHandle hostWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 60), 1.0f /* alpha */, new Binder());
+
+        // Set a verified transparent region on hostWindow covering 40% (Rect 0,0,100,40)
+        Region verifiedTransparentHostRegion = new Region(0, 0, 100, 40);
+        hostWindow.verifiedTransparentRegion.set(verifiedTransparentHostRegion);
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 100, 100, new Matrix());
+
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{hostWindow, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        mListener.await();
+        mListener.assertEnteredTrustedState(LISTENER_ID);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public void testComputeTpl_verifiedTransparentRegion_doesNotPunctureTopOpaqueWindow()
+            throws Exception {
+        var thresholds = new TrustedPresentationThresholds(
+                0.5f /* minAlpha */, 0.5f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION);
+        mController.registerListener(mWindowToken, mListener, thresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        // Listener window at the bottom (0, 0, 100, 100)
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        // Window A (top) is completely opaque (0, 0, 100, 100)
+        InputWindowHandle windowA = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, new Binder());
+
+        // Window B (middle) has a transparent region (0, 0, 100, 100)
+        InputWindowHandle windowB = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, new Binder());
+        windowB.verifiedTransparentRegion.set(new Region(0, 0, 100, 100));
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 100, 100, new Matrix());
+
+        // Top-to-bottom order: windowA (top), windowB (middle), listenerWindow (bottom)
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{windowA, windowB, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        waitForHandlerIdle();
+        // Listener should NOT enter trusted state because windowA is 100% opaque above it
+        assertEquals(1, mListener.mInvocationLatch.getCount());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public void testComputeTpl_verifiedTransparentRegion_withDisplayRotation() throws Exception {
+        var thresholds = new TrustedPresentationThresholds(
+                0.4f /* minAlpha */, 0.4f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION);
+        mController.registerListener(mWindowToken, mListener, thresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        // In physical space, window is (0, 0, 100, 100)
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        // Host window in physical space is (0, 0, 100, 100)
+        InputWindowHandle hostWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, new Binder());
+
+        // Host verified transparent region in physical space is (60, 0, 100, 100)
+        // With 90-degree rotation (100x200 display):
+        // x_logical = y_phys in [0, 100], y_logical = 100 - x_phys in [0, 40] -> (0, 0, 100, 40)
+        Region verifiedTransparentHostRegion = new Region(60, 0, 100, 100);
+        hostWindow.verifiedTransparentRegion.set(verifiedTransparentHostRegion);
+
+        Matrix rotationTransform = new Matrix();
+        rotationTransform.setValues(new float[]{0, 1, 0, -1, 0, 100, 0, 0, 1});
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 200, 100, rotationTransform);
+
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{hostWindow, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        mListener.await();
+        mListener.assertEnteredTrustedState(LISTENER_ID);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public void testComputeTpl_verifiedTransparentRegion_multiRectDisjoint() throws Exception {
+        var thresholds = new TrustedPresentationThresholds(
+                0.5f /* minAlpha */, 0.5f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION);
+        mController.registerListener(mWindowToken, mListener, thresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        InputWindowHandle hostWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, new Binder());
+
+        // Two disjoint transparent rects: (0,0,100,30) [30%] + (0,70,100,100) [30%]
+        // = 60% transparent
+        Region multiRectRegion = new Region();
+        multiRectRegion.op(new Rect(0, 0, 100, 30), Region.Op.UNION);
+        multiRectRegion.op(new Rect(0, 70, 100, 100), Region.Op.UNION);
+        hostWindow.verifiedTransparentRegion.set(multiRectRegion);
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 100, 100, new Matrix());
+
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{hostWindow, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        mListener.await();
+        mListener.assertEnteredTrustedState(LISTENER_ID);
+    }
+
+    @Test
+    public void testComputeTpl_verifiedTransparentRegion_flagDisabled() throws Exception {
+        mSetFlagsRule.disableFlags(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL);
+        var thresholds = new TrustedPresentationThresholds(
+                0.5f /* minAlpha */, 0.5f /* minFractionRendered */,
+                100 /* stabilityRequirementMs */,
+                TrustedPresentationThresholds.SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION);
+        mController.registerListener(mWindowToken, mListener, thresholds, LISTENER_ID);
+        waitForHandlerIdle();
+
+        mListener.setExpectedInvocations(1);
+
+        InputWindowHandle listenerWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 100), 1.0f /* alpha */, mWindowToken);
+
+        // Host window occludes 60% (Rect 0, 0, 100, 60)
+        InputWindowHandle hostWindow = createInputWindowHandle(
+                DEFAULT_DISPLAY, new Rect(0, 0, 100, 60), 1.0f /* alpha */, new Binder());
+
+        // Set verified transparent region covering 40% (Rect 0, 0, 100, 40)
+        hostWindow.verifiedTransparentRegion.set(new Region(0, 0, 100, 40));
+
+        WindowInfosListener.DisplayInfo displayInfo = createDisplayInfo(
+                DEFAULT_DISPLAY, 100, 100, new Matrix());
+
+        triggerWindowInfosChanged(
+                new InputWindowHandle[]{hostWindow, listenerWindow},
+                new WindowInfosListener.DisplayInfo[]{displayInfo});
+
+        waitForHandlerIdle();
+        // Since flag is disabled, verified transparent region is ignored (only 40% visible < 50%)
+        assertEquals(1, mListener.mInvocationLatch.getCount());
     }
 
     private void waitForHandlerIdle() {
