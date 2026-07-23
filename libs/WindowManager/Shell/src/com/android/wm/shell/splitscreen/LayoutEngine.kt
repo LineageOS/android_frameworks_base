@@ -17,7 +17,8 @@
 package com.android.wm.shell.splitscreen
 
 import android.graphics.Rect
-import android.util.Log
+import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import kotlin.math.roundToInt
 
 /**
@@ -28,10 +29,6 @@ import kotlin.math.roundToInt
  * custom ViewGroup).
  */
 class LayoutEngine {
-
-    companion object {
-        private const val TAG = "LayoutEngine"
-    }
 
     /**
      * The main entry point for the layout calculation. It recursively traverses the provided tree
@@ -44,7 +41,12 @@ class LayoutEngine {
      *   dividers.
      */
     fun calculateLayout(rootNode: LayoutNode, screenBounds: Rect): CalculatedBounds {
-        Log.d(TAG, "calculateLayout: rootNode=$rootNode, screenBounds=$screenBounds")
+        ProtoLog.d(
+            WM_SHELL_MODES,
+            "calculateLayout: rootNode=%s, screenBounds=%s",
+            rootNode,
+            screenBounds
+        )
         val allNodeBounds = mutableMapOf<LayoutNode, Rect>()
         val dividerBounds = mutableMapOf<Pair<LayoutNode, LayoutNode>, Rect>()
 
@@ -56,10 +58,11 @@ class LayoutEngine {
                 .mapValues { it.value }
                 .mapKeys { it.key as LeafNode }
 
-        Log.d(
-            TAG,
-            "calculateLayout finished: leafNodeBounds=$leafNodeBounds, " +
-                "dividerBounds=$dividerBounds",
+        ProtoLog.d(
+            WM_SHELL_MODES,
+            "calculateLayout finished: leafNodeBounds=%s, dividerBounds=%s",
+            leafNodeBounds,
+            dividerBounds,
         )
         return CalculatedBounds(leafNodeBounds, dividerBounds)
     }
@@ -81,7 +84,12 @@ class LayoutEngine {
         allNodeBounds: MutableMap<LayoutNode, Rect>,
         dividerBounds: MutableMap<Pair<LayoutNode, LayoutNode>, Rect>,
     ) {
-        Log.d(TAG, "recursiveCalculate: currentNode=$currentNode, parentBounds=$parentBounds")
+        ProtoLog.d(
+            WM_SHELL_MODES,
+            "recursiveCalculate: currentNode=%s, parentBounds=%s",
+            currentNode,
+            parentBounds
+        )
         allNodeBounds[currentNode] = parentBounds
 
         if (currentNode is BranchNode) {
@@ -110,7 +118,12 @@ class LayoutEngine {
         allNodeBounds: MutableMap<LayoutNode, Rect>,
         dividerBounds: MutableMap<Pair<LayoutNode, LayoutNode>, Rect>,
     ) {
-        Log.d(TAG, "calculateStandardSplit: node=$node, bounds=$bounds")
+        ProtoLog.d(
+            WM_SHELL_MODES,
+            "calculateStandardSplit: node=%s, bounds=%s",
+            node,
+            bounds
+        )
         val dividerSize = node.dividerSize
         val totalWeight = node.children.fold(0.0f) { acc, child -> acc + child.weight }
         if (totalWeight == 0.0f) return
@@ -143,7 +156,12 @@ class LayoutEngine {
                         bounds.bottom,
                     )
                 allNodeBounds[child] = childBounds
-                Log.d(TAG, "  - child $index bounds: $childBounds")
+                ProtoLog.d(
+                    WM_SHELL_MODES,
+                    "  - child %d bounds: %s",
+                    index,
+                    childBounds
+                )
                 currentX += childWidth
             }
         } else { // VERTICAL
@@ -172,7 +190,12 @@ class LayoutEngine {
                         (currentY + childHeight).roundToInt(),
                     )
                 allNodeBounds[child] = childBounds
-                Log.d(TAG, "  - child $index bounds: $childBounds")
+                ProtoLog.d(
+                    WM_SHELL_MODES,
+                    "  - child %d bounds: %s",
+                    index,
+                    childBounds
+                )
                 currentY += childHeight
             }
         }
@@ -188,7 +211,12 @@ class LayoutEngine {
         allNodeBounds: MutableMap<LayoutNode, Rect>,
         dividerBounds: MutableMap<Pair<LayoutNode, LayoutNode>, Rect>,
     ) {
-        Log.d(TAG, "calculateFlexibleSplit: node=$node, bounds=$bounds")
+        ProtoLog.d(
+            WM_SHELL_MODES,
+            "calculateFlexibleSplit: node=%s, bounds=%s",
+            node,
+            bounds
+        )
         if (node.children.size != 2) return
 
         val dividerSize = node.dividerSize
@@ -241,7 +269,12 @@ class LayoutEngine {
             allNodeBounds[child2] = child2Bounds
             dividerBounds[Pair(child1, child2)] =
                 Rect(child1Bounds.right, bounds.top, child2Bounds.left, bounds.bottom)
-            Log.d(TAG, "  - child 1 bounds: $child1Bounds child 2 bounds: $child2Bounds")
+            ProtoLog.d(
+                WM_SHELL_MODES,
+                "  - child 1 bounds: %s child 2 bounds: %s",
+                child1Bounds,
+                child2Bounds
+            )
         } else { // VERTICAL
             val availableHeight = bounds.height() - dividerSize
             val dominantHeight = availableHeight * 0.9f
@@ -288,7 +321,12 @@ class LayoutEngine {
             allNodeBounds[child2] = child2Bounds
             dividerBounds[Pair(child1, child2)] =
                 Rect(bounds.left, child1Bounds.bottom, bounds.right, child2Bounds.top)
-            Log.d(TAG, "  - child 1 bounds: $child1Bounds child 2 bounds: $child2Bounds")
+            ProtoLog.d(
+                WM_SHELL_MODES,
+                "  - child 1 bounds: %s child 2 bounds: %s",
+                child1Bounds,
+                child2Bounds
+            )
         }
     }
 }

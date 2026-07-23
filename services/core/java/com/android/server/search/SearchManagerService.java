@@ -24,6 +24,7 @@ import android.app.IOnSearchEngineRoleAvailabilityChangedListener;
 import android.app.ISearchManager;
 import android.app.SearchManager;
 import android.app.SearchableInfo;
+import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -32,6 +33,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.pm.SignedPackage;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
@@ -41,6 +43,9 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.allowlist.AllowlistManager;
+import android.os.allowlist.AllowlistRequest;
+import android.permission.flags.Flags;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArraySet;
@@ -50,6 +55,7 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.internal.util.Preconditions;
@@ -89,6 +95,13 @@ public class SearchManagerService extends ISearchManager.Stub {
         }
 
         @Override
+        public void onBootPhase(int phase) {
+            if (phase == SystemService.PHASE_BOOT_COMPLETED) {
+                mService.onBootCompleted();
+            }
+        }
+
+        @Override
         public void onUserStopped(@NonNull TargetUser user) {
             mService.onCleanupUser(user.getUserIdentifier());
         }
@@ -116,7 +129,7 @@ public class SearchManagerService extends ISearchManager.Stub {
      *
      * @param context to use for accessing DB, window manager, etc.
      */
-    public SearchManagerService(Context context)  {
+    public SearchManagerService(Context context) {
         mContext = context;
         mMyPackageMonitor = new MyPackageMonitor();
         mMyPackageMonitor.register(context, null, UserHandle.ALL, true);
@@ -308,7 +321,6 @@ public class SearchManagerService extends ISearchManager.Stub {
         return activities;
     }
 
-
     class GlobalSearchProviderObserver extends ContentObserver {
         private final ContentResolver mResolver;
 
@@ -492,7 +504,19 @@ public class SearchManagerService extends ISearchManager.Stub {
                         Settings.Secure.USER_SETUP_SEARCH_ENGINE, packageName, userId);
             }
 
-            // TODO: call RoleManager#addRoleHolderAsUser() to set the role holder
+            if (!TextUtils.isEmpty(packageName)) {
+                RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+                roleManager.addRoleHolderAsUser(RoleManager.ROLE_SEARCH_ENGINE, packageName, 0,
+                        UserHandle.of(userId), mContext.getMainExecutor(), successful -> {
+                            if (successful) {
+                                Slog.i(TAG, "Search Engine role holder is set to " + packageName
+                                        + " for user " + userId);
+                            } else {
+                                Slog.w(TAG, "Search Engine role holder failed to be set to "
+                                        + packageName + " for user " + userId);
+                            }
+                        });
+            }
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -594,11 +618,94 @@ public class SearchManagerService extends ISearchManager.Stub {
         IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
         synchronized (mSearchables) {
             for (int i = 0; i < mSearchables.size(); i++) {
-                ipw.print("\nUser: "); ipw.println(mSearchables.keyAt(i));
+                ipw.print("\nUser: ");
+                ipw.println(mSearchables.keyAt(i));
                 ipw.increaseIndent();
                 mSearchables.valueAt(i).dump(fd, ipw, args);
                 ipw.decreaseIndent();
             }
+        }
+    }
+
+    private void onBootCompleted() {
+        if (Flags.searchEngineRoleEnabled()) {
+            removeUnqualifiedSearchEngineRoleHolder();
+            registerAllowlistListenerForSearchEngineRole();
+        }
+    }
+
+    private void registerAllowlistListenerForSearchEngineRole() {
+        AllowlistManager allowlistManager = mContext.getSystemService(AllowlistManager.class);
+        AllowlistRequest allowlistRequest =
+                new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_SEARCH_ENGINE, Bundle.EMPTY);
+
+        allowlistManager.addOnAllowlistChangedListener(allowlistRequest, FgThread.getExecutor(),
+                request -> {
+                    if (request.getAllowlistId() != AllowlistManager.ALLOWLIST_ID_SEARCH_ENGINE) {
+                        return;
+                    }
+                    removeUnqualifiedSearchEngineRoleHolder();
+                });
+    }
+
+    private void removeUnqualifiedSearchEngineRoleHolder() {
+        AllowlistManager allowlistManager = mContext.getSystemService(AllowlistManager.class);
+        RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        List<UserHandle> users = userManager.getUserHandles(true);
+
+        for (int i = 0; i < users.size(); i++) {
+            UserHandle user = users.get(i);
+            int userId = user.getIdentifier();
+            String userSetupRoleHolder = getUserSetupSearchEngineRoleHolder(userId);
+            String roleHolder = CollectionUtils.firstOrNull(roleManager.getRoleHoldersAsUser(
+                    RoleManager.ROLE_SEARCH_ENGINE, user));
+
+            // Remove current role holder if it's no longer in the allowlist, unless it's the same
+            // as the user setup role holder.
+            if (roleHolder == null || Objects.equals(roleHolder, userSetupRoleHolder)) {
+                continue;
+            }
+
+            Bundle requestData = new Bundle();
+            requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
+            requestData.putParcelable(AllowlistManager.REQUEST_KEY_USER, user);
+
+            ArrayList<SignedPackage> filterPackages = new ArrayList<>();
+            filterPackages.add(new SignedPackage(roleHolder, null));
+            requestData.putParcelableArrayList(AllowlistManager.REQUEST_KEY_FILTER_PACKAGES,
+                    filterPackages);
+            AllowlistRequest request = new AllowlistRequest(
+                    AllowlistManager.ALLOWLIST_ID_SEARCH_ENGINE, requestData);
+
+            allowlistManager.queryAllowlist(request, FgThread.getExecutor(), response -> {
+                if (response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
+                    Slog.w(TAG, "Failed to query AllowlistManager: " + response.getStatus());
+                    return;
+                }
+                ArrayList<SignedPackage> allowedPackages =
+                        response.getData().getParcelableArrayList(
+                                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
+                                SignedPackage.class);
+
+                if (CollectionUtils.isEmpty(allowedPackages)) {
+                    roleManager.removeRoleHolderAsUser(RoleManager.ROLE_SEARCH_ENGINE, roleHolder,
+                            0, user, FgThread.getExecutor(), successful -> {
+                                if (successful) {
+                                    Slog.i(TAG, "Removed search engine role holder "
+                                            + roleHolder
+                                            + " for user " + userId
+                                            + " as it is not in allowlist");
+                                } else {
+                                    Slog.w(TAG,
+                                            "Failed to remove search engine role "
+                                                    + "holder "
+                                                    + roleHolder + " for user "
+                                                    + userId);
+                                }
+                            });
+                }
+            });
         }
     }
 }

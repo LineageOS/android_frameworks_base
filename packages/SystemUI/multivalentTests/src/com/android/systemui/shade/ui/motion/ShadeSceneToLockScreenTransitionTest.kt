@@ -42,8 +42,8 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.motion.createSysUiComposeMotionTestRule
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.sceneTransitionsBuilder
 import com.android.systemui.scene.session.shared.SessionStorage
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.Session
@@ -177,7 +177,7 @@ class ShadeSceneToLockScreenTransitionTest : SysuiTestCase() {
                         sceneByKey =
                             mapOf(Scenes.Lockscreen to lockscreenScene, Scenes.Shade to shadeScene),
                         initialSceneKey = Scenes.Shade,
-                        transitionsBuilder = kosmos.sceneContainerTransitions,
+                        transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey = mapOf(),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
                         sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,

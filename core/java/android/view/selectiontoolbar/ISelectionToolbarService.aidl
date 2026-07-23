@@ -28,7 +28,7 @@ import java.util.List;
  */
 oneway interface ISelectionToolbarService {
     void openSession(in SelectionToolbarRequest request, in ISelectionToolbarClient client);
-    void updateSession(in ISelectionToolbarClient client, boolean layoutRequired, in List<ToolbarMenuItem> menuItems, in Rect contentRect, int suggestedWidth);
+    void updateSession(in ISelectionToolbarClient client, boolean layoutRequired, in List<ToolbarMenuItem> menuItems, in Rect contentRect, int suggestedWidth, in Rect viewPortOnScreen);
     void hideSession(in ISelectionToolbarClient client);
     void closeSession(in ISelectionToolbarClient client);
     void selectTextSession(in ISelectionToolbarClient client, in CharSequence text, int start, int end, in LocaleList locales);

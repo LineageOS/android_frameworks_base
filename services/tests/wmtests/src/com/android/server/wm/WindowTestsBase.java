@@ -117,6 +117,7 @@ import android.view.inputmethod.ImeTracker;
 import android.window.ActivityWindowInfo;
 import android.window.ClientWindowFrames;
 import android.window.ITaskFragmentOrganizer;
+import android.window.ITaskOrganizer;
 import android.window.ITransitionPlayer;
 import android.window.IWindowingLayerChangeCallback;
 import android.window.StartingWindowInfo;
@@ -584,6 +585,11 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         return statusBar;
     }
 
+    int nextPid() {
+        final int numPid = mAtm.mProcessMap.getPidMap().size();
+        return numPid > 0 ? mAtm.mProcessMap.getPidMap().keyAt(numPid - 1) + 1 : 1;
+    }
+
     Session getTestSession() {
         if (mTestSession != null) {
             return mTestSession;
@@ -607,8 +613,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         if (pid == 0) {
             // See SystemServicesTestRule#addProcess, pid 0 isn't added to the map. So generate
             // a non-zero pid to initialize it.
-            final int numPid = mAtm.mProcessMap.getPidMap().size();
-            pid = numPid > 0 ? mAtm.mProcessMap.getPidMap().keyAt(numPid - 1) + 1 : 1;
+            pid = nextPid();
             r.app.setPid(pid);
             mAtm.mProcessMap.put(pid, r.app);
         } else {
@@ -1919,6 +1924,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         private int mWindowingMode = WINDOWING_MODE_FULLSCREEN;
         private WindowToken mWindowToken;
         private String mOwningPackage = "test";
+        private int mAppOp = OP_NONE;
 
         WindowStateBuilder(String name, int type, WindowManagerService windowManagerService,
                 DisplayContent dc, IWindow iWindow,
@@ -1979,6 +1985,11 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             return this;
         }
 
+        WindowStateBuilder setAppOp(final int appOp) {
+            mAppOp = appOp;
+            return this;
+        }
+
         WindowState build() {
             SystemServicesTestRule.checkHoldsLock(mWm.mGlobalLock);
 
@@ -2005,7 +2016,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
             }
             final Session session = mSessionSupplier.apply(mWindowToken, mOwnerId);
             final WindowState w = new WindowState(mWm, session,
-                    mClientWindow, mWindowToken, mParent, OP_NONE, attrs, VISIBLE,
+                    mClientWindow, mWindowToken, mParent, mAppOp, attrs, VISIBLE,
                     UserHandle.getUserId(session.mUid), mOwnerCanAddInternalSystemWindow);
             // TODO: Probably better to make this call in the WindowState ctor to avoid errors with
             // adding it to the token...
@@ -2391,8 +2402,51 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         }
 
         @Override
+        public void addStartingWindow(StartingWindowInfo info) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.addStartingWindow(info);
+            }
+        }
+
+        @Override
         public void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
-            // Temporary method, do nothing
+            delegateToStartingWindowOrganizer(removalInfo);
+        }
+
+        @Override
+        public void copySplashScreenView(int taskId) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.copySplashScreenView(taskId);
+            }
+        }
+
+        @Override
+        public void onAppSplashScreenViewRemoved(int taskId) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.onAppSplashScreenViewRemoved(taskId);
+            }
+        }
+
+        @Override
+        public void onImeDrawnOnTask(int taskId) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                try {
+                    testOrganizer.onImeDrawnOnTask(taskId);
+                } catch (RemoteException e) {
+                    // Ignore
+                }
+            }
+        }
+
+        private void delegateToStartingWindowOrganizer(StartingWindowRemovalInfo removalInfo) {
+            final ITaskOrganizer organizer = mOrganizer.mTaskOrganizerController.getTaskOrganizer();
+            if (organizer instanceof TestStartingWindowOrganizer testOrganizer) {
+                testOrganizer.removeStartingWindow(removalInfo);
+            }
         }
 
         @Override

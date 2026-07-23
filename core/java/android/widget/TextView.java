@@ -201,7 +201,6 @@ import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.AnimationUtils;
 import android.view.autofill.AutofillManager;
 import android.view.autofill.AutofillValue;
 import android.view.contentcapture.ContentCaptureManager;
@@ -12033,7 +12032,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             if (mScroller == null) {
                 scrollTo(hs, vs);
             } else {
-                long duration = AnimationUtils.currentAnimationTimeMillis() - mLastScroll;
+                long now = SystemClock.uptimeMillis();
+                long duration = now - mLastScroll;
                 int dx = hs - mScrollX;
                 int dy = vs - mScrollY;
 
@@ -12049,7 +12049,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     scrollBy(dx, dy);
                 }
 
-                mLastScroll = AnimationUtils.currentAnimationTimeMillis();
+                mLastScroll = now;
             }
 
             changed = true;
@@ -12910,8 +12910,13 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             }
         }
 
-        final boolean isPassword = isAnyPasswordInputType() || hasPasswordTransformationMethod();
-        if (!isPassword && isLaidOut() && isImportantForContentCapture()) {
+        // First check the flag is enabled, then whether the fix is laid out and important.
+        // We delay checking for password input type because it calles into `getInputType` and that
+        // function can be overridden. We should make sure that we are not calling it at an
+        // unexpected time.
+        if (android.view.contentcapture.flags.Flags.ccapiNextEnabled() && isLaidOut()
+                && isImportantForContentCapture() && !hasPasswordTransformationMethod()
+                && !isAnyPasswordInputType()) {
             final ContentCaptureSession session = getContentCaptureSession();
             if (session != null) {
                 ContentCaptureNodeProperties properties = getContentCaptureNodeProperties();
@@ -16218,7 +16223,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    @Hide
+    @TestApi
     protected void resetResolvedDrawables() {
         super.resetResolvedDrawables();
         mLastLayoutDirection = -1;

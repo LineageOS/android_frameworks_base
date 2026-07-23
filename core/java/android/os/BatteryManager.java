@@ -307,6 +307,20 @@ public class BatteryManager {
     public static final int BATTERY_PLUGGED_DOCK = OsProtoEnums.BATTERY_PLUGGED_DOCK; // = 8
 
     @Hide
+    public static final int BATTERY_PLUGGED_NONE = OsProtoEnums.BATTERY_PLUGGED_NONE; // = 0
+
+    @Hide
+    @IntDef(prefix = { "BATTERY_PLUGGED_" }, value = {
+            BATTERY_PLUGGED_NONE,
+            BATTERY_PLUGGED_AC,
+            BATTERY_PLUGGED_USB,
+            BATTERY_PLUGGED_WIRELESS,
+            BATTERY_PLUGGED_DOCK,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface BatteryPluggedType {}
+
+    @Hide
     @IntDef(prefix = { "CHARGING_POLICY_" }, value = {
             CHARGING_POLICY_DEFAULT,
             CHARGING_POLICY_ADAPTIVE_AON,
@@ -585,6 +599,90 @@ public class BatteryManager {
     @FlaggedApi(FLAG_BATTERY_MANUFACTURER_DIAGNOSTICS_API)
     public static final int BATTERY_PROPERTY_VOLTAGE_MIN_DESIGN = 15;
 
+    /**
+     * Return whether the device is plugged in.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_PLUGGED_IN = 16;
+
+    /**
+     * Return whether the battery defender is active.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE = 17;
+
+    /**
+     * Return whether incompatible charging is active.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_INCOMPATIBLE_CHARGING = 18;
+
+    /**
+     * Return whether power save mode is active.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_POWER_SAVE = 19;
+
+    /**
+     * Return whether extreme power save mode is enabled.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_EXTREME_POWER_SAVE = 20;
+
+    /**
+     * Return whether the battery state is unknown (meaning that the battery cannot be detected).
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_STATE_UNKNOWN = 21;
+
+    /**
+     * Return whether the show battery percent setting is enabled.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING = 22;
+
+    /**
+     * Return the battery time remaining estimate.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE = 23;
+
+    /**
+     * Return how the device is plugged in (wired, wireless, dock).
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_PLUGGED_TYPE = 24;
+
+
+
+
     private final Context mContext;
     private final IBatteryStats mBatteryStats;
     private final IBatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
@@ -616,6 +714,7 @@ public class BatteryManager {
      * going up (or the battery is fully charged).  Changes in this state are matched by
      * broadcasts of {@link #ACTION_CHARGING} and {@link #ACTION_DISCHARGING}.
      */
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     public boolean isCharging() {
         try {
             return mBatteryStats.isCharging();
@@ -671,6 +770,25 @@ public class BatteryManager {
     }
 
     /**
+     * Same as queryProperty, but for booleans.
+     */
+    private boolean queryBooleanProperty(int id) {
+        if (mBatteryPropertiesRegistrar == null) {
+            return false;
+        }
+
+        try {
+            BatteryProperty prop = new BatteryProperty();
+            if (mBatteryPropertiesRegistrar.getProperty(id, prop) == 0) {
+                return prop.getBoolean();
+            }
+            return false;
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Return the value of a battery property of integer type.
      *
      * @param id identifier of the requested property
@@ -719,6 +837,19 @@ public class BatteryManager {
     @FlaggedApi(FLAG_BATTERY_PART_STATUS_API)
     public String getStringProperty(int id) {
         return queryStringProperty(id);
+    }
+
+    /**
+     * Return the value of a battery property of boolean type.
+     *
+     * @param id identifier of the requested property.
+     *
+     * @return the property value, or {@code false} if not supported or on other error.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public boolean getBooleanProperty(int id) {
+        return queryBooleanProperty(id);
     }
 
     /**

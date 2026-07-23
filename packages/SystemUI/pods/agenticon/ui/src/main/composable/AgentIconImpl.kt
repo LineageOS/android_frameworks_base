@@ -34,8 +34,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.FixedDistance
 import com.android.compose.animation.scene.SceneTransitionLayout
+import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.TransitionBuilder
+import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transitions
 import com.android.internal.jank.Cuj
@@ -114,7 +117,17 @@ private val agentIconTransitions = transitions {
         cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
         cujTag = AgentIconStl.CujTags.TO_ICON,
     ) {
-        reversed { shortWhisperWiggleTransition() }
+        distance = FixedDistance(100.dp)
+        spec = tween(durationMillis = 500)
+
+        scaleDraw(
+            matcher = AgentIconStl.Elements.ShortWhisper,
+            scaleX = 0f,
+            scaleY = 0f,
+            pivot = Offset(0f, 0.5f),
+        )
+        fade(AgentIconStl.Elements.ShortWhisper)
+        fade(AgentIconStl.Elements.Icon)
     }
 
     from(
@@ -221,7 +234,10 @@ private fun AgentUi(
             )
         }
 
-        scene(AgentIconStl.Scenes.ShortWhisper) {
+        scene(
+            key = AgentIconStl.Scenes.ShortWhisper,
+            userActions = mapOf(Swipe.Start to UserActionResult(AgentIconStl.Scenes.Icon)),
+        ) {
             ShortWhisperScene(viewModel.shortWhisperSceneViewModel)
         }
     }

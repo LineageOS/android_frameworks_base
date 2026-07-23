@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Wrapper script for atest to compare class-level test results with ravenrunner.
+
+This script executes atest with class-level reporting enabled, filtering both standard
+output and error streams to extract test summary counts per class (Passed, Failed,
+Ignored, Assumption Failed). It converts these summary lines into a format compatible
+with `ravenrunner --summary-only` (where Ignored and Assumption Failed are combined
+into SKIPPED) and prints the alphabetically sorted results to standard output.
+
+This script is used by compare-test.sh.
+"""
+
+import os
+import re
+import subprocess
+import sys
+from typing import List, Optional, Match, Tuple
+
+
+def parse_atest_summary_line(line: str) -> Optional[Tuple[str, int, int, int]]:
+    """Parses an atest summary line and extracts the module/class name and result counts.
+
+    Args:
+        line: A single line of text from atest output or error streams.
+
+    Returns:
+        A tuple of (module_and_class_name, passed_count, failed_count, skipped_count)
+        if the line matches the summary format, or None otherwise.
+    """
+    # Strip ANSI escape sequences before regex matching
+    clean_line: str = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", line)
+
+    pattern: str = r"(?:^|\s)([^:\s]+:[^:\s]+):\s*Passed:\s*(\d+),\s*Failed:\s*(\d+),\s*Ignored:\s*(\d+),\s*Assumption Failed:\s*(\d+)"
+    match: Optional[Match[str]] = re.search(pattern, clean_line, re.IGNORECASE)
+    if not match:
+        return None
+
+    name: str = match.group(1)
+    passed: int = int(match.group(2))
+    failed: int = int(match.group(3))
+    ignored: int = int(match.group(4))
+    assumed: int = int(match.group(5))
+    skipped: int = ignored + assumed
+
+    return name, passed, failed, skipped
+
+
+def format_ravenrunner_summary(name: str, passed: int, failed: int, skipped: int) -> str:
+    """Formats the extracted test summary metrics into ravenrunner's summary-only syntax.
+
+    Args:
+        name: Module and class name (e.g., Module:Class).
+        passed: Number of passing tests.
+        failed: Number of failing tests.
+        skipped: Number of skipped (ignored + assumption failed) tests.
+
+    Returns:
+        Formatted summary line matching ravenrunner output.
+    """
+    return f"{name} PASSED: {passed} FAILED: {failed} SKIPPED: {skipped}"
+
+
+def main(args: List[str]) -> int:
+    """Main entry point for the atest wrapper script.
+
+    Args:
+        args: Command-line arguments passed to the script (test targets and options).
+
+    Returns:
+        Exit code of the underlying atest command or script termination status.
+    """
+    cmd: List[str] = ["atest"]
+    if "-t" not in args and "--test" not in args:
+        cmd.append("-t")
+    if "--class-level-report" not in args:
+        cmd.append("--class-level-report")
+    cmd.extend(args)
+
+    env: os._Environ[str] = os.environ.copy()
+    env["RAVENWOOD_LOG_OUT"] = ""
+
+    process = subprocess.Popen(
+        cmd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    summary_lines: List[str] = []
+    if process.stdout:
+        for line in process.stdout:
+            parsed: Optional[Tuple[str, int, int, int]] = parse_atest_summary_line(line.rstrip())
+            if parsed:
+                summary_lines.append(format_ravenrunner_summary(*parsed))
+
+    exit_code: int = process.wait()
+
+    summary_lines.sort()
+    for summary in summary_lines:
+        print(summary)
+
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

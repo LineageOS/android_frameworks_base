@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"സ്‌ക്രീൻ സ്വയമേവ തിരിയൽ"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ബാഹ്യ ഡിസ്‌പ്ലേകൾ"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"നിങ്ങളുടെ സ്ക്രീൻ ബാഹ്യ വയർലെസ് ഡിസ്പ്ലേകളിലേക്ക് മാറ്റാൻ ഒരു ഡിസ്പ്ലേ തിരഞ്ഞെടുക്കുക"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"പൂർത്തിയായി"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"ക്രമീകരണം"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"നിർദ്ദേശിക്കുന്നവ"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ഡിസ്‌പ്ലേകൾ"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"വിപുലമാക്കുന്നു"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ക്രമീകരണ ബട്ടൺ"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"തംബ്‌സ് അപ്പ് ഫീഡ്ബാക്ക് ബട്ടൺ"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"തംബ്‌സ് ഡൗൺ ഫീഡ്ബാക്ക് ബട്ടൺ"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"വ്യക്തിപരമായ സഹായം ആക്‌സസ് ചെയ്യാനുള്ള അഭ്യർത്ഥന"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"പേഴ്‌സണൽ കോൺടെക്സ്റ്റ് ആക്‌സസ് ചെയ്യാൻ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; എന്നതിനെ അനുവദിക്കണോ?"</string>
 </resources>

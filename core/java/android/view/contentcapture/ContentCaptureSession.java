@@ -75,7 +75,27 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      *
      * <p>The first Content Capture version is an information rich, event based system that
      * attempts to transfer the current view hierarchy from the application process to a system
-     * intelligence service through periodic event dumps, e.g. {@link #flush()}.
+     * intelligence service through periodic event dumps, e.g. {@link #flush()}. However, this
+     * system can also be resource heavy due to the large number of events it generates.</p>
+     *
+     * <p>When this version is returned by {@link #getContentCaptureVersion()}, developers should
+     * use Version 1 APIs to notify the system of view hierarchy changes. Calling Version 2 APIs
+     * when the session is configured for Version 1 will result in no-ops.</p>
+     *
+     * <p>A list of functions that belong explicitly to Content Capture Version 1:</p>
+     * <ul>
+     *     <li>{@link #notifyViewAppeared(ViewStructure)}</li>
+     *     <li>{@link #notifyViewDisappeared(AutofillId)}</li>
+     *     <li>{@link #notifyViewsAppeared(List)}</li>
+     *     <li>{@link #notifyViewsDisappeared(AutofillId, long[])}</li>
+     *     <li>{@link #notifyViewTextChanged(AutofillId, CharSequence)}</li>
+     *     <li>{@link #flush()}</li>
+     *     <li>{@link #newViewStructure(View)}</li>
+     *     <li>{@link #newVirtualViewStructure(AutofillId, long)}</li>
+     * </ul>
+     *
+     * @see #getContentCaptureVersion()
+     * @see #VERSION_2
      */
     @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
     public static final int VERSION_1 = 1;
@@ -84,10 +104,23 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      * Content Capture Version 2.
      *
      * <p>The second and newer Content Capture takes a more focused and leaner approach to passing
-     * the View hierarchy from the application to a system intelligence service. The required
+     * the view hierarchy from the application to a system intelligence service. The required
      * information is mostly limited to text on screen and bounding boxes of these text nodes.
      * This version of Content Capture is also significantly more efficient at resource usage
-     * and recommended to be the default one for various system intelligence services to use.
+     * and recommended to be the default one for various system intelligence services to use.</p>
+     *
+     * <p>When this version is returned by {@link #getContentCaptureVersion()}, developers should
+     * use Version 2 APIs to report node lifecycle and property updates. Calling Version 1 APIs
+     * when the session is configured for Version 2 will result in no-ops.</p>
+     *
+     * <p>A list of functions that belong explicitly to Content Capture Version 2:</p>
+     * <ul>
+     *     <li>{@link #notifyNodeAppearedOrChanged(AutofillId, ContentCaptureNodeProperties)}</li>
+     *     <li>{@link #notifyNodeDisappeared(AutofillId)}</li>
+     * </ul>
+     *
+     * @see #getContentCaptureVersion()
+     * @see #VERSION_1
      */
     @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
     public static final int VERSION_2 = 2;
@@ -589,10 +622,6 @@ public abstract class ContentCaptureSession implements AutoCloseable {
 
     /**
      * Notifies the Intelligence Service that the insets of a view have changed.
-     *
-     * <p>Note; This function belongs to Content Capture Version 1.</p>
-     *
-     * @see #getContentCaptureVersion()
      */
     public final void notifyViewInsetsChanged(@NonNull Insets viewInsets) {
         Objects.requireNonNull(viewInsets);
@@ -700,47 +729,20 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     /**
      * Gets the Content Capture version enabled for this session.
      *
-     * <p> ContentCaptureSession offers two versions: </p>
+     * <p>ContentCaptureSession offers two versions: {@link #VERSION_1} (legacy event-based
+     * capture using {@link ViewStructure}) and {@link #VERSION_2} (leaner, buffer-backed capture
+     * focused on text and bounding boxes).</p>
      *
-     * <ul>
-     *     <li> The first, legacy version that uses {@code ViewStructure}. It is an information
-     *          rich, event based system that attempts to transfer the current view hierarchy from
-     *          the application process through periodic event dumps, e.g. {@link #flush()}.
-     *          However, this system can also be resource heavy due to large number of events it
-     *          generates. </li>
-     *     <li> The second, focused and leaner approach to passing the View hierarchy. The required
-     *          information is mostly limited to text on screen and bounding boxes. This version is
-     *          significantly more efficient at resource usage and recommended to be the default
-     *          one. </li>
-     * </ul>
-     *
-     * <p> A list of functions that belong explicitly to Content Capture Version 1: </p>
-     *
-     * <ul>
-     *     <li>{@link #notifyViewAppeared(ViewStructure)}</li>
-     *     <li>{@link #notifyViewDisappeared(AutofillId)}</li>
-     *     <li>{@link #notifyViewsAppeared(List)}</li>
-     *     <li>{@link #notifyViewsDisappeared(AutofillId, long[])}</li>
-     *     <li>{@link #notifyViewInsetsChanged(Insets)}</li>
-     *     <li>{@link #notifyViewTextChanged(AutofillId, CharSequence)}</li>
-     *     <li>{@link #flush()}</li>
-     *     <li>{@link #newViewStructure(View)}</li>
-     *     <li>{@link #newVirtualViewStructure(AutofillId, long)}</li>
-     * </ul>
-     *
-     * <p> A list of functions that belong explicitly to Content Capture Version 2: </p>
-     *
-     * <ul>
-     *     <li>{@link #notifyNodeAppearedOrChanged(AutofillId, ContentCaptureNodeProperties)}</li>
-     *     <li>{@link #notifyNodeDisappeared(AutofillId)}</li>
-     * </ul>
-     *
-     * <p> The returned version is decided by a System Intelligence Service that coordinates this
-     * ContentCaptureSession. </p>
+     * <p>The returned version is decided by the system intelligence service that coordinates
+     * this ContentCaptureSession.</p>
      *
      * @return the enabled version, either {@link #VERSION_1} or {@link #VERSION_2}. Calls to
-     *         Version 1 methods become no-ops if the returned version is not {@link #VERSION_1} and
-     *         vice versa.
+     *         Version 1 methods become no-ops if the returned version is not {@link #VERSION_1},
+     *         and calls to Version 2 methods become no-ops if the returned version is not
+     *         {@link #VERSION_2}.
+     *
+     * @see #VERSION_1
+     * @see #VERSION_2
      */
     @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
     @ContentCaptureVersion

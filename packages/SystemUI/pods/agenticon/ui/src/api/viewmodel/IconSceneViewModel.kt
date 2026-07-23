@@ -30,6 +30,9 @@ interface IconSceneViewModel {
     /** True if the icon animation should loop (for both finite & infinite animations). */
     val shouldLoopAnimation: Boolean
 
+    /** Whether to show current egress */
+    val isEgressShowing: Boolean
+
     /**
      * Launches the intent for the icon, which should show the agent UI.
      *

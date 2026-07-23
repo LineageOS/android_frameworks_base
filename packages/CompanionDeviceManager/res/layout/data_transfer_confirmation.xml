@@ -54,13 +54,7 @@
 
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="18dp">
+            <LinearLayout style="@style/ButtonContainer">
 
                 <!-- Do NOT change the IDs of the buttons: they are referenced in CTS tests. -->
 

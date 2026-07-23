@@ -439,6 +439,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     private AppOpsManager mAppOpsManager;
     /** All active uids in the system. */
     final MirrorActiveUids mActiveUids = new MirrorActiveUids();
+    // TODO(b/524887364): Both process maps are populated after obtaining a PID.
+    //  Consider merging mProcessNames into mProcessMap.
     /** All processes currently running that might have a window organized by name. */
     final ProcessMap<WindowProcessController> mProcessNames = new ProcessMap<>();
     /** All processes we currently have running mapped by pid and uid */
@@ -7185,6 +7187,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         @HotPath(caller = HotPath.PROCESS_CHANGE)
         @Override
         public void onProcessAdded(WindowProcessController proc) {
+            if (com.android.window.flags.Flags.reduceLockOnProcessStart()) {
+                return;
+            }
             synchronized (mGlobalLockWithoutBoost) {
                 mPackageConfigPersister.updateConfigIfNeeded(
                         proc, proc.mUserId, proc.mInfo.packageName);
@@ -7198,7 +7203,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             final String name = proc.mName;
             final int uid = proc.mUid;
             synchronized (mGlobalLockWithoutBoost) {
-                mProcessNames.remove(name, uid);
+                if (!com.android.window.flags.Flags.reduceLockOnProcessStart()) {
+                    mProcessNames.remove(name, uid);
+                }
                 if (!proc.mHasEverAttached && !mStartingProcessActivities.isEmpty()) {
                     // Use a copy in case finishIfPossible changes the list indirectly.
                     final ArrayList<ActivityRecord> activities =
@@ -7361,6 +7368,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         @Override
         public void onProcessMapped(int pid, WindowProcessController proc) {
             synchronized (mGlobalLock) {
+                if (com.android.window.flags.Flags.reduceLockOnProcessStart()) {
+                    mPackageConfigPersister.updateConfigIfNeeded(
+                            proc, proc.mUserId, proc.mInfo.packageName);
+                    mProcessNames.put(proc.mName, proc.mUid, proc);
+                }
                 mProcessMap.put(pid, proc);
             }
         }
@@ -7369,6 +7381,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         public void onProcessUnMapped(int pid, WindowProcessController proc) {
             synchronized (mGlobalLock) {
                 mProcessMap.remove(pid);
+                if (com.android.window.flags.Flags.reduceLockOnProcessStart()) {
+                    mProcessNames.remove(proc.mName, proc.mUid);
+                }
             }
         }
 

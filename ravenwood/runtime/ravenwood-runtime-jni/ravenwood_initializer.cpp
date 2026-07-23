@@ -26,6 +26,7 @@
 
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <unistd.h>
 
 #include <fstream>
 #include <iostream>
@@ -272,8 +273,13 @@ static void maybeRedirectLog() {
     dup2(ttyFd, 2);
 }
 
+static jboolean ravenwood_isatty(JNIEnv* env, jclass clazz, jint fd) {
+    return ::isatty(fd) != 0;
+}
+
 static const JNINativeMethod sMethods[] = {
         {"reloadNativeLibrary", "(Ljava/lang/String;)V", (void*)reloadNativeLibrary},
+        {"isatty", "(I)Z", (void*)ravenwood_isatty},
         {"getSystemProperty", "(Ljava/lang/String;)Ljava/lang/String;", (void*)getSystemProperty},
         {"setSystemProperty", "(Ljava/lang/String;Ljava/lang/String;)Z", (void*)setSystemProperty},
         {"removeSystemProperty", "(Ljava/lang/String;)Z", (void*)removeSystemProperty},

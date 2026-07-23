@@ -47,6 +47,16 @@ flag {
 }
 
 flag {
+    name: "last_used_topologies_store"
+    namespace: "display_manager"
+    description: "Keep a store of the last used topologies for new users and the headless system user."
+    bug: "490083257"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "skip_transition_phase_for_docked_device_state"
     namespace: "display_manager"
     description: "Skip the transition phase when entering the docked device state."
@@ -380,3 +390,14 @@ flag {
     description: "Enables the min brightness override."
     bug: "522683316"
 }
+
+flag {
+    name: "enable_display_resolution_recovery"
+    namespace: "display_manager"
+    description: "Enables display resolution recovery when the active mode is unmapped."
+    bug: "507177835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

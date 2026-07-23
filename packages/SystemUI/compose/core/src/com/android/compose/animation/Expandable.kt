@@ -90,7 +90,6 @@ import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.FullScreenComposeViewInOverlay
 import com.android.systemui.Flags.expandableForceModifierImplementation
-import com.android.systemui.Flags.expandableUseModifierImplementation
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator
@@ -154,7 +153,7 @@ fun Expandable(
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
-    useModifierBasedImplementation: Boolean = expandableUseModifierImplementation(),
+    useModifierBasedImplementation: Boolean = true,
     defaultMinSize: Boolean = true,
     transitionControllerFactory: ComposableControllerFactory? = null,
     content: @Composable (Expandable) -> Unit,
@@ -219,9 +218,7 @@ fun Expandable(
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
-    // TODO(b/285250939): Default this to true then remove once the Compose QS expandables have
-    // proven that the new implementation is robust.
-    useModifierBasedImplementation: Boolean = false,
+    useModifierBasedImplementation: Boolean = true,
     defaultMinSize: Boolean = true,
     content: @Composable (Expandable) -> Unit,
 ) {
@@ -540,13 +537,23 @@ private class TransitionSourceNode(
     var priority: TransitionSource.Priority,
 ) : Modifier.Node(), LayoutAwareModifierNode, UnplacedAwareModifierNode {
 
+    var isPlaced = false
+
     override fun onPlaced(coordinates: LayoutCoordinates) {
         transitionSource.priority = priority
         expandable.addSource(transitionSource)
+        isPlaced = true
+    }
+
+    override fun onDetach() {
+        super.onDetach()
+        expandable.removeSource(transitionSource)
+        isPlaced = false
     }
 
     override fun onUnplaced() {
         expandable.removeSource(transitionSource)
+        isPlaced = false
     }
 
     fun update(
@@ -560,10 +567,12 @@ private class TransitionSourceNode(
         expandable = newExpandable
         priority = newPriority
 
-        if (isAttached) {
+        if (isPlaced) {
             newSource.priority = newPriority
 
-            if (oldExpandable !== newExpandable || oldSource !== newSource) {
+            val expandableChanged = oldExpandable !== newExpandable
+            val sourceChanged = oldSource !== newSource
+            if (expandableChanged || sourceChanged) {
                 oldExpandable.removeSource(oldSource)
                 newExpandable.addSource(newSource)
             }

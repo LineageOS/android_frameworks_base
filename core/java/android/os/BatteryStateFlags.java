@@ -17,7 +17,11 @@
 package android.os;
 
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 
 /**
  * Internal flags representing battery properties for registration.
@@ -25,8 +29,33 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 @Hide
 @RavenwoodKeepWholeClass
 final class BatteryStateFlags {
+    @IntDef(flag = true, prefix = { "FLAG_" }, value = {
+            FLAG_BATTERY_LEVEL,
+            FLAG_BATTERY_STATUS,
+            FLAG_PLUGGED_IN,
+            FLAG_BATTERY_DEFENDER_ACTIVE,
+            FLAG_INCOMPATIBLE_CHARGING,
+            FLAG_POWER_SAVE,
+            FLAG_EXTREME_POWER_SAVE,
+            FLAG_STATE_UNKNOWN,
+            FLAG_SHOW_BATTERY_PERCENT_SETTING,
+            FLAG_BATTERY_TIME_REMAINING_ESTIMATE,
+            FLAG_PLUGGED_TYPE,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface BatteryStateFlag {}
+
     static final int FLAG_BATTERY_LEVEL = 1 << 0;
     static final int FLAG_BATTERY_STATUS = 1 << 1;
+    static final int FLAG_PLUGGED_IN = 1 << 2;
+    static final int FLAG_BATTERY_DEFENDER_ACTIVE = 1 << 3;
+    static final int FLAG_INCOMPATIBLE_CHARGING = 1 << 4;
+    static final int FLAG_POWER_SAVE = 1 << 5;
+    static final int FLAG_EXTREME_POWER_SAVE = 1 << 6;
+    static final int FLAG_STATE_UNKNOWN = 1 << 7;
+    static final int FLAG_SHOW_BATTERY_PERCENT_SETTING = 1 << 8;
+    static final int FLAG_BATTERY_TIME_REMAINING_ESTIMATE = 1 << 9;
+    static final int FLAG_PLUGGED_TYPE = 1 << 10;
 
     private BatteryStateFlags() {}
 }

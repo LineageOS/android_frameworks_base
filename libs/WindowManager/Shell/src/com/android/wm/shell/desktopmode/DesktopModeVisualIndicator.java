@@ -29,6 +29,7 @@ import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.Indica
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR;
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR;
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR;
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE;
 import static com.android.wm.shell.shared.ShellSharedConstants.SMALL_TABLET_MAX_EDGE_DP;
 
 import android.annotation.NonNull;
@@ -46,6 +47,7 @@ import android.window.DesktopExperienceFlags;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.policy.SystemBarUtils;
+import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.R;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.common.DisplayController;
@@ -69,6 +71,7 @@ import java.util.Objects;
  * Animated visual indicator for Desktop Mode windowing transitions.
  */
 public class DesktopModeVisualIndicator {
+    private static final String TAG = "DesktopModeVisualIndicator";
     public enum IndicatorType {
         /** To be used when we don't want to indicate any transition */
         NO_INDICATOR,
@@ -334,10 +337,23 @@ public class DesktopModeVisualIndicator {
                 // split left, and split right for the right edge. This is universal across all drag
                 // event types.
                 if (inputCoordinates.x < 0 && inputCoordinates.y >= transitionAreaTop) {
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                            "%s: %s input coords: %s transitionAreaTop %d",
+                            TAG,
+                            TO_SPLIT_LEFT_INDICATOR,
+                            inputCoordinates,
+                            transitionAreaTop);
                     return TO_SPLIT_LEFT_INDICATOR;
                 }
                 if (inputCoordinates.x > layout.width()
                         && inputCoordinates.y >= transitionAreaTop) {
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                            "%s: %s input coords: %s layout width: %d transitionAreaTop %d",
+                            TAG,
+                            TO_SPLIT_RIGHT_INDICATOR,
+                            inputCoordinates,
+                            layout.width(),
+                            transitionAreaTop);
                     return TO_SPLIT_RIGHT_INDICATOR;
                 }
             }
@@ -398,8 +414,22 @@ public class DesktopModeVisualIndicator {
     @NonNull
     private IndicatorType getIndicatorFromSortedRegions(PointF inputCoordinates) {
         for (Pair<Region, IndicatorType> region : mSortedRegions) {
-            if (region.first.isEmpty()) return region.second; // empty rect matches all
+            if (region.first.isEmpty()) {
+                // empty rect matches all
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                        "%s %s: empty region input coords: %s",
+                        TAG,
+                        region.second,
+                        inputCoordinates);
+                return region.second;
+            }
             if (region.first.contains((int) inputCoordinates.x, (int) inputCoordinates.y)) {
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                        "%s %s: region %s input coords: %s",
+                        TAG,
+                        region.second,
+                        region.first,
+                        inputCoordinates);
                 return region.second;
             }
         }

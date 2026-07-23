@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastAny
 import androidx.core.content.res.ResourcesCompat
 import com.android.compose.animation.scene.Back
 import com.android.compose.animation.scene.ContentKey
@@ -78,7 +79,6 @@ import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import kotlinx.coroutines.CoroutineScope
-import platform.test.motion.compose.values.isRunningMotionTest
 
 /**
  * Renders a container of a collection of "scenes" that the user can switch between using certain
@@ -117,7 +117,7 @@ fun SceneContainer(
     onSnap: (idle: TransitionState.Idle) -> Unit,
     modifier: Modifier = Modifier,
     swipeVelocityThreshold: Dp = SceneContainerDefaults.SwipeVelocityThreshold,
-    @VisibleForTesting implicitTestTags: Boolean = isRunningMotionTest,
+    @VisibleForTesting implicitTestTags: Boolean = false,
 ) {
     WithSceneContainerPreloadedResources {
         InternalSceneContainer(
@@ -393,7 +393,10 @@ private fun InternalSceneContainer(
                             if (
                                 localContext.resources.getBoolean(
                                     R.bool.config_ignoreMouseSwipeInSceneContainer
-                                ) && change.type == PointerType.Mouse
+                                ) &&
+                                    change.type == PointerType.Mouse &&
+                                    !(Flags.nesteddraggableTouchpadPanDrags() &&
+                                        isPanChange(change))
                             ) {
                                 return false
                             }
@@ -490,6 +493,20 @@ private fun rememberSwipeSourceDetector(
         } else {
             dynamicSizeEdgeDetector
         }
+    }
+}
+
+private fun isPanChange(change: PointerInputChange): Boolean {
+    if (change.type != PointerType.Mouse) {
+        return false
+    }
+
+    if (change.panOffset.x != 0f || change.panOffset.y != 0f) {
+        return true
+    }
+
+    return change.historical.fastAny { historicalChange ->
+        return historicalChange.panOffset.x != 0f || historicalChange.panOffset.y != 0f
     }
 }
 

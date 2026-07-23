@@ -9,11 +9,11 @@
 > *   **Risk**: A test suite that passes perfectly on `ravenrunner` **might fail when run via `atest` or Tradefed** if your test classes accidentally rely on shared static state or fail to clean up resources.
 > *   **Recommendation**: Always perform a final verification run using `atest` before uploading your changes to Gerrit.
 >
-> **Performance Note**: Spawning a new JVM process for each test class incurs startup overhead. As a result, running `ravenrunner` sequentially (`--sharding 1`) is **slower** than `atest`. To realize the speed benefits, `ravenrunner` runs tests in parallel by default (`--sharding` defaults to `min(Runtime.getRuntime().availableProcessors(), 50)`). You can also customize the number of parallel threads with `--sharding <N>` (e.g., `--sharding 8`).
+> **Performance Note**: Spawning a new JVM process for each test class incurs startup overhead. As a result, running `ravenrunner` sequentially (`--sharding 1`) is **slower** than `atest`. To realize the speed benefits, `ravenrunner` runs tests in parallel by default (`--sharding` defaults to `min(Runtime.getRuntime().availableProcessors(), 20)`). You can also customize the number of parallel threads with `--sharding <N>` (e.g., `--sharding 8`).
 
 ## Key Features
 
-*   **Process Isolation**: Executes each test class in its own spawned JVM subprocess. This ensures static state leakage or JNI crashes in one class cannot pollute or terminate other tests in the suite (unlike Tradefed/atest which often run them in the same JVM session).
+*   **Process Isolation & Reuse**: By default executes test classes in worker subprocesses that are reused across test classes within the same module (`--process-reuse` default) to minimize JVM startup overhead while preserving module-level isolation. You can specify `--no-process-reuse` to spawn a completely fresh JVM subprocess per test class if strict class-level isolation is required.
 *   **Parallel Execution (Sharding)**: Run multiple test classes concurrently using a configurable number of threads (`--sharding`). **Essential for performance**, as parallel execution overcomes the JVM startup overhead of per-class isolation.
 *   **JUnit 3/4 Support**: Automatically discovers and runs both JUnit 3 and JUnit 4 tests within a test JAR.
 *   **Target Filtering**: Supports running specific classes or even specific methods using the `MODULE:CLASS#METHOD` syntax.
@@ -48,7 +48,10 @@ ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 
 ### Options
 
-*   `--sharding NUMBER`           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 50).
+*   `--sharding NUMBER`           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 20).
+*   `--process-reuse`             Reuse worker subprocesses across test classes within the same module (enabled by default).
+*   `--no-process-reuse`          Disable reusing worker subprocesses across test classes within the same module.
+*   `--summary-only`              Print only the sorted final summary lines without real-time logs, headers, footers, colors, or progress bar.
 *   `--class-timeout SECONDS`     Timeout for each test class in seconds. Default is 300 (5 minutes). Can also be set via `RAVENRUNNER_CLASS_TIMEOUT` environment variable.
 *   `--show-log-path`             Append the log file path to each class summary line.
 *   `--color`, `--colors`         Force enable colored output (even when redirected).
@@ -89,11 +92,16 @@ ravenrunner RavenwoodBivalentTest:com.android.ravenwoodtest.bivalenttest.Ravenwo
 `ravenrunner` includes a comprehensive integration and golden test suite located at `test/manual/ravenrunner-tests.sh`.
 
 > [!IMPORTANT]
-> **VERY IMPORTANT RULE**: Always run the integration test script after making *any* changes to `ravenrunner` to ensure no regressions are introduced!
+> **VERY IMPORTANT RULE**: Always run the integration test and "compare test" scripts after making *any* changes to `ravenrunner` to ensure no regressions are introduced!
 >
 > To run the integration tests:
 > ```bash
 > $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/manual/ravenrunner-tests.sh
+> ```
+>
+> To run the "compare test":
+> ```bash
+> $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/comparingtest/compare-test.sh
 > ```
 >
 > If your changes intentionally and correctly modify the output format of `ravenrunner`, you must update the golden reference file using the `-u` flag:

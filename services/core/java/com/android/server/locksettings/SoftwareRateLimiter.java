@@ -30,6 +30,7 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.server.utils.Slogf;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Objects;
@@ -607,7 +608,15 @@ class SoftwareRateLimiter {
             // store a persistent failure counter.
             return;
         }
-        mInjector.writeFailureCounter(id, state.numFailures);
+        try {
+            mInjector.writeFailureCounter(id, state.numFailures);
+        } catch (IOException e) {
+            Slog.e(TAG, "Failed to write failure counter", e);
+            // Continue anyway, so that we don't prevent the device from unlocking while the
+            // filesystem is completely full. This does mean the software rate-limiter can
+            // potentially be bypassed by an attacker able to completely fill the filesystem.
+            // However, such attacks are out of scope of the software rate-limiter.
+        }
     }
 
     // Only for unit tests.
@@ -642,7 +651,7 @@ class SoftwareRateLimiter {
     interface Injector {
         int readFailureCounter(LskfIdentifier id);
 
-        void writeFailureCounter(LskfIdentifier id, int count);
+        void writeFailureCounter(LskfIdentifier id, int count) throws IOException;
 
         Duration getTimeSinceBoot();
 

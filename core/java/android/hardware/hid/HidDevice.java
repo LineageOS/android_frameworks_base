@@ -882,6 +882,7 @@ public final class HidDevice implements AutoCloseable {
         }
 
         if (isFirstListener) {
+            System.loadLibrary("hid_jni");
             MQDescriptor<HidReportPacket, Byte> desc;
             try {
                 // Execute Binder IPC outside lock to avoid deadlocks

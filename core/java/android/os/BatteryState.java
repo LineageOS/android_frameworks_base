@@ -30,15 +30,42 @@ public final class BatteryState implements Parcelable {
 
     private final int mBatteryLevel;
     private final int mBatteryStatus;
+    private final boolean mPluggedIn;
+    private final @BatteryManager.BatteryPluggedType int mPluggedType;
+    private final boolean mBatteryDefenderActive;
+    private final boolean mIncompatibleCharging;
+    private final boolean mPowerSaveEnabled;
+    private final boolean mExtremePowerSaveEnabled;
+    private final boolean mStateUnknown;
+    private final boolean mShowBatteryPercentSettingEnabled;
+    private final long mBatteryTimeRemainingEstimateMillis;
 
     private BatteryState(Builder builder) {
         this.mBatteryLevel = builder.mBatteryLevel;
         this.mBatteryStatus = builder.mBatteryStatus;
+        this.mPluggedIn = builder.mPluggedIn;
+        this.mPluggedType = builder.mPluggedType;
+        this.mBatteryDefenderActive = builder.mBatteryDefenderActive;
+        this.mIncompatibleCharging = builder.mIncompatibleCharging;
+        this.mPowerSaveEnabled = builder.mPowerSaveEnabled;
+        this.mExtremePowerSaveEnabled = builder.mExtremePowerSaveEnabled;
+        this.mStateUnknown = builder.mStateUnknown;
+        this.mShowBatteryPercentSettingEnabled = builder.mShowBatteryPercentSettingEnabled;
+        this.mBatteryTimeRemainingEstimateMillis = builder.mBatteryTimeRemainingEstimateMillis;
     }
 
     private BatteryState(@NonNull Parcel in) {
         mBatteryLevel = in.readInt();
         mBatteryStatus = in.readInt();
+        mPluggedIn = in.readBoolean();
+        mPluggedType = in.readInt();
+        mBatteryDefenderActive = in.readBoolean();
+        mIncompatibleCharging = in.readBoolean();
+        mPowerSaveEnabled = in.readBoolean();
+        mExtremePowerSaveEnabled = in.readBoolean();
+        mStateUnknown = in.readBoolean();
+        mShowBatteryPercentSettingEnabled = in.readBoolean();
+        mBatteryTimeRemainingEstimateMillis = in.readLong();
     }
 
     /**
@@ -60,10 +87,103 @@ public final class BatteryState implements Parcelable {
         return mBatteryStatus;
     }
 
+    /**
+     * Returns whether the device is plugged in.
+     *
+     * @return {@code true} if the device is plugged in; {@code false} otherwise
+     */
+    public boolean isPluggedIn() {
+        return mPluggedIn;
+    }
+
+    /**
+     * Returns whether the battery defender is active.
+     *
+     * @return {@code true} if the battery defender is active; {@code false} otherwise
+     */
+    public boolean isBatteryDefenderActive() {
+        return mBatteryDefenderActive;
+    }
+
+    /**
+     * Returns whether incompatible charging is active.
+     *
+     * @return {@code true} if incompatible charging is active; {@code false} otherwise
+     */
+    public boolean isIncompatibleCharging() {
+        return mIncompatibleCharging;
+    }
+
+    /**
+     * Returns whether power save mode is active.
+     *
+     * @return {@code true} if power save mode is active; {@code false} otherwise
+     */
+    public boolean isPowerSaveEnabled() {
+        return mPowerSaveEnabled;
+    }
+
+    /**
+     * Returns whether extreme power save mode is enabled.
+     *
+     * @return {@code true} if extreme power save mode is enabled; {@code false} otherwise
+     */
+    public boolean isExtremePowerSaveEnabled() {
+        return mExtremePowerSaveEnabled;
+    }
+
+    /**
+     * Returns whether the battery state is unknown, meaning that the battery cannot be detected.
+     *
+     * @return {@code true} if the battery state is unknown; {@code false} otherwise
+     */
+    public boolean isStateUnknown() {
+        return mStateUnknown;
+    }
+
+    /**
+     * Returns whether the show battery percent setting is enabled.
+     *
+     * @return {@code true} if the show battery percent setting is enabled; {@code false} otherwise
+     */
+    public boolean isShowBatteryPercentSettingEnabled() {
+        return mShowBatteryPercentSettingEnabled;
+    }
+
+    /**
+     * Returns the battery time remaining estimate in milliseconds.
+     *
+     * @return the battery time remaining estimate in milliseconds, or a negative value if not
+     *         available
+     */
+    public long getBatteryTimeRemainingEstimateMillis() {
+        return mBatteryTimeRemainingEstimateMillis;
+    }
+
+    /**
+     * Returns the plugged type of the device.
+     *
+     * @return the plugged type, which is one of the {@code BATTERY_PLUGGED_*} constants
+     *         defined in {@link BatteryManager}
+     */
+    public @BatteryManager.BatteryPluggedType int getPluggedType() {
+        return mPluggedType;
+    }
+
+
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mBatteryLevel);
         dest.writeInt(mBatteryStatus);
+        dest.writeBoolean(mPluggedIn);
+        dest.writeInt(mPluggedType);
+        dest.writeBoolean(mBatteryDefenderActive);
+        dest.writeBoolean(mIncompatibleCharging);
+        dest.writeBoolean(mPowerSaveEnabled);
+        dest.writeBoolean(mExtremePowerSaveEnabled);
+        dest.writeBoolean(mStateUnknown);
+        dest.writeBoolean(mShowBatteryPercentSettingEnabled);
+        dest.writeLong(mBatteryTimeRemainingEstimateMillis);
     }
 
     @Override
@@ -90,6 +210,15 @@ public final class BatteryState implements Parcelable {
     public static final class Builder {
         private int mBatteryLevel;
         private int mBatteryStatus;
+        private boolean mPluggedIn;
+        private @BatteryManager.BatteryPluggedType int mPluggedType;
+        private boolean mBatteryDefenderActive;
+        private boolean mIncompatibleCharging;
+        private boolean mPowerSaveEnabled;
+        private boolean mExtremePowerSaveEnabled;
+        private boolean mStateUnknown;
+        private boolean mShowBatteryPercentSettingEnabled;
+        private long mBatteryTimeRemainingEstimateMillis;
 
         /**
          * Sets the battery level.
@@ -113,6 +242,117 @@ public final class BatteryState implements Parcelable {
             mBatteryStatus = batteryStatus;
             return this;
         }
+
+        /**
+         * Sets whether the device is plugged in.
+         *
+         * @param pluggedIn {@code true} if the device is plugged in; {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPluggedIn(boolean pluggedIn) {
+            mPluggedIn = pluggedIn;
+            return this;
+        }
+
+        /**
+         * Sets whether the battery defender is active.
+         *
+         * @param batteryDefenderActive {@code true} if battery defender is active;
+         *                              {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setBatteryDefenderActive(boolean batteryDefenderActive) {
+            mBatteryDefenderActive = batteryDefenderActive;
+            return this;
+        }
+
+        /**
+         * Sets whether incompatible charging is active.
+         *
+         * @param incompatibleCharging {@code true} if incompatible charging is active;
+         *                             {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setIncompatibleCharging(boolean incompatibleCharging) {
+            mIncompatibleCharging = incompatibleCharging;
+            return this;
+        }
+
+        /**
+         * Sets whether power save mode is active.
+         *
+         * @param powerSaveEnabled {@code true} if power save mode is active;
+         *                         {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPowerSaveEnabled(boolean powerSaveEnabled) {
+            mPowerSaveEnabled = powerSaveEnabled;
+            return this;
+        }
+
+        /**
+         * Sets whether extreme power save mode is enabled.
+         *
+         * @param extremePowerSaveEnabled {@code true} if extreme power save mode is enabled;
+         *                                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setExtremePowerSaveEnabled(boolean extremePowerSaveEnabled) {
+            mExtremePowerSaveEnabled = extremePowerSaveEnabled;
+            return this;
+        }
+
+        /**
+         * Sets whether the battery state is unknown, meaning that the battery cannot be detected.
+         *
+         * @param stateUnknown {@code true} if the battery state is unknown; {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setStateUnknown(boolean stateUnknown) {
+            mStateUnknown = stateUnknown;
+            return this;
+        }
+
+        /**
+         * Sets whether the show battery percent setting is enabled.
+         *
+         * @param showBatteryPercentSettingEnabled {@code true} if the show battery percent
+         *                                         setting is enabled;
+         *                                         {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setShowBatteryPercentSettingEnabled(
+                boolean showBatteryPercentSettingEnabled) {
+            mShowBatteryPercentSettingEnabled = showBatteryPercentSettingEnabled;
+            return this;
+        }
+
+        /**
+         * Sets the battery time remaining estimate in milliseconds.
+         *
+         * @param batteryTimeRemainingEstimateMillis the battery time remaining estimate
+         *                                           in milliseconds
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setBatteryTimeRemainingEstimateMillis(
+                long batteryTimeRemainingEstimateMillis) {
+            mBatteryTimeRemainingEstimateMillis = batteryTimeRemainingEstimateMillis;
+            return this;
+        }
+
+        /**
+         * Sets the plugged type of the device.
+         *
+         * @param pluggedType the plugged type, which must be one of the
+         *                    {@code BATTERY_PLUGGED_*} constants in {@link BatteryManager}
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPluggedType(
+                @BatteryManager.BatteryPluggedType int pluggedType) {
+            mPluggedType = pluggedType;
+            return this;
+        }
+
 
         /**
          * Builds and returns the {@link BatteryState} instance.

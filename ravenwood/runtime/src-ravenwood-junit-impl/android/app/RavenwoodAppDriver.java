@@ -15,9 +15,6 @@
  */
 package android.app;
 
-import static android.os.Build.VERSION_CODES.S;
-import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
-
 import android.annotation.NonNull;
 import android.app.ActivityThread.AppBindData;
 import android.content.ContentProvider;
@@ -27,8 +24,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.ServiceManager;
-import android.os.ServiceManager.ServiceNotFoundException;
 import android.os.SystemProperties;
 import android.platform.test.ravenwood.RavenwoodBugreportManager;
 import android.platform.test.ravenwood.RavenwoodDriver;
@@ -47,14 +42,9 @@ import android.util.Log;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.compat.CompatibilityChangeInfo;
-import com.android.internal.compat.CompatibilityRules;
-import com.android.internal.ravenwood.RavenwoodHelperBridge.CompatIdsForTest;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
-import com.android.server.compat.PlatformCompat;
 
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -128,14 +118,6 @@ public final class RavenwoodAppDriver {
     private final RavenwoodSettingsProvider mSettingsProvider;
 
     /**
-     * All the known compat-IDs. We use it to ensure no unknown compat-IDs may be used.
-     *
-     * We need to cache them, rather than asking PlatformCompat every time, because technically
-     * compat-IDs may be added anytime, even after we fetch the "disabled ID" list.
-     */
-    private static volatile long[] sAllKnownCompatIds = new long[0];
-
-    /**
      * Constructor. It essentially simulates the start of an app lifecycle.
      *
      * TODO: This is basically a scale down version of what ActivityThread.bindApplication() and
@@ -165,12 +147,6 @@ public final class RavenwoodAppDriver {
 
         initializeConfiguration();
         logInitStep("Done: initializeConfiguration");
-
-        // We want to do it ASAP, but it depends on RavenwoodSystemServer.init(), so we can't
-        // move it above.
-        initializeCompatIds();
-        timings.mark("CompatIds");
-        logInitStep("Done: initializeCompatIds");
 
         // Create the target's context. Note, it's called "appContext" in handleBindApplication,
         // but its _not_ an of the Application class. We'll create the app object later,
@@ -270,70 +246,7 @@ public final class RavenwoodAppDriver {
         }
     }
 
-    private void initializeCompatIds() {
-        // Set up compat-IDs for the app side.
-        // TODO: Inside the system server, all the compat-IDs should be enabled,
-        // Due to the `AppCompatCallbacks.install(new long[0], new long[0] ...` call in
-        // SystemServer.
 
-        // Register test rules.
-        CompatibilityRules.initRulesForTest(
-                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_1,
-                        "TEST_COMPAT_ID_1", -1, -1, false, false, false, "", false),
-                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_2,
-                        "TEST_COMPAT_ID_2", -1, -1, true, false, false, "", false),
-                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_3,
-                        "TEST_COMPAT_ID_3", -1, S, false, false, false, "", false),
-                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_4,
-                        "TEST_COMPAT_ID_4", -1, UPSIDE_DOWN_CAKE, false, false, false, "", false),
-                new CompatibilityChangeInfo(CompatIdsForTest.TEST_COMPAT_ID_5,
-                        "TEST_COMPAT_ID_5", -1, -1, false, false, false, "", false)
-        );
-
-        var env = RavenwoodEnvironment.getInstance();
-
-        // Compat framework only uses the package name and the target SDK level.
-        ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.packageName = env.getTargetPackageName();
-        appInfo.targetSdkVersion = RavenwoodVmState.getInstance().getTargetSdkVersion();
-
-        PlatformCompat platformCompat = null;
-        try {
-            platformCompat = (PlatformCompat) ServiceManager.getServiceOrThrow(
-                    Context.PLATFORM_COMPAT_SERVICE);
-        } catch (ServiceNotFoundException e) {
-            throw new RuntimeException(e);
-        }
-
-        sAllKnownCompatIds = platformCompat.getAllChangeIds();
-        var disabledChanges = platformCompat.getDisabledChanges(appInfo);
-        var enabledChanges = platformCompat.getEnabledChanges(appInfo);
-        var loggableChanges = platformCompat.getLoggableChanges(appInfo);
-
-        AppCompatCallbacks.install(disabledChanges, enabledChanges, loggableChanges, false,
-                appInfo.targetSdkVersion);
-
-        Log.i(TAG, "CompatChanges initialized");
-    }
-
-    private static boolean isChangeIdKnown(long changeId) {
-        return Arrays.binarySearch(sAllKnownCompatIds, changeId) >= 0;
-    }
-
-    /**
-     * Throws if a change ID is unknown.
-     */
-    public static void validateChangeId(long changeId) {
-        if (sAllKnownCompatIds.length == 0) {
-            throw new IllegalStateException("@ChangeId's not initialized yet!");
-        }
-        var known = isChangeIdKnown(changeId);
-        if (!known) {
-            throw new IllegalStateException("@ChangeId " + changeId
-                    + " is not known to Ravenwood. Reach out to g/ravenwood to"
-                    + " get it available on Ravenwood");
-        }
-    }
 
     /**
      * Create an {@link ApplicationInfo} for a package.

@@ -196,7 +196,9 @@ public class RegisteredAppStoreController {
         if (ps == null) {
             return false;
         }
-        return mAllowlistConnector.isAllowlisted(packageName, ps.getSigningDetails(), userId);
+        final CachedDigests cached = getCachedDigests(ps);
+        return mAllowlistConnector.isAllowlisted(packageName, ps.getSigningDetails(),
+                cached.mDigests, cached.mPastDigests, userId);
     }
 
     private void handlePackageAllowlisted(SignedPackage signedPackage, int userId) {
@@ -214,12 +216,13 @@ public class RegisteredAppStoreController {
             return;
         }
 
+        final CachedDigests cached = getCachedDigests(ps);
         // Make sure the installed package matches the registered app store criteria and cert
         if (!ps.getPkg().isRegisteredAppStoreCandidate()
-                || !isPackageAllowlisted(packageName, ps.getSigningDetails(), userId)) {
+                || !isPackageAllowlisted(packageName, ps.getSigningDetails(),
+                        cached.mDigests, cached.mPastDigests, userId)) {
             return;
         }
-
         UserHandle user = UserHandle.of(userId);
         if (ps.getUserStateOrDefault(userId).isInstalled()) {
             grantRole(packageName, user);
@@ -236,8 +239,9 @@ public class RegisteredAppStoreController {
         final Computer snapshot = mSnapshotSupplier.get();
         PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
         if (ps != null) {
+            final CachedDigests cached = getCachedDigests(ps);
             if (!RegisteredAppStoreAllowlistConnector.matchesSignature(
-                    signedPackage, ps.getSigningDetails())) {
+                    signedPackage, ps.getSigningDetails(), cached.mDigests, cached.mPastDigests)) {
                 return;
             }
         }
@@ -347,9 +351,23 @@ public class RegisteredAppStoreController {
      */
     public boolean isPackageAllowlisted(@NonNull String packageName,
             @NonNull SigningDetails signingDetails, int userId) {
+        return isPackageAllowlisted(packageName, signingDetails,
+                /* cachedDigests= */ null, /* cachedPastDigests= */ null, userId);
+    }
+
+    /**
+     * Checks if the package (represented by its package name and its {@link SigningDetails})
+     * is allowlisted in the allowlist for the given user, using cached digests if available.
+     */
+    public boolean isPackageAllowlisted(@NonNull String packageName,
+            @NonNull SigningDetails signingDetails,
+            @Nullable byte[][] cachedDigests,
+            @Nullable byte[][] cachedPastDigests,
+            int userId) {
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(signingDetails);
-        return mAllowlistConnector.isAllowlisted(packageName, signingDetails, userId);
+        return mAllowlistConnector.isAllowlisted(packageName, signingDetails,
+                cachedDigests, cachedPastDigests, userId);
     }
 
     /**
@@ -436,5 +454,27 @@ public class RegisteredAppStoreController {
                 lost.remove(packageName);
             }
         }
+    }
+
+    private static class CachedDigests {
+        final byte[][] mDigests;
+        final byte[][] mPastDigests;
+
+        CachedDigests(final byte[][] digests, final byte[][] pastDigests) {
+            mDigests = digests;
+            mPastDigests = pastDigests;
+        }
+    }
+
+    private static CachedDigests getCachedDigests(final PackageStateInternal ps) {
+        if (ps instanceof PackageSetting) {
+            final PackageSetting pkgSetting = (PackageSetting) ps;
+            if (pkgSetting.getSignatures() != null) {
+                return new CachedDigests(
+                        pkgSetting.getSignatures().getSignaturesSha256Digests(),
+                        pkgSetting.getSignatures().getPastSigningCertificatesSha256Digests());
+            }
+        }
+        return new CachedDigests(null, null);
     }
 }

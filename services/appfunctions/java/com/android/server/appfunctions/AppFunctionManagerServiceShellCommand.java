@@ -165,8 +165,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 "    --user <USER_ID> (optional): The user ID under which to check the function"
                         + " state. Defaults to the current user.");
         pw.println();
-        pw.println("  purge-allowlist-cache");
-        pw.println("    Purges the allowlist cache.");
+
         if (Flags.allowlistV2ChangesEnabled()) {
             pw.println("  set-temporary-caller <PACKAGE_NAME>");
             pw.println("    Sets a temporary caller package that bypasses"
@@ -203,8 +202,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 case "read-app-description":
                     // Not added to help, because it is not a platform feature yet.
                     return readAppDescription();
-                case "purge-allowlist-cache":
-                    return purgeAllowlistCache();
+
                 case "set-temporary-caller":
                     if (!Flags.allowlistV2ChangesEnabled()) {
                         return handleDefaultCommands(cmd);
@@ -215,6 +213,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                         return handleDefaultCommands(cmd);
                     }
                     return clearTemporaryCaller();
+                case "flush-allowlist-changes":
+                    return flushAllowlistChanges();
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -222,6 +222,11 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             getOutPrintWriter().println("Exception: " + e);
         }
         return -1;
+    }
+
+    private int flushAllowlistChanges() {
+        SystemAppFunctionAllowlistReader.getInstance(mContext).flushAllowlistChanges();
+        return 0;
     }
 
     private int readAppDescription() throws Exception {
@@ -696,12 +701,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         return 0;
     }
 
-    private int purgeAllowlistCache() {
-        final PrintWriter pw = getOutPrintWriter();
-        SystemAppFunctionAllowlistReader.getInstance(mContext).purgeCache();
-        pw.println("Purge allowlist cache");
-        return 0;
-    }
 
     private int setTemporaryCaller() {
         final PrintWriter pw = getOutPrintWriter();

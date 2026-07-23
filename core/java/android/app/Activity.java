@@ -6315,9 +6315,10 @@ public class Activity extends ContextThemeWrapper
     /**
      * Implement to provide correct calling token.
      */
-    @Hide
+    @SystemApi
     @Override
-    public void startActivityAsUser(Intent intent, @CanBeCURRENT UserHandle user) {
+    public void startActivityAsUser(@NonNull Intent intent,
+            @NonNull @CanBeCURRENT UserHandle user) {
         startActivityAsUser(intent, null, user);
     }
 
@@ -6334,7 +6335,7 @@ public class Activity extends ContextThemeWrapper
      *          for building it manually.
      * @throws ActivityNotFoundException &nbsp;
      */
-    @Hide
+    @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
     public void startActivityAsUser(@NonNull Intent intent,
             @Nullable Bundle options, @NonNull @CanBeCURRENT UserHandle user) {

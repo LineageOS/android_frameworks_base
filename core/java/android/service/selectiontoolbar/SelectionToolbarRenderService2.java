@@ -143,7 +143,8 @@ public abstract class SelectionToolbarRenderService2 extends Service {
                 @Override
                 public void updateSession(@NonNull ISelectionToolbarClient selectionToolbarClient,
                         boolean layoutRequired, @NonNull List<ToolbarMenuItem> menuItems,
-                        @NonNull Rect contentRect, int suggestedWidth) {
+                        @NonNull Rect contentRect, int suggestedWidth,
+                        @NonNull Rect viewPortOnScreen) {
                     Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
                     IBinder client = selectionToolbarClient.asBinder();
                     mThreadExecutor.execute(() -> {
@@ -154,7 +155,7 @@ public abstract class SelectionToolbarRenderService2 extends Service {
                             return;
                         }
                         ShowInfo showInfo = createShowInfo(layoutRequired, menuItems, contentRect,
-                                suggestedWidth, record.mRequest.getViewPortOnScreen(),
+                                suggestedWidth, viewPortOnScreen,
                                 record.mRequest.getHostInputToken(), record.mRequest.isLightTheme(),
                                 record.mRequest.getConfiguration());
                         onUpdate(client, showInfo);

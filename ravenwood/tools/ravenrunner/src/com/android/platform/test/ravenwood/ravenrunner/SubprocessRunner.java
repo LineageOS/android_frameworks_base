@@ -22,9 +22,11 @@ import org.junit.runner.Result;
 import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
+import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.HashMap;
@@ -35,7 +37,6 @@ public class SubprocessRunner {
     /**
      * Main entry point for the subprocess runner.
      */
-
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
             System.err.println("Uncaught exception in thread " + thread.getName() + ":");
@@ -44,74 +45,171 @@ public class SubprocessRunner {
         });
         if (args.length < 4 || !"-c".equals(args[2])) {
             System.err.println("Usage: SubprocessRunner <module-name> "
-                    + "<class-name>[#method-name] -c <pipe-file>");
+                    + "<class-name>[#method-name]|--process-reuse -c <pipe-file>");
             System.exit(1);
         }
 
         String moduleName = args[0];
-        String classAndMethod = args[1];
+        String classOrMode = args[1];
         String pipeFile = args[3];
+        boolean isProcessReuse = "--process-reuse".equals(classOrMode);
 
-        String className = classAndMethod;
-        String methodName = null;
-        if (classAndMethod.contains("#")) {
-            String[] parts = classAndMethod.split("#");
-            className = parts[0];
-            methodName = parts[1];
+        if (isProcessReuse) {
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(pipeFile));
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
+                sendEvent(writer, String.format(
+                        "{\"event\":\"process-start\", \"module\":\"%s\"}", moduleName));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty()) {
+                        continue;
+                    }
+                    String command = getJsonKeyValue(line, "command");
+                    if ("exit".equals(command)) {
+                        break;
+                    } else if ("run".equals(command)) {
+                        String className = getJsonKeyValue(line, "class");
+                        String methodName = getJsonKeyValue(line, "method");
+                        runSingleTest(moduleName, className, methodName, writer, true);
+                    } else {
+                        System.err.println("Unknown stdin command: " + line);
+                    }
+                }
+                sendEvent(writer, String.format(
+                        "{\"event\":\"process-finish\", \"module\":\"%s\"}", moduleName));
+                System.exit(0);
+            } catch (IOException e) {
+                System.err.println("IO Error in process reuse mode: " + e.getMessage());
+                System.exit(1);
+            }
+        } else {
+            String className = classOrMode;
+            String methodName = null;
+            if (classOrMode.contains("#")) {
+                String[] parts = classOrMode.split("#");
+                className = parts[0];
+                methodName = parts[1];
+            }
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(pipeFile))) {
+                runSingleTest(moduleName, className, methodName, writer, false);
+                System.exit(0);
+            } catch (IOException e) {
+                System.err.println("IO Error writing to pipe: " + e.getMessage());
+                System.exit(1);
+            }
         }
+    }
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(pipeFile))) {
+    private static void runSingleTest(String moduleName, String className, String methodName,
+            BufferedWriter writer, boolean suppressProcessEvents) {
+        try {
             Class<?> testClass = Class.forName(className, false,
                     SubprocessRunner.class.getClassLoader());
             JUnitCore core = new JUnitCore();
-            core.addListener(new SubprocessRunListener(moduleName, className, writer));
+            core.addListener(new SubprocessRunListener(moduleName, className, writer,
+                    suppressProcessEvents));
 
             org.junit.runner.Request request;
-            if (methodName != null) {
+            if (methodName != null && !methodName.isEmpty() && !"null".equals(methodName)) {
                 request = org.junit.runner.Request.method(testClass, methodName);
             } else {
                 request = org.junit.runner.Request.aClass(testClass);
             }
 
             core.run(request);
-
-            System.exit(0);
         } catch (ClassNotFoundException e) {
             System.err.println("Class not found: " + className);
-            System.exit(1);
-        } catch (IOException e) {
-            System.err.println("IO Error writing to pipe: " + e.getMessage());
-            System.exit(1);
+            if (suppressProcessEvents) {
+                sendEvent(writer, String.format(
+                        "{\"event\":\"class-start\", \"module\":\"%s\", \"class\":\"%s\"}",
+                        moduleName, className));
+                sendEvent(writer, String.format(
+                        "{\"event\":\"test-start\", \"module\":\"%s\", \"class\":\"%s\", "
+                        + "\"method\":\"initializationError\"}",
+                        moduleName, className));
+                sendEvent(writer, String.format(
+                        "{\"event\":\"test-finish\", \"module\":\"%s\", \"class\":\"%s\", "
+                        + "\"method\":\"initializationError\", \"result\":\"failure\", "
+                        + "\"stack\":\"Class not found: %s\"}",
+                        moduleName, className, SubprocessRunListener.escapeJson(className)));
+                sendEvent(writer, String.format(
+                        "{\"event\":\"class-finish\", \"module\":\"%s\", \"class\":\"%s\"}",
+                        moduleName, className));
+            } else {
+                System.exit(1);
+            }
         }
+    }
+
+    private static void sendEvent(BufferedWriter writer, String eventJson) {
+        try {
+            writer.write(eventJson);
+            writer.newLine();
+            writer.flush();
+        } catch (IOException e) {
+            System.err.println("Failed to write event: " + e.getMessage());
+        }
+    }
+
+    private static String getJsonKeyValue(String json, String key) {
+        String searchKey = "\"" + key + "\":\"";
+        int start = json.indexOf(searchKey);
+        if (start == -1) {
+            return null;
+        }
+        start += searchKey.length();
+        int end = start;
+        while (end < json.length()) {
+            end = json.indexOf("\"", end);
+            if (end == -1) {
+                break;
+            }
+            int backslashes = 0;
+            for (int i = end - 1; i >= start; i--) {
+                if (json.charAt(i) == '\\') {
+                    backslashes++;
+                } else {
+                    break;
+                }
+            }
+            if (backslashes % 2 == 0) {
+                break; // Not escaped
+            }
+            end++; // Skip the escaped quote
+        }
+        if (end == -1) {
+            return null;
+        }
+        return json.substring(start, end);
     }
 
     private static class SubprocessRunListener extends RunListener {
         private final String mModuleName;
         private final String mClassName;
         private final BufferedWriter mWriter;
+        private final boolean mSuppressProcessEvents;
         private final Map<Description, Failure> mFailures = new HashMap<>();
         private final Map<Description, Failure> mAssumptionFailures = new HashMap<>();
 
-        SubprocessRunListener(String moduleName, String className, BufferedWriter writer) {
+        SubprocessRunListener(String moduleName, String className, BufferedWriter writer,
+                boolean suppressProcessEvents) {
             mModuleName = moduleName;
             mClassName = className;
             mWriter = writer;
+            mSuppressProcessEvents = suppressProcessEvents;
         }
 
         private void sendEvent(String eventJson) {
-            try {
-                mWriter.write(eventJson);
-                mWriter.newLine();
-                mWriter.flush();
-            } catch (IOException e) {
-                System.err.println("Failed to write event: " + e.getMessage());
-            }
+            SubprocessRunner.sendEvent(mWriter, eventJson);
         }
 
         @Override
         public void testRunStarted(Description description) {
-            sendEvent(String.format(
-                    "{\"event\":\"process-start\", \"module\":\"%s\"}", mModuleName));
+            if (!mSuppressProcessEvents) {
+                sendEvent(String.format(
+                        "{\"event\":\"process-start\", \"module\":\"%s\"}", mModuleName));
+            }
             sendEvent(String.format(
                     "{\"event\":\"class-start\", \"module\":\"%s\", \"class\":\"%s\"}",
                     mModuleName, mClassName));
@@ -122,8 +220,10 @@ public class SubprocessRunner {
             sendEvent(String.format(
                     "{\"event\":\"class-finish\", \"module\":\"%s\", \"class\":\"%s\"}",
                     mModuleName, mClassName));
-            sendEvent(String.format(
-                    "{\"event\":\"process-finish\", \"module\":\"%s\"}", mModuleName));
+            if (!mSuppressProcessEvents) {
+                sendEvent(String.format(
+                        "{\"event\":\"process-finish\", \"module\":\"%s\"}", mModuleName));
+            }
         }
 
         @Override

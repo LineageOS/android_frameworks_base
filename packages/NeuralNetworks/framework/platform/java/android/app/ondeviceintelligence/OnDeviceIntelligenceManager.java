@@ -633,10 +633,10 @@ public final class OnDeviceIntelligenceManager {
      * This is primarily intended to be used to attribute/blame on-device intelligence power usage,
      * via the configured remote implementation, to its actual caller.
      *
-     * <p>Note: Because this method is synchronous, it is no longer suitable to implement the new
+     * <p> Note: Because this method is synchronous, it is no longer suitable to implement the new
      * calling pattern which requires remote operations. Callers should prefer the asynchronous
-     * variant {@link #getLatestInferenceInfo(long, Executor, OutcomeReceiver)} starting 26Q4
-     * release.
+     * variant {@link #getLatestInferenceInfo(long, Executor, OutcomeReceiver)}.
+     *
      * @param startTimeEpochMillis epoch millis used to filter the InferenceInfo events.
      * @return InferenceInfo events since the passed in startTimeEpochMillis.
      */
@@ -662,10 +662,8 @@ public final class OnDeviceIntelligenceManager {
                     });
             return future.get(10, TimeUnit.SECONDS);
         } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            if (e.getCause() instanceof OnDeviceIntelligenceException) {
-                throw new RuntimeException(e.getCause());
-            }
-            throw new RuntimeException("Timeout or interruption while fetching inference info", e);
+          Log.w(TAG, "Exception while fetching inference info, returning empty list", e);
+          return java.util.Collections.emptyList();
         }
     }
 

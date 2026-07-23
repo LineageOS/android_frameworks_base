@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--  Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+ -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_launch_quick_affordance_picker_title" msgid="5469606542007880814">"ಲಾಕ್ ಸ್ಕ್ರೀನ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು"</string>
+    <string name="app_launch_quick_affordance_picker_app_instructions" msgid="7922851143620112608">"ಆ್ಯಪ್ ಅನ್ನು ಶಾರ್ಟ್‌ಕಟ್ ಆಗಿ ಸೇರಿಸಿ"</string>
+    <string name="app_launch_quick_affordance_picker_shortcut_instructions" msgid="3392731258122854544">"ಈ ಶಾರ್ಟ್‌ಕಟ್ ಏನು ಮಾಡುತ್ತದೆ ಎಂಬುದನ್ನು ಆಯ್ಕೆಮಾಡಿ"</string>
+    <string name="app_launch_quick_affordance_picker_open_app_label" msgid="962836822564012351">"<xliff:g id="APP_NAME">%s</xliff:g> ಅನ್ನು ತೆರೆಯಿರಿ"</string>
+    <string name="accessibility_app_launch_quick_affordance_picker_back" msgid="9046761416786704183">"ಹಿಂದಕ್ಕೆ"</string>
+    <string name="accessibility_app_launch_quick_affordance_picker_close" msgid="2963907802618096099">"ಮುಚ್ಚಿರಿ"</string>
+    <string name="accessibility_app_launch_quick_affordance_picker_show_shortcuts" msgid="7276408247312093454">"ಇನ್ನಷ್ಟು ಆ್ಯಪ್ ಕ್ರಿಯೆಗಳು"</string>
+</resources>

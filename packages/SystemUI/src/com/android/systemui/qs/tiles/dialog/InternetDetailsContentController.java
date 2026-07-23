@@ -213,7 +213,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     private boolean mHasWifiEntries;
     private WifiStateWorker mWifiStateWorker;
     private volatile boolean mHasActiveSubIdOnDds;
-    private boolean mIsMobileDataEnabled = false;
+    private volatile boolean mIsMobileDataEnabled = false;
     private UserRepository mUserRepository;
     private boolean mHasMultipleFullUsers = false;
 
@@ -362,6 +362,10 @@ public class InternetDetailsContentController implements AccessPointController.A
             mConfig = MobileMappings.Config.readConfig(mContext);
             mTelephonyManager = mTelephonyManager.createForSubscriptionId(mDefaultDataSubId);
             mSubIdTelephonyManagerMap.put(mDefaultDataSubId, mTelephonyManager);
+            final boolean isDataEnabled =
+                    SubscriptionManager.isUsableSubscriptionId(mDefaultDataSubId)
+                            && mTelephonyManager.isDataEnabled();
+            mIsMobileDataEnabled = isDataEnabled;
             registerInternetTelephonyCallback(mTelephonyManager, mDefaultDataSubId);
             refreshHasActiveSubIdOnDdsInternal();
 
@@ -1623,6 +1627,8 @@ public class InternetDetailsContentController implements AccessPointController.A
                     SubscriptionManager.isUsableSubscriptionId(defaultDataSubId)
                             ? telephonyManager.createForSubscriptionId(defaultDataSubId)
                             : null;
+            final boolean isDataEnabled = newTelephonyManager != null
+                    && newTelephonyManager.isDataEnabled();
             mHandler.post(() -> {
                 if (mCallback != currentCallback) return;
                 if (mDefaultDataSubId == defaultDataSubId) {
@@ -1636,6 +1642,7 @@ public class InternetDetailsContentController implements AccessPointController.A
                 }
                 final int oldDefaultDataSubId = mDefaultDataSubId;
                 mDefaultDataSubId = defaultDataSubId;
+                mIsMobileDataEnabled = isDataEnabled;
 
                 // clean up old defaultDataSubId
                 final TelephonyCallback oldCallback = mSubIdTelephonyCallbackMap.get(

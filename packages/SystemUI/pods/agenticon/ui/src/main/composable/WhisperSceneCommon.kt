@@ -116,7 +116,7 @@ internal fun rememberWhisperBackground(
                         scope.launchWithJankTrace(
                             cuj = Cuj.CUJ_AGENT_ICON_WHISPER_BG_ANIMATION,
                             view = view,
-                            timeoutMs = (viewModel.currentTimeout).inWholeMilliseconds,
+                            timeoutMs = viewModel.currentTimeout.inWholeMilliseconds,
                             endOnCancellation = true,
                         ) {
                             try {

@@ -460,6 +460,8 @@ public class TelephonyManager {
     @GuardedBy("sCacheLock")
     private static ITelephony sITelephony;
     @GuardedBy("sCacheLock")
+    private static boolean sITelephonySetForTest = false;
+    @GuardedBy("sCacheLock")
     private static IPhoneSubInfo sIPhoneSubInfo;
     @GuardedBy("sCacheLock")
     private static ISub sISub;
@@ -6497,6 +6499,12 @@ public class TelephonyManager {
         }
     }
 
+    private static boolean isITelephonySetForTest() {
+        synchronized (sCacheLock) {
+            return sITelephonySetForTest;
+        }
+    }
+
     private static ITelephony getITelephony() {
         // Keeps cache disabled until test fixes are checked into AOSP.
         if (!sServiceHandleCacheEnabled) {
@@ -6507,7 +6515,7 @@ public class TelephonyManager {
                             .get());
         }
 
-        if (sITelephony == null) {
+        if (sITelephony == null && !isITelephonySetForTest()) {
             ITelephony temp = ITelephony.Stub.asInterface(
                     TelephonyFrameworkInitializer
                             .getTelephonyServiceManager()
@@ -7592,8 +7600,8 @@ public class TelephonyManager {
             ITelephony telephony = getITelephony();
             if (telephony != null) {
                 return telephony.iccTransmitApduLogicalChannelByPort(slotIndex,
-                        getFirstActivePortIndex(slotIndex), channel, cla, instruction,
-                        p1, p2, p3, data);
+                        getFirstActivePortIndex(slotIndex), getOpPackageName(), channel, cla,
+                        instruction, p1, p2, p3, data);
             }
         } catch (RemoteException ex) {
         }
@@ -7637,7 +7645,7 @@ public class TelephonyManager {
             ITelephony telephony = getITelephony();
             if (telephony != null) {
                 response = telephony.iccTransmitApduLogicalChannelByPort(slotIndex, portIndex,
-                        channel, cla, instruction, p1, p2, p3, data);
+                        getOpPackageName(), channel, cla, instruction, p1, p2, p3, data);
             } else {
                 throw new IllegalStateException("telephony service is null.");
             }
@@ -7711,8 +7719,8 @@ public class TelephonyManager {
         try {
             ITelephony telephony = getITelephony();
             if (telephony != null)
-                return telephony.iccTransmitApduLogicalChannel(subId, channel, cla,
-                    instruction, p1, p2, p3, data);
+                return telephony.iccTransmitApduLogicalChannel(subId, getOpPackageName(), channel,
+                        cla, instruction, p1, p2, p3, data);
         } catch (RemoteException ex) {
         }
         return "";
@@ -13144,7 +13152,6 @@ public class TelephonyManager {
             Manifest.permission.ACCESS_COARSE_LOCATION
     })
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
-    @FlaggedApi(Flags.FLAG_GET_SERVICE_STATE_FOR_SLOT)
     public @Nullable ServiceState getServiceStateForSlot(int slotIndex) {
         return getServiceStateForSlot(slotIndex, false, false);
     }
@@ -17379,7 +17386,22 @@ public class TelephonyManager {
     @Hide
     @VisibleForTesting
     public static void setupITelephonyForTest(ITelephony telephony) {
-        sITelephony = telephony;
+        synchronized (sCacheLock) {
+            sITelephony = telephony;
+            sITelephonySetForTest = true;
+        }
+    }
+
+    /**
+     * Clear sITelephony setup for testing.
+     */
+    @Hide
+    @VisibleForTesting
+    public static void clearITelephonyForTest() {
+        synchronized (sCacheLock) {
+            sITelephony = null;
+            sITelephonySetForTest = false;
+        }
     }
 
     /**
@@ -19718,14 +19740,12 @@ public class TelephonyManager {
     /**
      * The SIM card has a pin that the user inputs manually, or it does not have a PIN at all.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED = 0;
 
     /**
      * The SIM is enrolled in automatic PIN management.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED = 1;
 
@@ -19759,7 +19779,6 @@ public class TelephonyManager {
      * initial PIN provided by the user was wrong.
      */
     @SystemApi
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_WRONG_PIN = 1;
 
     /**
@@ -19767,7 +19786,6 @@ public class TelephonyManager {
      * SIM card is locked and requires a PUK to be unlocked.
      */
     @SystemApi
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_PUK_REQUIRED = 2;
 
     /**
@@ -19776,7 +19794,6 @@ public class TelephonyManager {
      * inserted into the device or designates an eSIM.
      */
     @SystemApi
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_INVALID_SIM = 3;
 
     /**
@@ -19784,7 +19801,6 @@ public class TelephonyManager {
      * PIN protection activated. The PIN has not changed.
      */
     @SystemApi
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_SIM_LOCK_ALREADY_ACTIVE = 4;
 
     /**
@@ -19796,7 +19812,6 @@ public class TelephonyManager {
      * PIN management.
      */
     @SystemApi
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final int SIM_PIN_ENROLLMENT_RESULT_FAILED_CHANGING_PIN = 5;
 
     /**
@@ -19824,7 +19839,6 @@ public class TelephonyManager {
      * Getting the managed PIN for the SIM failed because the SIM is not enrolled in automatic
      * PIN management.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int GET_AUTO_MANAGED_PIN_RESULT_FAILED_NOT_ENROLLED = 1;
 
@@ -19834,7 +19848,6 @@ public class TelephonyManager {
      * {@code BiometricManager} with the {@code DEVICE_CREDENTIAL} and {@code BIOMETRIC_STRONG}
      * authenticators.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int GET_AUTO_MANAGED_PIN_RESULT_USER_AUTH_REQUIRED = 2;
 
@@ -19846,7 +19859,6 @@ public class TelephonyManager {
      * @return Enrollment status.
      * @throws IllegalArgumentException when the TelephonyManager instance is not bound to a subId.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public @SimPinEnrollmentStatus int getSimAutoPinManagementEnrollmentStatus() {
         if (mSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
@@ -19857,7 +19869,10 @@ public class TelephonyManager {
         ITelephony service = getITelephony();
         if (service == null) {
             Rlog.e(TAG, "getSimAutoPinManagementEnrollmentStatus(): ITelephony instance is NULL");
-            throw new IllegalStateException("Telephony service not available.");
+            // If the telephony service is unavailable, it is not possible to find out the
+            // SIM card's PIN management status. Fall back to manual as that is the safer one:
+            // would allow the user to enter/modify a SIM PIN.
+            return SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED;
         }
 
         try {
@@ -19871,7 +19886,6 @@ public class TelephonyManager {
         return SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED;
     }
 
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final class SimAutoPinManagementException extends Exception {
 
@@ -19926,7 +19940,6 @@ public class TelephonyManager {
          *         retrieve the SIM PIN.
          */
         @SystemApi
-        @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
         public int getErrorCode() {
             return mErrorCode;
         }
@@ -19968,7 +19981,6 @@ public class TelephonyManager {
      *                   the error code.
      * @throws IllegalArgumentException when the TelephonyManager instance is not bound to a subId.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     public void enrollSimInAutoPinManagement(
@@ -20055,14 +20067,12 @@ public class TelephonyManager {
     /**
      * Unenrollment failed: The SIM referred to is not enrolled in automatic PIN management.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_NOT_ENROLLED = 1;
 
     /**
      * Unenrollment failed: The SIM card referred to is not present in the device.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_SIM_NOT_PRESENT = 2;
 
@@ -20073,7 +20083,6 @@ public class TelephonyManager {
      * {@code BiometricManager} with the {@code DEVICE_CREDENTIAL} and {@code BIOMETRIC_STRONG}
      * authenticators.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_PIN_UNAVAILABLE = 3;
 
@@ -20081,7 +20090,6 @@ public class TelephonyManager {
      * Unenrollment failed: Could not change the SIM PIN to the old PIN. This may be because the
      * stored PIN is somehow incorrect.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_CHANGE_PIN = 4;
 
@@ -20089,7 +20097,6 @@ public class TelephonyManager {
      * Unenrollment failed: After reverting to the old SIM PIN, the attempt to turn off ICC Lock
      * failed. The old SIM PIN is the active one and will need to be provided manually by the user.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final int SIM_PIN_UNENROLLMENT_RESULT_FAILED_CANNOT_DISABLE_PIN = 5;
 
@@ -20101,7 +20108,6 @@ public class TelephonyManager {
      * @param executor the executor on which callback will be invoked.
      * @param callback a callback to receive unenrollment results.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     public void unenrollSimFromAutoPinManagement(
@@ -20191,7 +20197,6 @@ public class TelephonyManager {
      * @param executor the executor on which callback will be invoked.
      * @param callback a callback to receive unenrollment results.
      */
-    @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     public void getAutoManagedPinForSim(@NonNull @CallbackExecutor Executor executor,

@@ -129,7 +129,7 @@ constructor(
             .distinctUntilChanged()
             .stateIn(
                 scope = applicationScope,
-                started = SharingStarted.Eagerly,
+                started = SharingStarted.WhileSubscribed(),
                 initialValue = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
             )
 

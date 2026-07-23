@@ -3427,6 +3427,28 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         return false;
     }
 
+    private void launchHelpApp(int displayId) {
+        String helpPackage = mContext.getResources().getString(
+                com.android.internal.R.string.config_defaultHelpPackage);
+        Intent intent = null;
+        if (!android.text.TextUtils.isEmpty(helpPackage)) {
+            Intent launcherIntent = new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(helpPackage);
+            ResolveInfo resolveInfo = mPackageManager.resolveActivityAsUser(
+                    launcherIntent, /* flags= */ 0, mCurrentUserId);
+            if (resolveInfo != null) {
+                intent = launcherIntent;
+                intent.setClassName(resolveInfo.activityInfo.packageName,
+                        resolveInfo.activityInfo.name);
+            }
+        }
+        if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivityAsUser(intent, UserHandle.of(mCurrentUserId), displayId);
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private void initKeyGestures() {
         List<Integer> supportedGestures = new ArrayList<>(List.of(
@@ -3462,6 +3484,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (!consolidateSplitKeyboardShortcutControllers()) {
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_SPLIT_SCREEN_NAVIGATION_LEFT);
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_SPLIT_SCREEN_NAVIGATION_RIGHT);
+        }
+
+        if (com.android.hardware.input.Flags.metaQuestionsShortcut()) {
+            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_HELP);
         }
         mInputManager.registerKeyGestureEventHandler(supportedGestures,
                 PhoneWindowManager.this::handleKeyGestureEvent);
@@ -3521,6 +3547,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_SYSTEM_SETTINGS:
                 if (complete && canLaunchApp) {
                     showSystemSettings(displayId);
+                }
+                break;
+            case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_HELP:
+                if (com.android.hardware.input.Flags.metaQuestionsShortcut()
+                        && complete && canLaunchApp) {
+                    mHandler.post(() -> launchHelpApp(displayId));
                 }
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_LOCK_SCREEN:

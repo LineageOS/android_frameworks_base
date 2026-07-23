@@ -39,7 +39,8 @@ public interface SelectionToolbarSession extends AutoCloseable {
      * @param suggestedWidth     The suggested width for the toolbar.
      */
     void update(boolean isLayoutRequired, @NonNull
-            List<ToolbarMenuItem> menuItems, @NonNull Rect contentRect, int suggestedWidth);
+            List<ToolbarMenuItem> menuItems, @NonNull Rect contentRect, int suggestedWidth,
+            @NonNull Rect viewPortOnScreen);
 
     /**
      * Request to hide selection toolbar for the current UID.

@@ -64,7 +64,6 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -263,6 +262,39 @@ class WifiRepositoryImplTest : SysuiTestCase() {
             getCallback().onWifiEntriesChanged()
 
             // THEN we update to false
+            assertThat(latest).isFalse()
+        }
+
+    @Test
+    fun isWifiRestricted_initiallyFalse() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.isWifiRestricted)
+            assertThat(latest).isFalse()
+        }
+
+    @Test
+    fun isWifiRestricted_restrictionStarted_true() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.isWifiRestricted)
+
+            getRestrictAutoJoinCallback().onRestrictionStarted(1)
+
+            assertThat(latest).isTrue()
+        }
+
+    @Test
+    fun isWifiRestricted_restrictionStopped_false() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.isWifiRestricted)
+            val callback = getRestrictAutoJoinCallback()
+
+            // Given the restriction is started
+            callback.onRestrictionStarted(1)
+
+            // When the restriction is stopped
+            callback.onRestrictionsStopped()
+
+            // Then it is no longer restricted
             assertThat(latest).isFalse()
         }
 
@@ -1404,6 +1436,14 @@ class WifiRepositoryImplTest : SysuiTestCase() {
     private fun getScanResultsCallback(): WifiManager.ScanResultsCallback {
         val callbackCaptor = argumentCaptor<WifiManager.ScanResultsCallback>()
         verify(wifiManager).registerScanResultsCallback(any(), callbackCaptor.capture())
+        return callbackCaptor.firstValue
+    }
+
+    private fun getRestrictAutoJoinCallback():
+        WifiManager.RestrictAutoJoinToSubscriptionIdCallback {
+        val callbackCaptor = argumentCaptor<WifiManager.RestrictAutoJoinToSubscriptionIdCallback>()
+        verify(wifiManager)
+            .addRestrictAutoJoinToSubscriptionIdCallback(any(), callbackCaptor.capture())
         return callbackCaptor.firstValue
     }
 

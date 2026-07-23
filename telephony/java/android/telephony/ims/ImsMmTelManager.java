@@ -551,7 +551,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * {@inheritDoc}
      */
     @Override
-    @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public void getRegistrationState(@NonNull @CallbackExecutor Executor executor,
             @NonNull @ImsRegistrationState Consumer<Integer> stateCallback) {

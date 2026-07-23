@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Veja e interaja com o conteúdo do ecrã das apps que autorizou para ajudar a concluir tarefas, mesmo que o ecrã esteja bloqueado."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Assistência proativa"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Usa o conteúdo do ecrã de uma app para que possa ver sugestões."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Autenticação multidispositivos"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Permita que um dispositivo fidedigno faça a autenticação e desbloqueie este dispositivo."</string>
 </resources>

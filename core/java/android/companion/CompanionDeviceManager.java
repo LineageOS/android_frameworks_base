@@ -2671,6 +2671,36 @@ public final class CompanionDeviceManager {
     }
 
     /**
+     * Returns the association with the given obfuscated id for internal system use.
+     *
+     * @param obfuscatedId the obfuscated id of the association.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.ACCESS_COMPANION_INFO)
+    @Nullable
+    public AssociationInfo getAssociationByObfuscatedId(@NonNull String obfuscatedId) {
+        return getAssociationByObfuscatedId(mContext.getUserId(), obfuscatedId);
+    }
+
+    /**
+     * Per-user variant of {@link CompanionDeviceManager#getAssociationByObfuscatedId(String)}
+     * for internal system use.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.ACCESS_COMPANION_INFO)
+    @Nullable
+    public AssociationInfo getAssociationByObfuscatedId(@UserIdInt int userId,
+            @NonNull String obfuscatedId) {
+        Objects.requireNonNull(obfuscatedId, "ObfuscatedId cannot be null.");
+
+        try {
+            return mService.getAssociationByObfuscatedId(userId, obfuscatedId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Sets the metadata for this device. If the metadata for the feature is already set, then
      * it will be overwritten. The client feature service can use this metadata to store
      * feature-relevant data to be shared with associated devices.

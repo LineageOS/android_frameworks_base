@@ -123,8 +123,8 @@ public class DisplayBackupHelper extends BlobBackupHelper {
         }
 
         private AtomicFile getTopologyFile(int userId) {
-            return new AtomicFile(DisplayTopologyXmlStore.getUserTopologyFile(userId),
-                    /*commitTag=*/ "topology-state");
+            return new AtomicFile(DisplayTopologyStoreManager.getUserTopologyFile(userId,
+                    DisplayTopologyXmlStore.FILE_NAME), /* commitTag= */ "topology-state");
         }
-    };
+    }
 }

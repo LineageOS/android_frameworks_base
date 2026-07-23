@@ -34,6 +34,8 @@ import java.util.Objects;
  *
  * <p>If this chat message originated from the Content Capture API, it will contain additional
  * metadata in {@link #getContentCaptureData()}.
+ *
+ * <p>Only message text is supported; attachments and media of any kind are not included.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -79,14 +81,29 @@ public final class ChatMessageData implements Parcelable {
     }
 
     /**
-     * returns the timestamp of when the message was sent or received.
+     * Returns the timestamp of when the message was sent or received.
+     *
+     * <p>If originating from the Content Capture API, this timestamp represents when the
+     * message content was detected by content capture.
+     *
+     * @deprecated Use {@link #getReferenceTimeMillis()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @NonNull
+    public Instant getReferenceTime() {
+        return mReferenceTime;
+    }
+
+    /**
+     * Returns the timestamp of when the message was sent or received in milliseconds since epoch.
      *
      * <p>If originating from the Content Capture API, this timestamp represents when the
      * message content was detected by content capture.
      */
-    @NonNull
-    public Instant getReferenceTime() {
-        return mReferenceTime;
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getReferenceTimeMillis() {
+        return mReferenceTime.toEpochMilli();
     }
 
     /** Returns {@code true} if this is an outgoing message, and {@code false} otherwise. */

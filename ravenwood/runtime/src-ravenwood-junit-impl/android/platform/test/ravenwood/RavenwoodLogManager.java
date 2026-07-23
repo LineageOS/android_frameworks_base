@@ -15,14 +15,12 @@
  */
 package android.platform.test.ravenwood;
 
-import android.system.Os;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.LoggingPrintStream;
 
 import java.io.BufferedOutputStream;
-import java.io.FileDescriptor;
 import java.io.PrintStream;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -55,6 +53,9 @@ public class RavenwoodLogManager {
     private static void maybeStartFlusherThread() {
         synchronized (sLock) {
             if (sFlusherExecutor == null) {
+                // When we disable auto-flushing, make sure to call flush() when the JVM stops
+                Runtime.getRuntime().addShutdownHook(new Thread(RavenwoodLogManager::flush));
+
                 sFlusherExecutor = Executors.newSingleThreadScheduledExecutor(runnable -> {
                     Thread t = new Thread(runnable, "RavenwoodLogFlusher");
                     t.setDaemon(true);
@@ -137,7 +138,7 @@ public class RavenwoodLogManager {
                     sShouldAutoFlush = false;
                 } else {
                     // Now we can use JNI because native is initialized when this is called.
-                    sShouldAutoFlush = Os.isatty(FileDescriptor.out);
+                    sShouldAutoFlush = RavenwoodRuntimeNative.isatty(1);
                 }
             }
         } catch (Throwable e) {

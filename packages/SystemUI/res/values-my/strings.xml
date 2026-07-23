@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"အော်တိုလှည့်"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ပြင်ပဖန်သားပြင်များ"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"သင်၏စခရင်ချဲ့ရန် ဖန်သားပြင်ရွေးပါ"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"ပြီးပြီ"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"ဆက်တင်များ"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"အကြံပြုချက်"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ဖန်သားပြင်"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"ချဲ့နေသည်"</string>
@@ -1310,7 +1308,7 @@
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"အများသုံးနိုင်မှု လိုအပ်ချက်များအတွက် အထောက်အကူပြုသည့် အက်ပ်များကို အပြည့်အဝ ထိန်းချုပ်ခြင်းသည် သင့်လျော်သော်လည်း အက်ပ်အများစုအတွက် မသင့်လျော်ပါ။"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"ဖန်သားပြင်ကို ကြည့်ရှုထိန်းချုပ်ခြင်း"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"၎င်းသည် ဖန်သားပြင်ပေါ်ရှိ အကြောင်းအရာအားလုံးကို ဖတ်နိုင်ပြီး အခြားအက်ပ်များအပေါ်တွင် အကြောင်းအရာကို ဖော်ပြနိုင်သည်။"</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"လုပ်ဆောင်ချက်များကို ကြည့်ရှုဆောင်ရွက်ခြင်း"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"ကြည့်ရှုပြီး လုပ်ဆောင်ခြင်း"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"၎င်းသည် သင်နှင့် အက်ပ် (သို့) ဟာ့ဒ်ဝဲအာရုံခံကိရိယာကြား ပြန်လှန်တုံ့ပြန်မှုများကို မှတ်သားနိုင်ပြီး သင့်ကိုယ်စား အက်ပ်များနှင့် ပြန်လှန်တုံ့ပြန်နိုင်သည်။"</string>
     <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"သင်္ကေတ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> သည် <xliff:g id="ID_4">^4</xliff:g> အသုံးပြုရန် လက်ကွက်ဖြတ်လမ်းဖြစ်သည်။ ၎င်းသည် သင့်အား ဖောင့်နှင့် နေရာခြားခြင်းကို စိတ်ကြိုက်ပြင်ဆင်ခွင့်ပြုပြီး သင့်စက်တွင် စာသားအသံထွက်ဖတ်ခြင်းကို နားထောင်ခွင့်ပြုသည်။"</string>
     <string name="accessibility_key_gesture_voice_access_dialog_content" msgid="8539054865187379687">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"သင်္ကေတ"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> ကို နှိပ်ခြင်းဖြင့် အများသုံးနိုင်သည့် ဝန်ဆောင်မှုဖြစ်သော <xliff:g id="ID_4">^4</xliff:g> ကို ဖွင့်နိုင်သည်။ ၎င်းက သင့်စက်ပစ္စည်းကို လက်လွတ်ထိန်းချုပ်ခွင့်ပြုသည်။"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ဆက်တင်များ ခလုတ်"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"လက်မထောင် တုံ့ပြန်ချက်ခလုတ်"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"လက်မအောက်စိုက် တုံ့ပြန်ချက်ခလုတ်"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"ကိုယ်ရေးအထောက်အကူ သုံးခွင့်တောင်းဆိုချက်"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; အား ကိုယ်ပိုင်အချက်အလက်များ သုံးခွင့်ပြုမလား"</string>
 </resources>

@@ -29,7 +29,10 @@ import com.android.systemui.agenticon.data.repository.createAgentTaskState
 import com.android.systemui.agenticon.data.repository.createAgentTaskUpdate
 import com.android.systemui.agenticon.data.repository.createIcon
 import com.android.systemui.agenticon.data.repository.createPendingIntent
+import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
@@ -574,5 +577,17 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(primaryCallback.bounds).isEqualTo(primaryBounds)
         assertThat(secondaryCallback.isCalled).isTrue()
         assertThat(secondaryCallback.bounds).isEqualTo(secondaryBounds)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun pccEgress_egressSet() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        val userId = 0
+
+        fakeCommandQueuePodInterface.notePccAppEgress("pkg", userId)
+
+        assertThat(agentEgressInteractor.egress).isEqualTo(AppEgressModel.Egress("pkg", userId))
     }
 }

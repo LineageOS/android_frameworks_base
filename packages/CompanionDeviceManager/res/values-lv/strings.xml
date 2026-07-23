@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Skatīt jūsu atļauto lietotņu ekrāna saturu un mijiedarboties ar to, lai palīdzētu jums izpildīt uzdevumus, pat ja ekrāns ir bloķēts."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktīva palīdzība"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Tiek izmantots lietotnes ekrāna saturs, lai jūs varētu skatīt ieteikumus."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Vairāku ierīču autentifikācija"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Atļaujiet uzticamai ierīcei autentificēt un atbloķēt šo ierīci."</string>
 </resources>

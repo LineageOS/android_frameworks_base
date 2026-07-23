@@ -127,6 +127,10 @@ public class MemoryLimiterTest {
     // The memory assigned to a process in PROCESS_STATE_FG.
     private static final long SWAP_FG = LIMIT_SWAP * MB;
 
+    // The memory assigned to a process in PROCESS_STATE_BG.  It is the same as the memory in the
+    // foreground state.
+    private static final long SWAP_BG = SWAP_FG;
+
     // The memory assigned to a process in PROCESS_STATE_MAX.  A value of -1 is converted to "max"
     // in the native handler.
     private static final long MEM_MAX = MemoryLimiter.LIMIT_IS_DISABLED;
@@ -149,9 +153,10 @@ public class MemoryLimiterTest {
     // it in tests.
     private static final long MEM_MARGIN = 100 * MB;
 
-    // The limits for FG and BG processes, and the limits for an unlimited process.
+    // The limits for an FG process.
     private static final Limits limitsFG =
-            new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB, MemoryLimiter.BUCKET_FOREGROUND);
+            new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB, (LIMIT_MEM + LIMIT_SWAP) * MB,
+                    MemoryLimiter.BUCKET_FOREGROUND);
 
     // An Injector for testing.
     private class TestInjector extends MemoryLimiter.Injector {
@@ -509,17 +514,17 @@ public class MemoryLimiterTest {
 
                 // Initialize by setting the first process state.
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectLimits(memFg, MEM_MAX);
+                helper.expectLimits(memFg, SWAP_FG);
                 group.expectLimits(MEM_FG, MEM_MAX);
 
                 // Switch to the background bucket.
                 helper.stateUpdated(PROCESS_STATE_BG);
-                helper.expectLimits(memBg, MEM_MAX);
+                helper.expectLimits(memBg, SWAP_BG);
                 group.expectLimits(MEM_BG, MEM_MAX);
 
                 // Switch back to the foreground bucket.
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectLimits(memFg, MEM_MAX);
+                helper.expectLimits(memFg, SWAP_FG);
                 group.expectLimits(MEM_FG, MEM_MAX);
             }
         }
@@ -556,7 +561,7 @@ public class MemoryLimiterTest {
 
                 // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectLimits(memFg, MEM_MAX);
+                helper.expectLimits(memFg, SWAP_FG);
                 group.expectLimits(MEM_FG, MEM_MAX);
 
                 // Switch to the background bucket.  The budget exceeded the ceiling, so the
@@ -567,8 +572,66 @@ public class MemoryLimiterTest {
 
                 // Switch back to the foreground bucket.
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectLimits(memFg, MEM_MAX);
+                helper.expectLimits(memFg, SWAP_FG);
                 group.expectLimits(MEM_FG, MEM_MAX);
+            }
+        }
+    }
+
+    /**
+     * Test the behavior of a process that has a budget and ceilings, and exceeds its budget and
+     * then its ceiling.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testBudgetBreach() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long memFg = budgetFg * MB;
+                final long unused = 81;
+                final long budgetBg = 77;
+
+                final MemoryBudget[] pkg = {
+                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
+                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
+                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
+
+                // Initialize by setting the first process state
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(memFg, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                // Grow the app and wait for evidence of the over-limit detection.
+                controller.reset(1);
+                helper.resize(memFg + MEM_EXTRA);
+                helper.expectLimits(memFg + MEM_MARGIN, SWAP_FG);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+
+                // Grow the helper over the AnonSwap limit and wait for the event.
+                helper.resize(MEM_OVER_ANON);
+                assertTrue(controller.await());
+
+                // There should be one event in the controller: AnonSwap.  The memHigh value is
+                // the budget but the anon+swap limit is the baseline from the ceilings.
+                assertThat(controller.eventCount()).isEqualTo(1);
+                controller.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP,
+                        new Limits(memFg, SWAP_FG, MEM_FG + SWAP_FG,
+                                MemoryLimiter.BUCKET_FOREGROUND));
             }
         }
     }
@@ -701,7 +764,7 @@ public class MemoryLimiterTest {
                 // Set the process budget to 1/2 MEM_FG
                 long budget = MEM_FG / 2;
                 service.setProcessBudget(helper.getPid(), helper.getUid(), budget);
-                helper.expectLimits(budget, MEM_MAX);
+                helper.expectLimits(budget, swapBaseline);
                 group.expectLimits(baseline, MEM_MAX);
 
                 // Clear the budget.  The limits return to the ceiling values.
@@ -888,7 +951,7 @@ public class MemoryLimiterTest {
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectLimits(newLimit, MemoryLimiter.LIMIT_IS_DISABLED);
+                helper.expectLimits(newLimit, SWAP_FG);
 
                 try {
                     helper.mLimiter.setBudget(MemoryLimiter.LIMIT_IS_DISABLED);

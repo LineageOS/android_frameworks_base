@@ -225,7 +225,7 @@ final class ReconcilePackageUtils {
                         // returned this indicates the new package added new signers to the lineage
                         // and/or changed the capabilities of existing signers in the lineage.
                         SigningDetails sharedSigningDetails =
-                                sharedUserSetting.signatures.mSigningDetails;
+                                sharedUserSetting.signatures.getSigningDetails();
                         SigningDetails mergedDetails = sharedSigningDetails.mergeLineageWith(
                                 signingDetails);
                         if (mergedDetails != sharedSigningDetails) {
@@ -242,8 +242,7 @@ final class ReconcilePackageUtils {
                                             MERGE_RESTRICTED_CAPABILITY);
                                 }
                             }
-                            sharedUserSetting.signatures.mSigningDetails =
-                                    mergedDetails;
+                            sharedUserSetting.signatures.setSigningDetails(mergedDetails);
                         }
                         if (sharedUserSetting.signaturesChanged == null) {
                             sharedUserSetting.signaturesChanged = Boolean.FALSE;
@@ -294,8 +293,8 @@ final class ReconcilePackageUtils {
                         }
 
                         sharedUserSignaturesChanged = true;
-                        sharedUserSetting.signatures.mSigningDetails =
-                                parsedPackage.getSigningDetails();
+                        sharedUserSetting.signatures.setSigningDetails(
+                                parsedPackage.getSigningDetails());
                         sharedUserSetting.signaturesChanged = Boolean.TRUE;
                     }
                     // File a report about this.

@@ -17,6 +17,7 @@
 package com.android.systemui.headline.ui.composable
 
 import android.annotation.SuppressLint
+import android.platform.test.annotations.EnableFlags
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +25,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -175,6 +177,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     @SuppressLint("VisibleForTests")
     @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
     fun onItemsChanged_currentSceneRemoved_transitionsToPreferredScene() {
         // Start with chip1 and chip2
         val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1, CHIP_2)) }
@@ -203,6 +206,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
     @SuppressLint("VisibleForTests")
     @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
     fun onItemsChanged_newItemAtTop_movesToNewScene() {
         // Start with chip1
         val viewModel = MutableHeadlineViewModelImpl().apply { updateChips(listOf(CHIP_1)) }

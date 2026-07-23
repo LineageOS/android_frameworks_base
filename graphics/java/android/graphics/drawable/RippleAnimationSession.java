@@ -28,7 +28,7 @@ import android.graphics.CanvasProperty;
 import android.graphics.Paint;
 import android.graphics.RecordingCanvas;
 import android.graphics.animation.RenderNodeAnimator;
-import android.view.animation.AnimationUtils;
+import android.os.SystemClock;
 import android.view.animation.Interpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
@@ -65,7 +65,7 @@ public final class RippleAnimationSession {
     }
 
     @NonNull RippleAnimationSession enter(Canvas canvas) {
-        mStartTime = AnimationUtils.currentAnimationTimeMillis();
+        mStartTime = SystemClock.uptimeMillis();
         if (useRTAnimations(canvas)) {
             enterHardware((RecordingCanvas) canvas);
         } else {
@@ -133,7 +133,7 @@ public final class RippleAnimationSession {
     }
 
     private long computeDelay() {
-        final long timePassed =  AnimationUtils.currentAnimationTimeMillis() - mStartTime;
+        final long timePassed = SystemClock.uptimeMillis() - mStartTime;
         return Math.max((long) ENTER_ANIM_DURATION - timePassed, 0);
     }
 

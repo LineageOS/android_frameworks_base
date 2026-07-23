@@ -451,10 +451,12 @@ final class LocalDisplayAdapter extends DisplayAdapter {
 
             boolean activeModeChanged = false;
 
-            // Check whether SurfaceFlinger or the display device changed the active mode out from
-            // under us.
-            if (mActiveModeId != INVALID_MODE_ID
-                    && mActiveModeId != activeRecord.mMode.getModeId()) {
+            // Check whether we are booted and if SurfaceFlinger or the display device changed
+            // the active mode out from under us.
+            if (activeRecord != null && (
+                    (mActiveModeId == INVALID_MODE_ID && mDefaultModeId != INVALID_MODE_ID)
+                    || (mActiveModeId != INVALID_MODE_ID
+                            && mActiveModeId != activeRecord.mMode.getModeId()))) {
                 Slog.d(TAG, "The active mode was changed from SurfaceFlinger or the display"
                         + " device to " + activeRecord.mMode);
                 mActiveModeId = activeRecord.mMode.getModeId();
@@ -550,6 +552,12 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                             + " mode.");
                 }
                 mActiveModeId = getDefaultModeId();
+                if (mActiveModeId == INVALID_MODE_ID) {
+                    logDisplayDiagnosticsLocked("Active mode resolved to INVALID_MODE_ID"
+                                    + " during display update",
+                            mActiveSfDisplayMode != null
+                                    ? mActiveSfDisplayMode.id : INVALID_MODE_ID);
+                }
             }
 
             // Schedule traversals so that we apply pending changes.
@@ -1343,8 +1351,12 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             mActiveSfDisplayMode = getModeById(mSfDisplayModes, activeSfModeId);
             mActiveModeId = findMatchingModeIdLocked(activeSfModeId);
             if (mActiveModeId == INVALID_MODE_ID) {
-                Slog.w(TAG, "In unknown mode after setting allowed modes"
-                        + ", activeModeId=" + activeSfModeId);
+                logDisplayDiagnosticsLocked("In unknown mode after setting allowed modes",
+                        activeSfModeId);
+                if (com.android.server.display.feature.flags.Flags
+                        .enableDisplayResolutionRecovery()) {
+                    return refreshDisplayPropertiesLocked();
+                }
             }
             mActiveRenderFrameRate = renderFrameRate;
             mAppVsyncOffsetNanos = appVsyncOffsetNanos;
@@ -1612,6 +1624,62 @@ final class LocalDisplayAdapter extends DisplayAdapter {
 
         public int getBaseSfModeId(int baseModeId) {
             return findSfDisplayModeIdLocked(baseModeId, mDefaultModeGroup);
+        }
+
+        private boolean refreshDisplayPropertiesLocked() {
+            SurfaceControl.DynamicDisplayInfo dynamicInfo =
+                    mSurfaceControlProxy.getDynamicDisplayInfo(mPhysicalDisplayId);
+            if (dynamicInfo == null) {
+                Slog.w(TAG, "Failed to refresh display properties: DynamicDisplayInfo is null");
+                return false;
+            }
+            IBinder token = getDisplayTokenLocked();
+            if (token == null) {
+                Slog.w(TAG, "Failed to refresh display properties: Display token is null");
+                return false;
+            }
+            SurfaceControl.DesiredDisplayModeSpecs modeSpecs =
+                    mSurfaceControlProxy.getDesiredDisplayModeSpecs(token);
+            if (modeSpecs == null) {
+                Slog.w(TAG, "Failed to refresh display properties: "
+                        + "DesiredDisplayModeSpecs is null");
+                return false;
+            }
+
+            return updateDisplayPropertiesLocked(mStaticDisplayInfo, dynamicInfo, modeSpecs);
+        }
+
+        private void logDisplayDiagnosticsLocked(String message, int activeSfModeId) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Display Diagnostics (b/507177835): ").append(message);
+            sb.append(" activeSfModeId=").append(activeSfModeId);
+            sb.append(", mPhysicalDisplayId=").append(mPhysicalDisplayId);
+
+            // Print physical modes reported by SurfaceFlinger
+            sb.append(", mSfDisplayModes=[");
+            if (mSfDisplayModes != null) {
+                for (int i = 0; i < mSfDisplayModes.length; i++) {
+                    if (i > 0) sb.append(", ");
+                    sb.append(mSfDisplayModes[i].id)
+                            .append(" (").append(mSfDisplayModes[i].width)
+                            .append("x").append(mSfDisplayModes[i].height)
+                            .append("@").append(mSfDisplayModes[i].peakRefreshRate).append("Hz)");
+                }
+            }
+            sb.append("]");
+
+            // Print logical modes mapped in DisplayManager
+            sb.append(", mSupportedModes=[");
+            for (int i = 0; i < mSupportedModes.size(); i++) {
+                if (i > 0) sb.append(", ");
+                Display.Mode logicalMode = mSupportedModes.valueAt(i).mMode;
+                sb.append(logicalMode.getModeId())
+                        .append(" (sfId=").append(logicalMode.getSfModeId())
+                        .append(", parent=").append(logicalMode.getParentModeId()).append(")");
+            }
+            sb.append("]");
+
+            Slog.d(TAG, sb.toString());
         }
     }
 

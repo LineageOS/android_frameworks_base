@@ -42,10 +42,10 @@ final class SelectionToolbarSessionWrapper implements SelectionToolbarSession {
     }
 
     @Override
-    public void update(boolean isLayoutRequired,
-            List<ToolbarMenuItem> menuItems, Rect contentRect, int suggestedWidth) {
+    public void update(boolean isLayoutRequired, List<ToolbarMenuItem> menuItems, Rect contentRect,
+            int suggestedWidth, Rect viewPortOnScreen) {
         mProvider.updateSession(mClientWrapper, isLayoutRequired, menuItems, contentRect,
-                suggestedWidth);
+                suggestedWidth, viewPortOnScreen);
     }
 
     @Override

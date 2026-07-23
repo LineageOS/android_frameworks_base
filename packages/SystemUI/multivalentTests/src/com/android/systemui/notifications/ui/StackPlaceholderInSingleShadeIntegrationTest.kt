@@ -16,10 +16,10 @@
 
 package com.android.systemui.notifications.ui
 
-import android.content.res.mainResources
 import android.platform.test.annotations.MotionTest
-import androidx.compose.runtime.Composable
+import android.testing.TestableLooper.RunWithLooper
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.onRoot
@@ -29,13 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import com.android.compose.snapshot.ObserveReadsRoot
-import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.keyguard.ui.composable.elements.notificationStackElementProvider
-import com.android.systemui.kosmos.testScope
-import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.fakeActiveMedia
 import com.android.systemui.media.remedia.data.repository.fakeMediaRepository
@@ -44,36 +40,20 @@ import com.android.systemui.motion.createSysUiComposeMotionTestRule
 import com.android.systemui.notifications.ui.composable.Notifications.Elements.NotificationScrim
 import com.android.systemui.notifications.ui.viewmodel.notificationScrimViewModel
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
-import com.android.systemui.qs.footer.domain.interactor.FakeFooterActionInteractor
-import com.android.systemui.qs.footerActionsInteractor
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.scene.sceneContainerTransitions
-import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.initialSceneKey
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.GoneScene
 import com.android.systemui.scene.ui.composable.SceneContainer
-import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
-import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
-import com.android.systemui.scene.ui.viewmodel.GoneUserActionsViewModel
+import com.android.systemui.scene.ui.composable.sceneContainerSetup
 import com.android.systemui.shade.domain.interactor.enableSingleShade
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.ui.composable.ShadeScene
-import com.android.systemui.shade.ui.composable.WithStatusIconContext
-import com.android.systemui.shade.ui.composable.shadeScene
-import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationScrollViewModel
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
-import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.DisposableHandle
-import kotlinx.coroutines.cancelChildren
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -81,12 +61,10 @@ import org.junit.runner.RunWith
 import platform.test.motion.compose.ComposeRecordingSpec
 import platform.test.motion.compose.MotionControl
 import platform.test.motion.compose.asDataPoint
-import platform.test.motion.compose.feature
 import platform.test.motion.compose.recordMotion
-import platform.test.motion.compose.runTest
 import platform.test.motion.golden.asDataPoint
 import platform.test.screenshot.DeviceEmulationSpec
-import platform.test.screenshot.Displays.Phone
+import platform.test.screenshot.Displays
 
 /**
  * Integration test for the Notification Stack Placeholder within the Single Shade.
@@ -100,36 +78,31 @@ import platform.test.screenshot.Displays.Phone
 @MotionTest
 @LargeTest
 @EnableSceneContainer
+@RunWithLooper
 class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
-    private val kosmos =
-        testKosmos().apply {
-            // Fake this interactor to avoid using a TestableLooper.
-            footerActionsInteractor = FakeFooterActionInteractor()
-        }
-    private val deviceSpec = DeviceEmulationSpec(Phone)
-    @get:Rule val rule = createSysUiComposeMotionTestRule(kosmos, deviceSpec)
 
-    private val disposableHandles = mutableListOf<DisposableHandle>()
+    val kosmos = testKosmos()
+
+    @get:Rule
+    val motionTestRule =
+        createSysUiComposeMotionTestRule(
+            kosmos,
+            DeviceEmulationSpec(Displays.Phone),
+            dynamicColorsVersion = DynamicColorsVersion.V1,
+        )
 
     @Before
-    fun setUp() {
-        with(kosmos) {
-            enableSingleShade()
-            usingMediaInComposeFragment = true
-            currentTilesInteractor.setTiles(List(4) { i -> TileSpec.create("Tile#$i") })
-        }
+    fun setupSceneContainer() {
+        kosmos.initialSceneKey = Scenes.Gone
+        kosmos.usingMediaInComposeFragment = true
+        kosmos.enableSingleShade()
+        kosmos.currentTilesInteractor.setTiles(List(4) { i -> TileSpec.create("Tile#$i") })
     }
 
     fun setupMediaForShade() {
         kosmos.fakeMediaRepository.currentMedia = mutableStateListOf(kosmos.fakeActiveMedia)
         val userMedia = MediaData(active = true)
         kosmos.mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
-    }
-
-    @After
-    fun tearDown() {
-        kosmos.testScope.coroutineContext.cancelChildren()
-        disposableHandles.forEach { it.dispose() }
     }
 
     @Test
@@ -179,105 +152,40 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
         )
     }
 
-    private fun assertShadeMotion(performGesture: TouchInjectionScope.() -> Unit) =
-        rule.runTest(60.seconds) {
-            // 1. Capture the placeholder's position reported upstream.
-            var stackScrollTop = Float.NaN
-            var stackBounds = YSpace(Float.NaN, Float.NaN)
-            disposableHandles.add(
-                kosmos.notificationScrollViewModel.stackScrollTop.observe { value ->
-                    stackScrollTop = value
-                }
-            )
-            disposableHandles.add(
-                kosmos.notificationScrollViewModel.stackBounds.observe { value ->
-                    stackBounds = value
-                }
-            )
-            val scrimViewModel = kosmos.notificationScrimViewModel
+    private fun assertShadeMotion(performGesture: TouchInjectionScope.() -> Unit) {
+        val sceneContainerSetup = kosmos.sceneContainerSetup
 
-            // 2. Record motion.
-            val motion =
-                recordMotion(
-                    content = { SceneContainerUnderTest() },
-                    recordingSpec =
-                        ComposeRecordingSpec(
-                            MotionControl(
-                                delayRecording = {
-                                    awaitCondition {
-                                        kosmos.sceneInteractor.transitionStateFlow.value.isIdle()
-                                    }
-                                }
-                            ) {
-                                performTouchInputAsync(onRoot()) { performGesture() }
-                                awaitCondition {
-                                    kosmos.sceneInteractor.transitionStateFlow.value.isIdle()
-                                }
-                            },
-                            recordBefore = false,
-                            recordAfter = false,
-                        ) {
-                            feature("scrim_position") {
-                                scrimViewModel.scrimBoundsInWindow?.topLeft.asDataPoint()
-                            }
-                            feature("scrim_size") {
-                                scrimViewModel.scrimBoundsInWindow?.size.asDataPoint()
-                            }
-                            feature(name = "stack_scroll_top") { stackScrollTop.asDataPoint() }
-                            feature(name = "stack_bounds") { stackBounds.asDataPoint() }
+        val motion =
+            motionTestRule.recordMotion(
+                content = { sceneContainerSetup.Content(Modifier) },
+                recordingSpec =
+                    ComposeRecordingSpec(
+                        MotionControl(delayReadyToPlay = { awaitIdle() }) {
+                            performTouchInputAsync(onRoot()) { performGesture() }
+                            // TODO: b/532078571 - awaitIdle instead, but that makes the test
+                            //  capture more frames, so do this in a separate change.
+                            awaitCondition { kosmos.sceneInteractor.transitionState.isIdle() }
                         },
-                )
+                        recordBefore = false,
+                        recordAfter = false,
+                    ) {
+                        val notificationScrimViewModel = kosmos.notificationScrimViewModel
+                        val notificationScrollViewModel = kosmos.notificationScrollViewModel
+                        feature("scrim_position") {
+                            notificationScrimViewModel.scrimBoundsInWindow?.topLeft.asDataPoint()
+                        }
+                        feature("scrim_size") {
+                            notificationScrimViewModel.scrimBoundsInWindow?.size.asDataPoint()
+                        }
+                        feature(name = "stack_scroll_top") {
+                            notificationScrollViewModel.stackScrollTop.value.asDataPoint()
+                        }
+                        feature(name = "stack_bounds") {
+                            notificationScrollViewModel.stackBounds.value.asDataPoint()
+                        }
+                    },
+            )
 
-            // 3. Verify.
-            assertThat(motion).timeSeriesMatchesGolden()
-        }
-
-    @Composable
-    private fun SceneContainerUnderTest() {
-        PlatformTheme {
-            WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                val viewModel =
-                    rememberViewModel("KosmosSceneContainerVM") {
-                        kosmos.sceneContainerViewModelFactory.create {}
-                    }
-
-                val goneScene = createGoneScene()
-
-                ObserveReadsRoot {
-                    SceneContainer(
-                        viewModel = viewModel,
-                        sceneByKey =
-                            mapOf(Scenes.Gone to goneScene, Scenes.Shade to kosmos.shadeScene),
-                        initialSceneKey = Scenes.Gone,
-                        transitionsBuilder = kosmos.sceneContainerTransitions,
-                        overlayByKey = mapOf(),
-                        dataSourceDelegator = kosmos.sceneDataSourceDelegator,
-                        sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
-                        sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
-                        onTransitionStart = { _, _ -> },
-                        onSnap = {},
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun createGoneScene(): GoneScene {
-        return GoneScene(
-            notificationStackScrollView = { kosmos.notificationScrollView },
-            notificationsPlaceholderViewModelFactory =
-                kosmos.notificationsPlaceholderViewModelFactory,
-            notificationStackElementProvider = { kosmos.notificationStackElementProvider },
-            viewModelFactory =
-                object : GoneUserActionsViewModel.Factory {
-                    override fun create(): GoneUserActionsViewModel {
-                        return GoneUserActionsViewModel(
-                            kosmos.shadeModeInteractor,
-                            kosmos.mainResources,
-                        )
-                    }
-                },
-        )
+        motionTestRule.assertThat(motion).timeSeriesMatchesGolden()
     }
 }

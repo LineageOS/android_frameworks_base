@@ -902,7 +902,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:permission="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS"
-            android:theme="@style/Theme.SystemUI.Dialog.Alert">
+            android:theme="@style/Theme.SystemUI.Dialog.Alert.PersonalContextConsent">
             <intent-filter android:priority="1">
                 <action android:name="android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -1380,7 +1380,7 @@
             android:singleUser="true"
             android:exported="true"
             android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
-            android:featureFlag="android.service.personalcontext.enable_halo_ace_rendering">
+            android:featureFlag="android.service.personalcontext.surface_based_workflows">
         </service>
 
         <service

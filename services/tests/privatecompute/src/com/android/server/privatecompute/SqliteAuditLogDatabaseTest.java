@@ -88,8 +88,8 @@ public class SqliteAuditLogDatabaseTest {
     @Test
     public void testWrite_populatesNewSchemaColumns() throws Exception {
         PersistableBundle bundle = new PersistableBundle();
-        /* @AuditFeature */ int testFeature = 1; // e.g., FEATURE_PROACTIVE_ASSISTANCE
-        /* @EntryType */ int testEntryType = 3; // e.g., ENTRY_TYPE_PROACTIVE_ASSISTANCE
+        @AuditLogDataEntry.AuditFeature int testFeature = 1; // e.g., FEATURE_PROACTIVE_ASSISTANCE
+        @AuditLogDataEntry.EntryType int testEntryType = 3; // e.g., ENTRY_TYPE_PROACTIVE_ASSISTANCE
         bundle.putInt("feature", testFeature);
         bundle.putInt("entry_type", testEntryType);
         bundle.putBoolean("is_limited_data", true);

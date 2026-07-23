@@ -88,7 +88,7 @@ public class ProxyAccessibilityServiceConnection extends AccessibilityServiceCon
             AccessibilityServiceInfo accessibilityServiceInfo, int id,
             Handler mainHandler, Object lock,
             AccessibilitySecurityPolicy securityPolicy,
-            SystemSupport systemSupport, AccessibilityTrace trace,
+            AccessibilitySystemSupport systemSupport, AccessibilityTrace trace,
             WindowManagerInternal windowManagerInternal,
             AccessibilityWindowManager awm, int displayId, int deviceId, @UserIdInt int userId) {
         super(/* userState= */null, context, componentName, accessibilityServiceInfo, id,

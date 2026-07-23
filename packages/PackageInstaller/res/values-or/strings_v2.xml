@@ -55,24 +55,15 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>କୁ ଅକ୍ଷମ କରାଯାଇଛି"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>କୁ ଇନଷ୍ଟଲ କରାଯାଇନାହିଁ"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"କିଛି ତ୍ରୁଟି ହୋଇଛି"</string>
-    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
-    <skip />
-    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
-    <skip />
-    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
-    <skip />
-    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
-    <skip />
-    <!-- no translation found for store_information (4195243014491461386) -->
-    <skip />
-    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
-    <skip />
-    <!-- no translation found for learn_more (6186130161634565700) -->
-    <skip />
-    <!-- no translation found for title_store_installed (381818133713397157) -->
-    <skip />
-    <!-- no translation found for title_store_updated (5988721477410113270) -->
-    <skip />
+    <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ଏହି ଆପ ଷ୍ଟୋରକୁ ଇନଷ୍ଟଲ କରିବେ?"</string>
+    <string name="registered_app_store_registered" msgid="8421438933011653044">"ଏହି ଆପ ଷ୍ଟୋର Android ସହ ପଞ୍ଜିକୃତ ଅଟେ"</string>
+    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ଏହି ଷ୍ଟୋରକୁ ଇନଷ୍ଟଲ କରିବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସରେ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ଏବଂ ପରିଚାଳନା କରିବାକୁ ଅନୁମତି ଦେବ"</string>
+    <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ଯେ କୌଣସି ଆପ ସମୀକ୍ଷା, ଡାଉନଲୋଡ ଏବଂ ଅପଡେଟ ଡେଭେଲପର, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>ଙ୍କ ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ"</string>
+    <string name="store_information" msgid="4195243014491461386">"ଷ୍ଟୋର ସୂଚନା"</string>
+    <string name="store_terms_policies_support" msgid="6499697841109746496">"ଷ୍ଟୋରର ସର୍ତ୍ତାବଳୀ, ନୀତି ଏବଂ ସପୋର୍ଟ"</string>
+    <string name="learn_more" msgid="6186130161634565700">"ଅଧିକ ଜାଣନ୍ତୁ"</string>
+    <string name="title_store_installed" msgid="381818133713397157">"ଷ୍ଟୋର ଇନଷ୍ଟଲ କରାଯାଇଛି"</string>
+    <string name="title_store_updated" msgid="5988721477410113270">"ଷ୍ଟୋର ଅପଡେଟ କରାଯାଇଛି"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ଏହି ଆପ ସାଧାରଣତଃ &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ରୁ ଅପଡେଟ ଗ୍ରହଣ କରେ। ଏକ ଭିନ୍ନ ସୋର୍ସକୁ ବ୍ୟବହାର କରି ଅପଡେଟ କରିବା ଫଳରେ ଆପଣ ଆପଣଙ୍କ ଟାବଲେଟରେ ଯେ କୌଣସି ସୋର୍ସରୁ ଭବିଷ୍ୟତର ଅପଡେଟଗୁଡ଼ିକ ପାଇପାରନ୍ତି। ଆପ କାର୍ଯ୍ୟକ୍ଷମତା ପରିବର୍ତ୍ତନ ହୋଇପାରେ।"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"ଏହି ଆପ ସାଧାରଣତଃ &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ରୁ ଅପଡେଟ ଗ୍ରହଣ କରେ। ଏକ ଭିନ୍ନ ସୋର୍ସକୁ ବ୍ୟବହାର କରି ଅପଡେଟ କରିବା ଫଳରେ ଆପଣ ଆପଣଙ୍କ ଟିଭିରେ ଯେ କୌଣସି ସୋର୍ସରୁ ଭବିଷ୍ୟତର ଅପଡେଟଗୁଡ଼ିକ ପାଇପାରନ୍ତି। ଆପ କାର୍ଯ୍ୟକ୍ଷମତା ପରିବର୍ତ୍ତନ ହୋଇପାରେ।"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"ଏହି ଆପ ସାଧାରଣତଃ &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ରୁ ଅପଡେଟ ଗ୍ରହଣ କରେ। ଏକ ଭିନ୍ନ ସୋର୍ସକୁ ବ୍ୟବହାର କରି ଅପଡେଟ କରିବା ଫଳରେ ଆପଣ ଆପଣଙ୍କ ଫୋନରେ ଯେ କୌଣସି ସୋର୍ସରୁ ଭବିଷ୍ୟତର ଅପଡେଟଗୁଡ଼ିକ ପାଇପାରନ୍ତି। ଆପ କାର୍ଯ୍ୟକ୍ଷମତା ପରିବର୍ତ୍ତନ ହୋଇପାରେ।"</string>

@@ -31,6 +31,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFa
 STACKTRACE:
 java.lang.AssertionError: Intentional failure for testing
 	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
 	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
 
 RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [36mSTARTED[0m
@@ -38,6 +39,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFa
 STACKTRACE:
 java.lang.AssertionError: Another intentional failure for testing
 	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail2(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
 	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
 
 RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [36mSTARTED[0m
@@ -50,6 +52,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 STACKTRACE:
 java.lang.AssertionError: Intentional failure in Test3
 	at com.android.ravenwoodtest.ravenrunner.manual.Test3.testFail(Test3.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
 	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
 
 RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [36mSTARTED[0m
@@ -108,6 +111,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFa
 STACKTRACE:
 java.lang.AssertionError: Intentional failure for testing
 	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
 	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
 
 RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [36mSTARTED[0m
@@ -115,6 +119,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFa
 STACKTRACE:
 java.lang.AssertionError: Another intentional failure for testing
 	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail2(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
 	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
 
 RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [36mSTARTED[0m
@@ -127,6 +132,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 STACKTRACE:
 java.lang.AssertionError: Intentional failure in Test3
 	at com.android.ravenwoodtest.ravenrunner.manual.Test3.testFail(Test3.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
 	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
 
 RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [36mSTARTED[0m
@@ -221,6 +227,189 @@ RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRa
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Exit status: 1
 
+=== SCENARIO: Process Reuse Sequential Run (Sharding 1) ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+1 tests found in RavenRunnerRavenTest3
+2 tests found in RavenRunnerRavenTest2
+Finding tests in RavenRunnerRavenTest1...
+Finding tests in RavenRunnerRavenTest2...
+Finding tests in RavenRunnerRavenTest3...
+#RAVENRUNNER-UNSTABLE-END
+Running 4 test classes with process reuse and sharding=1
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest1
+Module start: RavenRunnerRavenTest2
+Module start: RavenRunnerRavenTest3
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32mPASSED[0m: 2 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B [1;32mPASSED[0m: 1 [1;31mFAILED[0m: 2 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Intentional failure for testing
+	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Another intentional failure for testing
+	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail2(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testPass [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3 [1;32mPASSED[0m: 2 [1;31mFAILED[0m: 1 [1;33mSKIPPED[0m: 2
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testAssumptionFailed [1;33mSKIPPED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testAssumptionFailed [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Intentional failure in Test3
+	at com.android.ravenwoodtest.ravenrunner.manual.Test3.testFail(Test3.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testIgnored [1;33mSKIPPED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testIgnored [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32mPASSED[0m: 2 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B [1;32mPASSED[0m: 1 [1;31mFAILED[0m: 2 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3 [1;32mPASSED[0m: 2 [1;31mFAILED[0m: 1 [1;33mSKIPPED[0m: 2
+
+[1;36mFailed test methods:[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [1;31mFAILED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [1;31mFAILED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [1;31mFAILED[0m
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 1
+
+=== SCENARIO: Process Reuse Parallel Run (Sharding 4) ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+1 tests found in RavenRunnerRavenTest3
+2 tests found in RavenRunnerRavenTest2
+Finding tests in RavenRunnerRavenTest1...
+Finding tests in RavenRunnerRavenTest2...
+Finding tests in RavenRunnerRavenTest3...
+#RAVENRUNNER-UNSTABLE-END
+Running 4 test classes with process reuse and sharding=4
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest1
+Module start: RavenRunnerRavenTest2
+Module start: RavenRunnerRavenTest3
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [1;32mPASSED[0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32mPASSED[0m: 2 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A#testPass2 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B [1;32mPASSED[0m: 1 [1;31mFAILED[0m: 2 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Intentional failure for testing
+	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Another intentional failure for testing
+	at com.android.ravenwoodtest.ravenrunner.manual.Test2B.testFail2(Test2B.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [36mSTARTED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testPass [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3 [1;32mPASSED[0m: 2 [1;31mFAILED[0m: 1 [1;33mSKIPPED[0m: 2
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testAssumptionFailed [1;33mSKIPPED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testAssumptionFailed [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [1;31mFAILED[0m
+STACKTRACE:
+java.lang.AssertionError: Intentional failure in Test3
+	at com.android.ravenwoodtest.ravenrunner.manual.Test3.testFail(Test3.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.runSingleTest(SubprocessRunner.java:0)
+	at com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner.main(SubprocessRunner.java:0)
+
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testIgnored [1;33mSKIPPED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testIgnored [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass [1;32mPASSED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass [36mSTARTED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [1;32mPASSED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32mPASSED[0m: 2 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B [1;32mPASSED[0m: 1 [1;31mFAILED[0m: 2 [90mSKIPPED[0m: 0
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3 [1;32mPASSED[0m: 2 [1;31mFAILED[0m: 1 [1;33mSKIPPED[0m: 2
+
+[1;36mFailed test methods:[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail [1;31mFAILED[0m
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFail2 [1;31mFAILED[0m
+RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFail [1;31mFAILED[0m
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 1
+
+=== SCENARIO: Process Reuse Crash Detection (Should Fail) ===
+Progress bar enabled: false
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest4
+Finding tests in RavenRunnerRavenTest4...
+#RAVENRUNNER-UNSTABLE-END
+Running 1 test classes with process reuse and sharding=1
+#RAVENRUNNER-UNSTABLE-START
+[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH!!  file://[LOG_DIR]/RavenRunnerRavenTest4_worker_1.log[0m
+Module start: RavenRunnerRavenTest4
+RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4#testCrash [36mSTARTED[0m
+#RAVENRUNNER-UNSTABLE-END
+
+[1;36mAll tests finished!![0m
+[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH!!  file://[LOG_DIR]/RavenRunnerRavenTest4_worker_1.log[0m
+
+[1;36mCrashed test classes:[0m
+[1;31mRavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRavenTest4 CRASH[0m
+
+[1;36mRavenrunner log dir: file://[LOG_DIR][0m
+Exit status: 1
+
 === SCENARIO: Build Only ===
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
@@ -250,8 +439,11 @@ Usage:
   ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 
 Options:
-  --sharding NUMBER           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 50).
+  --sharding NUMBER           Number of parallel shards (threads) to use. Default is min(Runtime.getRuntime().availableProcessors(), 20).
   --show-log-path             Append the log file path to each class summary line.
+  --process-reuse             Reuse worker subprocesses across test classes (enabled by default).
+  --no-process-reuse          Disable reusing worker subprocesses across test classes.
+  --summary-only              Print only the sorted final summary lines without real-time logs or formatting.
   --color, --colors           Force enable colored output (even when redirected).
   --no-color, --no-colors     Force disable colored output.
   --progress                  Force enable advanced terminal progress bar (only in terminal).
@@ -390,4 +582,14 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32m
 
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Exit status: 0
+
+=== SCENARIO: Summary Only Mode ===
+#RAVENRUNNER-UNSTABLE-START
+#RAVENRUNNER-UNSTABLE-END
+#RAVENRUNNER-UNSTABLE-START
+#RAVENRUNNER-UNSTABLE-END
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 PASSED: 3 FAILED: 0 SKIPPED: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A PASSED: 2 FAILED: 0 SKIPPED: 0
+RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B PASSED: 1 FAILED: 2 SKIPPED: 0
+Exit status: 1
 

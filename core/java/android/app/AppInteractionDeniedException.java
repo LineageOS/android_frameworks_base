@@ -35,14 +35,14 @@ public class AppInteractionDeniedException extends AppInteractionException {
     /**
      * User denied the interaction.
      *
-     * <p>This implies that the user was shown a dialog and explicitly denied the access.
+     * <p>This means that the user was shown a dialog and explicitly denied the access.
      */
     public static final int REASON_USER_DENIED = 1;
 
     /**
      * Auto denied the interaction.
      *
-     * <p>This implies that the user was not shown a dialog and the interaction was denied by the
+     * <p>This means that the user was not shown a dialog and the interaction was denied by the
      * system automatically. This could happen because the user has previously denied the interaction
      * already.
      */

@@ -168,7 +168,6 @@ public final class DisplayHash implements Parcelable {
         }
     }
 
-    @SystemApi
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeLong(mTimeMillis);
@@ -178,7 +177,6 @@ public final class DisplayHash implements Parcelable {
         dest.writeByteArray(mHmac);
     }
 
-    @SystemApi
     @Override
     public int describeContents() {
         return 0;

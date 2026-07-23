@@ -12836,6 +12836,14 @@ public final class Settings {
                 "suppress_auto_battery_saver_suggestion";
 
         /**
+         * Whether the incompatible charger warning is disabled.
+         */
+        @Hide
+        @Readable
+        public static final String INCOMPATIBLE_CHARGER_WARNING_DISABLED =
+                "incompatible_charger_warning_disabled";
+
+        /**
          * List of packages, which data need to be unconditionally cleared before full restore.
          * Type: string
          */
@@ -14417,7 +14425,11 @@ public final class Settings {
 
         /**
          * An integer representing the Bluetooth Class of Device (CoD).
+         *
+         * @deprecated This setting is no longer supported.
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_DEPRECATE_BLUETOOTH_CLASS_OF_DEVICE)
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @SuppressLint("NoSettingsProvider")

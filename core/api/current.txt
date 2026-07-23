@@ -5446,15 +5446,13 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
-    method @NonNull public android.content.Intent createRequestAccessIntent(@NonNull String);
     method public void createSession(@NonNull android.app.AppInteractionSession.CreateParams, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.AppInteractionSession, android.app.AppInteractionException>);
-    method public int getAccessRequestState(@NonNull String);
-    field public static final int ACCESS_REQUEST_STATE_DENIED = 1; // 0x1
-    field public static final int ACCESS_REQUEST_STATE_GRANTED = 0; // 0x0
-    field public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2; // 0x2
-    field public static final String ACTION_MANAGE_AGENT_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_AGENT_APP_INTERACTION_ACCESS";
     field public static final String ACTION_MANAGE_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_APP_INTERACTION_ACCESS";
-    field public static final String ACTION_MANAGE_TARGET_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_TARGET_APP_INTERACTION_ACCESS";
+    field public static final String ACTION_MANAGE_INTERACTOR_ACCESS = "android.app.action.MANAGE_INTERACTOR_ACCESS";
+    field public static final String ACTION_MANAGE_INTERACTOR_TARGET_ACCESS = "android.app.action.MANAGE_INTERACTOR_TARGET_ACCESS";
+    field public static final String ACTION_MANAGE_TARGET_ACCESS = "android.app.action.MANAGE_TARGET_ACCESS";
+    field public static final String EXTRA_INTERACTOR_PACKAGE_NAME = "android.app.extra.INTERACTOR_PACKAGE_NAME";
+    field public static final String EXTRA_TARGET_PACKAGE_NAME = "android.app.extra.TARGET_PACKAGE_NAME";
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionSession implements AutoCloseable {
@@ -8728,6 +8726,7 @@ package android.app.admin {
     method public int addOverrideApn(@NonNull android.content.ComponentName, @NonNull android.telephony.data.ApnSetting);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK, conditional=true) public void addPersistentPreferredActivity(@Nullable android.content.ComponentName, android.content.IntentFilter, @NonNull android.content.ComponentName);
     method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void addResolvedDeviceWidePolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull java.util.concurrent.Executor, @NonNull android.app.admin.ResolvedDeviceWidePolicyCallback<T>);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void addResolvedPerUserPolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull java.util.concurrent.Executor, @NonNull android.app.admin.ResolvedPerUserPolicyCallback<T>);
     method public void addUserRestriction(@Nullable android.content.ComponentName, String);
     method public void addUserRestrictionGlobally(@NonNull String);
     method public boolean bindDeviceAdminServiceAsUser(@NonNull android.content.ComponentName, @NonNull android.content.Intent, @NonNull android.content.ServiceConnection, @NonNull android.content.Context.BindServiceFlags, @NonNull android.os.UserHandle);
@@ -8909,6 +8908,7 @@ package android.app.admin {
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean removeKeyPair(@NonNull String, int);
     method public boolean removeOverrideApn(@NonNull android.content.ComponentName, int);
     method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void removeResolvedDeviceWidePolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull android.app.admin.ResolvedDeviceWidePolicyCallback<T>);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void removeResolvedPerUserPolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull android.app.admin.ResolvedPerUserPolicyCallback<T>);
     method public boolean removeUser(@NonNull android.content.ComponentName, @NonNull android.os.UserHandle);
     method public boolean requestBugreport(@NonNull android.content.ComponentName);
     method @Deprecated public boolean resetPassword(String, int);
@@ -9408,6 +9408,10 @@ package android.app.admin {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public interface ResolvedDeviceWidePolicyCallback<T> {
     method public void onValueChanged(@NonNull android.app.admin.PolicyIdentifier<T>, @Nullable T, @Nullable T);
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public interface ResolvedPerUserPolicyCallback<T> {
+    method public void onValueChanged(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull android.os.UserHandle, @Nullable T, @Nullable T);
   }
 
   public class SecurityLog {
@@ -11543,6 +11547,7 @@ package android.companion {
     method @Nullable public CharSequence getDisplayName();
     method @FlaggedApi("android.companion.association_extra_permission") @NonNull public java.util.Set<String> getExtraPermissions();
     method public int getId();
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public String getObfuscatedId();
     method public int getSystemDataSyncFlags();
     method @FlaggedApi("android.companion.trust_pairing") @Nullable public int[] getTrustTypes();
     method @FlaggedApi("android.companion.support_ai_agent") public boolean isRemoteAiAgentSupported();
@@ -45430,17 +45435,6 @@ package android.service.persistentdata {
 
 }
 
-package android.service.personalcontext.hint {
-
-  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextHint {
-    method @NonNull public java.util.Set<android.service.personalcontext.hint.ContextHint> getAttributionHints();
-    method @NonNull public final java.time.Instant getCreationTime();
-    method @Nullable public java.time.Instant getPublishedTime();
-    method @Nullable public String getPublishingPackage();
-  }
-
-}
-
 package android.service.personalcontext.insight {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
@@ -49297,7 +49291,7 @@ package android.telephony {
     method @NonNull public String getPrimaryImei();
     method @Nullable @RequiresPermission(allOf={android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.ACCESS_COARSE_LOCATION}) public android.telephony.ServiceState getServiceState();
     method @Nullable @RequiresPermission(allOf={android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.ACCESS_COARSE_LOCATION}) public android.telephony.ServiceState getServiceState(int);
-    method @FlaggedApi("com.android.internal.telephony.flags.get_service_state_for_slot") @Nullable @RequiresPermission(allOf={android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.ACCESS_COARSE_LOCATION}) public android.telephony.ServiceState getServiceStateForSlot(int);
+    method @Nullable @RequiresPermission(allOf={android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.ACCESS_COARSE_LOCATION}) public android.telephony.ServiceState getServiceStateForSlot(int);
     method @Nullable public android.telephony.SignalStrength getSignalStrength();
     method public int getSimCarrierId();
     method @Nullable public CharSequence getSimCarrierIdName();
@@ -50391,7 +50385,7 @@ package android.telephony.ims {
     method @NonNull public java.util.Set<String> getFeatureTags();
     method public boolean getFlagRegistrationTypeEmergency();
     method public boolean getFlagVirtualRegistrationForEmergencyCall();
-    method @FlaggedApi("com.android.internal.telephony.flags.pcscf_address") @Nullable public String getPcscfAddress();
+    method @Nullable public String getPcscfAddress();
     method @Nullable public android.telephony.ims.SipDetails getSipDetails();
     method public int getTransportType();
     method public void writeToParcel(@NonNull android.os.Parcel, int);

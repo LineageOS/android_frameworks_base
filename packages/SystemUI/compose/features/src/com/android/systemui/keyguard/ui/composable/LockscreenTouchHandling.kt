@@ -74,7 +74,7 @@ fun LockscreenTouchHandling(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { viewModel.onClick(it.x, it.y) },
-                        onDoubleTap = { viewModel.onDoubleClick() },
+                        onDoubleTap = { viewModel.onDoubleTap() },
                         onLongPress = {
                             if (viewModel.isLongPressHandlingEnabled) {
                                 viewModel.onLongPress()

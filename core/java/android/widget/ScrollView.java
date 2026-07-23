@@ -36,6 +36,7 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.StrictMode;
+import android.os.SystemClock;
 import android.os.Trace;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -53,7 +54,6 @@ import android.view.ViewHierarchyEncoder;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.AnimationUtils;
 import android.view.flags.Flags;
 import android.view.inspector.InspectableProperty;
 
@@ -1520,7 +1520,8 @@ public class ScrollView extends FrameLayout {
             // Nothing to do.
             return;
         }
-        long duration = AnimationUtils.currentAnimationTimeMillis() - mLastScroll;
+        long now = SystemClock.uptimeMillis();
+        long duration = now - mLastScroll;
         if (duration > ANIMATED_SCROLL_GAP) {
             final int height = getHeight() - mPaddingBottom - mPaddingTop;
             final int bottom = getChildAt(0).getHeight();
@@ -1540,7 +1541,7 @@ public class ScrollView extends FrameLayout {
             }
             scrollBy(0, dy);
         }
-        mLastScroll = AnimationUtils.currentAnimationTimeMillis();
+        mLastScroll = now;
     }
 
     /**

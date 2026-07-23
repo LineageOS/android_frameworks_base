@@ -50,7 +50,7 @@ public class ReferrerIntent extends Intent {
     }
 
     ReferrerIntent(Parcel in) {
-        readFromParcel(in);
+        super(in);
         mReferrer = in.readString();
         mCallerToken = in.readStrongBinder();
     }

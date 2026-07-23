@@ -105,7 +105,7 @@ public class ProxyManagerTest {
     @Mock private AccessibilitySecurityPolicy mMockSecurityPolicy;
     @Mock private AccessibilityWindowManager mMockA11yWindowManager;
     @Mock private ProxyManager.SystemSupport mMockProxySystemSupport;
-    @Mock private AbstractAccessibilityServiceConnection.SystemSupport mMockConnectionSystemSupport;
+    @Mock private AccessibilitySystemSupport mMockConnectionSystemSupport;
     @Mock private AccessibilityTrace mMockA11yTrace;
     @Mock private WindowManagerInternal mMockWindowManagerInternal;
     @Mock private IAccessibilityServiceClient mMockAccessibilityServiceClient;

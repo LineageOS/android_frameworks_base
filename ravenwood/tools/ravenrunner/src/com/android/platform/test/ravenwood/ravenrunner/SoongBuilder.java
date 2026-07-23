@@ -17,8 +17,6 @@
 package com.android.platform.test.ravenwood.ravenrunner;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -67,26 +65,13 @@ public class SoongBuilder {
 
         System.out.println("Running build command: m " + String.join(" ", buildTargets));
 
-        File buildLogFile = new File(mLogDir, "ravenrunner-build.log");
         ProcessBuilder pb = new ProcessBuilder(cmd);
-        pb.redirectErrorStream(true);
-        try (FileOutputStream fos = new FileOutputStream(buildLogFile)) {
+        pb.inheritIO();
+        try {
             Process process = pb.start();
-            InputStream is = process.getInputStream();
-            byte[] buffer = new byte[4096];
-            int bytesRead;
-            while ((bytesRead = is.read(buffer)) != -1) {
-                if (!mIsTesting) {
-                    System.out.write(buffer, 0, bytesRead);
-                    System.out.flush();
-                }
-                fos.write(buffer, 0, bytesRead);
-                fos.flush();
-            }
             int exitCode = process.waitFor();
             if (exitCode != 0) {
                 System.err.println("Error: Build failed with exit code " + exitCode);
-                System.err.println("See build log: file://" + buildLogFile.getAbsolutePath());
                 return false;
             }
             return true;

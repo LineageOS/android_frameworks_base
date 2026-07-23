@@ -173,7 +173,7 @@ public class LabeledIntent extends Intent {
 
     @Hide
     protected LabeledIntent(Parcel in) {
-        readFromParcel(in);
+        super(in);
     }
     
     public void readFromParcel(Parcel in) {

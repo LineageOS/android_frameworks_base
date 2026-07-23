@@ -215,11 +215,10 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
-    field public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
-    field public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
-    field public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc
-    field public static final int ACCESS_FLAG_PREGRANTED = 1; // 0x1
-    field public static final int ACCESS_FLAG_UPGRADE_GRANTED = 2; // 0x2
+    field public static final int ACCESS_FLAG_MASK_ALL = 503; // 0x1f7
+    field public static final int ACCESS_FLAG_MASK_OTHER = 3; // 0x3
+    field public static final int ACCESS_FLAG_MASK_USER = 112; // 0x70
+    field public static final int ACCESS_FLAG_PREGRANTED = 256; // 0x100
   }
 
   public class AppOpsManager {
@@ -1002,6 +1001,7 @@ package android.companion {
     method @NonNull public android.companion.AssociationInfo.Builder setLastTimeConnected(long);
     method @FlaggedApi("android.companion.enable_data_sync") @NonNull public android.companion.AssociationInfo.Builder setMetadata(@NonNull android.os.PersistableBundle);
     method @NonNull public android.companion.AssociationInfo.Builder setNotifyOnDeviceNearby(boolean);
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public android.companion.AssociationInfo.Builder setObfuscatedId(@NonNull String);
     method @FlaggedApi("android.companion.association_verification") @NonNull public android.companion.AssociationInfo.Builder setPackagesToNotify(@Nullable java.util.List<String>);
     method @FlaggedApi("android.companion.support_ai_agent") @NonNull public android.companion.AssociationInfo.Builder setRemoteAiAgentSupported(boolean);
     method @NonNull public android.companion.AssociationInfo.Builder setRevoked(boolean);
@@ -1984,7 +1984,6 @@ package android.hardware.input {
   }
 
   public final class InputManager {
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.HARDWARE_TEST) public void addAllowedPeripheralApp(int, @NonNull String, @NonNull byte[]);
     method @FlaggedApi("com.android.input.flags.device_associations") @RequiresPermission("android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY") public void addUniqueIdAssociationByDescriptor(@NonNull String, @NonNull String);
     method @RequiresPermission("android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY") public void addUniqueIdAssociationByPort(@NonNull String, @NonNull String);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void clearAllControllerAxisRemappings(@NonNull android.hardware.input.InputDeviceIdentifier);
@@ -2003,7 +2002,6 @@ package android.hardware.input {
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void remapControllerButton(@NonNull android.hardware.input.InputDeviceIdentifier, int, int);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void remapControllerButtonToAxis(@NonNull android.hardware.input.InputDeviceIdentifier, int, int);
     method @RequiresPermission(android.Manifest.permission.REMAP_MODIFIER_KEYS) public void remapModifierKey(int, int);
-    method @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") @RequiresPermission(android.Manifest.permission.HARDWARE_TEST) public void removeAllowedPeripheralApp(int, @NonNull String);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void removeControllerAxisRemapping(@NonNull android.hardware.input.InputDeviceIdentifier, int);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void removeControllerButtonRemapping(@NonNull android.hardware.input.InputDeviceIdentifier, int);
     method @RequiresPermission("android.permission.CONTROLLER_REMAPPING") public void removeControllerButtonToAxisRemapping(@NonNull android.hardware.input.InputDeviceIdentifier, int);
@@ -3968,7 +3966,7 @@ package android.telephony {
     field public static final int UNKNOWN_CARRIER_ID_LIST_VERSION = -1; // 0xffffffff
   }
 
-  @FlaggedApi("android.security.auto_sim_pin_management") public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
+  public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
     ctor @FlaggedApi("android.security.sim_pin_auto_management_additions") public TelephonyManager.SimAutoPinManagementException(int, int);
   }
 

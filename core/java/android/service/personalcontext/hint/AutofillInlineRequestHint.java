@@ -189,10 +189,24 @@ public class AutofillInlineRequestHint extends ContextHint {
         return mTaskId;
     }
 
-    /** Returns the timestamp of the request. */
+    /**
+     * Returns the timestamp of the request.
+     *
+     * @deprecated Use {@link #getRequestTimestampMillis()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public Instant getRequestTimestamp() {
         return mRequestTimestamp;
+    }
+
+    /**
+     * Returns the timestamp of the request in milliseconds since epoch.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public long getRequestTimestampMillis() {
+        return mRequestTimestamp.toEpochMilli();
     }
 
     /** Returns the component name of the activity involved in autofill. */
@@ -232,8 +246,12 @@ public class AutofillInlineRequestHint extends ContextHint {
     /**
      * Returns the {@link FillEventHistory} for the most recent fill request that personal context
      * was used to fulfill, if any.
+     *
+     * @deprecated Use other methods to retrieve fill event history.
      */
     @Nullable
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Deprecated
     public FillEventHistory getFillEventHistory() {
         return mFillEventHistory;
     }
@@ -482,7 +500,10 @@ public class AutofillInlineRequestHint extends ContextHint {
          * Adds a token to the resulting {@link AutofillInlineRequestHint}.
          *
          * @param token the token to add
+         * @deprecated Token class is no longer used
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);

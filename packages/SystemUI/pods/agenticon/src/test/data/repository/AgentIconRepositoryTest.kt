@@ -24,7 +24,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.R
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.agenticon.domain.interactor.agentIconRepository
 import com.android.systemui.agenticon.domain.interactor.disableAgentIconSetting
 import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon

@@ -292,7 +292,7 @@ public class ContextWrapper extends Context {
     /**
      * {@inheritDoc Context#getCrateDir()}
      */
-    @Hide
+    @TestApi
     @NonNull
     @Override
     public File getCrateDir(@NonNull String cratedId) {
@@ -355,7 +355,7 @@ public class ContextWrapper extends Context {
     }
 
 
-    @Hide
+    @SystemApi
     @Override
     public @Nullable File getPreloadsFileCache() {
         return mBase.getPreloadsFileCache();
@@ -439,7 +439,7 @@ public class ContextWrapper extends Context {
         mBase.startActivity(intent);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void startActivityAsUser(Intent intent, UserHandle user) {
         mBase.startActivityAsUser(intent, user);
@@ -463,7 +463,7 @@ public class ContextWrapper extends Context {
         mBase.startActivity(intent, options);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void startActivityAsUser(Intent intent, @Nullable Bundle options, UserHandle user) {
         mBase.startActivityAsUser(intent, options, user);
@@ -612,7 +612,7 @@ public class ContextWrapper extends Context {
         mBase.sendBroadcastAsUser(intent, user, receiverPermission);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void sendBroadcastAsUser(Intent intent, UserHandle user,
             @Nullable String receiverPermission, @Nullable Bundle options) {
@@ -674,7 +674,7 @@ public class ContextWrapper extends Context {
                 scheduler, initialCode, initialData, initialExtras);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public void sendOrderedBroadcastMultiplePermissions(
             @NonNull Intent intent, @NonNull String[] receiverPermissions,
@@ -814,7 +814,7 @@ public class ContextWrapper extends Context {
                 scheduler, flags);
     }
 
-    @Hide
+    @SystemApi
     @Override
     @Nullable
     public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
@@ -824,7 +824,7 @@ public class ContextWrapper extends Context {
                 scheduler);
     }
 
-    @Hide
+    @SystemApi
     @Override
     @Nullable
     public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
@@ -859,7 +859,7 @@ public class ContextWrapper extends Context {
         mBase.unregisterReceiver(receiver);
     }
 
-    @Hide
+    @TestApi
     @Override
     @NonNull
     public List<IntentFilter> getRegisteredIntentFilters(@NonNull BroadcastReceiver receiver) {
@@ -1157,14 +1157,14 @@ public class ContextWrapper extends Context {
         return mBase.createPackageContext(packageName, flags);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public Context createPackageContextAsUser(String packageName, int flags, UserHandle user)
             throws PackageManager.NameNotFoundException {
         return mBase.createPackageContextAsUser(packageName, flags, user);
     }
 
-    @Hide
+    @SystemApi
     @Override
     public Context createContextAsUser(UserHandle user, @CreatePackageOptions int flags) {
         return mBase.createContextAsUser(user, flags);
@@ -1186,20 +1186,20 @@ public class ContextWrapper extends Context {
         return mBase.createContextForSdkInSandbox(sdkInfo, flags);
     }
 
-    @Hide
     @Override
     public Context createContextForSplit(String splitName)
             throws PackageManager.NameNotFoundException {
         return mBase.createContextForSplit(splitName);
     }
 
-    @Hide
+    @TestApi
     @Override
     public int getUserId() {
         return mBase.getUserId();
     }
 
-    @Hide
+    @TestApi
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @Override
     public UserHandle getUser() {
         return mBase.getUser();
@@ -1272,7 +1272,7 @@ public class ContextWrapper extends Context {
         return mBase.getDisplayNoVerify();
     }
 
-    @Hide
+    @TestApi
     @Override
     public int getDisplayId() {
         return mBase.getDisplayId();
@@ -1284,13 +1284,13 @@ public class ContextWrapper extends Context {
         return mBase.getAssociatedDisplayId();
     }
 
-    @Hide
+    @TestApi
     @Override
     public void updateDisplay(int displayId) {
         mBase.updateDisplay(displayId);
     }
 
-    @Hide
+    @TestApi
     @Override
     public void updateDeviceId(int deviceId) {
         mBase.updateDeviceId(deviceId);
@@ -1373,7 +1373,7 @@ public class ContextWrapper extends Context {
         return mBase.getIApplicationThread();
     }
 
-    @Hide
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @Override
     public IBinder getProcessToken() {
         return mBase.getProcessToken();
@@ -1409,7 +1409,7 @@ public class ContextWrapper extends Context {
         return mBase == null ? null : mBase.getAutofillOptions();
     }
 
-    @Hide
+    @TestApi
     @Override
     public void setAutofillOptions(AutofillOptions options) {
         if (mBase != null) {

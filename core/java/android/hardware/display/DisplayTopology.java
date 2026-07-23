@@ -640,6 +640,8 @@ public final class DisplayTopology implements Parcelable {
             mRoot.dump(pw);
             pw.decreaseIndent();
         }
+
+        pw.decreaseIndent();
     }
 
     @Override

@@ -1916,6 +1916,115 @@ public class LocalDisplayAdapterTest {
         assertThat(matches(defaultMode, displayMode3)).isTrue();
     }
 
+    @Test
+    @EnableFlags(com.android.server.display.feature.flags.Flags
+            .FLAG_ENABLE_DISPLAY_RESOLUTION_RECOVERY)
+    public void testActiveModeRecoversWhenActiveModeIsUnmapped() throws Exception {
+        SurfaceControl.DisplayMode displayMode1 = createFakeDisplayMode(0, 1920,
+                1080, 60f);
+        SurfaceControl.DisplayMode displayMode2 = createFakeDisplayMode(1, 1280,
+                720, 60f);
+
+        // 1. Register display with valid modes
+        SurfaceControl.DisplayMode[] modes = new SurfaceControl.DisplayMode[]{displayMode1,
+                displayMode2};
+        FakeDisplay display = new FakeDisplay(PORT_A, modes, 0 /* active mode 0 (valid) */,
+                0 /* default mode */);
+
+        setUpDisplay(display);
+        updateAvailableDisplays();
+
+        mAdapter.registerLocked();
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        DisplayDevice device = mListener.addedDisplays.get(0);
+        DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
+
+        // Find the logical mode that maps to physical mode 0 (which we set as active)
+        Display.Mode activeModeBefore = Arrays.stream(info.supportedModes)
+                .filter(m -> m.getSfModeId() == 0)
+                .findFirst()
+                .orElse(null);
+        assertThat(activeModeBefore).isNotNull();
+        assertThat(info.modeId).isEqualTo(activeModeBefore.getModeId());
+
+        // 2. Mutate physical displayMode2 specs dynamically (simulate specs drift)
+        displayMode2.peakRefreshRate = 120f;
+        // Update the active mode in the dynamic info to simulate SF state change
+        display.dynamicInfo.activeDisplayModeId = 1;
+
+        // 3. Send callback to switch active mode to displayMode2 (id=1)
+        mInjector.getTransmitter().sendOnModeAndFrameRateOverridesChanged(
+                display,
+                1 /* active physical mode ID 1 */,
+                8333333L /* renderPeriod for 120Hz */,
+                0L, 0L, null,
+                null);
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        // Apply changes and get updated info
+        device.applyPendingDisplayDeviceInfoChangesLocked();
+        final DisplayDeviceInfo updatedInfo = device.getDisplayDeviceInfoLocked();
+
+        // 4. Verify it recovered to a valid mode (not INVALID_MODE_ID)
+        assertThat(updatedInfo.modeId).isNotEqualTo(Display.Mode.INVALID_MODE_ID);
+
+        // Find the active mode in supported modes
+        Display.Mode activeMode = Arrays.stream(updatedInfo.supportedModes)
+                .filter(m -> m.getModeId() == updatedInfo.modeId)
+                .findFirst()
+                .orElse(null);
+        assertThat(activeMode).isNotNull();
+        // Verify it maps to physical mode 1 (which we activated)
+        assertThat(activeMode.getSfModeId()).isEqualTo(1);
+        // Verify it has the updated refresh rate
+        assertThat(activeMode.getRefreshRate()).isEqualTo(120f);
+    }
+
+    @Test
+    @DisableFlags(com.android.server.display.feature.flags.Flags
+            .FLAG_ENABLE_DISPLAY_RESOLUTION_RECOVERY)
+    public void testActiveModeDoesNotRecoverWhenFlagIsDisabled() throws Exception {
+        SurfaceControl.DisplayMode displayMode1 = createFakeDisplayMode(0, 1920,
+                1080, 60f);
+        SurfaceControl.DisplayMode displayMode2 = createFakeDisplayMode(1, 1280,
+                720, 60f);
+
+        // 1. Register display with valid modes
+        SurfaceControl.DisplayMode[] modes = new SurfaceControl.DisplayMode[]{displayMode1,
+                displayMode2};
+        FakeDisplay display = new FakeDisplay(PORT_A, modes, 0 /* active mode 0 */,
+                0 /* default mode */);
+
+        setUpDisplay(display);
+        updateAvailableDisplays();
+
+        mAdapter.registerLocked();
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        DisplayDevice device = mListener.addedDisplays.get(0);
+
+        // 2. Mutate physical displayMode2 specs dynamically (simulate specs drift)
+        displayMode2.peakRefreshRate = 120f;
+        display.dynamicInfo.activeDisplayModeId = 1;
+
+        // 3. Send callback to switch active mode to displayMode2 (id=1)
+        mInjector.getTransmitter().sendOnModeAndFrameRateOverridesChanged(
+                display,
+                1 /* active physical mode ID 1 */,
+                8333333L /* renderPeriod for 120Hz */,
+                0L, 0L, null,
+                null);
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        // Apply changes and get updated info
+        device.applyPendingDisplayDeviceInfoChangesLocked();
+        final DisplayDeviceInfo updatedInfo = device.getDisplayDeviceInfoLocked();
+
+        // 4. Verify it did NOT recover (modeId remains INVALID_MODE_ID)
+        assertThat(updatedInfo.modeId).isEqualTo(Display.Mode.INVALID_MODE_ID);
+    }
+
     private void initDisplayOffloadSession() {
         when(mDisplayOffloader.startOffload(Display.STATE_DOZE_SUSPEND)).thenReturn(true);
         when(mDisplayOffloader.allowAutoBrightnessInDoze()).thenReturn(true);

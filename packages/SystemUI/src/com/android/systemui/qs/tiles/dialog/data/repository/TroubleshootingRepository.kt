@@ -188,7 +188,7 @@ constructor(
     }
 
     private fun updateState(subject: String, resultCode: Int) {
-        val bundle = connectionFlow.value?.let { it.diagnosticUiInfos[subject] }
+        val bundle = connectionFlow.value?.let { it.getDiagnosticUiInfos()[subject] }
         val title = bundle?.getString(KEY_NAME_OF_PREFERENCE_UI_FOOTER, "") ?: ""
         val isVisible = resultCode != RESULT_SUCCESS && title.isNotEmpty()
         val entry = EntryState.Data(isVisible = isVisible, title = title)
@@ -211,7 +211,7 @@ constructor(
                 is NetworkTroubleshootingExtra.Cellular -> ISSUE_SUBJECT_IS_CELLULAR
             }
 
-        val bundle = connectionFlow.value?.let { it.diagnosticUiInfos[subjectKey] }
+        val bundle = connectionFlow.value?.let { it.getDiagnosticUiInfos()[subjectKey] }
 
         val action = bundle?.getString(KEY_ACTION_OF_PREFERENCE_UI_FOOTER)
         if (action.isNullOrEmpty()) {

@@ -81,6 +81,7 @@ class SplitModeLaunchRequestExecutor(
         }
 
         val activeNodes = nodes.take(leaves.size)
+        layoutManager.initLaunchLayout(splitRoot, leaves, activeNodes)
         layoutManager.layoutChildren(splitRoot, activeNodes, wct)
     }
 

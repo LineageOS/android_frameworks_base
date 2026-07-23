@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Saate vaadata ja kasutada teie lubatud rakenduste ekraanisisu, et aidata teil ülesandeid täita isegi siis, kui ekraan on lukus."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Ennetav abi"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Kasutab rakenduse ekraanikuva sisu, et saaksite näha soovitusi."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Seadmeülene autentimine"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Lubage usaldusväärsel seadmel see seade autentida ja avada."</string>
 </resources>

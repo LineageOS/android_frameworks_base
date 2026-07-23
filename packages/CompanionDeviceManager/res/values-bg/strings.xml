@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Вижда и взаимодейства със съдържанието на екрана на разрешените от вас приложения, за да ви помага да изпълнявате задачи дори когато екранът е заключен."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивна помощ"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Използва съдържанието на екрана на приложението, за да виждате предложения."</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Удостовер. м/у различни у-ва"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Разрешаване на надеждно устройство да удостоверява и отключва това устройство."</string>
 </resources>

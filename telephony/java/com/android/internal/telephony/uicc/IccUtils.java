@@ -17,6 +17,7 @@
 package com.android.internal.telephony.uicc;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.Resources;
 import android.content.res.Resources.NotFoundException;
@@ -33,6 +34,7 @@ import com.android.telephony.Rlog;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Various methods, useful for dealing with SIM data.
@@ -977,5 +979,98 @@ public class IccUtils {
             serializedFplmns[offset++] = (byte) 0xff;
         }
         return serializedFplmns;
+    }
+
+    /**
+     * Checks if two string AIDs match either exactly or as a two-way prefix. Returns true if {@code
+     * a.startsWith(b) || b.startsWith(a)}.
+     *
+     * <p>Under ISO/IEC 7816-4 Section 5.3.1.1, the card OS supports selecting an applet using a
+     * prefix of its AID. Checking in both directions ensures we catch cases where the caller passes
+     * a shorter prefix (e.g. to select ISD-R or ARA-M) or when we are matching against a longer
+     * restricted pattern.
+     */
+    public static boolean isEitherPrefixMatch(@Nullable String a, @Nullable String b) {
+        if (TextUtils.isEmpty(a) || TextUtils.isEmpty(b)) {
+            return false;
+        }
+        return a.startsWith(b) || b.startsWith(a);
+    }
+
+    /**
+     * Checks if two byte array AIDs match either exactly or as a two-way prefix. Returns true if
+     * either array starts with the contents of the other array.
+     */
+    public static boolean isEitherPrefixMatch(@Nullable byte[] a, @Nullable byte[] b) {
+        if (a == null || b == null || a.length == 0 || b.length == 0) {
+            return false;
+        }
+        int checkLen = Math.min(a.length, b.length);
+        for (int i = 0; i < checkLen; i++) {
+            if (a[i] != b[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Checks if the given AID matches any of the restricted AIDs (ISD-R, ARA-M, ARA-D, ISD,
+     * PKCS#15) using two-way prefix matching, or if it is null/empty (representing the default
+     * AID).
+     */
+    public static boolean isRestrictedAid(@Nullable String aid) {
+        if (TextUtils.isEmpty(aid)) {
+            return true;
+        }
+        String formattedAid = aid.trim().toUpperCase(Locale.ROOT);
+        return isEitherPrefixMatch(formattedAid, UiccConstants.AID_ISDR)
+                || isEitherPrefixMatch(formattedAid, UiccConstants.AID_ARAM)
+                || isEitherPrefixMatch(formattedAid, UiccConstants.AID_ARAD)
+                || isEitherPrefixMatch(formattedAid, UiccConstants.AID_ISD)
+                || isEitherPrefixMatch(formattedAid, UiccConstants.AID_PKCS15);
+    }
+
+    /**
+     * Checks if the given AID bytes match any of the restricted AIDs (ISD-R, ARA-M, ARA-D, ISD,
+     * PKCS#15) using two-way prefix matching, or if it is null/empty (representing the default
+     * AID).
+     */
+    public static boolean isRestrictedAid(@Nullable byte[] aid) {
+        if (aid == null || aid.length == 0) {
+            return true;
+        }
+        return isEitherPrefixMatch(aid, UiccConstants.AID_ISDR_BYTES)
+                || isEitherPrefixMatch(aid, UiccConstants.AID_ARAM_BYTES)
+                || isEitherPrefixMatch(aid, UiccConstants.AID_ARAD_BYTES)
+                || isEitherPrefixMatch(aid, UiccConstants.AID_ISD_BYTES)
+                || isEitherPrefixMatch(aid, UiccConstants.AID_PKCS15_BYTES);
+    }
+
+    /**
+     * Checks if the given AID matches a restricted or known AID using prefix or exact match and
+     * formats it accordingly.
+     *
+     * @param aid The AID string to check and format.
+     * @return The formatted AID string, or UiccConstants.AID_DEFAULT if the input is null or empty.
+     */
+    @NonNull
+    public static String getFormattedAid(String aid) {
+        if (TextUtils.isEmpty(aid)) {
+            return UiccConstants.AID_DEFAULT;
+        }
+        String formattedAid = aid.trim().toUpperCase(Locale.ROOT);
+        if (isEitherPrefixMatch(formattedAid, UiccConstants.AID_ISDR)) {
+            return UiccConstants.AID_ISDR;
+        } else if (isEitherPrefixMatch(formattedAid, UiccConstants.AID_ARAM)) {
+            return UiccConstants.AID_ARAM;
+        } else if (isEitherPrefixMatch(formattedAid, UiccConstants.AID_ARAD)) {
+            return UiccConstants.AID_ARAD;
+        } else if (isEitherPrefixMatch(formattedAid, UiccConstants.AID_ISD)) {
+            return UiccConstants.AID_ISD;
+        } else if (isEitherPrefixMatch(formattedAid, UiccConstants.AID_PKCS15)) {
+            return UiccConstants.AID_PKCS15;
+        }
+        return formattedAid;
     }
 }

@@ -72,6 +72,9 @@ public class ContextHintTest {
         assertThat(hint.getCreationTime()).isGreaterThan(Instant.ofEpochMilli(0));
         assertThat(hint.getCreationTime().toEpochMilli())
                 .isEqualTo(outputHint.getCreationTime().toEpochMilli());
+        assertThat(hint.getCreationTimeMillis()).isGreaterThan(0L);
+        assertThat(hint.getCreationTimeMillis())
+                .isEqualTo(outputHint.getCreationTimeMillis());
     }
 
     // Tests parceling and unparceling fields on the base ContextHint.
@@ -87,6 +90,9 @@ public class ContextHintTest {
         assertThat(hint.getCreationTime()).isGreaterThan(Instant.ofEpochMilli(0));
         assertThat(hint.getCreationTime().toEpochMilli())
                 .isEqualTo(outputHint.getCreationTime().toEpochMilli());
+        assertThat(hint.getCreationTimeMillis()).isGreaterThan(0L);
+        assertThat(hint.getCreationTimeMillis())
+                .isEqualTo(outputHint.getCreationTimeMillis());
     }
 
     // Tests parceling and unparceling fields on the base ContextHint.
@@ -102,6 +108,7 @@ public class ContextHintTest {
         assertThat(outputHint).isInstanceOf(BundleHint.class);
         assertThat(hint1.getHintId()).isEqualTo(outputHint.getHintId());
         assertThat(outputHint.getPublishedTime()).isNotNull();
+        assertThat(outputHint.getPublishedTimeMillis()).isGreaterThan(0L);
         assertThat(outputHint.getPublishingPackage()).isEqualTo(packageName);
         assertThat(outputHint.getAttributionHints()).containsExactly(hint2);
     }

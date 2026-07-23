@@ -1,0 +1,134 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.domain.interactor
+
+import android.app.role.roleManager
+import android.content.applicationContext
+import android.content.packageManager
+import android.content.testableContext
+import android.graphics.drawable.Icon
+import android.provider.Settings
+import com.android.systemui.agenticon.data.repository.agentEgressRepository
+import com.android.systemui.agenticon.data.repository.agentIconRepository
+import com.android.systemui.agenticon.data.repository.createPendingIntent
+import com.android.systemui.agenticon.data.repository.iconSceneRepository
+import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
+import com.android.systemui.agenticon.shared.agentIconLogger
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
+import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.user.domain.interactor.userLockedInteractor
+import com.android.systemui.util.settings.fakeSettings
+
+/** This must be called before [agentIconRepository] is created to take effect. */
+fun Kosmos.setAgentIconClickable(clickable: Boolean) {
+    testableContext.orCreateTestableResources.addOverride(
+        com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching,
+        clickable,
+    )
+}
+
+val Kosmos.agentEgressInteractor: AgentEgressInteractor by Kosmos.Fixture {
+    AgentEgressInteractorImpl(
+        repository = agentEgressRepository,
+        backgroundScope = backgroundScope,
+        logBuffer = agentIconLogger,
+    )
+}
+
+val Kosmos.iconSceneInteractor: IconSceneInteractor by Kosmos.Fixture {
+    IconSceneInteractorImpl(repository = iconSceneRepository)
+}
+
+var Kosmos.shortWhisperSceneInteractor: ShortWhisperSceneInteractor by Kosmos.Fixture {
+    ShortWhisperSceneInteractorImpl(repository = shortWhisperSceneRepository)
+}
+
+val Kosmos.fakeShortWhisperSceneInteractor by Kosmos.Fixture { FakeShortWhisperSceneInteractor() }
+
+val Kosmos.fakeAgentIconInteractor by Kosmos.Fixture { FakeAgentIconInteractor() }
+
+val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
+    AgentIconApiInteractor(
+        agentIconInteractor = agentIconInteractor,
+        iconSceneRepository = iconSceneRepository,
+        commandQueue = fakeCommandQueuePodInterface,
+        logBuffer = agentIconLogger,
+        agentEgressInteractor = agentEgressInteractor,
+        backgroundScope = backgroundScope,
+    )
+}
+
+val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
+    AgentIconInteractorImpl(
+        agentIconRepository = agentIconRepository,
+        iconSceneRepository = iconSceneRepository,
+        shortWhisperSceneRepository = shortWhisperSceneRepository,
+        backgroundScope = backgroundScope,
+        mainDispatcher = testDispatcher,
+        logBuffer = agentIconLogger,
+    )
+}
+
+var Kosmos.agentIconInteractor: AgentIconInteractor by Kosmos.Fixture { realAgentIconInteractor }
+
+val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
+    CurrentAssistantInteractor(
+        applicationContext = applicationContext,
+        roleManager = roleManager,
+        packageManager = packageManager,
+        selectedUserInteractor = selectedUserInteractor,
+        userLockedInteractor = userLockedInteractor,
+        backgroundScope = backgroundScope,
+        backgroundExecutor = fakeExecutor,
+        agentIconInteractor = agentIconInteractor,
+        logBuffer = agentIconLogger,
+    )
+}
+
+val Kosmos.defaultAgentIcon by Kosmos.Fixture {
+    UntrustedIconModel(
+        Icon.createWithResource("android", android.R.drawable.ic_menu_add),
+        "Default Icon 1",
+        "com.android.default",
+    )
+}
+
+val Kosmos.defaultAgentIconState by Kosmos.Fixture {
+    AgentDefaultStateModel(
+        "com.android.default",
+        defaultAgentIcon,
+        createPendingIntent(applicationContext),
+    )
+}
+
+fun Kosmos.enableAgentIconSetting() {
+    fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
+    agentIconRepository.start()
+    realAgentIconInteractor.start()
+}
+
+fun Kosmos.disableAgentIconSetting() {
+    fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 0)
+    agentIconRepository.start()
+    realAgentIconInteractor.start()
+}

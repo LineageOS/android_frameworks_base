@@ -118,7 +118,7 @@ constructor(
                     }
 
                     override fun onDoubleTap(e: MotionEvent): Boolean {
-                        touchHandlingInteractorLazy.get().onDoubleClick()
+                        touchHandlingInteractorLazy.get().onDoubleTap()
                         return true
                     }
 

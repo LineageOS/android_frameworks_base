@@ -33,8 +33,8 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.accessibility.AccessibilityManagerService;
 import com.android.server.accessibility.AccessibilityMotionEventBuilder;
+import com.android.server.accessibility.AccessibilitySystemSupport;
 import com.android.server.accessibility.EventStreamTransformation;
 
 /**
@@ -57,7 +57,7 @@ public class EventDispatcher {
     private static final int CLICK_LOCATION_ACCESSIBILITY_FOCUS = 1;
     private static final int CLICK_LOCATION_LAST_TOUCH_EXPLORED = 2;
 
-    private final AccessibilityManagerService mAms;
+    private final AccessibilitySystemSupport mSystemSupport;
     private Context mContext;
     // The receiver of motion events.
     private EventStreamTransformation mReceiver;
@@ -82,12 +82,12 @@ public class EventDispatcher {
     EventDispatcher(
             Context context,
             int displayId,
-            AccessibilityManagerService ams,
+            AccessibilitySystemSupport systemSupport,
             EventStreamTransformation receiver,
             TouchState state) {
         mContext = context;
         mDisplayId = displayId;
-        mAms = ams;
+        mSystemSupport = systemSupport;
         mReceiver = receiver;
         mState = state;
     }
@@ -196,9 +196,9 @@ public class EventDispatcher {
 
     AccessibilityEvent populateAccessibilityEvent(int type) {
         final int userId = enableConcurrentUiAutomation()
-                ? mAms.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
+                ? mSystemSupport.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
         AccessibilityEvent event = new AccessibilityEvent(type);
-        event.setWindowId(mAms.getActiveWindowId(userId));
+        event.setWindowId(mSystemSupport.getActiveWindowId(userId));
         event.setDisplayId(mDisplayId);
         return event;
     }
@@ -488,7 +488,7 @@ public class EventDispatcher {
 
     private int computeClickLocation(Point outLocation) {
         final int userId = enableConcurrentUiAutomation()
-                ? mAms.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
+                ? mSystemSupport.getUserAssignedToDisplay(mDisplayId) : UserHandle.USER_CURRENT;
         if (mState.getLastInjectedHoverEventForClick() != null) {
             final int lastExplorePointerIndex =
                     mState.getLastInjectedHoverEventForClick().getActionIndex();
@@ -496,16 +496,17 @@ public class EventDispatcher {
                     (int) mState.getLastInjectedHoverEventForClick().getX(lastExplorePointerIndex);
             outLocation.y =
                     (int) mState.getLastInjectedHoverEventForClick().getY(lastExplorePointerIndex);
-            if (!mAms.accessibilityFocusOnlyInActiveWindow(userId)
-                    || mState.getLastTouchedWindowId() == mAms.getActiveWindowId(userId)) {
-                if (mAms.getAccessibilityFocusClickPointInScreen(outLocation, userId)) {
+            if (!mSystemSupport.accessibilityFocusOnlyInActiveWindow(userId)
+                    || mState.getLastTouchedWindowId()
+                    == mSystemSupport.getActiveWindowId(userId)) {
+                if (mSystemSupport.getAccessibilityFocusClickPointInScreen(outLocation, userId)) {
                     return CLICK_LOCATION_ACCESSIBILITY_FOCUS;
                 } else {
                     return CLICK_LOCATION_LAST_TOUCH_EXPLORED;
                 }
             }
         }
-        if (mAms.getAccessibilityFocusClickPointInScreen(outLocation, userId)) {
+        if (mSystemSupport.getAccessibilityFocusClickPointInScreen(outLocation, userId)) {
             return CLICK_LOCATION_ACCESSIBILITY_FOCUS;
         }
         return CLICK_LOCATION_NONE;

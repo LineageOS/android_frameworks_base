@@ -696,7 +696,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
 
         @Override
-        public void writeFailureCounter(LskfIdentifier id, int count) {
+        public void writeFailureCounter(LskfIdentifier id, int count) throws IOException {
             mSpManager.writeFailureCounter(id, count);
         }
 
@@ -1822,11 +1822,8 @@ public class LockSettingsService extends ILockSettings.Stub {
      * profile_pwd file and synchronizing the filesystem. Skipped if the profile_pwd already exists
      * and is decryptable, indicating that migration has already been performed.
      *
-     * <p>Invariant: if the migration completes without throwing an error, there will be no legacy
-     * child profile lock files, nor keystore profile decrypt keys with legacy aliases.
-     *
      * @return true if the migration was performed, false if it was skipped due to the profile_pwd
-     *     already existing.
+     *     already existing or an I/O error occurring.
      */
     @VisibleForTesting
     boolean migrateChildProfileLockPasswordToProfileProtectorPwd(
@@ -1872,8 +1869,14 @@ public class LockSettingsService extends ILockSettings.Stub {
                     "Migrating child profile lock for profile %d to profile protector lock",
                     profileId);
             // Commit
-            mSpManager.encryptAndSaveProfilePassword(profileId, protectorId, parentSid, password);
-            mStorage.syncSyntheticPasswordState(profileId);
+            try {
+                mSpManager.encryptAndSaveProfilePassword(
+                        profileId, protectorId, parentSid, password);
+                mStorage.syncSyntheticPasswordState(profileId);
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to write profile password file", e);
+                return false;
+            }
         }
 
         // Only clean up AFTER successful commit
@@ -2517,13 +2520,20 @@ public class LockSettingsService extends ILockSettings.Stub {
                 if (piUserId != USER_ALL && piUserDecryptedPassword != null) {
                     long protectorId = getCurrentLskfBasedProtectorId(piUserId);
                     if (protectorId != SyntheticPasswordManager.NULL_PROTECTOR_ID) {
-                        mSpManager.tieProtectorToParent(
-                                mGateKeeperService,
-                                piUserId,
-                                protectorId,
-                                userId,
-                                piUserDecryptedPassword);
-                        mStorage.syncSyntheticPasswordState(piUserId);
+                        try {
+                            mSpManager.tieProtectorToParent(
+                                    mGateKeeperService,
+                                    piUserId,
+                                    protectorId,
+                                    userId,
+                                    piUserDecryptedPassword);
+                            mStorage.syncSyntheticPasswordState(piUserId);
+                        } catch (IOException e) {
+                            Slog.e(TAG, "Failed to tie protector to parent", e);
+                            // We couldn't re-tie the profile. Fortunately, this code seems to be
+                            // unnecessary now anyway, due to the profile Keystore keys now being in
+                            // their own namespace that isn't cleared above.
+                        }
                     }
                 }
                 if (piUserDecryptedPassword != null) {
@@ -3191,6 +3201,9 @@ public class LockSettingsService extends ILockSettings.Stub {
      * so that when future users are created they can also unlock it.
      *
      * <p>Called whenever the SP of a user is available, except in GSI.
+     *
+     * @throws IllegalStateException if the vendor auth secret failed to be stored. This is possible
+     *     only when justCreated=true and the device uses headless system user mode.
      */
     private void callToAuthSecretIfNeeded(
             @UserIdInt int userId, SyntheticPassword sp, boolean justCreated) {
@@ -3242,7 +3255,11 @@ public class LockSettingsService extends ILockSettings.Stub {
                 }
             }
             // Store the auth secret encrypted using the user's SP (which was just created).
-            mSpManager.writeVendorAuthSecret(authSecret, sp, userId);
+            try {
+                mSpManager.writeVendorAuthSecret(authSecret, sp, userId);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to write vendor auth secret file", e);
+            }
         } else {
             // The user already exists, so the auth secret should be stored encrypted
             // with that user's SP.
@@ -3267,10 +3284,13 @@ public class LockSettingsService extends ILockSettings.Stub {
     /**
      * Creates the synthetic password (SP) for the given user, protects it with an empty LSKF, and
      * protects the user's CE storage key and Keystore super keys with keys derived from the SP.
+     * Also initializes the vendor auth secret for the user.
      *
      * <p>This is called just once in the lifetime of the user: at user creation time (possibly
      * delayed until the time when Weaver is guaranteed to be available), or when upgrading from
      * Android 13 or earlier where users with no LSKF didn't necessarily have an SP.
+     *
+     * @throws RuntimeException if any part of the initialization fails
      */
     @VisibleForTesting
     SyntheticPassword initializeSyntheticPassword(int userId) {
@@ -3416,15 +3436,17 @@ public class LockSettingsService extends ILockSettings.Stub {
 
     /**
      * Changes the user's LSKF by creating an LSKF-based protector that uses the new LSKF (which may
-     * be empty) and replacing the old LSKF-based protector with it.  The SP itself is not changed.
-     * <p>
-     * Also maintains the invariants described in {@link SyntheticPasswordManager} by enrolling /
+     * be empty) and replacing the old LSKF-based protector with it. The SP itself is not changed.
+     *
+     * <p>Also maintains the invariants described in {@link SyntheticPasswordManager} by enrolling /
      * deleting the synthetic password into Gatekeeper as the LSKF is set / cleared, and asking
      * Keystore to delete the user's auth-bound keys when the LSKF is cleared.
+     *
+     * @throws IllegalStateException on failure
      */
     @GuardedBy("mSpManager")
-    private long setLockCredentialWithSpLocked(LockscreenCredential credential,
-            SyntheticPassword sp, int userId) {
+    private long setLockCredentialWithSpLocked(
+            LockscreenCredential credential, SyntheticPassword sp, int userId) {
         Slogf.i(TAG, "Changing lockscreen credential of user %d; newCredentialType=%s\n",
                 userId, LockPatternUtils.credentialTypeToString(credential.getType()));
         final int savedCredentialType = getCredentialTypeInternal(userId);
@@ -3432,39 +3454,49 @@ public class LockSettingsService extends ILockSettings.Stub {
         final long newProtectorId = mSpManager.createLskfBasedProtector(getGateKeeperService(),
                 credential, sp, userId);
         final Map<Integer, LockscreenCredential> profilePasswords;
-        if (!credential.isNone()) {
-            // not needed by synchronizeTiedChallengeForProfiles()
-            profilePasswords = null;
+        boolean success = false;
+        try {
+            if (!credential.isNone()) {
+                // not needed by synchronizeTiedChallengeForProfiles()
+                profilePasswords = null;
 
-            if (!mSpManager.hasSidForUser(userId)) {
-                mSpManager.newSidForUser(getGateKeeperService(), sp, userId);
-                mSpManager.verifyChallenge(getGateKeeperService(), sp, 0L, userId);
+                if (!mSpManager.hasSidForUser(userId)) {
+                    mSpManager.newSidForUser(getGateKeeperService(), sp, userId);
+                    mSpManager.verifyChallenge(getGateKeeperService(), sp, 0L, userId);
+                }
+
+                // When a new user is created, its CE storage is created in an unlocked state.
+                // Hence, when the user is started (or switched to), it would start in the
+                // RUNNING_UNLOCKED state.
+                // On "real life", the user is most likely always started before its LSKF is set, as
+                // the LSKF is set by the Settings app in the current user. But on tests /
+                // development, it's possible to set the LSKF before the user is started for the
+                // first time (for example, by calling `adb shell locksettings set-...`). Then when
+                // the user is started (for example, using `adb shell am start-user`), it would
+                // still start in the RUNNING_UNLOCKED (instead of RUNNING_LOCKED) state, which
+                // could cause issues down the line. So, the call below is made to avoid such
+                // scenario...
+                if (savedCredentialType == CREDENTIAL_TYPE_NONE) {
+                    lockUserIfItsNotRunning(userId);
+                }
+            } else {
+                // Cache any unified profile passwords. These will later be used to clear passwords
+                // in synchronizeTiedChallengeForProfiles().
+                profilePasswords = getDecryptedPasswordsForAllUnifiedProfiles(userId);
+
+                mSpManager.clearSidForUser(userId);
+                gateKeeperClearSecureUserId(userId);
+                unlockCeStorage(userId, sp);
+                unlockKeystore(userId, sp);
+                AndroidKeyStoreMaintenance.onUserLskfRemoved(userId);
+                removeBiometricsForUser(userId);
             }
-
-            // When a new user is created, its CE storage is created in an unlocked state. Hence,
-            // when the user is started (or switched to), it would start in the RUNNING_UNLOCKED
-            // state.
-            // On "real life", the user is most likely always started before its LSKF is set, as the
-            // LSKF is set by the Settings app in the current user. But on tests / development, it's
-            // possible to set the LSKF before the user is started for the first time (for example,
-            // by calling `adb shell locksettings set-...`). Then when the user is started (for
-            // example, using `adb shell am start-user`), it would still start in the
-            // RUNNING_UNLOCKED (instead of RUNNING_LOCKED) state, which could cause issues down the
-            // line. So, the call below is made to avoid such scenario...
-            if (savedCredentialType == CREDENTIAL_TYPE_NONE) {
-                lockUserIfItsNotRunning(userId);
+            success = true;
+        } finally {
+            if (android.security.Flags.checkForWriteErrorsToLocksettingsFiles() && !success) {
+                // This is reachable if newSidForUser() fails.
+                mSpManager.destroyLskfBasedProtector(newProtectorId, userId);
             }
-        } else {
-            // Cache any unified profile passwords. These will later be used to clear passwords in
-            // synchronizeTiedChallengeForProfiles().
-            profilePasswords = getDecryptedPasswordsForAllUnifiedProfiles(userId);
-
-            mSpManager.clearSidForUser(userId);
-            gateKeeperClearSecureUserId(userId);
-            unlockCeStorage(userId, sp);
-            unlockKeystore(userId, sp);
-            AndroidKeyStoreMaintenance.onUserLskfRemoved(userId);
-            removeBiometricsForUser(userId);
         }
         setCurrentLskfBasedProtectorId(newProtectorId, userId);
         invalidateCredentialTypeCaches(userId);

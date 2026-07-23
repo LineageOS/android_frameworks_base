@@ -27,7 +27,6 @@ import static com.android.server.pm.PackageManagerService.TAG;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
 import android.annotation.PccIdInt;
 import android.annotation.UserIdInt;
@@ -855,12 +854,12 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     public SigningDetails getSigningDetails() {
-        return signatures.mSigningDetails;
+        return signatures.getSigningDetails();
     }
 
     public PackageSetting setSigningDetails(SigningDetails signingDetails) {
         // TODO: Immutability
-        signatures.mSigningDetails = signingDetails;
+        signatures.setSigningDetails(signingDetails);
         onChanged();
         return this;
     }
@@ -1642,7 +1641,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
 
     @NonNull
     public SigningInfo getSigningInfo() {
-        return new SigningInfo(signatures.mSigningDetails);
+        return new SigningInfo(signatures.getSigningDetails());
     }
 
     @NonNull

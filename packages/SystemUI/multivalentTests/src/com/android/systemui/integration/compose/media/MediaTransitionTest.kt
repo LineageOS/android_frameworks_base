@@ -52,8 +52,8 @@ import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaDat
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.scene.initialSceneKey
-import com.android.systemui.scene.sceneContainerTransitions
 import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.sceneTransitionsBuilder
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
@@ -344,7 +344,7 @@ class MediaTransitionTest : IntegrationTestBase() {
                                 Scenes.Lockscreen to kosmos.lockscreenScene,
                             ),
                         initialSceneKey = kosmos.initialSceneKey,
-                        transitionsBuilder = kosmos.sceneContainerTransitions,
+                        transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
                         sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,

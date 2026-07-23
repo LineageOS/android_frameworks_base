@@ -20,7 +20,10 @@ import android.app.ActivityManager
 import android.app.WindowConfiguration
 import android.graphics.Rect
 import android.os.Binder
+import android.os.IBinder
 import android.window.WindowContainerToken
+import android.window.WindowContainerTransaction
+import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_SET_ALWAYS_ON_TOP
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.ShellTestCase
@@ -139,5 +142,19 @@ class BubbleUtilsTest : ShellTestCase() {
         assertThat(wct.changes[token.asBinder()]).isNotNull()
         val change = wct.changes[token.asBinder()]!!
         assertThat(change.interceptBackPressed).isFalse()
+    }
+
+    @Test
+    fun getExitBubbleTransaction_resetsAlwaysOnTop() {
+        val wct = getExitBubbleTransaction(bubbleHelper, token, captionInsetsOwner)
+
+        assertThat(wct.changes[token.asBinder()]).isNotNull()
+        assertThat(wct.alwaysOnTopChange(token.asBinder())).isFalse()
+    }
+
+    private fun WindowContainerTransaction.alwaysOnTopChange(token: IBinder): Boolean {
+        return hierarchyOps
+            .first { op -> op.container == token && op.type == HIERARCHY_OP_TYPE_SET_ALWAYS_ON_TOP }
+            .isAlwaysOnTop
     }
 }

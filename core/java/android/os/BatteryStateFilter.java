@@ -71,6 +71,90 @@ public final class BatteryStateFilter {
     }
 
     /**
+     * Returns whether the plugged in state is included in these properties.
+     *
+     * @return {@code true} if the plugged in state is included; {@code false} otherwise
+     */
+    public boolean isPluggedInIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_PLUGGED_IN) != 0;
+    }
+
+    /**
+     * Returns whether the battery defender active state is included in these properties.
+     *
+     * @return {@code true} if the battery defender active state is included;
+     *         {@code false} otherwise
+     */
+    public boolean isBatteryDefenderActiveIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE) != 0;
+    }
+
+    /**
+     * Returns whether the incompatible charging state is included in these properties.
+     *
+     * @return {@code true} if the incompatible charging state is included; {@code false} otherwise
+     */
+    public boolean isIncompatibleChargingIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING) != 0;
+    }
+
+    /**
+     * Returns whether the power save state is included in these properties.
+     *
+     * @return {@code true} if the power save state is included; {@code false} otherwise
+     */
+    public boolean isPowerSaveIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_POWER_SAVE) != 0;
+    }
+
+    /**
+     * Returns whether the extreme power save state is included in these properties.
+     *
+     * @return {@code true} if the extreme power save state is included; {@code false} otherwise
+     */
+    public boolean isExtremePowerSaveIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_EXTREME_POWER_SAVE) != 0;
+    }
+
+    /**
+     * Returns whether the state unknown (meaning that the battery cannot be detected)
+     * is included in these properties.
+     *
+     * @return {@code true} if the state unknown is included; {@code false} otherwise
+     */
+    public boolean isStateUnknownIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_STATE_UNKNOWN) != 0;
+    }
+
+    /**
+     * Returns whether the show battery percent setting state is included in these properties.
+     *
+     * @return {@code true} if the show battery percent setting state is included;
+     *         {@code false} otherwise
+     */
+    public boolean isShowBatteryPercentSettingIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING) != 0;
+    }
+
+    /**
+     * Returns whether the battery time remaining estimate is included in these properties.
+     *
+     * @return {@code true} if the battery time remaining estimate is included;
+     *         {@code false} otherwise
+     */
+    public boolean isBatteryTimeRemainingEstimateIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE) != 0;
+    }
+
+    /**
+     * Returns whether the plugged type is included in these properties.
+     *
+     * @return {@code true} if the plugged type is included; {@code false} otherwise
+     */
+    public boolean isPluggedTypeIncluded() {
+        return (mFlags & BatteryStateFlags.FLAG_PLUGGED_TYPE) != 0;
+    }
+    /**
      * Builder for {@link BatteryStateFilter}.
      */
     @Hide
@@ -94,11 +178,9 @@ public final class BatteryStateFilter {
          * @return this {@link Builder} instance
          */
         public @NonNull Builder setBatteryLevelIncluded(boolean included) {
-            if (included) {
-                mFlags |= BatteryStateFlags.FLAG_BATTERY_LEVEL;
-            } else {
-                mFlags &= ~BatteryStateFlags.FLAG_BATTERY_LEVEL;
-            }
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_BATTERY_LEVEL)
+                    : (mFlags & ~BatteryStateFlags.FLAG_BATTERY_LEVEL);
             return this;
         }
 
@@ -110,11 +192,138 @@ public final class BatteryStateFilter {
          * @return this {@link Builder} instance
          */
         public @NonNull Builder setBatteryStatusIncluded(boolean included) {
-            if (included) {
-                mFlags |= BatteryStateFlags.FLAG_BATTERY_STATUS;
-            } else {
-                mFlags &= ~BatteryStateFlags.FLAG_BATTERY_STATUS;
-            }
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_BATTERY_STATUS)
+                    : (mFlags & ~BatteryStateFlags.FLAG_BATTERY_STATUS);
+            return this;
+        }
+
+        /**
+         * Sets whether the plugged in state is included in the properties.
+         *
+         * @param included {@code true} if the plugged in state should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPluggedInIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_PLUGGED_IN)
+                    : (mFlags & ~BatteryStateFlags.FLAG_PLUGGED_IN);
+            return this;
+        }
+
+        /**
+         * Sets whether the battery defender active state is included in the properties.
+         *
+         * @param included {@code true} if the battery defender active state should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setBatteryDefenderActiveIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE)
+                    : (mFlags & ~BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE);
+            return this;
+        }
+
+        /**
+         * Sets whether the incompatible charging state is included in the properties.
+         *
+         * @param included {@code true} if the incompatible charging state should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setIncompatibleChargingIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING)
+                    : (mFlags & ~BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING);
+            return this;
+        }
+
+        /**
+         * Sets whether the power save state is included in the properties.
+         *
+         * @param included {@code true} if the power save state should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPowerSaveIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_POWER_SAVE)
+                    : (mFlags & ~BatteryStateFlags.FLAG_POWER_SAVE);
+            return this;
+        }
+
+        /**
+         * Sets whether the extreme power save state is included in the properties.
+         *
+         * @param included {@code true} if the extreme power save state should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setExtremePowerSaveIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_EXTREME_POWER_SAVE)
+                    : (mFlags & ~BatteryStateFlags.FLAG_EXTREME_POWER_SAVE);
+            return this;
+        }
+
+        /**
+         * Sets whether the state unknown (meaning that the battery cannot be detected)
+         * is included in the properties.
+         *
+         * @param included {@code true} if the state unknown should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setStateUnknownIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_STATE_UNKNOWN)
+                    : (mFlags & ~BatteryStateFlags.FLAG_STATE_UNKNOWN);
+            return this;
+        }
+
+        /**
+         * Sets whether the show battery percent setting state is included in the
+         * properties.
+         *
+         * @param included {@code true} if the show battery percent setting state should be
+         *                 included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setShowBatteryPercentSettingIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING)
+                    : (mFlags & ~BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING);
+            return this;
+        }
+
+        /**
+         * Sets whether the battery time remaining estimate is included in the properties.
+         *
+         * @param included {@code true} if the battery time remaining estimate should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setBatteryTimeRemainingEstimateIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE)
+                    : (mFlags & ~BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE);
+            return this;
+        }
+
+        /**
+         * Sets whether the plugged type is included in the properties.
+         *
+         * @param included {@code true} if the plugged type should be included;
+         *                 {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPluggedTypeIncluded(boolean included) {
+            mFlags = included
+                    ? (mFlags | BatteryStateFlags.FLAG_PLUGGED_TYPE)
+                    : (mFlags & ~BatteryStateFlags.FLAG_PLUGGED_TYPE);
             return this;
         }
     }

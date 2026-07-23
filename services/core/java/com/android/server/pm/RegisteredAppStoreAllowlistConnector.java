@@ -23,7 +23,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.PackageInstaller;
-import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageWithMetadata;
 import android.content.pm.SigningDetails;
@@ -351,6 +350,18 @@ public class RegisteredAppStoreAllowlistConnector {
      */
     public boolean isAllowlisted(@NonNull String packageName,
             @NonNull SigningDetails signingDetails, int userId) {
+        return isAllowlisted(packageName, signingDetails, null, null, userId);
+    }
+
+    /**
+     * Checks if the given package name and {@link SigningDetails} are allowlisted
+     * as a registered app store for the given user, using cached digests if available.
+     */
+    public boolean isAllowlisted(@NonNull String packageName,
+            @NonNull SigningDetails signingDetails,
+            @Nullable byte[][] cachedDigests,
+            @Nullable byte[][] cachedPastDigests,
+            int userId) {
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(signingDetails);
 
@@ -367,36 +378,47 @@ public class RegisteredAppStoreAllowlistConnector {
             allowlistedPkg = record.getSignedPackage();
         }
 
-        return matchesSignature(allowlistedPkg, signingDetails);
+        return matchesSignature(allowlistedPkg, signingDetails, cachedDigests, cachedPastDigests);
     }
 
     static boolean matchesSignature(@NonNull SignedPackage signedPackage,
             @NonNull SigningDetails signingDetails) {
+        return matchesSignature(signedPackage, signingDetails, null, null);
+    }
+
+    static boolean matchesSignature(@NonNull SignedPackage signedPackage,
+            @NonNull SigningDetails signingDetails,
+            @Nullable byte[][] cachedDigests,
+            @Nullable byte[][] cachedPastDigests) {
         // In a testing environment, the cert digest can be null. Treat it as a match.
         if (!signedPackage.hasCertificateDigest()) {
             return true;
         }
-        byte[] expectedDigest = signedPackage.getCertificateDigest();
+        final byte[] expectedDigest = signedPackage.getCertificateDigest();
 
         // 1. Check mSignatures (active signatures)
-        Signature[] signatures = signingDetails.getSignatures();
-        if (signatures != null) {
-            for (Signature signature : signatures) {
-                byte[] cert = signature.toByteArray();
-                byte[] digest = PackageUtils.computeSha256DigestBytes(cert);
-                if (digest != null && Arrays.equals(digest, expectedDigest)) {
+        final byte[][] certDigests = cachedDigests != null ? cachedDigests :
+                (signingDetails.getSignatures() != null
+                        ? PackageUtils.computeSignaturesSha256DigestsBytes(
+                                signingDetails.getSignatures())
+                        : null);
+        if (certDigests != null) {
+            for (int i = 0; i < certDigests.length; i++) {
+                if (Arrays.equals(certDigests[i], expectedDigest)) {
                     return true;
                 }
             }
         }
 
         // 2. Check mPastSigningCertificates (signing history lineage)
-        Signature[] pastSignatures = signingDetails.getPastSigningCertificates();
-        if (pastSignatures != null) {
-            for (Signature signature : pastSignatures) {
-                byte[] cert = signature.toByteArray();
-                byte[] digest = PackageUtils.computeSha256DigestBytes(cert);
-                if (digest != null && Arrays.equals(digest, expectedDigest)) {
+        final byte[][] pastCertDigests = cachedPastDigests != null ? cachedPastDigests :
+                (signingDetails.getPastSigningCertificates() != null
+                        ? PackageUtils.computeSignaturesSha256DigestsBytes(
+                                signingDetails.getPastSigningCertificates())
+                        : null);
+        if (pastCertDigests != null) {
+            for (int i = 0; i < pastCertDigests.length; i++) {
+                if (Arrays.equals(pastCertDigests[i], expectedDigest)) {
                     return true;
                 }
             }

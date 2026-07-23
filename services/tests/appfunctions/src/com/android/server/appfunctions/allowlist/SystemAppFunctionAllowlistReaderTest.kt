@@ -37,6 +37,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.server.appfunctions.ServiceConfig
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 import java.util.function.Consumer
 import org.junit.Before
 import org.junit.Rule
@@ -460,7 +462,7 @@ class SystemAppFunctionAllowlistReaderTest {
 
     @Test
     fun isAllowlisted_enforcesCacheCapacity_returnsCorrectResult() {
-        val agents = (1..50).map { "com.example.agent\$it" }
+        val agents = (1..5).map { "com.example.agent$it" }
         for (agent in agents) {
             setupPackageInfo(agent, SIGNATURE, 0)
         }
@@ -470,7 +472,7 @@ class SystemAppFunctionAllowlistReaderTest {
         }
         setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
 
-        for (i in 1..50) {
+        for (i in 1..3) {
             for (agent in agents) {
                 assertThat(allowlistReader.isAllowlisted(agent, TARGET_PACKAGE, 0).get()).isTrue()
                 assertThat(allowlistReader.isAllowlisted(agent, OTHER_TARGET_PACKAGE, 0).get())
@@ -523,6 +525,66 @@ class SystemAppFunctionAllowlistReaderTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(
+        android.app.appfunctions.flags.Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API
+    )
+    fun onAllowlistChanged_cacheIncomplete_notifiesAllPackages() {
+        val agent1 = "com.example.agent1"
+        val agent2 = "com.example.agent2"
+        val agent3 = "com.example.agent3"
+        setupPackageInfo(agent1, SIGNATURE, 0)
+        setupPackageInfo(agent2, SIGNATURE, 0)
+        setupPackageInfo(agent3, SIGNATURE, 0)
+
+        val agent1Signed = buildSignedPackage(agent1, SIGNATURE)
+        val agent2Signed = buildSignedPackage(agent2, SIGNATURE)
+        val agent3Signed = buildSignedPackage(agent3, SIGNATURE)
+        val targetSigned = buildSignedPackage(TARGET_PACKAGE)
+        val newTargetSigned = buildSignedPackage("com.example.newtarget")
+
+        // 1. Initial allowlist has 3 agents (> TEST_CACHE_SIZE of 2), making the cache incomplete
+        val initialMap = mapOf(
+            agent1Signed to listOf(targetSigned),
+            agent2Signed to listOf(targetSigned),
+            agent3Signed to listOf(targetSigned)
+        )
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, initialMap)
+
+        // Populate cache (so mCache is populated with 2 items and mIsCacheComplete = false)
+        allowlistReader.isAllowlisted(agent1, TARGET_PACKAGE, 0).get()
+
+        @Suppress("UNCHECKED_CAST")
+        val listenerCaptor =
+            ArgumentCaptor.forClass(Consumer::class.java)
+                as ArgumentCaptor<Consumer<AllowlistRequest>>
+
+        val listener = mock(AppFunctionAllowlistReader.AllowlistChangeListener::class.java)
+        allowlistReader.startObservingAllowlistChanges(listener)
+
+        verify(allowlistManager)
+            .addOnAllowlistChangedListener(any(), any(), listenerCaptor.capture())
+
+        // 2. Setup updated allowlist response (with different targets)
+        val updatedMap = mapOf(
+            agent1Signed to listOf(newTargetSigned),
+            agent2Signed to listOf(newTargetSigned),
+            agent3Signed to listOf(newTargetSigned)
+        )
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, updatedMap)
+
+        // Trigger change listener
+        listenerCaptor.value.accept(mock(AllowlistRequest::class.java))
+
+        // Since the previous cache was incomplete, we expect over-notification for all packages
+        verify(listener).onAllowlistChanged(agent1)
+        verify(listener).onAllowlistChanged(agent2)
+        verify(listener).onAllowlistChanged(agent3)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        android.app.appfunctions.flags.Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API
+    )
     fun onAllowlistChanged_targetsNotChanged_doesNotNotifyObserver() {
         setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
         val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
@@ -774,6 +836,188 @@ class SystemAppFunctionAllowlistReaderTest {
         assertThat(result).containsExactly(TARGET_PACKAGE)
     }
 
+
+    @Test
+    fun isAllowlisted_completeCache_agentNotInCache_fastPathReturnsFalse() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        setupPackageInfo(OTHER_AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        // System allowlist has 1 agent (<= TEST_CACHE_SIZE of 2), so cache is complete
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        // Populate complete cache
+        allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        // OTHER_AGENT_PACKAGE is missing and cache is complete, so should return false immediately
+        val result = allowlistReader.isAllowlisted(OTHER_AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun isAllowlisted_incompleteCache_agentNotInCache_fallsBackToRemoteQuery() {
+        val agent1 = "com.example.agent1"
+        val agent2 = "com.example.agent2"
+        val agent3 = "com.example.agent3"
+        setupPackageInfo(agent1, SIGNATURE, 0)
+        setupPackageInfo(agent2, SIGNATURE, 0)
+        setupPackageInfo(agent3, SIGNATURE, 0)
+
+        val agent1Signed = buildSignedPackage(agent1, SIGNATURE)
+        val agent2Signed = buildSignedPackage(agent2, SIGNATURE)
+        val agent3Signed = buildSignedPackage(agent3, SIGNATURE)
+        val targetSigned = buildSignedPackage(TARGET_PACKAGE)
+
+        // Remote allowlist has 3 items (> TEST_CACHE_SIZE of 2), so cache is incomplete
+        val allowlistMap = mapOf(
+            agent1Signed to listOf(targetSigned),
+            agent2Signed to listOf(targetSigned),
+            agent3Signed to listOf(targetSigned)
+        )
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        // 1. Populate the cache. The population query retrieves all entries.
+        // Since size of map (3) > TEST_CACHE_SIZE (2), cache is marked incomplete.
+        allowlistReader.isAllowlisted(agent1, TARGET_PACKAGE, 0).get()
+
+        // Verify queryAllowlist was called once for cache population
+        verify(allowlistManager, times(1)).queryAllowlist(any(), any(), any())
+
+        // 2. Query agent3, which is not in the cache (due to capacity eviction
+        // or initial population limit).
+        // Since mIsCacheComplete is false, it must NOT use the fast-path but execute a fallback query.
+        val result = allowlistReader.isAllowlisted(agent3, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+        // Verify queryAllowlist was called a second time (fallback query for agent3)
+        verify(allowlistManager, times(2)).queryAllowlist(any(), any(), any())
+    }
+
+    @Test
+    fun isAllowlisted_enforcesCacheCapacity_byCombinedAgentAndTargetCount() {
+        val agent1 = "com.example.agent1"
+        val agent2 = "com.example.agent2"
+        setupPackageInfo(agent1, SIGNATURE, 0)
+        setupPackageInfo(agent2, SIGNATURE, 0)
+
+        val agent1Signed = buildSignedPackage(agent1, SIGNATURE)
+        val agent2Signed = buildSignedPackage(agent2, SIGNATURE)
+        val target1 = buildSignedPackage("com.example.target1")
+        val target2 = buildSignedPackage("com.example.target2")
+
+        // TEST_CACHE_SIZE is 2.
+        // agent1 has 1 target (weight = 1 + 1 = 2).
+        // agent2 has 1 target (weight = 1 + 1 = 2).
+        // Map has total weight 4 (> TEST_CACHE_SIZE of 2).
+        val allowlistMap = mapOf(
+            agent1Signed to listOf(target1),
+            agent2Signed to listOf(target2)
+        )
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        // 1. Query agent1. This triggers cache population.
+        // Cache will populate with agent1 (weight = 2).
+        // agent2 will be skipped because it would exceed the weight limit of 2.
+        // mIsCacheComplete will be set to false.
+        assertThat(allowlistReader.isAllowlisted(agent1, "com.example.target1", 0).get()).isTrue()
+
+        // Verify queryAllowlist was called once for cache population
+        verify(allowlistManager, times(1)).queryAllowlist(any(), any(), any())
+
+        // 2. Query agent1 again. Since it is cached, this should NOT trigger a remote query.
+        assertThat(allowlistReader.isAllowlisted(agent1, "com.example.target1", 0).get()).isTrue()
+        verify(allowlistManager, times(1)).queryAllowlist(any(), any(), any())
+
+        // 3. Query agent2. Since it was skipped during population, this must
+        // trigger a fallback remote query.
+        assertThat(allowlistReader.isAllowlisted(agent2, "com.example.target2", 0).get()).isTrue()
+        // Verify queryAllowlist was called a second time (fallback query for agent2)
+        verify(allowlistManager, times(2)).queryAllowlist(any(), any(), any())
+    }
+
+
+
+    @Test
+    @RequiresFlagsEnabled(
+        android.app.appfunctions.flags.Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API
+    )
+    fun listenerUpdates_concurrencyControl_discardsStaleUpdates() {
+        // 1. Setup initial state and register listener
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+
+        // Trigger registration of the listener
+        allowlistReader.startObservingAllowlistChanges { CompletableFuture.completedFuture(null) }
+
+        // Capture the registered listener
+        @Suppress("UNCHECKED_CAST")
+        val listenerCaptor = ArgumentCaptor.forClass(Consumer::class.java) as ArgumentCaptor<Consumer<AllowlistRequest>>
+        verify(allowlistManager).addOnAllowlistChangedListener(any(), any(), listenerCaptor.capture())
+        val allowlistListener = listenerCaptor.value
+
+        // Setup initial cache population
+        val targetSignedPackage1 = buildSignedPackage("com.example.target1")
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, mapOf(agentSignedPackage to listOf(targetSignedPackage1)))
+
+        // Trigger read to populate cache initially
+        assertThat(allowlistReader.isAllowlisted(AGENT_PACKAGE, "com.example.target1", 0).get()).isTrue()
+
+        // Now setup mock to capture callbacks for subsequent queries (to simulate race)
+        val callbacks = mutableListOf<Consumer<AllowlistResponse>>()
+        doAnswer { invocation ->
+            @Suppress("UNCHECKED_CAST")
+            val consumer = invocation.arguments[2] as Consumer<AllowlistResponse>
+            callbacks.add(consumer)
+            null
+        }.`when`(allowlistManager).queryAllowlist(any(), any(), any())
+
+        // Trigger listener event 1 (simulating Change 1)
+        allowlistListener.accept(AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, Bundle()))
+
+        // Trigger listener event 2 (simulating Change 2)
+        allowlistListener.accept(AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, Bundle()))
+
+        // Verify we captured two queries
+        assertThat(callbacks).hasSize(2)
+        val callbackB = callbacks[0]
+        val callbackC = callbacks[1]
+
+        // Setup responses for B and C
+        val targetSignedPackage2 = buildSignedPackage("com.example.target2")
+        val targetSignedPackage3 = buildSignedPackage("com.example.target3")
+
+        val responseB = buildResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, mapOf(agentSignedPackage to listOf(targetSignedPackage2)))
+        val responseC = buildResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, mapOf(agentSignedPackage to listOf(targetSignedPackage3)))
+
+        // Complete C first (newer update)
+        callbackC.accept(responseC)
+        // Cache should now have target3
+        assertThat(allowlistReader.isAllowlisted(AGENT_PACKAGE, "com.example.target3", 0).get()).isTrue()
+
+        // Complete B last (older stale update)
+        callbackB.accept(responseB)
+
+        // Cache should STILL have target3, and NOT target2
+        assertThat(allowlistReader.isAllowlisted(AGENT_PACKAGE, "com.example.target3", 0).get()).isTrue()
+        assertThat(allowlistReader.isAllowlisted(AGENT_PACKAGE, "com.example.target2", 0).get()).isFalse()
+    }
+
+    private fun buildResponse(
+        status: Int,
+        allowlistMap: Map<SignedPackage, List<SignedPackage>>?,
+    ): AllowlistResponse {
+        val data = Bundle()
+        if (allowlistMap != null) {
+            val multiMap = SignedPackageMultiMap(allowlistMap)
+            data.putParcelable(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+                multiMap,
+            )
+        }
+        return AllowlistResponse(status, data)
+    }
 
     private fun setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner: Boolean) {
         context = mock(Context::class.java)

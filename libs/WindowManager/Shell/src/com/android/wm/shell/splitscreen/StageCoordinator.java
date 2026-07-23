@@ -2354,7 +2354,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
             // TODO (b/349828130): Can change to getState() fully after brief soak time.
             if (mSplitState.get() != currentSnapPosition) {
-                Log.wtf(TAG, "SplitState is " + mSplitState.get()
+                Log.wtf(TAG, "SplitState is " + mSplitState.get
+                        ()
                         + ", expected " + currentSnapPosition);
                 currentSnapPosition = mSplitState.get();
             }

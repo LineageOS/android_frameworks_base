@@ -113,8 +113,6 @@
     <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"ਇਸ ਵੱਲੋਂ ਕਾਰਜ ਪੂਰੇ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਨ ਲਈ, ਉਨ੍ਹਾਂ ਐਪਾਂ ਦੀ ਸਕ੍ਰੀਨ ਸਮੱਗਰੀ ਨੂੰ ਦੇਖਿਆ ਜਾ ਸਕਦਾ ਹੈ ਅਤੇ ਉਨ੍ਹਾਂ ਨਾਲ ਅੰਤਰਕਿਰਿਆ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਆਗਿਆ ਦਿੱਤੀ ਹੈ, ਭਾਵੇਂ ਸਕ੍ਰੀਨ ਲਾਕ ਹੋਵੇ।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ਚੁਸਤ ਸਹਾਇਤਾ"</string>
     <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ਇਸ ਵੱਲੋਂ ਐਪ ਦੀ ਸਕ੍ਰੀਨ ਸਮੱਗਰੀ ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਸੁਝਾਅ ਦੇਖ ਸਕੋ।"</string>
-    <!-- no translation found for trust_type_cross_device_authentication_title (115725098586224919) -->
-    <skip />
-    <!-- no translation found for trust_type_cross_device_authentication_summary (19004228929414973) -->
-    <skip />
+    <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ਕ੍ਰਾਸ-ਡੀਵਾਈਸ ਪ੍ਰਮਾਣੀਕਰਨ"</string>
+    <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ਇਸ ਡੀਵਾਈਸ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਅਤੇ ਅਣਲਾਕ ਕਰਨ ਲਈ ਕਿਸੇ ਭਰੋਸੇਯੋਗ ਡੀਵਾਈਸ ਨੂੰ ਆਗਿਆ ਦਿਓ।"</string>
 </resources>

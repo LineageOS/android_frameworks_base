@@ -107,12 +107,12 @@ public class SelectionToolbarProviderFactory {
 
         void updateSession(@NonNull SelectionToolbarClientWrapper clientWrapper,
                 boolean isLayoutRequired, List<ToolbarMenuItem> menuItems,
-                Rect contentRect, int suggestedWidth) {
+                Rect contentRect, int suggestedWidth, @NonNull Rect viewPortOnScreen) {
             mSerialExecutor.execute(() -> {
                 if (mService != null) {
                     try {
                         mService.updateSession(clientWrapper, isLayoutRequired, menuItems,
-                                contentRect, suggestedWidth);
+                                contentRect, suggestedWidth, viewPortOnScreen);
                     } catch (RemoteException e) {
                         Log.e(LOG_TAG, "Failed to call updateSession", e);
                     }

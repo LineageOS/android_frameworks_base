@@ -148,6 +148,16 @@ flag {
 }
 
 flag {
+    name: "check_for_write_errors_to_locksettings_files"
+    namespace: "security"
+    description: "Enable stricter checks for file write errors in LockSettingsService"
+    bug: "522871477"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_service_side_credential_type_cache"
     namespace: "security"
     description: "Enable credential type cache in LockSettingsService"

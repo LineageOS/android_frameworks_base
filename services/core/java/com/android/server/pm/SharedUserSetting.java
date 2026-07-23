@@ -127,7 +127,7 @@ public final class SharedUserSetting extends SettingBase implements SharedUserAp
         mDisabledPackagesSnapshot = new SnapshotCache.Sealed<>();
         // A SigningDetails seems to consist solely of final attributes, so
         // it is safe to copy the reference.
-        signatures.mSigningDetails = orig.signatures.mSigningDetails;
+        signatures.setSigningDetails(orig.signatures.getSigningDetails());
         signaturesChanged = orig.signaturesChanged;
         processes = new ArrayMap<>(orig.processes);
         mSnapshot = new SnapshotCache.Sealed<>();
@@ -397,7 +397,7 @@ public final class SharedUserSetting extends SettingBase implements SharedUserAp
     @NonNull
     @Override
     public SigningDetails getSigningDetails() {
-        return signatures.mSigningDetails;
+        return signatures.getSigningDetails();
     }
 
     @NonNull

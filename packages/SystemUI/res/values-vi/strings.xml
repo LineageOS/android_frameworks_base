@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Tự động xoay"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Màn hình bên ngoài"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Chọn một màn hình để mở rộng màn hình"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"Xong"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"Cài đặt"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"Đề xuất"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"Màn hình"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"Đang gia hạn"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Nút Cài đặt"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Nút phản hồi thích"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Nút phản hồi không thích"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"Yêu cầu cấp quyền truy cập để được trợ giúp cá nhân"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"Cho phép &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; truy cập vào bối cảnh cá nhân?"</string>
 </resources>

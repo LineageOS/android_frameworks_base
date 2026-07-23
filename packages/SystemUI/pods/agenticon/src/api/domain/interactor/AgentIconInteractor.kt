@@ -66,5 +66,9 @@ interface AgentIconInteractor {
     companion object {
         val TASK_WHISPER_DURATION: Duration = 5.seconds
         val CONTEXTUAL_WHISPER_DURATION: Duration = 30.seconds
+
+        private val WHISPER_TIMEOUT_DURATION: Duration = 5.seconds
+
+        fun Duration.withWhisperTimeout() = this + WHISPER_TIMEOUT_DURATION
     }
 }

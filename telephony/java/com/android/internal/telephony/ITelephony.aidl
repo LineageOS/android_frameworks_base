@@ -570,8 +570,9 @@ interface ITelephony {
      * @return The APDU response from the ICC card with the status appended at
      *            the end.
      */
-    String iccTransmitApduLogicalChannelByPort(int slotIndex, int portIndex, int channel, int cla,
-            int instruction, int p1, int p2, int p3, String data);
+    String iccTransmitApduLogicalChannelByPort(int slotIndex, int portIndex,
+            String callingPackage, int channel, int cla, int instruction,
+            int p1, int p2, int p3, String data);
 
     /**
      * Transmit an APDU to the ICC card over a logical channel.
@@ -591,9 +592,9 @@ interface ITelephony {
      * @return The APDU response from the ICC card with the status appended at
      *            the end.
      */
-    @UnsupportedAppUsage(trackingBug=171933273)
-    String iccTransmitApduLogicalChannel(
-            int subId, int channel, int cla, int instruction, int p1, int p2, int p3, String data);
+    String iccTransmitApduLogicalChannel(int subId, String callingPackage,
+            int channel, int cla, int instruction, int p1, int p2, int p3,
+            String data);
 
     /**
      * Transmit an APDU to the ICC card over the basic channel using the physical slot index and

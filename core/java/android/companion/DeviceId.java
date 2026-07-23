@@ -24,6 +24,7 @@ import android.net.MacAddress;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
@@ -76,7 +77,7 @@ public final class DeviceId implements Parcelable {
      * @return A system generated 128-bit key, or {@code null} if no key is assigned.
      *
      * To assign a 128-bit key to this device id, you must call
-     * {@link CompanionDeviceManager#setDeviceId(int, DeviceId)}.
+     * {@link CompanionDeviceManager#createAndSetDeviceId(int, DeviceId)}.
      */
     @Hide
     @FlaggedApi(Flags.FLAG_ASSOCIATION_VERIFICATION)
@@ -150,11 +151,12 @@ public final class DeviceId implements Parcelable {
 
         return Objects.equals(mCustomId, that.mCustomId)
                 && Objects.equals(mMacAddress, that.mMacAddress)
-                && Arrays.equals(mKey, that.mKey);
+                && MessageDigest.isEqual(mKey, that.mKey);
     }
 
     @Override
     public String toString() {
+        // Ignore the key in toString() since it is a security item.
         return "DeviceId{"
                 + "," + "mCustomId= " + mCustomId
                 + "," + "mMacAddress= " + mMacAddress
@@ -180,7 +182,7 @@ public final class DeviceId implements Parcelable {
          * identify a specific device.
          *
          * @param customId the custom device id
-         * @throws IllegalArgumentException length of the custom id must more than 1024
+         * @throws IllegalArgumentException length of the custom id must be at most 1024
          * characters to save disk space.
          */
         @NonNull
@@ -199,8 +201,6 @@ public final class DeviceId implements Parcelable {
          * identify a specific device.
          *
          * @param macAddress the remote device mac address
-         * @throws IllegalArgumentException length of the custom id must more than 1024
-         * characters to save disk space.
          */
         @NonNull
         public Builder setMacAddress(@Nullable MacAddress macAddress) {

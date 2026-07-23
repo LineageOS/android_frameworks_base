@@ -24,11 +24,12 @@ import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE
 import android.app.AppInteractionManager.ACCESS_FLAG_UPGRADE_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
-import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_DENIED
-import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_GRANTED
-import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
+import android.app.AppInteractionManagerInternal.ACCESS_ALLOWED
+import android.app.AppInteractionManagerInternal.ACCESS_DENIED
+import android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE
 import android.app.appfunctions.AppFunctionService
 import android.content.pm.SignedPackage
 import android.os.UserHandle
@@ -55,44 +56,39 @@ class AppIdAppInteractionAccessPolicy : Policy() {
 
     @Volatile var listener: OnAppInteractionAccessFlagsChangedListener? = null
 
-    fun GetStateScope.getAccessRequestState(
-        agentAppId: Int,
-        agentUserId: Int,
-        targetAppId: Int,
-        targetUserId: Int,
-    ): Int {
+    fun GetStateScope.checkAccess(interactorAppId: Int, targetAppId: Int, userId: Int): Int {
         if (
-            !anyInstalledPackageInUid(agentAppId, agentUserId) { isValidAgent(it, agentUserId) } ||
-                !anyInstalledPackageInUid(targetAppId, targetUserId) {
-                    isValidTarget(it, targetUserId)
-                }
+            !anyInstalledPackageInUid(interactorAppId, userId) { it.isInstalledForUser(userId) } ||
+                !anyInstalledPackageInUid(targetAppId, userId) { it.isInstalledForUser(userId) }
         ) {
-            return ACCESS_REQUEST_STATE_UNREQUESTABLE
+            return ACCESS_DENIED
         }
 
-        val flags = getAccessFlags(agentAppId, agentUserId, targetAppId, targetUserId)
+        val flags = getAccessFlags(interactorAppId, userId, targetAppId, userId)
         return if (isAccessGranted(flags)) {
-            ACCESS_REQUEST_STATE_GRANTED
+            ACCESS_ALLOWED
+        } else if (flags.hasBits(ACCESS_FLAG_UNREQUESTABLE)) {
+            ACCESS_DENIED
         } else {
-            ACCESS_REQUEST_STATE_DENIED
+            ACCESS_REQUESTABLE
         }
     }
 
     fun GetStateScope.getAccessFlags(
-        agentAppId: Int,
-        agentUserId: Int,
+        interactorAppId: Int,
+        interactorUserId: Int,
         targetAppId: Int,
         targetUserId: Int,
     ): Int {
         val targetUid = UserHandle.getUid(targetUserId, targetAppId)
-        return state.userStates[agentUserId]
-            ?.appIdAppInteractionAccessFlags[agentAppId]
+        return state.userStates[interactorUserId]
+            ?.appIdAppInteractionAccessFlags[interactorAppId]
             ?.get(targetUid) ?: 0
     }
 
     fun MutateStateScope.updateAccessFlags(
-        agentAppId: Int,
-        agentUserId: Int,
+        interactorAppId: Int,
+        interactorUserId: Int,
         targetAppId: Int,
         targetUserId: Int,
         flagMask: Int,
@@ -100,16 +96,18 @@ class AppIdAppInteractionAccessPolicy : Policy() {
     ): Boolean {
         validateFlags(flags, flagMask)
         val targetUid = UserHandle.getUid(targetUserId, targetAppId)
-        if (agentUserId !in newState.userStates || targetUserId !in newState.userStates) {
+        if (interactorUserId !in newState.userStates || targetUserId !in newState.userStates) {
             // Despite that we check UserManagerInternal.exists() in PermissionService, we may still
             // sometimes get race conditions between that check and the actual mutateState() call.
             // This should rarely happen but at least we should not crash.
-            Slog.e(LOG_TAG, "Unable to update permission flags for missing user $agentUserId")
+            Slog.e(LOG_TAG, "Unable to update permission flags for missing user $interactorUserId")
             return false
         }
 
         if (
-            !anyInstalledPackageInUid(agentAppId, agentUserId) { isValidAgent(it, agentUserId) } ||
+            !anyInstalledPackageInUid(interactorAppId, interactorUserId) {
+                isValidInteractor(it, interactorUserId)
+            } ||
                 !anyInstalledPackageInUid(targetAppId, targetUserId) {
                     isValidTarget(it, targetUserId)
                 }
@@ -117,18 +115,21 @@ class AppIdAppInteractionAccessPolicy : Policy() {
             return false
         }
 
-        val existingAgentState =
-            newState.userStates[agentUserId]?.appIdAppInteractionAccessFlags[agentAppId]
-        val oldFlags = existingAgentState?.get(targetUid) ?: 0
+        val existingInteractorState =
+            newState.userStates[interactorUserId]?.appIdAppInteractionAccessFlags[interactorAppId]
+        val oldFlags = existingInteractorState?.get(targetUid) ?: 0
         val newFlags = (oldFlags andInv flagMask) or (flags and flagMask)
         if (oldFlags == newFlags) {
             return false
         }
         val appIdAppInteractionAccessFlags =
-            newState.mutateUserState(agentUserId)!!.mutateAppIdAppInteractionAccessFlags()
-        val flags = appIdAppInteractionAccessFlags.mutateOrPut(agentAppId) { MutableIntIntMap() }
+            newState.mutateUserState(interactorUserId)!!.mutateAppIdAppInteractionAccessFlags()
+        val flags =
+            appIdAppInteractionAccessFlags.mutateOrPut(interactorAppId) { MutableIntIntMap() }
         flags.putWithDefault(targetUid, newFlags, 0)
-        listener?.onAppInteractionAccessFlagsChanged(UserHandle.getUid(agentUserId, agentAppId))
+        listener?.onAppInteractionAccessFlagsChanged(
+            UserHandle.getUid(interactorUserId, interactorAppId)
+        )
         return true
     }
 
@@ -162,9 +163,9 @@ class AppIdAppInteractionAccessPolicy : Policy() {
         }
     }
 
-    fun GetStateScope.getAgentPackageNames(userId: Int): List<String> = buildList {
+    fun GetStateScope.getInteractorPackageNames(userId: Int): List<String> = buildList {
         state.externalState.packageStates.forEach { packageName, packageState ->
-            if (isValidAgent(packageState, userId)) {
+            if (isValidInteractor(packageState, userId)) {
                 this += packageName
             }
         }
@@ -195,7 +196,7 @@ class AppIdAppInteractionAccessPolicy : Policy() {
     }
 
     // TODO(b/527071556): check the AF and CC allowlists
-    fun GetStateScope.isValidAgent(packageState: PackageState, userId: Int): Boolean {
+    fun GetStateScope.isValidInteractor(packageState: PackageState, userId: Int): Boolean {
         if (!packageState.isInstalledForUser(userId)) {
             return false
         }
@@ -206,26 +207,30 @@ class AppIdAppInteractionAccessPolicy : Policy() {
             return false
         }
 
-        if (state.externalState.agentAllowlist == null) {
+        if (state.externalState.interactorAllowlist == null) {
             return true
         }
 
-        return state.externalState.agentAllowlist?.any { isAllowlistedAgent(it, packageState) } ==
-            true
+        return state.externalState.interactorAllowlist?.any {
+            isAllowlistedInteractor(it, packageState)
+        } == true
     }
 
-    fun isAllowlistedAgent(allowedAgent: SignedPackage, possibleAgent: PackageState): Boolean {
+    fun isAllowlistedInteractor(
+        allowedInteractor: SignedPackage,
+        possibleInteractor: PackageState,
+    ): Boolean {
         if (
-            !(allowedAgent.isWildcardPackageName ||
-                allowedAgent.packageName == possibleAgent.packageName)
+            !(allowedInteractor.isWildcardPackageName ||
+                allowedInteractor.packageName == possibleInteractor.packageName)
         ) {
             return false
         }
 
-        return !allowedAgent.hasCertificateDigest() ||
-            possibleAgent.androidPackage
+        return !allowedInteractor.hasCertificateDigest() ||
+            possibleInteractor.androidPackage
                 ?.signingDetails
-                ?.hasSha256Certificate(allowedAgent.certificateDigest) == true
+                ?.hasSha256Certificate(allowedInteractor.certificateDigest) == true
     }
 
     private fun isValidTarget(packageState: PackageState, userId: Int): Boolean {
@@ -249,18 +254,20 @@ class AppIdAppInteractionAccessPolicy : Policy() {
         listener?.onStateMutated()
     }
 
-    override fun MutateStateScope.onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {
-        if (agentAllowlist == null) {
+    override fun MutateStateScope.onInteractorAllowlistChanged(
+        interactorAllowlist: Set<SignedPackage>?
+    ) {
+        if (interactorAllowlist == null) {
             // if the allowlist is null, then it isn't enforced, don't clean up state
             return
         }
 
-        if (agentAllowlist.any { it.isWildcardPackageName }) {
+        if (interactorAllowlist.any { it.isWildcardPackageName }) {
             return
         }
 
         val allowlistedAppIds = MutableIntSet()
-        agentAllowlist.forEachIndexed { _, signedPackage ->
+        interactorAllowlist.forEachIndexed { _, signedPackage ->
             allowlistedAppIds.add(
                 newState.externalState.packageStates[signedPackage.packageName]?.appId
                     ?: return@forEachIndexed
@@ -353,7 +360,7 @@ class AppIdAppInteractionAccessPolicy : Policy() {
         trimAccessFlags(packageState.appId, userId)
     }
 
-    // Checks if the given app ID is a valid agent or target, and removes any invalid entries.
+    // Checks if the given app ID is a valid interactor or target, and removes any invalid entries.
     private fun MutateStateScope.trimAccessFlags(
         appId: Int,
         userIdToTrim: Int = UserHandle.USER_ALL,
@@ -362,8 +369,9 @@ class AppIdAppInteractionAccessPolicy : Policy() {
             if (userIdToTrim != UserHandle.USER_ALL && userIdToTrim != userId) {
                 return@forEachIndexed
             }
-            val isValidAgent = anyInstalledPackageInUid(appId, userId) { isValidAgent(it, userId) }
-            if (!isValidAgent && appId in userState.appIdAppInteractionAccessFlags) {
+            val isValidInteractor =
+                anyInstalledPackageInUid(appId, userId) { isValidInteractor(it, userId) }
+            if (!isValidInteractor && appId in userState.appIdAppInteractionAccessFlags) {
                 newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags() -=
                     appId
             }
@@ -407,7 +415,7 @@ class AppIdAppInteractionAccessPolicy : Policy() {
     }
 
     interface OnAppInteractionAccessFlagsChangedListener {
-        fun onAppInteractionAccessFlagsChanged(agentUid: Int)
+        fun onAppInteractionAccessFlagsChanged(interactorUid: Int)
 
         fun onStateMutated()
     }

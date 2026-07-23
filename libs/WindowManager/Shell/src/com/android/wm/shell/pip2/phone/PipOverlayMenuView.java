@@ -19,6 +19,7 @@ package com.android.wm.shell.pip2.phone;
 import android.app.PendingIntent;
 import android.app.RemoteAction;
 import android.content.Context;
+import android.os.Trace;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.Button;
@@ -36,6 +37,8 @@ import java.util.List;
  * It is shown conditionally based on the presence of overlay actions in PictureInPictureParams.
  */
 public class PipOverlayMenuView extends FrameLayout {
+
+    private static final String TRACE_SECTION_SHOW_CTA = "PipOverlayMenu::showCta";
 
     private Button mPrimaryActionView;
     private Button mNonPrimaryActionView;
@@ -108,6 +111,7 @@ public class PipOverlayMenuView extends FrameLayout {
             }
         }
 
+        Trace.beginSection(TRACE_SECTION_SHOW_CTA);
         if (mPrimaryActionView != null) {
             if (primary != null) {
                 bindActionView(mPrimaryActionView, primary);
@@ -125,6 +129,7 @@ public class PipOverlayMenuView extends FrameLayout {
                 mNonPrimaryActionView.setVisibility(View.GONE);
             }
         }
+        Trace.endSection();
     }
 
     private boolean isSameAction(RemoteAction a, RemoteAction b) {

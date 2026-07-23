@@ -46,7 +46,7 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidTestingRunner::class)
 class EventDispatcherTest {
 
-    private val ams: AccessibilityManagerService = mock<AccessibilityManagerService>()
+    private val systemSupport: AccessibilityManagerService = mock<AccessibilityManagerService>()
     private val receiver: EventStreamTransformation = mock<EventStreamTransformation>()
 
     private lateinit var state: TouchState
@@ -57,11 +57,11 @@ class EventDispatcherTest {
 
     @Before
     fun setUp() {
-        state = TouchState(DEFAULT_DISPLAY, ams)
+        state = TouchState(DEFAULT_DISPLAY, systemSupport)
         dispatcher = EventDispatcher(
             mock<Context>(),
             DEFAULT_DISPLAY,
-            ams,
+            systemSupport,
             receiver,
             state
         )
@@ -73,7 +73,7 @@ class EventDispatcherTest {
         val displayId = 2
         val type = AccessibilityEvent.TYPE_TOUCH_INTERACTION_END
 
-        ams.stub { on { getActiveWindowId(anyInt()) } doReturn windowId }
+        systemSupport.stub { on { getActiveWindowId(anyInt()) } doReturn windowId }
         dispatcher.mDisplayId = displayId
         val event = dispatcher.populateAccessibilityEvent(type)
 

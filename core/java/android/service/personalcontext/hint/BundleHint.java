@@ -37,8 +37,11 @@ import android.service.personalcontext.Token;
  *
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that hints play in it.
+ *
+ * @deprecated BundleHint is no longer used.
  */
 @SystemApi
+@Deprecated
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class BundleHint extends ContextHint {
     private static final String KEY_DATA = "data";
@@ -126,8 +129,11 @@ public final class BundleHint extends ContextHint {
 
     /**
      * Builder used to create a {@link BundleHint}.
+     *
+     * @deprecated BundleHint is no longer used.
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Deprecated
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final Bundle mBundle = new Bundle();
@@ -159,9 +165,7 @@ public final class BundleHint extends ContextHint {
          * @deprecated Token class is no longer used
          */
         @Deprecated
-        @SystemApi
         @NonNull
-        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);
             return this;

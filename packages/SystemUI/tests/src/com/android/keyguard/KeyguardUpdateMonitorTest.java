@@ -26,7 +26,6 @@ import static android.hardware.biometrics.BiometricFingerprintConstants.FINGERPR
 import static android.hardware.biometrics.SensorProperties.STRENGTH_CONVENIENCE;
 import static android.hardware.biometrics.SensorProperties.STRENGTH_STRONG;
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_OPTICAL;
-import static android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 import static android.telephony.SubscriptionManager.DATA_ROAMING_DISABLE;
 import static android.telephony.SubscriptionManager.NAME_SOURCE_CARRIER_ID;
@@ -2757,14 +2756,12 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
         assertThat(mKeyguardUpdateMonitor.isDreamingWithOverlay()).isFalse();
     }
 
-    @EnableFlags(FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @Test
     public void isPlatformManaged_returnsCorrectlyOnInvalidSubscription() {
         assertThat(mKeyguardUpdateMonitor.isSimPinPlatformManaged(
                 SubscriptionManager.INVALID_SUBSCRIPTION_ID)).isFalse();
     }
 
-    @EnableFlags(FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @Test
     public void isPlatformManaged_returnsCorrectlyOnNonPlatformManaged() {
         TelephonyManager subInstance = mock(TelephonyManager.class);
@@ -2774,7 +2771,6 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
         assertThat(mKeyguardUpdateMonitor.isSimPinPlatformManaged(0)).isFalse();
     }
 
-    @EnableFlags(FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @Test
     public void isPlatformManaged_returnsCorrectlyOnPlatformManaged() {
         TelephonyManager subInstance = mock(TelephonyManager.class);
@@ -2782,16 +2778,6 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
                 TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED);
         when(mTelephonyManager.createForSubscriptionId(0)).thenReturn(subInstance);
         assertThat(mKeyguardUpdateMonitor.isSimPinPlatformManaged(0)).isTrue();
-    }
-
-    @DisableFlags(FLAG_AUTO_SIM_PIN_MANAGEMENT)
-    @Test
-    public void isPlatformManaged_returnsFalseIfFlagDisabled() {
-        TelephonyManager subInstance = mock(TelephonyManager.class);
-        when(subInstance.getSimAutoPinManagementEnrollmentStatus()).thenReturn(
-                TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED);
-        when(mTelephonyManager.createForSubscriptionId(0)).thenReturn(subInstance);
-        assertThat(mKeyguardUpdateMonitor.isSimPinPlatformManaged(0)).isFalse();
     }
 
     @Test

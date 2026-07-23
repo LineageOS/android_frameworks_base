@@ -285,6 +285,16 @@ class HandleMenuAnimator(
                         // extra relayout.
                         handleMenu.alpha = if (expand) 0f else 1f
                         handleMenu.isVisible = true
+                        if (Flags.enableAppHandleMenuAnimation()) {
+                            handleMenu.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                            handleView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                        }
+                    }
+                    doOnEnd {
+                        if (Flags.enableAppHandleMenuAnimation()) {
+                            handleMenu.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                            handleView.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                        }
                     }
                     addUpdateListener { animator ->
                         val progress = animator.animatedValue as Float

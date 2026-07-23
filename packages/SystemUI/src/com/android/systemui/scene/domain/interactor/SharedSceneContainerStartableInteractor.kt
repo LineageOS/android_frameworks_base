@@ -196,11 +196,6 @@ constructor(
                             forDoubleTapPowerGesture = true,
                         )
                     }
-                } else if (it == PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED) {
-                    switchToScene(
-                        Scenes.Occluded,
-                        "double tap power while not entered when going to sleep",
-                    )
                 }
             }
         }

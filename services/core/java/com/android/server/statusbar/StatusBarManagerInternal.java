@@ -16,6 +16,7 @@
 
 package com.android.server.statusbar;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ITransientNotificationCallback;
@@ -309,4 +310,9 @@ public interface StatusBarManagerInternal {
      *         user
      */
     boolean canSetAgentTask(String packageName, @UserIdInt int userId);
+
+    /**
+     * Notify system UI that a package is egressing data from PCC to an outside process
+     */
+    void notePccAppEgress(@NonNull String packageName, @UserIdInt int userId);
 }

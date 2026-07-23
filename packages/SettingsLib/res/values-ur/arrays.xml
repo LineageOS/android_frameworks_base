@@ -31,7 +31,7 @@
     <item msgid="7852381437933824454">"منقطع کیا جارہا ہے…"</item>
     <item msgid="5046795712175415059">"منقطع ہو گیا"</item>
     <item msgid="2473654476624070462">"ناکام"</item>
-    <item msgid="9146847076036105115">"مسدود"</item>
+    <item msgid="9146847076036105115">"بلاک کردہ"</item>
     <item msgid="4543924085816294893">"عارضی طور پر خراب کنکشن سے اجتناب کر رہا ہے"</item>
   </string-array>
   <string-array name="wifi_status_with_ssid">

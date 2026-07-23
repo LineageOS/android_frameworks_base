@@ -44,7 +44,7 @@ class ShortWhisperSceneRepository @Inject constructor() {
     /**
      * Timeout of the current whisper before we clean up its state.
      *
-     * This is usually 5 seconds more than the duration in screen of the whisper.
+     * This is usually 5 seconds more than the duration on screen of the whisper.
      */
     var currentTimeout by mutableStateOf<Duration?>(null)
         private set

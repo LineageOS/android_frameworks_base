@@ -43,6 +43,9 @@ import android.database.ContentObserver;
 import android.hardware.health.BatteryChargingPolicy;
 import android.hardware.health.HealthInfo;
 import android.hardware.health.V2_1.BatteryCapacityLevel;
+import android.hardware.usb.UsbManager;
+import android.hardware.usb.UsbPort;
+import android.hardware.usb.UsbPortStatus;
 import android.metrics.LogMaker;
 import android.os.BatteryManager;
 import android.os.BatteryManagerInternal;
@@ -332,7 +335,7 @@ public final class BatteryService extends SystemService {
     private ActivityManagerInternal mActivityManagerInternal;
 
     private HealthServiceWrapper mHealthServiceWrapper;
-    private BatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
+    BatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
     private ArrayDeque<Bundle> mBatteryLevelsEventQueue;
     private long mLastBatteryLevelChangedSentMs;
 
@@ -1823,9 +1826,80 @@ public final class BatteryService extends SystemService {
         }
     }
 
+    /**
+     * Checks if there are any incompatible chargers connected.
+     *
+     * Note: This method duplicates logic from
+     * {@code com.android.settingslib.Utils.containsIncompatibleChargers} because
+     * {@code services.core} cannot depend on the client-side {@code SettingsLib} library.
+     */
+    @SuppressLint("AndroidFrameworkRequiresPermission") // System server has MANAGE_USB
+    private boolean isIncompatibleCharging() {
+        try {
+            // Query settings for the current user since this is called from the system process.
+            if (Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.INCOMPATIBLE_CHARGER_WARNING_DISABLED, 0,
+                    UserHandle.USER_CURRENT) == 1) {
+                Slog.d(TAG, "isIncompatibleCharging: disabled");
+                return false;
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "isIncompatibleCharging()", e);
+            return false;
+        }
+
+        // Clear calling identity to query UsbManager with system privileges, as getPorts() and
+        // getStatus() require MANAGE_USB permission which the caller app may not have.
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            UsbManager usbManager = mContext.getSystemService(UsbManager.class);
+            if (usbManager == null) {
+                return false;
+            }
+            List<UsbPort> usbPortList = usbManager.getPorts();
+            if (usbPortList == null || usbPortList.isEmpty()) {
+                return false;
+            }
+            for (UsbPort usbPort : usbPortList) {
+                if (!usbPort.supportsComplianceWarnings()) {
+                    continue;
+                }
+                UsbPortStatus usbStatus = usbPort.getStatus();
+                if (usbStatus == null || !usbStatus.isConnected()) {
+                    continue;
+                }
+                int[] complianceWarnings = usbStatus.getComplianceWarnings();
+                if (complianceWarnings == null || complianceWarnings.length == 0) {
+                    continue;
+                }
+                for (int complianceWarningType : complianceWarnings) {
+                    if (android.hardware.usb.flags.Flags.enableUsbDataComplianceWarning()
+                            && android.hardware.usb.flags.Flags.enableInputPowerLimitedWarning()) {
+                        switch (complianceWarningType) {
+                            case UsbPortStatus.COMPLIANCE_WARNING_INPUT_POWER_LIMITED,
+                                    UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY -> {
+                                return true;
+                            }
+                        }
+                    } else {
+                        switch (complianceWarningType) {
+                            case UsbPortStatus.COMPLIANCE_WARNING_OTHER,
+                                    UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY -> {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+        return false;
+    }
+
     // Reduced IBatteryPropertiesRegistrar that implements getProperty for usage
     // in BatteryManager and enforce permissions.
-    private final class BatteryPropertiesRegistrar extends IBatteryPropertiesRegistrar.Stub {
+    final class BatteryPropertiesRegistrar extends IBatteryPropertiesRegistrar.Stub {
         @Override
         @RequiresPermission(value = android.Manifest.permission.BATTERY_STATS, conditional = true)
         public int getProperty(int id, final BatteryProperty prop) throws RemoteException {
@@ -1861,6 +1935,83 @@ public final class BatteryService extends SystemService {
                         return -1;
                     }
                     break;
+                case BatteryManager.BATTERY_PROPERTY_PLUGGED_IN:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    synchronized (mLock) {
+                        prop.setBoolean(mPlugType != BATTERY_PLUGGED_NONE);
+                        return 0;
+                    }
+                case BatteryManager.BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    synchronized (mLock) {
+                        if (mHealthInfo == null) {
+                            return -1;
+                        }
+                        boolean isBatteryDefenderActive = mHealthInfo.chargingState
+                                == BatteryManager.CHARGING_POLICY_ADAPTIVE_LONGLIFE;
+                        prop.setBoolean(isBatteryDefenderActive);
+                        return 0;
+                    }
+                case BatteryManager.BATTERY_PROPERTY_INCOMPATIBLE_CHARGING:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    boolean incompatibleCharging = isIncompatibleCharging();
+                    prop.setBoolean(incompatibleCharging);
+                    return 0;
+                case BatteryManager.BATTERY_PROPERTY_POWER_SAVE:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    PowerManager powerManager = mContext.getSystemService(PowerManager.class);
+                    boolean powerSave = powerManager != null && powerManager.isPowerSaveMode();
+                    prop.setBoolean(powerSave);
+                    return 0;
+                case BatteryManager.BATTERY_PROPERTY_EXTREME_POWER_SAVE:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    // Extreme power save is not supported in AOSP system server yet.
+                    prop.setBoolean(false);
+                    return 0;
+                case BatteryManager.BATTERY_PROPERTY_STATE_UNKNOWN:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    synchronized (mLock) {
+                        if (mHealthInfo == null) {
+                            return -1;
+                        }
+                        prop.setBoolean(!mHealthInfo.batteryPresent);
+                        return 0;
+                    }
+                case BatteryManager.BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    boolean showPercent = Settings.System.getIntForUser(
+                            /* cr= */ mContext.getContentResolver(),
+                            /* name= */ Settings.System.SHOW_BATTERY_PERCENT,
+                            /* def= */ 0,
+                            /* userId= */ UserHandle.USER_CURRENT) != 0;
+                    prop.setBoolean(showPercent);
+                    return 0;
+                case BatteryManager.BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    try {
+                        long timeRemaining = mBatteryStats.computeBatteryTimeRemaining();
+                        prop.setLong(timeRemaining);
+                        return 0;
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to compute battery time remaining estimate", e);
+                        return -1;
+                    }
+                case BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE:
+                    mContext.enforceCallingPermission(
+                            android.Manifest.permission.BATTERY_STATS, null);
+                    synchronized (mLock) {
+                        prop.setLong(mPlugType);
+                        return 0;
+                    }
+
             }
 
             return mHealthServiceWrapper.getProperty(id, prop);

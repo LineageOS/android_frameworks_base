@@ -19,6 +19,7 @@ package android.telephony;
 import static android.text.TextUtils.formatSimple;
 
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -121,7 +122,7 @@ public final class CellIdentityCdma extends CellIdentity {
     /**
      * @deprecated Legacy CDMA is unsupported.
      */
-    @Hide
+    @SystemApi
     @Deprecated
     @Override
     public @NonNull CellIdentityCdma sanitizeLocationInfo() {
@@ -220,7 +221,7 @@ public final class CellIdentityCdma extends CellIdentity {
     /**
      * @deprecated Legacy CDMA is unsupported.
      */
-    @Hide
+    @SystemApi
     @Deprecated
     @NonNull
     @Override

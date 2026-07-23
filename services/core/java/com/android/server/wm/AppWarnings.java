@@ -33,6 +33,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.Flags;
+import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
 import android.content.res.Configuration;
 import android.os.Build;
@@ -105,6 +106,9 @@ class AppWarnings {
     private SparseArray<DeprecatedTargetSdkVersionDialog> mDeprecatedTargetSdkVersionDialogs;
     private SparseArray<DeprecatedAbiDialog> mDeprecatedAbiDialogs;
     private SparseArray<PageSizeMismatchDialog> mPageSizeMismatchDialogs;
+    private SparseArray<RegisteredAppStoreLostStatusDialog> mRegisteredAppStoreLostStatusDialogs;
+    private SparseArray<RegisteredAppStoreGainedStatusDialog>
+            mRegisteredAppStoreGainedStatusDialogs;
 
     /** @see android.app.ActivityManager#alwaysShowUnsupportedCompileSdkWarning */
     private final ArraySet<ComponentName> mAlwaysShowUnsupportedCompileSdkWarningActivities =
@@ -265,6 +269,10 @@ class AppWarnings {
         mUiHandler.showPageSizeMismatchDialog(r);
     }
 
+    private void showRegisteredAppStoreTransitionDialogIfNeeded(ActivityRecord r) {
+        mUiHandler.showRegisteredAppStoreTransitionDialog(r);
+    }
+
     /**
      * Called when an activity is being started.
      *
@@ -277,6 +285,9 @@ class AppWarnings {
         showDeprecatedAbiDialogIfNeeded(r);
         if (Flags.appCompatOption16kb()) {
             showPageSizeMismatchDialogIfNeeded(r);
+        }
+        if (android.permission.flags.Flags.registeredAppStore()) {
+            showRegisteredAppStoreTransitionDialogIfNeeded(r);
         }
     }
 
@@ -525,6 +536,83 @@ class AppWarnings {
         }
     }
 
+    @UiThread
+    private void showRegisteredAppStoreTransitionDialogUiThread(@NonNull ActivityRecord ar) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return;
+        }
+        final int userId = getUserIdForActivity(ar);
+        PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+        if (pmi == null) {
+            return;
+        }
+
+        final boolean lostStatus = pmi.isRegisteredAppStoreLostStatus(ar.packageName, userId);
+        final boolean gainedStatus = pmi.isRegisteredAppStoreGainedStatus(ar.packageName, userId);
+        if (!lostStatus && !gainedStatus) {
+            return;
+        }
+
+        // Dismiss any existing transition dialogs for this user
+        if (mRegisteredAppStoreLostStatusDialogs != null) {
+            RegisteredAppStoreLostStatusDialog dialog =
+                    mRegisteredAppStoreLostStatusDialogs.get(userId);
+            if (dialog != null) {
+                dialog.dismiss();
+                mRegisteredAppStoreLostStatusDialogs.remove(userId);
+            }
+        }
+        if (mRegisteredAppStoreGainedStatusDialogs != null) {
+            RegisteredAppStoreGainedStatusDialog dialog =
+                    mRegisteredAppStoreGainedStatusDialogs.get(userId);
+            if (dialog != null) {
+                dialog.dismiss();
+                mRegisteredAppStoreGainedStatusDialogs.remove(userId);
+            }
+        }
+
+        final BaseDialog[] dialogRef = new BaseDialog[1];
+        Context context = getUiContextForActivity(ar);
+        context = new ContextThemeWrapper(context, context.getThemeResId()) {
+            @Override
+            public void startActivity(Intent intent) {
+                if (dialogRef[0] != null) {
+                    dialogRef[0].dismiss();
+                }
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                super.startActivity(intent);
+            }
+        };
+
+        if (lostStatus) {
+            RegisteredAppStoreLostStatusDialog dialog = new RegisteredAppStoreLostStatusDialog(
+                    AppWarnings.this,
+                    context,
+                    ar.packageName,
+                    userId);
+            dialogRef[0] = dialog;
+            dialog.show();
+
+            if (mRegisteredAppStoreLostStatusDialogs == null) {
+                mRegisteredAppStoreLostStatusDialogs = new SparseArray<>();
+            }
+            mRegisteredAppStoreLostStatusDialogs.put(userId, dialog);
+        } else if (gainedStatus) {
+            RegisteredAppStoreGainedStatusDialog dialog = new RegisteredAppStoreGainedStatusDialog(
+                    AppWarnings.this,
+                    context,
+                    ar.packageName,
+                    userId);
+            dialogRef[0] = dialog;
+            dialog.show();
+
+            if (mRegisteredAppStoreGainedStatusDialogs == null) {
+                mRegisteredAppStoreGainedStatusDialogs = new SparseArray<>();
+            }
+            mRegisteredAppStoreGainedStatusDialogs.put(userId, dialog);
+        }
+    }
+
     /**
      * Dismisses all warnings for the given package.
      * <p>
@@ -586,6 +674,26 @@ class AppWarnings {
                     && (name == null || name.equals(pageSizeMismatchDialog.mPackageName))) {
                 pageSizeMismatchDialog.dismiss();
                 mPageSizeMismatchDialogs.remove(userId);
+            }
+        }
+
+        // Hides the "registered app store transition" dialogs if necessary.
+        if (mRegisteredAppStoreLostStatusDialogs != null) {
+            RegisteredAppStoreLostStatusDialog dialog =
+                    mRegisteredAppStoreLostStatusDialogs.get(userId);
+            if (dialog != null
+                    && (name == null || name.equals(dialog.mPackageName))) {
+                dialog.dismiss();
+                mRegisteredAppStoreLostStatusDialogs.remove(userId);
+            }
+        }
+        if (mRegisteredAppStoreGainedStatusDialogs != null) {
+            RegisteredAppStoreGainedStatusDialog dialog =
+                    mRegisteredAppStoreGainedStatusDialogs.get(userId);
+            if (dialog != null
+                    && (name == null || name.equals(dialog.mPackageName))) {
+                dialog.dismiss();
+                mRegisteredAppStoreGainedStatusDialogs.remove(userId);
             }
         }
     }
@@ -728,6 +836,7 @@ class AppWarnings {
         private static final int MSG_SHOW_DEPRECATED_TARGET_SDK_DIALOG = 5;
         private static final int MSG_SHOW_DEPRECATED_ABI_DIALOG = 6;
         private static final int MSG_SHOW_PAGE_SIZE_APP_MISMATCH_DIALOG = 7;
+        private static final int MSG_SHOW_REGISTERED_APP_STORE_TRANSITION_DIALOG = 8;
 
         public UiHandler(Looper looper) {
             super(looper, null, true);
@@ -764,6 +873,10 @@ class AppWarnings {
                     final ActivityRecord ar = (ActivityRecord) msg.obj;
                     showPageSizeMismatchDialogUiThread(ar);
                 } break;
+                case MSG_SHOW_REGISTERED_APP_STORE_TRANSITION_DIALOG: {
+                    final ActivityRecord ar = (ActivityRecord) msg.obj;
+                    showRegisteredAppStoreTransitionDialogUiThread(ar);
+                } break;
             }
         }
 
@@ -799,6 +912,11 @@ class AppWarnings {
         public void showPageSizeMismatchDialog(ActivityRecord r) {
             removeMessages(MSG_SHOW_PAGE_SIZE_APP_MISMATCH_DIALOG);
             obtainMessage(MSG_SHOW_PAGE_SIZE_APP_MISMATCH_DIALOG, r).sendToTarget();
+        }
+
+        public void showRegisteredAppStoreTransitionDialog(ActivityRecord r) {
+            removeMessages(MSG_SHOW_REGISTERED_APP_STORE_TRANSITION_DIALOG);
+            obtainMessage(MSG_SHOW_REGISTERED_APP_STORE_TRANSITION_DIALOG, r).sendToTarget();
         }
     }
 

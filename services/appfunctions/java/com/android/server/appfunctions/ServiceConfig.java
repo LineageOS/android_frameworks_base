@@ -64,7 +64,13 @@ public interface ServiceConfig {
      */
     int getAppFunctionMetadataChangeDebounceMilliseconds();
 
-    /** Returns the maximum number of agent packages whose allowlists can be cached. */
+
+    /**
+     * Returns the maximum number of cached allowlist entries that can be cached.
+     *
+     * <p>The cache size is calculated as the sum of the number of agent packages and their
+     * corresponding target packages.
+     */
     int getAppFunctionAllowlistCacheSize();
 
     /** Returns the debounce time in milliseconds for app function enabled state changes. */

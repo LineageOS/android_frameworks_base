@@ -92,7 +92,7 @@ constructor(
         ) { activeChips, visibleHuns ->
             activeChips
                 .asSequence()
-                .filterNot { it.isHidden || it.key in visibleHuns }
+                .filterNot { it.isHidden || it.notificationKey in visibleHuns }
                 .map { ongoingActivityChip(it, notifCollection, activityStarter) }
         }
 

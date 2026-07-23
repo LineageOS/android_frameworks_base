@@ -168,8 +168,9 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     private val mDreamOverlayContainerViewModel =
         mock<DreamOverlayContainerViewModel> { on { swipeDelegate } doReturn mDreamSwipeDelegate }
 
-    private val mDreamOverlayContainerViewModelFactory =
-        DreamOverlayContainerViewModel.Factory { mDreamOverlayContainerViewModel }
+    private val mDreamOverlayContainerViewModelFactory = DreamOverlayContainerViewModel.Factory {
+        mDreamOverlayContainerViewModel
+    }
 
     private val mViewCaptor = argumentCaptor<View>()
     private val mTouchHandlersCaptor = argumentCaptor<Set<TouchHandler>>()
@@ -644,32 +645,31 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     }
 
     @Test
-    fun testDestroy_preventsCrashFromPendingCallback() =
-        kosmos.runTest {
-            // Start the dream, which registers the KeyguardUpdateMonitorCallback.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
-            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
-            val callback = callbackCaptor.firstValue
+    fun testDestroy_preventsCrashFromPendingCallback() = kosmos.runTest {
+        // Start the dream, which registers the KeyguardUpdateMonitorCallback.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+        verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
+        val callback = callbackCaptor.firstValue
 
-            // Queue a callback task
-            callback.onShadeExpandedChanged(true)
+        // Queue a callback task
+        callback.onShadeExpandedChanged(true)
 
-            // Immediately destroy the service,
-            mService.onDestroy()
+        // Immediately destroy the service,
+        mService.onDestroy()
 
-            // Run all queued tasks
-            mMainExecutor.runAllReady()
+        // Run all queued tasks
+        mMainExecutor.runAllReady()
 
-            // The test passes if no IllegalStateException is thrown.
-        }
+        // The test passes if no IllegalStateException is thrown.
+    }
 
     @Test
     fun testDoNotRemoveViewOnDestroyIfOverlayNotStarted() {
@@ -821,103 +821,99 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     @Test
     @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
     @kotlin.Throws(RemoteException::class)
-    fun testTransitionToGlanceableHub() =
-        kosmos.runTest {
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+    fun testTransitionToGlanceableHub() = kosmos.runTest {
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            verify(mDreamOverlayCallback).onRedirectWake(false)
-            clearInvocations(mDreamOverlayCallback)
-            kosmos.setCommunalAvailable(true)
-            mMainExecutor.runAllReady()
-            verify(mDreamOverlayCallback).onRedirectWake(true)
-            client.onWakeRequested()
-            verify(mCommunalInteractor).changeScene(eq(CommunalScenes.Communal), any(), anyOrNull())
-            verify(mUiEventLogger).log(CommunalUiEvent.DREAM_TO_COMMUNAL_HUB_DREAM_AWAKE_START)
-        }
+        verify(mDreamOverlayCallback).onRedirectWake(false)
+        clearInvocations(mDreamOverlayCallback)
+        kosmos.setCommunalAvailable(true)
+        mMainExecutor.runAllReady()
+        verify(mDreamOverlayCallback).onRedirectWake(true)
+        client.onWakeRequested()
+        verify(mCommunalInteractor).changeScene(eq(CommunalScenes.Communal), any(), anyOrNull())
+        verify(mUiEventLogger).log(CommunalUiEvent.DREAM_TO_COMMUNAL_HUB_DREAM_AWAKE_START)
+    }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER)
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     @kotlin.Throws(RemoteException::class)
-    fun testTransitionToGlanceableHub_sceneContainer() =
-        kosmos.runTest {
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+    fun testTransitionToGlanceableHub_sceneContainer() = kosmos.runTest {
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            verify(mDreamOverlayCallback).onRedirectWake(false)
-            clearInvocations(mDreamOverlayCallback)
-            kosmos.setCommunalAvailable(true)
-            mMainExecutor.runAllReady()
-            verify(mDreamOverlayCallback).onRedirectWake(true)
-            client.onWakeRequested()
-            mMainExecutor.runAllReady()
-            assertThat(kosmos.sceneContainerRepository.currentScene.value)
-                .isEqualTo(Scenes.Communal)
-            verify(mUiEventLogger).log(CommunalUiEvent.DREAM_TO_COMMUNAL_HUB_DREAM_AWAKE_START)
-        }
+        verify(mDreamOverlayCallback).onRedirectWake(false)
+        clearInvocations(mDreamOverlayCallback)
+        kosmos.setCommunalAvailable(true)
+        mMainExecutor.runAllReady()
+        verify(mDreamOverlayCallback).onRedirectWake(true)
+        client.onWakeRequested()
+        mMainExecutor.runAllReady()
+        assertThat(kosmos.sceneContainerRepository.currentScene.value).isEqualTo(Scenes.Communal)
+        verify(mUiEventLogger).log(CommunalUiEvent.DREAM_TO_COMMUNAL_HUB_DREAM_AWAKE_START)
+    }
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
     @Throws(RemoteException::class)
-    fun testRedirect_v2Enabled_notTriggered() =
-        kosmos.runTest {
-            kosmos.setCommunalV2Enabled(true)
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            // Set communal available, verify that onRedirectWake is never called.
-            kosmos.setCommunalAvailable(true)
-            mMainExecutor.runAllReady()
-            verify(mDreamOverlayCallback, never()).onRedirectWake(any())
-        }
+    fun testRedirect_v2Enabled_notTriggered() = kosmos.runTest {
+        kosmos.setCommunalV2Enabled(true)
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        // Set communal available, verify that onRedirectWake is never called.
+        kosmos.setCommunalAvailable(true)
+        mMainExecutor.runAllReady()
+        verify(mDreamOverlayCallback, never()).onRedirectWake(any())
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     @Throws(RemoteException::class)
-    fun testRedirectExit() =
-        kosmos.runTest {
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            // Set communal available, verify that overlay callback is informed.
-            kosmos.setCommunalAvailable(true)
-            mMainExecutor.runAllReady()
-            verify(mDreamOverlayCallback).onRedirectWake(true)
+    fun testRedirectExit() = kosmos.runTest {
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        // Set communal available, verify that overlay callback is informed.
+        kosmos.setCommunalAvailable(true)
+        mMainExecutor.runAllReady()
+        verify(mDreamOverlayCallback).onRedirectWake(true)
 
-            clearInvocations(mDreamOverlayCallback)
+        clearInvocations(mDreamOverlayCallback)
 
-            // Set communal unavailable, verify that overlay callback is informed.
-            kosmos.setCommunalAvailable(false)
-            mMainExecutor.runAllReady()
-            verify(mDreamOverlayCallback).onRedirectWake(false)
-        }
+        // Set communal unavailable, verify that overlay callback is informed.
+        kosmos.setCommunalAvailable(false)
+        mMainExecutor.runAllReady()
+        verify(mDreamOverlayCallback).onRedirectWake(false)
+    }
 
-    // Tests that the bouncer closes when DreamOverlayService is told that the dream is coming to
+    // Tests that the bouncer closes when DreamOverlayService is told that the dream is coming
+    // to
     // the front.
     @Test
     @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
@@ -960,7 +956,8 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         assertThat(communalRepository.currentScene.value).isEqualTo(CommunalScenes.Blank)
     }
 
-    // Tests that system dialogs (e.g. notification shade) closes when DreamOverlayService is told
+    // Tests that system dialogs (e.g. notification shade) closes when DreamOverlayService is
+    // told
     // that the dream is coming to the front.
     @Test
     @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
@@ -1012,28 +1009,27 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // focused.
     @Test
     @DisableFlags(FLAG_SCENE_CONTAINER)
-    fun testLifecycle_dreamNotFocusedOnStart_isStarted() =
-        kosmos.runTest {
-            val transitionState: MutableStateFlow<ObservableTransitionState> =
-                MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
-            communalRepository.setTransitionState(transitionState)
+    fun testLifecycle_dreamNotFocusedOnStart_isStarted() = kosmos.runTest {
+        val transitionState: MutableStateFlow<ObservableTransitionState> =
+            MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
+        communalRepository.setTransitionState(transitionState)
 
-            // Communal becomes visible.
-            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
-            mMainExecutor.runAllReady()
+        // Communal becomes visible.
+        transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
+        mMainExecutor.runAllReady()
 
-            // Start dreaming.
-            val client = client
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
-        }
+        // Start dreaming.
+        val client = client
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+    }
 
     @Test
     fun testLifecycle_destroyedAfterOnDestroy() {
@@ -1094,543 +1090,521 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
 
     @DisableFlags(FLAG_SCENE_CONTAINER)
     @Test
-    fun testBouncerShown_setsLifecycleState() =
-        kosmos.runTest {
-            val client = client
+    fun testBouncerShown_setsLifecycleState() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
-            // Bouncer shows.
-            bouncerRepository.setPrimaryShow(true)
-            mMainExecutor.runAllReady()
+        // Bouncer shows.
+        bouncerRepository.setPrimaryShow(true)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes from resumed back to started when the bouncer shows.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        // Lifecycle state goes from resumed back to started when the bouncer shows.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
 
-            // Bouncer closes.
-            bouncerRepository.setPrimaryShow(false)
-            mMainExecutor.runAllReady()
+        // Bouncer closes.
+        bouncerRepository.setPrimaryShow(false)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-        }
+        // Lifecycle state goes back to RESUMED.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
 
     @EnableFlags(FLAG_SCENE_CONTAINER)
     @Test
-    fun testBouncerShown_withSceneContainer_setsLifecycleState() =
-        kosmos.runTest {
-            val client = client
+    fun testBouncerShown_withSceneContainer_setsLifecycleState() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
-            // Bouncer shows.
-            kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
-            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
-            mMainExecutor.runAllReady()
+        // Bouncer shows.
+        kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
+        kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes from resumed back to started when the bouncer shows.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        // Lifecycle state goes from resumed back to started when the bouncer shows.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
 
-            // Bouncer closes.
-            kosmos.sceneInteractor.changeScene(Scenes.Dream, "test")
-            kosmos.sceneInteractor.hideOverlay(Overlays.Bouncer, "test")
-            mMainExecutor.runAllReady()
+        // Bouncer closes.
+        kosmos.sceneInteractor.changeScene(Scenes.Dream, "test")
+        kosmos.sceneInteractor.hideOverlay(Overlays.Bouncer, "test")
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-        }
+        // Lifecycle state goes back to RESUMED.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
 
     @DisableFlags(FLAG_SCENE_CONTAINER)
     @Test
-    fun testBouncerShown_stopsGestureBlocking() =
-        kosmos.runTest {
-            val client = client
+    fun testBouncerShown_stopsGestureBlocking() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false, /*isPreview*/
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false, /*isPreview*/
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            // GestureBlockedMatcher added when overlay starts.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-            val matcher = gestureRepository.gestureBlockedMatchers.value.first()
+        // GestureBlockedMatcher added when overlay starts.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = gestureRepository.gestureBlockedMatchers.value.first()
 
-            // Matcher matches dream activity.
-            val dreamTaskInfo =
-                TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
-            assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+        // Matcher matches dream activity.
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
 
-            // Bouncer shows.
-            bouncerRepository.setPrimaryShow(true)
-            mMainExecutor.runAllReady()
+        // Bouncer shows.
+        bouncerRepository.setPrimaryShow(true)
+        mMainExecutor.runAllReady()
 
-            // Matcher is removed.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+        // Matcher is removed.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
 
-            // Bouncer closes.
-            bouncerRepository.setPrimaryShow(false)
-            mMainExecutor.runAllReady()
+        // Bouncer closes.
+        bouncerRepository.setPrimaryShow(false)
+        mMainExecutor.runAllReady()
 
-            // Matcher is added again.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-        }
+        // Matcher is added again.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+    }
 
     @EnableFlags(FLAG_SCENE_CONTAINER)
     @Test
-    fun testBouncerShown_withSceneContainer_stopsGestureBlocking() =
-        kosmos.runTest {
-            val client = client
+    fun testBouncerShown_withSceneContainer_stopsGestureBlocking() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false, /*isPreview*/
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false, /*isPreview*/
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            // GestureBlockedMatcher added when overlay starts.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-            val matcher = gestureRepository.gestureBlockedMatchers.value.first()
+        // GestureBlockedMatcher added when overlay starts.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = gestureRepository.gestureBlockedMatchers.value.first()
 
-            // Matcher matches dream activity.
-            val dreamTaskInfo =
-                TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
-            assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+        // Matcher matches dream activity.
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
 
-            // Bouncer shows.
-            kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
-            kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
-            mMainExecutor.runAllReady()
+        // Bouncer shows.
+        kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
+        kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
+        mMainExecutor.runAllReady()
 
-            // Matcher is removed.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+        // Matcher is removed.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
 
-            // Bouncer closes.
-            kosmos.sceneInteractor.changeScene(Scenes.Dream, "test")
-            kosmos.sceneInteractor.hideOverlay(Overlays.Bouncer, "test")
-            mMainExecutor.runAllReady()
+        // Bouncer closes.
+        kosmos.sceneInteractor.changeScene(Scenes.Dream, "test")
+        kosmos.sceneInteractor.hideOverlay(Overlays.Bouncer, "test")
+        mMainExecutor.runAllReady()
 
-            // Matcher is added again.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-        }
+        // Matcher is added again.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+    }
 
     @Test
     @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun testCommunalVisible_setsLifecycleState() =
-        kosmos.runTest {
-            val client = client
+    fun testCommunalVisible_setsLifecycleState() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-            val transitionState: MutableStateFlow<ObservableTransitionState> =
-                MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
-            communalRepository.setTransitionState(transitionState)
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        val transitionState: MutableStateFlow<ObservableTransitionState> =
+            MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
+        communalRepository.setTransitionState(transitionState)
 
-            // Communal becomes visible.
-            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
-            mMainExecutor.runAllReady()
+        // Communal becomes visible.
+        transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes from resumed back to started when communal shows.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        // Lifecycle state goes from resumed back to started when communal shows.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
 
-            // Communal closes.
-            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
-            mMainExecutor.runAllReady()
+        // Communal closes.
+        transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-        }
+        // Lifecycle state goes back to RESUMED.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
 
     // Verifies the dream's lifecycle
     @Test
     @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun testLifecycleStarted_whenAnyOcclusion() =
-        kosmos.runTest {
-            val client = client
+    fun testLifecycleStarted_whenAnyOcclusion() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-            val transitionState: MutableStateFlow<ObservableTransitionState> =
-                MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
-            communalRepository.setTransitionState(transitionState)
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        val transitionState: MutableStateFlow<ObservableTransitionState> =
+            MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
+        communalRepository.setTransitionState(transitionState)
 
-            // Communal becomes visible.
-            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
-            mMainExecutor.runAllReady()
+        // Communal becomes visible.
+        transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes from resumed back to started when the communal shows.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        // Lifecycle state goes from resumed back to started when the communal shows.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
 
-            // Communal closes.
-            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
-            mMainExecutor.runAllReady()
+        // Communal closes.
+        transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-        }
+        // Lifecycle state goes back to RESUMED.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
 
     @Test
     @DisableFlags(FLAG_SCENE_CONTAINER)
-    fun alternateBouncerShown_setsLifecycleState() =
-        kosmos.runTest {
-            val client = client
+    fun alternateBouncerShown_setsLifecycleState() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
-            // Alternate bouncer shows.
-            bouncerRepository.setAlternateVisible(true)
-            mMainExecutor.runAllReady()
+        // Alternate bouncer shows.
+        bouncerRepository.setAlternateVisible(true)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes from resumed back to started when the alternate bouncer shows.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        // Lifecycle state goes from resumed back to started when the alternate bouncer shows.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
 
-            // Alternate bouncer closes.
-            bouncerRepository.setAlternateVisible(false)
-            mMainExecutor.runAllReady()
+        // Alternate bouncer closes.
+        bouncerRepository.setAlternateVisible(false)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-        }
-
-    @Test
-    fun testDreamActivityGesturesBlockedWhenDreaming() =
-        kosmos.runTest {
-            val client = client
-
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-            val matcher = gestureRepository.gestureBlockedMatchers.value.first()
-
-            val dreamTaskInfo =
-                TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
-            assertThat(matcher.matches(dreamTaskInfo)).isTrue()
-
-            client.endDream()
-            mMainExecutor.runAllReady()
-
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
-        }
+        // Lifecycle state goes back to RESUMED.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
 
     @Test
-    fun testDreamActivityGesturesNotBlockedWhenPreview() =
-        kosmos.runTest {
-            val client = client
+    fun testDreamActivityGesturesBlockedWhenDreaming() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                true /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
-        }
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = gestureRepository.gestureBlockedMatchers.value.first()
+
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+
+        client.endDream()
+        mMainExecutor.runAllReady()
+
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
+
+    @Test
+    fun testDreamActivityGesturesNotBlockedWhenPreview() = kosmos.runTest {
+        val client = client
+
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            true /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
 
     @Test
     @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun testDreamActivityGesturesNotBlockedWhenNotificationShadeShowing() =
-        kosmos.runTest {
-            val client = client
+    fun testDreamActivityGesturesNotBlockedWhenNotificationShadeShowing() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-            val matcher = gestureRepository.gestureBlockedMatchers.value.first()
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = gestureRepository.gestureBlockedMatchers.value.first()
 
-            val dreamTaskInfo =
-                TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
-            assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
 
-            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
-            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
+        val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+        verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
 
-            // Notification shade opens.
-            callbackCaptor.lastValue.onShadeExpandedChanged(true)
-            mMainExecutor.runAllReady()
+        // Notification shade opens.
+        callbackCaptor.lastValue.onShadeExpandedChanged(true)
+        mMainExecutor.runAllReady()
 
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
-        }
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
 
     @Test
-    fun testShadeExpansionNoEffectAfterEndDream() =
-        kosmos.runTest {
-            val client = client
+    fun testShadeExpansionNoEffectAfterEndDream() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
-            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
-            callbackCaptor.lastValue.onShadeExpandedChanged(true)
-            client.endDream()
-            mMainExecutor.runAllReady()
-            clearInvocations(mGestureInteractor)
-            callbackCaptor.lastValue.onShadeExpandedChanged(false)
-            mMainExecutor.runAllReady()
-            verifyNoMoreInteractions(mGestureInteractor)
-        }
-
-    @Test
-    fun testDreamActivityGesturesNotBlockedDreamEndedBeforeKeyguardStateChanged() =
-        kosmos.runTest {
-            val client = client
-
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-            val matcher = gestureRepository.gestureBlockedMatchers.value.first()
-
-            val dreamTaskInfo =
-                TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
-            assertThat(matcher.matches(dreamTaskInfo)).isTrue()
-
-            client.endDream()
-            mMainExecutor.runAllReady()
-
-            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
-            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
-
-            // Notification shade opens.
-            callbackCaptor.lastValue.onShadeExpandedChanged(true)
-            mMainExecutor.runAllReady()
-
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
-        }
+        val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+        verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
+        callbackCaptor.lastValue.onShadeExpandedChanged(true)
+        client.endDream()
+        mMainExecutor.runAllReady()
+        clearInvocations(mGestureInteractor)
+        callbackCaptor.lastValue.onShadeExpandedChanged(false)
+        mMainExecutor.runAllReady()
+        verifyNoMoreInteractions(mGestureInteractor)
+    }
 
     @Test
-    fun testGestureBlocking_dreamEnded_gestureBlockingNotUpdated() =
-        kosmos.runTest {
-            val client = client
+    fun testDreamActivityGesturesNotBlockedDreamEndedBeforeKeyguardStateChanged() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
-            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = gestureRepository.gestureBlockedMatchers.value.first()
 
-            // Gesture are blocked to start.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
 
-            // Trigger dream end, but delay the reset.
-            whenever(mStateController.areExitAnimationsRunning()).thenReturn(true)
-            client.endDream()
-            mMainExecutor.runAllReady()
+        client.endDream()
+        mMainExecutor.runAllReady()
 
-            // Shade is shown.
-            callbackCaptor.firstValue.onShadeExpandedChanged(true)
-            mMainExecutor.runAllReady()
+        val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+        verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
 
-            // Gesture blocking not updated since dream is already ended.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        // Notification shade opens.
+        callbackCaptor.lastValue.onShadeExpandedChanged(true)
+        mMainExecutor.runAllReady()
 
-            // Finish exit animations, end dream.
-            whenever(mStateController.areExitAnimationsRunning()).thenReturn(false)
-            val stateCallbackCaptor = argumentCaptor<DreamOverlayStateController.Callback>()
-            verify(mStateController).addCallback(stateCallbackCaptor.capture())
-            stateCallbackCaptor.lastValue.onStateChanged()
-            mMainExecutor.runAllReady()
-
-            // Gesture blocking removed on dream end.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
-        }
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
 
     @Test
-    fun testBiometricPromptShowing_setsLifecycleState() =
-        kosmos.runTest {
-            val client = client
+    fun testGestureBlocking_dreamEnded_gestureBlockingNotUpdated() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
 
-            // Biometric prompt shows.
-            promptRepository.setIsShowing(true)
-            mMainExecutor.runAllReady()
+        val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+        verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
 
-            // Lifecycle state goes from resumed back to started when the biometric prompt shows.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        // Gesture are blocked to start.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
 
-            // Biometric prompt closes.
-            promptRepository.setIsShowing(false)
-            mMainExecutor.runAllReady()
+        // Trigger dream end, but delay the reset.
+        whenever(mStateController.areExitAnimationsRunning()).thenReturn(true)
+        client.endDream()
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-        }
+        // Shade is shown.
+        callbackCaptor.firstValue.onShadeExpandedChanged(true)
+        mMainExecutor.runAllReady()
+
+        // Gesture blocking not updated since dream is already ended.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+        // Finish exit animations, end dream.
+        whenever(mStateController.areExitAnimationsRunning()).thenReturn(false)
+        val stateCallbackCaptor = argumentCaptor<DreamOverlayStateController.Callback>()
+        verify(mStateController).addCallback(stateCallbackCaptor.capture())
+        stateCallbackCaptor.lastValue.onStateChanged()
+        mMainExecutor.runAllReady()
+
+        // Gesture blocking removed on dream end.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
 
     @Test
-    fun testBiometricPromptShowing_stopsGestureBlocking() =
-        kosmos.runTest {
-            val client = client
+    fun testBiometricPromptShowing_setsLifecycleState() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting. Do not show dream complications.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
-            // GestureBlockedMatcher added when overlay starts.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-            val matcher = gestureRepository.gestureBlockedMatchers.value.first()
+        // Biometric prompt shows.
+        promptRepository.setIsShowing(true)
+        mMainExecutor.runAllReady()
 
-            // Matcher matches dream activity.
-            val dreamTaskInfo =
-                TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
-            assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+        // Lifecycle state goes from resumed back to started when the biometric prompt shows.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
 
-            // Biometric prompt shows.
-            promptRepository.setIsShowing(true)
-            mMainExecutor.runAllReady()
+        // Biometric prompt closes.
+        promptRepository.setIsShowing(false)
+        mMainExecutor.runAllReady()
 
-            // Matcher is removed.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+        // Lifecycle state goes back to RESUMED.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+    }
 
-            // Biometric prompt closes.
-            promptRepository.setIsShowing(false)
-            mMainExecutor.runAllReady()
+    @Test
+    fun testBiometricPromptShowing_stopsGestureBlocking() = kosmos.runTest {
+        val client = client
 
-            // Matcher is added again.
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-        }
+        // Inform the overlay service of dream starting. Do not show dream complications.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        // GestureBlockedMatcher added when overlay starts.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        val matcher = gestureRepository.gestureBlockedMatchers.value.first()
+
+        // Matcher matches dream activity.
+        val dreamTaskInfo = TaskInfo(mock<ComponentName>(), WindowConfiguration.ACTIVITY_TYPE_DREAM)
+        assertThat(matcher.matches(dreamTaskInfo)).isTrue()
+
+        // Biometric prompt shows.
+        promptRepository.setIsShowing(true)
+        mMainExecutor.runAllReady()
+
+        // Matcher is removed.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+
+        // Biometric prompt closes.
+        promptRepository.setIsShowing(false)
+        mMainExecutor.runAllReady()
+
+        // Matcher is added again.
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+    }
 
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun testOcclusion_setsLifecycleStateAndStopsGestureBlocking() =
-        kosmos.runTest {
-            val client = client
+    fun testOcclusion_setsLifecycleStateAndStopsGestureBlocking() = kosmos.runTest {
+        val client = client
 
-            // Inform the overlay service of dream starting.
-            client.startDream(
-                mWindowParams,
-                mDreamOverlayCallback,
-                DREAM_COMPONENT,
-                false /*isPreview*/,
-                false, /*shouldShowComplication*/
-            )
-            mMainExecutor.runAllReady()
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
 
-            // Occlude the dream by showing biometric prompt.
-            promptRepository.setIsShowing(true)
-            mMainExecutor.runAllReady()
+        // Occlude the dream by showing biometric prompt.
+        promptRepository.setIsShowing(true)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes to STARTED and gesture blocking stops.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
-            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+        // Lifecycle state goes to STARTED and gesture blocking stops.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
 
-            // Unocclude the dream.
-            promptRepository.setIsShowing(false)
-            mMainExecutor.runAllReady()
+        // Unocclude the dream.
+        promptRepository.setIsShowing(false)
+        mMainExecutor.runAllReady()
 
-            // Lifecycle state goes back to RESUMED and gesture blocking starts again.
-            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
-            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
-        }
+        // Lifecycle state goes back to RESUMED and gesture blocking starts again.
+        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+    }
 
     @Test
     fun testComponentsRecreatedBetweenDreams() {

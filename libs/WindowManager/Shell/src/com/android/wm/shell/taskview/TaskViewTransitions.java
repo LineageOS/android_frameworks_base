@@ -1107,7 +1107,6 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
      * @return {@code true} if the TaskView's surface is created and ready for animation,
      * {@code false} if the surface was destroyed and the animation should be deferred.
      */
-    @VisibleForTesting
     public boolean prepareOpenAnimation(TaskViewTaskController taskView,
             final boolean newTask,
             SurfaceControl.Transaction startTransaction,

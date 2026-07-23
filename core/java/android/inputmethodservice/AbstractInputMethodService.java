@@ -19,6 +19,7 @@ package android.inputmethodservice;
 import static android.view.inputmethod.Flags.FLAG_VERIFY_KEY_EVENT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.TestApi;
 import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -325,13 +326,13 @@ public abstract class AbstractInputMethodService extends WindowProviderService
         return false;
     }
 
-    @Hide
+    @TestApi
     @Override
     public final int getWindowType() {
         return WindowManager.LayoutParams.TYPE_INPUT_METHOD;
     }
 
-    @Hide
+    @TestApi
     @Override
     @Nullable
     public final Bundle getWindowContextOptions() {
@@ -343,7 +344,7 @@ public abstract class AbstractInputMethodService extends WindowProviderService
         return options;
     }
 
-    @Hide
+    @TestApi
     @Override
     public final int getInitialDisplayId() {
         try {

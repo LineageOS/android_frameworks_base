@@ -78,6 +78,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -93,7 +94,14 @@ public final class ProfcollectForwardingService extends SystemService {
 
     private static final boolean DEBUG = false;
 
-    private static final String PROFCOLLECTD_REPORT_DIR = "/data/misc/profcollectd/report";
+    private static final String PROFCOLLECTD_DE_REPORT_DIR = "/data/misc/profcollectd/report";
+
+    private static File getReportDir(int userId) {
+        if (Build.IS_DEBUGGABLE) {
+            return new File(PROFCOLLECTD_DE_REPORT_DIR);
+        }
+        return new File(String.format(Locale.US, "/data/misc_ce/%d/profcollectd/report", userId));
+    }
     private static final String INTENT_UPLOAD_PROFILES =
             "com.android.server.profcollect.UPLOAD_PROFILES";
     private static final long BG_PROCESS_INTERVAL = TimeUnit.HOURS.toMillis(4); // every 4 hours.
@@ -624,7 +632,8 @@ public final class ProfcollectForwardingService extends SystemService {
                     // Use a dedicated thread to avoid blocking BackgroundThread
                     try {
                         Thread streamer = new Thread(() -> {
-                            File reportFile = new File(PROFCOLLECTD_REPORT_DIR, reportName);
+                            File reportDir = getReportDir(getCurrentUser());
+                            File reportFile = new File(reportDir, reportName);
                             try (ParcelFileDescriptor pfd = writeFd;
                                     FileInputStream fis = new FileInputStream(reportFile);
                                     ParcelFileDescriptor.AutoCloseOutputStream fos =

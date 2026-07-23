@@ -19,6 +19,7 @@ package com.android.server.appfunctions.allowlist;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_INVALID_REQUEST;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_PROVIDER;
+import static android.permission.flags.Flags.allowlistV2ChangesEnabled;
 import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
 
 import android.annotation.NonNull;
@@ -60,6 +61,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Implementation of {@link AppFunctionAllowlistReader} to read allowlist from system service. */
@@ -71,9 +73,34 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
     private final Object mCacheLock = new Object();
 
-    // TODO: b/517479980 - Use a LRU cache at least for target packages if it's not removed soon.
+    /**
+     * The local cache of the allowlist.
+     *
+     * <p>When using the cache, check {@link #mIsFullyCached} to determine if the cache is complete.
+     */
     @GuardedBy("mCacheLock")
-    private final ArrayMap<SignedPackage, ArraySet<String>> mCache;
+    @Nullable
+    private ArrayMap<SignedPackage, AllowlistEntry> mCache = null;
+
+    /**
+     * Indicates whether mCache stores the complete allowlist from the remote source.
+     *
+     * <p>It is guaranteed that there is no partial agent entry in the cache, i.e. an entry must
+     * contain all its targets. In other words, a remote query is only needed the cache is not
+     * complete and the agent entry is not in the cache.
+     */
+    @GuardedBy("mCacheLock")
+    private boolean mIsFullyCached = false;
+
+    @GuardedBy("mCacheLock")
+    @Nullable
+    private AndroidFuture<Void> mCachePopulationFuture = null;
+
+    /**
+     * Current future for notifying allowlist changes to clients. Only used by the shell command to
+     * wait for the notification to complete.
+     */
+    @Nullable private volatile CompletableFuture<Void> mNotifyAllowlistChangedFuture = null;
 
     private final Object mListenerLock = new Object();
 
@@ -86,6 +113,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     private final PackageManager mPackageManager;
 
     private final AllowlistManager mAllowlistManager;
+
+    private final ServiceConfig mServiceConfig;
 
     private final Executor mBackgroundExecutor;
 
@@ -105,19 +134,115 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         mContext = Objects.requireNonNull(context);
         mPackageManager = Objects.requireNonNull(packageManager);
         mAllowlistManager = Objects.requireNonNull(allowlistManager);
+        mServiceConfig = Objects.requireNonNull(serviceConfig);
         mBackgroundExecutor = Objects.requireNonNull(backgroundExecutor);
         mPackageUtils = packageUtils;
-        mCache = new ArrayMap<>();
     }
 
     /**
-     * Purge the cache.
+     * Ensures local cache is populated from the remote source.
      *
-     * <p>This should only be used by shell command for testing.
+     * <p>If the cache is already populated or a population query is currently in flight, this
+     * method returns immediately.
      */
-    public void purgeCache() {
+    @NonNull
+    @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
+    private AndroidFuture<Void> ensureCachePopulated() {
+        AndroidFuture<Void> futureToFetch = null;
         synchronized (mCacheLock) {
-            mCache.clear();
+            if (mCache != null) {
+                return AndroidFuture.completedFuture(null);
+            }
+            if (mCachePopulationFuture != null) {
+                return mCachePopulationFuture;
+            }
+            futureToFetch = new AndroidFuture<>();
+            mCachePopulationFuture = futureToFetch;
+        }
+        var unused = fetchRemoteAndPopulateCache(futureToFetch);
+        return futureToFetch;
+    }
+
+    /**
+     * Fetches the allowlist from the remote source and populates the local cache.
+     *
+     * <p>The caller must set {@code mCachePopulationFuture} to the provided future while holding
+     * {@code mCacheLock} before invoking this method.
+     *
+     * @param cachePopulationFuture A future to be completed when the cache population is complete.
+     */
+    @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
+    private AndroidFuture<Map<SignedPackage, AllowlistEntry>> fetchRemoteAndPopulateCache(
+            @NonNull AndroidFuture<Void> cachePopulationFuture) {
+        AllowlistRequest request = buildAllowlistRequest(new ArrayList<>());
+        AndroidFuture<Map<SignedPackage, AllowlistEntry>> resultFuture =
+                queryAllowlistFuture(request);
+
+        resultFuture =
+                resultFuture.whenComplete(
+                        (parsedEntries, ex) -> {
+                            if (ex == null) {
+                                populateCacheFromResult(parsedEntries, cachePopulationFuture);
+                                cachePopulationFuture.complete(null);
+                            } else {
+                                Slog.e(TAG, "Failed to fetch the remote allowlist.", ex);
+                                synchronized (mCacheLock) {
+                                    if (cachePopulationFuture == mCachePopulationFuture) {
+                                        // Clear the cache to allow for a retry next time.
+                                        mCache = null;
+                                        mIsFullyCached = false;
+                                    }
+                                }
+                                cachePopulationFuture.completeExceptionally(ex);
+                            }
+                        });
+
+        var unused =
+                cachePopulationFuture.whenComplete(
+                        (unusedEx, ex) -> {
+                            synchronized (mCacheLock) {
+                                if (mCachePopulationFuture == cachePopulationFuture) {
+                                    mCachePopulationFuture = null;
+                                }
+                            }
+                        });
+
+        return resultFuture;
+    }
+
+    /**
+     * Populates the local cache with the parsed entries from the remote source and returns true if
+     * the cache is updated.
+     */
+    private void populateCacheFromResult(
+            @Nullable Map<SignedPackage, AllowlistEntry> parsedEntries,
+            @NonNull AndroidFuture<Void> cachePopulationFuture) {
+        if (parsedEntries == null) {
+            return;
+        }
+        int limit = mServiceConfig.getAppFunctionAllowlistCacheSize();
+        ArrayMap<SignedPackage, AllowlistEntry> newCache = new ArrayMap<>();
+
+        boolean isFullyCached = true;
+        int totalWeight = 0;
+        for (Map.Entry<SignedPackage, AllowlistEntry> entry : parsedEntries.entrySet()) {
+            AllowlistEntry allowlistEntry = entry.getValue();
+            int entryWeight = 1 + allowlistEntry.getTargets().size();
+            if (totalWeight + entryWeight <= limit) {
+                newCache.put(entry.getKey(), allowlistEntry);
+                totalWeight += entryWeight;
+            } else {
+                isFullyCached = false;
+                break;
+            }
+        }
+
+        synchronized (mCacheLock) {
+            if (mCachePopulationFuture == cachePopulationFuture) {
+                mCache = newCache;
+                mIsFullyCached = isFullyCached;
+                return;
+            }
         }
     }
 
@@ -140,10 +265,12 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         maybeStartAlowlistListener();
     }
 
-    private void notifyAllowlistChanged(@NonNull String callingPackage) {
+    @NonNull
+    private CompletableFuture<Void> notifyAllowlistChanged(@NonNull String callingPackage) {
         if (mAllowlistListener != null) {
-            mAllowlistListener.onAllowlistChanged(callingPackage);
+            return mAllowlistListener.onAllowlistChanged(callingPackage);
         }
+        return CompletableFuture.completedFuture(null);
     }
 
     @Override
@@ -163,9 +290,9 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         return getAllowlistedTargetPackages(agentPackageName, userId)
                 .thenApply(
                         (allowlistTargets) ->
-                                allowlistTargets != null && (
-                                allowlistTargets.contains(WILDCARD_PACKAGE_NAME)
-                                        || allowlistTargets.contains(targetPackageName)));
+                                allowlistTargets != null
+                                        && (allowlistTargets.contains(WILDCARD_PACKAGE_NAME)
+                                                || allowlistTargets.contains(targetPackageName)));
     }
 
     @Override
@@ -177,17 +304,6 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             })
     public CompletableFuture<Set<String>> getAllowlistedTargetPackages(
             @NonNull String agentPackageName, int userId) {
-        if (android.permission.flags.Flags.allowlistV2ChangesEnabled()) {
-            Objects.requireNonNull(mPackageUtils);
-            // TODO(524158227): Only check isPrivilegedOrKnownSigner when the allowlist metadata
-            // says it's required.
-            boolean isPrivOrKnownSigner = mPackageUtils.isPrivilegedOrKnownSigner(agentPackageName);
-            boolean isAllowedTestCaller = agentPackageName.equals(mAllowedTestCaller);
-            if (!isPrivOrKnownSigner && !isAllowedTestCaller) {
-                return AndroidFuture.completedFuture(null);
-            }
-        }
-
         PackageInfo agentPackageInfo = getPackageInfo(agentPackageName, userId);
         if (agentPackageInfo == null) {
             return AndroidFuture.completedFuture(null);
@@ -203,13 +319,22 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                         android.util.PackageUtils.computeSha256DigestBytes(agentLatestCertificate));
 
         maybeStartAlowlistListener();
-        return fetchTargetsFromAllowlistManager(agentSignedPackage)
-                .thenApply((allowlistTargets) -> {
-                    if (allowlistTargets == null) {
-                        return null;
-                    }
-                    return (Set<String>) allowlistTargets;
-                })
+        return fetchAllowlistEntry(agentSignedPackage)
+                .thenApply(
+                        (allowlistEntry) -> {
+                            if (allowlistEntry == null) {
+                                return null;
+                            }
+                            if (allowlistEntry.isRequirePreinstalledCheck()) {
+                                if (allowlistV2ChangesEnabled()) {
+                                    Objects.requireNonNull(mPackageUtils);
+                                    if (!isPreinstalledOrTestCaller(agentPackageName)) {
+                                        return null;
+                                    }
+                                }
+                            }
+                            return (Set<String>) allowlistEntry.getTargets();
+                        })
                 .exceptionally(
                         (exception) -> {
                             Slog.w(
@@ -219,16 +344,34 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                             + " in user "
                                             + userId,
                                     exception);
-                            if (exception instanceof AllowlistResponseException) {
-                                int status = ((AllowlistResponseException) exception).getStatus();
+                            Throwable cause = exception;
+                            if (exception instanceof java.util.concurrent.CompletionException
+                                    && exception.getCause() != null) {
+                                cause = exception.getCause();
+                            }
+                            if (cause instanceof AllowlistResponseException) {
+                                int status = ((AllowlistResponseException) cause).getStatus();
                                 if (status == RESPONSE_STATUS_ERROR_PROVIDER
                                         || status == RESPONSE_STATUS_ERROR_INVALID_REQUEST
                                         || status == RESPONSE_STATUS_ERROR_NETWORK) {
+                                    // In V2, EXECUTE_APP_FUNCTIONS is a normal permission, so
+                                    // we should at least check if the agent is preinstalled before
+                                    // failing open.
+                                    if (allowlistV2ChangesEnabled()
+                                            && !isPreinstalledOrTestCaller(agentPackageName)) {
+                                        return null;
+                                    }
                                     return Set.of(WILDCARD_PACKAGE_NAME);
                                 }
                             }
                             return null;
                         });
+    }
+
+    private boolean isPreinstalledOrTestCaller(String packageName) {
+        boolean isPrivOrKnownSigner = mPackageUtils.isPrivilegedOrKnownSigner(packageName);
+        boolean isAllowedTestCaller = packageName.equals(mAllowedTestCaller);
+        return isPrivOrKnownSigner || isAllowedTestCaller;
     }
 
     @Override
@@ -241,9 +384,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     public CompletableFuture<Boolean> isAllowlistedAgent(
             @NonNull String agentPackageName, int userId) {
         return getAllowlistedTargetPackages(agentPackageName, userId)
-                .thenApply(
-                        (allowlistTargets) ->
-                                allowlistTargets != null);
+                .thenApply((allowlistTargets) -> allowlistTargets != null);
     }
 
     @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
@@ -267,98 +408,97 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     }
 
     /**
-     * Gets a list of targets for {@code agentSignedPackage} from AllowlistManager or cache.
+     * Gets an {@link AllowlistEntry} for {@code agentSignedPackage} from AllowlistManager or cache.
      *
-     * <p>Lazily retrieve from the remote source if unavailable in local cache. In most cases, the
-     * caller of AppFunction is very limited. Therefore, the cache miss for follow up query should
-     * be less common. This can reduce the IPC latency for each request.
+     * <p>Lazily retrieve from the remote source if unavailable in local cache.
      *
-     * @return CompletableFuture completing with the set of allowlisted target package names, or
-     *     with {@code null} if the agent is not in the allowlist.
+     * @return CompletableFuture completing with the {@link AllowlistEntry}, or with {@code null} if
+     *     the agent is not in the allowlist.
      */
     @NonNull
     @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
-    private CompletableFuture<ArraySet<String>> fetchTargetsFromAllowlistManager(
+    private AndroidFuture<AllowlistEntry> fetchAllowlistEntry(
             @NonNull SignedPackage agentSignedPackage) {
-        synchronized (mCacheLock) {
-            if (mCache.containsKey(agentSignedPackage)) {
-                return AndroidFuture.completedFuture(mCache.get(agentSignedPackage));
-            }
-        }
-        ArrayList<SignedPackage> agentSignedPackages = new ArrayList<>();
-        agentSignedPackages.add(agentSignedPackage);
-        AllowlistRequest request = buildAllowlistRequest(agentSignedPackages);
-        return queryAllowlistFuture(request)
+        return ensureCachePopulated()
                 .thenCompose(
-                        (response) -> {
-                            return processAllowlistResponse(agentSignedPackage, response);
-                        })
-                .thenApply(
-                        (allowlistTargets) -> {
+                        (unused) -> {
                             synchronized (mCacheLock) {
-                                mCache.put(agentSignedPackage, allowlistTargets);
+                                if (mCache != null) {
+                                    AllowlistEntry entry = mCache.get(agentSignedPackage);
+                                    if (entry != null) {
+                                        return AndroidFuture.completedFuture(entry);
+                                    }
+                                }
+                                if (mIsFullyCached) {
+                                    return AndroidFuture.completedFuture(null);
+                                }
                             }
-                            return allowlistTargets;
+                            // mIsFullyCached is false. We need to query the remote source
+                            // because we didn't cache the full allowlist.
+                            ArrayList<SignedPackage> agentSignedPackages = new ArrayList<>();
+                            agentSignedPackages.add(agentSignedPackage);
+                            AllowlistRequest request = buildAllowlistRequest(agentSignedPackages);
+                            return queryAllowlistFuture(request)
+                                    .thenApply(
+                                            (parsedEntries) ->
+                                                    parsedEntries.get(agentSignedPackage));
                         });
     }
 
-    /**
-     * Processes the AllowlistResponse and extracts the allowlisted target packages for the agent.
-     *
-     * @param agentSignedPackage The agent package.
-     * @param response The AllowlistResponse.
-     * @return CompletableFuture completing with the set of allowlisted target package names, or
-     *     with {@code null} if the agent is not in the allowlist map.
-     */
-    private CompletableFuture<ArraySet<String>> processAllowlistResponse(
-            @NonNull SignedPackage agentSignedPackage, @NonNull AllowlistResponse response) {
-        Objects.requireNonNull(agentSignedPackage);
-        Objects.requireNonNull(response);
-
-        if (response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
-            return AndroidFuture.failedFuture(
-                    new AllowlistResponseException(
-                            "Unable to resolve allowlist from remote source.",
-                            response.getStatus()));
-        }
-
-        SignedPackageMultiMap allowlistMultiMap =
-                response.getData()
-                        .getParcelable(
-                                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
-                                SignedPackageMultiMap.class);
-        if (allowlistMultiMap == null) {
-            return AndroidFuture.completedFuture(null);
-        }
-        if (!allowlistMultiMap.getMap().containsKey(agentSignedPackage)) {
-            return AndroidFuture.completedFuture(null);
-        }
-        List<SignedPackage> allowlistSignedPackages =
-                allowlistMultiMap.getMap().get(agentSignedPackage);
-        ArraySet<String> allowlistTargets = new ArraySet<>();
-        if (allowlistSignedPackages != null) {
-            for (SignedPackage allowlistSignedPackage : allowlistSignedPackages) {
-                allowlistTargets.add(getPackageNameOrWildcard(allowlistSignedPackage));
-            }
-        }
-
-        return AndroidFuture.completedFuture(allowlistTargets);
-    }
-
     @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
-    private AndroidFuture<AllowlistResponse> queryAllowlistFuture(
+    private AndroidFuture<Map<SignedPackage, AllowlistEntry>> queryAllowlistFuture(
             @NonNull AllowlistRequest request) {
-        AndroidFuture<AllowlistResponse> future = new AndroidFuture<>();
+        AndroidFuture<Map<SignedPackage, AllowlistEntry>> future = new AndroidFuture<>();
         mAllowlistManager.queryAllowlist(
                 request,
                 THREAD_POOL_EXECUTOR,
                 new Consumer<>() {
                     @Override
                     public void accept(@NonNull AllowlistResponse response) {
-                        future.complete(response);
+                        if (response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
+                            future.completeExceptionally(
+                                    new AllowlistResponseException(
+                                            "Unable to resolve allowlist from remote source.",
+                                            response.getStatus()));
+                            return;
+                        }
+                        Bundle responseData = response.getData();
+                        SignedPackageMultiMap allowlistMultiMap =
+                                responseData != null
+                                        ? responseData.getParcelable(
+                                                AllowlistManager
+                                                        .RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+                                                SignedPackageMultiMap.class)
+                                        : null;
+                        Map<SignedPackage, List<SignedPackage>> allowlistMap =
+                                allowlistMultiMap != null ? allowlistMultiMap.getMap() : null;
+                        future.complete(parseAllowlistMap(allowlistMap));
                     }
                 });
         return future;
+    }
+
+    private static ArrayMap<SignedPackage, AllowlistEntry> parseAllowlistMap(
+            @Nullable Map<SignedPackage, List<SignedPackage>> allowlistMap) {
+        ArrayMap<SignedPackage, AllowlistEntry> result = new ArrayMap<>();
+        if (allowlistMap != null) {
+            // When the V2 flag is disabled, EXECUTE_APP_FUNCTIONS is already a
+            // privileged|knownSigner permission, so the explicit preinstalled/known-signer
+            // check is not needed.
+            // TODO(b/524158227): Respect the allowlist metadata.
+            boolean v2FlagEnabled = allowlistV2ChangesEnabled();
+            for (Map.Entry<SignedPackage, List<SignedPackage>> entry : allowlistMap.entrySet()) {
+                ArraySet<String> allowlistTargets = new ArraySet<>();
+                List<SignedPackage> targets = entry.getValue();
+                if (targets != null) {
+                    for (SignedPackage targetSignedPackage : targets) {
+                        allowlistTargets.add(getPackageNameOrWildcard(targetSignedPackage));
+                    }
+                }
+                result.put(entry.getKey(), new AllowlistEntry(allowlistTargets, v2FlagEnabled));
+            }
+        }
+        return result;
     }
 
     @Nullable
@@ -375,101 +515,69 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
     private final class OnAllowlistChangedListener implements Consumer<AllowlistRequest> {
         @Override
+        @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
         public void accept(AllowlistRequest request) {
-            Set<SignedPackage> cachedAgentPackages;
+            ArrayMap<SignedPackage, AllowlistEntry> oldCache;
+            AndroidFuture<Void> forceRefreshFuture = new AndroidFuture<>();
             synchronized (mCacheLock) {
-                cachedAgentPackages = new ArraySet<>(mCache.keySet());
+                oldCache = mCache != null ? new ArrayMap<>(mCache) : new ArrayMap<>();
+                mCachePopulationFuture = forceRefreshFuture;
             }
+            if (DEBUG) {
+                Slog.i(TAG, "OnAllowlistChangedListener.accept called");
+            }
+            // Fetch the remote allowlist and update the cache.
+            fetchRemoteAndPopulateCache(forceRefreshFuture)
+                    .thenAcceptAsync(
+                            (parsedEntries) -> handleNotifications(parsedEntries, oldCache),
+                            mBackgroundExecutor)
+                    .exceptionally(
+                            (ex) -> {
+                                Slog.w(TAG, "OnAllowlistChangedListener failed", ex);
+                                return null;
+                            });
+        }
 
-            if (!Flags.enableAllowlistInGetStateApi() && cachedAgentPackages.isEmpty()) {
+        private void handleNotifications(
+                @NonNull Map<SignedPackage, AllowlistEntry> parsedEntries,
+                @NonNull ArrayMap<SignedPackage, AllowlistEntry> oldCache) {
+            if (!Flags.enableAllowlistInGetStateApi()) {
                 return;
             }
-
-            AllowlistRequest updatedRequest =
-                    buildAllowlistRequest(new ArrayList<>(cachedAgentPackages));
-            if (DEBUG) {
-                Slog.d(TAG, "OnAllowlistChangedListener: " + updatedRequest);
+            List<CompletableFuture<Void>> notifyFutures = new ArrayList<>();
+            // If the cache does not contain the full allowlist, we will over-notify for entries
+            // that were omitted from the cache. We will under-notify entries that were omitted from
+            // the cache and have now been removed from the remote list. This is an acceptable
+            // trade-off to cap the memory usage of the cache.
+            for (Map.Entry<SignedPackage, AllowlistEntry> entry : parsedEntries.entrySet()) {
+                SignedPackage agent = entry.getKey();
+                AllowlistEntry newEntry = entry.getValue();
+                AllowlistEntry oldEntry = oldCache.get(agent);
+                if (oldEntry == null || !oldEntry.equals(newEntry)) {
+                    notifyFutures.add(notifyAllowlistChanged(agent.getPackageName()));
+                }
             }
-            queryAllowlistFuture(updatedRequest)
-                    .thenApplyAsync(
-                            (response) -> {
-                                if (DEBUG) {
-                                    Slog.d(TAG, "OnAllowlistChangedListener response: " + response);
-                                }
-                                if (response.getStatus()
-                                        != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
-                                    Slog.w(
-                                            TAG,
-                                            "OnAllowlistChangedListener#queryAllowlist failed with "
-                                                    + "status: "
-                                                    + response.getStatus());
-                                    return false;
-                                }
-                                Bundle responseData = response.getData();
-                                SignedPackageMultiMap allowlistMultiMap =
-                                        responseData.getParcelable(
-                                                AllowlistManager
-                                                        .RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
-                                                SignedPackageMultiMap.class);
-                                if (allowlistMultiMap == null) return false;
-                                Map<SignedPackage, List<SignedPackage>> allowlistMap =
-                                        allowlistMultiMap.getMap();
-                                if (DEBUG) {
-                                    Slog.d(
-                                            TAG,
-                                            "OnAllowlistChangedListener allowlistMap: "
-                                                    + allowlistMap);
-                                }
+            for (SignedPackage oldAgent : oldCache.keySet()) {
+                if (!parsedEntries.containsKey(oldAgent)) {
+                    notifyFutures.add(notifyAllowlistChanged(oldAgent.getPackageName()));
+                }
+            }
+            mNotifyAllowlistChangedFuture =
+                    CompletableFuture.allOf(notifyFutures.toArray(new CompletableFuture[0]));
+        }
+    }
 
-                                ArraySet<SignedPackage> deletedAgents =
-                                        new ArraySet<>(cachedAgentPackages);
-                                deletedAgents.removeAll(allowlistMap.keySet());
-                                synchronized (mCacheLock) {
-                                    for (SignedPackage deletedAgent : deletedAgents) {
-                                        mCache.remove(deletedAgent);
-                                    }
-                                }
-                                for (SignedPackage signedPackage : allowlistMap.keySet()) {
-                                    ArraySet<String> allowlistTargets = new ArraySet<>();
-                                    List<SignedPackage> allowlistTargetSignedPackages =
-                                            allowlistMap.getOrDefault(signedPackage, List.of());
-                                    for (SignedPackage allowlistTargetSignedPackage :
-                                            allowlistTargetSignedPackages) {
-                                        allowlistTargets.add(
-                                                getPackageNameOrWildcard(
-                                                        allowlistTargetSignedPackage));
-                                    }
-                                    ArraySet<String> oldTargets;
-                                    synchronized (mCacheLock) {
-                                        oldTargets = mCache.get(signedPackage);
-                                        mCache.put(signedPackage, allowlistTargets);
-                                    }
-                                    if (Flags.enableAllowlistInGetStateApi()) {
-                                        if (oldTargets == null
-                                                || !oldTargets.equals(allowlistTargets)) {
-                                            notifyAllowlistChanged(signedPackage.getPackageName());
-                                        }
-                                    }
-                                }
-                                if (Flags.enableAllowlistInGetStateApi()) {
-                                    // Notify agents removed from the allowlist.
-                                    for (SignedPackage signedPackage : deletedAgents) {
-                                        notifyAllowlistChanged(signedPackage.getPackageName());
-                                    }
-                                }
-
-                                return true;
-                            },
-                            mBackgroundExecutor)
-                    .whenComplete(
-                            (unused, exception) -> {
-                                if (exception != null) {
-                                    Slog.w(
-                                            TAG,
-                                            "OnAllowlistChangedListener failed with exception: "
-                                                    + exception);
-                                }
-                            });
+    /** Synchronously flushes pending allowlist change processing and notifications. */
+    public void flushAllowlistChanges() {
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        mBackgroundExecutor.execute(() -> future.complete(null));
+        try {
+            future.get(5, TimeUnit.SECONDS);
+            if (mNotifyAllowlistChangedFuture != null) {
+                mNotifyAllowlistChangedFuture.get(5, TimeUnit.SECONDS);
+            }
+        } catch (Exception e) {
+            Slog.w(TAG, "Timed out waiting for allowlist changes flush", e);
         }
     }
 
@@ -547,11 +655,58 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         pw.println("  Allowed Test Caller: " + mAllowedTestCaller);
 
         synchronized (mCacheLock) {
+            pw.println("  Cache Fully Cached: " + mIsFullyCached);
             pw.println("  Cache:");
-            int size = mCache.size();
-            for (int i = 0; i < size; i++) {
-                pw.println("    " + mCache.keyAt(i).toString() + ": " + mCache.valueAt(i));
+            if (mCache == null) {
+                pw.println("    null");
+            } else {
+                int size = mCache.size();
+                for (int i = 0; i < size; i++) {
+                    pw.println("    " + mCache.keyAt(i).toString() + ": " + mCache.valueAt(i));
+                }
             }
+        }
+    }
+
+    private static final class AllowlistEntry {
+        @NonNull private final ArraySet<String> mTargets;
+        private final boolean mRequirePreinstalledCheck;
+
+        AllowlistEntry(@NonNull ArraySet<String> targets, boolean requirePreinstalledCheck) {
+            mTargets = Objects.requireNonNull(targets);
+            mRequirePreinstalledCheck = requirePreinstalledCheck;
+        }
+
+        @NonNull
+        ArraySet<String> getTargets() {
+            return mTargets;
+        }
+
+        boolean isRequirePreinstalledCheck() {
+            return mRequirePreinstalledCheck;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof AllowlistEntry)) return false;
+            AllowlistEntry that = (AllowlistEntry) o;
+            return mRequirePreinstalledCheck == that.mRequirePreinstalledCheck
+                    && Objects.equals(mTargets, that.mTargets);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mTargets, mRequirePreinstalledCheck);
+        }
+
+        @Override
+        public String toString() {
+            return "AllowlistEntry{targets="
+                    + mTargets
+                    + ", requirePreinstalledCheck="
+                    + mRequirePreinstalledCheck
+                    + "}";
         }
     }
 
@@ -568,9 +723,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                             new ServiceConfigImpl(),
                             Executors.newSingleThreadExecutor(
                                     new NamedThreadFactory("AppFunctionAllowlistReader-Thread")),
-                            android.permission.flags.Flags.allowlistV2ChangesEnabled()
-                                    ? new PackageUtilsImpl(context)
-                                    : null);
+                            allowlistV2ChangesEnabled() ? new PackageUtilsImpl(context) : null);
         }
         return sInstance;
     }

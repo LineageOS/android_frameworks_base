@@ -439,4 +439,10 @@ oneway interface IStatusBar
         int displayId,
         in IAgentStateScreenLocationCallback callback
     );
+
+    /**
+     * Notify system UI that a package is egressing data from PCC.
+     * @param packageName is not null
+     */
+    void notePccEgressFromApp(String packageName, int userId);
 }

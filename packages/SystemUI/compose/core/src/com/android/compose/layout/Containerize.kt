@@ -23,10 +23,16 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.window.core.layout.WindowSizeClass
+import com.android.compose.windowsizeclass.AdditionalHeightBreakpoints
+import com.android.compose.windowsizeclass.LocalWindowSizeClass
+import com.android.internal.R
 
 /**
  * Applies a container layout to a Composable.
@@ -235,5 +241,49 @@ class ContainerConfig(
 
     companion object {
         private const val TAG = "ContainerConfig"
+    }
+}
+
+@Composable
+fun containerConfig(): ContainerConfig {
+    val sizeFraction =
+        LocalContext.current.resources.getFloat(R.dimen.large_screen_container_size_fraction)
+    val minLongEdge = dimensionResource(R.dimen.large_screen_container_min_long_edge)
+    val minShortEdge = dimensionResource(R.dimen.large_screen_container_min_short_edge)
+    val maxLongEdge = dimensionResource(R.dimen.large_screen_container_max_long_edge)
+    val maxShortEdge = dimensionResource(R.dimen.large_screen_container_max_short_edge)
+    return ContainerConfig(sizeFraction, minLongEdge, minShortEdge, maxLongEdge, maxShortEdge)
+}
+
+/**
+ * Determines whether the UI should be displayed in a containerized layout based on the current
+ * [WindowSizeClass].
+ *
+ * @return `ContainerLayout.HORIZONTAL` (or `ContainerLayout.VERTICAL`) if the UI should be
+ *   containerized horizontally (or vertically), or `null` if the UI should not be containerized.
+ */
+@Composable
+fun calculateContainerLayout(): ContainerLayout? {
+    return calculateContainerLayout(LocalWindowSizeClass.current)
+}
+
+/**
+ * Determines whether the UI should be displayed in a containerized layout based on a given
+ * [WindowSizeClass].
+ *
+ * @return `ContainerLayout.HORIZONTAL` (or `ContainerLayout.VERTICAL`) if the UI should be
+ *   containerized horizontally (or vertically), or `null` if the UI should not be containerized.
+ */
+fun calculateContainerLayout(windowSizeClass: WindowSizeClass): ContainerLayout? {
+    return when {
+        windowSizeClass.isAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND,
+            WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND,
+        ) -> ContainerLayout.HORIZONTAL
+        windowSizeClass.isAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
+            AdditionalHeightBreakpoints.HEIGHT_DP_EXTRA_LARGE_LOWER_BOUND,
+        ) -> ContainerLayout.VERTICAL
+        else -> null
     }
 }

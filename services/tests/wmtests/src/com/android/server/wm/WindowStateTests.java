@@ -94,6 +94,7 @@ import android.app.AppOpsManager;
 import android.app.servertransaction.ClientTransaction;
 import android.app.servertransaction.WindowStateResizeItem;
 import android.content.ContentResolver;
+import android.content.pm.PackageManager;
 import android.content.res.CompatibilityInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -2580,6 +2581,48 @@ public class WindowStateTests extends WindowTestsBase {
 
         // Verify that the UID is no longer active
         assertFalse(mAtm.hasActiveVisibleWindow(uid));
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_permissionDenied() {
+        doReturn(AppOpsManager.MODE_DEFAULT).when(mWm.mAppOps)
+                .checkOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString());
+        doReturn(PackageManager.PERMISSION_DENIED).when(mWm.mContext)
+                .checkPermission(eq(Manifest.permission.SYSTEM_ALERT_WINDOW), anyInt(), anyInt());
+
+        final WindowState window = newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY)
+                .setAppOp(AppOpsManager.OP_SYSTEM_ALERT_WINDOW)
+                .setOwnerId(10123)
+                .build();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
+
+        // When OP_SYSTEM_ALERT_WINDOW is in MODE_DEFAULT and permission is denied,
+        // updateAppOpsState should revoke policy visibility.
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isFalse();
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_permissionGranted() {
+        doReturn(AppOpsManager.MODE_DEFAULT).when(mWm.mAppOps)
+                .checkOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString());
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
+                .checkPermission(eq(Manifest.permission.SYSTEM_ALERT_WINDOW), anyInt(), anyInt());
+
+        final WindowState window = newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY)
+                .setAppOp(AppOpsManager.OP_SYSTEM_ALERT_WINDOW)
+                .setOwnerId(10123)
+                .build();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
+
+        // When OP_SYSTEM_ALERT_WINDOW is in MODE_DEFAULT and permission is granted,
+        // updateAppOpsState should preserve policy visibility.
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
     }
 }
 

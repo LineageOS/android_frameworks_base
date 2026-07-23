@@ -55,24 +55,15 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"Inštalátor <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> je deaktivovaný"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"Aplikácia <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> nie je nainštalovaná"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Niečo sa pokazilo"</string>
-    <!-- no translation found for title_registered_app_store_confirmation (504903973530142795) -->
-    <skip />
-    <!-- no translation found for registered_app_store_registered (8421438933011653044) -->
-    <skip />
-    <!-- no translation found for registered_app_store_perm_install_manage (1873319984220304793) -->
-    <skip />
-    <!-- no translation found for registered_app_store_reviews_managed (3857180408850168093) -->
-    <skip />
-    <!-- no translation found for store_information (4195243014491461386) -->
-    <skip />
-    <!-- no translation found for store_terms_policies_support (6499697841109746496) -->
-    <skip />
-    <!-- no translation found for learn_more (6186130161634565700) -->
-    <skip />
-    <!-- no translation found for title_store_installed (381818133713397157) -->
-    <skip />
-    <!-- no translation found for title_store_updated (5988721477410113270) -->
-    <skip />
+    <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Chcete nainštalovať tento obchod s aplikáciami?"</string>
+    <string name="registered_app_store_registered" msgid="8421438933011653044">"Tento obchod s aplikáciami je registrovaný v Androide"</string>
+    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Inštaláciou tohto obchodu mu povolíte inštalovať a spravovať aplikácie vo vašom zariadení"</string>
+    <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
+    <string name="store_information" msgid="4195243014491461386">"Informácie o obchode"</string>
+    <string name="store_terms_policies_support" msgid="6499697841109746496">"Zmluvné podmienky, pravidlá a podpora obchodu"</string>
+    <string name="learn_more" msgid="6186130161634565700">"Ďalšie informácie"</string>
+    <string name="title_store_installed" msgid="381818133713397157">"Obchod bol nainštalovaný"</string>
+    <string name="title_store_updated" msgid="5988721477410113270">"Obchod bol aktualizovaný"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v tablete. Funkcie aplikácie sa môžu zmeniť."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v televízore. Funkcie aplikácie sa môžu zmeniť."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v telefóne. Funkcie aplikácie sa môžu zmeniť."</string>

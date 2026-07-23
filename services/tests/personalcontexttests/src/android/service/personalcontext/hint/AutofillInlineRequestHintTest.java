@@ -140,6 +140,8 @@ public class AutofillInlineRequestHintTest {
         assertThat(outputAutofillHint.getSessionId()).isEqualTo(sessionId);
         assertThat(outputAutofillHint.getTaskId()).isEqualTo(taskId);
         assertThat(outputAutofillHint.getRequestTimestamp()).isEqualTo(requestTimestamp);
+        assertThat(outputAutofillHint.getRequestTimestampMillis())
+                .isEqualTo(requestTimestamp.toEpochMilli());
         assertThat(outputAutofillHint.getActivityComponent()).isEqualTo(activityComponent);
         assertThat(outputAutofillHint.getFocusedId()).isEqualTo(focusedId);
         assertThat(outputAutofillHint.getAutofillValue()).isEqualTo(autofillValue);

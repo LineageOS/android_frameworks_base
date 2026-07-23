@@ -778,6 +778,16 @@ flag {
 }
 
 flag {
+    name: "enable_fullscreen_immersive_support"
+    namespace: "lse_desktop_experience"
+    description: "Enable fullscreen immersive support"
+    bug: "515489702"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_fullscreen_in_new_task_preference"
     namespace: "lse_desktop_experience"
     description: "Enables the ability for an activity to specify if it should be kept fullscreen /n"
@@ -1293,6 +1303,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Utilizes the new WindowDecoration2."
     bug: "409648813"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_window_drag_indicator_surface_improvements"
+    namespace: "lse_desktop_experience"
+    description: "Enables surface and scaling improvements for window drag move indicators between displays."
+    bug: "524887712"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

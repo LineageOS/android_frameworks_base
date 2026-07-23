@@ -58,6 +58,7 @@ import android.window.ITransitionMetricsReporter;
 import android.window.ITransitionPlayer;
 import android.window.IWindowingLayerChangeCallback;
 import android.window.RemoteTransition;
+import android.window.StartingWindowInfo;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
@@ -2217,9 +2218,19 @@ class TransitionController {
         }
 
         @Override
-        public void removeStartingWindow(StartingWindowRemovalInfo removalInfo)
-                throws RemoteException {
-        }
+        public void removeStartingWindow(StartingWindowRemovalInfo removalInfo) { }
+
+        @Override
+        public void addStartingWindow(StartingWindowInfo info) { }
+
+        @Override
+        public void copySplashScreenView(int taskId) { }
+
+        @Override
+        public void onAppSplashScreenViewRemoved(int taskId) { }
+
+        @Override
+        public void onImeDrawnOnTask(int taskId) { }
 
         @Override
         public void requestWindowingLayerChange(

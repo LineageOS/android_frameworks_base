@@ -57,6 +57,7 @@ android_robolectric_test {
         "androidx.test.ext.junit",
         "device_policy_aconfig_flags_lib",
         "flag-junit",
+        "kotlin-reflect",
         "kotlinx_coroutines_test",
         "mockito-robolectric-prebuilt", // mockito deps order matters
         "mockito-kotlin2",

@@ -35,7 +35,7 @@ public class CommandLineParser {
     private final List<TestTarget> mTargets = new ArrayList<>();
     // In testing mode, default to 1 shard for deterministic test output across machines.
     private int mSharding = "1".equals(System.getenv("RAVENRUNNER_TESTING"))
-            ? 1 : Math.min(Runtime.getRuntime().availableProcessors(), 50);
+            ? 1 : Math.min(Runtime.getRuntime().availableProcessors(), 20);
     private boolean mShowLogPath = false;
     private ColorMode mColorMode = ColorMode.AUTO;
     private Boolean mProgressEnabled = null; // Nullable
@@ -45,6 +45,8 @@ public class CommandLineParser {
     private boolean mBuildRavenwoodRuntime = true;
     private boolean mShowHelp = false;
     private boolean mShowBashCompletion = false;
+    private boolean mProcessReuse = true;
+    private boolean mSummaryOnly = false;
 
     // LINT.IfChange
     /**
@@ -89,6 +91,12 @@ public class CommandLineParser {
                 }
             } else if ("--show-log-path".equals(arg)) {
                 mShowLogPath = true;
+            } else if ("--process-reuse".equals(arg)) {
+                mProcessReuse = true;
+            } else if ("--no-process-reuse".equals(arg)) {
+                mProcessReuse = false;
+            } else if ("--summary-only".equals(arg)) {
+                mSummaryOnly = true;
             } else if ("--color".equals(arg) || "--colors".equals(arg)) {
                 mColorMode = ColorMode.ALWAYS;
             } else if ("--no-color".equals(arg) || "--no-colors".equals(arg)) {
@@ -180,6 +188,24 @@ public class CommandLineParser {
     }
 
     /**
+     * Checks if worker subprocesses should be reused across test classes in the same module.
+     *
+     * @return True if process reuse is enabled, false otherwise.
+     */
+    public boolean isProcessReuseEnabled() {
+        return mProcessReuse;
+    }
+
+    /**
+     * Checks if only the final summary should be printed without real-time logs or formatting.
+     *
+     * @return True if summary only mode is enabled, false otherwise.
+     */
+    public boolean isSummaryOnly() {
+        return mSummaryOnly;
+    }
+
+    /**
      * Gets the color output mode.
      *
      * @return The color mode (AUTO, ALWAYS, NEVER).
@@ -264,9 +290,16 @@ public class CommandLineParser {
         System.out.println("Options:");
         System.out.println("  --sharding NUMBER           "
                 + "Number of parallel shards (threads) to use. "
-                + "Default is min(Runtime.getRuntime().availableProcessors(), 50).");
+                + "Default is min(Runtime.getRuntime().availableProcessors(), 20).");
         System.out.println("  --show-log-path             "
                 + "Append the log file path to each class summary line.");
+        System.out.println("  --process-reuse             "
+                + "Reuse worker subprocesses across test classes (enabled by default).");
+        System.out.println("  --no-process-reuse          "
+                + "Disable reusing worker subprocesses across test classes.");
+        System.out.println("  --summary-only              "
+                + "Print only the sorted final summary lines without real-time logs "
+                + "or formatting.");
         System.out.println("  --color, --colors           "
                 + "Force enable colored output (even when redirected).");
         System.out.println("  --no-color, --no-colors     "

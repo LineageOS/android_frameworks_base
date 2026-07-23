@@ -493,10 +493,8 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"নিজে থেকে ঘুরবে"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"এক্সটার্নাল ডিসপ্লে"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"আপনার স্ক্রিনের পরিধি বড় করতে একটি ডিসপ্লে বেছে নিন"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_done (4203486387213492416) -->
-    <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_button_settings (8454422423185795168) -->
-    <skip />
+    <string name="quick_settings_wireless_connected_displays_button_done" msgid="4203486387213492416">"হয়ে গেছে"</string>
+    <string name="quick_settings_wireless_connected_displays_button_settings" msgid="8454422423185795168">"সেটিংস"</string>
     <string name="wireless_display_suggested" msgid="1234011226912740958">"সাজেস্ট করা হয়েছে"</string>
     <string name="wireless_display_other" msgid="8856981060628327822">"ডিসপ্লে"</string>
     <string name="wireless_display_extending" msgid="2464931324766676242">"এক্সটেন্ড করা হচ্ছে"</string>
@@ -1996,8 +1994,6 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"সেটিংস বোতাম"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"থাম্বস আপ ফিডব্যাক বোতাম"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"থাম্বস ডাউন ফিডব্যাক বোতাম"</string>
-    <!-- no translation found for personal_context_consent_title (6353725864435842168) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (7369057813552531937) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="6353725864435842168">"ব্যক্তিগত সহায়তা অ্যাক্সেস করার অনুরোধ"</string>
+    <string name="personal_context_consent_message" msgid="7369057813552531937">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;-কে ব্যক্তিগত প্রসঙ্গ অ্যাক্সেস করার অনুমতি দেবেন?"</string>
 </resources>

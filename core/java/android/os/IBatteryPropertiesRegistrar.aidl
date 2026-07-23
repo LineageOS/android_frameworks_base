@@ -22,7 +22,6 @@ import android.os.IBatteryStateListener;
 /**
  * @hide
  */
-
 interface IBatteryPropertiesRegistrar {
     int getProperty(in int id, out BatteryProperty prop);
     oneway void scheduleUpdate();

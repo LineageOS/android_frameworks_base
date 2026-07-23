@@ -26,6 +26,7 @@ import com.android.systemui.Flags.FLAG_UMO_HEADS_UP
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
@@ -37,6 +38,7 @@ import com.android.systemui.media.remedia.data.repository.mediaPipelineRepositor
 import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.res.R
 import com.android.systemui.scene.changeSceneTransition
 import com.android.systemui.scene.shared.model.Scenes
@@ -315,7 +317,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_UMO_HEADS_UP)
+    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
     fun setStackScrollTop_goingToShadeWithMediaHun_isClamped() = kosmos.runTest {
         shadeViewModel.activateIn(this.testScope)
 
@@ -351,7 +353,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_UMO_HEADS_UP)
+    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
     fun setStackScrollTop_notGoingToShade_isNotClamped() = kosmos.runTest {
         shadeViewModel.activateIn(this.testScope)
 

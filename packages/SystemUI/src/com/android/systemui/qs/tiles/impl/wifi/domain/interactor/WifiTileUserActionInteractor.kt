@@ -107,7 +107,7 @@ constructor(
                             }
                         }
                     return@coroutineScope
-                } else if (!wifiRepository.isWifiConnectedWithValidSsid()) {
+                } else if (wifiRepository.isWifiRestricted.value) {
                     wifiRepository.scanForWifi()
                 } else {
                     wifiRepository.pauseWifi()

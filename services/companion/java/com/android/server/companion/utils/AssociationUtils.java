@@ -21,6 +21,9 @@ import android.companion.AssociationInfo;
 import android.companion.DeviceId;
 import android.net.MacAddress;
 
+import java.security.SecureRandom;
+import java.util.HexFormat;
+
 public final class AssociationUtils {
 
     /** Range of Association IDs allocated for a user. */
@@ -76,6 +79,15 @@ public final class AssociationUtils {
             return deviceId.getMacAddress();
         }
         return getMacAddress(association);
+    }
+
+    /**
+     * @return a random obfuscated 128-bit key formatted as a hex string.
+     */
+    public static String generateObfuscatedId() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
     }
 
     private AssociationUtils() {}

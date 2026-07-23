@@ -5359,7 +5359,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         Matrix matrix = new Matrix();
         float scaleX = state.getWidth() / (float) getWidth();
-        float scaleY = state.getHeight() / (float) getHeight();
+        float scaleY = state.getHeight()
+                / (getActualHeight() > 0 ? (float) getActualHeight() : (float) getWidth());
         matrix.setScale(scaleX, scaleY);
         float dx = state.getLeft() - getX();
         float dy = state.getTop() - getY() * scaleY;

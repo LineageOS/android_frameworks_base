@@ -26,9 +26,9 @@ import android.graphics.Paint;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.animation.RenderNodeAnimator;
+import android.os.SystemClock;
 import android.util.FloatProperty;
 import android.util.MathUtils;
-import android.view.animation.AnimationUtils;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 
@@ -205,7 +205,7 @@ class RippleForeground extends RippleComponent {
     }
 
     private long computeFadeOutDelay() {
-        long timeSinceEnter = AnimationUtils.currentAnimationTimeMillis() - mEnterStartedAtMillis;
+        long timeSinceEnter = SystemClock.uptimeMillis() - mEnterStartedAtMillis;
         if (timeSinceEnter > 0 && timeSinceEnter < OPACITY_HOLD_DURATION) {
             return OPACITY_HOLD_DURATION - timeSinceEnter;
         }
@@ -299,7 +299,7 @@ class RippleForeground extends RippleComponent {
      * Starts a ripple enter animation.
      */
     public final void enter() {
-        mEnterStartedAtMillis = AnimationUtils.currentAnimationTimeMillis();
+        mEnterStartedAtMillis = SystemClock.uptimeMillis();
         startSoftwareEnter();
         startHardwareEnter();
     }

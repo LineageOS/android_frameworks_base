@@ -163,6 +163,7 @@ public final class KeyGestureEvent {
      */
     public static final int KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM = 97;
     public static final int KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE = 98;
+    public static final int KEY_GESTURE_TYPE_LAUNCH_HELP = 99;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -274,7 +275,8 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
             KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
             KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM,
-            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE,
+            KEY_GESTURE_TYPE_LAUNCH_HELP
     })
 
     @Retention(RetentionPolicy.SOURCE)
@@ -988,6 +990,8 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM";
             case KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:
                 return "KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM";
+            case KEY_GESTURE_TYPE_LAUNCH_HELP:
+                return "KEY_GESTURE_TYPE_LAUNCH_HELP";
 
             default:
                 return Integer.toHexString(value);

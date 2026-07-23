@@ -43,13 +43,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.layout.ContainerConfig
+import com.android.compose.layout.containerConfig
 import com.android.compose.layout.containerize
 import com.android.compose.modifiers.thenIf
 import com.android.internal.R
@@ -230,15 +230,4 @@ private fun ContentScope.Background(
             .thenIf(addShadow) { Modifier.shadow(elevation = 6.dp, shape = shape) }
             .background(color = color, shape = shape)
     )
-}
-
-@Composable
-private fun containerConfig(): ContainerConfig {
-    val sizeFraction =
-        LocalContext.current.resources.getFloat(R.dimen.large_screen_container_size_fraction)
-    val minLongEdge = dimensionResource(R.dimen.large_screen_container_min_long_edge)
-    val minShortEdge = dimensionResource(R.dimen.large_screen_container_min_short_edge)
-    val maxLongEdge = dimensionResource(R.dimen.large_screen_container_max_long_edge)
-    val maxShortEdge = dimensionResource(R.dimen.large_screen_container_max_short_edge)
-    return ContainerConfig(sizeFraction, minLongEdge, minShortEdge, maxLongEdge, maxShortEdge)
 }

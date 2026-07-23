@@ -234,7 +234,7 @@ class LockSettingsStorage {
         deleteFile(getChildProfileLockFile(userId));
     }
 
-    public void writeChildProfileLock(int userId, byte[] lock) {
+    public void writeChildProfileLock(int userId, byte[] lock) throws IOException {
         writeFile(getChildProfileLockFile(userId), lock);
     }
 
@@ -246,7 +246,7 @@ class LockSettingsStorage {
         return hasFile(getChildProfileLockFile(userId));
     }
 
-    public void writeRebootEscrow(int userId, byte[] rebootEscrow) {
+    public void writeRebootEscrow(int userId, byte[] rebootEscrow) throws IOException {
         writeFile(getRebootEscrowFile(userId), rebootEscrow);
     }
 
@@ -262,7 +262,7 @@ class LockSettingsStorage {
         deleteFile(getRebootEscrowFile(userId));
     }
 
-    public void writeRebootEscrowServerBlob(byte[] serverBlob) {
+    public void writeRebootEscrowServerBlob(byte[] serverBlob) throws IOException {
         writeFile(getRebootEscrowServerBlobFile(), serverBlob);
     }
 
@@ -307,7 +307,7 @@ class LockSettingsStorage {
         return data;
     }
 
-    private void fsyncDirectory(File directory) {
+    private void fsyncDirectory(File directory) throws IOException {
         try {
             try (FileChannel file = FileChannel.open(directory.toPath(),
                     StandardOpenOption.READ)) {
@@ -315,14 +315,17 @@ class LockSettingsStorage {
             }
         } catch (IOException e) {
             Slog.e(TAG, "Error syncing directory: " + directory, e);
+            if (android.security.Flags.checkForWriteErrorsToLocksettingsFiles()) {
+                throw e;
+            }
         }
     }
 
-    private void writeFile(File path, byte[] data) {
+    private void writeFile(File path, byte[] data) throws IOException {
         writeFile(path, data, /* syncParentDir= */ true);
     }
 
-    private void writeFile(File path, byte[] data, boolean syncParentDir) {
+    private void writeFile(File path, byte[] data, boolean syncParentDir) throws IOException {
         synchronized (mFileWriteLock) {
             // Use AtomicFile to guarantee atomicity of the file write, including when an existing
             // file is replaced with a new one.  This method is usually used to create new files,
@@ -336,6 +339,9 @@ class LockSettingsStorage {
                 out = null;
             } catch (IOException e) {
                 Slog.e(TAG, "Error writing file " + path, e);
+                if (android.security.Flags.checkForWriteErrorsToLocksettingsFiles()) {
+                    throw e;
+                }
             } finally {
                 file.failWrite(out);
             }
@@ -408,7 +414,8 @@ class LockSettingsStorage {
         return PersistentData.fromBytes(data);
     }
 
-    public void writeRepairModePersistentData(int persistentType, int userId, byte[] payload) {
+    public void writeRepairModePersistentData(int persistentType, int userId, byte[] payload)
+            throws IOException {
         writeFile(getRepairModePersistentDataFile(),
                 PersistentData.toBytes(persistentType, userId, /* qualityForUi= */0, payload));
     }
@@ -420,14 +427,14 @@ class LockSettingsStorage {
     /**
      * Writes the synthetic password state file for the given user ID, protector ID, and state name.
      * If the file already exists, then it is atomically replaced.
-     * <p>
-     * This doesn't sync the parent directory, and a result the new state file may be lost if the
-     * system crashes.  The caller must call {@link syncSyntheticPasswordState()} afterwards to sync
+     *
+     * <p>This doesn't sync the parent directory. Therefore, the new state file may be lost if the
+     * system crashes. The caller must call {@link #syncSyntheticPasswordState()} afterwards to sync
      * the parent directory if needed, preferably after batching up other state file creations for
-     * the same user.  We do it this way because directory syncs are expensive on some filesystems.
+     * the same user. We do it this way because directory syncs are expensive on some filesystems.
      */
-    public void writeSyntheticPasswordState(int userId, long protectorId, String name,
-            byte[] data) {
+    public void writeSyntheticPasswordState(int userId, long protectorId, String name, byte[] data)
+            throws IOException {
         ensureSyntheticPasswordDirectoryForUser(userId);
         writeFile(getSyntheticPasswordStateFileForUser(userId, protectorId, name), data,
                 /* syncParentDir= */ false);
@@ -444,7 +451,7 @@ class LockSettingsStorage {
     /**
      * Ensures that all synthetic password state files for the user have really been saved to disk.
      */
-    public void syncSyntheticPasswordState(int userId) {
+    public void syncSyntheticPasswordState(int userId) throws IOException {
         fsyncDirectory(getSyntheticPasswordDirectoryForUser(userId));
     }
 

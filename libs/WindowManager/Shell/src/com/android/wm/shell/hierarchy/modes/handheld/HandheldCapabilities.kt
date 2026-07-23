@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.hierarchy.modes.handheld
 
+import android.annotation.UiContext
 import android.content.Context
 import com.android.wm.shell.Flags
 import com.android.wm.shell.hierarchy.ContainerHierarchy
@@ -32,7 +33,7 @@ import com.android.wm.shell.sysui.ShellInit
 
 /** Manages modes that are handheld-specific. */
 class HandheldCapabilities(
-    context: Context,
+    @UiContext context: Context,
     hierarchy: ContainerHierarchy,
     hierarchyUpdateRequester: HierarchyUpdateRequester,
     private val hierarchyUpdater: HierarchyUpdater,
