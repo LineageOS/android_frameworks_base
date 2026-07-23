@@ -3793,24 +3793,28 @@ class ContextImpl extends Context {
 
     @Hide
     @Override
+    @RavenwoodKeep
     public AutofillClient getAutofillClient() {
         return mAutofillClient;
     }
 
     @Hide
     @Override
+    @RavenwoodKeep
     public void setAutofillClient(AutofillClient client) {
         mAutofillClient = client;
     }
 
     @Hide
     @Override
+    @RavenwoodKeep
     public AutofillOptions getAutofillOptions() {
         return mAutofillOptions;
     }
 
     @Hide
     @Override
+    @RavenwoodKeep
     public void setAutofillOptions(AutofillOptions options) {
         mAutofillOptions = options;
     }

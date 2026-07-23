@@ -25,6 +25,8 @@ import android.app.ActivityThread;
 import android.content.pm.PackageManager;
 import android.os.RemoteException;
 import android.provider.DeviceConfig;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.service.autofill.Flags;
 import android.text.TextUtils;
 import android.util.ArraySet;
@@ -40,6 +42,7 @@ import java.util.Set;
  * Feature flags associated with autofill.
  */
 @TestApi
+@RavenwoodKeepWholeClass
 public class AutofillFeatureFlags {
 
     private static final String TAG = AutofillFeatureFlags.class.getSimpleName();
@@ -666,6 +669,7 @@ public class AutofillFeatureFlags {
                 DEFAULT_IMPROVE_FILL_DIALOG_ENABLED);
     }
 
+    @RavenwoodIgnore(comment = "always false")
     private static boolean isAutomotiveWithMultiWindow() {
         try {
             return ActivityThread.getPackageManager().hasSystemFeature(

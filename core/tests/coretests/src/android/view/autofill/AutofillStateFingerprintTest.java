@@ -18,8 +18,10 @@ package android.view.autofill;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 
 import android.content.Context;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.text.InputType;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -42,6 +44,12 @@ public class AutofillStateFingerprintTest {
             AutofillStateFingerprint.createInstance();
 
     @Test
+    public void testCreate() {
+        assertNotNull(mAutofillStateFingerprint);
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = AutofillStateFingerprint.class)
     public void testSameFingerprintsForTextView() throws Exception {
         TextView tv = new TextView(sContext);
         tv.setHint("Password");
@@ -56,6 +64,7 @@ public class AutofillStateFingerprintTest {
     }
 
     @Test
+    @DisabledOnRavenwood(blockedBy = AutofillStateFingerprint.class)
     public void testDifferentFingerprintsForTextViewWithDifferentHint() throws Exception {
         TextView tv = new TextView(sContext);
         tv.setHint("Password");
@@ -70,6 +79,7 @@ public class AutofillStateFingerprintTest {
     }
 
     @Test
+    @DisabledOnRavenwood(blockedBy = AutofillStateFingerprint.class)
     public void testSameFingerprintsForNonTextView() throws Exception {
         View v = new View(sContext);
         fillViewProperties(v);
@@ -80,6 +90,7 @@ public class AutofillStateFingerprintTest {
     }
 
     @Test
+    @DisabledOnRavenwood(blockedBy = AutofillStateFingerprint.class)
     public void testDifferentFingerprintsForNonTextViewWithDifferentVisibility() throws Exception {
         View v = new View(sContext);
         fillViewProperties(v);

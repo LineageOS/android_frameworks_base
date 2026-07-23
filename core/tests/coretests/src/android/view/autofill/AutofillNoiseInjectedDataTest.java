@@ -23,6 +23,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertArrayEquals;
 
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -33,6 +34,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(blockedBy = AutofillNoiseInjectedData.class)
 public class AutofillNoiseInjectedDataTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule =
