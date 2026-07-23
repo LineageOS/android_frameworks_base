@@ -41,6 +41,7 @@ import static com.android.server.companion.utils.PermissionsUtils.getIndividualP
 import static com.android.server.companion.utils.RolesUtils.addRoleHolderForAssociation;
 import static com.android.server.companion.utils.RolesUtils.getPermsForProfile;
 import static com.android.server.companion.utils.RolesUtils.isRoleHolder;
+import static com.android.server.companion.utils.AssociationUtils.generateObfuscatedId;
 import static com.android.server.companion.utils.RolesUtils.isRolelessProfile;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
@@ -348,6 +349,7 @@ public class AssociationRequestsProcessor {
                         .setTransportFlags(transportFlags)
                         .setDeviceIcon(deviceIcon)
                         .setDeviceId(null)
+                        .setObfuscatedId(generateObfuscatedId())
                         .setPackagesToNotify(null)
                         .setMetadata(new PersistableBundle())
                         .setExtraPermissions(extraPermissions)

@@ -173,6 +173,9 @@ interface ICompanionDeviceManager {
     @EnforcePermission("ACCESS_COMPANION_INFO")
     AssociationInfo getAssociationByDeviceId(int userId, in DeviceId deviceId);
 
+    @EnforcePermission("ACCESS_COMPANION_INFO")
+    AssociationInfo getAssociationByObfuscatedId(int userId, in String obfuscatedId);
+
     DeviceId setDeviceId(int associationId, in DeviceId deviceId);
 
     @EnforcePermission("MANAGE_COMPANION_DEVICES")

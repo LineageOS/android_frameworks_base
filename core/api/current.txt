@@ -11547,6 +11547,7 @@ package android.companion {
     method @Nullable public CharSequence getDisplayName();
     method @FlaggedApi("android.companion.association_extra_permission") @NonNull public java.util.Set<String> getExtraPermissions();
     method public int getId();
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public String getObfuscatedId();
     method public int getSystemDataSyncFlags();
     method @FlaggedApi("android.companion.trust_pairing") @Nullable public int[] getTrustTypes();
     method @FlaggedApi("android.companion.support_ai_agent") public boolean isRemoteAiAgentSupported();

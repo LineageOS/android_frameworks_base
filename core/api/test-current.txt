@@ -1001,6 +1001,7 @@ package android.companion {
     method @NonNull public android.companion.AssociationInfo.Builder setLastTimeConnected(long);
     method @FlaggedApi("android.companion.enable_data_sync") @NonNull public android.companion.AssociationInfo.Builder setMetadata(@NonNull android.os.PersistableBundle);
     method @NonNull public android.companion.AssociationInfo.Builder setNotifyOnDeviceNearby(boolean);
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public android.companion.AssociationInfo.Builder setObfuscatedId(@NonNull String);
     method @FlaggedApi("android.companion.association_verification") @NonNull public android.companion.AssociationInfo.Builder setPackagesToNotify(@Nullable java.util.List<String>);
     method @FlaggedApi("android.companion.support_ai_agent") @NonNull public android.companion.AssociationInfo.Builder setRemoteAiAgentSupported(boolean);
     method @NonNull public android.companion.AssociationInfo.Builder setRevoked(boolean);
