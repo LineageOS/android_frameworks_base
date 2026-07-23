@@ -25,6 +25,7 @@ import static org.mockito.MockitoAnnotations.initMocks;
 
 import android.os.Bundle;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisabledOnRavenwood;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
@@ -41,6 +42,7 @@ import org.mockito.Mock;
  */
 @LargeTest
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(blockedBy = AccessibilityInteractionClient.class)
 public class AccessibilityInteractionClientTest {
     private static final int MOCK_CONNECTION_ID = 0xabcd;
     private static final int MOCK_CONNECTION_OTHER_ID = 0xabce;

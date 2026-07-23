@@ -25,6 +25,7 @@ import static org.junit.Assert.assertThat;
 import static org.junit.Assert.fail;
 
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.util.ArraySet;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
 
@@ -42,6 +43,7 @@ import java.util.ArrayList;
 
 @LargeTest
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(blockedBy = AccessibilityNodeInfo.class)
 public class AccessibilityNodeInfoTest {
     // The number of fields tested in the corresponding CTS AccessibilityNodeInfoTest:
     // See fullyPopulateAccessibilityNodeInfo, assertEqualsAccessibilityNodeInfo,

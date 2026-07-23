@@ -16,6 +16,7 @@
 
 package android.view.accessibility;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.SparseArray;
 
 import java.lang.ref.Reference;
@@ -23,6 +24,7 @@ import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 
 
+@RavenwoodKeepWholeClass
 final class WeakSparseArray<E> {
 
     private final ReferenceQueue<E> mRefQueue = new ReferenceQueue<>();

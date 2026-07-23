@@ -57,7 +57,6 @@ import android.view.SurfaceControl_ravenwood;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
-import android.view.accessibility.IAccessibilityManager;
 
 import com.android.internal.app.IVoiceInteractionManagerService;
 import com.android.internal.view.IInputMethodManager;
@@ -215,9 +214,6 @@ public class RavenwoodSystemServer {
 
         ServiceManager.addService(Context.INPUT_METHOD_SERVICE,
                 IInputMethodManager_ravenwood.sIBinder.asBinder());
-
-        ServiceManager.addService(Context.ACCESSIBILITY_SERVICE,
-                IAccessibilityManager_ravenwood.sIBinder.asBinder());
 
         ServiceManager.addService(Context.VOICE_INTERACTION_MANAGER_SERVICE,
                 IVoiceInteractionManagerService_ravenwood.sIBinder.asBinder());
@@ -487,24 +483,6 @@ public class RavenwoodSystemServer {
                              "getImeTrackerService",
                              "startInputOrWindowGainedFocus" ->
                                 sDefaultHandler.invoke(proxy, method, args);
-                        default -> sNotImplementedHandler.invoke(proxy, method, args);
-                    };
-                });
-    }
-
-    /**
-     * Minimal implementation of {@link IAccessibilityManager} to allow experimental APIs to work.
-     */
-    public static class IAccessibilityManager_ravenwood {
-        private static final String TAG = "IAccessibilityManager_ravenwood";
-
-        public static final IAccessibilityManager sIBinder =
-                newExperimentalProxy(IAccessibilityManager.class, (proxy, method, args) -> {
-                    return switch (method.getName()) {
-                        case "addClient",
-                             "getRecommendedTimeoutMillis" -> 0L;
-                        case "getFocusStrokeWidth",
-                             "getFocusColor" -> 0;
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
                     };
                 });

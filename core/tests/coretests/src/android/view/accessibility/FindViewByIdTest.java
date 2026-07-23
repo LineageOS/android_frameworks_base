@@ -21,6 +21,7 @@ import static org.junit.Assert.assertNull;
 
 import android.app.Activity;
 import android.content.Context;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.view.View;
 import android.widget.LinearLayout;
 
@@ -33,6 +34,7 @@ import org.junit.Rule;
 import org.junit.Test;
 
 @MediumTest
+@DisabledOnRavenwood(blockedBy = Activity.class)
 public class FindViewByIdTest {
 
     @Rule

@@ -768,6 +768,10 @@ android.view.MotionEvent
 android.view.MotionPredictor
 android.view.PointerIcon
 android.view.ViewFrameInfo
+android.view.accessibility.AccessibilityManager
+android.view.accessibility.AccessibilityNodeIdManager
+android.view.accessibility.AccessibilityNodeInfo
+android.view.accessibility.WeakSparseArray
 android.view.animation.AccelerateDecelerateInterpolator
 android.view.animation.AccelerateInterpolator
 android.view.animation.AlphaAnimation
