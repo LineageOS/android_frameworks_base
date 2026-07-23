@@ -90,14 +90,14 @@ public class SqliteAuditLogDatabaseTest {
         PersistableBundle bundle = new PersistableBundle();
         @AuditLogDataEntry.AuditFeature int testFeature = 1; // e.g., FEATURE_PROACTIVE_ASSISTANCE
         @AuditLogDataEntry.EntryType int testEntryType = 3; // e.g., ENTRY_TYPE_PROACTIVE_ASSISTANCE
-        bundle.putInt("feature", testFeature);
-        bundle.putInt("entry_type", testEntryType);
+        bundle.putInt(AuditLogBundleKeys.FEATURE, testFeature);
+        bundle.putInt(AuditLogBundleKeys.ENTRY_TYPE, testEntryType);
         bundle.putBoolean("is_limited_data", true);
-        bundle.putString("trigger", "test_trigger");
-        bundle.putString("destination_packagename", "test_dest");
-        bundle.putInt("destination_uid", 456);
-        bundle.putString("egressed_query", "test_query");
-        bundle.putString("response", "test_response");
+        bundle.putString(AuditLogBundleKeys.TRIGGER, "test_trigger");
+        bundle.putString(AuditLogBundleKeys.EGRESS_PACKAGE_NAME, "test_dest");
+        bundle.putInt(AuditLogBundleKeys.DESTINATION_UID, 456);
+        bundle.putString(AuditLogBundleKeys.QUERY, "test_query");
+        bundle.putString(AuditLogBundleKeys.RESPONSE, "test_response");
 
         byte[] payload;
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
@@ -144,7 +144,7 @@ public class SqliteAuditLogDatabaseTest {
             assertThat(
                             cursor.getString(
                                     cursor.getColumnIndexOrThrow(
-                                            SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME)))
+                                            SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME)))
                     .isEqualTo("test_dest");
             assertThat(
                             cursor.getInt(
@@ -154,7 +154,7 @@ public class SqliteAuditLogDatabaseTest {
             assertThat(
                             cursor.getString(
                                     cursor.getColumnIndexOrThrow(
-                                            SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY)))
+                                            SqliteAuditLogSchema.COLUMN_QUERY)))
                     .isEqualTo("test_query");
             assertThat(
                             cursor.getString(
@@ -207,30 +207,30 @@ public class SqliteAuditLogDatabaseTest {
     @Test
     public void testReadDataEntries_withFiltersAndPagination() throws Exception {
         PersistableBundle b1 = new PersistableBundle();
-        b1.putInt("feature", 1);
-        b1.putInt("entry_type", 1);
-        b1.putString("egressed_query", "query1");
+        b1.putInt(AuditLogBundleKeys.FEATURE, 1);
+        b1.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
+        b1.putString(AuditLogBundleKeys.QUERY, "query1");
         byte[] p1 = serializeBundle(b1);
         mDatabase.write(1000L, 2000L, 111, "com.pkg1", b1, p1);
 
         PersistableBundle b2 = new PersistableBundle();
-        b2.putInt("feature", 1);
-        b2.putInt("entry_type", 1);
-        b2.putString("egressed_query", "query2");
+        b2.putInt(AuditLogBundleKeys.FEATURE, 1);
+        b2.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
+        b2.putString(AuditLogBundleKeys.QUERY, "query2");
         byte[] p2 = serializeBundle(b2);
         mDatabase.write(1001L, 2001L, 222, "com.pkg2", b2, p2);
 
         PersistableBundle b3 = new PersistableBundle();
-        b3.putInt("feature", 2);
-        b3.putInt("entry_type", 1);
-        b3.putString("egressed_query", "query3");
+        b3.putInt(AuditLogBundleKeys.FEATURE, 2);
+        b3.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
+        b3.putString(AuditLogBundleKeys.QUERY, "query3");
         byte[] p3 = serializeBundle(b3);
         mDatabase.write(1002L, 2002L, 111, "com.pkg1", b3, p3);
 
         PersistableBundle b4 = new PersistableBundle();
-        b4.putInt("feature", 1);
-        b4.putInt("entry_type", 1);
-        b4.putString("egressed_query", "query4");
+        b4.putInt(AuditLogBundleKeys.FEATURE, 1);
+        b4.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
+        b4.putString(AuditLogBundleKeys.QUERY, "query4");
         byte[] p4 = serializeBundle(b4);
         mDatabase.write(1003L, 2003L, 111, "com.pkg1", b4, p4);
 

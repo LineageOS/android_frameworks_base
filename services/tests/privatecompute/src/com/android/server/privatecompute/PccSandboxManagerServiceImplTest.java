@@ -1522,7 +1522,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mInternal.isPccTrustedSystemComponent(TEST_UID, TEST_PACKAGE_NAME)).thenReturn(true);
         injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
         PersistableBundle bundle = new PersistableBundle();
-        bundle.putString(AuditLogBundleKeys.EGRESS_REQUEST, "query_user_0");
+        bundle.putString(AuditLogBundleKeys.QUERY, "query_user_0");
         mService.writeToAuditLogInternal(
                 List.of(bundle), TEST_PACKAGE_NAME, 0, Process.SYSTEM_UID);
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
@@ -1558,7 +1558,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mInternal.isPccTrustedSystemComponent(user10Uid, TEST_PACKAGE_NAME)).thenReturn(true);
         injectSyncAuditModeContextForUser(10, mAuditLogDirUser2);
         PersistableBundle bundle = new PersistableBundle();
-        bundle.putString(AuditLogBundleKeys.EGRESS_REQUEST, "query_user_10");
+        bundle.putString(AuditLogBundleKeys.QUERY, "query_user_10");
         mService.writeToAuditLogInternal(
                 List.of(bundle), TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID);
         when(mInjector.getCallingUid()).thenReturn(user10Uid);

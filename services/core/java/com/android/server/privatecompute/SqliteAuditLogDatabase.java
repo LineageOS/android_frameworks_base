@@ -62,9 +62,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     private static final String KEY_FEATURE = "feature";
     private static final String KEY_ENTRY_TYPE = "entry_type";
     private static final String KEY_TRIGGER = "trigger";
-    private static final String KEY_DESTINATION_PACKAGENAME = "destination_packagename";
+    private static final String KEY_EGRESS_PACKAGE_NAME = "egress_package_name";
     private static final String KEY_DESTINATION_UID = "destination_uid";
-    private static final String KEY_EGRESSED_QUERY = "egressed_query";
+    private static final String KEY_QUERY = "query";
     private static final String KEY_RESPONSE = "response";
 
     SqliteAuditLogDatabase(Context context, File folder, long maxSize) {
@@ -184,16 +184,16 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         values.put(SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS, realTimeNanos);
         values.put(SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS, currentTimeMillis);
         values.put(SqliteAuditLogSchema.COLUMN_AUDITED_UID, callingUid);
-        values.put(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME, callingPackage);
+        values.put(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME, callingPackage);
         values.put(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME, gatewayPackageName);
 
         int isLimitedData = 0;
         @AuditLogDataEntry.AuditFeature int feature = 0;
         @AuditLogDataEntry.EntryType int entryType = 0;
         String trigger = null;
-        String destinationPackageName = null;
+        String egressPackageName = null;
         int destinationUid = -1;
-        String egressedQuery = null;
+        String query = null;
         String response = null;
 
         if (bundle != null) {
@@ -201,9 +201,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             feature = bundle.getInt(KEY_FEATURE, 0);
             entryType = bundle.getInt(KEY_ENTRY_TYPE, 0);
             trigger = bundle.getString(KEY_TRIGGER);
-            destinationPackageName = bundle.getString(KEY_DESTINATION_PACKAGENAME);
+            egressPackageName = bundle.getString(KEY_EGRESS_PACKAGE_NAME);
             destinationUid = bundle.getInt(KEY_DESTINATION_UID, -1);
-            egressedQuery = bundle.getString(KEY_EGRESSED_QUERY);
+            query = bundle.getString(KEY_QUERY);
             response = bundle.getString(KEY_RESPONSE);
         }
 
@@ -211,9 +211,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         values.put(SqliteAuditLogSchema.COLUMN_FEATURE, feature);
         values.put(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE, entryType);
         values.put(SqliteAuditLogSchema.COLUMN_TRIGGER, trigger);
-        values.put(SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME, destinationPackageName);
+        values.put(SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME, egressPackageName);
         values.put(SqliteAuditLogSchema.COLUMN_DESTINATION_UID, destinationUid);
-        values.put(SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY, egressedQuery);
+        values.put(SqliteAuditLogSchema.COLUMN_QUERY, query);
         values.put(SqliteAuditLogSchema.COLUMN_RESPONSE, response);
 
         values.put(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE, dataBundle);
@@ -246,7 +246,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                 SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS,
                                 SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS,
                                 SqliteAuditLogSchema.COLUMN_AUDITED_UID,
-                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME,
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME,
                                 SqliteAuditLogSchema.COLUMN_DATA_BUNDLE
                             },
                             null,
@@ -264,7 +264,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                         cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_AUDITED_UID);
                 int callingPackageIdx =
                         cursor.getColumnIndexOrThrow(
-                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME);
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME);
                 int dataBundleIdx =
                         cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE);
 
@@ -323,7 +323,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             List<String> selectionArgs = new ArrayList<>();
 
             if (query.getAuditedPackageName() != null) {
-                selection.append(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME).append(" = ?");
+                selection.append(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME).append(" = ?");
                 selectionArgs.add(query.getAuditedPackageName());
             }
 
@@ -360,11 +360,11 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                 SqliteAuditLogSchema.COLUMN_ID,
                                 SqliteAuditLogSchema.COLUMN_ENTRY_TYPE,
                                 SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS,
-                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME,
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME,
                                 SqliteAuditLogSchema.COLUMN_FEATURE,
                                 SqliteAuditLogSchema.COLUMN_TRIGGER,
-                                SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME,
-                                SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY,
+                                SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME,
+                                SqliteAuditLogSchema.COLUMN_QUERY,
                                 SqliteAuditLogSchema.COLUMN_RESPONSE
                             },
                             selectionStr,
@@ -382,14 +382,14 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                 SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS);
                 int auditedPkgIdx =
                         cursor.getColumnIndexOrThrow(
-                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGENAME);
+                                SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME);
                 int featureIdx = cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_FEATURE);
                 int triggerIdx = cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_TRIGGER);
-                int destPkgIdx =
+                int egressPackageNameIdx =
                         cursor.getColumnIndexOrThrow(
-                                SqliteAuditLogSchema.COLUMN_DESTINATION_PACKAGENAME);
-                int egressedQueryIdx =
-                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_EGRESSED_QUERY);
+                                SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME);
+                int queryIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_QUERY);
                 int responseIdx =
                         cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_RESPONSE);
 
@@ -400,8 +400,8 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                     String auditedPkg = cursor.getString(auditedPkgIdx);
                     @AuditLogDataEntry.AuditFeature int feature = cursor.getInt(featureIdx);
                     String trigger = cursor.getString(triggerIdx);
-                    String destPkg = cursor.getString(destPkgIdx);
-                    String egressedQuery = cursor.getString(egressedQueryIdx);
+                    String egressPackageName = cursor.getString(egressPackageNameIdx);
+                    String egressedQuery = cursor.getString(queryIdx);
                     String response = cursor.getString(responseIdx);
 
                     AuditLogDataEntry entry =
@@ -411,7 +411,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                     .setAuditedPackageName(auditedPkg)
                                     .setFeature(feature)
                                     .setProactiveAssistanceQueryTriggerPackageName(trigger)
-                                    .setEgressPackageName(destPkg)
+                                    .setEgressPackageName(egressPackageName)
                                     .setEgressedQuery(egressedQuery)
                                     .setResponse(response)
                                     .setPaginationToken(String.valueOf(id))
