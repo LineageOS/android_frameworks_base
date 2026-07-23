@@ -3034,38 +3034,38 @@ public class MediaSessionService extends SystemService implements Monitor {
             }
         }
 
-        private class MediaKeyListenerResultReceiver extends ResultReceiver implements Runnable {
+        private class MediaKeyListenerResultReceiver extends ResultReceiver {
             private final String mPackageName;
             private final int mPid;
             private final int mUid;
             private final boolean mAsSystemService;
             private final KeyEvent mKeyEvent;
             private final boolean mNeedWakeLock;
+            private final Runnable mTimeoutExpiredRunnable;
             private boolean mHandled;
 
             private MediaKeyListenerResultReceiver(String packageName, int pid, int uid,
                     boolean asSystemService, KeyEvent keyEvent, boolean needWakeLock) {
                 super(mHandler);
-                mHandler.postDelayed(this, MEDIA_KEY_LISTENER_TIMEOUT);
                 mPackageName = packageName;
                 mPid = pid;
                 mUid = uid;
                 mAsSystemService = asSystemService;
                 mKeyEvent = keyEvent;
                 mNeedWakeLock = needWakeLock;
-            }
-
-            @Override
-            public void run() {
-                Log.d(TAG, "The media key listener is timed-out for " + mKeyEvent);
-                dispatchMediaKeyEvent();
+                mTimeoutExpiredRunnable =
+                        () -> {
+                            Log.d(TAG, "The media key listener timed out for " + mKeyEvent);
+                            dispatchMediaKeyEvent();
+                        };
+                mHandler.postDelayed(mTimeoutExpiredRunnable, MEDIA_KEY_LISTENER_TIMEOUT);
             }
 
             @Override
             protected void onReceiveResult(int resultCode, Bundle resultData) {
+                mHandler.removeCallbacks(mTimeoutExpiredRunnable);
                 if (resultCode == MediaSessionManager.RESULT_MEDIA_KEY_HANDLED) {
                     mHandled = true;
-                    mHandler.removeCallbacks(this);
                     return;
                 }
                 dispatchMediaKeyEvent();
@@ -3076,7 +3076,6 @@ public class MediaSessionService extends SystemService implements Monitor {
                     return;
                 }
                 mHandled = true;
-                mHandler.removeCallbacks(this);
                 synchronized (mLock) {
                     if (isGlobalPriorityActiveLocked()) {
                         dispatchMediaKeyEventLocked(mPackageName, mPid, mUid, mAsSystemService,
