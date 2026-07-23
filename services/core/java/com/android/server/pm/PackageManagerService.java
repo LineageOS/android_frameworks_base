@@ -1516,9 +1516,10 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     ArchivedPackageParcel getArchivedPackageInternal(@NonNull String packageName, int userId) {
         Objects.requireNonNull(packageName);
         int binderUid = Binder.getCallingUid();
+        int binderPid = Binder.getCallingPid();
 
         Computer snapshot = snapshotComputer();
-        snapshot.enforceCrossUserPermission(binderUid, userId, true, true,
+        snapshot.enforceCrossUserPermission(binderPid, binderUid, userId, true, true,
                 "getArchivedPackage");
 
         ArchivedPackageParcel archPkg = new ArchivedPackageParcel();
@@ -5278,9 +5279,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             clearApplicationUserData_enforcePermission();
 
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                    false /* checkShell */, "clear application data");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    true /* requireFullPermission */, false /* checkShell */,
+                    "clear application data");
             // If the caller is not system, check if the package has App Lock enabled.
             // The internal wrapper isPackageAppLockEnabledInternal which uses Process.myUid() is
             // called to bypass the calling UID check since this is an internal operation.
@@ -5316,7 +5319,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 throw new SecurityException("Cannot clear data for a protected package: "
                         + packageName);
             }
-            final int callingPid = Binder.getCallingPid();
             EventLog.writeEvent(EventLogTags.PM_CLEAR_APP_DATA_CALLER, callingPid, callingUid,
                     packageName);
 
@@ -5453,11 +5455,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                         android.Manifest.permission.INTERNAL_DELETE_CACHE_FILES, null);
             }
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId, /* requireFullPermission= */ true,
-                    /* checkShell= */ false, "delete application cache files");
+            final int callingPid = Binder.getCallingPid();
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    /* requireFullPermission= */ true, /* checkShell= */ false,
+                    "delete application cache files");
             final int hasAccessInstantApps = mContext.checkCallingOrSelfPermission(
                     android.Manifest.permission.ACCESS_INSTANT_APPS);
-            final int callingPid = Binder.getCallingPid();
             EventLog.writeEvent(EventLogTags.PM_CLEAR_APP_DATA_CALLER, callingPid, callingUid,
                     packageName);
 
@@ -5689,7 +5692,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public String getInstantAppAndroidId(String packageName, int userId) {
             getInstantAppAndroidId_enforcePermission();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(Binder.getCallingUid(), userId,
+            final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
                     "getInstantAppAndroidId");
             // Make sure the target is an Instant App.
@@ -5706,7 +5711,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             }
 
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(Binder.getCallingUid(), userId,
+            final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
                     "getInstantAppCookie");
             if (!snapshot.isCallerSameApp(packageName, Binder.getCallingUid())) {
@@ -5730,7 +5737,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 mContext.enforceCallingOrSelfPermission(Manifest.permission.ACCESS_INSTANT_APPS,
                         "getInstantAppIcon");
             }
-            snapshot.enforceCrossUserPermission(Binder.getCallingUid(), userId,
+            final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
                     "getInstantAppIcon");
 
@@ -5748,7 +5757,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 mContext.enforceCallingOrSelfPermission(Manifest.permission.ACCESS_INSTANT_APPS,
                         "getEphemeralApplications");
             }
-            snapshot.enforceCrossUserPermission(Binder.getCallingUid(), userId,
+            final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
                     "getEphemeralApplications");
 
@@ -6436,9 +6447,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 int userId) {
             setApplicationHiddenSettingAsUser_enforcePermission();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                    true /* checkShell */, "setApplicationHiddenSetting for user " + userId);
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    true /* requireFullPermission */, true /* checkShell */,
+                    "setApplicationHiddenSetting for user " + userId);
 
             if (hidden && isPackageDeviceAdmin(packageName, userId)) {
                 Slog.w(TAG, "Not hiding package " + packageName + ": has active device admin");
@@ -6613,11 +6626,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public void setHarmfulAppWarning(@NonNull String packageName, @Nullable CharSequence warning,
                 int userId) {
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final int callingAppId = UserHandle.getAppId(callingUid);
 
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId, true /*requireFullPermission*/,
-                    true /*checkShell*/, "setHarmfulAppInfo");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    true /*requireFullPermission*/, true /*checkShell*/,
+                    "setHarmfulAppInfo");
 
             if (!PackageManagerServiceUtils.isSystemOrRoot(callingAppId)
                     && snapshot.checkUidPermission(SET_HARMFUL_APP_WARNINGS, callingUid)

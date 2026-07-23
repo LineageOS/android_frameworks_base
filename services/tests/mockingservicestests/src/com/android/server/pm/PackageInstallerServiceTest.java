@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import static android.os.Process.myPid;
 import static android.os.Process.myUid;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
@@ -349,6 +350,7 @@ public class PackageInstallerServiceTest {
                         /* installerPackageName= */ null,
                         /* installerAttributionTag= */ null,
                         /* callingUid= */ myUid(),
+                        /* callingPid= */ myPid(),
                         /* userId= */ UserHandle.USER_SYSTEM));
     }
 
@@ -462,7 +464,8 @@ public class PackageInstallerServiceTest {
         for (int i = 0; i < 50; i++) {
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                     PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            service.createSessionInternal(params, "com.app.a", null, appAUid, TEST_USER_ID);
+            service.createSessionInternal(params, "com.app.a", null, appAUid, myPid(),
+                    TEST_USER_ID);
         }
 
         // 2. Try to create 51st session for A - should fail
@@ -470,7 +473,7 @@ public class PackageInstallerServiceTest {
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         assertThrows(IllegalStateException.class,
                 () -> service.createSessionInternal(params51, "com.app.a", null, appAUid,
-                        TEST_USER_ID));
+                        myPid(), TEST_USER_ID));
 
         // 3. Transfer one session from A to B
         ParceledListSlice<PackageInstaller.SessionInfo> sessions = service.getAllSessions(
@@ -499,20 +502,21 @@ public class PackageInstallerServiceTest {
         doReturn(true).when(() -> InstallLocationUtils.fitsOnInternal(any(), any()));
         assertThrows(IllegalStateException.class,
                 () -> service.createSessionInternal(params51, "com.app.a", null, appAUid,
-                        TEST_USER_ID));
+                        myPid(), TEST_USER_ID));
 
         // 5. App B now has 1 owned session. B should be able to create 49 more sessions.
         for (int i = 0; i < 49; i++) {
             PackageInstaller.SessionParams bParams = new PackageInstaller.SessionParams(
                     PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            service.createSessionInternal(bParams, "com.app.b", null, appBUid, TEST_USER_ID);
+            service.createSessionInternal(bParams, "com.app.b", null, appBUid, myPid(),
+                    TEST_USER_ID);
         }
 
         // 6. B now has 50 sessions (49 created + 1 transferred).
         // B's 51st session should fail.
         assertThrows(IllegalStateException.class,
                 () -> service.createSessionInternal(params51, "com.app.b", null, appBUid,
-                        TEST_USER_ID));
+                        myPid(), TEST_USER_ID));
 
         // 7. Try to transfer another session from A to B - should fail because B is at quota
         int sessionId2 = sessions.getList().get(1).getSessionId();
@@ -547,7 +551,8 @@ public class PackageInstallerServiceTest {
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.appPackageName = appPackageName;
-        service.createSessionInternal(params, appPackageName, null, otherUid, TEST_USER_ID);
+        service.createSessionInternal(params, appPackageName, null, otherUid, myPid(),
+                TEST_USER_ID);
 
         // Mock snapshot behavior for callingUid
         when(mMockSnapshot.canQueryPackage(callingUid, appPackageName)).thenReturn(false);
@@ -589,6 +594,7 @@ public class PackageInstallerServiceTest {
                         /* installerPackageName= */ null,
                         /* installerAttributionTag= */ null,
                         /* callingUid= */ myUid(),
+                        /* callingPid= */ myPid(),
                         /* userId= */ UserHandle.USER_SYSTEM));
         assertThat(e.getMessage()).contains(
                 "Device Admin can only be installed on internal storage.");

@@ -16,18 +16,25 @@
 package com.android.server.pm;
 
 import static android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES;
+import static android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.NULL_DEFAULT;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+import android.Manifest;
+import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInfoList;
+import android.content.pm.PackageManager;
 import android.os.Binder;
+import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -66,6 +73,9 @@ public final class ComputerEngineTest {
     private static final String NON_SYSTEM_APP_1_PKG_NAME = "nonSystemApp1";
     private static final String NON_SYSTEM_APP_2_PKG_NAME = "nonSystemApp2";
     private static final String DIRECTORY_FOR_SYSTEM_USER = "/data/user/0/";
+    private static final int TEST_UID = 10001;
+    private static final int TEST_PID = 1000;
+    private static final int TEST_USER_ID = 10;
 
     private ComputerEngine mCe;
 
@@ -74,6 +84,7 @@ public final class ComputerEngineTest {
     @Mock private PackageManagerServiceInjector mInjector;
     @Mock private UserManagerInternal mUserManagerInternal;
     @Mock private AppsFilterSnapshot mAppsFilter;
+    @Mock private Context mContext;
 
     // System app installed in one user.
     @Mock private PackageSetting mSystemApp1;
@@ -114,12 +125,15 @@ public final class ComputerEngineTest {
         MockitoAnnotations.initMocks(this);
         initialiseAllPkgs();
         mSettings = new Settings(getAllPackages());
+
+        when(mInjector.getContext()).thenReturn(mContext);
         when(mUserManager.exists(anyInt())).thenReturn(true);
         when(mInjector.getUserManagerInternal()).thenReturn(mUserManagerInternal);
         when(mUserManagerInternal.isUserUnlockingOrUnlocked(anyInt())).thenReturn(true);
         when(mAppsFilter.shouldFilterApplication(any(), anyInt(), any(), any(), anyInt()))
                 .thenReturn(false);
         doReturn(true).when(() -> PackageManagerServiceUtils.isSystemOrRoot(anyInt()));
+
         mCe = new ComputerEngine(mSettings, mUserManager, mInjector, mAppsFilter, 1);
     }
 
@@ -345,5 +359,88 @@ public final class ComputerEngineTest {
             }
         }
         return false;
+    }
+
+    @Test
+    @DisableFlags(FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testEnforceCrossUserPermission_withSingletonPermission_flagDisabled_throws() {
+        doReturn(false).when(() -> PackageManagerServiceUtils.isSystemOrRoot(TEST_UID));
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON),
+                eq(TEST_PID), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        assertThrows(SecurityException.class, () -> mCe.enforceCrossUserPermission(
+                TEST_PID, TEST_UID, TEST_USER_ID, true /* requireFullOrSingletonPermission */,
+                false /* checkShell */, true /* requirePermissionWhenSameUser */, "test"));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testEnforceCrossUserPermission_withSingletonPermission_flagEnabled_succeeds() {
+        doReturn(false).when(() -> PackageManagerServiceUtils.isSystemOrRoot(TEST_UID));
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON),
+                eq(TEST_PID), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        mCe.enforceCrossUserPermission(
+                TEST_PID, TEST_UID, TEST_USER_ID, true /* requireFullOrSingletonPermission */,
+                false /* checkShell */, true /* requirePermissionWhenSameUser */, "test");
+    }
+
+    @Test
+    @EnableFlags(FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testEnforceCrossUserPermission_withoutPermission_throws() {
+        doReturn(false).when(() -> PackageManagerServiceUtils.isSystemOrRoot(TEST_UID));
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON),
+                eq(TEST_PID), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+
+        assertThrows(SecurityException.class, () -> mCe.enforceCrossUserPermission(
+                TEST_PID, TEST_UID, TEST_USER_ID, true /* requireFullOrSingletonPermission */,
+                false /* checkShell */, true /* requirePermissionWhenSameUser */, "test"));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testEnforceCrossUserPermission_withSingletonPermission_invalidPid_throws() {
+        doReturn(false).when(() -> PackageManagerServiceUtils.isSystemOrRoot(TEST_UID));
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON),
+                eq(Process.INVALID_PID), eq(TEST_UID)))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        assertThrows(SecurityException.class, () -> mCe.enforceCrossUserPermission(
+                Process.INVALID_PID, TEST_UID, TEST_USER_ID,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                true /* requirePermissionWhenSameUser */, "test"));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void
+            testEnforceCrossUserOrProfilePermission_withSingletonPermission_flagEnabled_succeeds() {
+        doReturn(false).when(() -> PackageManagerServiceUtils.isSystemOrRoot(TEST_UID));
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS),
+                anyInt(), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mContext.checkPermission(eq(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON),
+                eq(TEST_PID), eq(TEST_UID))).thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        mCe.enforceCrossUserOrProfilePermission(
+                TEST_PID, TEST_UID, TEST_USER_ID, true /* requireFullOrSingletonPermission */,
+                false /* checkShell */, "test");
     }
 }

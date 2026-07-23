@@ -214,7 +214,7 @@ public class PackageArchiverTest {
                 installerAi);
         when(installerAi.loadLabel(any())).thenReturn(INSTALLER_LABEL);
         when(mInstallerService.createSessionInternal(any(), any(), any(), anyInt(),
-                anyInt())).thenReturn(1);
+                anyInt(), anyInt())).thenReturn(1);
         when(mInstallerService.getExistingDraftSessionId(anyInt(), any(), anyInt())).thenReturn(
                 PackageInstaller.SessionInfo.INVALID_ID);
         PackageInstallerSession session = mock(PackageInstallerSession.class);
@@ -610,5 +610,14 @@ public class PackageArchiverTest {
                 .setName(PACKAGE).setCodePath("/data/app/" + PACKAGE + "-randompath")
                 .setInstallState(UserHandle.CURRENT.getIdentifier(), /* installed= */ true)
                 .build();
+    }
+
+    @Test
+    public void testIsAppArchivable_enforcesCrossUserPermissionWithCallingPid() {
+        mArchiveManager.isAppArchivable(PACKAGE, UserHandle.of(mUserId));
+
+        verify(mComputer).enforceCrossUserPermission(
+                eq(Binder.getCallingPid()), eq(Binder.getCallingUid()), eq(mUserId),
+                eq(true), eq(true), eq("isAppArchivable"));
     }
 }
