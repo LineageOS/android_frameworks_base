@@ -1894,8 +1894,7 @@
     <string name="accessibility_dialog_button_deny" msgid="4129575637812472671">"Заборонити"</string>
     <string name="accessibility_dialog_button_uninstall" msgid="2952465517671708108">"Видалити"</string>
     <string name="accessibility_dialog_touch_filtered_warning" msgid="3741940116597822451">"Інший додаток перекриває запит на доступ, тому вашу відповідь не вдається підтвердити."</string>
-    <!-- no translation found for accessibility_select_shortcut_menu_title (4586794159698060268) -->
-    <skip />
+    <string name="accessibility_select_shortcut_menu_title" msgid="4586794159698060268">"Виберіть функцію, щоб почати використовувати її:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Виберіть функції для кнопки спеціальних можливостей"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Виберіть функції для швидких дій клавішами гучності"</string>
     <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"кнопка функцій доступності"</string>
@@ -2225,8 +2224,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Додатки з доступом до ваших повідомлень"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Переглянути всі"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Продовжити"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Тепер у налаштуваннях можна застосувати блокування доступу одразу до кількох додатків"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Швидко вмикайте блокування доступу до додатків і керуйте ним будь-коли. Задля додаткової безпеки можна обмежити доступ до додатків, вимагаючи лише біометричні дані."</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"Увімкнути робочі додатки?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Увімкнути"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Екстрений виклик"</string>
@@ -2777,4 +2778,30 @@
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скопійовано на синхронізовані пристрої"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Вставлено з пристрою <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> вставив дані з пристрою <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <skip />
+    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <skip />
+    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
+    <skip />
+    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
 </resources>

@@ -1892,8 +1892,7 @@
     <string name="accessibility_dialog_button_deny" msgid="4129575637812472671">"ပယ်ရန်"</string>
     <string name="accessibility_dialog_button_uninstall" msgid="2952465517671708108">"ဖြုတ်ရန်"</string>
     <string name="accessibility_dialog_touch_filtered_warning" msgid="3741940116597822451">"အက်ပ်တစ်ခုသည် ခွင့်ပြုချက်တောင်းဆိုမှုကို ပိတ်နေသဖြင့် သင့်တုံ့ပြန်မှုကို စိစစ်၍မရပါ။"</string>
-    <!-- no translation found for accessibility_select_shortcut_menu_title (4586794159698060268) -->
-    <skip />
+    <string name="accessibility_select_shortcut_menu_title" msgid="4586794159698060268">"စတင်အသုံးပြုရန် လုပ်ဆောင်ချက်ရွေးပါ-"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"အများသုံးနိုင်မှု ခလုတ်ဖြင့် အသုံးပြုရန် ဝန်ဆောင်မှုများကို ရွေးပါ"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"အသံထိန်းခလုတ်ဖြတ်လမ်းဖြင့် အသုံးပြုရန်အတွက် တူးလ်များကိုရွေးပါ"</string>
     <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"ထိန်းချုပ်ခလုတ်"</string>
@@ -2223,8 +2222,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"မက်ဆေ့ဂျ်သုံးခွင့်ရှိသော အက်ပ်များ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"အားလုံးကြည့်ရန်"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ရှေ့ဆက်ရန်"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ဆက်တင်များတွင် အက်ပ်လော့ခ်ကို အက်ပ်များစွာ၌ တစ်ပြိုင်နက်ထည့်နိုင်ပါပြီ"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"အက်ပ်လော့ခ်ကို အချိန်မရွေး အမြန်ထည့်နိုင်၊ စီမံနိုင်သည်။ အပိုဆောင်းလုံခြုံရေးအတွက် ဇီဝမက်ထရစ်များကိုသာ သတ်မှတ်ခြင်းဖြင့် သင့်အက်ပ်များ သုံးခွင့်ကိုလည်း ကန့်သတ်နိုင်သည်။"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"အလုပ်သုံးအက်ပ် ပြန်ဖွင့်မလား။"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"ပြန်ဖွင့်ရန်"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"အရေးပေါ်"</string>
@@ -2775,4 +2776,30 @@
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"သင်၏ စင့်ခ်လုပ်ထားသော စက်များသို့ မိတ္တူကူးထားသည်"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> မှ ကူးထည့်ထားသည်"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> မှ <xliff:g id="APP_NAME">%1$s</xliff:g> သို့ ကူးထည့်ထားသည်"</string>
+    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <skip />
+    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <skip />
+    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
+    <skip />
+    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
 </resources>
