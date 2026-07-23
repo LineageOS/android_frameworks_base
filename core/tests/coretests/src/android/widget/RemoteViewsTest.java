@@ -101,6 +101,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
 import java.io.ByteArrayOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -2281,5 +2283,127 @@ public class RemoteViewsTest {
                         });
         assertThat(ex2.getMessage())
                 .isEqualTo("Cannot call setRemoteAdapter on a RemoteViews with DrawInstructions.");
+    }
+
+    private RemoteViews createViewsWithCachedAdapter(int intentId,
+            RemoteViews.RemoteCollectionItems cachedItems) throws Exception {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews.RemoteCollectionItems dummyItems =
+                new RemoteViews.RemoteCollectionItems.Builder().build();
+        views.setRemoteAdapter(R.id.layout, dummyItems);
+
+        Field actionsField = RemoteViews.class.getDeclaredField("mActions");
+        actionsField.setAccessible(true);
+        List<?> actions = (List<?>) actionsField.get(views);
+        Object action = actions.get(actions.size() - 1);
+
+        Field intentIdField = action.getClass().getDeclaredField("mIntentId");
+        intentIdField.setAccessible(true);
+        intentIdField.setInt(action, intentId);
+
+        Field cacheField = RemoteViews.class.getDeclaredField("mCollectionCache");
+        cacheField.setAccessible(true);
+        Object cache = cacheField.get(views);
+
+        Method addMapping = cache.getClass().getDeclaredMethod(
+                "addMapping", int.class, String.class, RemoteViews.RemoteCollectionItems.class);
+        addMapping.setAccessible(true);
+        addMapping.invoke(cache, intentId, "content://cached-uri", cachedItems);
+
+        return views;
+    }
+
+    @Test
+    public void setRemoteAdapter_visitUris_traverseCache() throws Throwable {
+        Uri maliciousUri = Uri.parse("content://com.android.contacts/display_photo/1");
+        RemoteViews maliciousView = new RemoteViews(mPackage, R.layout.remote_views_test);
+        maliciousView.setImageViewUri(R.id.image, maliciousUri);
+        RemoteViews.RemoteCollectionItems maliciousCacheItems =
+                new RemoteViews.RemoteCollectionItems.Builder()
+                        .addItem(0, maliciousView)
+                        .build();
+
+        RemoteViews views = createViewsWithCachedAdapter(42, maliciousCacheItems);
+
+        List<Uri> visitedUris = new ArrayList<>();
+        views.visitUris(visitedUris::add);
+
+        assertTrue("Bypass occurred: visitedUris must contain all Uris including cached image URI. "
+                        + "No Uri should be bypassed.",
+                visitedUris.contains(maliciousUri));
+    }
+
+    @Test
+    public void setRemoteAdapter_visitUris_withItems() {
+        Uri targetUri = Uri.parse("content://com.android.contacts/display_photo/1");
+        RemoteViews itemView = new RemoteViews(mPackage, R.layout.remote_views_test);
+        itemView.setImageViewUri(R.id.image, targetUri);
+        RemoteViews.RemoteCollectionItems items =
+                new RemoteViews.RemoteCollectionItems.Builder()
+                        .addItem(0, itemView)
+                        .build();
+
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setRemoteAdapter(R.id.layout, items);
+
+        List<Uri> visitedUris = new ArrayList<>();
+        views.visitUris(visitedUris::add);
+
+        assertTrue(visitedUris.contains(targetUri));
+    }
+
+    @Test
+    public void setRemoteAdapter_visitRemoteViews() throws Exception {
+        RemoteViews itemView = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews.RemoteCollectionItems cachedItems =
+                new RemoteViews.RemoteCollectionItems.Builder()
+                        .addItem(0, itemView)
+                        .build();
+
+        RemoteViews views = createViewsWithCachedAdapter(42, cachedItems);
+
+        List<RemoteViews> visitedViews = new ArrayList<>();
+        views.visitRemoteViews(visitedViews::add);
+
+        assertTrue(visitedViews.contains(itemView));
+    }
+
+    @Test
+    public void setRemoteAdapter_visitIcons() throws Exception {
+        Icon targetIcon = Icon.createWithContentUri("content://media/icon1");
+        RemoteViews itemView = new RemoteViews(mPackage, R.layout.remote_views_test);
+        itemView.setImageViewIcon(R.id.image, targetIcon);
+        RemoteViews.RemoteCollectionItems cachedItems =
+                new RemoteViews.RemoteCollectionItems.Builder()
+                        .addItem(0, itemView)
+                        .build();
+
+        RemoteViews views = createViewsWithCachedAdapter(42, cachedItems);
+
+        List<Icon> visitedIcons = new ArrayList<>();
+        views.visitIcons(visitedIcons::add);
+
+        assertTrue(visitedIcons.contains(targetIcon));
+    }
+
+    @Test
+    public void setRemoteAdapter_writeToProto() throws Exception {
+        Uri imageUri = Uri.parse("content://com.android.contacts/display_photo/1");
+        RemoteViews itemView = new RemoteViews(mPackage, R.layout.remote_views_test);
+        itemView.setImageViewUri(R.id.image, imageUri);
+        RemoteViews.RemoteCollectionItems cachedItems =
+                new RemoteViews.RemoteCollectionItems.Builder()
+                        .addItem(0, itemView)
+                        .build();
+
+        RemoteViews views = createViewsWithCachedAdapter(42, cachedItems);
+
+        ProtoOutputStream out = new ProtoOutputStream();
+        views.writePreviewToProto(mContext, out);
+
+        ProtoInputStream in = new ProtoInputStream(out.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
+
+        assertNotNull(restored);
     }
 }
