@@ -43,6 +43,27 @@ static jclass gAnimatedImageDrawableClass;
 static jmethodID gAnimatedImageDrawable_callOnAnimationEndMethodID;
 static jmethodID gAnimatedImageDrawable_callOnFrameRateHintMethodID;
 
+static sk_sp<SkPicture> createPostProcessPicture(JNIEnv* env, jobject jpostProcess,
+                                                 const SkIRect& subset, size_t* bytesUsed) {
+    if (!jpostProcess) {
+        return nullptr;
+    }
+
+    SkRect bounds = SkRect::MakeWH(subset.width(), subset.height());
+    SkPictureRecorder recorder;
+    SkCanvas* skcanvas = recorder.beginRecording(bounds);
+    std::unique_ptr<Canvas> canvas(Canvas::create_canvas(skcanvas));
+    postProcessAndRelease(env, jpostProcess, std::move(canvas));
+    if (env->ExceptionCheck()) {
+        return nullptr;
+    }
+    sk_sp<SkPicture> picture = recorder.finishRecordingAsPicture();
+    if (picture && bytesUsed) {
+        *bytesUsed += picture->approximateBytesUsed();
+    }
+    return picture;
+}
+
 // Note: jpostProcess holds a handle to the ImageDecoder.
 static jlong AnimatedImageDrawable_nCreate(JNIEnv* env, jobject /*clazz*/,
                                            jlong nativeImageDecoder, jobject jpostProcess,
@@ -91,17 +112,10 @@ static jlong AnimatedImageDrawable_nCreate(JNIEnv* env, jobject /*clazz*/,
     bytesUsed *= hasRestoreFrame ? 4 : 3;
     sk_sp<SkPicture> picture;
     if (jpostProcess) {
-        SkRect bounds = SkRect::MakeWH(subset.width(), subset.height());
-
-        SkPictureRecorder recorder;
-        SkCanvas* skcanvas = recorder.beginRecording(bounds);
-        std::unique_ptr<Canvas> canvas(Canvas::create_canvas(skcanvas));
-        postProcessAndRelease(env, jpostProcess, std::move(canvas));
-        if (env->ExceptionCheck()) {
+        picture = createPostProcessPicture(env, jpostProcess, subset, &bytesUsed);
+        if (picture == nullptr) {
             return 0;
         }
-        picture = recorder.finishRecordingAsPicture();
-        bytesUsed += picture->approximateBytesUsed();
     }
 
     SkEncodedImageFormat format = imageDecoder->mCodec->getEncodedFormat();
