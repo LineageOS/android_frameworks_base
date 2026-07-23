@@ -36,6 +36,8 @@ import android.window.ISurfaceSyncGroup;
 import android.window.InputTransferToken;
 import android.window.WindowTokenClient;
 
+import com.android.window.flags.Flags;
+
 import dalvik.system.CloseGuard;
 
 import java.util.Objects;
@@ -763,5 +765,36 @@ public class SurfaceControlViewHost {
             layoutParams.mTitle = wmLayoutParams.getTitle().toString();
             return layoutParams;
         }
+    }
+
+    /**
+     * Allows input within verified transparent regions of the host window to pass through
+     * to this {@link SurfaceControlViewHost} when composited behind its host window in
+     * composition order.
+     * <p>
+     * Setting this to {@code true} triggers periodic sampling (at least several times a second)
+     * to verify the window's surface is behind the host window in composition order.
+     *
+     * @param enabled {@code true} to route input through verified transparent regions,
+     *                {@code false} to route all input to the host window.
+     */
+    @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public void setVerifiedRegionInputDispatchEnabled(boolean enabled) {
+        if (mViewRoot != null) {
+            mViewRoot.setVerifiedRegionInputDispatchEnabled(enabled);
+        }
+    }
+
+    /**
+     * Returns whether input is being dispatched to this {@link SurfaceControlViewHost}
+     * through verified transparent regions when composited behind its host window in
+     * composition order.
+     *
+     * @return {@code true} if input dispatching is enabled for verified transparent regions,
+     *         {@code false} otherwise.
+     */
+    @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public boolean isVerifiedRegionInputDispatchEnabled() {
+        return mViewRoot != null && mViewRoot.isVerifiedRegionInputDispatchEnabled();
     }
 }

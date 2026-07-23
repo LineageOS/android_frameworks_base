@@ -51,13 +51,33 @@ public final class TrustedPresentationThresholds implements Parcelable {
     @FlaggedApi(Flags.FLAG_TRUSTED_PRESENTATION_STRICT_OCCLUSION)
     public static final int SIGNAL_MODE_STRICT_OCCLUSION = 1;
 
+    /**
+     * Signal trusted presentation for a {@link android.view.SurfaceControlViewHost} by
+     * incorporating host transparent region verification when composited behind its host
+     * window in composition order.
+     * <p>
+     * <b>Verification Requirements & Guarantees:</b>
+     * <ul>
+     *   <li>The system verifies transparent regions in the host window. Sub-pixel or
+     *       negligible cutouts may be ignored during evaluation.</li>
+     *   <li><b>Periodic Sampling Guarantee:</b> Unlike default presentation verification
+     *       (which continuously evaluates visibility on every composition frame), this mode
+     *       relies on periodic sampling (at least several times a second) of host transparent
+     *       regions when the {@link android.view.SurfaceControlViewHost} is behind its host
+     *       window in composition order. Consequently, this mode provides a
+     *       <b>weaker visibility guarantee</b>.</li>
+     * </ul>
+     */
+    @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public static final int SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION = 2;
+
     @Hide
     @IntDef(prefix = {"SIGNAL_MODE_"}, value = {
             SIGNAL_MODE_TRUSTED_PRESENTATION,
-            SIGNAL_MODE_STRICT_OCCLUSION
+            SIGNAL_MODE_STRICT_OCCLUSION,
+            SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION
     })
     @Retention(RetentionPolicy.SOURCE)
-    @FlaggedApi(Flags.FLAG_TRUSTED_PRESENTATION_STRICT_OCCLUSION)
     public @interface SignalMode {}
 
     /**

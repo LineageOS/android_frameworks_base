@@ -47,7 +47,6 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.ListenerGroup;
 import android.util.Log;
-import android.util.Pair;
 import android.util.SparseArray;
 import android.view.inputmethod.InputMethodManager;
 import android.window.ITrustedPresentationListener;
@@ -67,6 +66,7 @@ import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -1044,43 +1044,146 @@ public final class WindowManagerGlobal {
     private final class TrustedPresentationListener extends
             ITrustedPresentationListener.Stub {
         private static int sId = 0;
-        private final ArrayMap<Consumer<Boolean>, Pair<Integer, Executor>> mListeners =
+        private static final class ListenerInfo {
+            final int mId;
+            final Executor mExecutor;
+            final IBinder mWindow;
+            final int mSignalMode;
+
+            ListenerInfo(int id, Executor executor, IBinder window, int signalMode) {
+                this.mId = id;
+                this.mExecutor = executor;
+                this.mWindow = window;
+                this.mSignalMode = signalMode;
+            }
+        }
+        private final ArrayMap<Consumer<Boolean>, ListenerInfo> mListeners =
                 new ArrayMap<>();
 
         private final Object mTplLock = new Object();
 
+        @Nullable
+        private ViewRootImpl getWindowlessRoot(@Nullable IBinder windowToken) {
+            if (windowToken == null) {
+                return null;
+            }
+            synchronized (mLock) {
+                for (int i = 0; i < mWindowlessRoots.size(); i++) {
+                    ViewRootImpl vri = mWindowlessRoots.get(i);
+                    if (Objects.equals(windowToken, vri.getWindowToken())) {
+                        return vri;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private boolean hasListenerWithSignalModeLocked(@NonNull IBinder window, int signalMode) {
+            for (int i = 0; i < mListeners.size(); i++) {
+                ListenerInfo info = mListeners.valueAt(i);
+                if (Objects.equals(info.mWindow, window) && info.mSignalMode == signalMode) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private @Nullable ListenerInfo removeListenerLocked(Consumer<Boolean> listener) {
+            var removedInfo = mListeners.remove(listener);
+            if (removedInfo == null) {
+                Log.i(TAG, "listener " + listener + " does not exist.");
+                return null;
+            }
+
+            try {
+                WindowManagerGlobal.getWindowManagerService()
+                        .unregisterTrustedPresentationListener(this, removedInfo.mId);
+            } catch (RemoteException e) {
+                e.rethrowFromSystemServer();
+            }
+            return removedInfo;
+        }
+
         private void addListener(IBinder window, TrustedPresentationThresholds thresholds,
                 Consumer<Boolean> listener, Executor executor) {
+            IBinder disableWindow = null;
+            IBinder enableWindow = null;
+
             synchronized (mTplLock) {
                 if (mListeners.containsKey(listener)) {
                     Log.i(TAG, "Updating listener " + listener + " thresholds to " + thresholds);
-                    removeListener(listener);
+                    ListenerInfo oldInfo = removeListenerLocked(listener);
+                    if (oldInfo != null
+                            && oldInfo.mSignalMode
+                                    == TrustedPresentationThresholds
+                                            .SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION
+                            && !hasListenerWithSignalModeLocked(
+                                    oldInfo.mWindow, oldInfo.mSignalMode)) {
+                        disableWindow = oldInfo.mWindow;
+                    }
                 }
+                boolean hasListenerForSignalMode = hasListenerWithSignalModeLocked(
+                        window, thresholds.getSignalMode());
                 int id = sId++;
-                mListeners.put(listener, new Pair<>(id, executor));
+                mListeners.put(listener, new ListenerInfo(id, executor, window,
+                        thresholds.getSignalMode()));
                 try {
                     WindowManagerGlobal.getWindowManagerService()
                             .registerTrustedPresentationListener(window, this, thresholds, id);
                 } catch (RemoteException e) {
                     e.rethrowFromSystemServer();
                 }
+
+                if (thresholds.getSignalMode()
+                        == TrustedPresentationThresholds
+                                .SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION
+                        && !hasListenerForSignalMode) {
+                    if (Objects.equals(disableWindow, window)) {
+                        disableWindow = null;
+                    } else {
+                        enableWindow = window;
+                    }
+                }
+            }
+
+            if (disableWindow != null) {
+                updateTransparencyVerificationForWindow(disableWindow, false);
+            }
+            if (enableWindow != null) {
+                updateTransparencyVerificationForWindow(enableWindow, true);
+            }
+        }
+
+        private void updateTransparencyVerificationForWindow(IBinder window,
+                boolean enable) {
+            ViewRootImpl targetVri = getWindowlessRoot(window);
+            if (targetVri != null
+                    && targetVri.mWindowSession instanceof WindowlessWindowManager wwm) {
+                wwm.requestTransparencyVerification(targetVri.mWindow, enable);
             }
         }
 
         private void removeListener(Consumer<Boolean> listener) {
+            boolean updateTransparencyVerification = false;
+            IBinder targetWindow = null;
             synchronized (mTplLock) {
-                var removedListener = mListeners.remove(listener);
-                if (removedListener == null) {
-                    Log.i(TAG, "listener " + listener + " does not exist.");
+                ListenerInfo removedInfo = removeListenerLocked(listener);
+                if (removedInfo == null) {
                     return;
                 }
 
-                try {
-                    WindowManagerGlobal.getWindowManagerService()
-                            .unregisterTrustedPresentationListener(this, removedListener.first);
-                } catch (RemoteException e) {
-                    e.rethrowFromSystemServer();
+                if (removedInfo.mSignalMode
+                        == TrustedPresentationThresholds
+                                .SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION
+                        && !hasListenerWithSignalModeLocked(
+                                removedInfo.mWindow, removedInfo.mSignalMode)) {
+                    updateTransparencyVerification = true;
+                    targetWindow = removedInfo.mWindow;
                 }
+            }
+
+            if (updateTransparencyVerification && targetWindow != null) {
+                updateTransparencyVerificationForWindow(targetWindow, false);
             }
         }
 
@@ -1089,9 +1192,9 @@ public final class WindowManagerGlobal {
                 int[] outOfTrustedStateListenerIds) {
             ArrayList<Runnable> firedListeners = new ArrayList<>();
             synchronized (mTplLock) {
-                mListeners.forEach((listener, idExecutorPair) -> {
-                    final var listenerId =  idExecutorPair.first;
-                    final var executor = idExecutorPair.second;
+                mListeners.forEach((listener, info) -> {
+                    final var listenerId = info.mId;
+                    final var executor = info.mExecutor;
                     for (int id : inTrustedStateListenerIds) {
                         if (listenerId == id) {
                             firedListeners.add(() -> executor.execute(

@@ -22,6 +22,7 @@ import static android.server.wm.CtsWindowInfoUtils.waitForWindowVisible;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -299,6 +300,20 @@ public class SurfaceControlViewHostTests {
             }
         });
         content.addView(mSurfaceView, lp);
+    }
+
+    @Test
+    public void testVerifiedRegionInputDispatchEnabled() throws Throwable {
+        mActivityRule.runOnUiThread(() -> {
+            SurfaceControlViewHost scvh = new SurfaceControlViewHost(
+                    mActivity, mActivity.getDisplay(), new InputTransferToken());
+            scvh.setVerifiedRegionInputDispatchEnabled(true);
+            assertTrue(scvh.isVerifiedRegionInputDispatchEnabled());
+
+            scvh.setVerifiedRegionInputDispatchEnabled(false);
+            assertFalse(scvh.isVerifiedRegionInputDispatchEnabled());
+            scvh.release();
+        });
     }
 }
 
