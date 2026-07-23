@@ -1348,7 +1348,7 @@ class BackNavigationController {
         }
 
         boolean isSupportWindowlessSurface() {
-            return mWindowManagerService.mAtmService.mTaskOrganizerController
+            return mWindowManagerService.mStartingSurfaceController
                     .isSupportWindowlessStartingSurface();
         }
 
@@ -1717,7 +1717,7 @@ class BackNavigationController {
                 final Configuration openConfig = chooseActivity
                         ? mainActivity.getConfiguration() : openTask.getConfiguration();
                 // TODO (b/456635330) replace RemoteAnimationTarget as activity or task.
-                mRequestedStartingSurfaceId = openTask.mAtmService.mTaskOrganizerController
+                mRequestedStartingSurfaceId = openTask.mWmService.mStartingSurfaceController
                         .addWindowlessStartingSurface(openTask, mainActivity,
                                 chooseActivity ? mainActivity.getSurfaceControl()
                                         : switchType == TASK_SWITCH ? openTask.getSurfaceControl()
@@ -1761,7 +1761,7 @@ class BackNavigationController {
                 if (mRequestedStartingSurfaceId == INVALID_TASK_ID) {
                     return;
                 }
-                mAdaptors[0].mTarget.mWmService.mAtmService.mTaskOrganizerController
+                mAdaptors[0].mTarget.mWmService.mStartingSurfaceController
                         .removeWindowlessStartingSurface(mRequestedStartingSurfaceId,
                                 !openTransitionMatch,
                                 mHasImeSurface && deferForIme /* deferRemove */);

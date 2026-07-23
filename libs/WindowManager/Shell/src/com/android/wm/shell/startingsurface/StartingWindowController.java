@@ -151,6 +151,7 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
         mShellTaskOrganizer.initStartingWindow(this);
         mShellController.addExternalInterface(IStartingWindow.DESCRIPTOR,
                 this::createExternalInterface, this);
+        mTransitions.initStartingWindow(this);
         mTransitions.registerObserver(mRemoveStartingObserver);
     }
 

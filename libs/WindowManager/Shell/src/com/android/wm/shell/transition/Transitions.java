@@ -70,6 +70,7 @@ import android.view.WindowManager;
 import android.window.ITransitionPlayer;
 import android.window.IWindowingLayerChangeCallback;
 import android.window.RemoteTransition;
+import android.window.StartingWindowInfo;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskFragmentOrganizer;
 import android.window.TransitionFilter;
@@ -110,6 +111,7 @@ import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.sharedsurface.SharedSurfacePlanner;
 import com.android.wm.shell.sharedsurface.SharedSurfaceTransitionHandler;
+import com.android.wm.shell.startingsurface.StartingWindowController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -354,6 +356,7 @@ public class Transitions implements RemoteCallable<Transitions>,
     private final ArrayList<ActiveTransition> mReadyDuringSync = new ArrayList<>();
 
     private final ArrayList<Track> mTracks = new ArrayList<>();
+    private StartingWindowController mStartingWindowController;
 
     private final MixpatchLegacyPlanner mMixpatchLegacyPlanner = new MixpatchLegacyPlanner(null);
     final MixpatchLegacyPrePlanner mMixpatchLegacyPrePlanner = new MixpatchLegacyPrePlanner();
@@ -521,6 +524,10 @@ public class Transitions implements RemoteCallable<Transitions>,
 
         mShellCommandHandler.addCommandCallback("transitions", this, this);
         mShellCommandHandler.addDumpCallback(this::dump, this);
+    }
+
+    public void initStartingWindow(StartingWindowController startingWindow) {
+        mStartingWindowController = startingWindow;
     }
 
     private float getTransitionAnimationScaleSetting() {
@@ -1630,8 +1637,34 @@ public class Transitions implements RemoteCallable<Transitions>,
         mWindowingLayerRequestHandler = handler;
     }
 
+    void addStartingWindow(StartingWindowInfo info) {
+        if (mStartingWindowController != null) {
+            mStartingWindowController.addStartingWindow(info);
+        }
+    }
+
     void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
-        mOrganizer.removeStartingWindow(removalInfo);
+        if (mStartingWindowController != null) {
+            mStartingWindowController.removeStartingWindow(removalInfo);
+        }
+    }
+
+    void copySplashScreenView(int taskId) {
+        if (mStartingWindowController != null) {
+            mStartingWindowController.copySplashScreenView(taskId);
+        }
+    }
+
+    void onAppSplashScreenViewRemoved(int taskId) {
+        if (mStartingWindowController != null) {
+            mStartingWindowController.onAppSplashScreenViewRemoved(taskId);
+        }
+    }
+
+    void onImeDrawnOnTask(int taskId) {
+        if (mStartingWindowController != null) {
+            mStartingWindowController.onImeDrawnOnTask(taskId);
+        }
     }
 
     /**
@@ -2301,8 +2334,28 @@ public class Transitions implements RemoteCallable<Transitions>,
         }
 
         @Override
+        public void addStartingWindow(StartingWindowInfo info) {
+            mMainExecutor.execute(() -> Transitions.this.addStartingWindow(info));
+        }
+
+        @Override
         public void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
             mMainExecutor.execute(() -> Transitions.this.removeStartingWindow(removalInfo));
+        }
+
+        @Override
+        public void copySplashScreenView(int taskId) {
+            mMainExecutor.execute(() -> Transitions.this.copySplashScreenView(taskId));
+        }
+
+        @Override
+        public void onAppSplashScreenViewRemoved(int taskId) {
+            mMainExecutor.execute(() -> Transitions.this.onAppSplashScreenViewRemoved(taskId));
+        }
+
+        @Override
+        public void onImeDrawnOnTask(int taskId) {
+            mMainExecutor.execute(() -> Transitions.this.onImeDrawnOnTask(taskId));
         }
 
         @Override
