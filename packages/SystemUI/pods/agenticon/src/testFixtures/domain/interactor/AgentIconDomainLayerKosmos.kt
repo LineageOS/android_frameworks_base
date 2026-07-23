@@ -65,9 +65,11 @@ var Kosmos.shortWhisperSceneInteractor: ShortWhisperSceneInteractor by Kosmos.Fi
 
 val Kosmos.fakeShortWhisperSceneInteractor by Kosmos.Fixture { FakeShortWhisperSceneInteractor() }
 
+val Kosmos.fakeAgentIconInteractor by Kosmos.Fixture { FakeAgentIconInteractor() }
+
 val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
     AgentIconApiInteractor(
-        agentIconInteractor = realAgentIconInteractor,
+        agentIconInteractor = agentIconInteractor,
         iconSceneRepository = iconSceneRepository,
         commandQueue = fakeCommandQueuePodInterface,
         logBuffer = agentIconLogger,
@@ -76,7 +78,7 @@ val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
     )
 }
 
-val Kosmos.realAgentIconInteractor by Kosmos.Fixture {
+val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
     AgentIconInteractorImpl(
         agentIconRepository = agentIconRepository,
         iconSceneRepository = iconSceneRepository,
@@ -87,7 +89,7 @@ val Kosmos.realAgentIconInteractor by Kosmos.Fixture {
     )
 }
 
-val Kosmos.agentIconInteractor by Kosmos.Fixture { realAgentIconInteractor as AgentIconInteractor }
+var Kosmos.agentIconInteractor: AgentIconInteractor by Kosmos.Fixture { realAgentIconInteractor }
 
 val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
     CurrentAssistantInteractor(
@@ -98,7 +100,7 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
         userLockedInteractor = userLockedInteractor,
         backgroundScope = backgroundScope,
         backgroundExecutor = fakeExecutor,
-        agentIconInteractor = realAgentIconInteractor,
+        agentIconInteractor = agentIconInteractor,
         logBuffer = agentIconLogger,
     )
 }

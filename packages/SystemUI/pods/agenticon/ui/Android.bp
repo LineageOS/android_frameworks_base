@@ -99,13 +99,21 @@ android_library {
     defaults: ["sysui_testlib"],
     static_libs: [
         // go/keep-sorted start
+        "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
+        "SystemUILogLib",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
         "androidx.compose.ui_ui-graphics",
         "androidx.compose.ui_ui-test",
         "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
         "androidx.core_core",
         "com.android.systemui.agenticon.ui_api",
@@ -113,6 +121,11 @@ android_library {
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_testlib",
         "com.android.systemui.common.ui.compose.windowinsets_api",
+        "com.android.systemui.graphics_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.util.jank_api",
+        "com.android.systemui_api",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
 }
