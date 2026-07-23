@@ -2599,6 +2599,8 @@ public class DesktopModeLaunchParamsModifierTests extends
                 LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
 
         mAtm.mKeyguardController.setKeyguardShown(dc.getDisplayId(), true, false);
+        ((TestWindowManagerPolicy) mAtm.mWindowManager.mPolicy).mKeyguardShowingAndNotOccluded =
+                true;
 
         assertEquals(RESULT_DONE,
                 new CalculateRequestBuilder().setActivity(mActivity).setTask(null).setOptions(
@@ -2606,6 +2608,25 @@ public class DesktopModeLaunchParamsModifierTests extends
                                 dc.getDisplayId())).calculate());
         assertEquals(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode);
         assertTrue(mResult.mIsTaskMoveDisallowed);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_KEYGUARD_LOCKED_BUGFIX)
+    public void testCalculate_desktopFirstPolicy_keyguardNotShowing_freeform() {
+        setupDesktopModeLaunchParamsModifier();
+        when(mTarget.isEnteringDesktopMode(any(), any(), any(), any(), any())).thenCallRealMethod();
+        final DisplayContent dc = createDisplayContent(ORIENTATION_LANDSCAPE,
+                LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+
+        mAtm.mKeyguardController.setKeyguardShown(dc.getDisplayId(), true, false);
+        ((TestWindowManagerPolicy) mAtm.mWindowManager.mPolicy).mKeyguardShowingAndNotOccluded =
+                false;
+
+        assertEquals(RESULT_DONE,
+                new CalculateRequestBuilder().setActivity(mActivity).setTask(null).setOptions(
+                        ActivityOptions.makeBasic().setLaunchDisplayId(
+                                dc.getDisplayId())).calculate());
+        assertEquals(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode);
     }
 
     @Test
