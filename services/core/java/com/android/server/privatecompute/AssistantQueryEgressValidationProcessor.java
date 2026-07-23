@@ -22,6 +22,8 @@ import android.annotation.UserIdInt;
 import android.annotation.WorkerThread;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
+import android.app.privatecompute.PccSandboxManager;
+import android.app.privatecompute.flags.Flags;
 import android.os.SystemClock;
 import android.service.personalcontext.hint.ContextHint;
 import android.util.Log;
@@ -66,6 +68,13 @@ final class AssistantQueryEgressValidationProcessor {
         mBackgroundExecutor = backgroundExecutor;
     }
 
+    private boolean isAuditModeEnabled() {
+        if (Flags.enablePccAuditabilityUpdates()) {
+            return mService.mInjector.getAuditModeStatus() != PccSandboxManager.STATUS_OFF;
+        }
+        return mService.mInjector.auditModeEnabled();
+    }
+
     /**
      * Handles streaming of hints and potential flush to DB.
      */
@@ -91,7 +100,7 @@ final class AssistantQueryEgressValidationProcessor {
 
             sessionInfo.setHintCount(sessionInfo.getHintCount() + hints.size());
 
-            if (mService.mInjector.auditModeEnabled()) {
+            if (isAuditModeEnabled()) {
                 if (sessionInfo.isFlushedToDb()) {
                     writeOperation = new HintWriteOperation(
                             scopedSessionId, new ArrayList<>(hints));
@@ -189,7 +198,7 @@ final class AssistantQueryEgressValidationProcessor {
                 Log.d(TAG, "Egress success for session " + scopedSessionId
                         + ". Decremented hint count to: " + sessionInfo.getHintCount());
 
-                if (sessionInfo.getHintCount() == 0 && !mService.mInjector.auditModeEnabled()) {
+                if (sessionInfo.getHintCount() == 0 && !isAuditModeEnabled()) {
                     mActiveSessions.remove(scopedSessionId);
                     Log.d(TAG, "Session key " + scopedSessionId
                             + " exhausted (0 hints) and audit mode is disabled. "
@@ -269,7 +278,7 @@ final class AssistantQueryEgressValidationProcessor {
             boolean isFlushedToDb = false;
             List<ContextHint> inMemoryHints = Collections.emptyList();
 
-            if (mService.mInjector.auditModeEnabled()) {
+            if (isAuditModeEnabled()) {
                 synchronized (mLock) {
                     final SessionInfo sessionInfo = mActiveSessions.get(scopedSessionId);
                     if (sessionInfo == null) {
@@ -285,7 +294,7 @@ final class AssistantQueryEgressValidationProcessor {
             }
 
             List<ContextHint> hintsToAudit = null;
-            if (mService.mInjector.auditModeEnabled()) {
+            if (isAuditModeEnabled()) {
                 if (isFlushedToDb) {
                     final EgressValidationDatabase db = mService.getDatabase();
                     if (db != null) {

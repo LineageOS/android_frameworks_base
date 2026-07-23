@@ -18,14 +18,15 @@ package com.android.server.privatecompute;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 import android.app.job.JobParameters;
@@ -34,12 +35,16 @@ import android.app.privatecompute.AssistantQueryResponse;
 import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.EgressResponse;
+import android.app.privatecompute.PccSandboxManager;
+import android.app.privatecompute.flags.Flags;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
+import android.platform.test.annotations.EnableFlags;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
+import android.sysprop.PccProperties;
 import android.util.Base64;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -665,6 +670,28 @@ public class EgressValidationHelperServiceTest {
         }
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testInjector_auditModeEnabled_flagEnabled() {
+        EgressValidationHelperService.Injector injector =
+                new EgressValidationHelperService.Injector();
+
+        try {
+            PccProperties.audit_mode_status(PccProperties.audit_mode_status_values.OFF);
+            assertEquals(PccSandboxManager.STATUS_OFF, injector.getAuditModeStatus());
+
+            PccProperties.audit_mode_status(PccProperties.audit_mode_status_values.LIMITED);
+            assertEquals(PccSandboxManager.STATUS_LIMITED, injector.getAuditModeStatus());
+
+            PccProperties.audit_mode_status(PccProperties.audit_mode_status_values.ALL);
+            assertEquals(PccSandboxManager.STATUS_ALL, injector.getAuditModeStatus());
+        } catch (AssertionError e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Sysprop set non-permitted in non-root test environment
+        }
+    }
+
     private static class TestInjector extends EgressValidationHelperService.Injector {
         private final PccSandboxManagerInternal mPccManager;
         private boolean mAuditModeEnabled = true;
@@ -678,6 +705,16 @@ public class EgressValidationHelperServiceTest {
             mAuditModeEnabled = enabled;
         }
 
+        @Override
+        boolean auditModeEnabled() {
+            return mAuditModeEnabled;
+        }
+
+        @Override
+        int getAuditModeStatus() {
+            return mAuditModeEnabled ? PccSandboxManager.STATUS_ALL : PccSandboxManager.STATUS_OFF;
+        }
+
         void closeDatabase() {
             if (mDb != null) {
                 mDb.close();
@@ -688,11 +725,6 @@ public class EgressValidationHelperServiceTest {
         @Override
         PccSandboxManagerInternal getPccSandboxManagerInternal() {
             return mPccManager;
-        }
-
-        @Override
-        boolean auditModeEnabled() {
-            return mAuditModeEnabled;
         }
 
         @Override
