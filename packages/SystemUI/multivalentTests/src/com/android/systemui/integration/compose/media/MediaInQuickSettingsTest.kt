@@ -37,9 +37,11 @@ import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.qs.ui.composable.quickSettingsShadeOverlay
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import org.junit.Before
 import org.junit.Test
@@ -61,58 +63,58 @@ class MediaInQuickSettingsTest : IntegrationTestBase() {
     }
 
     @Test
-    fun umoInQuickSettings() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
-            enableSingleShade()
+    fun umoInQuickSettings() = kosmos.runTest {
+        usingMediaInComposeFragment = true
+        enableSingleShade()
 
-            // Set the quick settings content.
-            composeTestRule.setContent {
-                PlatformTheme {
-                    WithStatusIconContext(tintedIconManagerFactory) {
-                        with(quickSettingsScene) {
-                            TestContentScope(currentScene = Scenes.QuickSettings) {
-                                Content(Modifier)
-                            }
-                        }
+        // Set the quick settings content.
+        composeTestRule.setContent {
+            PlatformTheme {
+                WithStatusIconContext(tintedIconManagerFactory) {
+                    with(quickSettingsScene) {
+                        TestContentScope(currentScene = Scenes.QuickSettings) { Content(Modifier) }
                     }
                 }
             }
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Verify that the UMO exists.
-            composeTestRule
-                .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
-                .assertExists()
         }
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Verify that the UMO exists.
+        composeTestRule
+            .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
+            .assertExists()
+    }
 
     @Test
-    fun umoInQuickSettingsOverlay() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
-            enableDualShade()
+    fun umoInQuickSettingsOverlay() = kosmos.runTest {
+        usingMediaInComposeFragment = true
+        enableDualShade()
 
-            // Set the quick settings overlay content.
-            composeTestRule.setContent {
-                WithSceneContainerPreloadedResources {
-                    PlatformTheme {
-                        WithStatusIconContext(tintedIconManagerFactory) {
-                            with(quickSettingsShadeOverlay) {
-                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
-                            }
+        // Set the quick settings overlay content.
+        composeTestRule.setContent {
+            WithSceneContainerPreloadedResources(
+                viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                sharedNotificationContainerBinderNotifier =
+                    kosmos.sharedNotificationContainerBinderNotifier,
+            ) {
+                PlatformTheme {
+                    WithStatusIconContext(tintedIconManagerFactory) {
+                        with(quickSettingsShadeOverlay) {
+                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
                         }
                     }
                 }
             }
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Verify that the UMO exists.
-            composeTestRule
-                .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
-                .assertExists()
         }
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Verify that the UMO exists.
+        composeTestRule
+            .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
+            .assertExists()
+    }
 
     private companion object {
         const val EXPECTED_UMO_CONTENT_DESC = "Fake_Music_Player"

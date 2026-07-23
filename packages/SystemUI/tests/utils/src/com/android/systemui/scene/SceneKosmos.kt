@@ -43,6 +43,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
 import com.android.systemui.scene.ui.viewmodel.dualShadeEducationalTooltipsViewModelFactory
 import com.android.systemui.scene.ui.viewmodel.lockscreenNotificationsShadeViewModelFactory
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.scene.ui.viewmodel.toBouncerTransitionViewModelFactory
 import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
@@ -189,6 +190,7 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                 keyguardTransitionInteractor = keyguardTransitionInteractor,
                 onBootTransitionInteractor = onBootTransitionInteractor,
                 notificationContainerInteractor = notificationContainerInteractor,
+                preloadedResourcesViewModel = sceneContainerPreloadedResourcesViewModel,
                 dualShadeEducationalTooltipsViewModelFactory =
                     dualShadeEducationalTooltipsViewModelFactory,
                 animateQsTilesViewModelFactory = animateQsTilesViewModelFactory,

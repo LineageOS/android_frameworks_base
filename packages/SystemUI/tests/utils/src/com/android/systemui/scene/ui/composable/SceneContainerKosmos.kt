@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.hasTestTag
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -50,6 +49,8 @@ import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
 import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
+import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.tunable.TunableRegistry
@@ -67,6 +68,7 @@ var Kosmos.sceneContainerSetup by Kosmos.Fixture {
         initialSceneKey,
         sceneTransitionsBuilder,
         sceneDataSourceDelegator,
+        sharedNotificationContainerBinderNotifier,
         sceneJankMonitorFactory,
         sceneTransitionLatencyMonitor,
         windowInsets,
@@ -83,13 +85,13 @@ class SceneContainerSetup(
     val initialSceneKey: SceneKey,
     val transitionsBuilder: SceneContainerTransitionsBuilder,
     val dataSourceDelegator: SceneDataSourceDelegator,
+    val sharedNotificationContainerBinderNotifier: SharedNotificationContainerBinderNotifier,
     val sceneJankMonitorFactory: SceneJankMonitor.Factory,
     val sceneTransitionLatencyMonitor: SceneTransitionLatencyMonitor,
     windowInsets: WindowInsets?,
     val tunableRegistry: TunableRegistry,
     val tintedIconManagerFactory: TintedIconManager.Factory,
 ) {
-
     val windowInsets = mutableStateOf(windowInsets)
 
     var onTransitionStart:
@@ -117,6 +119,8 @@ class SceneContainerSetup(
                 transitionsBuilder = transitionsBuilder,
                 overlayByKey = overlayByKey,
                 dataSourceDelegator = dataSourceDelegator,
+                sharedNotificationContainerBinderNotifier =
+                    sharedNotificationContainerBinderNotifier,
                 sceneJankMonitorFactory = sceneJankMonitorFactory,
                 sceneTransitionLatencyMonitor = sceneTransitionLatencyMonitor,
                 onTransitionStart = onTransitionStart,
@@ -125,10 +129,6 @@ class SceneContainerSetup(
                 implicitTestTags = true,
             )
         }
-    }
-
-    companion object {
-        val SceneContainerMatcher = hasTestTag("SceneContainerRoot")
     }
 }
 

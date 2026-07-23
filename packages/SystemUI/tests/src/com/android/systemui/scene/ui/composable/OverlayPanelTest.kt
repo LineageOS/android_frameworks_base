@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -31,6 +31,9 @@ import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
+import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +44,7 @@ import org.junit.runner.RunWith
 class OverlayPanelTest : SysuiTestCase() {
 
     @get:Rule val composeTestRule = createComposeRule()
+    private val kosmos = testKosmos()
 
     @Test
     fun testClickInsidePanel_doesNotDismissShade() {
@@ -48,7 +52,11 @@ class OverlayPanelTest : SysuiTestCase() {
 
         composeTestRule.setContent {
             PlatformTheme {
-                WithSceneContainerPreloadedResources {
+                WithSceneContainerPreloadedResources(
+                    viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                    sharedNotificationContainerBinderNotifier =
+                        kosmos.sharedNotificationContainerBinderNotifier,
+                ) {
                     TestContentScope {
                         OverlayPanel(
                             panelElement = ElementKey("TestPanel"),
@@ -81,7 +89,11 @@ class OverlayPanelTest : SysuiTestCase() {
 
         composeTestRule.setContent {
             PlatformTheme {
-                WithSceneContainerPreloadedResources {
+                WithSceneContainerPreloadedResources(
+                    viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                    sharedNotificationContainerBinderNotifier =
+                        kosmos.sharedNotificationContainerBinderNotifier,
+                ) {
                     TestContentScope {
                         OverlayPanel(
                             panelElement = ElementKey("TestPanel"),
