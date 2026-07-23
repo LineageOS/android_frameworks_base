@@ -126,8 +126,6 @@ public final class ComputerControlSessionProcessor {
     private final ComputerControlAllowlistController mAllowlistController;
     private final ComputerControlConsentController mConsentController;
     private final PermissionManagerServiceInterface mPermissionManager;
-    @Nullable
-    private final AuthenticationPolicyManager mAuthenticationPolicyManager;
 
     /** The binders of all currently active sessions. */
     @GuardedBy("itself")
@@ -150,6 +148,9 @@ public final class ComputerControlSessionProcessor {
     private ServiceThread mHandlerThread;
     @SuppressWarnings("NullAway") // Session lifecycle makes this @NonNull, though hard to enforce
     private Handler mHandler;
+
+    @Nullable
+    private AuthenticationPolicyManager mAuthenticationPolicyManager;
 
     /** Listener for state updates across all running ComputerControlSessions. */
     public interface SessionLifecycleListener {
@@ -207,7 +208,6 @@ public final class ComputerControlSessionProcessor {
         mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
         mAllowlistController = allowlistController;
-        mAuthenticationPolicyManager = context.getSystemService(AuthenticationPolicyManager.class);
         mConsentController = consentController;
         mConsentController.setConsentRevocationListener(this::onConsentRevoked);
         mPermissionManager = permissionManager;
@@ -321,14 +321,16 @@ public final class ComputerControlSessionProcessor {
             return;
         }
 
-        if (mAuthenticationPolicyManager == null) {
+        final AuthenticationPolicyManager authenticationPolicyManager =
+                getAuthenticationPolicyManager();
+        if (authenticationPolicyManager == null) {
             Slog.e(TAG, "AuthenticationPolicyManager not available");
             dispatchSessionCreationFailed(request, ComputerControlSession.ERROR_UNKNOWN);
             return;
         }
 
         Binder.withCleanCallingIdentity(() ->
-                mAuthenticationPolicyManager.parseCrossDeviceAuthenticationRequest(
+                authenticationPolicyManager.parseCrossDeviceAuthenticationRequest(
                         request.params().getRemoteDeviceAuthToken(),
                         request.ownerPackageName(),
                         mHandler::post,
@@ -440,6 +442,15 @@ public final class ComputerControlSessionProcessor {
                         "Invalid target package for ComputerControl: " + packageName);
             }
         }
+    }
+
+    @Nullable
+    private AuthenticationPolicyManager getAuthenticationPolicyManager() {
+        if (mAuthenticationPolicyManager == null) {
+            mAuthenticationPolicyManager = mContext.getSystemService(
+                    AuthenticationPolicyManager.class);
+        }
+        return mAuthenticationPolicyManager;
     }
 
     /**
