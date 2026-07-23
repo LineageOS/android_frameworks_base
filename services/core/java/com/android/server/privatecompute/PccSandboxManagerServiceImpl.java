@@ -80,6 +80,7 @@ import android.os.ShellCallback;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.service.personalcontext.UnderstanderSettings;
 import android.sysprop.PccProperties;
 import android.util.IntArray;
 import android.util.Log;
@@ -1007,8 +1008,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         // Consent Validation
-        if (!hasUserConsent()) {
-            throw new IllegalStateException("Egress consent missing for package: " + targetPackage);
+        if (!hasUserConsent(userId, targetPackage)) {
+            throw new SecurityException("Egress consent missing for package: " + targetPackage);
         }
 
         synchronized (mLock) {
@@ -1162,9 +1163,24 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         return false;
     }
 
-    private boolean hasUserConsent() {
-        // TODO(b/524620016): Add secure Settings consent logic.
-        return true;
+    private boolean hasUserConsent(int userId, @NonNull String packageName) {
+        if (!android.service.personalcontext.Flags.allowUnderstanderRegistration()) {
+            return true;
+        }
+        final long token = Binder.clearCallingIdentity();
+        try {
+            final Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final UnderstanderSettings understanderSettings =
+                    new UnderstanderSettings(userContext);
+            final ComponentName understanderComponent =
+                    understanderSettings.getUnderstanderFromPackage(packageName);
+            if (understanderComponent == null) {
+                return false;
+            }
+            return understanderSettings.isUnderstanderEnabled(understanderComponent);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     private void bindAndForwardToProxy(
