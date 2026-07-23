@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 /** @hide */
 parcelable ContextDestination;

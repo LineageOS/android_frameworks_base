@@ -20,7 +20,7 @@ import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.insight.destination.ContextDestination;
+import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.understander.IUnderstandCallback;

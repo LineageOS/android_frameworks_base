@@ -18,9 +18,9 @@ package com.android.server.personalcontext;
 
 import android.annotation.Hide;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.insight.destination.ContextDestination;
-import android.service.personalcontext.insight.destination.DestinationSpec;
-import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
+import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.DestinationSpec;
+import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 
 import java.util.UUID;
 

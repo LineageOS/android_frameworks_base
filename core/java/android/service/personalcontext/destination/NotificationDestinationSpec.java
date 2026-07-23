@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;

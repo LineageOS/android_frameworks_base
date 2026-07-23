@@ -15,7 +15,6 @@
  */
 
 package android.service.personalcontext.understander;
-
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -34,6 +33,10 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
+import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.DestinationSpec;
+import android.service.personalcontext.destination.LegacyCatchAllDestinationSpec;
+import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
@@ -45,10 +48,6 @@ import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.NoResultInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
-import android.service.personalcontext.insight.destination.ContextDestination;
-import android.service.personalcontext.insight.destination.DestinationSpec;
-import android.service.personalcontext.insight.destination.LegacyCatchAllDestinationSpec;
-import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallbackLegacy;

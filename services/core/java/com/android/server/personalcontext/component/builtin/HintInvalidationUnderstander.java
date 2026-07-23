@@ -15,7 +15,7 @@
  */
 
 package com.android.server.personalcontext.component.builtin;
-
+import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.HintInvalidationHint;
@@ -23,7 +23,6 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.HintInvalidationInsight;
 import android.service.personalcontext.insight.ListInsight;
 import android.service.personalcontext.insight.NoResultInsight;
-import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 
 import androidx.annotation.NonNull;

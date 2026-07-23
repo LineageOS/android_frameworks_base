@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.component.builtin;
-
 import android.annotation.Hide;
 import android.app.assist.ActivityId;
 import android.content.ComponentName;
@@ -29,9 +28,9 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.builtin.IHaloBridge;
+import android.service.personalcontext.destination.HaloWhisperDestinationSpec;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.insight.destination.HaloWhisperDestinationSpec;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;

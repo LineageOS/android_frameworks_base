@@ -14,26 +14,21 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
 /**
- * Destination spec for the catch-all renderer for legacy understanders.
- *
- * This destination spec is intentionally hidden and will not be exposed. It is only meant to be
- * used when destination-aware understanders have strongly typed destinations and the legacy
- * understanders did not have any RenderTokens (indicating the secondary renderers).
+ * Destination spec for insights that will be rendered in the whisper.
  */
 @Hide
-public final class LegacyCatchAllDestinationSpec extends DestinationSpec {
-    public static final LegacyCatchAllDestinationSpec INSTANCE =
-            new LegacyCatchAllDestinationSpec();
+public final class HaloWhisperDestinationSpec extends DestinationSpec {
+    public static final HaloWhisperDestinationSpec INSTANCE = new HaloWhisperDestinationSpec();
 
-    private LegacyCatchAllDestinationSpec() {
-        super(DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL);
+    private HaloWhisperDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_SCREEN_WHISPER);
     }
 
     /**
@@ -42,6 +37,8 @@ public final class LegacyCatchAllDestinationSpec extends DestinationSpec {
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
+        // TODO(b/510874345): Implement validation for Halo Whisper insights.
+        // For now, accept any insight.
         return true;
     }
 }

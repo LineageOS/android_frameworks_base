@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.destination;
+package android.service.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -48,7 +48,7 @@ public final class CatchAllDestinationSpec extends DestinationSpec {
                     isClass(ActionableInsight.class)));
 
     private CatchAllDestinationSpec() {
-        super(DESTINATION_SPEC_TYPE_CATCH_ALL);
+        super(DESTINATION_SPEC_TYPE_UNIVERSAL);
     }
 
     /**

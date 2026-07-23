@@ -15,15 +15,14 @@
  */
 
 package com.android.server.personalcontext;
-
 import static java.util.Collections.emptySet;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
+import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.destination.ContextDestination;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
