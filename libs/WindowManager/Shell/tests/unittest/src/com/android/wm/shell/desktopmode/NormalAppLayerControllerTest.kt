@@ -112,9 +112,8 @@ class NormalAppLayerControllerTest : ShellTestCase() {
                 wct = any(),
                 transitionSource = eq(LAYER_SWITCH),
                 remoteTransition = isNull(),
-                moveToDesktopCallback = isNull(),
-                moveToDeskCallback = isNull(),
                 targetTransition = eq(TRANSITION_TOKEN),
+                taskIdToMinimize = isNull(),
                 activateDesk = eq(true),
             )
         assertCallbackSuccess()
@@ -139,7 +138,6 @@ class NormalAppLayerControllerTest : ShellTestCase() {
                 eq(TASK_ID_0),
                 any(),
                 eq(LAYER_SWITCH),
-                isNull(),
                 isNull(),
                 eq(TRANSITION_TOKEN),
             )

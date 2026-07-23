@@ -2396,30 +2396,20 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .`when`(desktopTasksLimiter)
             .getTaskIdToMinimize(anyOrNull(), anyOrNull(), any())
 
-        val callback = mock<IMoveToDeskCallback>()
+        val minimTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(eq(taskToMinimizeId))).thenReturn(minimTask)
 
         controller.moveTaskToDesk(
             taskId = task.taskId,
             deskId = deskId,
             transitionSource = UNKNOWN,
+            taskIdToMinimize = taskToMinimizeId,
             activateDesk = false,
-            moveToDeskCallback = callback,
         )
 
         verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
 
-        val transitionCaptor = argumentCaptor<IBinder>()
-        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
-        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
-        verify(overviewToDesktopTransitionObserver)
-            .addPendingMoveToDeskTransition(
-                transitionCaptor.capture(),
-                callbackCaptor.capture(),
-                minimizedTaskIdsCaptor.capture(),
-            )
-        assertThat(transitionCaptor.firstValue).isEqualTo(transition)
-        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
-        assertThat(minimizedTaskIdsCaptor.firstValue).asList().containsExactly(taskToMinimizeId)
+        verify(desksOrganizer).minimizeTask(any(), any(), eq(minimTask))
     }
 
     @Test
@@ -2428,7 +2418,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        assertFalse(
+        assertNull(
             controller.moveTaskToDefaultDeskAndActivate(
                 taskId = task.taskId,
                 transitionSource = UNKNOWN,

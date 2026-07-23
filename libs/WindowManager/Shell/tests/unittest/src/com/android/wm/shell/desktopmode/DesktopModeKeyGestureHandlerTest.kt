@@ -625,9 +625,8 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 wct = any(),
                 transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
                 remoteTransition = anyOrNull(),
-                moveToDesktopCallback = anyOrNull(),
-                moveToDeskCallback = anyOrNull(),
                 targetTransition = anyOrNull(),
+                taskIdToMinimize = anyOrNull(),
                 activateDesk = eq(true),
             )
     }
@@ -660,9 +659,8 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 wct = any(),
                 transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
                 remoteTransition = anyOrNull(),
-                moveToDesktopCallback = anyOrNull(),
-                moveToDeskCallback = anyOrNull(),
                 targetTransition = anyOrNull(),
+                taskIdToMinimize = anyOrNull(),
                 activateDesk = eq(true),
             )
     }
