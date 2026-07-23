@@ -25,6 +25,9 @@ import android.os.Process
 import android.service.personalcontext.PersonalContextManager
 import android.text.Html
 import android.util.Log
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.TextView
 import com.android.systemui.res.R
 
 /** A dialog activity to handle enabling Personal Context Understander request. */
@@ -85,28 +88,51 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
             }
 
         val escapedAppLabel = Html.escapeHtml(appLabel.toString())
-        val message =
+        val titleText =
+            Html.fromHtml(getString(R.string.personal_context_consent_title, escapedAppLabel), 0)
+        val messageText =
             Html.fromHtml(getString(R.string.personal_context_consent_message, escapedAppLabel), 0)
-
-        AlertDialog.Builder(this)
-            .setTitle(R.string.personal_context_consent_title)
-            .setMessage(message)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                try {
-                    personalContextManager.setUnderstanderEnabled(
-                        componentName,
-                        understanderType,
-                        true,
-                    )
-                    Log.i(TAG, "Set understander enabled: $componentName")
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to set understander enabled", e)
-                }
-                finish()
+        val appIcon =
+            try {
+                pm.getApplicationIcon(packageName)
+            } catch (e: PackageManager.NameNotFoundException) {
+                null
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
-            .show()
+
+        val inflater = layoutInflater
+        val dialogView = inflater.inflate(R.layout.request_personal_context_consent_dialog, null)
+
+        val iconView = dialogView.findViewById<ImageView>(R.id.consent_dialog_icon)
+        if (appIcon != null) {
+            iconView.setImageDrawable(appIcon)
+        }
+
+        val titleView = dialogView.findViewById<TextView>(R.id.consent_dialog_title)
+        titleView.text = titleText
+
+        val messageView = dialogView.findViewById<TextView>(R.id.consent_dialog_message)
+        messageView.text = messageText
+
+        val dialog =
+            AlertDialog.Builder(this).setView(dialogView).setOnCancelListener { finish() }.create()
+
+        dialogView.findViewById<Button>(R.id.button_allow_all).setOnClickListener {
+            try {
+                personalContextManager.setUnderstanderEnabled(componentName, understanderType, true)
+                Log.i(TAG, "Set understander enabled for all: $componentName")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to set understander enabled", e)
+            }
+            dialog.dismiss()
+            finish()
+        }
+
+        dialogView.findViewById<Button>(R.id.button_dont_allow).setOnClickListener {
+            dialog.dismiss()
+            finish()
+        }
+
+        dialog.show()
     }
 
     companion object {
