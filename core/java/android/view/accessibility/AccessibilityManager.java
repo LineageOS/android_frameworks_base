@@ -529,16 +529,7 @@ public final class AccessibilityManager {
             if (sInstance == null) {
                 final int userId;
                 if (Binder.getCallingUid() == Process.SYSTEM_UID
-                        || context.checkCallingOrSelfPermission(
-                                Manifest.permission.INTERACT_ACROSS_USERS)
-                                        == PackageManager.PERMISSION_GRANTED
-                        || context.checkCallingOrSelfPermission(
-                                Manifest.permission.INTERACT_ACROSS_USERS_FULL)
-                                        == PackageManager.PERMISSION_GRANTED
-                        || (android.multiuser.Flags.singletonProcessPermissionFeature()
-                        && context.checkCallingOrSelfPermission(
-                                Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
-                                        == PackageManager.PERMISSION_GRANTED)) {
+                        || allowCrossUserCurrent(context)) {
                     userId = UserHandle.USER_CURRENT;
                 } else {
                     userId = context.getUserId();
@@ -547,6 +538,24 @@ public final class AccessibilityManager {
             }
         }
         return sInstance;
+    }
+
+    private static boolean allowCrossUserCurrent(Context context) {
+        if (Flags.restrictCrossUserCurrentToSystemContexts()
+                && context.getUserId() != UserHandle.USER_SYSTEM) {
+            return false;
+        }
+
+        return context.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS)
+                                == PackageManager.PERMISSION_GRANTED
+                || context.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                                == PackageManager.PERMISSION_GRANTED
+                || (android.multiuser.Flags.singletonProcessPermissionFeature()
+                && context.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                                == PackageManager.PERMISSION_GRANTED);
     }
 
     /**

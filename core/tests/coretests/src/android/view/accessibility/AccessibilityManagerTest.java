@@ -32,6 +32,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,10 +46,13 @@ import android.accessibilityservice.IAccessibilityServiceClient;
 import android.app.Instrumentation;
 import android.app.PendingIntent;
 import android.app.RemoteAction;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.graphics.drawable.Icon;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -77,6 +81,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -114,6 +119,7 @@ public class AccessibilityManagerTest {
 
     @Before
     public void setUp() throws Exception {
+        resetAccessibilityManagerSingleton();
         MockitoAnnotations.initMocks(this);
         mHandler = new MessageCapturingHandler(null);
         mInstrumentation = InstrumentationRegistry.getInstrumentation();
@@ -124,8 +130,34 @@ public class AccessibilityManagerTest {
     }
 
     @After
-    public void tearDown() {
-        mHandler.removeAllMessages();
+    public void tearDown() throws Exception {
+        if (mHandler != null) {
+            mHandler.removeAllMessages();
+        }
+        resetAccessibilityManagerSingleton();
+    }
+
+    /**
+     * Resets the static singleton via Reflection to guarantee test isolation
+     * and prevent static state pollution across different flag configurations.
+     */
+    private void resetAccessibilityManagerSingleton() throws Exception {
+        Field sInstanceSyncField = AccessibilityManager.class.getDeclaredField("sInstanceSync");
+        sInstanceSyncField.setAccessible(true);
+        Object lock = sInstanceSyncField.get(null);
+        synchronized (lock) {
+            try {
+                Field sInstanceField = AccessibilityManager.class.getDeclaredField("sInstance");
+                sInstanceField.setAccessible(true);
+                AccessibilityManager instance = (AccessibilityManager) sInstanceField.get(null);
+                if (instance != null) {
+                    instance.removeClient();
+                }
+                sInstanceField.set(null, null);
+            } catch (Exception e) {
+                android.util.Log.e("AccessibilityManagerTest", "Failed to reset singleton", e);
+            }
+        }
     }
 
 
@@ -507,5 +539,81 @@ public class AccessibilityManagerTest {
         assertThat(manager.isEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_CLICKED)).isTrue();
         assertThat(manager.isEventTypeRelevant(
                 AccessibilityEvent.TYPE_VIEW_LONG_CLICKED)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_CROSS_USER_CURRENT_TO_SYSTEM_CONTEXTS)
+    public void testGetInstance_withInteractAcrossUsers_flagEnabled_returnsContextUserId()
+            throws Exception {
+        Context mockContext = Mockito.mock(Context.class);
+        when(mockContext.getMainLooper()).thenReturn(Looper.getMainLooper());
+        when(mockContext.getResources()).thenReturn(
+                mInstrumentation.getContext().getResources());
+        when(mockContext.getApplicationContext()).thenReturn(mockContext);
+        when(mockContext.getUserId()).thenReturn(10);
+        when(mockContext.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mockContext.checkCallingOrSelfPermission(
+                eq(android.Manifest.permission.INTERACT_ACROSS_USERS)))
+                        .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        AccessibilityManager manager = AccessibilityManager.getInstance(mockContext);
+
+        Field userIdField = AccessibilityManager.class.getDeclaredField("mUserId");
+        userIdField.setAccessible(true);
+        int assignedUserId = (int) userIdField.get(manager);
+
+        assertThat(assignedUserId).isEqualTo(10);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RESTRICT_CROSS_USER_CURRENT_TO_SYSTEM_CONTEXTS)
+    public void testGetInstance_withInteractAcrossUsers_flagDisabled_fallsBackToUserCurrent()
+            throws Exception {
+        Context mockContext = Mockito.mock(Context.class);
+        when(mockContext.getMainLooper()).thenReturn(Looper.getMainLooper());
+        when(mockContext.getResources()).thenReturn(
+                mInstrumentation.getContext().getResources());
+        when(mockContext.getApplicationContext()).thenReturn(mockContext);
+        when(mockContext.getUserId()).thenReturn(10);
+        when(mockContext.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mockContext.checkCallingOrSelfPermission(
+                eq(android.Manifest.permission.INTERACT_ACROSS_USERS)))
+                        .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        AccessibilityManager manager = AccessibilityManager.getInstance(mockContext);
+
+        Field userIdField = AccessibilityManager.class.getDeclaredField("mUserId");
+        userIdField.setAccessible(true);
+        int assignedUserId = (int) userIdField.get(manager);
+
+        assertThat(assignedUserId).isEqualTo(UserHandle.USER_CURRENT);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTRICT_CROSS_USER_CURRENT_TO_SYSTEM_CONTEXTS)
+    public void
+            testGetInstance_withInteractAcrossUsersAndSystem_flagEnabled_fallsBackToUserCurrent()
+            throws Exception {
+        Context mockContext = Mockito.mock(Context.class);
+        when(mockContext.getMainLooper()).thenReturn(Looper.getMainLooper());
+        when(mockContext.getResources()).thenReturn(
+                mInstrumentation.getContext().getResources());
+        when(mockContext.getApplicationContext()).thenReturn(mockContext);
+        when(mockContext.getUserId()).thenReturn(UserHandle.USER_SYSTEM);
+        when(mockContext.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mockContext.checkCallingOrSelfPermission(
+                eq(android.Manifest.permission.INTERACT_ACROSS_USERS)))
+                        .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        AccessibilityManager manager = AccessibilityManager.getInstance(mockContext);
+
+        Field userIdField = AccessibilityManager.class.getDeclaredField("mUserId");
+        userIdField.setAccessible(true);
+        int assignedUserId = (int) userIdField.get(manager);
+
+        assertThat(assignedUserId).isEqualTo(UserHandle.USER_CURRENT);
     }
 }
