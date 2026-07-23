@@ -128,7 +128,7 @@ public class AccessibilityServiceConnectionTest {
     @Mock
     ActivityTaskManagerInternal mMockActivityTaskManagerInternal;
     @Mock
-    AbstractAccessibilityServiceConnection.SystemSupport mMockSystemSupport;
+    AccessibilitySystemSupport mMockSystemSupport;
     @Mock
     AccessibilityTrace mMockA11yTrace;
     @Mock

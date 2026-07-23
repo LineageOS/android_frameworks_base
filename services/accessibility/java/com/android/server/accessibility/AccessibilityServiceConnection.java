@@ -153,7 +153,8 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
     AccessibilityServiceConnection(@Nullable AccessibilityUserState userState,
             Context context, ComponentName componentName,
             AccessibilityServiceInfo accessibilityServiceInfo, int id, Handler mainHandler,
-            Object lock, AccessibilitySecurityPolicy securityPolicy, SystemSupport systemSupport,
+            Object lock, AccessibilitySecurityPolicy securityPolicy,
+            AccessibilitySystemSupport systemSupport,
             AccessibilityTrace trace, WindowManagerInternal windowManagerInternal,
             SystemActionPerformer systemActionPerfomer, AccessibilityWindowManager awm,
             ActivityTaskManagerInternal activityTaskManagerService, @UserIdInt int userId) {
