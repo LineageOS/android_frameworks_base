@@ -20,6 +20,7 @@ import static android.os.binder.flags.Flags.binderStatsV3;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
 import android.os.Binder;
@@ -39,6 +40,7 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.signalcollector.SignalCollectorManagerInternal;
 
+import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -323,6 +325,16 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     aggregatedStats.mParcelsWithOver100KibData, aggregatedStats.mParcelSizeCount);
             mMetadataTracker.addTotalReported(aggregatedStats.mCallCount);
         }
+    }
+
+    @PermissionManuallyEnforced
+    @Override
+    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!com.android.internal.util.DumpUtils.checkDumpAndUsageStatsPermission(
+                android.app.ActivityThread.currentApplication(), TAG, pw)) {
+            return;
+        }
+        dumpInternal(pw, args);
     }
 
     @VisibleForTesting
