@@ -23,6 +23,7 @@ import android.annotation.EnforcePermission;
 import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
+import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.BroadcastOptions;
@@ -33,9 +34,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.ParcelableException;
@@ -70,6 +73,8 @@ import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.service.personalcontext.insight.interaction.InsightEvent;
+import android.service.personalcontext.understander.RegistrationRequest;
+import android.service.personalcontext.understander.RegistrationResponse;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -1279,6 +1284,7 @@ public class PersonalContextManagerService extends SystemService {
         });
     }
 
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     private void requestUnderstanderEnabled(
             ComponentName componentName,
             @PersonalContextManager.UnderstanderType int type,
@@ -1294,17 +1300,57 @@ public class PersonalContextManagerService extends SystemService {
                             reloadComponentsFromPackage(componentName.getPackageName(), userId);
                         }
                     } else {
-                        final String systemUiPackage = getContext().getString(
-                                com.android.internal.R.string.config_systemUi);
-                        final Intent intent =
-                                PersonalContextManager.createRequestEnableUnderstanderIntent(
-                                        componentName,
-                                        type);
-                        intent.setPackage(systemUiPackage);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        getContext().startActivityAsUser(intent, UserHandle.of(userId));
+                        final String action = PersonalContextManager
+                                .ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO;
+                        final Intent consentIntroIntent = new Intent(action);
+                        consentIntroIntent.setPackage(componentName.getPackageName());
+
+                        final List<ResolveInfo> resolveInfos = getContext().getPackageManager()
+                                .queryIntentActivitiesAsUser(
+                                        consentIntroIntent,
+                                        PackageManager.ResolveInfoFlags.of(
+                                                PackageManager.MATCH_DEFAULT_ONLY),
+                                        userId);
+
+                        if (!resolveInfos.isEmpty()) {
+                            final ResultReceiver resultReceiver = new ResultReceiver(null) {
+                                @Override
+                                protected void onReceiveResult(int resultCode, Bundle resultData) {
+                                    if (resultCode == RegistrationResponse.RESPONSE_PROCEED) {
+                                        mExecutor.execute(() -> launchEnableUnderstanderActivity(
+                                                componentName, type, userId));
+                                    }
+                                }
+                            };
+                            final RegistrationRequest request = new RegistrationRequest(
+                                    componentName, type, resultReceiver);
+                            final String extra = PersonalContextManager
+                                    .EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST;
+                            consentIntroIntent.putExtra(extra, request);
+                            consentIntroIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            getContext().startActivityAsUser(
+                                    consentIntroIntent, UserHandle.of(userId));
+                        } else {
+                            launchEnableUnderstanderActivity(componentName, type, userId);
+                        }
                     }
                 });
+    }
+
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
+    private void launchEnableUnderstanderActivity(
+            ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type,
+            int userId) {
+        final String systemUiPackage = getContext().getString(
+                com.android.internal.R.string.config_systemUi);
+        final Intent intent =
+                PersonalContextManager.createRequestEnableUnderstanderIntent(
+                        componentName,
+                        type);
+        intent.setPackage(systemUiPackage);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivityAsUser(intent, UserHandle.of(userId));
     }
 
     private void reloadComponentsFromPackage(String packageName, int userId) {
