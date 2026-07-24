@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util.kotlin
+package com.android.systemui.packagemanager
 
 import android.content.ComponentName
 import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.util.mockito.mock
