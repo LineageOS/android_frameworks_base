@@ -110,9 +110,13 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * The memory budgets specified for this application.  The application lists zero or more
-     * budgets in its manifest. This list is a faithful copy of the manifest data (so it is empty if
-     * no budgets were declared in the manifest).  The MemoryLimiter consumes this list and resolves
-     * overlapping budgets.
+     * budgets in its manifest. This list is a copy of the manifest data (so it is empty if no
+     * budgets were declared in the manifest).  Duplicate budgets, which are budgets with the same
+     * state and feature values, are removed by keeping only the last instance.  The list is
+     * otherwise a faithful copy of the budgets from the manifest, including budgets with features
+     * that are not applicable to the current device.
+     *
+     * The {@code MemoryLimiter} consumes this list and resolves overlapping budgets.
      */
     @Hide
     public final @NonNull List<MemoryBudget> memoryBudgets = new ArrayList<>();
@@ -3171,6 +3175,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Return the memory budgets for this application.
+     * @return The list of {@code MemoryBudget}s declared in the manifest.
      */
     @NonNull
     @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
