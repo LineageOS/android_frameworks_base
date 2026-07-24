@@ -46,6 +46,7 @@ import android.service.notification.NotificationListenerService;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.util.Pair;
 import android.view.KeyEvent;
 
 import com.android.internal.annotations.GuardedBy;
@@ -53,10 +54,9 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.media.mediasession.flags.Flags;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 
 /**
@@ -102,21 +102,25 @@ public final class MediaSessionManager {
     @GuardedBy("mLock")
     private final ArrayMap<OnSession2TokensChangedListener, Session2TokensChangedWrapper>
             mSession2TokensListeners = new ArrayMap<>();
+
     @GuardedBy("mLock")
-    private final Map<OnMediaKeyEventDispatchedListener, Executor>
-            mOnMediaKeyEventDispatchedListeners = new HashMap<>();
+    private final CopyOnWriteArrayList<Pair<OnMediaKeyEventDispatchedListener, Executor>>
+            mOnMediaKeyEventDispatchedListeners = new CopyOnWriteArrayList<>();
+
     @GuardedBy("mLock")
-    private final Map<OnMediaKeyEventSessionChangedListener, Executor>
-            mMediaKeyEventSessionChangedCallbacks = new HashMap<>();
+    private final CopyOnWriteArrayList<Pair<OnMediaKeyEventSessionChangedListener, Executor>>
+            mMediaKeyEventSessionChangedCallbacks = new CopyOnWriteArrayList<>();
+
     @GuardedBy("mLock")
     private String mCurMediaKeyEventSessionPackage = "";
     @GuardedBy("mLock")
     private MediaSession.Token mCurMediaKeyEventSession;
     @GuardedBy("mLock")
     private boolean mInitialMediaKeyEventSessionReceived;
+
     @GuardedBy("mLock")
-    private final Map<RemoteSessionCallback, Executor>
-            mRemoteSessionCallbacks = new ArrayMap<>();
+    private final CopyOnWriteArrayList<Pair<RemoteSessionCallback, Executor>>
+            mRemoteSessionCallbacks = new CopyOnWriteArrayList<>();
 
     private Context mContext;
     private OnVolumeKeyLongPressListenerImpl mOnVolumeKeyLongPressListener;
@@ -769,13 +773,11 @@ public final class MediaSessionManager {
             @NonNull RemoteSessionCallback callback) {
         Objects.requireNonNull(executor, "executor shouldn't be null");
         Objects.requireNonNull(callback, "callback shouldn't be null");
-        boolean shouldRegisterCallback = false;
+        boolean shouldRegisterCallback;
         synchronized (mLock) {
-            int prevCallbackCount = mRemoteSessionCallbacks.size();
-            mRemoteSessionCallbacks.put(callback, executor);
-            if (prevCallbackCount == 0 && mRemoteSessionCallbacks.size() == 1) {
-                shouldRegisterCallback = true;
-            }
+            shouldRegisterCallback = mRemoteSessionCallbacks.isEmpty();
+            mRemoteSessionCallbacks.removeIf(pair -> pair.first.equals(callback));
+            mRemoteSessionCallbacks.add(new Pair<>(callback, executor));
         }
         if (shouldRegisterCallback) {
             try {
@@ -797,12 +799,11 @@ public final class MediaSessionManager {
     public void unregisterRemoteSessionCallback(
             @NonNull RemoteSessionCallback callback) {
         Objects.requireNonNull(callback, "callback shouldn't be null");
-        boolean shouldUnregisterCallback = false;
+        boolean shouldUnregisterCallback;
         synchronized (mLock) {
-            if (mRemoteSessionCallbacks.remove(callback) != null
-                    && mRemoteSessionCallbacks.size() == 0) {
-                shouldUnregisterCallback = true;
-            }
+            shouldUnregisterCallback =
+                    mRemoteSessionCallbacks.removeIf(pair -> pair.first.equals(callback))
+                            && mRemoteSessionCallbacks.isEmpty();
         }
         try {
             if (shouldUnregisterCallback) {
@@ -1087,8 +1088,10 @@ public final class MediaSessionManager {
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
             try {
-                mOnMediaKeyEventDispatchedListeners.put(listener, executor);
-                if (mOnMediaKeyEventDispatchedListeners.size() == 1) {
+                boolean shouldRegisterListener = mOnMediaKeyEventDispatchedListeners.isEmpty();
+                mOnMediaKeyEventDispatchedListeners.removeIf(pair -> pair.first.equals(listener));
+                mOnMediaKeyEventDispatchedListeners.add(new Pair<>(listener, executor));
+                if (shouldRegisterListener) {
                     mService.addOnMediaKeyEventDispatchedListener(
                             mOnMediaKeyEventDispatchedListenerStub);
                 }
@@ -1110,8 +1113,8 @@ public final class MediaSessionManager {
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
             try {
-                mOnMediaKeyEventDispatchedListeners.remove(listener);
-                if (mOnMediaKeyEventDispatchedListeners.size() == 0) {
+                mOnMediaKeyEventDispatchedListeners.removeIf(pair -> pair.first.equals(listener));
+                if (mOnMediaKeyEventDispatchedListeners.isEmpty()) {
                     mService.removeOnMediaKeyEventDispatchedListener(
                             mOnMediaKeyEventDispatchedListenerStub);
                 }
@@ -1139,16 +1142,20 @@ public final class MediaSessionManager {
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
             try {
-                if (mMediaKeyEventSessionChangedCallbacks.isEmpty()) {
+                boolean shouldRegisterListener = mMediaKeyEventSessionChangedCallbacks.isEmpty();
+                mMediaKeyEventSessionChangedCallbacks.removeIf(pair -> pair.first.equals(listener));
+                mMediaKeyEventSessionChangedCallbacks.add(new Pair<>(listener, executor));
+                if (shouldRegisterListener) {
                     mService.addOnMediaKeyEventSessionChangedListener(
                             mOnMediaKeyEventSessionChangedListenerStub, mContext.getPackageName());
                 }
-                mMediaKeyEventSessionChangedCallbacks.put(listener, executor);
                 if (!Flags.pushMediaKeyEventSessionFromServiceOnAdd()
                         || mInitialMediaKeyEventSessionReceived) {
                     executor.execute(
-                            () -> listener.onMediaKeyEventSessionChanged(
-                                    mCurMediaKeyEventSessionPackage, mCurMediaKeyEventSession));
+                            () ->
+                                    listener.onMediaKeyEventSessionChanged(
+                                            mCurMediaKeyEventSessionPackage,
+                                            mCurMediaKeyEventSession));
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to add MediaKeyEventSessionChangedListener", e);
@@ -1166,7 +1173,8 @@ public final class MediaSessionManager {
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
             try {
-                if (mMediaKeyEventSessionChangedCallbacks.remove(listener) != null
+                if (mMediaKeyEventSessionChangedCallbacks.removeIf(
+                                pair -> pair.first.equals(listener))
                         && mMediaKeyEventSessionChangedCallbacks.isEmpty()) {
                     mService.removeOnMediaKeyEventSessionChangedListener(
                             mOnMediaKeyEventSessionChangedListenerStub);
@@ -1602,13 +1610,16 @@ public final class MediaSessionManager {
         @Override
         public void onMediaKeyEventDispatched(KeyEvent event, String packageName,
                 MediaSession.Token sessionToken) {
-            synchronized (mLock) {
-                for (Map.Entry<OnMediaKeyEventDispatchedListener, Executor> e
-                        : mOnMediaKeyEventDispatchedListeners.entrySet()) {
-                    e.getValue().execute(
-                            () -> e.getKey().onMediaKeyEventDispatched(event, packageName,
-                                    sessionToken));
-                }
+            // CopyOnWriteArrayList is thread-safe for iteration without holding mLock.
+            @SuppressWarnings("GuardedBy")
+            Iterable<Pair<OnMediaKeyEventDispatchedListener, Executor>> listenersAndExecutors =
+                    mOnMediaKeyEventDispatchedListeners;
+            for (Pair<OnMediaKeyEventDispatchedListener, Executor> listenerAndExecutor :
+                    listenersAndExecutors) {
+                listenerAndExecutor.second.execute(
+                        () ->
+                                listenerAndExecutor.first.onMediaKeyEventDispatched(
+                                        event, packageName, sessionToken));
             }
         }
     }
@@ -1622,11 +1633,17 @@ public final class MediaSessionManager {
                 mInitialMediaKeyEventSessionReceived = true;
                 mCurMediaKeyEventSessionPackage = packageName;
                 mCurMediaKeyEventSession = sessionToken;
-                for (Map.Entry<OnMediaKeyEventSessionChangedListener, Executor> e
-                        : mMediaKeyEventSessionChangedCallbacks.entrySet()) {
-                    e.getValue().execute(() -> e.getKey().onMediaKeyEventSessionChanged(packageName,
-                            sessionToken));
-                }
+            }
+            // CopyOnWriteArrayList is thread-safe for iteration without holding mLock.
+            @SuppressWarnings("GuardedBy")
+            Iterable<Pair<OnMediaKeyEventSessionChangedListener, Executor>> listenersAndExecutors =
+                    mMediaKeyEventSessionChangedCallbacks;
+            for (Pair<OnMediaKeyEventSessionChangedListener, Executor> listenerAndExecutor :
+                    listenersAndExecutors) {
+                listenerAndExecutor.second.execute(
+                        () ->
+                                listenerAndExecutor.first.onMediaKeyEventSessionChanged(
+                                        packageName, sessionToken));
             }
         }
     }
@@ -1635,23 +1652,29 @@ public final class MediaSessionManager {
             extends IRemoteSessionCallback.Stub {
         @Override
         public void onVolumeChanged(MediaSession.Token sessionToken, int flags) {
-            Map<RemoteSessionCallback, Executor> callbacks = new ArrayMap<>();
-            synchronized (mLock) {
-                callbacks.putAll(mRemoteSessionCallbacks);
-            }
-            for (Map.Entry<RemoteSessionCallback, Executor> e : callbacks.entrySet()) {
-                e.getValue().execute(() -> e.getKey().onVolumeChanged(sessionToken, flags));
+            // CopyOnWriteArrayList is thread-safe for iteration without holding mLock.
+            @SuppressWarnings("GuardedBy")
+            Iterable<Pair<RemoteSessionCallback, Executor>> callbacksAndExecutors =
+                    mRemoteSessionCallbacks;
+            for (Pair<RemoteSessionCallback, Executor> callbackAndExecutor :
+                    callbacksAndExecutors) {
+                callbackAndExecutor.second.execute(
+                        () -> callbackAndExecutor.first.onVolumeChanged(sessionToken, flags));
             }
         }
 
         @Override
         public void onSessionChanged(MediaSession.Token sessionToken) {
-            Map<RemoteSessionCallback, Executor> callbacks = new ArrayMap<>();
-            synchronized (mLock) {
-                callbacks.putAll(mRemoteSessionCallbacks);
-            }
-            for (Map.Entry<RemoteSessionCallback, Executor> e : callbacks.entrySet()) {
-                e.getValue().execute(() -> e.getKey().onDefaultRemoteSessionChanged(sessionToken));
+            // CopyOnWriteArrayList is thread-safe for iteration without holding mLock.
+            @SuppressWarnings("GuardedBy")
+            Iterable<Pair<RemoteSessionCallback, Executor>> callbacksAndExecutors =
+                    mRemoteSessionCallbacks;
+            for (Pair<RemoteSessionCallback, Executor> callbackAndExecutor :
+                    callbacksAndExecutors) {
+                callbackAndExecutor.second.execute(
+                        () ->
+                                callbackAndExecutor.first.onDefaultRemoteSessionChanged(
+                                        sessionToken));
             }
         }
     }
