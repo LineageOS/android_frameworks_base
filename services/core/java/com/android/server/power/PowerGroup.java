@@ -16,8 +16,8 @@
 
 package com.android.server.power;
 
-import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManager.SCREEN_TIMEOUT_ACTIVE;
+import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManagerInternal.WAKEFULNESS_ASLEEP;
 import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
@@ -33,6 +33,7 @@ import static com.android.server.power.PowerManagerService.WAKE_LOCK_SCREEN_BRIG
 import static com.android.server.power.PowerManagerService.WAKE_LOCK_SCREEN_DIM;
 import static com.android.server.power.PowerManagerService.WAKE_LOCK_STAY_AWAKE;
 
+import android.app.DreamManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
 import android.os.PowerManager;
@@ -84,6 +85,9 @@ public class PowerGroup {
     private boolean mPoweringOn;
     /** True if this group is about to dream */
     private boolean mIsSandmanSummoned;
+
+    @DreamManager.DreamStartReason
+    private int mSandmanSummonReason = DreamManager.DREAM_START_REASON_UNKNOWN;
     private int mUserActivitySummary;
     /** The current wakefulness of this group */
     private int mWakefulness;
@@ -294,13 +298,20 @@ public class PowerGroup {
         return mIsSandmanSummoned;
     }
 
+    @DreamManager.DreamStartReason
+    int getSandmanSummonReasonLocked() {
+        return mSandmanSummonReason;
+    }
+
     /**
      * Sets whether or not the sandman is summoned for this {@link PowerGroup}.
      *
      * @param isSandmanSummoned {@code true} to summon the sandman; {@code false} to unsummon.
      */
-    void setSandmanSummonedLocked(boolean isSandmanSummoned) {
+    void setSandmanSummonedLocked(
+            boolean isSandmanSummoned, @DreamManager.DreamStartReason int reason) {
         mIsSandmanSummoned = isSandmanSummoned;
+        mSandmanSummonReason = reason;
     }
 
     void wakeUpLocked(long eventTime, @PowerManager.WakeReason int reason, String details, int uid,
@@ -329,7 +340,8 @@ public class PowerGroup {
         }
     }
 
-    boolean dreamLocked(long eventTime, int uid, boolean allowWake) {
+    boolean dreamLocked(
+            long eventTime, int uid, boolean allowWake, @DreamManager.DreamStartReason int reason) {
         if (eventTime < mLastWakeTime || (!allowWake && mWakefulness != WAKEFULNESS_AWAKE)) {
             Slog.w(
                     TAG,
@@ -348,7 +360,7 @@ public class PowerGroup {
         Trace.traceBegin(Trace.TRACE_TAG_POWER, "dreamPowerGroup" + getGroupId());
         try {
             Slog.i(TAG, "Napping power group (groupId=" + getGroupId() + ", uid=" + uid + ")...");
-            setSandmanSummonedLocked(true);
+            setSandmanSummonedLocked(true, reason);
             setWakefulnessLocked(
                     WAKEFULNESS_DREAMING,
                     eventTime,
@@ -395,7 +407,9 @@ public class PowerGroup {
                     + ", lastUserActivityEvent=" + PowerManager.userActivityEventToString(
                     mLastUserActivityEvent) + ")...");
 
-            setSandmanSummonedLocked(/* isSandmanSummoned= */ true);
+            setSandmanSummonedLocked(
+                    /* isSandmanSummoned= */ true,
+                    translateGoToSleepReasonToDreamStartReason(reason));
             setWakefulnessLocked(WAKEFULNESS_DOZING, eventTime, uid, reason, /* opUid= */ 0,
                     /* opPackageName= */ null, /* details= */ null);
         } finally {
@@ -414,7 +428,9 @@ public class PowerGroup {
             Slog.i(TAG,
                     "Sleeping power group (groupId=" + getGroupId() + ", uid=" + uid + ", reason="
                             + PowerManager.sleepReasonToString(reason) + ")...");
-            setSandmanSummonedLocked(/* isSandmanSummoned= */ true);
+            setSandmanSummonedLocked(
+                    /* isSandmanSummoned= */ true,
+                    translateGoToSleepReasonToDreamStartReason(reason));
             setWakefulnessLocked(WAKEFULNESS_ASLEEP, eventTime, uid, reason, /* opUid= */0,
                     /* opPackageName= */ null, /* details= */ null);
         } finally {
@@ -632,21 +648,34 @@ public class PowerGroup {
 
     @Override
     public String toString() {
-        return "groupId: " + mGroupId
-                + "\nuserActivitySummary=0x" + Integer.toHexString(mUserActivitySummary)
-                + "\nmWakeLockSummary=0x" + Integer.toHexString(mWakeLockSummary)
-                + "\nlastUserActivityTime=" + TimeUtils.formatUptime(mLastUserActivityTime)
+        return "groupId: "
+                + mGroupId
+                + "\nuserActivitySummary=0x"
+                + Integer.toHexString(mUserActivitySummary)
+                + "\nmWakeLockSummary=0x"
+                + Integer.toHexString(mWakeLockSummary)
+                + "\nlastUserActivityTime="
+                + TimeUtils.formatUptime(mLastUserActivityTime)
                 + "\nlastUserActivityTimeNoChangeLights="
-                    + TimeUtils.formatUptime(mLastUserActivityTimeNoChangeLights)
-                + "\nmLastWakeReason=" + mLastWakeReason
-                + "\nmLastSleepReason=" + mLastSleepReason
-                + "\nmDimDuration=" + mDimDuration
-                + "\nmWakefulness=" + mWakefulness
-                + "\nmIsDefaultGroupAdjacent=" + mIsDefaultGroupAdjacent
-                + "\nmSupportsSandman=" + mSupportsSandman
+                + TimeUtils.formatUptime(mLastUserActivityTimeNoChangeLights)
+                + "\nmLastWakeReason="
+                + mLastWakeReason
+                + "\nmLastSleepReason="
+                + mLastSleepReason
+                + "\nmDimDuration="
+                + mDimDuration
+                + "\nmWakefulness="
+                + mWakefulness
+                + "\nmIsDefaultGroupAdjacent="
+                + mIsDefaultGroupAdjacent
+                + "\nmSupportsSandman="
+                + mSupportsSandman
                 + "\nmDreamManagerAttemptedDozing="
                 + mDreamManagerAttemptedDozing
-                + "\nmScreenOffTimeout=" + mScreenOffTimeout;
+                + "\nmScreenOffTimeout="
+                + mScreenOffTimeout
+                + "\nmSandmanSummonReason="
+                + DreamManager.dreamStartReasonToString(mSandmanSummonReason);
     }
 
 
@@ -679,6 +708,17 @@ public class PowerGroup {
             default:
                 return Display.STATE_REASON_DEFAULT_POLICY;
         }
+    }
+
+    @DreamManager.DreamStartReason
+    private static int translateGoToSleepReasonToDreamStartReason(int goToSleepReason) {
+        return switch (goToSleepReason) {
+            case PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON ->
+                    DreamManager.DREAM_START_REASON_POWER_BUTTON;
+            case PowerManager.GO_TO_SLEEP_REASON_TIMEOUT ->
+                    DreamManager.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
+            default -> DreamManager.DREAM_START_REASON_UNKNOWN;
+        };
     }
 
     protected interface PowerGroupListener {

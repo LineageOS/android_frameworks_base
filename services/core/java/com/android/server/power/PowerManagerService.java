@@ -713,7 +713,7 @@ public final class PowerManagerService extends SystemService
             DreamManagerInternal.DreamManagerPolicyListener {
 
         @Override
-        public void onDreamingStarted() {
+        public void onDreamingStarted(@DreamManager.DreamStartReason int reason) {
             handleDreamStateChanged(DreamManager.DREAM_STOP_REASON_UNKNOWN);
         }
 
@@ -2248,10 +2248,15 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    private void napInternal(long eventTime, int uid, boolean allowWake) {
+    private void napInternal(
+            long eventTime, int uid, boolean allowWake, @DreamManager.DreamStartReason int reason) {
         synchronized (mLock) {
-            dreamPowerGroupLocked(mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP),
-                    eventTime, uid, allowWake);
+            dreamPowerGroupLocked(
+                    mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP),
+                    eventTime,
+                    uid,
+                    allowWake,
+                    reason);
         }
     }
 
@@ -2402,26 +2407,41 @@ public final class PowerManagerService extends SystemService
     }
 
     @VisibleForTesting
-    void dreamPowerGroupLocked(int groupId, long eventTime, int uid, boolean allowWake) {
+    void dreamPowerGroupLocked(
+            int groupId,
+            long eventTime,
+            int uid,
+            boolean allowWake,
+            @DreamManager.DreamStartReason int reason) {
         PowerGroup powerGroup = mPowerGroups.get(groupId);
         if (powerGroup != null) {
-            dreamPowerGroupLocked(powerGroup, eventTime, uid, allowWake);
+            dreamPowerGroupLocked(powerGroup, eventTime, uid, allowWake, reason);
         }
     }
 
     @GuardedBy("mLock")
-    private boolean dreamPowerGroupLocked(PowerGroup powerGroup, long eventTime, int uid,
-            boolean allowWake) {
+    private boolean dreamPowerGroupLocked(
+            PowerGroup powerGroup,
+            long eventTime,
+            int uid,
+            boolean allowWake,
+            @DreamManager.DreamStartReason int reason) {
         if (DEBUG_SPEW) {
-            Slog.d(TAG, "dreamPowerGroup: groupId=" + powerGroup.getGroupId() + ", eventTime="
-                    + eventTime + ", uid=" + uid);
+            Slog.d(
+                    TAG,
+                    "dreamPowerGroup: groupId="
+                            + powerGroup.getGroupId()
+                            + ", eventTime="
+                            + eventTime
+                            + ", uid="
+                            + uid);
         }
         if (!mBootCompleted || !mSystemReady
                 || (powerGroup.getWakefulnessLocked() == WAKEFULNESS_ASLEEP
                 && hasWakeLockKeepingGroupAsleep(powerGroup.getWakeLockSummaryLocked()))) {
             return false;
         }
-        return powerGroup.dreamLocked(eventTime, uid, allowWake);
+        return powerGroup.dreamLocked(eventTime, uid, allowWake, reason);
     }
 
     @VisibleForTesting
@@ -3656,8 +3676,13 @@ public final class PowerManagerService extends SystemService
                 changed = sleepPowerGroupLocked(powerGroup, time,
                         PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, Process.SYSTEM_UID);
             } else if (shouldNapAtBedTimeLocked(powerGroup)) {
-                changed = dreamPowerGroupLocked(powerGroup, time,
-                        Process.SYSTEM_UID, /* allowWake= */ false);
+                changed =
+                        dreamPowerGroupLocked(
+                                powerGroup,
+                                time,
+                                Process.SYSTEM_UID,
+                                /* allowWake= */ false,
+                                DREAM_START_REASON_POWER_MANAGER_REQUESTED);
             } else {
                 changed = dozePowerGroupLocked(powerGroup, time,
                         PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, Process.SYSTEM_UID,
@@ -3788,6 +3813,7 @@ public final class PowerManagerService extends SystemService
         final int wakefulness;
         final boolean wasSandmanSummoned;
         PowerGroup powerGroup;
+        int dreamStartReason = DreamManager.DREAM_START_REASON_UNKNOWN;
         synchronized (mLock) {
             mSandmanScheduled = false;
             if (!mPowerGroups.contains(groupId)) {
@@ -3801,7 +3827,9 @@ public final class PowerManagerService extends SystemService
             wasSandmanSummoned = powerGroup.isSandmanSummonedLocked();
             if (powerGroup.isSandmanSummonedLocked() && powerGroup.isReadyLocked()) {
                 startDreaming = canDream || canDozeLocked(powerGroup);
-                powerGroup.setSandmanSummonedLocked(/* isSandmanSummoned= */ false);
+                dreamStartReason = powerGroup.getSandmanSummonReasonLocked();
+                powerGroup.setSandmanSummonedLocked(
+                        /* isSandmanSummoned= */ false, DreamManager.DREAM_START_REASON_UNKNOWN);
             } else {
                 startDreaming = false;
             }
@@ -3819,8 +3847,7 @@ public final class PowerManagerService extends SystemService
                 }
                 mDreamManager.stopDream(/* immediate= */ false,
                         DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP);
-                mDreamManager.startDream(wakefulness == WAKEFULNESS_DOZING,
-                        DREAM_START_REASON_POWER_MANAGER_REQUESTED);
+                mDreamManager.startDream(wakefulness == WAKEFULNESS_DOZING, dreamStartReason);
             }
             isDreaming = mDreamManager.isDreaming();
         } else {
@@ -3950,7 +3977,11 @@ public final class PowerManagerService extends SystemService
             if (!isSuppressed && mIsPowered
                     && shouldNapAtBedTimeLocked(defaultPowerGroup)
                     && isItBedTimeYetLocked(defaultPowerGroup)) {
-                napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
+                napInternal(
+                        SystemClock.uptimeMillis(),
+                        Process.SYSTEM_UID,
+                        /* allowWake= */ true,
+                        DREAM_START_REASON_POWER_MANAGER_REQUESTED);
             } else if (isSuppressed) {
                 mDirty |= DIRTY_SETTINGS;
                 updatePowerStateLocked();
@@ -3964,7 +3995,11 @@ public final class PowerManagerService extends SystemService
                     && mLegacyDreamPolicy.areDreamsSupportedAndEnabledLocked()
                     && shouldNapAtBedTimeLocked(defaultPowerGroup)
                     && isItBedTimeYetLocked(defaultPowerGroup)) {
-                napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
+                napInternal(
+                        SystemClock.uptimeMillis(),
+                        Process.SYSTEM_UID,
+                        /* allowWake= */ true,
+                        DREAM_START_REASON_POWER_MANAGER_REQUESTED);
             } else if (isSuppressed) {
                 mDirty |= DIRTY_SETTINGS;
                 updatePowerStateLocked();
@@ -6699,7 +6734,7 @@ public final class PowerManagerService extends SystemService
         }
 
         @Override // Binder call
-        public void nap(long eventTime) {
+        public void nap(long eventTime, @DreamManager.DreamStartReason int reason) {
             final long now = mClock.uptimeMillis();
             if (eventTime > now) {
                 Slog.e(TAG, "Event time " + eventTime + " cannot be newer than " + now);
@@ -6712,7 +6747,11 @@ public final class PowerManagerService extends SystemService
             final int uid = Binder.getCallingUid();
             final long ident = Binder.clearCallingIdentity();
             try {
-                napInternal(eventTime, uid, /* allowWake= */ false);
+                napInternal(
+                        eventTime,
+                        uid,
+                        /* allowWake= */ false,
+                        reason);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -8076,8 +8115,9 @@ public final class PowerManagerService extends SystemService
         }
 
         @Override
-        public void nap(long eventTime, boolean allowWake) {
-            napInternal(eventTime, Process.SYSTEM_UID, allowWake);
+        public void nap(
+                long eventTime, boolean allowWake, @DreamManager.DreamStartReason int reason) {
+            napInternal(eventTime, Process.SYSTEM_UID, allowWake, reason);
         }
 
         @Override

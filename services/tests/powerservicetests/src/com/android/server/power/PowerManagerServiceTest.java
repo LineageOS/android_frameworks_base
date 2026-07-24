@@ -21,6 +21,9 @@ import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
+import static android.app.DreamManager.DREAM_START_REASON_POWER_BUTTON;
+import static android.app.DreamManager.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
+import static android.app.DreamManager.DREAM_START_REASON_UNKNOWN;
 import static android.app.DreamManager.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
 import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
 import static android.app.DreamManager.DREAM_STOP_REASON_UNKNOWN;
@@ -561,7 +564,7 @@ public class PowerManagerServiceTest {
     }
 
     private void forceDream() {
-        mService.getBinderServiceInstance().nap(mClock.now());
+        mService.getBinderServiceInstance().nap(mClock.now(), DREAM_START_REASON_UNKNOWN);
     }
 
     private void forceAwake() {
@@ -1106,8 +1109,12 @@ public class PowerManagerServiceTest {
                 .isEqualTo(WAKEFULNESS_ASLEEP);
 
         // test switch to dream
-        mService.dreamPowerGroupLocked(Display.DEFAULT_DISPLAY_GROUP,
-                mClock.now(), /* uid= */ 1000, /* allowWake= */true);
+        mService.dreamPowerGroupLocked(
+                Display.DEFAULT_DISPLAY_GROUP,
+                mClock.now(),
+                /* uid= */ 1000,
+                /* allowWake= */ true,
+                DREAM_START_REASON_UNKNOWN);
         advanceTime(1000);
 
         assertWithMessage("Device did not stay asleep - switch to dream")
@@ -1171,7 +1178,7 @@ public class PowerManagerServiceTest {
 
         // Transition to dream while awake (e.g. on screen timeout with dream enabled)
         mService.dreamPowerGroupLocked(Display.DEFAULT_DISPLAY_GROUP,
-                mClock.now(), /* uid= */ 1000, /* allowWake= */ false);
+                mClock.now(), /* uid= */ 1000, /* allowWake= */ false, DREAM_START_REASON_UNKNOWN);
         advanceTime(1000);
 
         assertWithMessage("Device did not transition to dreaming while awake with sleeplock")
@@ -2144,7 +2151,7 @@ public class PowerManagerServiceTest {
 
         // Non-default power group goes to dreaming, starts dreaming and default remains dozing.
         mService.dreamPowerGroupLocked(nonDefaultPowerGroupId,
-                mClock.now(), /* uid= */ 1000, /* allowWake= */ true);
+                mClock.now(), /* uid= */ 1000, /* allowWake= */ true, DREAM_START_REASON_UNKNOWN);
         advanceTime(100); // Allow handleSandman() to be called asynchronously
         assertThat(mService.getGlobalWakefulnessLocked())
                 .isEqualTo(WAKEFULNESS_DREAMING);
@@ -2799,7 +2806,7 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
 
         // Notify dream started.
-        mDreamStateListener.onDreamingStarted();
+        mDreamStateListener.onDreamingStarted(DREAM_START_REASON_UNKNOWN);
         advanceTime(10);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
@@ -4362,7 +4369,40 @@ public class PowerManagerServiceTest {
         forceDozing();
         // Allow handleSandman() to be called asynchronously
         advanceTime(500);
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
+        verify(mDreamManagerInternalMock).startDream(eq(true), eq(DREAM_START_REASON_UNKNOWN));
+    }
+
+    @Test
+    public void testNap_propagatesReasonToDreamManager() {
+        Settings.Secure.putInt(
+                mContextSpy.getContentResolver(), Settings.Secure.SCREENSAVER_ENABLED, 1);
+        createService();
+        startSystem();
+        setDreamPolicyAllowedAlways();
+        setPluggedIn(true);
+        setBatteryLevel(100);
+        forceAwake();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Trigger nap via binder nap(long)
+        mService.getBinderServiceInstance().nap(mClock.now(), DREAM_START_REASON_POWER_BUTTON);
+        advanceTime(500); // Allow handleSandman() async execution
+        verify(mDreamManagerInternalMock)
+                .startDream(eq(false), eq(DREAM_START_REASON_POWER_BUTTON));
+    }
+
+    @Test
+    public void testTimeout_propagatesReasonToDreamManager() {
+        createService();
+        startSystem();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Trigger sleep/doze via timeout reason
+        mService.getBinderServiceInstance()
+                .goToSleep(mClock.now(), PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, 0);
+        advanceTime(500);
+        verify(mDreamManagerInternalMock)
+                .startDream(eq(true), eq(DREAM_START_REASON_POWER_MANAGER_REQUESTED));
     }
 
     @Test
@@ -4399,7 +4439,7 @@ public class PowerManagerServiceTest {
 
         // Allow handleSandman() to be called asynchronously
         advanceTime(500);
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
+        verify(mDreamManagerInternalMock).startDream(eq(true), eq(DREAM_START_REASON_UNKNOWN));
     }
 
     @Test
@@ -4502,7 +4542,7 @@ public class PowerManagerServiceTest {
                 WAKEFULNESS_DOZING);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
         verify(mDreamManagerInternalMock).stopDream(anyBoolean(), anyInt());
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
+        verify(mDreamManagerInternalMock).startDream(eq(true), eq(DREAM_START_REASON_UNKNOWN));
 
         listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
         advanceTime(500);
@@ -4515,7 +4555,8 @@ public class PowerManagerServiceTest {
 
         // Make sure there were no additional calls to stopDream or startDream
         verify(mDreamManagerInternalMock, atMost(1)).stopDream(anyBoolean(), anyInt());
-        verify(mDreamManagerInternalMock, atMost(1)).startDream(eq(true), anyInt());
+        verify(mDreamManagerInternalMock, atMost(1))
+                .startDream(eq(true), eq(DREAM_START_REASON_UNKNOWN));
     }
 
     @Test

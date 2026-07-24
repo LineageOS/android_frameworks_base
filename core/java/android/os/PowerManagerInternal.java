@@ -18,6 +18,7 @@ package android.os;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.app.DreamManager;
 import android.os.PowerManager.GoToSleepReason;
 import android.os.PowerManager.UserActivityEvent;
 import android.os.PowerManager.UserActivityFlag;
@@ -498,7 +499,8 @@ public abstract class PowerManagerInternal {
      * Internal version of {@link android.os.PowerManager#nap} which allows for napping while the
      * device is not awake.
      */
-    public abstract void nap(long eventTime, boolean allowWake);
+    public abstract void nap(
+            long eventTime, boolean allowWake, @DreamManager.DreamStartReason int reason);
 
     /**
      * Returns true if ambient display is suppressed by any app with any token. This method will
