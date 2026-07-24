@@ -407,6 +407,32 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
         assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
     }
 
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun selectedAssistantChangesForNonForegroundUser_noDefaultChanges() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+
+        // Set the default user and the main user assistants to the same package
+        val defaultUser = fakeUserRepository.asDefaultUser().userHandle
+        setPackageAsAssistantRoleHolderForUser(
+            packageName = ASSISTANT_APP_PACKAGE,
+            user = defaultUser,
+        )
+        getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, defaultUser)
+
+        val mainUser = fakeUserRepository.asMainUser().userHandle
+        setPackageAsAssistantRoleHolderForUser(packageName = ASSISTANT_APP_PACKAGE, user = mainUser)
+        getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, mainUser)
+
+        // WHEN the assistant is changed for the default (not current) user
+        setPackageAsAssistantRoleHolderForUser(packageName = "other", user = defaultUser)
+        getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, defaultUser)
+
+        // THEN the default state still has the same package
+        assertThat(agentIconRepository.defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+    }
+
     private fun Kosmos.setPackageAsAssistantRoleHolderForUser(
         packageName: String?,
         user: UserHandle,

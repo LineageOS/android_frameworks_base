@@ -21,10 +21,17 @@ import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.settings.fakeSettings
 
 val Kosmos.agentIconRepository by Kosmos.Fixture {
-    AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+    AgentIconRepository(
+        mainResources,
+        fakeSettings,
+        backgroundScope,
+        testDispatcher,
+        userRepository,
+    )
 }
 val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
 val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }

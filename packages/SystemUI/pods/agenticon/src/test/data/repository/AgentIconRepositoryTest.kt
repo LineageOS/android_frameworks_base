@@ -17,7 +17,6 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.mainResources
-import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +30,8 @@ import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -49,7 +50,13 @@ class AgentIconRepositoryTest : SysuiTestCase() {
             true,
         )
         assertThat(
-                AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+                AgentIconRepository(
+                        mainResources,
+                        fakeSettings,
+                        backgroundScope,
+                        testDispatcher,
+                        userRepository,
+                    )
                     .doesAgentIconSupportClicks
             )
             .isTrue()
@@ -62,7 +69,13 @@ class AgentIconRepositoryTest : SysuiTestCase() {
             false,
         )
         assertThat(
-                AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+                AgentIconRepository(
+                        mainResources,
+                        fakeSettings,
+                        backgroundScope,
+                        testDispatcher,
+                        userRepository,
+                    )
                     .doesAgentIconSupportClicks
             )
             .isFalse()
@@ -98,7 +111,11 @@ class AgentIconRepositoryTest : SysuiTestCase() {
         kosmos.runTest {
             disableAgentIconSetting()
 
-            fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)
+            fakeSettings.putIntForUser(
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                1,
+                userRepository.getSelectedUserInfo().id,
+            )
 
             assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
         }
@@ -107,12 +124,9 @@ class AgentIconRepositoryTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun agentIconSetting_putForUserCurrent_repositorySettingValueTrue() = kosmos.runTest {
         disableAgentIconSetting()
+        val user = fakeUserRepository.getSelectedUserInfo().id
 
-        fakeSettings.putIntForUser(
-            Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
-            1,
-            UserHandle.USER_CURRENT,
-        )
+        fakeSettings.putIntForUser(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1, user)
 
         assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
     }
@@ -121,22 +135,25 @@ class AgentIconRepositoryTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun agentIconSetting_user1Disabled_user2Enabled_valueReflectsCurrentUserSettings() =
         kosmos.runTest {
-            // User 1 has setting disabled.
+            val defaultUser = fakeUserRepository.asDefaultUser().userHandle
+            val mainUserId = fakeUserRepository.mainUserId
+
+            // defaultUser has setting disabled.
             fakeSettings.putIntForUser(
                 Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
                 0,
-                UserHandle.USER_CURRENT,
+                defaultUser.identifier,
             )
             agentIconRepository.start()
 
             assertThat(agentIconRepository.isAgentIconSettingEnabled).isFalse()
 
-            // User 2 has setting enabled.
-            fakeSettings.putIntForUser(
-                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
-                1,
-                UserHandle.USER_CURRENT,
-            )
+            // Main user has setting enabled.
+            fakeSettings.putIntForUser(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1, mainUserId)
+
+            assertThat(agentIconRepository.isAgentIconSettingEnabled).isFalse()
+
+            fakeUserRepository.asMainUser()
 
             assertThat(agentIconRepository.isAgentIconSettingEnabled).isTrue()
         }

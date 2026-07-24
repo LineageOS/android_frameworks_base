@@ -82,8 +82,10 @@ constructor(
 
     private val assistantRoleChangedListener = OnRoleHoldersChangedListener { roleName, user ->
         if (roleName == RoleManager.ROLE_ASSISTANT) {
-            logger.d({ "#updateCurrentAgentDefaultState via role holder change" }) {}
-            updateCurrentAgentDefaultState(user)
+            if (user.identifier == selectedUserInteractor.getSelectedUserId()) {
+                logger.d({ "#updateCurrentAgentDefaultState via role holder change" }) {}
+                updateCurrentAgentDefaultState(user)
+            }
         }
     }
 
