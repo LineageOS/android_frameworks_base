@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
+import android.app.privatecompute.AuditLogDataEntry;
 import android.os.PersistableBundle;
 import android.service.personalcontext.hint.ContextHint;
 
@@ -31,7 +32,6 @@ import java.util.Objects;
  * Assistant Query specific egress event.
  */
 final class AssistantQueryEgressEvent extends EgressEvent {
-    public static final String FEATURE_NAME = "Proactive_Assistance";
 
     private final AssistantQueryRequest mRequest;
     private final AssistantQueryResponse mResponse;
@@ -94,10 +94,10 @@ final class AssistantQueryEgressEvent extends EgressEvent {
         return mContextHints;
     }
 
-    @NonNull
     @Override
-    protected String getFeatureName() {
-        return FEATURE_NAME;
+    @AuditLogDataEntry.AuditFeature
+    protected int getFeature() {
+        return AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE;
     }
 
     @Override
@@ -105,17 +105,17 @@ final class AssistantQueryEgressEvent extends EgressEvent {
         bundle.putString(AuditLogBundleKeys.SESSION_ID, getSessionId());
         bundle.putInt(AuditLogBundleKeys.USER_ID, getUserId());
         bundle.putInt(AuditLogBundleKeys.CALLING_UID, getCallingUid());
-        bundle.putInt(AuditLogBundleKeys.TARGET_UID, getTargetUid());
-        bundle.putString(AuditLogBundleKeys.FEATURE_NAME, getFeatureName());
-        bundle.putString(AuditLogBundleKeys.PACKAGE_NAME, getPackageName());
+        bundle.putInt(AuditLogBundleKeys.DESTINATION_UID, getTargetUid());
+        bundle.putInt(AuditLogBundleKeys.FEATURE, getFeature());
+        bundle.putString(AuditLogBundleKeys.EGRESS_PACKAGE_NAME, getPackageName());
 
         // The request payload is always non-null (required to bind the event to the session).
         // Therefore, we determine whether this is a request or response audit event based
         // solely on the presence of the response payload.
         if (mResponse == null) {
-            bundle.putString(AuditLogBundleKeys.EGRESS_REQUEST, mRequest.toString());
+            bundle.putString(AuditLogBundleKeys.QUERY, mRequest.toString());
         } else {
-            bundle.putString(AuditLogBundleKeys.EGRESS_RESPONSE, mResponse.toString());
+            bundle.putString(AuditLogBundleKeys.RESPONSE, mResponse.toString());
         }
 
         if (mContextHints != null) {

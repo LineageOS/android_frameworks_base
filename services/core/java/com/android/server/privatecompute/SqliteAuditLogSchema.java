@@ -21,7 +21,7 @@ final class SqliteAuditLogSchema {
     private SqliteAuditLogSchema() {}
 
     static final String DATABASE_NAME = "audit_logs.db";
-    static final int DATABASE_VERSION = 2;
+    static final int DATABASE_VERSION = 3;
 
     static final String TABLE_NAME = "audit_logs";
     static final String COLUMN_ID = "id";
@@ -29,15 +29,15 @@ final class SqliteAuditLogSchema {
     static final String COLUMN_AUDIT_REALTIME_NANOS = "audit_realtime_nanos";
     static final String COLUMN_AUDIT_TIMESTAMP_MILLIS = "audit_timestamp_millis";
     static final String COLUMN_AUDITED_UID = "audited_uid";
-    static final String COLUMN_AUDITED_PACKAGENAME = "audited_packagename";
+    static final String COLUMN_AUDITED_PACKAGE_NAME = "audited_package_name";
     static final String COLUMN_GATEWAY_PACKAGE_NAME = "gateway_package_name";
 
     static final String COLUMN_FEATURE = "feature";
     static final String COLUMN_ENTRY_TYPE = "entry_type";
     static final String COLUMN_TRIGGER = "trigger";
-    static final String COLUMN_DESTINATION_PACKAGENAME = "destination_packagename";
+    static final String COLUMN_EGRESS_PACKAGE_NAME = "egress_package_name";
     static final String COLUMN_DESTINATION_UID = "destination_uid";
-    static final String COLUMN_EGRESSED_QUERY = "egressed_query";
+    static final String COLUMN_QUERY = "query";
     static final String COLUMN_RESPONSE = "response";
 
     static final String COLUMN_DATA_BUNDLE = "data_bundle";
@@ -56,7 +56,7 @@ final class SqliteAuditLogSchema {
                     + " INTEGER NOT NULL, "
                     + COLUMN_AUDITED_UID
                     + " INTEGER NOT NULL, "
-                    + COLUMN_AUDITED_PACKAGENAME
+                    + COLUMN_AUDITED_PACKAGE_NAME
                     + " TEXT NOT NULL, "
                     + COLUMN_GATEWAY_PACKAGE_NAME
                     + " TEXT, "
@@ -66,11 +66,11 @@ final class SqliteAuditLogSchema {
                     + " INTEGER NOT NULL DEFAULT 0, "
                     + COLUMN_TRIGGER
                     + " TEXT, "
-                    + COLUMN_DESTINATION_PACKAGENAME
+                    + COLUMN_EGRESS_PACKAGE_NAME
                     + " TEXT, "
                     + COLUMN_DESTINATION_UID
                     + " INTEGER NOT NULL DEFAULT -1, "
-                    + COLUMN_EGRESSED_QUERY
+                    + COLUMN_QUERY
                     + " TEXT, "
                     + COLUMN_RESPONSE
                     + " TEXT, "

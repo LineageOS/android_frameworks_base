@@ -23,13 +23,15 @@ final class AuditLogBundleKeys {
     private AuditLogBundleKeys() {}
 
     // Agent Understander
-    static final String CALLING_UID = "callingUid";
-    static final String EGRESS_REQUEST = "egressRequest";
-    static final String EGRESS_RESPONSE = "egressResponse";
-    static final String FEATURE_NAME = "featureName";
+    static final String CALLING_UID = "calling_uid";
+    static final String QUERY = "query";
+    static final String RESPONSE = "response";
+    static final String ENTRY_TYPE = "entry_type";
+    static final String FEATURE = "feature";
     static final String HINTS = "hints";
-    static final String PACKAGE_NAME = "packageName";
-    static final String SESSION_ID = "sessionId";
-    static final String TARGET_UID = "targetUid";
-    static final String USER_ID = "userId";
+    static final String TRIGGER = "trigger";
+    static final String EGRESS_PACKAGE_NAME = "egress_package_name";
+    static final String SESSION_ID = "session_id";
+    static final String DESTINATION_UID = "destination_uid";
+    static final String USER_ID = "user_id";
 }
