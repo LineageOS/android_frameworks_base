@@ -17,6 +17,7 @@
 #include "print.h"
 
 #include <sys/ioctl.h>
+#include <cstdlib>
 #include <stdarg.h>
 #include <stdio.h>
 #include <unistd.h>
