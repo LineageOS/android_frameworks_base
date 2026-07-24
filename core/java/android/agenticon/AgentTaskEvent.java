@@ -178,9 +178,9 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return the background to use for the text. If {@code null}, the implementation will decide.
      * @deprecated use {@link #getBackground()}
      */
-    // STOPSHIP: Remove once all usages have been removed (b/533488262)
     @Nullable
     @Deprecated(forRemoval = true)
+    @RemovedFromApi
     public Icon getTextBackground() {
         return mBackground;
     }
@@ -211,8 +211,8 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @deprecated use {@link #getLeadingIcons}. Will return the first element of leading icons,
      * if any.
      */
-    // STOPSHIP: Remove once all usages have been removed (b/533488262)
     @Deprecated(forRemoval = true)
+    @RemovedFromApi
     @Nullable
     public Icon getIcon() {
         if (mLeadingIcons.isEmpty()) {
@@ -374,7 +374,6 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @deprecated  use {@link Builder(CharSequence)} and {@link #setClickAction} as the
          *             action is optional
          */
-        // STOPSHIP: Remove once all usages have been removed (b/531687675)
         @RemovedFromApi
         @Deprecated(forRemoval = true)
         public Builder(@NonNull CharSequence text, @NonNull PendingIntent action) {
@@ -479,9 +478,9 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          * @deprecated use {@link #setBackground}
          */
-        // STOPSHIP: Remove once all usages have been removed (b/533488262)
         @NonNull
         @Deprecated(forRemoval = true)
+        @RemovedFromApi
         public Builder setTextBackground(@Nullable Icon background) {
             return setBackground(background);
         }
@@ -514,9 +513,9 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          * @deprecated use {@link #setLeadingIcons}
          */
-        // STOPSHIP: Remove once all usages have been removed (b/533488262)
         @NonNull
         @Deprecated(forRemoval = true)
+        @RemovedFromApi
         public Builder setIcon(@Nullable Icon icon) {
             if (icon == null) {
                 return setLeadingIcons(List.of());
