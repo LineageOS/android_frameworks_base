@@ -24,8 +24,7 @@ import pod
 import restart
 import shell_cmd_statusbar
 
-DEFAULT_PATH = "frameworks/base/packages/SystemUI"
-
+DEFAULT_PATH = ""  # Just work from the ANDROID_BUILD_TOP
 
 class StdLoggingHandler(logging.Handler):
     def __init__(self):
