@@ -85,6 +85,7 @@ import com.android.internal.app.IBatteryStats;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
+import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.NamedLock;
 import com.android.internal.util.RingBuffer;
@@ -2593,7 +2594,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         pw.println("  mDisplayBlanksAfterDozeConfig=" + mDisplayBlanksAfterDozeConfig);
         pw.println("  mBrightnessBucketsInDozeConfig=" + mBrightnessBucketsInDozeConfig);
         pw.println("  mDozeScaleFactor=" + mDozeScaleFactor);
-        mHandler.runWithScissors(() -> dumpLocal(pw), 1000);
+        DumpUtils.dumpAsync(mHandler, (pwLocal, prefix) -> dumpLocal(pwLocal), pw, "", 1000);
     }
 
     private void dumpLocal(PrintWriter pw) {
