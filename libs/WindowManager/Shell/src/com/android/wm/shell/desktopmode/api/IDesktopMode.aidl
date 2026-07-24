@@ -112,7 +112,6 @@ interface IDesktopMode {
     /** Moves a task to a specific desk. */
     oneway void moveToDesk(
         int taskId, int deskId, in DesktopModeTransitionSource transitionSource,
-        in @nullable RemoteTransition remoteTransition,
         in @nullable IMoveToDeskCallback callback);
 
     /**

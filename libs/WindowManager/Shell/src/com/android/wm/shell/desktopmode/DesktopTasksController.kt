@@ -8464,7 +8464,6 @@ class DesktopTasksController(
             taskId: Int,
             deskId: Int,
             transitionSource: DesktopModeTransitionSource,
-            remoteTransition: RemoteTransition?,
             callback: IMoveToDeskCallback?,
         ) {
             executeRemoteCallWithTaskPermission(controller, "moveTaskToDesk") { c ->
@@ -8499,7 +8498,6 @@ class DesktopTasksController(
                     c.shellController.isOverviewVisible(repository.getDisplayForDesk(deskId))
                 val isDragAndDrop =
                     com.android.launcher3.Flags.enableTasksDragAndDropInOverview() &&
-                        remoteTransition == null &&
                         isOverviewVisible
 
                 val started =
@@ -8508,7 +8506,6 @@ class DesktopTasksController(
                         deskId = deskId,
                         userId = userId,
                         transitionSource = transitionSource,
-                        remoteTransition = remoteTransition,
                         moveToDeskCallback = callback,
                         activateDesk = !isDragAndDrop,
                     )

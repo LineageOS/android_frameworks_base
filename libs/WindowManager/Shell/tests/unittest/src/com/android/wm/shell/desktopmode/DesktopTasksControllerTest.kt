@@ -13119,7 +13119,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val taskId = 99
         val callback = mock<IMoveToDeskCallback>()
 
-        getIDesktopMode().moveToDesk(taskId, deskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(taskId, deskId, UNKNOWN, callback)
         shellExecutor.flushAll()
         verify(callback)
             .onMoveToDeskResult(
@@ -13137,7 +13137,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val callback = mock<IMoveToDeskCallback>()
         whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
 
-        getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, callback)
         shellExecutor.flushAll()
         verify(callback)
             .onMoveToDeskResult(
@@ -13156,7 +13156,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         val callback = mock<IMoveToDeskCallback>()
 
-        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, callback)
         shellExecutor.flushAll()
         verify(callback)
             .onMoveToDeskResult(
@@ -13175,7 +13175,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val callback = mock<IMoveToDeskCallback>()
         whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(false)
 
-        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, callback)
         shellExecutor.flushAll()
         verify(callback)
             .onMoveToDeskResult(
@@ -13183,50 +13183,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                     this.type == MoveToDeskResultType.FAILURE && this.minimizedTaskIds == null
                 }
             )
-    }
-
-    @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
-    fun moveToDesk_FlagEnabled_overviewVisible_hasRemoteTransition_returnsFailure() {
-        val deskId = 3
-        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
-        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
-        val callback = mock<IMoveToDeskCallback>()
-        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
-        val remoteTransition = mock<RemoteTransition>()
-
-        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, remoteTransition, callback)
-        shellExecutor.flushAll()
-        verify(callback)
-            .onMoveToDeskResult(
-                argThat {
-                    this.type == MoveToDeskResultType.FAILURE && this.minimizedTaskIds == null
-                }
-            )
-    }
-
-    @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
-    fun moveToDesk_FlagEnabled_overviewVisible_noRemoteTransition_returnsSuccess() {
-        val deskId = 3
-        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
-        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
-        val callback = mock<IMoveToDeskCallback>()
-        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
-
-        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
-        shellExecutor.flushAll()
-        val transitionCaptor = argumentCaptor<IBinder>()
-        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
-        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
-        verify(overviewToDesktopTransitionObserver)
-            .addPendingMoveToDeskTransition(
-                transitionCaptor.capture(),
-                callbackCaptor.capture(),
-                minimizedTaskIdsCaptor.capture(),
-            )
-        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
-        assertThat(minimizedTaskIdsCaptor.firstValue).isEmpty()
     }
 
     @Test
@@ -13238,7 +13194,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val callback = mock<IMoveToDeskCallback>()
         whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
 
-        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, callback)
         shellExecutor.flushAll()
         val transitionCaptor = argumentCaptor<IBinder>()
         val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
@@ -13264,7 +13220,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val callback = mock<IMoveToDeskCallback>()
         whenever(shellController.isOverviewVisible(SECOND_DISPLAY)).thenReturn(true)
 
-        getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, callback)
         shellExecutor.flushAll()
         val transitionCaptor = argumentCaptor<IBinder>()
         val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
@@ -13294,7 +13250,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .`when`(desktopTasksLimiter)
             .getTaskIdToMinimize(anyOrNull(), anyOrNull(), any())
 
-        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, callback)
         shellExecutor.flushAll()
 
         val transitionCaptor = argumentCaptor<IBinder>()
