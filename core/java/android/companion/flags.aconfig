@@ -222,6 +222,7 @@ flag {
 flag {
     name: "extend_trusted_roles"
     namespace: "companion"
+    is_exported: true
     description: "Extend trusted roles for trusted devices"
     bug: "507098288"
 }
