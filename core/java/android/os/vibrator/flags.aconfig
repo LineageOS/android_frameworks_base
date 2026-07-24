@@ -158,3 +158,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "sync_vibrate_when_ringing_setting"
+    description: "Syncs the new ring vibration intensity with the legacy vibrate when ringing setting"
+    bug: "510991479"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
