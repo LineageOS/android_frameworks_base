@@ -1652,6 +1652,11 @@
         android:permissionFlags="hardRestricted"
         android:protectionLevel="dangerous" />
 
+    <!-- Allows an application to process call log information.
+         @hide -->
+    <permission android:name="android.permission.PROCESS_CALLLOG_INFO"
+        android:protectionLevel="signature|privileged" />
+
     <!-- ====================================================================== -->
     <!-- Permissions for accessing the device telephony                         -->
     <!-- ====================================================================== -->
