@@ -60,6 +60,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Pair;
 import android.util.Slog;
@@ -291,6 +292,11 @@ public class TrustPairingInitiatorProcessor {
                 }
             }
         }
+        Trace.asyncTraceForTrackEnd(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "CompanionDeviceManager",
+                associationId
+        );
     }
 
     @GuardedBy("mLock")
@@ -675,6 +681,11 @@ public class TrustPairingInitiatorProcessor {
                     pendingCancelIntent.getIntentSender());
         } catch (RemoteException ignored) {
         }
+        Trace.asyncTraceForTrackEnd(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "CompanionDeviceManager",
+                associationId
+        );
     }
 
     /**
@@ -703,5 +714,10 @@ public class TrustPairingInitiatorProcessor {
             mPairingStates.remove(associationId);
         }
         mBluetoothOobPairingInitiatorProcessor.removeOobPairingState(associationId);
+        Trace.asyncTraceForTrackEnd(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "CompanionDeviceManager",
+                associationId
+        );
     }
 }
