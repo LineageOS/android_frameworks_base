@@ -1262,6 +1262,33 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         }
     }
 
+    /**
+     * Applies a bounds change transaction to the given {@link WindowContainerTransaction}
+     * using position and crop from {@code bounds} for the task surface corresponding to
+     * {@code taskId}. Not for general use as change may conflict with other Transitions. This is
+     * currently ONLY used to temporarily crop and position a transparent fullscreen task when
+     * moving to freeform.
+     * TODO(b/539408172): Consider alternative approach following deeper investigation.
+     */
+    public void setCropAndPositionedBoundsChangeTransaction(
+            @NonNull WindowContainerTransaction wct,
+            @NonNull WindowContainerToken token,
+            int taskId,
+            @Nullable Rect bounds) {
+        if (bounds == null || bounds.isEmpty()) {
+            return;
+        }
+        synchronized (mLock) {
+            final TaskAppearedInfo info = mTasks.get(taskId);
+            if (info != null && info.getLeash() != null && info.getLeash().isValid()) {
+                final SurfaceControl.Transaction surfaceT = new SurfaceControl.Transaction();
+                surfaceT.setPosition(info.getLeash(), bounds.left, bounds.top);
+                surfaceT.setWindowCrop(info.getLeash(), bounds.width(), bounds.height());
+                wct.setBoundsChangeTransaction(token, surfaceT);
+            }
+        }
+    }
+
     private boolean updateTaskListenerIfNeeded(RunningTaskInfo taskInfo, SurfaceControl leash,
             TaskListener oldListener, TaskListener newListener) {
         if (oldListener == newListener) return false;

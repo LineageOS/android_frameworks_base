@@ -209,8 +209,9 @@ class DesktopMixedTransitionHandler(
     }
 
     /** Checks if a pending mixed transition already exists for the given [transition]. */
-    fun hasTransition(transition: IBinder): Boolean =
-        pendingMixedTransitions.any { it.transition == transition }
+    fun hasTransition(transition: IBinder): Boolean = pendingMixedTransitions.any {
+        it.transition == transition
+    }
 
     /** Returns null, as it only handles transitions started from Shell. */
     override fun handleRequest(
@@ -466,33 +467,56 @@ class DesktopMixedTransitionHandler(
             pending.closingTopTransparentTask?.let { closingTopTransparentTask ->
                 findTaskChange(info, closingTopTransparentTask)
             }
+        val changingTopTransparentTaskChanges =
+            pending.changingTopTransparentTask?.let { taskId ->
+                info.changes.filter { change ->
+                    change.taskInfo?.taskId == taskId ||
+                        change.activityTransitionInfo?.taskId == taskId
+                }
+            }
 
         val launchChange =
             findDesktopTaskLaunchChange(info, pending.launchingTask)
                 ?: findFullscreenTaskLaunchChange(info, pending.launchingTask)
-        if (launchChange == null) {
+
+        val launchActivityChange =
+            if (launchChange == null) {
+                // TODO(b/525152579): Needed in cases where task is not collected in transition
+                // changes.
+                // Can be removed once missing task resolved.
+                findActivityLaunchChange(info, pending.launchingTask)
+            } else {
+                null
+            }
+
+        if (launchChange == null && launchActivityChange == null) {
             check(immersiveExitChange == null)
             ProtoLog.v(WM_SHELL_DESKTOP_MODE, "No launch Change, returning")
             return false
         }
 
         var topTransparentAnimationCount = 0
-        var subAnimationCount = -1
+        var totalSubAnimationCount = -1
+        var finishedSubAnimationCount = 0
         var combinedWct: WindowContainerTransaction? = null
         val finishCb = TransitionFinishCallback { wct ->
-            --subAnimationCount
+            finishedSubAnimationCount++
             combinedWct = combinedWct.merge(wct)
-            if (subAnimationCount > 0) return@TransitionFinishCallback
-            finishCallback.onTransitionFinished(combinedWct)
+            if (
+                totalSubAnimationCount >= 0 && finishedSubAnimationCount >= totalSubAnimationCount
+            ) {
+                finishCallback.onTransitionFinished(combinedWct)
+            }
         }
 
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "Animating mixed launch transition task#%d, " +
-                "closingTopTransparentTask#%d immersiveExitTask#%d",
-            launchChange.taskInfo!!.taskId,
+                "closingTopTransparentTask#%d immersiveExitTask#%d changingTopTransparentTask#%s",
+            launchChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
             closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
             immersiveExitChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
+            pending.changingTopTransparentTask?.toString() ?: INVALID_TASK_ID,
         )
         if (pending.dragEvent != null) {
             return desktopModeDragAndDropTransitionHandler.startAnimation(
@@ -502,7 +526,30 @@ class DesktopMixedTransitionHandler(
                 finishCallback,
             )
         }
-        if (closeTopTransparentFullscreenTaskChange != null) {
+        if (!changingTopTransparentTaskChanges.isNullOrEmpty()) {
+            systemModalsTransitionHandler.ifPresent { handler ->
+                val taskId = pending.changingTopTransparentTask
+                val taskLeash = findTaskChange(info, taskId)?.leash
+                val targetBounds = launchChange?.endAbsBounds ?: launchActivityChange?.endAbsBounds
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Animating changing top transparent task: taskId=%d",
+                    taskId,
+                )
+                topTransparentAnimationCount = 1
+                for (c in changingTopTransparentTaskChanges) {
+                    info.changes.remove(c)
+                }
+                handler.animateChangingTopTransparentTask(
+                    taskId,
+                    taskLeash,
+                    targetBounds,
+                    startTransaction,
+                    finishTransaction,
+                    finishCb,
+                )
+            }
+        } else if (closeTopTransparentFullscreenTaskChange != null) {
             systemModalsTransitionHandler.ifPresent { handler ->
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
@@ -526,7 +573,7 @@ class DesktopMixedTransitionHandler(
                 !Flags.disableDesktopWindowingFullImmersive() &&
                 desktopImmersiveController.isPresent
         ) {
-            subAnimationCount = 2 + topTransparentAnimationCount
+            totalSubAnimationCount = 2 + topTransparentAnimationCount
             // Animate the immersive exit change separately.
             info.changes.remove(immersiveExitChange)
             desktopImmersiveController
@@ -548,7 +595,7 @@ class DesktopMixedTransitionHandler(
         }
 
         // Try slide in animation if needed
-        subAnimationCount = 1 + topTransparentAnimationCount
+        totalSubAnimationCount = 1 + topTransparentAnimationCount
         if (
             animateLaunchWithSlideInToDeskIfNeeded(
                 transition,
@@ -563,25 +610,26 @@ class DesktopMixedTransitionHandler(
 
         // A desktop task may have been converted into another windowing mode, e.g. fullscreen,
         // so let's try to delegate animation if possible.
-        subAnimationCount = 1 + topTransparentAnimationCount
+        totalSubAnimationCount = 1 + topTransparentAnimationCount
         if (
             Flags.enableTaskbarDeskToFullscreenSwitch() &&
-                launchChange.taskInfo?.isDesktopTask() == false
+                launchChange?.taskInfo?.isDesktopTask() == false
         ) {
+            val launchTaskInfo = launchChange.taskInfo ?: return false
             return animateLaunchWithSlideInToFullscreenIfNeeded(
                 transition,
                 info,
                 startTransaction,
                 finishTransaction,
                 finishCallback,
-                launchChange.taskInfo,
+                launchTaskInfo,
             )
         }
 
         // There's nothing to animate separately, so let the leftover handler animate
         // the entire transition.
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Dispatching launch transition to leftover handler")
-        subAnimationCount = 1 + topTransparentAnimationCount
+        totalSubAnimationCount = 1 + topTransparentAnimationCount
         return dispatchToLeftoverHandler(
             transition,
             info,
@@ -1180,6 +1228,20 @@ class DesktopMixedTransitionHandler(
                 TransitionUtil.isOpeningMode(it.mode) && it.taskInfo?.isFullscreen == true
             }
 
+    private fun findActivityLaunchChange(
+        info: TransitionInfo,
+        launchTaskId: Int?,
+    ): TransitionInfo.Change? =
+        launchTaskId?.let { taskId ->
+            info.changes.firstOrNull { change ->
+                TransitionUtil.isOpeningMode(change.mode) &&
+                    change.activityTransitionInfo?.taskId == taskId
+            }
+        }
+            ?: info.changes.firstOrNull { change ->
+                TransitionUtil.isOpeningMode(change.mode) && change.activityTransitionInfo != null
+            }
+
     private fun ActivityManager.RunningTaskInfo.isDesktopTask(): Boolean =
         desktopUserRepositories.getProfile(userId).isActiveTask(taskId)
 
@@ -1205,6 +1267,7 @@ class DesktopMixedTransitionHandler(
             val closingTopTransparentTask: Int?,
             val exitingImmersiveTask: Int?,
             val dragEvent: DragEvent? = null,
+            val changingTopTransparentTask: Int? = null,
         ) : PendingMixedTransition()
 
         /**

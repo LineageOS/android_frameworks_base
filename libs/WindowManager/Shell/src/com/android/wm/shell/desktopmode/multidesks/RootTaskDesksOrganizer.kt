@@ -28,6 +28,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.app.WindowConfiguration.windowingModeToString
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Trace
 import android.util.SparseArray
 import android.view.SurfaceControl
@@ -756,6 +757,29 @@ class RootTaskDesksOrganizer(
         }
     }
 
+    // TODO(b/525152579): Needed to apply crop and position in cases where task is not
+    // collected in transition changes. Can be removed once missing task resolved.
+    override fun findLeashAndApplyCropAndPosition(
+        taskId: Int,
+        targetBounds: Rect,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+    ) {
+        val leash = childLeashes.get(taskId)
+        if (leash != null && !targetBounds.isEmpty) {
+            val width = targetBounds.width()
+            val height = targetBounds.height()
+            val posX = targetBounds.left.toFloat()
+            val posY = targetBounds.top.toFloat()
+
+            startTransaction.setPosition(leash, posX, posY)
+            startTransaction.setWindowCrop(leash, width, height)
+
+            finishTransaction.setPosition(leash, posX, posY)
+            finishTransaction.setWindowCrop(leash, width, height)
+        }
+    }
+
     override fun attachChildSurfaceToTask(taskId: Int, b: SurfaceControl.Builder) {
         childLeashes.get(taskId)?.let { b.setParent(it) }
     }
@@ -800,10 +824,9 @@ class RootTaskDesksOrganizer(
             createDeskMinimizationRootRequests,
         )
         // Check if there's any pending desk creation requests under this display.
-        val deskRequest =
-            createDeskRootRequests.firstOrNull {
-                it.deskId == taskInfo.taskId && it.displayId == appearingInDisplayId
-            }
+        val deskRequest = createDeskRootRequests.firstOrNull {
+            it.deskId == taskInfo.taskId && it.displayId == appearingInDisplayId
+        }
         if (deskRequest != null) {
             // Appearing root matches desk request.
             val deskId = taskInfo.taskId
@@ -846,10 +869,9 @@ class RootTaskDesksOrganizer(
             return
         }
         // Check if there's any pending minimization container creation requests under this display.
-        val deskMinimizationRootRequest =
-            createDeskMinimizationRootRequests.firstOrNull {
-                it.rootId == taskInfo.taskId && it.displayId == appearingInDisplayId
-            }
+        val deskMinimizationRootRequest = createDeskMinimizationRootRequests.firstOrNull {
+            it.rootId == taskInfo.taskId && it.displayId == appearingInDisplayId
+        }
         if (deskMinimizationRootRequest == null) {
             ProtoLog.e(
                 WM_SHELL_DESKTOP_MODE,
