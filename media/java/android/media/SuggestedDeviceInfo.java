@@ -16,9 +16,6 @@
 
 package android.media;
 
-import static com.android.media.flags.Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API;
-
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -35,7 +32,6 @@ import java.util.Objects;
  *
  * @see MediaRouter2#setSuggestedDevice
  */
-@FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
 public final class SuggestedDeviceInfo implements Parcelable {
     @NonNull
     public static final Creator<SuggestedDeviceInfo> CREATOR =

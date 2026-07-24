@@ -57,10 +57,7 @@ import android.media.RoutingSessionInfo;
 import android.media.SuggestedDeviceInfo;
 import android.media.session.MediaSessionManager;
 import android.os.Build;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
-import com.android.media.flags.Flags;
 import com.android.settingslib.bluetooth.CachedBluetoothDevice;
 import com.android.settingslib.bluetooth.CachedBluetoothDeviceManager;
 import com.android.settingslib.bluetooth.LocalBluetoothManager;
@@ -138,9 +135,6 @@ public class InfoMediaManagerTest {
                     .build();
 
     private static final int ASYNC_TIMEOUT_SECONDS = 5;
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private MediaRouter2Manager mRouterManager;
@@ -1039,7 +1033,6 @@ public class InfoMediaManagerTest {
                 mRouterManager);
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_listenersNotified() {
         SuggestedDeviceInfo suggestedDeviceInfo =
@@ -1062,7 +1055,6 @@ public class InfoMediaManagerTest {
                 List.of(suggestedDeviceInfo));
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_routesNotSet_listenersNotified() {
         SuggestedDeviceInfo suggestedDeviceInfo =
@@ -1083,7 +1075,6 @@ public class InfoMediaManagerTest {
                 List.of(suggestedDeviceInfo));
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_mediaDeviceIsSuggested() {
         SuggestedDeviceInfo suggestedDeviceInfo =
@@ -1105,7 +1096,6 @@ public class InfoMediaManagerTest {
         assertThat(mediaDevice.isSuggestedDevice()).isTrue();
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_noSuggestedDevices_noSuggestedMediaDevices() {
         SuggestedDeviceInfo suggestedDeviceInfo =
@@ -1130,7 +1120,6 @@ public class InfoMediaManagerTest {
         assertThat(mediaDevice.isSuggestedDevice()).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_multipleProviders_noSuggestedMediaDevices() {
         SuggestedDeviceInfo suggestedDeviceInfo1 =
@@ -1157,7 +1146,6 @@ public class InfoMediaManagerTest {
         assertThat(mediaDevice.isSuggestedDevice()).isFalse();
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_firstSuggestionFromSamePackage_suggestionIsFromSamePackage() {
         SuggestedDeviceInfo suggestedDeviceInfo =
@@ -1182,7 +1170,6 @@ public class InfoMediaManagerTest {
         assertThat(mediaDevice.isSuggestedDevice()).isTrue();
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @Test
     public void onSuggestionsUpdated_laterSuggestionFromSamePackage_suggestionIsFromSamePackage() {
         SuggestedDeviceInfo suggestedDeviceInfo =

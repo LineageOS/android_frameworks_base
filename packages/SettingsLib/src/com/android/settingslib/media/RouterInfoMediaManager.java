@@ -38,7 +38,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.media.flags.Flags;
 import com.android.settingslib.bluetooth.LocalBluetoothManager;
 
 import java.util.ArrayList;
@@ -158,11 +157,9 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
                 executor, mRouteListingPreferenceCallback);
         mRouter.registerDeviceSuggestionsUpdatesCallback(
                 executor, mDeviceSuggestionsUpdatesCallback);
-        if (Flags.enableSuggestedDeviceApi()) {
-            for (Map.Entry<String, List<SuggestedDeviceInfo>> entry :
-                    mRouter.getDeviceSuggestions().entrySet()) {
-                notifyDeviceSuggestionUpdated(entry.getKey(), entry.getValue());
-            }
+        for (Map.Entry<String, List<SuggestedDeviceInfo>> entry :
+                mRouter.getDeviceSuggestions().entrySet()) {
+            notifyDeviceSuggestionUpdated(entry.getKey(), entry.getValue());
         }
         mRouter.registerTransferCallback(executor, mTransferCallback);
         mRouter.registerControllerCallback(executor, mControllerCallback);

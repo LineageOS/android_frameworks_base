@@ -689,9 +689,6 @@ public abstract class InfoMediaManager {
 
     protected void notifyDeviceSuggestionUpdated(
             String suggestingPackageName, @Nullable List<SuggestedDeviceInfo> suggestions) {
-        if (!com.android.media.flags.Flags.enableSuggestedDeviceApi()) {
-            return;
-        }
         synchronized (mLock) {
             if (suggestions == null) {
                 mSuggestedDeviceMap.remove(suggestingPackageName);
@@ -745,9 +742,6 @@ public abstract class InfoMediaManager {
 
     // Go through all current MediaDevices, and update the ones that are suggested.
     private boolean updateMediaDevicesSuggestionState() {
-        if (!com.android.media.flags.Flags.enableSuggestedDeviceApi()) {
-            return false;
-        }
         Set<String> suggestedDevices = new HashSet<>();
         // Prioritize suggestions from the package, otherwise pick any.
         Map.Entry<String, List<SuggestedDeviceInfo>> deviceSuggestionsByPackage =
