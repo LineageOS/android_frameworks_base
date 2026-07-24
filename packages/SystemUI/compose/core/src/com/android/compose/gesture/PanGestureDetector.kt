@@ -63,11 +63,13 @@ internal suspend fun AwaitPointerEventScope.awaitPanStart(
 internal suspend inline fun AwaitPointerEventScope.awaitPanDragOrCancellation(
     orientation: Orientation,
     onPanDragDetected: (PointerInputChange) -> Unit,
+    onPanEnd: () -> Unit,
 ): PointerInputChange? {
     while (true) {
         val event = awaitPointerEvent()
 
         if (event.type == PointerEventType.PanEnd) {
+            onPanEnd()
             return null
         }
 

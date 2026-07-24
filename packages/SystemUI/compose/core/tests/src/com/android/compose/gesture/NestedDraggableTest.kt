@@ -1420,6 +1420,74 @@ class NestedDraggableTest(override val orientation: Orientation) : OrientationAw
         assertThat(draggable.onDragStoppedCalled).isFalse()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_NESTEDDRAGGABLE_TOUCHPAD_PAN_DRAGS)
+    fun gesturePickup_withPanScrolling() {
+        var showChildScrollable by mutableStateOf(true)
+        val draggable = TestDraggable()
+
+        val childScrollableTag = "childScrollable"
+        rule.setContent {
+            Box(Modifier.fillMaxSize().nestedDraggable(draggable, orientation)) {
+                if (showChildScrollable) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .testTag(childScrollableTag)
+                            // Return 0f so the scroll bubbles up to the parent NestedDraggable
+                            .scrollable(rememberScrollableState { 0f }, orientation)
+                    )
+                }
+            }
+        }
+
+        // 1. Start the gesture on the child scrollable. It propagates to the parent NestedDraggable
+        // through the NestedScrollConnection.
+        rule.onNodeWithTag(childScrollableTag).performTrackpadInput {
+            panStart()
+            panMoveBy(10f.toOffset())
+        }
+
+        assertThat(draggable.onDragStartedCalled).isTrue()
+        assertThat(draggable.onDragStoppedCalled).isFalse()
+        assertThat(draggable.onDragDelta).isEqualTo(10f)
+
+        // Reset the tracker so we can explicitly see the pickup happen.
+        draggable.onDragStartedCalled = false
+
+        // 2. Remove the child scrollable mid-gesture.
+        showChildScrollable = false
+        rule.waitForIdle()
+
+        // 3. Continue the gesture, the parent pointerInput loop picks up the raw touch events.
+        rule.onRoot().performTrackpadInput {
+            // Wakes up the Final pass loop.
+            panMoveBy(10f.toOffset())
+
+            // Evaluated by the pan motion detector
+            panMoveBy(10f.toOffset())
+        }
+
+        // Because the nested scroll node was removed, it cleanly aborts the nested scroll and calls
+        // onDragStopped on the parent.
+        assertThat(draggable.onDragStoppedCalled).isTrue()
+        // Reset to verify the final stop
+        draggable.onDragStoppedCalled = false
+
+        // The parent starts a new drag.
+        assertThat(draggable.onDragStartedCalled).isTrue()
+
+        // There is no slop for trackpad pan drags, so the total seen onDragDelta on the parent is
+        // the sum of the drag deltas so far. Note that it is intentional that the deltas from
+        // before and during the parent picking up the gesture are part of this (10f before + 10f
+        // wake up + 10f after), to be consistent with the "touch drag" case.
+        assertThat(draggable.onDragDelta).isEqualTo(30f)
+
+        // 4. Finish the gesture normally
+        rule.onRoot().performTrackpadInput { panEnd() }
+
+        assertThat(draggable.onDragStoppedCalled).isTrue()
+    }
+
     private fun ComposeContentTestRule.setContentWithTouchSlop(
         content: @Composable () -> Unit
     ): Float {
