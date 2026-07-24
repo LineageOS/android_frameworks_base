@@ -438,7 +438,7 @@ public class DataLeakPreventionServiceTest {
                         /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
         assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
-                .isEqualTo(new int[] {SOURCE_UID});
+                .containsExactly(SOURCE_UID);
     }
 
     @Test
@@ -453,7 +453,7 @@ public class DataLeakPreventionServiceTest {
                         /* targetUid= */ TARGET_UID);
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
         assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
-                .isEqualTo(new int[] {SOURCE_UID});
+                .containsExactly(SOURCE_UID);
     }
 
     @Test

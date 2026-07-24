@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -288,7 +289,7 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPreventionVerdictRedact_valid() {
-        int[] uids = new int[] {10001, 10002};
+        Set<Integer> uids = Set.of(10001, 10002);
         DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(uids);
         assertThat(verdict.getRedactAppUids()).isEqualTo(uids);
 
@@ -298,16 +299,22 @@ public class DataLeakPreventionTest {
     }
 
     @Test
-    public void testDataLeakPreventionVerdictRedact_listConstructor() {
-        List<Integer> uids = Arrays.asList(10001, 10002);
+    public void testDataLeakPreventionVerdictRedact_constructWithArray() {
+        int[] uids = new int[] {10001, 10002, 10001};
         DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(uids);
-        assertThat(verdict.getRedactAppUids()).isEqualTo(new int[] {10001, 10002});
+        assertThat(verdict.getRedactAppUids()).containsExactly(10001, 10002);
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdictRedact_constructWithList() {
+        List<Integer> uids = Arrays.asList(10001, 10002, 10001);
+        DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(uids);
+        assertThat(verdict.getRedactAppUids()).containsExactly(10001, 10002);
     }
 
     @Test
     public void testDataLeakPreventionVerdictRedact_toString() {
-        DataLeakPreventionVerdictRedact verdict =
-                new DataLeakPreventionVerdictRedact(new int[] {1});
+        DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(Set.of(1));
         assertThat(verdict.toString())
                 .isEqualTo("DataLeakPreventionVerdictRedact{redactAppUids=[1]}");
     }
@@ -322,7 +329,7 @@ public class DataLeakPreventionTest {
         DataLeakPreventionVerdictTransport tBlock = new DataLeakPreventionVerdictTransport(block);
         assertThat(tBlock.getVerdict()).isEqualTo(block);
 
-        DataLeakPreventionVerdict redact = new DataLeakPreventionVerdictRedact(new int[] {1, 2});
+        DataLeakPreventionVerdict redact = new DataLeakPreventionVerdictRedact(Set.of(1, 2));
         DataLeakPreventionVerdictTransport tRedact = new DataLeakPreventionVerdictTransport(redact);
         assertThat(tRedact.getVerdict()).isEqualTo(redact);
     }
@@ -355,14 +362,14 @@ public class DataLeakPreventionTest {
                 parcelAndUnparcel(tBlock, DataLeakPreventionVerdictTransport.CREATOR);
         assertThat(pBlock.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
 
-        int[] uids = new int[] {10001, 10002};
+        Set<Integer> uids = Set.of(10001, 10002);
         DataLeakPreventionVerdict redact = new DataLeakPreventionVerdictRedact(uids);
         DataLeakPreventionVerdictTransport tRedact = new DataLeakPreventionVerdictTransport(redact);
         DataLeakPreventionVerdictTransport pRedact =
                 parcelAndUnparcel(tRedact, DataLeakPreventionVerdictTransport.CREATOR);
         assertThat(pRedact.getVerdict()).isInstanceOf(DataLeakPreventionVerdictRedact.class);
         assertThat(((DataLeakPreventionVerdictRedact) pRedact.getVerdict()).getRedactAppUids())
-                .isEqualTo(uids);
+                .containsExactly(10001, 10002);
     }
 
     @Test
@@ -445,7 +452,7 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPreventionVerdictRedact_creatorParceling() {
-        int[] uids = new int[] {10001, 10002};
+        Set<Integer> uids = Set.of(10001, 10002);
         DataLeakPreventionVerdictRedact original = new DataLeakPreventionVerdictRedact(uids);
         DataLeakPreventionVerdictRedact parceled =
                 parcelAndUnparcel(original, DataLeakPreventionVerdictRedact.CREATOR);
@@ -454,7 +461,7 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPreventionVerdictRedact_describeContents() {
-        assertThat(new DataLeakPreventionVerdictRedact(new int[] {10001}).describeContents())
+        assertThat(new DataLeakPreventionVerdictRedact(Set.of(10001)).describeContents())
                 .isEqualTo(0);
     }
 
@@ -467,6 +474,9 @@ public class DataLeakPreventionTest {
 
     @Test
     public void testDataLeakPreventionVerdictRedact_nullConstructorArguments_throws() {
+        assertThrows(
+                NullPointerException.class,
+                () -> new DataLeakPreventionVerdictRedact((Set<Integer>) null));
         assertThrows(
                 NullPointerException.class,
                 () -> new DataLeakPreventionVerdictRedact((int[]) null));
