@@ -83,14 +83,13 @@ public class LocalIntrusionDetectionEventTransport extends IntrusionDetectionEve
         for (IntrusionDetectionEvent event : events) {
             if (event.getType() == IntrusionDetectionEvent.SECURITY_EVENT) {
                 SecurityEvent securityEvent = event.getSecurityEvent();
-                if (securityEvent.getData() == null) {
-                    continue;
-                }
-                Object[] eventData = (Object[]) securityEvent.getData();
-                if (securityEvent.getTag() == SecurityLog.TAG_KEY_GENERATED
-                        && eventData[1].equals(TEST_SECURITY_EVENT_TAG)) {
-                    broadcastSecurityEventReceived();
-                    return;
+                if (securityEvent.getTag() == SecurityLog.TAG_KEY_GENERATED) {
+                    Object[] eventData = (Object[]) securityEvent.getData();
+                    if (eventData != null && eventData.length > 1
+                            && TEST_SECURITY_EVENT_TAG.equals(eventData[1])) {
+                        broadcastSecurityEventReceived();
+                        return;
+                    }
                 }
             }
             if (event.getType() == IntrusionDetectionEvent.NETWORK_EVENT_DNS) {
