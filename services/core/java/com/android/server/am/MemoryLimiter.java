@@ -16,9 +16,9 @@
 
 package com.android.server.am;
 
+import static android.os.Process.FIRST_APPLICATION_UID;
 import static android.os.Process.INVALID_PID;
 import static android.os.Process.INVALID_UID;
-import static android.os.Process.FIRST_APPLICATION_UID;
 import static android.text.TextUtils.formatSimple;
 
 import static com.android.internal.util.Preconditions.checkArgument;
@@ -52,9 +52,11 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.MemInfoReader;
+import com.android.server.LocalServices;
 import com.android.server.am.memorylimiter.config.LimitSet;
 import com.android.server.am.memorylimiter.config.MemoryLimiterConfig;
 import com.android.server.am.memorylimiter.config.XmlParser;
+import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.tools.r8.keepanno.annotations.UsedByNative;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -459,6 +461,12 @@ class MemoryLimiter implements AutoCloseable {
         static final ProcessLimits sDisabled =
                 new ProcessLimits(sUnlimitedLimits, sUnlimitedLimits, sUnlimitedLimits);
 
+        // Baseline limits for restricted PCC UIDs (100MB memory limit, 100MB swap limit,
+        // 200MB anon+swap limit).
+        static final Limits sRestrictedPccLimits = new Limits(100 * MB, 100 * MB, 200 * MB);
+        static final ProcessLimits sRestrictedPccProcessLimits =
+                new ProcessLimits(sRestrictedPccLimits, sRestrictedPccLimits, sRestrictedPccLimits);
+
         // Create the object from the three Limits.  The incoming bucket information is ignored.
         ProcessLimits(@NonNull Limits foreground, @NonNull Limits perceptible,
                 @NonNull Limits background) {
@@ -644,6 +652,9 @@ class MemoryLimiter implements AutoCloseable {
         @Nullable
         ActivityManagerInternal mInternal;
 
+        @Nullable
+        private PccSandboxManagerInternal mPccSandboxManagerInternal;
+
         // Create a new Injector.  It is legal to create one with a null Context, for situations
         // where the injector is only needed to sample flags or configuration file values.
         Injector(@Nullable Context context, @Nullable ActivityManagerService service,
@@ -662,10 +673,15 @@ class MemoryLimiter implements AutoCloseable {
         // Call this when the system is ready.  ActivityManagerService.mInternal may not be
         // initialized when the Injector is constructed, but the field will certainly be
         // initialized when onSystemReady() fires.  The code only re-initializes mInternal if it
-        // is still null.
+        // is still null, and initializes mPccSandboxManagerInternal if the
+        // enablePccAssistantEgress flag is enabled.
         void onSystemReady() {
             if (mInternal == null && mService != null) {
                 mInternal = mService.mInternal;
+            }
+            if (android.app.privatecompute.flags.Flags.enablePccAssistantEgress()) {
+                mPccSandboxManagerInternal =
+                        LocalServices.getService(PccSandboxManagerInternal.class);
             }
         }
 
@@ -784,6 +800,17 @@ class MemoryLimiter implements AutoCloseable {
                 final ProcessRecord app = mService.mPidsSelfLocked.get(pid);
                 return (app != null) ? app.mMemoryLimiter : null;
             }
+        }
+
+        boolean isRestrictedPccUid(int uid, @Nullable String packageName) {
+            if (!android.app.privatecompute.flags.Flags.enablePccAssistantEgress()) {
+                return false;
+            }
+            if (!Process.isPrivateComputeCoreUid(uid)) {
+                return false;
+            }
+            return mPccSandboxManagerInternal != null
+                    && mPccSandboxManagerInternal.isRestrictedPccUid(uid, packageName);
         }
     }
 
@@ -1532,6 +1559,8 @@ class MemoryLimiter implements AutoCloseable {
                     // only in test code, since if the flag is disabled, the feature does not even
                     // create UID limiters.
                     return mSystemAppLimits;
+                } else if (mInjector.isRestrictedPccUid(mUid, mPkg)) {
+                    return ProcessLimits.sRestrictedPccProcessLimits;
                 } else {
                     // This is the right flavor of limiter (UID or PID).
                     return mUserAppLimits;

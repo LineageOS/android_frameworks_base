@@ -17,8 +17,8 @@
 package com.android.server.am;
 
 import static com.android.server.am.TestUtils.dataFile;
-import static com.android.server.am.TestUtils.expectThat;
 import static com.android.server.am.TestUtils.expectAtLeast;
+import static com.android.server.am.TestUtils.expectThat;
 import static com.android.server.am.TestUtils.waitUntil;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
@@ -211,6 +212,17 @@ public class MemoryLimiterTest {
             TestGroup.unRegisterUidObserver(o);
         }
 
+        private boolean mIsRestrictedPcc = false;
+
+        void setIsRestrictedPcc(boolean isRestricted) {
+            mIsRestrictedPcc = isRestricted;
+        }
+
+        @Override
+        boolean isRestrictedPccUid(int uid, @Nullable String packageName) {
+            return mIsRestrictedPcc;
+        }
+
         @Override
         MemoryLimiter.Limiter limiterForPid(int pid) {
             return TestApp.limiterForPid(pid);
@@ -253,6 +265,10 @@ public class MemoryLimiterTest {
         TestController(int expected, MemoryLimiter.Injector injector) {
             super(injector);
             mLatch = new CountDownLatch(expected);
+        }
+
+        TestInjector getTestInjector() {
+            return (TestInjector) mInjector;
         }
 
         void reset(int expected) {
@@ -1138,14 +1154,15 @@ public class MemoryLimiterTest {
      */
     @Test
     public void testCgroupParsing() throws Exception {
-        final String memEvents = """
-                                 low 1
-                                 high 3
-                                 max 5
-                                 oom 7
-                                 oom_kill 9
-                                 oom_group_kill 11
-                                 """;
+        final String memEvents =
+                """
+                low 1
+                high 3
+                max 5
+                oom 7
+                oom_kill 9
+                oom_group_kill 11
+                """;
         {
             long[] expected = {1, 3, 5, 7, 9, 11};
             long[] parsed = MemoryLimiter.testParseCgroup("memory.events", memEvents);
@@ -1155,30 +1172,31 @@ public class MemoryLimiterTest {
         // This is the leading fragment of a memory.stat file.  It includes all fields that the code
         // parses but not the entire file.  It includes some lines following what is parsed, just in
         // case those can cause errors.
-        final String memStats = """
-                                anon 110718976
-                                file 1063903232
-                                kernel 0
-                                kernel_stack 0
-                                pagetables 0
-                                sec_pagetables 0
-                                percpu 0
-                                sock 0
-                                vmalloc 0
-                                shmem 2269184
-                                file_mapped 671019008
-                                file_dirty 0
-                                file_writeback 0
-                                swapcached 0
-                                anon_thp 0
-                                file_thp 0
-                                shmem_thp 0
-                                inactive_anon 85643264
-                                active_anon 26238976
-                                inactive_file 689344512
-                                active_file 107540480
-                                unevictable 265846784
-                                """;
+        final String memStats =
+                """
+                anon 110718976
+                file 1063903232
+                kernel 0
+                kernel_stack 0
+                pagetables 0
+                sec_pagetables 0
+                percpu 0
+                sock 0
+                vmalloc 0
+                shmem 2269184
+                file_mapped 671019008
+                file_dirty 0
+                file_writeback 0
+                swapcached 0
+                anon_thp 0
+                file_thp 0
+                shmem_thp 0
+                inactive_anon 85643264
+                active_anon 26238976
+                inactive_file 689344512
+                active_file 107540480
+                unevictable 265846784
+                """;
         {
             // "anon" and "shmem" are the extracted fields.
             long[] expected = {110718976, 2269184};
@@ -1188,14 +1206,15 @@ public class MemoryLimiterTest {
 
         // Now, a negative test.  Verify that out-of-order fields are not parsed correctly.
         // Look closely: "max" and "high" have changed position.
-        final String badEvents = """
-                                 low 1
-                                 max 5
-                                 high 3
-                                 oom 7
-                                 oom_kill 9
-                                 oom_group_kill 11
-                                 """;
+        final String badEvents =
+                """
+                low 1
+                max 5
+                high 3
+                oom 7
+                oom_kill 9
+                oom_group_kill 11
+                """;
         {
             long[] parsed = MemoryLimiter.testParseCgroup("memory.events", badEvents);
             assertThat(parsed).isNull();
@@ -1330,6 +1349,30 @@ public class MemoryLimiterTest {
 
                 assertThat(exempt).asList()
                         .containsAtLeast("com.android.systemui", "system_server");
+            }
+        }
+    }
+
+    @Test
+    public void testRestrictedPccLimits() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            controller.getTestInjector().setIsRestrictedPcc(true);
+
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                TestApp helper = TestApp.createApp();
+                helper.attach(controller);
+
+                // 1. FG state
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(100 * MB, 100 * MB);
+
+                // 2. BG state
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(100 * MB, 100 * MB);
+
+                helper.exit();
             }
         }
     }
