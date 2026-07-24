@@ -336,8 +336,8 @@ void RenderProxy::stopDrawing() {
     mRenderThread.queue().runSync([this]() { mContext->stopDrawing(); });
 }
 
-void RenderProxy::notifyFramePending() {
-    mRenderThread.queue().post([this]() { mContext->notifyFramePending(); });
+void RenderProxy::notifyFramePending(HintSessionWrapper::CpuLoadResetReason reason) {
+    mRenderThread.queue().post([this, reason]() { mContext->notifyFramePending(reason); });
 }
 
 void RenderProxy::notifyNoFrame() {

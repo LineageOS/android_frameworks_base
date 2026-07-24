@@ -241,6 +241,15 @@ TEST_F(HintSessionWrapperTests, loadResetHintsLimitsAndReasons) {
     Mock::VerifyAndClearExpectations(sMockBinding.get());
     EXPECT_EQ(getLastUpdate(), expiredTime);
 
+    // FirstFrame reset should be sent regardless of reset count
+    EXPECT_CALL(*sMockBinding,
+                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
+            .Times(1);
+    mWrapper->sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::FirstFrame);
+    Mock::VerifyAndClearExpectations(sMockBinding.get());
+    nsecs_t thirdUpdate = getLastUpdate();
+    EXPECT_GT(thirdUpdate, expiredTime);
+
     // Reporting actual duration resets the limit, allowing a new reset hint
     mWrapper->reportActualWorkDuration(10_ms);
 

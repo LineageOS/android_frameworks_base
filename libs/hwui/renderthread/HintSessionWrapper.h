@@ -42,6 +42,7 @@ public:
     enum class CpuLoadResetReason {
         Other = 0,
         PointerMove = 1,
+        FirstFrame = 2,
     };
 
     HintSessionWrapper(pid_t uiThreadId, pid_t renderThreadId);

@@ -590,9 +590,9 @@ static void android_view_ThreadedRenderer_stopDrawing(JNIEnv* env, jobject clazz
 }
 
 static void android_view_ThreadedRenderer_notifyFramePending(JNIEnv* env, jobject clazz,
-        jlong proxyPtr) {
+                                                             jlong proxyPtr, jint reason) {
     RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);
-    proxy->notifyFramePending();
+    proxy->notifyFramePending(static_cast<HintSessionWrapper::CpuLoadResetReason>(reason));
 }
 
 static void android_view_ThreadedRenderer_notifyNoFrame(JNIEnv* env, jobject clazz,
@@ -1252,7 +1252,7 @@ static const JNINativeMethod gMethods[] = {
          (void*)android_view_ThreadedRenderer_overrideProperty},
         {"nFence", "(J)V", (void*)android_view_ThreadedRenderer_fence},
         {"nStopDrawing", "(J)V", (void*)android_view_ThreadedRenderer_stopDrawing},
-        {"nNotifyFramePending", "(J)V", (void*)android_view_ThreadedRenderer_notifyFramePending},
+        {"nNotifyFramePending", "(JI)V", (void*)android_view_ThreadedRenderer_notifyFramePending},
         {"nNotifyNoFrame", "(J)V", (void*)android_view_ThreadedRenderer_notifyNoFrame},
         {"nNotifyFrameVsyncId", "(JJ)V", (void*)android_view_ThreadedRenderer_notifyFrameVsyncId},
         {"nDumpProfileInfo", "(JLjava/io/FileDescriptor;I)V",
