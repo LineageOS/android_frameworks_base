@@ -45,6 +45,7 @@ import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.TaskStackListener;
+import android.companion.virtual.IVirtualDevice;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
@@ -158,7 +159,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * A computer control session that encapsulates a {@link android.companion.virtual.IVirtualDevice}.
+ * A computer control session that encapsulates a {@link IVirtualDevice}.
  * The device is created and managed by the system, but it is still owned by the caller.
  *
  * NOTE: Lock ordering precedence: The hierarchy of locks defined in this file is determined by the
@@ -260,7 +261,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private IStabilityListener mStabilityListener;
     @GuardedBy("mStabilityListenerLock")
     @Nullable
-    private IBinder.DeathRecipient mStabilityListenerDeathRecipient;
+    private DeathRecipient mStabilityListenerDeathRecipient;
 
     @Override
     protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
@@ -982,8 +983,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @SuppressLint("AndroidFrameworkRequiresPermission")
     public void startActivity(@NonNull Intent intent, @Nullable Bundle options)
             throws RemoteException {
-        if (!android.companion.virtualdevice.flags.Flags
-                .fixComputerControlStartActivityIdentity()) {
+        if (!Flags.fixComputerControlStartActivityIdentity()) {
             throw new UnsupportedOperationException("startActivity is not supported");
         }
         // The supplied intent has to be an explicit intent
@@ -1005,7 +1005,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @SuppressLint("AndroidFrameworkRequiresPermission")
     public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
             @Nullable Bundle options) throws RemoteException {
-        if (!android.companion.virtualdevice.flags.Flags.computerControlStartShortcut()) {
+        if (!Flags.computerControlStartShortcut()) {
             throw new UnsupportedOperationException("startShortcut is not enabled");
         }
         if (mA11yProxy != null) {
@@ -1149,7 +1149,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
                 result.send(IInteractionResultReceiver.Result.SUCCESS);
             } else {
-                Slog.e(TAG, "Invalid action code for performAction: " + actionCode);
+                Slog.e(TAG, "Invalid action code for performAction: "
+                        + ComputerControlSession.actionToString(actionCode));
                 result.send(IInteractionResultReceiver.Result.FAILED);
             }
         }, unstablePeriod);
@@ -1280,7 +1281,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         Bundle startActivityOptions = populateLaunchOptions(options);
-        if (android.companion.virtualdevice.flags.Flags.fixComputerControlStartActivityIdentity()) {
+        if (Flags.fixComputerControlStartActivityIdentity()) {
             mActivityTaskManagerInternal.startActivityAsUser(
                     mRequest.appThread(), mRequest.ownerPackageName(),
                     mRequest.attributionSource().getAttributionTag(), launchIntent, null,
@@ -1623,7 +1624,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         {
             int result = getScreenshotAllowedResult();
             if (result != IInteractionResultReceiver.Result.SUCCESS) {
-                Slog.w(TAG, "Screenshot blocked with reason: " + result);
+                Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
                 deliverResult(receiver, result);
                 return;
             }
@@ -1637,7 +1638,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
             int result = getScreenshotAllowedResult();
             if (result != IInteractionResultReceiver.Result.SUCCESS) {
-                Slog.w(TAG, "Screenshot blocked with reason: " + result);
+                Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
                 deliverResult(receiver, result);
                 return;
             }
@@ -1847,7 +1848,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             if (mStabilityListener != null) {
                 throw new IllegalStateException("A stability listener is already set.");
             }
-            IBinder.DeathRecipient deathRecipient = () -> removeStabilityListener(listener);
+            DeathRecipient deathRecipient = () -> removeStabilityListener(listener);
             listener.asBinder().linkToDeath(deathRecipient, 0);
 
             mStabilityListener = listener;
@@ -1917,9 +1918,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.FAILED);
             return;
         }
-        if (!(mLifecycle.getCurrentState() instanceof LifecycleState.Active)) {
-            Slog.e(TAG, "Cannot request UI Snapshot: Session is not active");
-            receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.NOT_PERMITTED);
+        int result = getScreenshotAllowedResult();
+        if (result != IInteractionResultReceiver.Result.SUCCESS) {
+            Slog.w(TAG, "UI Snapshot blocked with reason: " + resultToString(result));
+            receiver.onUiSnapshotResult(null, result);
             return;
         }
 
@@ -2601,7 +2603,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         /**
          * Convert this instance of a "locally-defined" ResultReceiver to an instance of
-         * {@link android.os.ResultReceiver} itself, which the receiving process will be able to
+         * {@link ResultReceiver} itself, which the receiving process will be able to
          * unmarshall.
          */
         private ResultReceiver prepareForIpc() {
@@ -2680,15 +2682,28 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @IInteractionResultReceiver.Result
     @GuardedBy("mScreenshotAllowedTaskIds")
     private int recomputeScreenshotAllowedLocked() {
-        final LifecycleState state = mLifecycle.getCurrentState();
-        if (state instanceof LifecycleState.Closed) {
-            return IInteractionResultReceiver.Result.FAILED;
+        switch (mLifecycle.getCurrentState()) {
+            case null -> {
+                return IInteractionResultReceiver.Result.FAILED;
+            }
+            case LifecycleState.Closed ignored -> {
+                return IInteractionResultReceiver.Result.FAILED;
+            }
+            case LifecycleState.Blocked blocked -> {
+                if (blocked.reason == ComputerControlSession.BLOCK_REASON_SECURE_CONTENT) {
+                    Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
+                            + "secure content is visible");
+                    return IInteractionResultReceiver.Result.NOT_PERMITTED;
+                }
+                if (mHasBecomeTopFocusedSinceLastActive.get()) {
+                    Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
+                            + "user has interacted with the blocked session");
+                    return IInteractionResultReceiver.Result.NOT_PERMITTED;
+                }
+            }
+            case LifecycleState.Active ignored -> { }
         }
-        if (state instanceof LifecycleState.Blocked && mHasBecomeTopFocusedSinceLastActive.get()) {
-            Slog.d(TAG, "recomputeScreenshotAllowedLocked: "
-                    + "user has interacted with the blocked session");
-            return IInteractionResultReceiver.Result.NOT_PERMITTED;
-        }
+
         if (mIsCurrentTopActivityAllowed == null) {
             Slog.d(TAG, "recomputeScreenshotAllowedLocked: no top activity");
             return IInteractionResultReceiver.Result.FAILED;
@@ -2716,6 +2731,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         synchronized (mScreenshotAllowedTaskIds) {
             return mScreenshotAllowedResult;
         }
+    }
+
+    @NonNull
+    static String resultToString(@IInteractionResultReceiver.Result int result) {
+        return switch (result) {
+            case IInteractionResultReceiver.Result.SUCCESS -> "SUCCESS";
+            case IInteractionResultReceiver.Result.CANCELLED -> "CANCELLED";
+            case IInteractionResultReceiver.Result.FAILED -> "FAILED";
+            case IInteractionResultReceiver.Result.NOT_PERMITTED -> "NOT_PERMITTED";
+            default -> "UNKNOWN_RESULT: " + result;
+        };
     }
 }
 

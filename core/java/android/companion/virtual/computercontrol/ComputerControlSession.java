@@ -150,6 +150,21 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Returns a string representation of the given session creation error.
+     */
+    @Hide
+    @NonNull
+    public static String sessionCreationErrorToString(@SessionCreationError int error) {
+        return switch (error) {
+            case ERROR_UNKNOWN -> "UNKNOWN";
+            case ERROR_SESSION_LIMIT_REACHED -> "SESSION_LIMIT_REACHED";
+            case ERROR_DEVICE_LOCKED -> "DEVICE_LOCKED";
+            case ERROR_PERMISSION_DENIED -> "PERMISSION_DENIED";
+            default -> "UNKNOWN_ERROR: " + error;
+        };
+    }
+
+    /**
      * Unknown session close reason.
      */
     public static final int CLOSE_REASON_UNKNOWN = 0;
@@ -189,6 +204,22 @@ public final class ComputerControlSession implements AutoCloseable {
     })
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface SessionCloseReason {
+    }
+
+    /**
+     * Returns a string representation of the given session close reason.
+     */
+    @Hide
+    @NonNull
+    public static String sessionCloseReasonToString(@SessionCloseReason int reason) {
+        return switch (reason) {
+            case CLOSE_REASON_UNKNOWN -> "UNKNOWN";
+            case CLOSE_REASON_CALLER_INITIATED -> "CALLER_INITIATED";
+            case CLOSE_REASON_USER_INITIATED -> "USER_INITIATED";
+            case CLOSE_REASON_SESSION_TIMED_OUT -> "SESSION_TIMED_OUT";
+            case CLOSE_REASON_SESSION_EMPTY -> "SESSION_EMPTY";
+            default -> "UNKNOWN_CLOSE_REASON: " + reason;
+        };
     }
 
     /**
@@ -249,6 +280,23 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Returns a string representation of the given session block reason.
+     */
+    @Hide
+    @NonNull
+    public static String sessionBlockReasonToString(@SessionBlockReason int reason) {
+        return switch (reason) {
+            case BLOCK_REASON_UNKNOWN -> "UNKNOWN";
+            case BLOCK_REASON_SECURE_CONTENT -> "SECURE_CONTENT";
+            case BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH -> "DISALLOWED_ACTIVITY_LAUNCH";
+            case BLOCK_REASON_CALLER_INITIATED -> "CALLER_INITIATED";
+            case BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED -> "AUTHENTICATION_PROMPT_REQUESTED";
+            case BLOCK_REASON_SUSPENDED -> "SUSPENDED";
+            default -> "UNKNOWN_BLOCK_REASON: " + reason;
+        };
+    }
+
+    /**
      * Computer control action that performs back navigation.
      */
     public static final int ACTION_GO_BACK = 1;
@@ -261,6 +309,18 @@ public final class ComputerControlSession implements AutoCloseable {
     })
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface Action {
+    }
+
+    /**
+     * Returns a string representation of the given computer control action.
+     */
+    @Hide
+    @NonNull
+    public static String actionToString(@Action int action) {
+        return switch (action) {
+            case ACTION_GO_BACK -> "GO_BACK";
+            default -> "UNKNOWN_ACTION: " + action;
+        };
     }
 
     /**
@@ -296,6 +356,20 @@ public final class ComputerControlSession implements AutoCloseable {
     })
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface UnstableReason {
+    }
+
+    /**
+     * Returns a string representation of the given unstable reason.
+     */
+    @Hide
+    @NonNull
+    public static String unstableReasonToString(@UnstableReason int reason) {
+        return switch (reason) {
+            case UNSTABLE_REASON_UNKNOWN -> "UNKNOWN";
+            case UNSTABLE_REASON_CALLER_INTERACTION -> "CALLER_INTERACTION";
+            case UNSTABLE_REASON_INSETS_CHANGE -> "INSETS_CHANGE";
+            default -> "UNKNOWN_UNSTABLE_REASON: " + reason;
+        };
     }
 
     private final String mTraceTrack = "ComputerControlSession#" + System.identityHashCode(this);
@@ -549,9 +623,24 @@ public final class ComputerControlSession implements AutoCloseable {
         public @interface ErrorCode {
         }
 
+        /**
+         * Returns a string representation of the given interaction error code.
+         */
+        @Hide
+        @NonNull
+        public static String errorCodeToString(@ErrorCode int errorCode) {
+            return switch (errorCode) {
+                case ERROR_UNKNOWN -> "UNKNOWN";
+                case ERROR_CANCELED -> "CANCELED";
+                case ERROR_FAILED -> "FAILED";
+                case ERROR_NOT_PERMITTED -> "NOT_PERMITTED";
+                default -> "UNKNOWN_ERROR: " + errorCode;
+            };
+        }
+
         @Hide
         public InteractionException(@ErrorCode int errorCode) {
-            super("errorCode=" + errorCode);
+            super("errorCode=" + errorCodeToString(errorCode));
             mErrorCode = errorCode;
         }
     }
@@ -610,9 +699,28 @@ public final class ComputerControlSession implements AutoCloseable {
         public @interface ErrorCode {
         }
 
+        /**
+         * Returns a string representation of the given screenshot error code.
+         */
+        @Hide
+        @NonNull
+        public static String errorCodeToString(@ErrorCode int errorCode) {
+            return switch (errorCode) {
+                case ERROR_UNKNOWN -> "UNKNOWN";
+                case ERROR_TIMEOUT -> "TIMEOUT";
+                case ERROR_CANCELED -> "CANCELED";
+                case ERROR_PROHIBITED -> "PROHIBITED";
+                case ERROR_INTERNAL -> "INTERNAL";
+                case ERROR_REMOTE -> "REMOTE";
+                case ERROR_DUPLICATE_REQUEST -> "DUPLICATE_REQUEST";
+                case ERROR_SCREEN_UNCHANGED -> "SCREEN_UNCHANGED";
+                default -> "UNKNOWN_ERROR: " + errorCode;
+            };
+        }
+
         @Hide
         public ScreenshotException(@ErrorCode int errorCode) {
-            super("errorCode=" + errorCode);
+            super("errorCode=" + errorCodeToString(errorCode));
             mErrorCode = errorCode;
         }
     }
@@ -1424,7 +1532,8 @@ public final class ComputerControlSession implements AutoCloseable {
                 pendingImage.close();
             }
 
-            Log.d(TAG, "onScreenshotError: code=" + error + ": " + message);
+            Log.d(TAG, "onScreenshotError: code=" + ScreenshotException.errorCodeToString(error)
+                    + ": " + message);
             fireScreenshotCallback(it -> it.onError(new ScreenshotException(error)));
         }
     }
@@ -1645,6 +1754,19 @@ public final class ComputerControlSession implements AutoCloseable {
                 ERROR_PERMISSION_DENIED})
         @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
         @interface TargetPackagesAdditionError {
+        }
+
+        /**
+         * Returns a string representation of the given target packages addition error.
+         */
+        @Hide
+        @NonNull
+        static String targetPackagesAdditionErrorToString(@TargetPackagesAdditionError int error) {
+            return switch (error) {
+                case ERROR_UNKNOWN -> "UNKNOWN";
+                case ERROR_PERMISSION_DENIED -> "PERMISSION_DENIED";
+                default -> "UNKNOWN_ERROR: " + error;
+            };
         }
 
         /**

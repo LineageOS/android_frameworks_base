@@ -851,7 +851,9 @@ public final class ComputerControlSessionProcessor {
             if (mFailedRequests.size() >= MAXIMUM_FAILED_REQUESTS) {
                 mFailedRequests.remove(0);
             }
-            mFailedRequests.add(new FailedRequest(request, reason));
+            final var failedRequest = new FailedRequest(request, reason);
+            mFailedRequests.add(failedRequest);
+            Slog.d(TAG, "dispatchSessionCreationFailed: " + failedRequest);
         }
         try {
             request.callback().onSessionCreationFailed(reason);
@@ -1083,7 +1085,8 @@ public final class ComputerControlSessionProcessor {
                     + ", ownerUid=" + ownerUid
                     + ", deviceId=" + deviceId
                     + ", params=" + params
-                    + "} - reason: " + failureReason;
+                    + "} - reason: "
+                    + ComputerControlSession.sessionCreationErrorToString(failureReason);
         }
     }
 }

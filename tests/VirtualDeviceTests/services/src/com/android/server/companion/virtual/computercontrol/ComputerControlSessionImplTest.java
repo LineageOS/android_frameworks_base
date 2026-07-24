@@ -2182,9 +2182,36 @@ public class ComputerControlSessionImplTest {
                     IInteractionResultReceiver.Result.SUCCESS);
         }
     }
+    @Test
+    public void requestScreenshot_inBlockedState_secureContent_returnsNotPermitted()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        verify(mVirtualDevice).addActivityListener(any(),
+                mActivityListenerArgumentCaptor.capture());
+        mActivityListenerArgumentCaptor.getValue().onSecureWindowShown(VIRTUAL_DISPLAY_ID,
+                TEST_COMPONENT, mUserHandle);
+        waitForIdle();
+
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.NOT_PERMITTED);
+    }
 
     @Test
-    public void requestScreenshot_inBlockedState_afterVirtualDisplayTopFocused_returnsFalse()
+    public void requestScreenshot_whenClosedState_returnsFailed() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.close();
+        waitForIdle();
+
+        mSession.requestScreenshot(mInteractionResultReceiver);
+        verify(mInteractionResultReceiver).onInteractionResult(
+                IInteractionResultReceiver.Result.FAILED);
+    }
+
+    @Test
+    public void requestScreenshot_inBlockedState_afterVirtualDisplayTopFocused_returnsNotPermitted()
             throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
@@ -2218,8 +2245,6 @@ public class ComputerControlSessionImplTest {
                     IInteractionResultReceiver.Result.NOT_PERMITTED);
             clearInvocations(mInteractionResultReceiver);
         }
-        assertThat(mSession.requestResume()).isTrue();
-        waitForIdle();
 
         clearInvocations(mWindowManagerInternal);
 
@@ -2298,9 +2323,9 @@ public class ComputerControlSessionImplTest {
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
 
-        activityListener.onSecureWindowShown(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
+        mSession.notifySuspend();
         waitForIdle();
-        verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
+        verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SUSPENDED, null);
         clearInvocations(mLifecycleCallback);
 
         waitForIdle();
@@ -2338,7 +2363,7 @@ public class ComputerControlSessionImplTest {
 
         verify(mVirtualDevice, Mockito.times(2)).goToSleep();
 
-        activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
+        assertThat(mSession.requestResume()).isTrue();
         waitForIdle();
     }
 
@@ -3107,8 +3132,6 @@ public class ComputerControlSessionImplTest {
             mirror.setInteractive(true);
             clearInvocations(mTransaction);
         }
-        assertThat(mSession.requestResume()).isTrue();
-        waitForIdle();
 
         verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.ALL));
     }
@@ -3128,8 +3151,6 @@ public class ComputerControlSessionImplTest {
             verify(mWindowManagerInternal).setFocusedA11yEmbeddedConnectionReceiverOnDisplay(
                     eq(VIRTUAL_DISPLAY_ID), eq(mA11yEmbeddedConnectionReceiver));
         }
-        assertThat(mSession.requestResume()).isTrue();
-        waitForIdle();
 
         verify(mWindowManagerInternal).setFocusedA11yEmbeddedConnectionReceiverOnDisplay(
                 eq(VIRTUAL_DISPLAY_ID), eq(null));
@@ -3154,8 +3175,6 @@ public class ComputerControlSessionImplTest {
             verify(mWindowManagerInternal).setFallbackDisplayForImeOnDisplay(
                     eq(VIRTUAL_DISPLAY_ID), anyInt());
         }
-        assertThat(mSession.requestResume()).isTrue();
-        waitForIdle();
 
         // Verifies that the IME policy is reverted to HIDE when the session becomes active
         // (non-interactive mirror)
@@ -3475,10 +3494,9 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDisplay).setSurface(mClientSurface);
         clearInvocations(mVirtualDisplay);
 
-        // 3. Enter blocked state (secure window shown).
+        // 3. Enter blocked state (session suspended).
         // Since we haven't focused the display yet (no interaction), it should still be allowed.
-        final var activityListener = mActivityListenerArgumentCaptor.getValue();
-        activityListener.onSecureWindowShown(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
+        mSession.notifySuspend();
         waitForIdle();
         verify(mVirtualDisplay, never()).setSurface(any());
 
@@ -3492,13 +3510,7 @@ public class ComputerControlSessionImplTest {
         assertThat(surfaceCaptor.getValue()).isNotEqualTo(mClientSurface);
         clearInvocations(mVirtualDisplay);
 
-        // 5. Secure window hidden.
-        activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
-        waitForIdle();
-        // Still blocked until resumed.
-        verify(mVirtualDisplay, never()).setSurface(any());
-
-        // 6. Request resume.
+        // 5. Request resume.
         // Transitions to Active -> allowed.
         assertThat(mSession.requestResume()).isTrue();
         verify(mVirtualDisplay, timeout(1000)).setSurface(mClientSurface);
@@ -3513,20 +3525,17 @@ public class ComputerControlSessionImplTest {
     /** A default way to enter the blocked state to test block state functionality. */
     private class InBlockedState implements AutoCloseable {
         InBlockedState() throws Exception {
-            verify(mVirtualDevice).addActivityListener(any(),
-                    mActivityListenerArgumentCaptor.capture());
-
-            mActivityListenerArgumentCaptor.getValue().onSecureWindowShown(VIRTUAL_DISPLAY_ID,
-                    TEST_COMPONENT, mUserHandle);
+            mSession.notifyBlocked();
             waitForIdle();
-            verify(mLifecycleCallback).onBlocked(BLOCK_REASON_SECURE_CONTENT, TARGET_PACKAGE_1);
+            verify(mLifecycleCallback).onBlocked(BLOCK_REASON_CALLER_INITIATED, null);
             clearInvocations(mLifecycleCallback);
         }
 
         @Override
         public void close() throws Exception {
-            mActivityListenerArgumentCaptor.getValue().onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
+            assertThat(mSession.requestResume()).isTrue();
             waitForIdle();
+            verify(mLifecycleCallback).onActive();
             clearInvocations(mLifecycleCallback);
         }
     }
@@ -3865,6 +3874,7 @@ public class ComputerControlSessionImplTest {
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_returnsSuccess() throws Exception {
         createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
 
         IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
         mSession.requestUiSnapshot(receiver);
@@ -3875,7 +3885,7 @@ public class ComputerControlSessionImplTest {
 
     @Test
     @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_flagDisabled_returnsNotPermitted() throws Exception {
+    public void requestUiSnapshot_flagDisabled_returnsFailed() throws Exception {
         createComputerControlSession(mDefaultParams);
 
         IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
@@ -3883,6 +3893,60 @@ public class ComputerControlSessionImplTest {
 
         verify(receiver, timeout(500L)).onUiSnapshotResult(
                 isNull(), eq(IInteractionResultReceiver.Result.FAILED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void requestUiSnapshot_inBlockedState_returnsSuccess() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+            mSession.requestUiSnapshot(receiver);
+
+            verify(receiver, timeout(500L)).onUiSnapshotResult(
+                    any(), eq(IInteractionResultReceiver.Result.SUCCESS));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void requestUiSnapshot_inBlockedState_secureContent_returnsNotPermitted()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        verify(mVirtualDevice).addActivityListener(any(),
+                mActivityListenerArgumentCaptor.capture());
+        mActivityListenerArgumentCaptor.getValue().onSecureWindowShown(VIRTUAL_DISPLAY_ID,
+                TEST_COMPONENT, mUserHandle);
+        waitForIdle();
+
+        IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+        mSession.requestUiSnapshot(receiver);
+
+        verify(receiver, timeout(500L)).onUiSnapshotResult(
+                isNull(), eq(IInteractionResultReceiver.Result.NOT_PERMITTED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
+    public void requestUiSnapshot_inBlockedState_afterVirtualDisplayTopFocused_returnsNotPermitted()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        try (InBlockedState inBlockedState = new InBlockedState()) {
+            mSession.onTopFocusedDisplayChanged(VIRTUAL_DISPLAY_ID);
+            waitForIdle();
+
+            IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+            mSession.requestUiSnapshot(receiver);
+
+            verify(receiver, timeout(500L)).onUiSnapshotResult(
+                    isNull(), eq(IInteractionResultReceiver.Result.NOT_PERMITTED));
+        }
     }
 
     @Test
