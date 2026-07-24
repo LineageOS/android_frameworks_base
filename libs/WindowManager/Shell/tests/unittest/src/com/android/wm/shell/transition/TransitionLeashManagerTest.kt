@@ -28,6 +28,7 @@ import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import android.window.WindowContainerToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.testing.wm.util.ChangeBuilder
 import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.ShellTestCase
 import kotlin.test.Test
@@ -60,7 +61,7 @@ class TransitionLeashManagerTest : ShellTestCase() {
         val dependentTaskInfo = RunningTaskInfo().apply { token = mock<WindowContainerToken>() }
         val info =
             TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(TRANSIT_CHANGE)
+                .addChange(ChangeBuilder(mock<WindowContainerToken>(), TRANSIT_CHANGE).build())
                 .addChange(TRANSIT_OPEN, 0 /* flags */, independentTaskInfo)
                 .addChange(TRANSIT_CHANGE)
                 .addChange(TRANSIT_CHANGE, 0 /* flags */, dependentTaskInfo)
@@ -132,15 +133,15 @@ class TransitionLeashManagerTest : ShellTestCase() {
         reset(transaction)
 
         underTest.detachLeashes(token, info, transaction)
-        // The change with a parent has its leash reparented to it. The independent change and the
-        // dependent task have their original surfaces reparented to the root. All changes are
-        // updated with the original surfaces.
+        // Changes with a parent (dependentChange, dependentTaskChange) have their original surfaces
+        // reparented to their parent surfaces (independentChangeSurface, displayChangeSurface).
+        // The unparented independentChange has its original surface reparented to the root.
         verify(transaction).reparent(eq(dependentChangeSurface), eq(independentChangeSurface))
         assertEquals(dependentChangeSurface, dependentChange.leash)
         verify(transaction, never()).reparent(eq(displayChangeSurface), any())
         assertEquals(displayChangeSurface, displayChange.leash)
         verify(transaction, never()).reparent(eq(dependentLeash), any())
-        verify(transaction).reparent(eq(dependentTaskChangeSurface), eq(info.getRoot(0).leash))
+        verify(transaction).reparent(eq(dependentTaskChangeSurface), eq(displayChangeSurface))
         assertEquals(dependentTaskChangeSurface, dependentTaskChange.leash)
         verify(transaction, never()).reparent(eq(independentLeash), any())
         verify(transaction).reparent(eq(independentChangeSurface), eq(info.getRoot(0).leash))
