@@ -45,6 +45,7 @@ import android.app.IActivityManager;
 import android.app.PropertyInvalidatedCache;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Handler;
 import android.os.IVold;
 import android.os.SystemProperties;
 import android.os.UserManager;
@@ -54,6 +55,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
+import com.android.internal.os.BackgroundThread;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.flags.Flags;
 import com.android.server.storage.WatchedVolumeInfo;
@@ -64,6 +66,8 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -77,6 +81,7 @@ public class StorageManagerServiceTest {
     private UserManager mUserManager;
     private IVold mVold;
     private PackageManager mPackageManager;
+    private ExecutorService mTestExecutor;
 
     private static final int TEST_USER_ID = 1001;
     private static final int SECOND_TEST_USER_ID = 1002;
@@ -86,6 +91,7 @@ public class StorageManagerServiceTest {
             .spyStatic(UserManager.class)
             .spyStatic(SystemProperties.class)
             .spyStatic(ActivityManager.class)
+            .spyStatic(BackgroundThread.class)
             .build();
 
     @Rule
@@ -94,6 +100,15 @@ public class StorageManagerServiceTest {
     @Before
     public void setFixtures() throws Exception {
         PropertyInvalidatedCache.disableForTestMode();
+
+        mTestExecutor = Executors.newSingleThreadExecutor();
+        Handler mockHandler = mock(Handler.class);
+        doAnswer(invocation -> {
+            Runnable r = invocation.getArgument(0);
+            mTestExecutor.submit(r);
+            return true;
+        }).when(mockHandler).post(any(Runnable.class));
+        doReturn(mockHandler).when(BackgroundThread::getHandler);
 
         // Called when WatchedUserStates is constructed
         doNothing().when(() -> UserManager.invalidateIsUserUnlockedCache());
@@ -118,6 +133,9 @@ public class StorageManagerServiceTest {
     @After
     public void tearDown() {
         LocalServices.removeServiceForTest(StorageManagerInternal.class);
+        if (mTestExecutor != null) {
+            mTestExecutor.shutdown();
+        }
     }
 
     @Test
