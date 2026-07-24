@@ -76,7 +76,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
     }
 
     @Test
-    fun previewActionAccessed_beforeScreenshotCompleted_doesNothing() =
+    fun previewActionAccessed_beforeScreenshotCompleted_doesNothing() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -85,9 +85,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             previewActionCaptor.firstValue.onClick.invoke()
             verifyNoMoreInteractions(actionExecutor)
         }
+    }
 
     @Test
-    fun actionButtonsAccessed_beforeScreenshotCompleted_doesNothing() =
+    fun actionButtonsAccessed_beforeScreenshotCompleted_doesNothing() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -97,9 +98,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionButtonCaptor.allValues.forEach { it.invoke() }
             verifyNoMoreInteractions(actionExecutor)
         }
+    }
 
     @Test
-    fun actionAccessed_withResult_launchesIntent() =
+    fun actionAccessed_withResult_launchesIntent() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -114,15 +116,13 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .isEqualTo(ScreenshotEvent.SCREENSHOT_SHARE_TAPPED.id)
             val intentCaptor = argumentCaptor<Intent>()
             verify(actionExecutor)
-                .startSharedTransition(
-                    intentCaptor.capture(),
-                    eq(Process.myUserHandle()),
-                )
+                .startSharedTransition(intentCaptor.capture(), eq(Process.myUserHandle()))
             assertThat(intentCaptor.firstValue.action).isEqualTo(Intent.ACTION_CHOOSER)
         }
+    }
 
     @Test
-    fun shareAction_includesAssistContentUri() =
+    fun shareAction_includesAssistContentUri() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
 
@@ -152,10 +152,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val intentCaptor = argumentCaptor<Intent>()
             verify(actionExecutor)
-                .startSharedTransition(
-                    intentCaptor.capture(),
-                    eq(Process.myUserHandle()),
-                )
+                .startSharedTransition(intentCaptor.capture(), eq(Process.myUserHandle()))
             val innerIntent =
                 intentCaptor.lastValue.extras?.getParcelable(
                     Intent.EXTRA_INTENT,
@@ -163,9 +160,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 )
             assertThat(innerIntent?.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo(uri.toString())
         }
+    }
 
     @Test
-    fun openInFilesAction_launchesIntent() =
+    fun openInFilesAction_launchesIntent() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
 
@@ -194,15 +192,13 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .isEqualTo(ScreenshotEvent.SCREENSHOT_OPEN_TAPPED.id)
             val intentCaptor = argumentCaptor<Intent>()
             verify(actionExecutor)
-                .startSharedTransition(
-                    intentCaptor.capture(),
-                    eq(Process.myUserHandle()),
-                )
+                .startSharedTransition(intentCaptor.capture(), eq(Process.myUserHandle()))
             assertThat(intentCaptor.firstValue.action).isEqualTo(Intent.ACTION_VIEW)
         }
+    }
 
     @Test
-    fun actionAccessed_whilePending_launchesMostRecentAction() =
+    fun actionAccessed_whilePending_launchesMostRecentAction() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -224,9 +220,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .startSharedTransition(intentCaptor.capture(), eq(Process.myUserHandle()))
             assertThat(intentCaptor.firstValue.action).isEqualTo(Intent.ACTION_EDIT)
         }
+    }
 
     @Test
-    fun scrollChipClicked_callsOnClick() =
+    fun scrollChipClicked_callsOnClick() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -241,9 +238,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             verify(onScrollClick).invoke(validResult.uri)
         }
+    }
 
     @Test
-    fun scrollChipClicked_afterInvalidate_doesNothing() =
+    fun scrollChipClicked_afterInvalidate_doesNothing() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -258,9 +256,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             verify(onScrollClick, never()).invoke(any())
         }
+    }
 
     @Test
-    fun scrollChipClicked_afterUpdate_runsNewAction() =
+    fun scrollChipClicked_afterUpdate_runsNewAction() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -280,18 +279,20 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             verify(onScrollClick2).invoke(validResult.uri)
             verify(onScrollClick, never()).invoke(any())
         }
+    }
 
     @Test
-    fun scrollChipRemoved_beforeAdding_doesNothing() =
+    fun scrollChipRemoved_beforeAdding_doesNothing() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
             actionsProvider.onScrollChipInvalidated(true)
             verify(actionsCallback, never()).updateActionButtonVisibility(anyInt(), eq(false))
         }
+    }
 
     @Test
-    fun scrollChipRemoved_afterAdding_removesScrollChip() =
+    fun scrollChipRemoved_afterAdding_removesScrollChip() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -299,9 +300,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionsProvider.onScrollChipInvalidated(true)
             verify(actionsCallback).updateActionButtonVisibility(anyInt(), eq(false))
         }
+    }
 
     @Test
-    fun editAction_whenFeatureFlagEnabled_andSmallScreen_includesButton() =
+    fun editAction_whenFeatureFlagEnabled_andSmallScreen_includesButton() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -313,9 +315,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             assertThat(buttonDescriptions)
                 .contains(context.getString(R.string.screenshot_edit_description))
         }
+    }
 
     @Test
-    fun editAction_whenFeatureFlagEnabled_andLargeScreen_doesNotIncludeButton() =
+    fun editAction_whenFeatureFlagEnabled_andLargeScreen_doesNotIncludeButton() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
             actionsProvider = createActionsProvider()
@@ -328,9 +331,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             assertThat(buttonDescriptions)
                 .doesNotContain(context.getString(R.string.screenshot_edit_description))
         }
+    }
 
     @Test
-    fun copyToClipboardAction_whenFeatureFlagEnabled_andNotLargeScreen_doesNotIncludeButton() =
+    fun copyToClipboardAction_whenFeatureFlagEnabled_andNotLargeScreen_doesNotIncludeButton() {
         kosmos.runTest {
             actionsProvider = createActionsProvider()
 
@@ -342,9 +346,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             assertThat(buttonDescriptions)
                 .doesNotContain(context.getString(R.string.screenshot_copy_description))
         }
+    }
 
     @Test
-    fun copyToClipboardAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() =
+    fun copyToClipboardAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
             actionsProvider = createActionsProvider()
@@ -357,9 +362,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             assertThat(buttonDescriptions)
                 .contains(context.getString(R.string.screenshot_copy_description))
         }
+    }
 
     @Test
-    fun copyToClipboardAction_copiesToClipboard() =
+    fun copyToClipboardAction_copiesToClipboard() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
             actionsProvider = createActionsProvider()
@@ -376,9 +382,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             verify(actionExecutor).copyScreenshotToClipboard(uriCaptor.capture())
             assertThat(uriCaptor.firstValue).isEqualTo(validResult.uri)
         }
+    }
 
     @Test
-    fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_logsDeleteTappedUiEvent() =
+    fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_logsDeleteTappedUiEvent() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
             actionsProvider = createActionsProvider()
@@ -395,9 +402,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
                 .isEqualTo(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED.id)
             verify(viewProxy).requestDismissal(null)
         }
+    }
 
     @Test
-    fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() =
+    fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() {
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
             actionsProvider = createActionsProvider()
@@ -410,6 +418,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             assertThat(buttonDescriptions)
                 .contains(context.getString(R.string.screenshot_delete_description))
         }
+    }
 
     private fun createActionsProvider(): ScreenshotActionsProvider {
         return kosmos.screenshotActionsProviderFactory.create(
