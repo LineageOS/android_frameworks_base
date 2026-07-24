@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"平板電腦"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"電視"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"裝置"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"要與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」配對嗎？&lt;strong&gt;&lt;/strong&gt;"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"確認以下 PIN 與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;上顯示的 PIN 相符。"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"要確認 PIN 以將「<xliff:g id="APP_NAME">%1$s</xliff:g>」應用程式 與「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」配對嗎？&lt;strong&gt;&lt;/strong&gt;&lt;strong&gt;&lt;/strong&gt;"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"應用程式將可查看你的裝置並與之互動，以使用功能協助你完成工作等，即使螢幕鎖定亦一樣。你可以在 Android 設定中開啟或關閉功能。"</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"要確認 PIN 以與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」配對嗎？&lt;strong&gt;&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"螢幕自動化操作"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"查看你允許的應用程式畫面並與當中的畫面內容互動，以協助你完成工作，即使螢幕鎖定亦一樣。"</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"主動協助"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"此功能會根據應用程式的畫面內容為你提供建議。"</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"跨裝置驗證"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"允許信任的裝置驗證並解鎖此裝置。"</string>
 </resources>

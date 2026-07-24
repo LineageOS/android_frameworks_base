@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tabletti"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV:llä"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"laitteella"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"Lisätäänkö &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; laitepariksi?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Varmista, että alla oleva PIN-koodi vastaa laitteessa &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; näkyvää PIN-koodia."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vahvistetaanko PIN-koodi, jotta sovellus &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; voidaan muodostaa pariksi laitteen &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; kanssa?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Sovellus voi nähdä laitteesi ja auttaa sinua suorittamaan tehtäviä niiden avulla, vaikka laite olisi lukittuna. Voit laittaa ominaisuuksia päälle tai pois päältä Androidin asetuksista."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vahvistetaanko PIN-koodi, jotta laitteen &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; kanssa voidaan muodostaa laitepari?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Näytön automaatio"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Nähdä sallimiesi sovellusten näytön sisällön ja auttaa sinua suorittamaan tehtäviä, vaikka näyttö olisi lukittuna."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktiivinen avustus"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Käyttää sovelluksen näytön sisältöä, jotta voit nähdä ehdotuksia."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Laitteidenvälinen todennus"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Salli luotetun laitteen todentaa ja avata laitteen lukitus."</string>
 </resources>

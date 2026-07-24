@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"telewizorze"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"urządzeniu"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"Sparować z urządzeniem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Sprawdź, czy kod PIN poniżej zgadza się z kodem wyświetlanym na urządzeniu &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Potwierdzić kod PIN, aby sparować aplikację &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; z urządzeniem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Aplikacja będzie widzieć Twoje urządzenia i wchodzić z nimi w interakcje, aby korzystać z funkcji takich jak pomoc w wykonywaniu zadań, nawet gdy dane urządzenie jest zablokowane. Funkcje możesz włączać i wyłączać w ustawieniach Androida."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Potwierdzić kod PIN, aby sparować z urządzeniem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatyzacja ekranu"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Wyświetlaj zawartość ekranu aplikacji, które mogą go udostępniać, i wchodź z nią w interakcje, aby łatwiej wykonywać zadania, nawet gdy ekran jest zablokowany."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktywna pomoc"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Używa zawartości ekranu aplikacji, aby wyświetlać sugestie."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Uwierzytelnianie na innym urządzeniu"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Zezwalaj zaufanemu urządzeniu na uwierzytelnianie i odblokowywanie tego urządzenia."</string>
 </resources>

@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"surfplatta"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"enhet"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"Vill du parkoppla med &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Bekräfta att pinkoden nedan överensstämmer med pinkoden som visas på &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vill du bekräfta pinkoden för att koppla appen &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; till &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Appen kan se och interagera med dina enheter för att använda funktioner som att hjälpa dig att utföra uppgifter även när enheten är låst. Du kan aktivera eller inaktivera funktioner i Android-inställningarna."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vill du bekräfta pinkoden för att parkoppla med din &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Skärmautomatisering"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Se och interagera med skärminnehållet i appar som du har gett behörighet att hjälpa dig att utföra uppgifter, även om skärmen är låst."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktiv hjälp"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Använder appens skärminnehåll så att du kan se förslag."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Autentisering för flera enheter"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Tillåt att en betrodd enhet autentiserar och låser upp den här enheten."</string>
 </resources>

@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"Tableta"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"telebista"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"gailua"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; gailuarekin parekatu nahi duzu?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Berretsi beheko PIN kodea &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; gailuan agertzen denarekin bat datorrela."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; aplikazioa &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; gailuarekin parekatzeko PINa berretsi nahi duzu?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Aplikazioak zure gailuak ikusi eta haiekin interakzioan jardun ahalko du, gailua blokeatuta badago ere zereginak osatzen laguntzeko eta antzeko eginbideak erabiltzeko. Eginbideak aktibatzeko edo desaktibatzeko, joan Android-en ezarpenetara."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; gailuarekin parekatzeko PINa berretsi nahi duzu?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Pantailaren automatizazioa"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Pantaila blokeatuta badago ere, baimena eman diezun aplikazioen pantailako edukia ikusi, eta harekin interakzioan jardun ahalko duzu, zereginak errazago osatzeko."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Laguntza proaktiboa"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Aplikazioen pantailako edukia erabiltzen du iradokizunak ikus ditzazun."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Gailuarteko autentifikazioa"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Eman gailu hau autentifikatzeko eta desblokeatzeko baimena gailu fidagarri bati."</string>
 </resources>
