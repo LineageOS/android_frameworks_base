@@ -19,9 +19,11 @@
 package com.android.systemui.screencapture.common.ui.compose
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -101,10 +104,11 @@ fun RadioButtonGroup(
 
     Row(
         modifier =
-            modifier.semantics {
+            modifier.width(IntrinsicSize.Max).semantics {
                 collectionInfo = CollectionInfo(rowCount = 1, columnCount = items.size)
             },
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         items.fastForEachIndexed { index, item ->
             val shapes =
@@ -173,11 +177,11 @@ private fun SelectableRadioButton(
         if (item.icon != null && item.label != null) {
             Icon(icon = item.icon, modifier = Modifier.size(ICON_SIZE))
             Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-            Text(item.label)
+            Text(text = item.label, maxLines = 1)
         } else if (item.icon != null) {
             Icon(icon = item.icon, modifier = Modifier.size(ICON_SIZE))
         } else if (item.label != null) {
-            Text(item.label)
+            Text(text = item.label, maxLines = 1)
         }
     }
 }
