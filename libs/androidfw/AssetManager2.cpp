@@ -57,11 +57,13 @@ using EntryValue = std::variant<Res_value, incfs::verified_map_ptr<ResTable_map_
  */
 base::expected<EntryValue, IOError> GetEntryValue(
     incfs::verified_map_ptr<ResTable_entry> table_entry) {
-  const uint16_t entry_size = table_entry->size();
-
   // Check if the entry represents a bag value.
-  if (entry_size >= sizeof(ResTable_map_entry) && table_entry->is_complex()) {
-    return table_entry.convert<ResTable_map_entry>().verified();
+  if (table_entry->is_complex()) {
+    const auto map_entry = table_entry.convert<ResTable_map_entry>();
+    if (!map_entry) {
+      return base::unexpected(IOError::PAGES_MISSING);
+    }
+    return map_entry.verified();
   }
 
   return table_entry->value();

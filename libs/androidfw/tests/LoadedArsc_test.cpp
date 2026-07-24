@@ -449,6 +449,8 @@ TEST(LoadedArscTest, LoadArscWithEntryComplexValidationMismatch) {
   struct {
     ResTable_header table_header;
     ResTable_package package_header;
+    ResTable_typeSpec type_spec_header;
+    uint32_t config_mask;
     ResTable_type type_header;
     uint32_t offset;
     ResTable_entry entry;
@@ -462,12 +464,22 @@ TEST(LoadedArscTest, LoadArscWithEntryComplexValidationMismatch) {
   data.package_header.header.type = htods(RES_TABLE_PACKAGE_TYPE);
   data.package_header.header.headerSize = htods(sizeof(data.package_header));
   data.package_header.header.size = htodl(sizeof(data.package_header) +
+                                          sizeof(data.type_spec_header) +
+                                          sizeof(data.config_mask) +
                                           sizeof(data.type_header) +
                                           sizeof(data.offset) +
                                           sizeof(data.entry));
   data.package_header.id = htodl(127);
   data.package_header.typeStrings = htodl(sizeof(data.package_header));
   data.package_header.keyStrings = htodl(sizeof(data.package_header));
+
+  data.type_spec_header.header.type = htods(RES_TABLE_TYPE_SPEC_TYPE);
+  data.type_spec_header.header.headerSize = htods(sizeof(data.type_spec_header));
+  data.type_spec_header.header.size = htodl(sizeof(data.type_spec_header) +
+                                            sizeof(data.config_mask));
+  data.type_spec_header.id = 1;
+  data.type_spec_header.entryCount = htodl(1);
+  data.config_mask = 0;
 
   data.type_header.header.type = htods(RES_TABLE_TYPE_TYPE);
   data.type_header.header.headerSize = htods(sizeof(data.type_header));
@@ -487,8 +499,88 @@ TEST(LoadedArscTest, LoadArscWithEntryComplexValidationMismatch) {
   data.entry.full.flags = 0; // FLAG_COMPLEX is not set
 
   auto loaded_arsc = LoadedArsc::Load(&data, sizeof(data));
-  ASSERT_THAT(loaded_arsc, IsNull())
-      << "Expected to fail loading due to entry size/complex mismatch";
+  ASSERT_THAT(loaded_arsc, NotNull());
+
+  const auto& packages = loaded_arsc->GetPackages();
+  ASSERT_THAT(packages, SizeIs(1u));
+  const TypeSpec* type_spec = packages[0]->GetTypeSpecByTypeIndex(0);
+  ASSERT_THAT(type_spec, NotNull());
+  ASSERT_THAT(type_spec->type_entries.size(), Ge(1u));
+
+  auto entry = LoadedPackage::GetEntry(type_spec->type_entries[0].type, 0);
+  EXPECT_FALSE(entry.has_value());
+}
+
+TEST(LoadedArscTest, LoadArscWithComplexEntrySizeTooSmallFails) {
+  struct {
+    ResTable_header table_header;
+    ResTable_package package_header;
+    ResTable_typeSpec type_spec_header;
+    uint32_t config_mask;
+    ResTable_type type_header;
+    uint32_t offset;
+    struct {
+      ResTable_entry entry;
+      Res_value value;
+    } __attribute__((packed)) entry_with_value;
+  } __attribute__((packed)) data = {};
+
+  data.table_header.header.type = htods(RES_TABLE_TYPE);
+  data.table_header.header.headerSize = htods(sizeof(data.table_header));
+  data.table_header.header.size = htodl(sizeof(data));
+  data.table_header.packageCount = htodl(1);
+
+  data.package_header.header.type = htods(RES_TABLE_PACKAGE_TYPE);
+  data.package_header.header.headerSize = htods(sizeof(data.package_header));
+  data.package_header.header.size = htodl(sizeof(data.package_header) +
+                                          sizeof(data.type_spec_header) +
+                                          sizeof(data.config_mask) +
+                                          sizeof(data.type_header) +
+                                          sizeof(data.offset) +
+                                          sizeof(data.entry_with_value));
+  data.package_header.id = htodl(127);
+  data.package_header.typeStrings = htodl(sizeof(data.package_header));
+  data.package_header.keyStrings = htodl(sizeof(data.package_header));
+
+  data.type_spec_header.header.type = htods(RES_TABLE_TYPE_SPEC_TYPE);
+  data.type_spec_header.header.headerSize = htods(sizeof(data.type_spec_header));
+  data.type_spec_header.header.size = htodl(sizeof(data.type_spec_header) +
+                                            sizeof(data.config_mask));
+  data.type_spec_header.id = 1;
+  data.type_spec_header.entryCount = htodl(1);
+  data.config_mask = 0;
+
+  data.type_header.header.type = htods(RES_TABLE_TYPE_TYPE);
+  data.type_header.header.headerSize = htods(sizeof(data.type_header));
+  data.type_header.header.size = htodl(sizeof(data.type_header) +
+                                       sizeof(data.offset) +
+                                       sizeof(data.entry_with_value));
+  data.type_header.id = 1;
+  data.type_header.entryCount = htodl(1);
+  data.type_header.entriesStart = htodl(sizeof(data.type_header) + sizeof(data.offset));
+
+  data.offset = 0;
+
+  // Configure the entry with size = 8 (sizeof(ResTable_entry)), but with FLAG_COMPLEX = 1.
+  // Since is_complex() is true, it is a map entry and must have
+  // size >= sizeof(ResTable_map_entry) (16).
+  // Even though there is a Res_value after offset 8, validation must fail
+  // because entry_size < 16.
+  data.entry_with_value.entry.full.size = htods(sizeof(ResTable_entry));
+  data.entry_with_value.entry.full.flags = htods(ResTable_entry::FLAG_COMPLEX);
+  data.entry_with_value.value.size = htods(sizeof(Res_value));
+
+  auto loaded_arsc = LoadedArsc::Load(&data, sizeof(data));
+  ASSERT_THAT(loaded_arsc, NotNull());
+
+  const auto& packages = loaded_arsc->GetPackages();
+  ASSERT_THAT(packages, SizeIs(1u));
+  const TypeSpec* type_spec = packages[0]->GetTypeSpecByTypeIndex(0);
+  ASSERT_THAT(type_spec, NotNull());
+  ASSERT_THAT(type_spec->type_entries.size(), Ge(1u));
+
+  auto entry = LoadedPackage::GetEntry(type_spec->type_entries[0].type, 0);
+  EXPECT_FALSE(entry.has_value());
 }
 
 TEST(LoadedArscTest, LoadArscWithSparseAndOffset16ValidationMismatch) {
@@ -558,6 +650,72 @@ TEST(LoadedArscTest, LoadArscWithSparseAndOffset16BothSetFails) {
   ASSERT_THAT(loaded_arsc, IsNull())
       << "Expected to fail loading because both FLAG_SPARSE and FLAG_OFFSET16 are set";
 }
+
+TEST(LoadedArscTest, LoadArscWithCompactAndComplexBothSetFails) {
+  struct {
+    ResTable_header table_header;
+    ResTable_package package_header;
+    ResTable_typeSpec type_spec_header;
+    uint32_t config_mask;
+    ResTable_type type_header;
+    uint32_t offset;
+    ResTable_entry entry;
+  } __attribute__((packed)) data = {};
+
+  data.table_header.header.type = htods(RES_TABLE_TYPE);
+  data.table_header.header.headerSize = htods(sizeof(data.table_header));
+  data.table_header.header.size = htodl(sizeof(data));
+  data.table_header.packageCount = htodl(1);
+
+  data.package_header.header.type = htods(RES_TABLE_PACKAGE_TYPE);
+  data.package_header.header.headerSize = htods(sizeof(data.package_header));
+  data.package_header.header.size = htodl(sizeof(data.package_header) +
+                                          sizeof(data.type_spec_header) +
+                                          sizeof(data.config_mask) +
+                                          sizeof(data.type_header) +
+                                          sizeof(data.offset) +
+                                          sizeof(data.entry));
+  data.package_header.id = htodl(127);
+  data.package_header.typeStrings = htodl(sizeof(data.package_header));
+  data.package_header.keyStrings = htodl(sizeof(data.package_header));
+
+  data.type_spec_header.header.type = htods(RES_TABLE_TYPE_SPEC_TYPE);
+  data.type_spec_header.header.headerSize = htods(sizeof(data.type_spec_header));
+  data.type_spec_header.header.size = htodl(sizeof(data.type_spec_header) +
+                                            sizeof(data.config_mask));
+  data.type_spec_header.id = 1;
+  data.type_spec_header.entryCount = htodl(1);
+  data.config_mask = 0;
+
+  data.type_header.header.type = htods(RES_TABLE_TYPE_TYPE);
+  data.type_header.header.headerSize = htods(sizeof(data.type_header));
+  data.type_header.header.size = htodl(sizeof(data.type_header) +
+                                       sizeof(data.offset) +
+                                       sizeof(data.entry));
+  data.type_header.id = 1;
+  data.type_header.entryCount = htodl(1);
+  data.type_header.entriesStart = htodl(sizeof(data.type_header) + sizeof(data.offset));
+
+  data.offset = 0;
+
+  // Configure the entry with both FLAG_COMPACT and FLAG_COMPLEX set.
+  data.entry.compact.key = htods(0);
+  data.entry.compact.flags = htods(ResTable_entry::FLAG_COMPACT | ResTable_entry::FLAG_COMPLEX);
+  data.entry.compact.data = htodl(0);
+
+  auto loaded_arsc = LoadedArsc::Load(&data, sizeof(data));
+  ASSERT_THAT(loaded_arsc, NotNull());
+
+  const auto& packages = loaded_arsc->GetPackages();
+  ASSERT_THAT(packages, SizeIs(1u));
+  const TypeSpec* type_spec = packages[0]->GetTypeSpecByTypeIndex(0);
+  ASSERT_THAT(type_spec, NotNull());
+  ASSERT_THAT(type_spec->type_entries.size(), Ge(1u));
+
+  auto entry = LoadedPackage::GetEntry(type_spec->type_entries[0].type, 0);
+  EXPECT_FALSE(entry.has_value());
+}
+
 
 INSTANTIATE_TEST_SUITE_P(
         FrameWorkResourcesLoadedArscTests,

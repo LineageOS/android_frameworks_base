@@ -1009,6 +1009,15 @@ TEST_F(AssetManager2Test, GetBagMalformedLargeCountDoesNotCrash) {
   EXPECT_FALSE(bag.has_value());
 }
 
+TEST_F(AssetManager2Test, GetBagOnScalarResourceReturnsNullopt) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({basic_assets_});
+
+  // basic::R::string::test1 is a scalar string resource, not a complex/bag resource.
+  auto bag = assetmanager.GetBag(basic::R::string::test1);
+  EXPECT_FALSE(bag.has_value());
+}
+
 TEST_F(AssetManager2Test, MergeSortedBagsTest) {
   struct TestEntry {
     uint32_t key;
