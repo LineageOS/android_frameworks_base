@@ -880,6 +880,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
 
         // Build notification while locked to make sure we have the most up-to-date info.
         Notification notification;
+        int currentUserId;
         synchronized (mLock) {
             if (mCurrentState == UsbAuthorizationSystemState.LOGGED_IN) {
                 Slog.d(
@@ -934,6 +935,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                             .setVisibility(Notification.VISIBILITY_PUBLIC)
                             .setStyle(new Notification.BigTextStyle().bigText(message));
             notification = builder.build();
+            currentUserId = mCurrentUserId;
         }
 
         Slog.d(TAG, TextUtils.formatSimple("AuthNotify: Start ~Finish Logging In~ notification"));
@@ -943,7 +945,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                     null,
                     SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER,
                     notification,
-                    UserHandle.ALL);
+                    UserHandle.of(currentUserId));
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -971,6 +973,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
 
         // Build notification while locked so we have up-to-date info.
         Notification notification;
+        int currentUserId;
         synchronized (mLock) {
             boolean hasMultiple = mDeferredAtLockscreen.size() > 1;
 
@@ -996,6 +999,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                             .setVisibility(Notification.VISIBILITY_PUBLIC)
                             .setStyle(new Notification.BigTextStyle().bigText(message));
             notification = builder.build();
+            currentUserId = mCurrentUserId;
         }
 
         Slog.d(TAG, TextUtils.formatSimple("AuthNotify: Starting screen locked notification"));
@@ -1005,7 +1009,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
                     null,
                     SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER,
                     notification,
-                    UserHandle.ALL);
+                    UserHandle.of(currentUserId));
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -1018,13 +1022,17 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
         }
 
         boolean shouldCancel;
+        int currentUserId;
         synchronized (mLock) {
             shouldCancel = mDeferredAtLockscreen.isEmpty();
+            currentUserId = mCurrentUserId;
         }
 
         if (shouldCancel) {
             mNotificationManager.cancelAsUser(
-                    null, SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER, UserHandle.ALL);
+                    null,
+                    SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER,
+                    UserHandle.of(currentUserId));
         } else {
             startScreenLockedNotification();
         }
@@ -1058,17 +1066,23 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
             return;
         }
 
+        int currentUserId;
         synchronized (mLock) {
             cancelLoginTimerLocked();
 
             // Also clear deferred devices list (used for notifications).
             mDeferredAtLockscreen.clear();
+            currentUserId = mCurrentUserId;
         }
 
         mNotificationManager.cancelAsUser(
-                null, SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER, UserHandle.ALL);
+                null,
+                SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER,
+                UserHandle.of(currentUserId));
         mNotificationManager.cancelAsUser(
-                null, SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER, UserHandle.ALL);
+                null,
+                SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER,
+                UserHandle.of(currentUserId));
     }
 
     // Devices in the mPersistAfterLogin list get deauthorized in one of two scenarios:
@@ -1076,7 +1090,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
     //   * The timeout for logging in after trusting the device at the login screen elapses.
     private void deauthorizeDevicesAwaitingPersistAfterLogin() {
         ArraySet<UsbAuthDeviceInfo> devicesToDeauthorize = new ArraySet<>();
-
+        int currentUserId;
         synchronized (mLock) {
             for (String deviceAddr : mPersistAfterLogin) {
                 AuthorizationState state = mConnectedDeviceForHostMgr.get(deviceAddr);
@@ -1089,6 +1103,7 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
 
             // If a login timer is active, remove it.
             cancelLoginTimerLocked();
+            currentUserId = mCurrentUserId;
         }
 
         // Deny all these devices.
@@ -1099,7 +1114,9 @@ public class UsbAuthManager implements IBinder.DeathRecipient {
         if (mNotificationManager != null) {
             // Remove notification to complete logging in (if it exist).
             mNotificationManager.cancelAsUser(
-                    null, SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER, UserHandle.ALL);
+                    null,
+                    SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER,
+                    UserHandle.of(currentUserId));
         }
     }
 

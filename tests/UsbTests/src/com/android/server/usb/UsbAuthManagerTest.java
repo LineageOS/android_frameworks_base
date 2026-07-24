@@ -657,7 +657,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
                         notificationCaptor.capture(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
 
         // Assert singular variant.
         assertEquals(
@@ -678,7 +678,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
                         notificationCaptor.capture(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
 
         // Assert multiple devices variant.
         assertEquals(
@@ -702,7 +702,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
                         notificationCaptor.capture(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
     }
 
     @Test
@@ -733,7 +733,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
 
         // Send another deny defer to update the notification.
         mUsbAuthManager
@@ -752,7 +752,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
 
         Mockito.clearInvocations(mNotificationManager);
 
@@ -762,7 +762,7 @@ public class UsbAuthManagerTest {
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
     }
 
     @Test
@@ -831,7 +831,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
         verify(mHandler).postDelayed(mTimeoutCaptor.capture(), eq(UsbAuthManager.LOGIN_TIMEOUT_MS));
         mTimeoutCaptor.getValue().run();
         verify(mService).setAuthorizationStatus(fake0.deviceInfo, DENIED);
@@ -839,7 +839,7 @@ public class UsbAuthManagerTest {
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
 
         Mockito.clearInvocations(mService);
         Mockito.clearInvocations(mNotificationManager);
@@ -853,7 +853,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
         verify(mHandler).postDelayed(any(), eq(UsbAuthManager.LOGIN_TIMEOUT_MS));
 
         // Send dismiss broadcast intent directly to the captured notification.
@@ -866,7 +866,7 @@ public class UsbAuthManagerTest {
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
     }
 
     @Test
@@ -889,7 +889,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         notificationCaptor.capture(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
 
         // There should have been no timers running and we simply added a new one.
         verify(mHandler, never()).removeCallbacks(any());
@@ -913,7 +913,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         notificationCaptor.capture(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
 
         // We should have cancelled the previous timer and added a new one.
         verify(mHandler).removeCallbacks(any());
@@ -945,7 +945,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
 
         Mockito.clearInvocations(mNotificationManager);
         Mockito.clearInvocations(mHandler);
@@ -959,7 +959,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
         verify(mHandler).removeCallbacks(any());
         verify(mHandler).postDelayed(any(), eq(UsbAuthManager.LOGIN_TIMEOUT_MS));
 
@@ -975,7 +975,7 @@ public class UsbAuthManagerTest {
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
                         any(),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
 
         Mockito.clearInvocations(mNotificationManager);
 
@@ -985,7 +985,7 @@ public class UsbAuthManagerTest {
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.SYSTEM));
     }
 
     @Test
@@ -1013,12 +1013,12 @@ public class UsbAuthManagerTest {
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
         verify(mNotificationManager)
                 .cancelAsUser(
                         any(),
                         eq(SystemMessage.NOTE_USB_AUTH_SCREEN_LOCKED_REMINDER),
-                        eq(UserHandle.ALL));
+                        eq(UserHandle.of(TEST_USER_ID_FULL_ADMIN)));
     }
 
     @Test
