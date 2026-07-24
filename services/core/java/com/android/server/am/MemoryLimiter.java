@@ -29,6 +29,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
+import android.app.ActivityManager.RunningAppProcessInfo;
 import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
@@ -279,7 +280,7 @@ class MemoryLimiter implements AutoCloseable {
     // NOTE: This mapping is consistent with Android 17 MemoryLimiter limits.  It is not suitable
     // for memory budgets.  A second, parallel mapping will be needed for budgets.
     @VisibleForTesting
-    static @TargetBucket int bucketForProcState(@ProcessState int state) {
+    static @TargetBucket int bucketForLimit(@ProcessState int state) {
         return switch (state) {
             // IGNORED
             case ActivityManager.PROCESS_STATE_UNKNOWN -> BUCKET_IGNORED;
@@ -319,6 +320,27 @@ class MemoryLimiter implements AutoCloseable {
             default -> {
                 throw new IllegalArgumentException("Process state "
                         + state + " is not covered");
+            }
+        };
+    }
+
+    // The translation from process state to target bucket.  The translation is used for budgets.
+    @VisibleForTesting
+    static @TargetBucket int bucketForBudget(@ProcessState int state) {
+        return switch (RunningAppProcessInfo.procStateToImportance(state)) {
+            case RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> BUCKET_FOREGROUND;
+            case RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE -> BUCKET_PERCEPTIBLE;
+            case RunningAppProcessInfo.IMPORTANCE_TOP_SLEEPING -> BUCKET_FOREGROUND;
+            case RunningAppProcessInfo.IMPORTANCE_VISIBLE -> BUCKET_PERCEPTIBLE;
+            case RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE -> BUCKET_BACKGROUND;
+            case RunningAppProcessInfo.IMPORTANCE_CANT_SAVE_STATE -> BUCKET_BACKGROUND;
+            case RunningAppProcessInfo.IMPORTANCE_SERVICE -> BUCKET_BACKGROUND;
+            case RunningAppProcessInfo.IMPORTANCE_CACHED -> BUCKET_CACHED;
+            case RunningAppProcessInfo.IMPORTANCE_GONE -> BUCKET_IGNORED;
+            // Hitting this condition is a programming issue.  All importance states must be mapped.
+            default -> {
+                throw new IllegalArgumentException("Importance "
+                        + RunningAppProcessInfo.procStateToImportance(state) + " is not covered");
             }
         };
     }
@@ -1696,13 +1718,20 @@ class MemoryLimiter implements AutoCloseable {
             }
 
             /**
-             * React to a new procstate.  If the new procstate requires a profile change, notify
-             * the controller.
+             * React to a new procstate.  If the new process state requires a change to the limits,
+             * the controller will be notified.
              */
             @Override
             public void onProcStateUpdated(@ProcessState int newState) {
-                @TargetBucket int bucket = bucketForProcState(newState);
                 synchronized (this) {
+                    // The bucket map for budgets is different than the one for limits.
+                    final @TargetBucket int bucket;
+                    if (mDynamic != null || mManifest != null) {
+                        bucket = bucketForBudget(newState);
+                    } else {
+                        bucket = bucketForLimit(newState);
+                    }
+
                     // Remember the bucket in case the object needs to be refreshed.  Because the
                     // bucket is used during refresh, never check the new bucket against the saved
                     // bucket.
