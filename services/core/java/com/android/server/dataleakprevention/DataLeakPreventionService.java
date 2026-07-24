@@ -35,6 +35,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
+import android.util.ArraySet;
 import android.util.LruCache;
 
 import com.android.internal.annotations.GuardedBy;
@@ -256,7 +257,7 @@ public final class DataLeakPreventionService {
             if (sourceUids == null || sourceUids.isEmpty()) {
                 return new DataLeakPreventionVerdictAllow();
             }
-            List<Integer> redactedUids = new ArrayList<>();
+            Set<Integer> redactedUids = new ArraySet<>();
             synchronized (getLockObject()) {
                 if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
                     redactedUids.addAll(sourceUids);
