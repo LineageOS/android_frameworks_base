@@ -24,6 +24,9 @@
     <!-- The HSU hosts the login screen so we should be able to switch to it. -->
   <bool name="config_canSwitchToHeadlessSystemUser">true</bool>
 
+    <!-- The Headless System User (HSU) is designated as a login screen. -->
+    <bool name="config_hsuAsLoginScreen">true</bool>
+
     <!-- Ensure we boot to the login screen. -->
     <integer name="config_hsumBootStrategy">1</integer>
 

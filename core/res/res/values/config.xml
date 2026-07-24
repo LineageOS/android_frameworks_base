@@ -3479,6 +3479,13 @@
          This config is only relevant on Headless System User Mode (HSUM) devices. -->
     <bool name="config_canSwitchToHeadlessSystemUser">false</bool>
 
+    <!-- Whether the Headless System User (HSU) is designated as a login screen.
+         This is only relevant on Headless System User Mode (HSUM) devices
+         with config_canSwitchToHeadlessSystemUser set to true.
+         If true, the HSU is expected to handle displaying a login screen when
+         it is the foreground user. -->
+    <bool name="config_hsuAsLoginScreen">false</bool>
+
     <!-- Whether to automatically hide user switching UI during setup.
          If it's true and the device setup is not complete, then the user switching dialog is
          skipped. -->
