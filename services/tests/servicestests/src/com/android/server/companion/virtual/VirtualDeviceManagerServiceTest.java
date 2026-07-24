@@ -50,6 +50,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -743,6 +744,33 @@ public class VirtualDeviceManagerServiceTest {
         assertThat(isUserAllowed(DISPLAY_ID_1, 10)).isTrue();
         assertThat(isUserAllowed(DISPLAY_ID_1, 20)).isTrue();
         assertThat(isUserAllowed(DISPLAY_ID_1, 30)).isTrue();
+    }
+
+    @Test
+    public void allowedUsers_systemOwnerWithClientAttributionSource_includesBothProfiles() {
+        when(mUserManager.getAllProfiles()).thenReturn(List.of(UserHandle.of(0)));
+        Context clientContext = spy(new ContextWrapper(mContext));
+        UserManager clientUserManager = mock(UserManager.class);
+        doReturn(clientContext).when(mContext)
+                .createContextAsUser(eq(UserHandle.of(10)), anyInt());
+        doReturn(clientUserManager).when(clientContext).getSystemService(Context.USER_SERVICE);
+        doReturn(mDevicePolicyManagerMock).when(clientContext)
+                .getSystemService(Context.DEVICE_POLICY_SERVICE);
+        when(clientUserManager.getAllProfiles()).thenReturn(
+                List.of(UserHandle.of(10), UserHandle.of(11)));
+        when(mDevicePolicyManagerMock.getNearbyAppStreamingPolicy(anyInt()))
+                .thenReturn(NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY);
+
+        AttributionSource clientAttributionSource = new AttributionSource(
+                UserHandle.getUid(10, 1000), VIRTUAL_DEVICE_OWNER_PACKAGE, null);
+        VirtualDeviceParams params = new VirtualDeviceParams.Builder()
+                .setClientAttributionSource(clientAttributionSource)
+                .build();
+        VirtualDeviceImpl device =
+                createVirtualDevice(VIRTUAL_DEVICE_ID_2, Process.SYSTEM_UID, params);
+
+        assertThat(device.getAllowedUserHandles()).containsExactly(
+                UserHandle.of(0), UserHandle.of(10), UserHandle.of(11));
     }
 
     @Test

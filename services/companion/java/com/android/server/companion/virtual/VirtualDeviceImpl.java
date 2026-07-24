@@ -148,6 +148,7 @@ import dalvik.annotation.optimization.FastNative;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -1783,18 +1784,36 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         return getDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY) == DEVICE_POLICY_DEFAULT;
     }
 
-    private ArraySet<UserHandle> getAllowedUserHandles() {
+    @VisibleForTesting
+    ArraySet<UserHandle> getAllowedUserHandles() {
         ArraySet<UserHandle> result = new ArraySet<>();
         final long token = Binder.clearCallingIdentity();
         try {
-            DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
-            UserManager userManager = mContext.getSystemService(UserManager.class);
-            for (UserHandle profile : userManager.getAllProfiles()) {
-                if (isInAllowedUsers(profile)
-                        && isAllowedByNearbyAppStreamingPolicy(
-                                dpm.getNearbyAppStreamingPolicy(profile.getIdentifier()),
-                                profile)) {
-                    result.add(profile);
+            List<Context> contexts = new ArrayList<>();
+            contexts.add(mContext);
+            if (mOwnerUid == Process.SYSTEM_UID
+                    && mClientAttributionSource.getUid() != mOwnerUid) {
+                // For the specific case where the system is creating a device on behalf of
+                // another client (e.g. ComputerControl session), ensure the client's user
+                // is also allowed access when it's different from the system user.
+                final UserHandle clientUser =
+                        UserHandle.getUserHandleForUid(mClientAttributionSource.getUid());
+                if (!mContext.getUser().equals(clientUser)) {
+                    contexts.add(mContext.createContextAsUser(clientUser, 0));
+                }
+            }
+            for (Context context : contexts) {
+                DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+                UserManager userManager = context.getSystemService(UserManager.class);
+                if (userManager != null && dpm != null) {
+                    for (UserHandle profile : userManager.getAllProfiles()) {
+                        if (isInAllowedUsers(profile)
+                                && isAllowedByNearbyAppStreamingPolicy(
+                                        dpm.getNearbyAppStreamingPolicy(profile.getIdentifier()),
+                                        profile)) {
+                            result.add(profile);
+                        }
+                    }
                 }
             }
         } finally {
