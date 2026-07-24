@@ -512,7 +512,7 @@ class Parser:
             return
         if isinstance(last_item, Primitive):
             last_item.post_comma.extend(trailing)
-        elif isinstance(last_item, Property) and isinstance(last_item.value, Primitive):
+        elif isinstance(last_item, Property):
             last_item.post_comma.extend(trailing)
 
     def _consume_comments(self, is_post=False):

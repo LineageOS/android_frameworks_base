@@ -16,7 +16,40 @@ import abc
 import copy
 
 import bp
+from .constants import LINT_DISABLE_PREFIX
 from .lint_collector import AndroidBpLintResult, ModuleLintResult
+
+def get_all_comments(node):
+    if node is None:
+        return []
+    comments = []
+    if isinstance(node, bp.parser.Comment):
+        comments.append(node)
+    elif isinstance(node, bp.parser.Property):
+        comments.extend(get_all_comments(node.name))
+        comments.extend(get_all_comments(node.value))
+        for c in node.post_comma:
+            comments.extend(get_all_comments(c))
+    elif isinstance(node, bp.parser.Primitive):
+        for c in node.pre_comments:
+            comments.extend(get_all_comments(c))
+        for c in node.post_comments:
+            comments.extend(get_all_comments(c))
+        for c in node.post_comma:
+            comments.extend(get_all_comments(c))
+    elif isinstance(node, bp.parser.Module):
+        for item in node:
+            if isinstance(item, bp.parser.Property):
+                break
+            if isinstance(item, bp.parser.Comment):
+                comments.append(item)
+    elif isinstance(node, (list, bp.parser.List, bp.parser.Map)):
+        for item in node:
+            if isinstance(item, bp.parser.Comment):
+                comments.append(item)
+            else:
+                comments.extend(get_all_comments(item))
+    return comments
 
 class LintRule(abc.ABC):
     def has_fix(self):
@@ -25,8 +58,39 @@ class LintRule(abc.ABC):
     def fix(self, module):
         raise NotImplementedError
 
+    def is_disabled(self, node, parent=None):
+        rule_name = self.__class__.__name__
+        comments = get_all_comments(node)
+
+        if parent is not None:
+            try:
+                idx = parent.index(node)
+                for i in range(idx - 1, -1, -1):
+                    prev = parent[i]
+                    if isinstance(prev, bp.parser.Comment):
+                        comments.extend(get_all_comments(prev))
+                    elif isinstance(prev, bp.parser.BlankLine):
+                        continue
+                    else:
+                        break
+            except (ValueError, TypeError):
+                pass
+
+        for comment in comments:
+            text = comment.text.strip()
+            if text.startswith(LINT_DISABLE_PREFIX):
+                disabled_rules_str = text[len(LINT_DISABLE_PREFIX):].strip()
+                if not disabled_rules_str:
+                    return True
+                disabled_rules = [r.strip() for r in disabled_rules_str.split(",")]
+                if rule_name in disabled_rules or "all" in disabled_rules:
+                    return True
+        return False
+
 class AndroidBpRule(LintRule):
     def checkFile(self, parsed, lint_collector, pod_base_dir, android_bp_path):
+        if self.is_disabled(parsed):
+            return
         self._check_inner(
             parsed,
             lint_collector,
@@ -39,6 +103,8 @@ class AndroidBpRule(LintRule):
 class ModuleRule(LintRule):
     """Base class for a stateless lint rule that validates a module."""
     def checkModule(self, module, parsed, lint_collector, pod_base_dir, android_bp_path):
+        if self.is_disabled(module, parent=parsed):
+            return
         self._check_inner(
             module,
             parsed,
@@ -287,9 +353,10 @@ class AllowedPropertiesRule(ModuleRule):
             if isinstance(item, bp.parser.Property):
                 prop_name = item.name.value
                 if prop_name not in allowed_set:
-                    lint_collector.add_error(result_factory(
-                        f"Property '{prop_name}' is not allowed"
-                    ))
+                    if not self.is_disabled(item, parent=module):
+                        lint_collector.add_error(result_factory(
+                            f"Property '{prop_name}' is not allowed"
+                        ))
 
 class PropertyOrderRule(ModuleRule):
     """Ensures that the properties on a module occur in a specific order."""

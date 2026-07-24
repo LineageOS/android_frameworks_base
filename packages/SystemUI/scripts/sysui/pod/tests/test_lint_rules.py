@@ -8,7 +8,8 @@ from ..lint_rules import (
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule
 )
-from bp.parser import BlankLine, EndComment, Module, Property, String, List
+import bp
+from bp.parser import BlankLine, EndComment, Module, Property, String, List, Parser, tokenize
 
 class FakeLintCollector:
     def __init__(self):
@@ -356,6 +357,87 @@ class TestLintRules(unittest.TestCase):
         self.assertFalse(rule.has_fix())
         with self.assertRaises(NotImplementedError):
             rule.fix(None)
+
+    def test_AllowedPropertiesRule_disabled_via_comment(self):
+        rule = AllowedPropertiesRule(allowed_properties=["name"])
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("visibility", List([String("//visibility:public")]), post_comma_comments=[EndComment("pod-lint-disable: AllowedPropertiesRule")]),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_disabled_other_rule_fails(self):
+        rule = AllowedPropertiesRule(allowed_properties=["name"])
+        module = Module("java_library", [
+            Property("name", String("foo")),
+            Property("visibility", List([String("//visibility:public")]), post_comma_comments=[EndComment("pod-lint-disable: OtherRule")]),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_AllowedPropertiesRule_disabled_parsed_bp(self):
+        bp_content = """
+        java_library {
+            name: "foo",
+            visibility: ["//visibility:public"], // pod-lint-disable: AllowedPropertiesRule
+        }
+        """
+        parsed = bp.parser.Parser(bp.parser.tokenize(bp_content)).parse()
+        rule = AllowedPropertiesRule()
+        module = parsed[0]
+        rule.checkModule(module, parsed, self.collector, self.pod_base_dir, self.android_bp)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_disabled_on_name_does_not_disable_other_properties(self):
+        bp_content = """
+        java_library {
+            name: "foo", // pod-lint-disable: AllowedPropertiesRule
+            visibility: ["//visibility:public"],
+        }
+        """
+        parsed = bp.parser.Parser(bp.parser.tokenize(bp_content)).parse()
+        rule = AllowedPropertiesRule()
+        module = parsed[0]
+        rule.checkModule(module, parsed, self.collector, self.pod_base_dir, self.android_bp)
+        self.assertEqual(len(self.collector.errors), 1)
+        self.assertIn("visibility", self.collector.errors[0].msg)
+
+    def test_AllowedPropertiesRule_disabled_at_module_level(self):
+        bp_content = """
+        // pod-lint-disable: AllowedPropertiesRule
+        java_library {
+            name: "foo",
+            visibility: ["//visibility:public"],
+        }
+        """
+        parsed = bp.parser.Parser(bp.parser.tokenize(bp_content)).parse()
+        rule = AllowedPropertiesRule()
+        module = parsed[1]
+        rule.checkModule(module, parsed, self.collector, self.pod_base_dir, self.android_bp)
+        self.assertNoErrors()
+
+    def test_AllowedPropertiesRule_preceding_comment_before_srcs(self):
+        bp_content = """
+        java_library {
+            name: "com.android.systemui.screencapture.record.control.aidl_external_api",
+            aidl: {
+                local_include_dirs: ["src/api"],
+            },
+            // pod-lint-disable: AllowedPropertiesRule
+            srcs: [
+                "src/api/**/*.java",
+                "src/api/**/*.aidl",
+            ],
+            visibility: ["//visibility:public"],
+        }
+        """
+        parsed = bp.parser.Parser(bp.parser.tokenize(bp_content)).parse()
+        rule = AllowedPropertiesRule()
+        module = parsed[0]
+        rule.checkModule(module, parsed, self.collector, self.pod_base_dir, self.android_bp)
+        self.assertEqual(len(self.collector.errors), 1)
+        self.assertIn("visibility", self.collector.errors[0].msg)
 
     def test_BpOrderRule_passesAll(self):
         rule = BpOrderRule()
