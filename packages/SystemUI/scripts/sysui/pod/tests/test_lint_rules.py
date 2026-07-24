@@ -422,6 +422,16 @@ class TestLintRules(unittest.TestCase):
         rule._check_inner(bp, self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
+    def test_BpOrderRule_passesDuplicateSuffixes(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_external_api"))]),
+            Module("java_library", [Property("name", String("foo_api"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
 
     def test_BpOrderRule_fix(self):
         rule = BpOrderRule()

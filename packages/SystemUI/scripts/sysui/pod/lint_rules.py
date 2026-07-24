@@ -372,10 +372,22 @@ class BpOrderRule(AndroidBpRule):
         "testRes",
     ]
 
+    def _get_sort_index(self, module):
+        if module.module_type == "package":
+            return -1
+
+        name_prop = module.get("name")
+        if name_prop:
+            name = name_prop.value.value
+            for idx, s in enumerate(BpOrderRule.ORDER):
+                if name.endswith(f"_{s}"):
+                    return idx
+
+        return len(BpOrderRule.ORDER)
+
     def _check_inner(self, parsed, lint_collector, result_factory):
         first_module_checked = False
-
-        order_iter = iter(BpOrderRule.ORDER)
+        last_index = -1
 
         for module in parsed:
             if not isinstance(module, bp.parser.Module):
@@ -392,25 +404,15 @@ class BpOrderRule(AndroidBpRule):
             if not name_prop:
                 continue
 
-            name = name_prop.value.value
+            idx = self._get_sort_index(module)
+            if idx < last_index:
+                name = name_prop.value.value
+                lint_collector.add_error(result_factory(
+                    f"Pod module {name} does not appear in order. "
+                    f"The order should be {', '.join(BpOrderRule.ORDER)}"))
+                break
 
-            for suffix in order_iter:
-                if name.endswith(f"_{suffix}"):
-                    # We found the name in order.
-                    break
-            else:
-                # If we fail to break, that means we encountered a name out of order
-                # Or the name does not match one of our known suffixes.
-                if not any((name.endswith(f"_{s}") for s in BpOrderRule.ORDER)):
-                    # This rule does not validate module names. As long as they're at the end,
-                    # we let it pass. The outer loop will continue if there are more modules,
-                    # possibly resulting in a failure later.
-                    pass
-                else:
-                    lint_collector.add_error(result_factory(
-                        f"Pod module {name} does not appear in order. "
-                        f"The order should be {', '.join(BpOrderRule.ORDER)}"))
-                    break
+            last_index = idx
 
     def has_fix(self):
         return True
@@ -433,21 +435,7 @@ class BpOrderRule(AndroidBpRule):
         # trailing represents footnote comments or other non-module content.
         trailing = current_chunk
 
-        def get_sort_index(chunk):
-            module = chunk[-1]
-            if module.module_type == "package":
-                return -1
-
-            name_prop = module.get("name")
-            if name_prop:
-                name = name_prop.value.value
-                for idx, s in enumerate(BpOrderRule.ORDER):
-                    if name.endswith(f"_{s}"):
-                        return idx
-
-            return len(BpOrderRule.ORDER)
-
-        chunks.sort(key=get_sort_index)
+        chunks.sort(key=lambda chunk: self._get_sort_index(chunk[-1]))
 
         reordered = []
         for chunk in chunks:
