@@ -20,6 +20,8 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.content.Context
+import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
 import android.os.Trace
@@ -37,6 +39,9 @@ import androidx.core.util.isNotEmpty
 import androidx.core.util.plus
 import androidx.core.util.putAll
 import androidx.core.util.size
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
@@ -55,6 +60,7 @@ import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_EXIT_
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
+import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
@@ -67,11 +73,14 @@ import kotlin.jvm.optionals.getOrNull
  * and other transitions that originate both within and outside shell.
  */
 class DesktopModeLoggerTransitionObserver(
+    private val context: Context,
     shellInit: ShellInit,
     private val desktopModeEventLogger: DesktopModeEventLogger,
     private val desktopTasksLimiter: Optional<DesktopTasksLimiter>,
     desktopState: DesktopState,
     private val desksOrganizer: DesksOrganizer,
+    @ShellMainThread private val mainHandler: Handler,
+    private val interactionJankMonitor: InteractionJankMonitor,
 ) : Transitions.TransitionObserver {
 
     init {
@@ -97,6 +106,9 @@ class DesktopModeLoggerTransitionObserver(
     private var focusedFreeformTask: TaskInfo? = null
 
     @VisibleForTesting var isSessionActive: Boolean = false
+
+    // Caching the started keyboard CUJ on transition ready so we can end it on transition finish.
+    private val ongoingKeyboardShortcutCuj = mutableMapOf<IBinder, Int>()
 
     fun onInit() {
         SystemProperties.set(
@@ -157,16 +169,89 @@ class DesktopModeLoggerTransitionObserver(
             postTransitionVisibleFreeformTasks = postTransitionVisibleFreeformTasks,
             newFocusedFreeformTask = getNewFocusedFreeformTask(info),
         )
+        startKeyboardShortcutModeChangeJankCuj(info, transition)
         desktopModeEventLogger.logSessionExitIfNeeded()
         wasPreviousTransitionExitToOverview = info.isExitToRecentsTransition()
     }
 
     override fun onTransitionStarting(transition: IBinder) {}
 
-    override fun onTransitionMerged(merged: IBinder, playing: IBinder) {}
+    override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
+        mergeKeyboardShortcutJankCuj(merged, playing)
+    }
 
     override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
         desktopModeEventLogger.logSessionExitIfNeeded()
+        endKeyboardShortcutJankCuj(transition, aborted)
+    }
+
+    private fun startKeyboardShortcutModeChangeJankCuj(info: TransitionInfo, transition: IBinder) {
+        val isEnter =
+            when (info.type) {
+                TRANSIT_ENTER_DESKTOP_FROM_KEYBOARD_SHORTCUT -> true
+                TRANSIT_EXIT_DESKTOP_MODE_KEYBOARD_SHORTCUT -> false
+                else -> return
+            }
+
+        val changedDeskIds =
+            info.changes
+                .filter { change -> desksOrganizer.isDeskChange(change) }
+                .mapNotNull { change -> change.taskInfo?.taskId }
+
+        if (changedDeskIds.isEmpty()) {
+            return
+        }
+
+        val taskChange =
+            info.changes.find { change ->
+                val deskAtEnd = desksOrganizer.getDeskAtEnd(change)
+                val enteringAndInDesk = isEnter && deskAtEnd in changedDeskIds
+                val exitingAndNotInDesk = !isEnter && deskAtEnd == null
+                (change.taskInfo?.isVisibleRequested == true) &&
+                    (enteringAndInDesk || exitingAndNotInDesk)
+            }
+
+        if (taskChange == null) {
+            return
+        }
+
+        val cuj =
+            if (isEnter) CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT
+            else CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT
+
+        val success =
+            interactionJankMonitor.begin(
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cuj,
+                    context,
+                    taskChange.leash,
+                    mainHandler,
+                )
+            )
+        if (success) ongoingKeyboardShortcutCuj[transition] = cuj
+    }
+
+    private fun mergeKeyboardShortcutJankCuj(merged: IBinder, playing: IBinder) {
+        val mergedCuj = ongoingKeyboardShortcutCuj.remove(merged) ?: return
+
+        val playingCuj = ongoingKeyboardShortcutCuj[playing]
+        if (playingCuj == null) {
+            ongoingKeyboardShortcutCuj[playing] = mergedCuj
+            return
+        }
+
+        if (playingCuj != mergedCuj) {
+            interactionJankMonitor.cancel(mergedCuj)
+        }
+    }
+
+    private fun endKeyboardShortcutJankCuj(transition: IBinder, aborted: Boolean) {
+        val cuj = ongoingKeyboardShortcutCuj.remove(transition) ?: return
+        if (aborted) {
+            interactionJankMonitor.cancel(cuj)
+        } else {
+            interactionJankMonitor.end(cuj)
+        }
     }
 
     fun onTaskVanished(taskInfo: RunningTaskInfo) {
@@ -399,8 +484,9 @@ class DesktopModeLoggerTransitionObserver(
         if (transitionInfo?.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE) {
             return MinimizeReason.TASK_LIMIT
         }
-        val minimizingTask =
-            transition?.let { desktopTasksLimiter.getOrNull()?.getMinimizingTask(transition) }
+        val minimizingTask = transition?.let {
+            desktopTasksLimiter.getOrNull()?.getMinimizingTask(transition)
+        }
         if (minimizingTask?.taskIds?.any { it == taskInfo.taskId } ?: false) {
             return minimizingTask.minimizeReason
         }
@@ -408,8 +494,9 @@ class DesktopModeLoggerTransitionObserver(
     }
 
     private fun getUnminimizeReason(transition: IBinder?, taskInfo: TaskInfo): UnminimizeReason? {
-        val unminimizingTask =
-            transition?.let { desktopTasksLimiter.getOrNull()?.getUnminimizingTask(transition) }
+        val unminimizingTask = transition?.let {
+            desktopTasksLimiter.getOrNull()?.getUnminimizingTask(transition)
+        }
         if (unminimizingTask?.taskIds?.any { it == taskInfo.taskId } ?: false) {
             return unminimizingTask.unminimizeReason
         }
