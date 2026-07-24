@@ -51,8 +51,6 @@ import kotlinx.coroutines.CoroutineScope
  * cancelled in the background, so any teardown logic should be threadsafe. Cancelling on the main
  * thread is not feasible as it would cause jank.
  */
-@PerDisplaySingleton
-@Subcomponent(modules = [PerDisplaySystemUIModule::class])
 interface SystemUIDisplaySubcomponent {
 
     @get:DisplayAware val systemDecorationsSubcomponentRepo: SystemDecorationsSubcomponentRepository
@@ -103,7 +101,6 @@ interface SystemUIDisplaySubcomponent {
 
     @get:DisplayAware val foldPostureInteractor: FoldPostureInteractor
 
-    @Subcomponent.Factory
     interface Factory {
         fun create(@BindsInstance @DisplayId displayId: Int): SystemUIDisplaySubcomponent
     }

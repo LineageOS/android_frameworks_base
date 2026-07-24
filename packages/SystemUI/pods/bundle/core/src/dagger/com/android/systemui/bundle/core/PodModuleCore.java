@@ -27,7 +27,6 @@ import dagger.Module;
  * In general, only core infrastructure functionality should be included in this module. Features
  * and other variant-specific code should be added to variant bundles such as PodModulePhone.
  */
-
 @Module(
         includes = {
             // go/keep-sorted start

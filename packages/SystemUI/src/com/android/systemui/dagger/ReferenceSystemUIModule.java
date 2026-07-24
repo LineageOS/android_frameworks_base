@@ -38,8 +38,6 @@ import com.android.systemui.communal.dagger.CommunalStartableModule;
 import com.android.systemui.communal.posturing.dagger.PosturingModule;
 import com.android.systemui.coroutine.CoroutineDumperModule;
 import com.android.systemui.cursorposition.CursorPositionModule;
-import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent;
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent;
 import com.android.systemui.display.data.repository.DisplayPhoneModule;
 import com.android.systemui.display.ui.viewmodel.ConnectingDisplayViewModel;
 import com.android.systemui.display.wireless.dagger.WirelessConnectedDisplaysModule;
@@ -204,15 +202,8 @@ import javax.inject.Provider;
         CursorPositionModule.class,
         WirelessConnectedDisplaysModule.class,
         QuickActionsAvDataModule.class,
-}, subcomponents = {
-        ReferenceSysUIDisplaySubcomponent.class
 })
 public abstract class ReferenceSystemUIModule {
-
-    @Binds
-    abstract SystemUIDisplaySubcomponent.Factory systemUIDisplaySubcomponentFactory(
-            ReferenceSysUIDisplaySubcomponent.Factory factory);
-
     @SysUISingleton
     @Provides
     @Named(LEAK_REPORT_EMAIL_NAME)
