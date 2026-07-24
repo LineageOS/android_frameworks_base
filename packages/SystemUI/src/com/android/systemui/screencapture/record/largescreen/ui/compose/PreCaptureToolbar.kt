@@ -16,12 +16,15 @@
 
 package com.android.systemui.screencapture.record.largescreen.ui.compose
 
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toAndroidRect
@@ -189,7 +192,10 @@ fun PreCaptureToolbar(
                 }
                 .graphicsLayer { alpha = viewModel.toolbarOpacity },
     ) {
-        Row {
+        Row(
+            modifier = Modifier.width(IntrinsicSize.Max),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             CaptureSettingsMenu(
                 viewModel,
                 screenRecordingSelected = selectedCaptureType == ScreenCaptureType.RECORDING,
