@@ -40,8 +40,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.ContextHint;
@@ -49,6 +51,8 @@ import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.PromptRequest;
+import android.service.personalcontext.insight.PromptResponse;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
@@ -177,6 +181,25 @@ public final class PersonalContextManager {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final String EXTRA_FEEDBACK_REQUEST =
             "android.service.personalcontext.extra.FEEDBACK_REQUEST";
+
+    /**
+     * Intent Extra: The chosen {@link ContextInsight} from a prompt.
+     *
+     * <p>This is a {@link ContextInsight} extra.
+     */
+    @Hide
+    public static final String EXTRA_PROMPT_CHOSEN_INSIGHT =
+            "android.service.personalcontext.extra.PROMPT_CHOSEN_INSIGHT";
+
+    /**
+     * Intent Extra: The {@link PromptRequest} associated with a prompt.
+     *
+     * <p>This is a {@link PromptRequest} extra.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final String EXTRA_PROMPT_REQUEST =
+            "android.service.personalcontext.extra.PROMPT_REQUEST";
 
     private final Context mContext;
     private final IPersonalContextManager mService;
@@ -830,6 +853,24 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Responds to a prompt with the chosen insight.
+     *
+     * @param promptResponse the response containing the chosen insight
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void respondToPrompt(@NonNull PromptResponse promptResponse) {
+        requireNonNull(promptResponse);
+        final ResultReceiver receiver = promptResponse.getPromptRequest().getResultReceiver();
+        final Bundle bundle = new Bundle();
+        if (promptResponse.getContextInsight() != null) {
+            bundle.putParcelable(EXTRA_PROMPT_CHOSEN_INSIGHT,
+                    new ContextInsightWrapper(promptResponse.getContextInsight()));
+        }
+        receiver.send(0, bundle);
     }
 
     /**
