@@ -22,6 +22,7 @@ import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.content.ClipData;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
@@ -218,4 +219,24 @@ public abstract class DataLeakPreventionManagerInternal {
      */
     public abstract DataLeakPreventionVerdict checkContentUriPermissionCheck(
             @NonNull Uri uri, int targetUid, @Nullable Bundle extras);
+
+    /**
+     * Evaluates whether an intent sharing action (such as an activity launch or a result Intent) is
+     * allowed under Data Leak Prevention policies.
+     *
+     * @param sourceUserId the ID of the user owning the application launching the activity or
+     *     returning the result
+     * @param sourcePackage the package name of the source application providing the intent
+     * @param targetUserId the ID of the user profile where the target application will run or
+     *     receive the result
+     * @param targetPackage the package name of the target application receiving the intent
+     * @param intent the {@link Intent} being tested for potential data transfer
+     * @return the {@link DataLeakPreventionVerdict} indicating if the intent sharing is allowed
+     */
+    public abstract DataLeakPreventionVerdict checkIntentSharingAction(
+            @UserIdInt int sourceUserId,
+            @Nullable String sourcePackage,
+            @UserIdInt int targetUserId,
+            @Nullable String targetPackage,
+            @Nullable Intent intent);
 }
