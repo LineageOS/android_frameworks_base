@@ -462,6 +462,8 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     /**
      * Main log method, do not call directly.
      */
+    private static final Object[] EMPTY_OBJECT_ARRAY = new Object[0];
+
     @VisibleForTesting
     @Override
     public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
@@ -469,7 +471,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             @Nullable Object[] args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
             final int level = logLevel.nativeLevel;
-            final Object[] argsSafety = args == null ? new Object[0] : args;
+            final Object[] argsSafety = args == null ? EMPTY_OBJECT_ARRAY : args;
             ProtoLogNative.log(tr, level, group.getTag(), messageHash, paramsMask, argsSafety);
 
             if (group.isLogToLogcat()) {
@@ -494,7 +496,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             @NonNull Object... args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
             final int level = logLevel.nativeLevel;
-            final Object[] argsSafety = args == null ? new Object[0] : args;
+            final Object[] argsSafety = args == null ? EMPTY_OBJECT_ARRAY : args;
             ProtoLogNative.log(tr, level, group.getTag(), messageString, argsSafety);
 
             if (group.isLogToLogcat()) {
@@ -507,7 +509,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             log(tr, logLevel, group, new Message(messageString), args);
         } catch (InvalidFormatStringException e) {
             Slog.wtf(LOG_TAG, "Invalid protolog string format", e);
-            log(tr, logLevel, group, new Message("INVALID MESSAGE"), new Object[0]);
+            log(tr, logLevel, group, new Message("INVALID MESSAGE"), EMPTY_OBJECT_ARRAY);
         }
     }
 
@@ -780,6 +782,10 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             return;
         }
 
+        if (!isLoggable(tag, level)) {
+            return;
+        }
+
         String messageString = getLogcatMessageString(message);
         logToLogcat(tr, tag, level, messageString, args);
     }
@@ -799,6 +805,18 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             message = messageString;
         }
         passToLogcat(tr, tag, level, message);
+    }
+
+    private static boolean isLoggable(@NonNull String tag, @NonNull LogLevel level) {
+        int priority = switch (level) {
+            case VERBOSE -> Log.VERBOSE;
+            case DEBUG -> Log.DEBUG;
+            case INFO -> Log.INFO;
+            case WARN -> Log.WARN;
+            case ERROR -> Log.ERROR;
+            case WTF -> Log.ASSERT;
+        };
+        return Log.isLoggable(tag, priority);
     }
 
     private void logToProto(@NonNull LogLevel level, @NonNull IProtoLogGroup logGroup,

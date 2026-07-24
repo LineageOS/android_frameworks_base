@@ -187,7 +187,8 @@ public:
           : mEnv(env),
             mParamsMask(paramsMask),
             mArgCount(argCount),
-            mPrimitiveArgsPtr(primitiveArgs ? env->GetLongArrayElements(primitiveArgs, nullptr)
+            mPrimitiveArgsPtr(primitiveArgs && argCount > 0
+                                            ? env->GetLongArrayElements(primitiveArgs, nullptr)
                                             : nullptr),
             mStringArgs(stringArgs),
             mPrimitiveArgs(primitiveArgs),
