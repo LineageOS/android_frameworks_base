@@ -62,6 +62,7 @@ import android.graphics.RectF;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.SurfaceControl;
 import android.view.ViewRootImpl;
@@ -450,6 +451,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
     public void testConvertFromBubble() {
         when(mTransitions.startTransition(anyInt(), any(), any())).thenReturn(mock(IBinder.class));
         final ActivityManager.RunningTaskInfo taskInfo = setupBubble();
@@ -480,6 +482,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
     public void testConvertFromBubble_flagEnabled_updatesStartAbsBounds() {
         when(mTransitions.startTransition(anyInt(), any(), any())).thenReturn(mock(IBinder.class));
         final ActivityManager.RunningTaskInfo taskInfo = setupBubble();
@@ -517,6 +520,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
     public void testConvertFromBubble_resetsExcludeTaskFromRecents() {
         final ActivityManager.RunningTaskInfo taskInfo = setupBubble();
         final BubbleTransitions.BubbleTransition bt = mBubbleTransitions.startConvertFromBubble(
@@ -630,11 +634,13 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
     public void convertFloatingBubbleToFullscreen_change() {
         convertFloatingBubbleToFullscreen(TRANSIT_CHANGE);
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
     public void convertFloatingBubbleToFullscreen_toFront() {
         convertFloatingBubbleToFullscreen(TRANSIT_TO_FRONT);
     }

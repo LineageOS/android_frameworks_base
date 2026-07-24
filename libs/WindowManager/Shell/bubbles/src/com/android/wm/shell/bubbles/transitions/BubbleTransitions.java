@@ -382,6 +382,9 @@ public class BubbleTransitions {
      */
     public BubbleTransition startConvertFromBubble(Bubble bubble,
             TaskInfo taskInfo) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new DraggedBubbleExitPlanner(this, bubble, TRANSIT_CHANGE);
+        }
         return new ConvertFromBubble(bubble, taskInfo);
     }
 
@@ -406,7 +409,7 @@ public class BubbleTransitions {
     /** Starts a transition that converts a dragged bubble icon to a full screen task. */
     public BubbleTransition startDraggedBubbleIconToFullscreen(Bubble bubble, Point dropLocation) {
         if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            return new DraggedBubbleExitPlanner(this, bubble, dropLocation);
+            return new DraggedBubbleExitPlanner(this, bubble, TRANSIT_TO_FRONT, dropLocation);
         }
         return new DraggedBubbleIconToFullscreen(bubble, dropLocation);
     }
@@ -457,8 +460,14 @@ public class BubbleTransitions {
      * Plucks the task-surface out of an ancestor view while making the view invisible. This helper
      * attempts to do this seamlessly (ie. view becomes invisible in sync with task reparent).
      */
-    private void pluck(SurfaceControl taskLeash, View fromView, SurfaceControl dest,
-            float destX, float destY, float cornerRadius, SurfaceControl.Transaction t,
+    void pluck(
+            SurfaceControl taskLeash,
+            View fromView,
+            SurfaceControl dest,
+            float destX,
+            float destY,
+            float cornerRadius,
+            SurfaceControl.Transaction t,
             Runnable onPlucked) {
         SurfaceControl.Transaction pluckT = new SurfaceControl.Transaction();
         pluckT.reparent(taskLeash, dest);
