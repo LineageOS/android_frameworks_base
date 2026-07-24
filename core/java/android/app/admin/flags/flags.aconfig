@@ -415,7 +415,7 @@ flag {
   is_exported: true
   namespace: "enterprise"
   description: "Enable the policy streamlining subscriptions APIs."
-  bug: "434919316"
+  bug: "521793346"
 }
 
 flag {
@@ -464,7 +464,7 @@ flag {
   name: "policy_streamlining_screen_capture"
   namespace: "enterprise"
   description: "Redirect set/getScreenCaptureDisabled to the generic set/getPolicy APIs"
-  bug: "434919316"
+  bug: "491048428"
 }
 
 flag {
@@ -563,7 +563,7 @@ flag {
   name: "policy_streamlining_auto_time"
   namespace: "enterprise"
   description: "Redirect set/getAutoTimeEnabled to the generic set/getPolicy APIs."
-  bug: "434919316"
+  bug: "491048428"
   is_exported: true
 }
 
@@ -616,7 +616,7 @@ flag {
   name: "policy_streamlining_auto_time_zone"
   namespace: "enterprise"
   description: "Redirect set/getAutoTimeZoneEnabled to the generic set/getPolicy APIs."
-  bug: "434919316"
+  bug: "491048428"
   is_exported: true
 }
 
@@ -663,7 +663,7 @@ flag {
   name: "policy_streamlining_keyguard_status"
   namespace: "enterprise"
   description: "Redirect setKeyguardDisabled to the generic setPolicy APIs"
-  bug: "434919316"
+  bug: "491048428"
   is_exported: true
 }
 
@@ -696,7 +696,7 @@ flag {
   is_exported: true
   namespace: "enterprise"
   description: "Policy streamlining for the SCREEN_CAPTURE API."
-  bug: "434919316"
+  bug: "491048428"
 }
 
 flag {
