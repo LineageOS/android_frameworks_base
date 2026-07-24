@@ -435,7 +435,8 @@ public final class DisplayManagerService extends SystemService {
     private final HighBrightnessModeMetadataMapper mHighBrightnessModeMetadataMapper =
             new HighBrightnessModeMetadataMapper();
 
-    private final ModeRequestManager mModeRequestManager;
+    @VisibleForTesting
+    final ModeRequestManager mModeRequestManager;
 
     // List of all currently registered display adapters.
     private final ArrayList<DisplayAdapter> mDisplayAdapters = new ArrayList<>();
@@ -3463,37 +3464,67 @@ public final class DisplayManagerService extends SystemService {
         if (mModeRequestManager.hasActiveRequests()) {
             Slog.w(ModeRequestManager.TAG, "There is an ongoing mode change request. "
                     + "This request is saved and will be processed later.");
-            mModeRequestManager.addNewPendingRequests(requests);
+            mModeRequestManager.addNewPendingRequests(requests, mUserPreferredMode);
             return;
         }
         synchronized (mSyncRoot) {
             boolean requestSuccessful =
-                    mLogicalDisplayMapper.onUserPreferredModesRequestedLocked(requests);
+                    mLogicalDisplayMapper.onUserPreferredModesRequestedLocked(requests,
+                            mUserPreferredMode);
 
             if (requestSuccessful) {
+                if (mModeRequestManager.isRollingBack()) {
+                    restoreGlobalUserPreferredModeLocked();
+                }
                 AtomicBoolean changed = new AtomicBoolean(false);
                 Set<String> processedDisplays = new HashSet<>();
                 for (ModeRequestManager.UserPreferredModeRequest request : requests) {
                     boolean storeMode = request.mStoreMode;
 
-                    DisplayDevice displayDevice = getDeviceForDisplayLocked(request.mDisplayId);
-                    if (displayDevice == null) {
-                        Slog.w(ModeRequestManager.TAG, "Device not found for at least one"
-                                + " of the requested displays in a mode change. Requests cleared.");
-                        mModeRequestManager.onDisplayRemoved(request.mDisplayId);
-                        return;
+                    if (request.mDisplayId == Display.INVALID_DISPLAY) {
+                        mUserPreferredMode = request.mMode;
+                        if (storeMode) {
+                            storeModeLocked(Display.INVALID_DISPLAY, request.mMode);
+                        }
+                        // For a global request, set waitingForDeviceInfo once on INVALID_DISPLAY
+                        mModeRequestManager.waitingForDeviceInfo(Display.INVALID_DISPLAY);
+                        mLogicalDisplayMapper.forEachLocked((LogicalDisplay display) -> {
+                            DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
+                            if (device != null) {
+                                int displayId = display.getDisplayIdLocked();
+                                if (device.setUserPreferredDisplayModeLocked(request.mMode)) {
+                                    changed.set(true);
+                                }
+                                mModeRequestManager.storeMode(displayId,
+                                        device.getUserPreferredDisplayModeLocked());
+                                processedDisplays.add(device.getUniqueId());
+                            }
+                        });
+                    } else {
+                        DisplayDevice displayDevice = getDeviceForDisplayLocked(request.mDisplayId);
+                        if (displayDevice == null) {
+                            Slog.w(ModeRequestManager.TAG, "Device not found for at least one"
+                                    + " of the requested displays in a mode change."
+                                    + "Request removed.");
+                            mModeRequestManager.onDisplayRemoved(request.mDisplayId);
+                            return;
+                        }
+                        LogicalDisplay display =
+                                mLogicalDisplayMapper.getDisplayLocked(displayDevice);
+                        if (display != null) {
+                            if (storeMode) {
+                                storeModeLocked(request.mDisplayId, request.mMode);
+                            }
+                            int displayId = display.getDisplayIdLocked();
+                            mModeRequestManager.waitingForDeviceInfo(displayId);
+                            if (displayDevice.setUserPreferredDisplayModeLocked(request.mMode)) {
+                                changed.set(true);
+                            }
+                            mModeRequestManager.storeMode(displayId,
+                                    displayDevice.getUserPreferredDisplayModeLocked());
+                            processedDisplays.add(displayDevice.getUniqueId());
+                        }
                     }
-                    mModeRequestManager.waitingForDeviceInfo(request.mDisplayId);
-
-                    if (storeMode) {
-                        storeModeLocked(request.mDisplayId, request.mMode);
-                    }
-                    if (displayDevice.setUserPreferredDisplayModeLocked(request.mMode)) {
-                        changed.set(true);
-                    }
-                    processedDisplays.add(displayDevice.getUniqueId());
-                    mModeRequestManager.storeMode(request.mDisplayId,
-                            displayDevice.getUserPreferredDisplayModeLocked());
                 }
                 mDisplayDeviceRepo.forEachLocked(displayDevice -> {
                     if (!processedDisplays.contains(displayDevice.getUniqueId())
@@ -3505,9 +3536,8 @@ public final class DisplayManagerService extends SystemService {
                 if (changed.get()) {
                     mLogicalDisplayMapper.updateLogicalDisplaysLocked();
                     for (ModeRequestManager.UserPreferredModeRequest request : requests) {
-                        DisplayInfo displayInfo = getDisplayInfoInternal(request.mDisplayId,
-                                Process.myUid());
-                        if (!mModeRequestManager.infoUpdated(request.mDisplayId, displayInfo)) {
+                        if (!mModeRequestManager.infoUpdated(request.mDisplayId,
+                                displayId -> getDisplayInfoInternal(displayId, Process.myUid()))) {
                             mModeRequestManager.cancelAndRollback();
                             break;
                         }
@@ -3515,6 +3545,16 @@ public final class DisplayManagerService extends SystemService {
                 } else {
                     mModeRequestManager.clearRequests();
                 }
+            }
+        }
+    }
+
+    @GuardedBy("mSyncRoot")
+    private void restoreGlobalUserPreferredModeLocked() {
+        if (mModeRequestManager.isGlobalRequestInProgress()) {
+            mUserPreferredMode = mModeRequestManager.getGlobalPriorUserPreferredMode();
+            if (mModeRequestManager.shouldRestoreGlobalSettingsOnRollback()) {
+                storeModeLocked(Display.INVALID_DISPLAY, mUserPreferredMode);
             }
         }
     }
