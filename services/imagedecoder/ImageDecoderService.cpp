@@ -30,6 +30,7 @@
 #include <aidl/android/graphics/NinePatchInfo.h>
 #include <android/binder_ibinder.h>
 #include <android/native_service.h>
+#include <cinttypes>
 #include <cutils/ashmem.h>
 #include <fcntl.h>
 #include <hwui/Bitmap.h>
@@ -272,43 +273,10 @@ public:
     ndk::ScopedAStatus createDecoder(const ndk::ScopedFileDescriptor& pfd, int64_t offset,
                                      int64_t length, bool preferAnimation,
                                      ImageDecoderInfo* aidlReturn) override {
-        int descriptor = pfd.get();
-        if (descriptor < 0) {
-            return ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
-                    static_cast<int32_t>(SandboxError::kSourceMalformedData),
-                        "Invalid file descriptor");
-        }
-
-        // We must dup the FD because SkFILEStream will take ownership and fclose it.
-        int dupDescriptor = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
-        if (dupDescriptor < 0) {
-            return ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
-                    static_cast<int32_t>(SandboxError::kSourceMalformedData),
-                        "Failed to dup file descriptor");
-        }
-
-        if (offset > 0) {
-            if (lseek(dupDescriptor, offset, SEEK_SET) == -1) {
-                close(dupDescriptor);
-                return ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
-                        static_cast<int32_t>(SandboxError::kSourceMalformedData),
-                            "Failed to seek file descriptor");
-            }
-        }
-
-        FILE* file = fdopen(dupDescriptor, "r");
-        if (file == NULL) {
-            close(dupDescriptor);
-            return ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
-                    static_cast<int32_t>(SandboxError::kSourceMalformedData),
-                        "Could not open file");
-        }
-
-        std::unique_ptr<SkFILEStream> fileStream;
-        if (length <= 0) {
-            fileStream.reset(new SkFILEStream(file));
-        } else {
-            fileStream.reset(new SkFILEStream(file, length));
+        ndk::ScopedAStatus streamError;
+        auto fileStream = createStreamFromPfd(pfd, offset, length, streamError);
+        if (!fileStream) {
+            return streamError;
         }
 
         sk_sp<NinePatchPeeker> peeker(new NinePatchPeeker);
@@ -388,6 +356,61 @@ public:
               aidlReturn->mimeType.c_str());
 
         return ndk::ScopedAStatus::ok();
+    }
+private:
+    // negative offsets are not allowed
+    static std::unique_ptr<SkFILEStream> createStreamFromPfd(
+            const ndk::ScopedFileDescriptor& pfd, int64_t offset, int64_t length,
+            ndk::ScopedAStatus& outError) {
+        int descriptor = pfd.get();
+        if (descriptor < 0) {
+            outError = ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    static_cast<int32_t>(SandboxError::kSourceMalformedData),
+                    "Invalid file descriptor");
+            return nullptr;
+        }
+
+        if (offset < 0) {
+            outError = ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    static_cast<int32_t>(SandboxError::kSourceMalformedData),
+                    "Invalid negative offset");
+            return nullptr;
+        }
+
+        int dupDescriptor = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
+        if (dupDescriptor < 0) {
+            SkString msg;
+            msg.printf("Failed to dup file descriptor: %s", strerror(errno));
+            outError = ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    static_cast<int32_t>(SandboxError::kSourceMalformedData), msg.c_str());
+            return nullptr;
+        }
+
+        if (offset > 0 && lseek(dupDescriptor, offset, SEEK_SET) == -1) {
+            SkString msg;
+            msg.printf("Failed to seek file descriptor to offset %" PRId64 ": %s", offset,
+                    strerror(errno));
+            close(dupDescriptor);
+            outError = ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    static_cast<int32_t>(SandboxError::kSourceMalformedData), msg.c_str());
+            return nullptr;
+        }
+
+        FILE* file = fdopen(dupDescriptor, "r");
+        if (file == nullptr) {
+            SkString msg;
+            msg.printf("Could not open file from descriptor: %s", strerror(errno));
+            close(dupDescriptor);
+            outError = ndk::ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    static_cast<int32_t>(SandboxError::kSourceMalformedData), msg.c_str());
+            return nullptr;
+        }
+
+        if (length <= 0) {
+            return std::make_unique<SkFILEStream>(file);
+        } else {
+            return std::make_unique<SkFILEStream>(file, static_cast<size_t>(length));
+        }
     }
 };
 
