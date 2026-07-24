@@ -89,8 +89,8 @@ public class InstallInstalling extends Activity {
                     }
                 });
 
-        ApplicationInfo appInfo = getIntent()
-                .getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO);
+        ApplicationInfo appInfo = getIntent().getParcelableExtra(
+                PackageUtil.INTENT_ATTR_APPLICATION_INFO, ApplicationInfo.class);
         mPackageURI = getIntent().getData();
 
         if (PackageInstallerActivity.SCHEME_PACKAGE.equals(mPackageURI.getScheme())) {

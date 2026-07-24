@@ -395,7 +395,7 @@ public class PackageInstallerActivity extends Activity {
 
         mCallingPackage = intent.getStringExtra(EXTRA_CALLING_PACKAGE);
         mCallingAttributionTag = intent.getStringExtra(EXTRA_CALLING_ATTRIBUTION_TAG);
-        mSourceInfo = intent.getParcelableExtra(EXTRA_ORIGINAL_SOURCE_INFO);
+        mSourceInfo = intent.getParcelableExtra(EXTRA_ORIGINAL_SOURCE_INFO, ApplicationInfo.class);
         mOriginatingUid = intent.getIntExtra(Intent.EXTRA_ORIGINATING_UID, Process.INVALID_UID);
         mOriginatingPackage = (mOriginatingUid != Process.INVALID_UID)
                 ? getPackageNameForUid(mOriginatingUid) : null;
@@ -443,8 +443,8 @@ public class PackageInstallerActivity extends Activity {
             // session id.
             mSessionId = -1;
             packageSource = intent.getData();
-            mOriginatingURI = intent.getParcelableExtra(Intent.EXTRA_ORIGINATING_URI);
-            mReferrerURI = intent.getParcelableExtra(Intent.EXTRA_REFERRER);
+            mOriginatingURI = intent.getParcelableExtra(Intent.EXTRA_ORIGINATING_URI, Uri.class);
+            mReferrerURI = intent.getParcelableExtra(Intent.EXTRA_REFERRER, Uri.class);
             mPendingUserActionReason = PackageInstaller.REASON_CONFIRM_PACKAGE_CHANGE;
         }
 
