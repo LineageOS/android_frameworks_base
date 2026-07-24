@@ -152,23 +152,9 @@ object ShadeHeader {
         val CollapsedContentStart = ElementKey("ShadeHeaderCollapsedContentStart")
         val CollapsedContentEnd = ElementKey("ShadeHeaderCollapsedContentEnd")
         val PrivacyChip = ElementKey("PrivacyChip", contentPicker = LowestZIndexContentPicker)
-        val Clock =
-            ElementKey(
-                "ShadeHeaderClock",
-                contentPicker =
-                    object : ElementContentPicker {
-                        override fun contentDuringTransition(
-                            element: ElementKey,
-                            transition: TransitionState.Transition,
-                            fromContentZIndex: Long,
-                            toContentZIndex: Long,
-                        ): ContentKey {
-                            return Scenes.Shade
-                        }
-                    },
-            )
+        val Clock = ElementKey("ShadeHeaderClock", contentPicker = createShadeContentPicker())
         val ShadeCarrierGroup = ElementKey("ShadeCarrierGroup")
-        val AgentIcon = ElementKey("ShadeAgentIcon")
+        val AgentIcon = ElementKey("ShadeAgentIcon", contentPicker = createShadeContentPicker())
     }
 
     enum class LayoutId {
@@ -359,7 +345,7 @@ fun ContentScope.ExpandedShadeHeader(
 
     val agentIconSceneViewModel =
         viewModel.agentIconSceneViewModelFactory
-            .takeIf { StatusBarAgentIcon.isEnabled }
+            .takeIf { ShadeHeader.AgentIcon.isEnabled }
             ?.let { factory ->
                 rememberViewModel("expanded_header_agent_icon_scene_viewmodel") { factory.create() }
             }
@@ -1288,4 +1274,17 @@ private fun shouldUseExpandedFormat(state: SceneTransitionLayoutState): Boolean 
         (state is TransitionState.Transition &&
             ((state.isTransitioning(to = Scenes.QuickSettings) && state.progress >= 0.5) ||
                 (state.isTransitioning(from = Scenes.QuickSettings) && state.progress <= 0.5)))
+}
+
+private fun createShadeContentPicker(): ElementContentPicker {
+    return object : ElementContentPicker {
+        override fun contentDuringTransition(
+            element: ElementKey,
+            transition: TransitionState.Transition,
+            fromContentZIndex: Long,
+            toContentZIndex: Long,
+        ): ContentKey {
+            return Scenes.Shade
+        }
+    }
 }
