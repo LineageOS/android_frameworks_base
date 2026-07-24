@@ -84,7 +84,6 @@ import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.topui.TopUiController;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 import com.android.systemui.util.kotlin.JavaAdapter;
-import com.android.systemui.Flags;
 
 import dagger.Lazy;
 
@@ -655,12 +654,7 @@ public class NotificationShadeWindowControllerImpl
     }
 
     private void applyWindowLayoutParams() {
-        // Avoid updating the window layout during a notification activity launch animation.
-        // Deferred updates execute cleanly once the animation finishes.
-        boolean isActivityLaunchInProgress = Flags.asyncNotificationLaunchIpc()
-                && mCurrentState.launchingActivityFromNotification;
-        if (mDeferWindowLayoutParams == 0 && !isActivityLaunchInProgress
-                && mLp != null && mLp.copyFrom(mLpChanged) != 0) {
+        if (mDeferWindowLayoutParams == 0 && mLp != null && mLp.copyFrom(mLpChanged) != 0) {
             Trace.beginSection("updateViewLayout");
             mWindowManager.updateViewLayout(mWindowRootView, mLp);
             Trace.endSection();
