@@ -42,6 +42,7 @@ import android.service.autofill.ValueFinder;
 import android.text.TextUtils;
 import android.util.Slog;
 import android.view.KeyEvent;
+import android.view.WindowManager;
 import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillManager;
 import android.view.autofill.IAutofillWindowPresenter;
@@ -456,8 +457,8 @@ public final class AutoFillUI {
     public void showFillDialog(@NonNull AutofillId focusedId, @NonNull FillResponse response,
             @Nullable String filterText, @Nullable String servicePackageName,
             @NonNull ComponentName componentName, @Nullable Drawable serviceIcon,
-            @NonNull AutoFillUiCallback callback, int sessionId, boolean compatMode,
-            @Nullable PresentationStatsEventLogger presentationStatsEventLogger,
+            @NonNull AutoFillUiCallback callback, @NonNull Context context, int sessionId,
+            boolean compatMode, @Nullable PresentationStatsEventLogger presentationStatsEventLogger,
             @NonNull Object sessionLock) {
         if (sVerbose) {
             Slog.v(TAG, "showFillDialog for "
@@ -477,9 +478,16 @@ public final class AutoFillUI {
                 return;
             }
             hideAllUiThread(callback);
-            mFillDialog = new DialogFillUi(mContext, response, focusedId, filterText,
+            Context dialogContext = mContext;
+            int displayId = mContext.getDisplayId();
+            if (com.android.window.flags.Flags.displayAwareAutofillDialog()) {
+                dialogContext = context.createWindowContext(
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null);
+                displayId = dialogContext.getDisplayId();
+            }
+            mFillDialog = new DialogFillUi(dialogContext, response, focusedId, filterText,
                     serviceIcon, servicePackageName, componentName,
-                    mUiModeMgr.isNightMode(mContext.getDisplayId()), new DialogFillUi.UiCallback() {
+                    mUiModeMgr.isNightMode(displayId), new DialogFillUi.UiCallback() {
                         @Override
                         public void onResponsePicked(FillResponse response) {
                             log(MetricsEvent.TYPE_DETAIL);
