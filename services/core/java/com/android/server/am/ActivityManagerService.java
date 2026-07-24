@@ -3517,8 +3517,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                     procs.get(i).transact(IBinder.SYSPROPS_TRANSACTION, data2, null,
                             Binder.FLAG_ONEWAY);
                 } catch (RemoteException e) {
+                } finally {
+                    data2.recycle();
                 }
-                data2.recycle();
             }
         }
         try {

@@ -3937,9 +3937,14 @@ public class PackageParser {
             } else if (tagName.equals("profileable")) {
                 sa = res.obtainAttributes(parser,
                         com.android.internal.R.styleable.AndroidManifestProfileable);
-                if (sa.getBoolean(
-                        com.android.internal.R.styleable.AndroidManifestProfileable_shell, false)) {
-                    ai.privateFlags |= ApplicationInfo.PRIVATE_FLAG_PROFILEABLE_BY_SHELL;
+                try {
+                    if (sa.getBoolean(
+                            com.android.internal.R.styleable
+                                    .AndroidManifestProfileable_shell, false)) {
+                        ai.privateFlags |= ApplicationInfo.PRIVATE_FLAG_PROFILEABLE_BY_SHELL;
+                    }
+                } finally {
+                    sa.recycle();
                 }
                 XmlUtils.skipCurrentTag(parser);
             } else {
@@ -4028,19 +4033,24 @@ public class PackageParser {
         TypedArray sa = res.obtainAttributes(parser,
                 com.android.internal.R.styleable.AndroidManifestApplication);
 
-        if (sa.getBoolean(
-                com.android.internal.R.styleable.AndroidManifestApplication_hasCode, true)) {
-            owner.splitFlags[splitIndex] |= ApplicationInfo.FLAG_HAS_CODE;
-        }
+        try {
+            if (sa.getBoolean(
+                    com.android.internal.R.styleable.AndroidManifestApplication_hasCode, true)) {
+                owner.splitFlags[splitIndex] |= ApplicationInfo.FLAG_HAS_CODE;
+            }
 
-        final String classLoaderName = sa.getString(
-                com.android.internal.R.styleable.AndroidManifestApplication_classLoader);
-        if (classLoaderName == null || ClassLoaderFactory.isValidClassLoaderName(classLoaderName)) {
-            owner.applicationInfo.splitClassLoaderNames[splitIndex] = classLoaderName;
-        } else {
-            outError[0] = "Invalid class loader name: " + classLoaderName;
-            mParseError = PackageManager.INSTALL_PARSE_FAILED_MANIFEST_MALFORMED;
-            return false;
+            final String classLoaderName = sa.getString(
+                    com.android.internal.R.styleable.AndroidManifestApplication_classLoader);
+            if (classLoaderName == null
+                    || ClassLoaderFactory.isValidClassLoaderName(classLoaderName)) {
+                owner.applicationInfo.splitClassLoaderNames[splitIndex] = classLoaderName;
+            } else {
+                outError[0] = "Invalid class loader name: " + classLoaderName;
+                mParseError = PackageManager.INSTALL_PARSE_FAILED_MANIFEST_MALFORMED;
+                return false;
+            }
+        } finally {
+            sa.recycle();
         }
 
         final int innerDepth = parser.getDepth();

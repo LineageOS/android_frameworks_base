@@ -519,6 +519,7 @@ public class DefaultItemAnimator extends SimpleItemAnimator {
         dispatchFinishedWhenDone();
     }
 
+    @SuppressWarnings("Recycle")
     private void resetAnimation(ViewHolder holder) {
         if (sDefaultInterpolator == null) {
             sDefaultInterpolator = new ValueAnimator().getInterpolator();

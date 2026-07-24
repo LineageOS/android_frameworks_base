@@ -254,60 +254,66 @@ public class FocusEventDebugView extends RelativeLayout {
     }
 
     private void handleKeyEvent(KeyEvent keyEvent) {
-        if (!showKeyPresses()) {
-            return;
-        }
+        try {
+            if (!showKeyPresses()) {
+                return;
+            }
 
-        final var identifier = new Pair<>(keyEvent.getDeviceId(), keyEvent.getScanCode());
-        final var container = KeyEvent.isModifierKey(keyEvent.getKeyCode())
-                ? mPressedModifierContainer
-                : mPressedKeyContainer;
-        PressedKeyView pressedKeyView = mPressedKeys.get(identifier);
-        switch (keyEvent.getAction()) {
-            case KeyEvent.ACTION_DOWN: {
-                if (pressedKeyView != null) {
-                    if (keyEvent.getRepeatCount() == 0) {
-                        Slog.w(TAG, "Got key down for "
-                                + KeyEvent.keyCodeToString(keyEvent.getKeyCode())
-                                + " that was already tracked as being down.");
+            final var identifier = new Pair<>(keyEvent.getDeviceId(), keyEvent.getScanCode());
+            final var container = KeyEvent.isModifierKey(keyEvent.getKeyCode())
+                    ? mPressedModifierContainer
+                    : mPressedKeyContainer;
+            PressedKeyView pressedKeyView = mPressedKeys.get(identifier);
+            switch (keyEvent.getAction()) {
+                case KeyEvent.ACTION_DOWN: {
+                    if (pressedKeyView != null) {
+                        if (keyEvent.getRepeatCount() == 0) {
+                            Slog.w(TAG, "Got key down for "
+                                    + KeyEvent.keyCodeToString(keyEvent.getKeyCode())
+                                    + " that was already tracked as being down.");
+                            break;
+                        }
+                        container.handleKeyRepeat(pressedKeyView);
                         break;
                     }
-                    container.handleKeyRepeat(pressedKeyView);
-                    break;
-                }
 
-                pressedKeyView = new PressedKeyView(mContext, getLabel(keyEvent));
-                mPressedKeys.put(identifier, pressedKeyView);
-                container.handleKeyPressed(pressedKeyView);
-                break;
-            }
-            case KeyEvent.ACTION_UP: {
-                if (pressedKeyView == null) {
-                    Slog.w(TAG, "Got key up for " + KeyEvent.keyCodeToString(keyEvent.getKeyCode())
-                            + " that was not tracked as being down.");
+                    pressedKeyView = new PressedKeyView(mContext, getLabel(keyEvent));
+                    mPressedKeys.put(identifier, pressedKeyView);
+                    container.handleKeyPressed(pressedKeyView);
                     break;
                 }
-                mPressedKeys.remove(identifier);
-                container.handleKeyRelease(pressedKeyView);
-                break;
+                case KeyEvent.ACTION_UP: {
+                    if (pressedKeyView == null) {
+                        Slog.w(TAG, "Got key up for "
+                                + KeyEvent.keyCodeToString(keyEvent.getKeyCode())
+                                + " that was not tracked as being down.");
+                        break;
+                    }
+                    mPressedKeys.remove(identifier);
+                    container.handleKeyRelease(pressedKeyView);
+                    break;
+                }
+                default:
+                    break;
             }
-            default:
-                break;
+        } finally {
+            keyEvent.recycle();
         }
-        keyEvent.recycle();
     }
 
     @VisibleForTesting
     void handleRotaryInput(MotionEvent motionEvent) {
-        if (!showRotaryInput()) {
-            return;
+        try {
+            if (!showRotaryInput()) {
+                return;
+            }
+
+            float scrollAxisValue = motionEvent.getAxisValue(MotionEvent.AXIS_SCROLL);
+            mRotaryInputValueView.updateValue(scrollAxisValue);
+            mRotaryInputGraphView.addValue(scrollAxisValue, motionEvent.getEventTime());
+        } finally {
+            motionEvent.recycle();
         }
-
-        float scrollAxisValue = motionEvent.getAxisValue(MotionEvent.AXIS_SCROLL);
-        mRotaryInputValueView.updateValue(scrollAxisValue);
-        mRotaryInputGraphView.addValue(scrollAxisValue, motionEvent.getEventTime());
-
-        motionEvent.recycle();
     }
 
     private static String getLabel(KeyEvent event) {

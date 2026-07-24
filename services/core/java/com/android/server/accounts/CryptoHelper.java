@@ -57,9 +57,13 @@ import javax.crypto.spec.IvParameterSpec;
     /* default */ Bundle encryptBundle(@NonNull Bundle bundle) throws GeneralSecurityException {
         Objects.requireNonNull(bundle, "Cannot encrypt null bundle.");
         Parcel parcel = Parcel.obtain();
-        bundle.writeToParcel(parcel, 0);
-        byte[] clearBytes = parcel.marshall();
-        parcel.recycle();
+        byte[] clearBytes;
+        try {
+            bundle.writeToParcel(parcel, 0);
+            clearBytes = parcel.marshall();
+        } finally {
+            parcel.recycle();
+        }
 
         Cipher cipher = Cipher.getInstance(CIPHER_ALGORITHM);
         cipher.init(Cipher.ENCRYPT_MODE, mEncryptionKey);
@@ -92,12 +96,15 @@ import javax.crypto.spec.IvParameterSpec;
         byte[] decryptedBytes = cipher.doFinal(encryptedBytes);
 
         Parcel decryptedParcel = Parcel.obtain();
-        decryptedParcel.unmarshall(decryptedBytes, 0, decryptedBytes.length);
-        decryptedParcel.setDataPosition(0);
-        Bundle decryptedBundle = new Bundle();
-        decryptedBundle.readFromParcel(decryptedParcel);
-        decryptedParcel.recycle();
-        return decryptedBundle;
+        try {
+            decryptedParcel.unmarshall(decryptedBytes, 0, decryptedBytes.length);
+            decryptedParcel.setDataPosition(0);
+            Bundle decryptedBundle = new Bundle();
+            decryptedBundle.readFromParcel(decryptedParcel);
+            return decryptedBundle;
+        } finally {
+            decryptedParcel.recycle();
+        }
     }
 
     private boolean verifyMac(@Nullable byte[] cipherArray, @Nullable byte[] iv, @Nullable byte[] macArray)
