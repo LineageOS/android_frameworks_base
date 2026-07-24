@@ -65,7 +65,8 @@ public class InstallSuccess extends Activity {
         } else {
             Intent intent = getIntent();
             ApplicationInfo appInfo =
-                    intent.getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO);
+                    intent.getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO,
+                            ApplicationInfo.class);
             mAppPackageName = appInfo.packageName;
             mAppSnippet = intent.getParcelableExtra(PackageInstallerActivity.EXTRA_APP_SNIPPET,
                     PackageUtil.AppSnippet.class);
