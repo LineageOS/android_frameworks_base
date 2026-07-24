@@ -1568,8 +1568,8 @@ public final class MediaSessionManager {
     }
 
     private static final class OnMediaKeyListenerImpl extends IOnMediaKeyListener.Stub {
-        private OnMediaKeyListener mListener;
-        private Handler mHandler;
+        private final OnMediaKeyListener mListener;
+        private final Handler mHandler;
 
         public OnMediaKeyListenerImpl(OnMediaKeyListener listener, Handler handler) {
             mListener = listener;
@@ -1578,20 +1578,18 @@ public final class MediaSessionManager {
 
         @Override
         public void onMediaKey(KeyEvent event, ResultReceiver result) {
-            if (mListener == null || mHandler == null) {
-                Log.w(TAG, "Failed to call media key listener." +
-                        " Either mListener or mHandler is null");
-                return;
-            }
             mHandler.post(new Runnable() {
                 @Override
                 public void run() {
-                    boolean handled = mListener.onMediaKey(event);
-                    Log.d(TAG, "The media key listener is returned " + handled);
-                    if (result != null) {
-                        result.send(
-                                handled ? RESULT_MEDIA_KEY_HANDLED : RESULT_MEDIA_KEY_NOT_HANDLED,
-                                null);
+                    int resultCode = RESULT_MEDIA_KEY_NOT_HANDLED;
+                    try {
+                        boolean handled = mListener.onMediaKey(event);
+                        Log.d(TAG, "The media key listener returned " + handled);
+                        if (handled) {
+                            resultCode = RESULT_MEDIA_KEY_HANDLED;
+                        }
+                    } finally {
+                        result.send(resultCode, null);
                     }
                 }
             });
