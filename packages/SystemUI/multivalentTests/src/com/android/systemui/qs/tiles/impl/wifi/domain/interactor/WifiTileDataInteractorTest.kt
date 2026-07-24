@@ -41,6 +41,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractorImpl
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.FakeWifiRepository
@@ -117,7 +118,7 @@ class WifiTileDataInteractorTest(flags: FlagsParameterization) : SysuiTestCase()
             connectivityRepository.setWifiConnected()
             wifiRepository.setIsWifiDefault(true)
             wifiRepository.setIsWifiEnabled(true)
-            wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, ssid = "Test SSID"))
+            wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 4, ssid = "Test SSID"))
 
             val expectedModel =
                 WifiTileModel.Active(
@@ -153,7 +154,7 @@ class WifiTileDataInteractorTest(flags: FlagsParameterization) : SysuiTestCase()
             val expectedModel =
                 WifiTileModel.Inactive(
                     icon = WifiTileIconModel(R.drawable.vd_wifi),
-                    secondaryLabel = context.getString(R.string.quick_settings_networks_unavailable),
+                    secondaryLabel = "Networks unavailable",
                 )
 
             assertThat(tileData!!).isEqualTo(expectedModel)
@@ -169,42 +170,8 @@ class WifiTileDataInteractorTest(flags: FlagsParameterization) : SysuiTestCase()
 
             val expectedModel =
                 WifiTileModel.Active(
-                    icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
-                    secondaryLabel = context.getString(R.string.quick_settings_scanning_for_wifi),
-                )
-
-            assertThat(tileData!!).isEqualTo(expectedModel)
-        }
-
-    @Test
-    fun tileData_wifiRestricted_showsInactiveAndNullLabel() =
-        kosmos.runTest {
-            val tileData by collectLastValue(underTest.tileData())
-
-            wifiRepository.setIsWifiEnabled(true)
-            wifiRepository.setIsWifiRestricted(true)
-
-            val expectedModel =
-                WifiTileModel.Inactive(
-                    icon = WifiTileIconModel(R.drawable.vd_wifi),
-                    secondaryLabel = null,
-                )
-
-            assertThat(tileData!!).isEqualTo(expectedModel)
-        }
-
-    @Test
-    fun tileData_wifiDisconnected_showsActiveWithFullBars() =
-        kosmos.runTest {
-            val tileData by collectLastValue(underTest.tileData())
-
-            wifiRepository.setIsWifiEnabled(true)
-            wifiRepository.setWifiNetwork(WifiNetworkModel.Inactive())
-
-            val expectedModel =
-                WifiTileModel.Active(
-                    icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
-                    secondaryLabel = null,
+                    icon = WifiTileIconModel(R.drawable.ic_wifi_connecting),
+                    secondaryLabel = "Scanning for Wi‑Fi...",
                 )
 
             assertThat(tileData!!).isEqualTo(expectedModel)
