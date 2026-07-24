@@ -116,6 +116,7 @@ public class ClipDataEncoderTest {
         assertNotNull(decodedDescription);
         assertEquals("label", decodedDescription.getLabel().toString());
         assertEquals(TIMESTAMP, decodedDescription.getTimestamp());
+        assertTrue(decodedDescription.isRemoteClipboard());
         assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
         assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN));
         assertFalse(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST));

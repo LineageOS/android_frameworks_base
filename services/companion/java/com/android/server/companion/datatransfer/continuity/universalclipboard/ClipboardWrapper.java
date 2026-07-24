@@ -29,6 +29,7 @@ import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LocalServices;
 import com.android.server.clipboard.ClipboardManagerInternal;
 
 import java.util.Objects;
@@ -92,16 +93,14 @@ public class ClipboardWrapper {
                             + " keep local clip");
             return;
         }
-
-        try {
-            mClipboard.setPrimaryClip(
-                    clipData,
-                    mContext.getOpPackageName(),
-                    mContext.getAttributionTag(),
-                    mUserId,
-                    mContext.getDeviceId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
+        ClipboardManagerInternal clipboardInternal =
+                LocalServices.getService(ClipboardManagerInternal.class);
+        if (clipboardInternal != null) {
+            clipboardInternal.setPrimaryClipFromRemoteClipboard(
+                    clipData, mContext.getOpPackageName(), mUserId, mContext.getDeviceId());
+            Slog.i(TAG, "Successfully set new remote clip");
+        } else {
+            Slog.e(TAG, "ClipboardManagerInternal not found");
         }
 
         synchronized (this) {
