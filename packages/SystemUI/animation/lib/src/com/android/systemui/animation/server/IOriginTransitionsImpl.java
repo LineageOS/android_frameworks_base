@@ -397,7 +397,10 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
         // obtain a clone of a RemoteTransition object without the filter. The binder will point to
         // the same remote object.
         private RemoteTransition cloneRemoteTransitionWithoutFilter(RemoteTransition original) {
-            return new RemoteTransition(original.getRemoteTransition(), original.getDebugName());
+            return new RemoteTransition(
+                    original.getRemoteTransition(),
+                    original.getAppThread(),
+                    original.getDebugName());
         }
 
         private void registerDefaultReturnTransition(
@@ -569,6 +572,7 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
                             mContext.getMainExecutor(),
                             transition.getRemoteTransition(),
                             this::onLaunchTransitionStarting),
+                    transition.getAppThread(),
                     transition.getDebugName());
         }
 
@@ -584,6 +588,7 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
                                 t.getRemoteTransition(),
                                 this::onReturnTransitionStarting))
                         .setDebugName(t.getDebugName())
+                        .setAppThread(t.getAppThread())
                         .setFilter(t.getFilter())
                 );
             }
