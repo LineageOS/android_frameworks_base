@@ -41,8 +41,10 @@ import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
 import com.android.compose.animation.scene.transformation.SharedElementPropertyTransformation
 import com.android.compose.animation.scene.transitions
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.HunTransition
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -80,7 +82,11 @@ internal val HeadlineTransitions = transitions {
         }
     ) {
         if (transition.isGoneTransition()) {
-            goneTransition()
+            if (HeadlineHunAnimation.isEnabled && transition.isHunTransition()) {
+                hunTransition()
+            } else {
+                goneTransition()
+            }
         } else if (transition.isBriefTransition()) {
             briefTransition()
         } else if (transition.isInitiatedByUserInput) {
@@ -240,6 +246,34 @@ private fun TransitionBuilder.briefTransition() {
 
     val appearingPillContent = appearingPillContent()
     fractionRange(start = 0.5f) { fade(appearingPillContent) }
+}
+
+// ===========================
+// ===== Hun transition =====
+// ===========================
+
+/** Whether this transition involves showing or hiding a HUN. */
+internal fun TransitionState.Transition.isHunTransition(): Boolean {
+    return HeadlineHunAnimation.isEnabled && key == HunTransition
+}
+
+/** The definition of the transition involving showing or hiding a HUN. */
+private fun TransitionBuilder.hunTransition() {
+    HeadlineHunAnimation.expectInNewMode()
+
+    val appearingPill = appearingPill()
+    val disappearingPill = disappearingPill()
+    val overflowDots = overflowDots()
+
+    if (transition.fromContent == GoneScene) {
+        spec = tween(300)
+        fractionRange(start = 0.8f) { fade(appearingPill) }
+        fractionRange(start = 0.8f) { fade(overflowDots) }
+    } else {
+        spec = tween(50)
+        fade(disappearingPill)
+        fade(overflowDots)
+    }
 }
 
 // ================================
