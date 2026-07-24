@@ -31,6 +31,7 @@ import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
@@ -91,12 +92,12 @@ public final class DataLeakPreventionService {
 
     private final DataLeakPreventionEventReporter mEventReporter;
 
-    private final ActivityInterceptorCallback mActivityInterceptorCallback =
-            new DataLeakPreventionActivityInterceptorCallback();
-
     @VisibleForTesting
     final DataLeakPreventionManagerInternal mLocalService =
             new DataLeakPreventionManagerInternalImpl();
+
+    private final ActivityInterceptorCallback mActivityInterceptorCallback =
+            new DataLeakPreventionActivityInterceptorCallback(mLocalService);
 
     // No user is managed by default.
     @GuardedBy("getLockObject()")
@@ -355,6 +356,17 @@ public final class DataLeakPreventionService {
         public DataLeakPreventionVerdict checkContentUriPermissionCheck(
                 @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
             // TODO: b/519368323 - Implement check content uri permission check.
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        @Override
+        public DataLeakPreventionVerdict checkIntentSharingAction(
+                @UserIdInt int sourceUserId,
+                @Nullable String sourcePackage,
+                @UserIdInt int targetUserId,
+                @Nullable String targetPackage,
+                @Nullable Intent intent) {
+            // TODO: b/519363785 - Implement check intent sharing action against DLP policies.
             return new DataLeakPreventionVerdictAllow();
         }
     }

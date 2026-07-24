@@ -18,20 +18,49 @@ package com.android.server.dataleakprevention;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityOptions;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
+import android.content.Intent;
+import android.os.UserHandle;
 
 import com.android.server.wm.ActivityInterceptorCallback;
 import com.android.server.wm.ActivityInterceptorCallback.ActivityInterceptResult;
 import com.android.server.wm.ActivityInterceptorCallback.ActivityInterceptorInfo;
 
+import java.util.Objects;
+
 /** Activity interceptor callback for Data Leak Prevention (DLP). */
 final class DataLeakPreventionActivityInterceptorCallback implements ActivityInterceptorCallback {
+
+    private final DataLeakPreventionManagerInternal mDataLeakPreventionManagerInternal;
+
+    DataLeakPreventionActivityInterceptorCallback(
+            @NonNull DataLeakPreventionManagerInternal dataLeakPreventionManagerInternal) {
+        mDataLeakPreventionManagerInternal =
+                Objects.requireNonNull(dataLeakPreventionManagerInternal);
+    }
 
     @Nullable
     @Override
     public ActivityInterceptResult onInterceptActivityLaunch(
             @NonNull ActivityInterceptorInfo info) {
-        // TODO: DLP policy evaluation and enforcement will be implemented in a follow-up
-        // change.
-        return null;
+        int sourceUserId = UserHandle.getUserId(info.getCallingUid());
+        String sourcePackage = info.getCallingPackage();
+        int targetUserId = info.getUserId();
+        String targetPackage =
+                info.getActivityInfo() != null ? info.getActivityInfo().packageName : null;
+
+        DataLeakPreventionVerdict verdict =
+                mDataLeakPreventionManagerInternal.checkIntentSharingAction(
+                        sourceUserId, sourcePackage, targetUserId, targetPackage, info.getIntent());
+
+        if (verdict instanceof DataLeakPreventionVerdictAllow) {
+            return null;
+        }
+
+        // TODO: b/519363785 - Replace placeholder redirect activity with actual blocking dialog or
+        // redirect.
+        return new ActivityInterceptResult(new Intent(), ActivityOptions.makeBasic());
     }
 }

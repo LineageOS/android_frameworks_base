@@ -38,6 +38,7 @@ import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.content.ClipData;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.UserHandle;
@@ -963,6 +964,14 @@ public class DataLeakPreventionServiceTest {
         } finally {
             LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         }
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_skeleton_returnsAllow() {
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "pkg.source", USER_ID_1, "pkg.target", new Intent());
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     private static ClipData createClipData(int length) {
