@@ -34,8 +34,8 @@ import com.android.systemui.LauncherProxyService
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.Edge

@@ -19,7 +19,6 @@ package com.android.systemui.display.dagger
 import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.decor.dagger.SystemDecorationsSubcomponentRepository
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.display.data.repository.DisplayStateRepository
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.fold.domain.interactor.FoldPostureInteractor
@@ -41,8 +40,6 @@ import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.statusbar.window.StatusBarWindowStateController
 import dagger.BindsInstance
 import dagger.Subcomponent
-import javax.inject.Qualifier
-import javax.inject.Scope
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -110,28 +107,6 @@ interface SystemUIDisplaySubcomponent {
     interface Factory {
         fun create(@BindsInstance @DisplayId displayId: Int): SystemUIDisplaySubcomponent
     }
-
-    /** Scope annotation for singletons associated to a display. */
-    @MustBeDocumented
-    @Retention(AnnotationRetention.RUNTIME)
-    @Scope
-    annotation class PerDisplaySingleton
-
-    /** Qualifier used to represent that the object is provided/bound with the proper display. */
-    @Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class DisplayAware
-
-    /** Same as [DisplayAware] but specific to status bar. */
-    @Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class DisplayAwareStatusBar
-
-    /** Annotates the display id inside the subcomponent. */
-    @Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class DisplayId
-
-    /**
-     * Annotates the displaylib implementation of a class.
-     *
-     * TODO(b/408503553): Remove this annotation once the flag is cleaned up.
-     */
-    @Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class DisplayLib
 
     /**
      * Listens for lifecycle events of the [SystemUIDisplaySubcomponent], which correspond to the

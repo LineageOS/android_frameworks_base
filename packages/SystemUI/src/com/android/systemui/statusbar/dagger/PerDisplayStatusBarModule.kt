@@ -25,10 +25,10 @@ import com.android.systemui.Flags
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.ConfigurationStateImpl
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.DisplayAwareStatusBar
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAwareStatusBar
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.res.R
@@ -75,9 +75,7 @@ import dagger.multibindings.IntoSet
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
 
-/**
- * Contains bindings that are [SystemUIDisplaySubcomponent.DisplayAware] related to the statusbar.
- */
+/** Contains bindings that are [DisplayAware] related to the statusbar. */
 @Module
 interface PerDisplayStatusBarModule {
 

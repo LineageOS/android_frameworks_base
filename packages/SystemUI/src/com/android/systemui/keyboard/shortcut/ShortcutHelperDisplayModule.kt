@@ -16,20 +16,16 @@
 
 package com.android.systemui.keyboard.shortcut
 
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.keyboard.shortcut.ui.ShortcutHelperDialogStarter
 import com.android.systemui.keyboard.shortcut.ui.viewmodel.ShortcutHelperViewModel
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoSet
 
-/**
- * Contains bindings that are [SystemUIDisplaySubcomponent.DisplayAware] related to the shortcut
- * helper.
- */
+/** Contains bindings that are [DisplayAware] related to the shortcut helper. */
 @Module
 interface ShortcutHelperDisplayModule {
 

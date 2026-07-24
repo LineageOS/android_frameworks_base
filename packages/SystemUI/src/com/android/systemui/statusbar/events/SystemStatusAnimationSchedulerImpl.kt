@@ -24,8 +24,8 @@ import androidx.core.animation.AnimatorListenerAdapter
 import androidx.core.animation.AnimatorSet
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.privacy.PrivacyConfig
 import com.android.systemui.privacy.PrivacyItem
@@ -423,17 +423,16 @@ constructor(
 
     private fun notifyTransitionToPersistentDot(event: StatusEvent?): Animator? {
         logger?.logTransitionToPersistentDotCallbackInvoked()
-        val anims: List<Animator> =
-            listeners.mapNotNull {
-                var privacyItems: List<PrivacyItem>? = null
-                if (privacyConfig.locationAvailable && event is PrivacyEvent) {
-                    privacyItems = event.privacyItems
-                }
-                it.onSystemStatusAnimationTransitionToPersistentDot(
-                    event?.contentDescription,
-                    privacyItems,
-                )
+        val anims: List<Animator> = listeners.mapNotNull {
+            var privacyItems: List<PrivacyItem>? = null
+            if (privacyConfig.locationAvailable && event is PrivacyEvent) {
+                privacyItems = event.privacyItems
             }
+            it.onSystemStatusAnimationTransitionToPersistentDot(
+                event?.contentDescription,
+                privacyItems,
+            )
+        }
         if (anims.isNotEmpty()) {
             val aSet = AnimatorSet()
             aSet.playTogether(anims)

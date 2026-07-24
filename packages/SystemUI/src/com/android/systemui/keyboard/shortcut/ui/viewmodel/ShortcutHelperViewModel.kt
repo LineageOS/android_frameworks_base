@@ -30,8 +30,8 @@ import androidx.compose.material.icons.filled.VerticalSplit
 import com.android.compose.ui.graphics.painter.DrawablePainter
 import com.android.systemui.Flags.extendedAppsShortcutCategory
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.keyboard.shortcut.domain.interactor.ShortcutHelperCategoriesInteractor
 import com.android.systemui.keyboard.shortcut.domain.interactor.ShortcutHelperCustomizationModeInteractor
 import com.android.systemui.keyboard.shortcut.domain.interactor.ShortcutHelperStateInteractor
@@ -220,8 +220,9 @@ constructor(
     private suspend fun excludeLauncherApp(
         categories: List<ShortcutCategory>
     ): List<ShortcutCategory> {
-        val launcherAppCategory =
-            categories.firstOrNull { it.type is CurrentApp && isLauncherApp(it.type.packageName) }
+        val launcherAppCategory = categories.firstOrNull {
+            it.type is CurrentApp && isLauncherApp(it.type.packageName)
+        }
         return if (launcherAppCategory != null) {
             categories - launcherAppCategory
         } else {
@@ -232,8 +233,9 @@ constructor(
     private suspend fun getDefaultSelectedCategory(
         categories: List<ShortcutCategory>
     ): ShortcutCategoryType? {
-        val currentAppShortcuts =
-            categories.firstOrNull { it.type is CurrentApp && !isLauncherApp(it.type.packageName) }
+        val currentAppShortcuts = categories.firstOrNull {
+            it.type is CurrentApp && !isLauncherApp(it.type.packageName)
+        }
         return currentAppShortcuts?.type ?: categories.firstOrNull()?.type
     }
 
@@ -279,7 +281,9 @@ constructor(
             .filter { it.shortcuts.isNotEmpty() }
 
     private fun filterShortcutsBySearchQuery(shortcuts: List<Shortcut>, query: String) =
-        shortcuts.filter { shortcut -> shortcut.label.trim().lowercase().contains(query) }
+        shortcuts.filter { shortcut ->
+            shortcut.label.trim().lowercase().contains(query)
+        }
 
     fun onViewClosed() {
         stateInteractor.onViewClosed()

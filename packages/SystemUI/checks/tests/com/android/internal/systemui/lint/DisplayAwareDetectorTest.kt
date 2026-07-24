@@ -34,12 +34,10 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                 """
             package com.android.systemui.display.dagger
 
-            interface SystemUIDisplaySubcomponent {
-                annotation class PerDisplaySingleton
-                annotation class DisplayAware
-                annotation class DisplayAwareStatusBar
-                annotation class DisplayId
-            }
+            annotation class PerDisplaySingleton
+            annotation class DisplayAware
+            annotation class DisplayAwareStatusBar
+            annotation class DisplayId
             """
             )
             .indented()
@@ -158,7 +156,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                     package com.android.systemui.foo
 
                     import android.content.Context
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
 
                     @PerDisplaySingleton
@@ -187,7 +185,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
 
                     import android.content.Context
                     import com.android.systemui.dagger.qualifiers.DisplayId
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
 
                     @PerDisplaySingleton
@@ -216,7 +214,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
 
                     import android.content.Context
                     import com.android.systemui.dagger.qualifiers.Application
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
 
                     @PerDisplaySingleton
@@ -252,7 +250,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                     import com.android.systemui.common.ui.ConfigurationState
                     import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
                     import com.android.systemui.statusbar.policy.ConfigurationController
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
                     import kotlinx.coroutines.CoroutineScope
 
@@ -316,8 +314,8 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                     package com.android.systemui.foo
 
                     import android.content.Context
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.DisplayAware
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
 
                     @PerDisplaySingleton
@@ -342,8 +340,8 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                     package com.android.systemui.foo
 
                     import android.content.Context
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAwareStatusBar
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.DisplayAwareStatusBar
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
 
                     @PerDisplaySingleton
@@ -368,7 +366,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                         """
                     package com.android.systemui.foo
 
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+                    import com.android.systemui.display.dagger.PerDisplaySingleton
                     import javax.inject.Inject
 
                     class OtherType
@@ -418,7 +416,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
 
                     import android.content.Context
                     import android.view.WindowManager
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+                    import com.android.systemui.display.dagger.DisplayAware
                     import javax.inject.Inject
 
                     class MyClass @Inject constructor(
@@ -478,7 +476,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                     import android.content.Context
                     import dagger.assisted.AssistedInject
                     import android.view.WindowManager
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+                    import com.android.systemui.display.dagger.DisplayAware
                     import javax.inject.Inject
 
                     class MyClass @AssistedInject constructor(
@@ -511,7 +509,7 @@ class DisplayAwareDetectorTest : SystemUILintDetectorTest() {
                     import dagger.assisted.Assisted
                     import dagger.assisted.AssistedInject
                     import android.view.WindowManager
-                    import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+                    import com.android.systemui.display.dagger.DisplayAware
                     import javax.inject.Inject
 
                     class MyClass @AssistedInject constructor(

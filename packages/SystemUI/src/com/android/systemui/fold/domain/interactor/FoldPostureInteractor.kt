@@ -20,9 +20,9 @@ import android.content.Context
 import android.view.WindowManager
 import androidx.window.layout.WindowLayoutInfo
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.fold.data.repository.FoldPostureRepository
 import com.android.systemui.window.layout.WindowInfoTrackerFactory
 import javax.inject.Inject
