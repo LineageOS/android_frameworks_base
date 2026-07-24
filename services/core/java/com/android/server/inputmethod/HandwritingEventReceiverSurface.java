@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.Region;
+import android.hardware.input.InputManager;
 import android.os.InputConfig;
 import android.os.Process;
 import android.util.Slog;
@@ -34,7 +35,6 @@ import android.view.WindowMetrics;
 import android.view.inputmethod.Flags;
 
 import com.android.server.LocalServices;
-import com.android.server.input.InputManagerService;
 import com.android.server.wm.WindowManagerInternal;
 
 final class HandwritingEventReceiverSurface {
@@ -86,7 +86,7 @@ final class HandwritingEventReceiverSurface {
         try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
             mWindowHandle.setTrustedOverlay(t, mInputSurface, true);
             t.setInputWindowInfo(mInputSurface, mWindowHandle);
-            t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE);
+            t.setLayer(mInputSurface, InputManager.INPUT_OVERLAY_LAYER_HANDWRITING_SURFACE);
             t.setPosition(mInputSurface, 0, 0);
             // crop to parent surface if null, else bounds.
             t.setCrop(mInputSurface, bounds);
