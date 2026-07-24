@@ -572,6 +572,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 for (InputDevice device : devices) {
                     mInputDeviceRemapper.removePeripheralKeyRemapping(
                             userId, device.getIdentifier(), keyTrigger.getKeyCode());
+                    mKeyGestureController.unregisterPeripheralCustomization(
+                            userId, device.getId(), keyTrigger);
                 }
             }
             case ButtonCustomizationTrigger buttonTrigger -> {
