@@ -66,6 +66,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -102,6 +103,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.LocaleList;
 import android.os.PowerManagerInternal;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -2472,6 +2474,67 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         mAtm.focusTopTask(mDisplayContent.mDisplayId);
 
         assertTrue(transition.mParticipants.contains(task));
+    }
+
+    @Test
+    public void testStartActivityAsCaller_ignoreTargetSecurity_nonSystemUid_throwsException() {
+        final MockitoSession session =
+                mockitoSession().strictness(Strictness.LENIENT)
+                        .spyStatic(ActivityTaskManagerService.class)
+                        .startMocking();
+        try {
+            doReturn(PERMISSION_DENIED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(Manifest.permission.START_ACTIVITY_AS_CALLER), anyInt(), anyInt()));
+
+            final ActivityRecord sourceRecord = new ActivityBuilder(mAtm)
+                    .setCreateTask(true)
+                    .setComponent(new ComponentName("android", "NfcResolverActivity"))
+                    .setUid(1027)
+                    .setLaunchedFromUid(1027)
+                    .build();
+
+            final Intent intent = new Intent();
+            intent.setComponent(new ComponentName("com.test", "TargetActivity"));
+
+            assertThrows(SecurityException.class, () ->
+                    mAtm.startActivityAsCaller(null /* caller */, "android" /* callingPackage */,
+                            intent, null /* resolvedType */, sourceRecord.token /* resultTo */,
+                            null /* resultWho */, 0 /* requestCode */, 0 /* startFlags */,
+                            null /* profilerInfo */, null /* bOptions */,
+                            true /* ignoreTargetSecurity */, 0 /* userId */));
+        } finally {
+            session.finishMocking();
+        }
+    }
+
+    @Test
+    public void testStartActivityAsCaller_ignoreTargetSecurity_systemUid_allowed() {
+        final ActivityStarter starter = setupStarterMock();
+        doReturn(starter).when(starter).setCallingFeatureId(any());
+        doReturn(starter).when(starter).setResolvedType(any());
+        doReturn(starter).when(starter).setResultTo(any());
+        doReturn(starter).when(starter).setResultWho(any());
+        doReturn(starter).when(starter).setRequestCode(anyInt());
+        doReturn(starter).when(starter).setStartFlags(anyInt());
+        doReturn(starter).when(starter).setUserId(anyInt());
+        doReturn(starter).when(starter).setIgnoreTargetSecurity(anyBoolean());
+        doReturn(starter).when(starter).setFilterCallingUid(anyInt());
+
+        final ActivityRecord sourceRecord = new ActivityBuilder(mAtm)
+                .setCreateTask(true)
+                .setComponent(new ComponentName("android", "ChooserActivity"))
+                .setUid(Process.SYSTEM_UID)
+                .setLaunchedFromUid(1027)
+                .build();
+
+        final Intent intent = new Intent();
+        intent.setComponent(new ComponentName("com.test", "TargetActivity"));
+
+        mAtm.startActivityAsCaller(null /* caller */, "android" /* callingPackage */,
+                intent, null /* resolvedType */, sourceRecord.token /* resultTo */,
+                null /* resultWho */, 0 /* requestCode */, 0 /* startFlags */,
+                null /* profilerInfo */, null /* bOptions */,
+                true /* ignoreTargetSecurity */, 0 /* userId */);
     }
 
     private ActivityStarter setupStarterMock() {

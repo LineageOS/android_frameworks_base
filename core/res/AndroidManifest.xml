@@ -10885,7 +10885,7 @@
                 android:theme="@style/Theme.Dialog.Alert"
                 android:finishOnCloseSystemDialogs="true"
                 android:excludeFromRecents="true"
-                android:multiprocess="true"
+                android:process=":ui"
                 android:permission="android.permission.SHOW_CUSTOMIZED_RESOLVER"
                 android:exported="true">
             <intent-filter android:priority="100" >
