@@ -1911,6 +1911,27 @@ internal class SelectionTextClassifier(
     private val executor = Executors.newSingleThreadExecutor()
     private var activeFuture: java.util.concurrent.Future<*>? = null
     private var sequenceNumber = 0
+    private var session: android.view.textclassifier.TextClassifier? = null
+
+    private fun getOrCreateSession(): android.view.textclassifier.TextClassifier? {
+        if (session != null && !session!!.isDestroyed) {
+            return session
+        }
+        val userContext =
+            context.createContextAsUser(android.os.UserHandle.getUserHandleForUid(hostUid), 0)
+        val classificationManager =
+            userContext.getSystemService(
+                android.view.textclassifier.TextClassificationManager::class.java
+            ) ?: return null
+        val classificationContext =
+            android.view.textclassifier.TextClassificationContext.Builder(
+                    context.packageName,
+                    android.view.textclassifier.TextClassifier.WIDGET_TYPE_UNKNOWN,
+                )
+                .build()
+        session = classificationManager.createTextClassificationSession(classificationContext)
+        return session
+    }
 
     fun classify(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
         activeFuture?.cancel(true)
@@ -1918,16 +1939,7 @@ internal class SelectionTextClassifier(
 
         activeFuture = executor.submit {
             try {
-                val userContext =
-                    context.createContextAsUser(
-                        android.os.UserHandle.getUserHandleForUid(hostUid),
-                        0,
-                    )
-                val classificationManager =
-                    userContext.getSystemService(
-                        android.view.textclassifier.TextClassificationManager::class.java
-                    ) ?: return@submit
-                val textClassifier = classificationManager.textClassifier ?: return@submit
+                val textClassifier = getOrCreateSession() ?: return@submit
 
                 val request =
                     TextClassification.Request.Builder(text, start, end)
@@ -1979,6 +1991,8 @@ internal class SelectionTextClassifier(
 
     fun destroy() {
         cancel()
+        session?.destroy()
+        session = null
         executor.shutdown()
     }
 }
