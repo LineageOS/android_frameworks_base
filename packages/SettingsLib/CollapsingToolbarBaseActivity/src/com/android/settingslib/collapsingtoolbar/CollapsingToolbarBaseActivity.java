@@ -298,15 +298,13 @@ public class CollapsingToolbarBaseActivity extends FragmentActivity implements
         return mToolbardelegate;
     }
 
-    /** Returns the current theme and checks if needing to apply expressive theme. */
     @Override
-    public Resources.Theme getTheme() {
-        Resources.Theme theme = super.getTheme();
+    protected void onApplyThemeResource(Resources.Theme theme, int resid, boolean first) {
+        super.onApplyThemeResource(theme, resid, first);
         if (SettingsThemeHelper.isExpressiveTheme(this)) {
             theme.applyStyle(
                     com.android.settingslib.widget.theme.R.style.Theme_SubSettingsBase_Expressive,
                     true);
         }
-        return theme;
     }
 }
