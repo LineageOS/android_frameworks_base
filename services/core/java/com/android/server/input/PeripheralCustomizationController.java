@@ -315,7 +315,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
-                // TODO(b/494449948): Persist customization once persistence is implemented.
+                Slog.w(TAG, "Add customization is not allowed, as the requested user " + userId
+                        + " is not the current user " + mCurrentUserId);
                 return;
             }
         }
@@ -545,8 +546,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
-                // TODO(b/494449948): Support background user customizations once
-                // persistence is implemented.
+                Slog.w(TAG, "Remove customization is not allowed, as the requested user " + userId
+                        + " is not the current user " + mCurrentUserId);
                 return;
             }
             Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
@@ -607,8 +608,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             int vendorId, int productId, @NonNull List<InputDevice> devices) {
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
-                // TODO(b/494449948): Support background user customizations once
-                // persistence is implemented.
+                Slog.w(TAG, "Remove all customizations is not allowed, as the requested user "
+                        + userId + " is not the current user " + mCurrentUserId);
                 return;
             }
             Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
@@ -658,8 +659,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         validateAndGetDevices(vendorId, productId);
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
-                // TODO(b/494449948): Support background user customizations once
-                // persistence is implemented.
+                Slog.w(TAG, "Get customization is not allowed, as the requested user " + userId
+                        + " is not the current user " + mCurrentUserId);
                 return null;
             }
             Map<Pair<Integer, Integer>, PeripheralCustomizationRecord> userMap =
@@ -698,8 +699,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
-                // TODO(b/494449948): Support background user customizations once
-                // persistence is implemented.
+                Slog.w(TAG, "Get all customizations is not allowed, as the requested user "
+                        + userId + " is not the current user " + mCurrentUserId);
                 return customizations;
             }
 
