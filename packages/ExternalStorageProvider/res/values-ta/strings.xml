@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"சாதனச் சேமிப்பகம்"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"அகச் சேமிப்பிடம்"</string>
     <string name="root_documents" msgid="5695037589229175941">"ஆவணங்கள்"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"ஆதரிக்கப்படாத சேமிப்பகம்"</string>
 </resources>

@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"本地存储空间"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"内部存储空间"</string>
     <string name="root_documents" msgid="5695037589229175941">"文档"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"不支持的存储空间"</string>
 </resources>

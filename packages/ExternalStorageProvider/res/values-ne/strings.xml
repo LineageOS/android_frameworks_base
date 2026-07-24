@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"स्थानीय भण्डारण"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"आन्तरिक भण्डारण"</string>
     <string name="root_documents" msgid="5695037589229175941">"कागजातहरू"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"प्रयोग गर्न नमिल्ने भण्डारण"</string>
 </resources>
