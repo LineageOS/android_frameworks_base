@@ -2058,9 +2058,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         mCurrentUser = userId;
 
-        if (!mTaskSupervisor.mStartingUsers.contains(uss)) {
-            mTaskSupervisor.mStartingUsers.add(uss);
-        }
+        mTaskSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+        // In case something else already launched a HOME activity during the boot process and it's
+        // already idle, continue with the user switch instead of waiting for an activity to become
+        // idle.
+        mTaskSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
         forAllRootTasks(rootTask -> {
             rootTask.switchUser(userId);
         });

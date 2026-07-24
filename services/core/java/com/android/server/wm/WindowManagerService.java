@@ -4167,7 +4167,12 @@ public class WindowManagerService extends IWindowManager.Stub
     public void startUserSwitchTransition(@UserIdInt int oldUserId, @UserIdInt int newUserId,
             UserState uss) {
         synchronized (mGlobalLock) {
-            mRoot.mTaskSupervisor.mStartingUsers.add(uss);
+            mRoot.mTaskSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+            // In case something else already launched a HOME activity during the boot process
+            // and it's already idle, continue with the user switch instead of waiting for an
+            // activity to become idle.
+            mRoot.mTaskSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
             final Runnable switchUserRunnable = () -> {
                 switchUserInternal(newUserId);
                 moveUserToForeground(newUserId, uss, "startUserSwitchTransition");

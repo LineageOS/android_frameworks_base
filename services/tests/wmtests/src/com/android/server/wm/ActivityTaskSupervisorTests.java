@@ -74,6 +74,9 @@ import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.MediumTest;
 
+import com.android.server.LocalServices;
+import com.android.server.SystemServiceManager;
+import com.android.server.am.UserState;
 import com.android.window.flags.Flags;
 
 import org.junit.Test;
@@ -81,6 +84,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -884,5 +889,142 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
         rInfo.activityInfo = aInfo;
 
         return rInfo;
+    }
+
+    @Test
+    public void testFinishUserSwitchIfActivityIdleDuringBoot_activityActiveAndIdle() {
+        final int userId = 10;
+        final UserState uss = new UserState(UserHandle.of(userId));
+
+        doReturn(true).when(mWm.mUmInternal).isUserVisible(userId);
+        final List<UserState> finishedUserSwitches = observeFinishedUserSwitches();
+
+        final ActivityRecord activity =
+                new ActivityBuilder(mAtm)
+                        .setUid(UserHandle.getUid(userId, 10000))
+                        .setCreateTask(true)
+                        .build();
+        activity.setState(ActivityRecord.State.RESUMED, "test");
+        activity.idle = true;
+
+        final SystemServiceManager ssm = LocalServices.getService(SystemServiceManager.class);
+        doReturn(false).when(ssm).isBootCompleted();
+
+        mSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+        mSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
+        // The user already had an active and idle activity when
+        // finishUserSwitchIfActivityIdleDuringBoot was called -> should proceed to
+        // finishUserSwitch instead of leaving the user in mStartingUsers.
+        assertThat(finishedUserSwitches).containsExactly(uss);
+        assertThat(mSupervisor.mStartingUsers).isEmpty();
+    }
+
+    @Test
+    public void testFinishUserSwitchIfActivityIdleDuringBoot_activityActiveButNotIdle() {
+        final int userId = 10;
+        final UserState uss = new UserState(UserHandle.of(userId));
+
+        doReturn(true).when(mWm.mUmInternal).isUserVisible(userId);
+        final List<UserState> finishedUserSwitches = observeFinishedUserSwitches();
+
+        final ActivityRecord activity =
+                new ActivityBuilder(mAtm)
+                        .setUid(UserHandle.getUid(userId, 10000))
+                        .setCreateTask(true)
+                        .build();
+        activity.setState(ActivityRecord.State.RESUMED, "test");
+        activity.idle = false;
+
+        final SystemServiceManager ssm = LocalServices.getService(SystemServiceManager.class);
+        doReturn(false).when(ssm).isBootCompleted();
+
+        mSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+        mSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
+        // When finishUserSwitchIfActivityIdleDuringBoot was called, the user did not have an active
+        // and idle top activity yet -> the user should remain marked as starting.
+        assertThat(finishedUserSwitches).isEmpty();
+        assertThat(mSupervisor.mStartingUsers).contains(uss);
+
+        mSupervisor.activityIdleInternal(activity, false /* fromTimeout */, false, null);
+
+        // After becoming idle, the system proceeded to finishUserSwitch.
+        assertThat(finishedUserSwitches).containsExactly(uss);
+        assertThat(mSupervisor.mStartingUsers).isEmpty();
+    }
+
+    @Test
+    public void testFinishUserSwitchIfActivityIdleDuringBoot_activityInactiveState() {
+        final int userId = 10;
+        final UserState uss = new UserState(UserHandle.of(userId));
+
+        doReturn(true).when(mWm.mUmInternal).isUserVisible(userId);
+        final List<UserState> finishedUserSwitches = observeFinishedUserSwitches();
+
+        final ActivityRecord activity =
+                new ActivityBuilder(mAtm)
+                        .setUid(UserHandle.getUid(userId, 10000))
+                        .setCreateTask(true)
+                        .build();
+        activity.setState(ActivityRecord.State.STOPPED, "test");
+        activity.idle = true;
+
+        final SystemServiceManager ssm = LocalServices.getService(SystemServiceManager.class);
+        doReturn(false).when(ssm).isBootCompleted();
+
+        mSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+        mSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
+        // The user had an idle activity when finishUserSwitchIfActivityIdleDuringBoot was called
+        // but it was not active -> the user should remain marked as starting.
+        assertThat(finishedUserSwitches).isEmpty();
+        assertThat(mSupervisor.mStartingUsers).contains(uss);
+    }
+
+    @Test
+    public void testFinishUserSwitchIfActivityIdleDuringBoot_bootCompleted_doesNothing() {
+        final int userId = 10;
+        final UserState uss = new UserState(UserHandle.of(userId));
+
+        doReturn(true).when(mWm.mUmInternal).isUserVisible(userId);
+        final List<UserState> finishedUserSwitches = observeFinishedUserSwitches();
+
+        final ActivityRecord activity =
+                new ActivityBuilder(mAtm)
+                        .setUid(UserHandle.getUid(userId, 10000))
+                        .setCreateTask(true)
+                        .build();
+        activity.setState(ActivityRecord.State.RESUMED, "test");
+        activity.idle = true;
+
+        final SystemServiceManager ssm = LocalServices.getService(SystemServiceManager.class);
+        doReturn(true).when(ssm).isBootCompleted();
+
+        mSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+        mSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
+        // The system has already finished booting -> finishUserSwitchIfActivityIdleDuringBoot
+        // should do nothing even if the top activity is idle.
+        assertThat(finishedUserSwitches).isEmpty();
+        assertThat(mSupervisor.mStartingUsers).contains(uss);
+    }
+
+    /**
+     * Configures the [ActivityManagerInternal] mock to record `finishUserSitch` calls.
+     *
+     * @return A [List] of [UserState] objects passed to `finishUserSwitch` invocations.
+     */
+    private List<UserState> observeFinishedUserSwitches() {
+        final List<UserState> finishedUserSwitches = new ArrayList<>();
+        doAnswer(
+                        invocation -> {
+                            finishedUserSwitches.add(invocation.getArgument(0));
+                            return null;
+                        })
+                .when(mAtm.mAmInternal)
+                .finishUserSwitch(any());
+
+        return finishedUserSwitches;
     }
 }

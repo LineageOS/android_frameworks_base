@@ -56,6 +56,7 @@ import android.util.SparseArray;
 import androidx.test.filters.MediumTest;
 
 import com.android.server.LocalServices;
+import com.android.server.am.UserState;
 import com.android.server.pm.UserManagerInternal;
 import com.android.window.flags.Flags;
 
@@ -639,7 +640,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
         doReturn(true).when(umi).isUserVisible(otherUser, DEFAULT_DISPLAY);
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         assertNotNull(taskDisplayArea.getRootHomeTask());
         assertEquals(taskDisplayArea.getTopRootTask(), taskDisplayArea.getRootHomeTask());
@@ -667,7 +668,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
         doReturn(true).when(umi).isUserVisible(otherUser, DEFAULT_DISPLAY);
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         assertNotNull(taskDisplayArea.getRootHomeTask());
         assertEquals(taskDisplayArea.getTopRootTask(), taskDisplayArea.getRootHomeTask());
@@ -702,7 +703,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         // Switch to a different user
         int currentUser = mRootWindowContainer.mCurrentUser;
         int otherUser = currentUser + 1;
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify that the previous user persists it's previous visible root tasks
         assertArrayEquals(
@@ -733,7 +734,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         // Switch to a different user
         int currentUser = mRootWindowContainer.mCurrentUser;
         int otherUser = currentUser + 1;
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify only the root task on home display is preserved
         assertArrayEquals(
@@ -784,7 +785,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(rootTask).when(mRootWindowContainer).getTopDisplayFocusedRootTask();
 
         // Switch user
-        mRootWindowContainer.switchUser(alwaysVisibleUserId + 1, null);
+        switchUser(alwaysVisibleUserId + 1);
 
         // Verify task is stored (persisted because it's always-visible and on home display)
         final IntArray storedTasks = mController.mUserVisibleRootTasks.get(
@@ -809,7 +810,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(rootTask).when(mRootWindowContainer).getTopDisplayFocusedRootTask();
 
         // Switch user
-        mRootWindowContainer.switchUser(alwaysVisibleUserId + 1, null);
+        switchUser(alwaysVisibleUserId + 1);
 
         // Verify task is NOT stored because it's on a secondary display
         final IntArray storedTasks = mController.mUserVisibleRootTasks.get(
@@ -849,7 +850,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         mRootWindowContainer.mCurrentUser = testUserId;
         int otherUser = testUserId + 1;
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify that the previous user persists its previous visible root tasks per display
         final SparseArray<IntArray> userTasks =
@@ -884,7 +885,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify home is launched on default display
         assertEquals(defaultHomeTask, defaultTda.getFocusedRootTask());
@@ -911,7 +912,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
 
         // Switch user
         int otherUser = mRootWindowContainer.mCurrentUser + 1;
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify no home is launched on secondary display because it cannot host tasks
         final Task secondaryHomeTask = secondaryTda.getRootHomeTask();
@@ -932,7 +933,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
 
         // Switch user
         int otherUser = mRootWindowContainer.mCurrentUser + 1;
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify no home is launched on secondary display because it doesn't support home
         final Task secondaryHomeTask = secondaryTda.getRootHomeTask();
@@ -963,7 +964,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
         doReturn(true).when(umi).isUserVisible(eq(currentUser), anyInt());
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Manually inject a missing task ID for the previous user on the secondary display
         final SparseArray<IntArray> userTasks = new SparseArray<>();
@@ -973,7 +974,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         mController.mUserVisibleRootTasksPerDisplay.put(currentUser, userTasks);
 
         // Switch back to the previous user
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
 
         // Verify home is launched on the secondary display because the saved task was missing
         assertNotNull(secondaryTda.getRootHomeTask());
@@ -1008,10 +1009,10 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
         doReturn(true).when(umi).isUserVisible(eq(currentUser), anyInt());
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Switch back to original user
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
 
         // Verify tasks are focused on their respective displays
         assertEquals(task1, display1.getDefaultTaskDisplayArea().getFocusedRootTask());
@@ -1041,13 +1042,13 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
         doReturn(true).when(umi).isUserVisible(eq(currentUser), anyInt());
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Move task to display2 while user is switched out
         task.reparent(display2.getDefaultTaskDisplayArea(), true /* onTop */);
 
         // Switch back to original user
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
 
         // Verify task is restored on display2, and display1 is empty (or has home if it falls back)
         assertEquals(task, display2.getDefaultTaskDisplayArea().getFocusedRootTask());
@@ -1078,10 +1079,10 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
         doReturn(true).when(umi).isUserVisible(eq(currentUser), anyInt());
 
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Switch back
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
 
         // Both should be restored in order.
         final TaskDisplayArea tda = display.getDefaultTaskDisplayArea();
@@ -1106,7 +1107,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(umi).isUserVisible(eq(currentUser), anyInt());
 
         // 1. Switch to other user
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // 2. Add a new secondary display while otherUser is active
         final TestDisplayContent newDisplay =
@@ -1115,7 +1116,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         final TaskDisplayArea newTda = newDisplay.getDefaultTaskDisplayArea();
 
         // 3. Switch back to currentUser
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
 
         // Verify home IS launched on the new secondary display because it supports it,
         // even though there was no saved state for this user.
@@ -1143,7 +1144,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
 
         // 3. Switch to another user to trigger state preservation
         doReturn(true).when(umi).isUserVisible(eq(otherUserId), anyInt());
-        mRootWindowContainer.switchUser(otherUserId, null);
+        switchUser(otherUserId);
 
         // 4. Verify it's saved under parentUserId
         final SparseArray<IntArray> userTasks =
@@ -1152,7 +1153,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         assertEquals(task.getRootTaskId(), userTasks.get(mDisplayContent.mDisplayId).get(0));
 
         // 5. Switch back to parent user
-        mRootWindowContainer.switchUser(parentUserId, null);
+        switchUser(parentUserId);
 
         // 6. Verify child profile task is restored to front
         assertEquals(task, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
@@ -1171,13 +1172,13 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         task.mUserId = currentUser;
         doReturn(true).when(task).isVisible();
         // Switch user to save state
-        mRootWindowContainer.switchUser(currentUser + 1, null);
+        switchUser(currentUser + 1);
 
         // Remove display
         display.remove();
 
         // Switch back - should not crash or attempt to restore to removed display
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
         // Success if no exception
     }
 
@@ -1203,7 +1204,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(secondaryDisplay).isRemoving();
 
         // 3. Switch user - should NOT preserve the task on secondary display
-        mRootWindowContainer.switchUser(currentUser + 1, null);
+        switchUser(currentUser + 1);
 
         final SparseArray<IntArray> savedTasks =
                 mController.mUserVisibleRootTasksPerDisplay.get(currentUser);
@@ -1212,7 +1213,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         }
 
         // 4. Switch back - should NOT attempt to launch home on removing display
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
         assertNull(secondaryTda.getRootHomeTask());
     }
 
@@ -1255,7 +1256,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(visibleBgTask).showToCurrentUser();
 
         // 3. Switch User - only the previous current user's state should be preserved
-        mRootWindowContainer.switchUser(nextUserId, null);
+        switchUser(nextUserId);
 
         // 4. Verify current user's task is stored
         final SparseArray<IntArray> currentStoredTasks =
@@ -1290,7 +1291,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(task1).showToCurrentUser();
 
         // Switch to User 2. User 1's Task 1 should be saved.
-        mRootWindowContainer.switchUser(user2, null);
+        switchUser(user2);
 
         // User 2 has Task 2 on Default Display
         final Task task2 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
@@ -1299,7 +1300,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(task2).showToCurrentUser();
 
         // Switch to User 3. User 2's Task 2 should be saved.
-        mRootWindowContainer.switchUser(user3, null);
+        switchUser(user3);
 
         // User 3 has Task 3 on Default Display
         final Task task3 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
@@ -1308,14 +1309,14 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(task3).showToCurrentUser();
 
         // Switch back to User 1
-        mRootWindowContainer.switchUser(user1, null);
+        switchUser(user1);
         assertEquals(task1, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
 
         // Switch back to User 2
-        mRootWindowContainer.switchUser(user2, null);
+        switchUser(user2);
         assertEquals(task2, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
         // Switch back to User 3
-        mRootWindowContainer.switchUser(user3, null);
+        switchUser(user3);
         assertEquals(task3, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
     }
 
@@ -1340,13 +1341,13 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         // 2. Switch to another user to store the task state
         int otherUser = testUser + 1;
         doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Verify state is stored
         assertNotNull(mController.mUserVisibleRootTasksPerDisplay.get(testUser));
 
         // 3. Switch back to the original user
-        mRootWindowContainer.switchUser(testUser, null);
+        switchUser(testUser);
 
         // 4. Verify the stored state for the user is now cleared
         assertNull(mController.mUserVisibleRootTasksPerDisplay.get(testUser));
@@ -1361,13 +1362,13 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         doReturn(true).when(task).isVisible();
 
         int otherUser = currentUser + 1;
-        mRootWindowContainer.switchUser(otherUser, null);
+        switchUser(otherUser);
 
         // Task removed while user switched out
         task.removeImmediately();
 
         // Switch back
-        mRootWindowContainer.switchUser(currentUser, null);
+        switchUser(currentUser);
 
         // Task should not be restored (it doesn't exist anymore).
         // Since no other task exists on Default Display, it should fall back to home.
@@ -1376,6 +1377,9 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         assertNotEquals(task, topTask);
     }
 
+    private boolean switchUser(int userId) {
+        return mRootWindowContainer.switchUser(userId, new UserState(UserHandle.of(userId)));
+    }
 
     /**
      * Mock {@link RootWindowContainer#resolveHomeActivity} for returning consistent activity info
