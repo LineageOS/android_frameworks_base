@@ -12731,6 +12731,7 @@ package android.content {
     method public int getMimeTypeCount();
     method @FlaggedApi("android.companion.universal_clipboard") @Nullable public String getSourceDeviceName();
     method public long getTimestamp();
+    method @FlaggedApi("android.content.flags.clip_description_has_content_uri") public boolean hasContentUri();
     method public boolean hasMimeType(String);
     method @FlaggedApi("android.companion.universal_clipboard") public boolean isExcludedFromRemoteClipboard();
     method @FlaggedApi("android.companion.universal_clipboard") public boolean isRemoteClipboard();
