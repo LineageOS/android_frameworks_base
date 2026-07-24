@@ -62,6 +62,8 @@ import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 
 /**
  * Entry point for creating and managing note.
@@ -430,12 +432,12 @@ constructor(
     }
 
     @InternalNoteTaskApi
-    fun launchUpdateNoteTaskAsUser(user: UserHandle) {
-        applicationScope.launch("$TAG#launchUpdateNoteTaskAsUser", bgCoroutineContext) {
+    suspend fun updateNoteTaskAsUserInternal(user: UserHandle): Unit =
+        withContext(bgCoroutineContext) {
             try {
                 if (!userManager.isUserUnlocked(user)) {
                     debugLog { "updateNoteTaskAsUserInternal call but user locked: user=$user" }
-                    return@launch
+                    return@withContext
                 }
 
                 val packageName = roleManager.getDefaultRoleHolderAsUser(ROLE_NOTES, user)
@@ -458,7 +460,12 @@ constructor(
                 debugLog(error = e) { "Failed to update note task shortcuts for user $user" }
             }
         }
-    }
+
+    @InternalNoteTaskApi
+    fun launchUpdateNoteTaskAsUser(user: UserHandle): Job =
+        applicationScope.launch("$TAG#launchUpdateNoteTaskAsUser", bgCoroutineContext) {
+            updateNoteTaskAsUserInternal(user)
+        }
 
     /** @see OnRoleHoldersChangedListener */
     fun onRoleHoldersChanged(roleName: String, user: UserHandle) {
