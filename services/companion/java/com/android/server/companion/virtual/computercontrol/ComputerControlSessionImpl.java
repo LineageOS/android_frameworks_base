@@ -976,13 +976,15 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     "Could not find launcher activity for " + packageName);
         }
 
-        launchApplicationWithIntent(intent, /* options */ null, packageName);
+        launchApplicationWithIntent(intent, /* options */ null, packageName,
+                /* receiver= */ null);
     }
 
     @Override
     @SuppressLint("AndroidFrameworkRequiresPermission")
-    public void startActivity(@NonNull Intent intent, @Nullable Bundle options)
-            throws RemoteException {
+    @Nullable
+    public ICancellationSignal startActivity(@NonNull Intent intent, @Nullable Bundle options,
+            IInteractionResultReceiver receiver) throws RemoteException {
         if (!Flags.fixComputerControlStartActivityIdentity()) {
             throw new UnsupportedOperationException("startActivity is not supported");
         }
@@ -998,13 +1000,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             throw new IllegalArgumentException(
                     "Could not find launcher activity for " + packageName);
         }
-        launchApplicationWithIntent(launchIntent, options, packageName);
+        launchApplicationWithIntent(launchIntent, options, packageName, receiver);
+        return null;
     }
 
     @Override
     @SuppressLint("AndroidFrameworkRequiresPermission")
-    public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
-            @Nullable Bundle options) throws RemoteException {
+    @Nullable
+    public ICancellationSignal startShortcut(@NonNull String packageName,
+            @NonNull String shortcutId, @Nullable Bundle options,
+            IInteractionResultReceiver receiver) throws RemoteException {
         if (!Flags.computerControlStartShortcut()) {
             throw new UnsupportedOperationException("startShortcut is not enabled");
         }
@@ -1012,7 +1017,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
         }
         if (!checkLaunchAllowed(packageName, "launch shortcut")) {
-            return;
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
         }
 
         // We must create a package context using the owner's package name.
@@ -1045,15 +1051,20 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         // TODO(b/518627748): Also add support for noting the shortcuts usage in
         // ComputerControlStats
         mStatsController.onApplicationLaunched(packageName);
+        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
+        return null;
     }
 
     @Override
-    public void handOverApplications() {
+    @Nullable
+    public ICancellationSignal handOverApplications(IInteractionResultReceiver receiver) {
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
         mBinderDelegate.withCleanCallingIdentity(
                 () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
         close(CLOSE_REASON_CALLER_INITIATED);
+        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
+        return null;
     }
 
     @Override
@@ -1272,11 +1283,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     private void launchApplicationWithIntent(@NonNull Intent launchIntent,
-            @Nullable Bundle options, @NonNull String packageName) {
+            @Nullable Bundle options, @NonNull String packageName,
+            @Nullable IInteractionResultReceiver receiver) {
         if (mA11yProxy != null) {
             mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
         }
         if (!checkLaunchAllowed(packageName, "launch application")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
             return;
         }
 
@@ -1296,6 +1309,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             });
         }
         mStatsController.onApplicationLaunched(packageName);
+        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Nullable
