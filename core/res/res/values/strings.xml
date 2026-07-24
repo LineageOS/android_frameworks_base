@@ -5987,11 +5987,11 @@
     </string>
     <!-- Message shown in a toast notifying the user about the unsuccessful enablement of App Lock on the provided application [CHAR LIMIT=NONE] -->
     <string name="enable_app_lock_failure_toast_message">
-        Can\'t lock <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>
+        Can’t lock <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>
     </string>
     <!-- Message shown in a toast notifying the user about the successful disablement of App Lock on the provided application [CHAR LIMIT=NONE] -->
     <string name="disable_app_lock_success_toast_message">
-        App Lock removed
+        App lock removed
     </string>
     <!-- Message shown on the system-provided BiometricPrompt, informing the user that App Lock is being enabled for the app [CHAR LIMIT=NONE] -->
     <string name="enable_app_lock_biometric_prompt_subtitle">
