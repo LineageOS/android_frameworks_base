@@ -25,9 +25,6 @@ import android.annotation.SystemApi;
 
 import com.android.internal.util.Preconditions;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,7 +36,6 @@ import java.util.Objects;
  * <p>You can update or add a font family with custom style parameters. The following example
  * defines a font family called "roboto" using "Roboto-Regular" font file that is already available
  * on the system by preloading or {@link FontManager#updateFontFile}.
- *
  * <pre>
  * FontManager fm = getContext().getSystemService(FontManager.class);
  * fm.updateFontFamily(new FontFamilyUpdateRequest.Builder()
@@ -77,12 +73,11 @@ import java.util.Objects;
  * supplement an existing base font on the system with the same PostScript name and must have a
  * strictly higher revision.
  *
- * <p>The font family must be flagged as supplemental by constructing the builder using {@link
- * FontFamilyUpdateRequest.FontFamily.Builder#Builder(List, int)} with {@code familyType} set to
- * {@link FontFamilyUpdateRequest.FontFamily#TYPE_FALLBACK_SUPPLEMENTAL}. The font file associated
- * with the supplemental family must also be updated with the request type {@link
- * FontFileUpdateRequest#TYPE_SUPPLEMENTAL}.
- *
+ * <p>The font family must be flagged as supplemental by constructing the builder using
+ * {@link FontFamilyUpdateRequest.FontFamily.Builder#Builder(List, boolean)} with
+ * {@code isSupplemental} set to {@code true}. The font file associated with the
+ * supplemental family must also be updated with the request type
+ * {@link FontFileUpdateRequest#TYPE_SUPPLEMENTAL}.
  * <pre>
  * FontManager fm = getContext().getSystemService(FontManager.class);
  * fm.updateFontFamily(new FontFamilyUpdateRequest.Builder()
@@ -94,7 +89,7 @@ import java.util.Objects;
  *                 "YourSupplementalFont",
  *                 new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)
  *             ).build()),
- *         FontFamilyUpdateRequest.FontFamily.TYPE_FALLBACK_SUPPLEMENTAL)
+ *         true)
  *         .build())
  *     .build(), fm.getFontConfig().getConfigVersion());
  * </pre>
@@ -109,40 +104,13 @@ public final class FontFamilyUpdateRequest {
     public static final class FontFamily {
 
         /**
-         * Indicates that the font family is a named font family.
-         */
-        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
-        public static final int TYPE_NAMED = 0;
-
-        /**
-         * Indicates that the font family is a default fallback font family.
-         */
-        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
-        public static final int TYPE_FALLBACK_DEFAULT = 1;
-
-        /**
-         * Indicates that the font family is a supplemental fallback font family.
-         */
-        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
-        public static final int TYPE_FALLBACK_SUPPLEMENTAL = 2;
-
-        /** @hide */
-        @Hide
-        @Retention(RetentionPolicy.SOURCE)
-        @IntDef(prefix = { "TYPE_" }, value = {
-                TYPE_NAMED,
-                TYPE_FALLBACK_DEFAULT,
-                TYPE_FALLBACK_SUPPLEMENTAL
-        })
-        public @interface FamilyType {}
-
-        /**
          * Builds a {@link FontFamily}.
          */
         public static final class Builder {
             @NonNull private final String mName;
             @NonNull private final List<Font> mFonts;
-            private @FamilyType int mFamilyType;
+            private boolean mIsFallback;
+            private boolean mIsSupplemental;
 
             /**
              * Constructs a {@link FontFamily.Builder} for a named font family.
@@ -159,7 +127,6 @@ public final class FontFamilyUpdateRequest {
                 Preconditions.checkCollectionNotEmpty(fonts, "fonts");
                 mName = name;
                 mFonts = new ArrayList<>(fonts);
-                mFamilyType = TYPE_NAMED;
             }
 
             /**
@@ -183,17 +150,14 @@ public final class FontFamilyUpdateRequest {
              * {@link FontManager#RESULT_ERROR_OPERATION_NOT_SUPPORTED}.
              */
             @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
-            public Builder(@NonNull List<Font> fonts, @FamilyType int familyType) {
+            public Builder(@NonNull List<Font> fonts, boolean isSupplemental) {
                 Objects.requireNonNull(fonts);
                 Preconditions.checkCollectionElementsNotNull(fonts, "fonts");
                 Preconditions.checkCollectionNotEmpty(fonts, "fonts");
-                Preconditions.checkArgument(
-                        familyType == TYPE_FALLBACK_DEFAULT
-                                || familyType == TYPE_FALLBACK_SUPPLEMENTAL,
-                        "Invalid fallback font family type");
                 mName = "";
                 mFonts = new ArrayList<>(fonts);
-                mFamilyType = familyType;
+                mIsFallback = true;
+                mIsSupplemental = isSupplemental;
             }
 
             /**
@@ -210,7 +174,7 @@ public final class FontFamilyUpdateRequest {
              * Builds a {@link FontFamily}.
              */
             public @NonNull FontFamily build() {
-                return new FontFamily(mName, mFonts, mFamilyType);
+                return new FontFamily(mName, mFonts, mIsFallback, mIsSupplemental);
             }
         }
 
@@ -218,7 +182,8 @@ public final class FontFamilyUpdateRequest {
         private final String mName;
         @NonNull
         private final List<Font> mFonts;
-        private final @FamilyType int mFamilyType;
+        private final boolean mIsFallback;
+        private final boolean mIsSupplemental;
 
         /**
          * Constructs a FontFamily.
@@ -236,10 +201,12 @@ public final class FontFamilyUpdateRequest {
         private FontFamily(
                 @NonNull String name,
                 @NonNull List<Font> fonts,
-                @FamilyType int familyType) {
+                boolean isFallback,
+                boolean isSupplemental) {
             mName = name;
             mFonts = fonts;
-            mFamilyType = familyType;
+            mIsFallback = isFallback;
+            mIsSupplemental = isSupplemental;
         }
 
         /**
@@ -251,8 +218,7 @@ public final class FontFamilyUpdateRequest {
         @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
         @Hide
         public boolean isFallback() {
-            return mFamilyType == TYPE_FALLBACK_DEFAULT ||
-                    mFamilyType == TYPE_FALLBACK_SUPPLEMENTAL;
+            return mIsFallback;
         }
 
         /**
@@ -262,15 +228,7 @@ public final class FontFamilyUpdateRequest {
          */
         @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
         public boolean isSupplemental() {
-            return mFamilyType == TYPE_FALLBACK_SUPPLEMENTAL;
-        }
-
-        /**
-         * Returns the type of this font family.
-         */
-        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
-        public @FamilyType int getFamilyType() {
-            return mFamilyType;
+            return mIsSupplemental;
         }
 
         /**

@@ -416,8 +416,7 @@ public class UpdatableSystemFontTest {
                         new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)).build());
 
         FontFamilyUpdateRequest.FontFamily fontFamily =
-                new FontFamilyUpdateRequest.FontFamily.Builder(fonts,
-                        FontFamilyUpdateRequest.FontFamily.TYPE_FALLBACK_SUPPLEMENTAL)
+                new FontFamilyUpdateRequest.FontFamily.Builder(fonts, /* isSupplemental= */ true)
                         .build();
 
         int result = SystemUtil.runWithShellPermissionIdentity(() -> {
@@ -439,10 +438,9 @@ public class UpdatableSystemFontTest {
                 new FontFamilyUpdateRequest.Font.Builder("Roboto-Regular",
                         new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)).build());
 
-        // Use the fallback family constructor: Builder(fonts, fontFamilyType)
+        // Use the fallback family constructor: Builder(fonts, isSupplemental)
         FontFamilyUpdateRequest.FontFamily fontFamily =
-                new FontFamilyUpdateRequest.FontFamily.Builder(fonts,
-                        FontFamilyUpdateRequest.FontFamily.TYPE_FALLBACK_DEFAULT)
+                new FontFamilyUpdateRequest.FontFamily.Builder(fonts, /* isSupplemental= */ false)
                         .build();
 
         int result = SystemUtil.runWithShellPermissionIdentity(() -> {
@@ -557,8 +555,7 @@ public class UpdatableSystemFontTest {
                 new FontFamilyUpdateRequest.Font.Builder("Roboto-Regular",
                         new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)).build());
         FontFamilyUpdateRequest.FontFamily fontFamily =
-                new FontFamilyUpdateRequest.FontFamily.Builder(fonts,
-                        FontFamilyUpdateRequest.FontFamily.TYPE_FALLBACK_SUPPLEMENTAL)
+                new FontFamilyUpdateRequest.FontFamily.Builder(fonts, /* isSupplemental= */ true)
                         .build();
         byte[] signature = Files.readAllBytes(Paths.get(TEST_ROBOTO_REGULAR_SIG));
         try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(
