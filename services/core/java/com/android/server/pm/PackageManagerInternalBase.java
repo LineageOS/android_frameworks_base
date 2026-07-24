@@ -38,6 +38,7 @@ import android.content.pm.IOnChecksumsReadyListener;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.RegisteredAppStoreTransitionStatus;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProcessInfo;
 import android.content.pm.ProviderInfo;
@@ -842,21 +843,14 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     }
 
     @Override
-    public boolean isRegisteredAppStoreLostStatus(
+    public @RegisteredAppStoreTransitionStatus int getRegisteredAppStoreTransitionState(
             @NonNull String packageName, int userId) {
         RegisteredAppStoreController controller =
                 mService.mInstallerService.getRegisteredAppStoreController();
-        return controller != null
-                && controller.isRegisteredAppStoreLostStatus(packageName, userId);
-    }
-
-    @Override
-    public boolean isRegisteredAppStoreGainedStatus(
-            @NonNull String packageName, int userId) {
-        RegisteredAppStoreController controller =
-                mService.mInstallerService.getRegisteredAppStoreController();
-        return controller != null
-                && controller.isRegisteredAppStoreGainedStatus(packageName, userId);
+        if (controller == null) {
+            return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
+        }
+        return controller.getRegisteredAppStoreTransitionState(packageName, userId);
     }
 
     @Override

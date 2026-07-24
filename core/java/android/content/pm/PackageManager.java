@@ -12039,6 +12039,21 @@ public abstract class PackageManager {
         throw new UnsupportedOperationException(
                 "getAppUidForPrivateComputeCoreUid not implemented in subclass");
     }
+    @Hide
+    @IntDef(prefix = { "REGISTERED_APP_STORE_STATUS_" }, value = {
+            REGISTERED_APP_STORE_STATUS_NO_CHANGE,
+            REGISTERED_APP_STORE_STATUS_GAIN,
+            REGISTERED_APP_STORE_STATUS_LOSS
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface RegisteredAppStoreTransitionStatus {}
+
+    @Hide
+    public static final int REGISTERED_APP_STORE_STATUS_NO_CHANGE = 0;
+    @Hide
+    public static final int REGISTERED_APP_STORE_STATUS_GAIN = 1;
+    @Hide
+    public static final int REGISTERED_APP_STORE_STATUS_LOSS = 2;
 
     /**
      * Checks if an installed package is eligible for holding {@code ROLE_REGISTERED_APP_STORE}.
@@ -12050,35 +12065,6 @@ public abstract class PackageManager {
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
     public boolean isQualifiedRegisteredAppStore(@NonNull String packageName) {
-        throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Checks if the package has gained registered app store status due to allowlist
-     * changes since the last time the user opened the app.
-     * This method is used to show a transition dialog the next time when the user opens the app,
-     * if the store doesn't already have the install permissions.
-     *
-     * @param packageName The package name to check.
-     * @return true if the package has gained registered app store status due to allowlist
-     *         changes since the last time the user opened the app.
-     */
-    @Hide
-    public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName) {
-        throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Checks if the package has lost registered app store status due to allowlist
-     * changes since the last time the user opened the app.
-     * This method is used to show a transition dialog the next time when the user opens the app.
-     *
-     * @param packageName The package name to check.
-     * @return true if the package has lost registered app store status due to allowlist
-     *         changes since the last time the user opened the app.
-     */
-    @Hide
-    public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName) {
         throw new UnsupportedOperationException();
     }
 }

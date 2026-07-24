@@ -144,7 +144,6 @@ import android.util.Xml;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.camera.flags.Flags;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.pm.RoSystemFeatures;
@@ -4511,26 +4510,6 @@ public class ApplicationPackageManager extends PackageManager {
         Objects.requireNonNull(packageName);
         try {
             return mPM.isQualifiedRegisteredAppStore(packageName, getUserId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    @Override
-    public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName) {
-        Objects.requireNonNull(packageName);
-        try {
-            return mPM.isRegisteredAppStoreGainedStatus(packageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    @Override
-    public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName) {
-        Objects.requireNonNull(packageName);
-        try {
-            return mPM.isRegisteredAppStoreLostStatus(packageName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

@@ -855,8 +855,4 @@ interface IPackageManager {
 
     @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
     boolean isQualifiedRegisteredAppStore(String packageName, int userId);
-
-    boolean isRegisteredAppStoreGainedStatus(String packageName);
-
-    boolean isRegisteredAppStoreLostStatus(String packageName);
 }

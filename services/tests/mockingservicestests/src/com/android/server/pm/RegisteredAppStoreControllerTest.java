@@ -35,6 +35,7 @@ import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageWithMetadata;
@@ -465,10 +466,9 @@ public class RegisteredAppStoreControllerTest {
                 any(),
                 any());
 
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
     }
 
     @Test
@@ -603,10 +603,9 @@ public class RegisteredAppStoreControllerTest {
                 any(),
                 any());
 
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
     }
 
     @Test
@@ -647,10 +646,9 @@ public class RegisteredAppStoreControllerTest {
         controller.initialize(new int[]{0, 10});
 
         // Before any allowlist updates or role changes occur, status getters must report false.
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
     @Test
@@ -672,10 +670,9 @@ public class RegisteredAppStoreControllerTest {
         // When allowlist update triggers a role grant attempt that fails, status should
         // remain false.
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
     @Test
@@ -697,10 +694,9 @@ public class RegisteredAppStoreControllerTest {
         // When a package successfully gains the role due to allowlist update, gained status
         // becomes true.
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
     }
 
     @Test
@@ -719,8 +715,9 @@ public class RegisteredAppStoreControllerTest {
             return null;
         }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
 
         // Simulate that the package now holds the role after being granted.
         List<String> holders = new ArrayList<>();
@@ -739,10 +736,9 @@ public class RegisteredAppStoreControllerTest {
         // When revocation succeeds, gained status is cleared, and since it was previously gained,
         // lost status is not added (no net change).
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
     @Test
@@ -770,10 +766,9 @@ public class RegisteredAppStoreControllerTest {
 
         // When a package holding the role loses it, lost status becomes true.
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
     }
 
     @Test
@@ -807,8 +802,9 @@ public class RegisteredAppStoreControllerTest {
 
         // 1. Package loses role -> lost status is true.
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
 
         // Simulate that the package no longer holds the role.
         holders.clear();
@@ -818,10 +814,9 @@ public class RegisteredAppStoreControllerTest {
 
         // 2. Package gains role back -> no net change, both statuses become false.
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
     @Test
@@ -861,10 +856,12 @@ public class RegisteredAppStoreControllerTest {
         // 1. Package loses role -> lost status is true for User 0, false for User 10.
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, false);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, false);
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
 
         // Simulate that the package no longer holds the role on User 0.
         holders0.clear();
@@ -874,16 +871,14 @@ public class RegisteredAppStoreControllerTest {
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
         // For User 0: gained status cancels out with lost status -> both false.
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
 
         // For User 10: new gain -> gained status is true.
-        assertThat(controller.isRegisteredAppStoreLostStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier())).isFalse();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier())).isTrue();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle10.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
     }
 
     @Test
@@ -934,16 +929,18 @@ public class RegisteredAppStoreControllerTest {
 
         // Trigger allowlist gain
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isTrue();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
 
         // Clear the state
         controller.clearRegisteredAppStoreTransitionState(
                 ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier());
 
         // Verify it is cleared
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier())).isFalse();
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, mUserHandle0.getIdentifier()))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
     @Test
@@ -961,19 +958,19 @@ public class RegisteredAppStoreControllerTest {
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 0, true);
         listenerCaptor.getValue().onAllowlistStatusChanged(mAllowedPackage, 10, true);
 
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, 0)).isTrue();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, 10)).isTrue();
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
 
         // Clear the state for User 0
         controller.clearRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0);
 
         // Verify it is cleared for User 0 but NOT for User 10
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, 0)).isFalse();
-        assertThat(controller.isRegisteredAppStoreGainedStatus(
-                ALLOWED_PACKAGE_NAME, 10)).isTrue();
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
     }
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
         return mockSigningDetails(pkg.getCertificateDigest());

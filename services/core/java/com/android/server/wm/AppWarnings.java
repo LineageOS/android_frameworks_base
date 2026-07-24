@@ -33,6 +33,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.Flags;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.RegisteredAppStoreTransitionStatus;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
 import android.content.res.Configuration;
@@ -547,9 +549,9 @@ class AppWarnings {
             return;
         }
 
-        final boolean lostStatus = pmi.isRegisteredAppStoreLostStatus(ar.packageName, userId);
-        final boolean gainedStatus = pmi.isRegisteredAppStoreGainedStatus(ar.packageName, userId);
-        if (!lostStatus && !gainedStatus) {
+        final @RegisteredAppStoreTransitionStatus int transitionState =
+                pmi.getRegisteredAppStoreTransitionState(ar.packageName, userId);
+        if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE) {
             return;
         }
 
@@ -584,7 +586,7 @@ class AppWarnings {
             }
         };
 
-        if (lostStatus) {
+        if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_LOSS) {
             RegisteredAppStoreLostStatusDialog dialog = new RegisteredAppStoreLostStatusDialog(
                     AppWarnings.this,
                     context,
@@ -597,7 +599,7 @@ class AppWarnings {
                 mRegisteredAppStoreLostStatusDialogs = new SparseArray<>();
             }
             mRegisteredAppStoreLostStatusDialogs.put(userId, dialog);
-        } else if (gainedStatus) {
+        } else if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_GAIN) {
             RegisteredAppStoreGainedStatusDialog dialog = new RegisteredAppStoreGainedStatusDialog(
                     AppWarnings.this,
                     context,
