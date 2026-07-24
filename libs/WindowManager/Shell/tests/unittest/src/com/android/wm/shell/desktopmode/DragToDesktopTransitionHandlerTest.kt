@@ -54,6 +54,8 @@ import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
@@ -870,7 +872,8 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
         val snapshot = mock<SurfaceControl>()
         val startTransaction = mock<SurfaceControl.Transaction>()
         val finishTransaction = mock<SurfaceControl.Transaction>()
-        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+        val latch = CountDownLatch(1)
+        val finishCallback = Transitions.TransitionFinishCallback { _ -> latch.countDown() }
 
         // Start drag with finishTransaction and finishCallback
         val startTransition =
@@ -908,6 +911,9 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
         )
 
         PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(FloatProperties.RECT_WIDTH)
+
+        // Wait for the transition to finish and cleanup to run
+        assertThat(latch.await(1, TimeUnit.SECONDS)).isTrue()
 
         // Verify that startTransaction reparents the snapshot to the container
         // Since container is created internally, we verify reparent with any parent
