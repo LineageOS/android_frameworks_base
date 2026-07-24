@@ -402,7 +402,8 @@ public class MemoryLimiterTest {
                         state++) {
                     // Call the method.  If it throws, there is a failure.  This relies on the
                     // method throwing for out-of-bounds inputs.
-                    MemoryLimiter.bucketForProcState(state);
+                    MemoryLimiter.bucketForLimit(state);
+                    MemoryLimiter.bucketForBudget(state);
                 }
             }
         }

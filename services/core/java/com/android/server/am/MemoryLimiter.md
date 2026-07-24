@@ -48,7 +48,7 @@ MemoryLimiter assigns memory limits based on the process's current state:
 
 ### Limit Details
 
-This table maps process states (defined in `ActivityManger`) to memory limits:
+This table maps process states (defined in `ActivityManager`) to memory limits.
 
 Process state            | Limit
 :----------------------- | :-----------
@@ -74,6 +74,22 @@ CACHED_ACTIVITY_CLIENT   | Cached
 CACHED_RECENT            | Cached
 CACHED_EMPTY             | Cached
 NONEXISTENT              | <none>
+
+This table maps Importance levels (defined in `ActivityManager`) to memory
+budgets.
+
+ Importance         | Bucket
+ -------------------| ----------
+ FOREGROUND         | Foreground
+ FOREGROUND_SERVICE | Perceptible
+ TOP_SLEEPING       | Foreground
+ VISIBLE            | Perceptible
+ PERCEPTIBLE        | Background
+ CANT_SAVE_STATE    | Background
+ SERVICE            | Background
+ CACHED             | Cached
+ GONE               | <none>
+
 
 ### Over-limit Actions
 
