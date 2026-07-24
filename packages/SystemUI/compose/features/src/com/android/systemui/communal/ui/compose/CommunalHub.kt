@@ -58,7 +58,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,12 +70,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
@@ -188,7 +185,6 @@ import com.android.internal.R.dimen.system_app_widget_background_radius
 import com.android.systemui.Flags.communalFloatingEditMenu
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
 import com.android.systemui.communal.domain.model.CommunalContentModel
-import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.communal.ui.compose.extensions.allowGestures
 import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
@@ -329,8 +325,9 @@ fun CommunalHub(
                                     offset.y,
                                 ) - contentOffset
                             val index = firstIndexAtOffset(gridState, adjustedOffset)
-                            val tappedKey =
-                                index?.let { keyAtIndexIfEditable(contentListState.list, index) }
+                            val tappedKey = index?.let {
+                                keyAtIndexIfEditable(contentListState.list, index)
+                            }
 
                             // If we tap on the background, we should deselect whatever was
                             // selected. Otherwise, the selection/deselection process is
@@ -385,15 +382,14 @@ fun CommunalHub(
                         detectLongPressGesture { offset ->
                             // Deduct both grid offset relative to its container and content
                             // offset.
-                            val adjustedOffset =
-                                gridCoordinates?.let {
-                                    Offset(
-                                        if (layoutDirection == LayoutDirection.Rtl)
-                                            screenWidth - offset.x
-                                        else offset.x,
-                                        offset.y,
-                                    ) - it.positionInWindow() - contentOffset
-                                }
+                            val adjustedOffset = gridCoordinates?.let {
+                                Offset(
+                                    if (layoutDirection == LayoutDirection.Rtl)
+                                        screenWidth - offset.x
+                                    else offset.x,
+                                    offset.y,
+                                ) - it.positionInWindow() - contentOffset
+                            }
                             val index = adjustedOffset?.let { firstIndexAtOffset(gridState, it) }
                             val key = index?.let { keyAtIndexIfEditable(communalContent, index) }
                             // Handle long-click on widgets and set the selected index
@@ -687,8 +683,9 @@ private fun ScrollOnUpdatedLiveContentEffect(
         }
 
         // Do nothing if there is no new live content
-        val indexOfFirstUpdatedContent =
-            newLiveContentKeys.indexOfFirst { !prevLiveContentKeys.contains(it) }
+        val indexOfFirstUpdatedContent = newLiveContentKeys.indexOfFirst {
+            !prevLiveContentKeys.contains(it)
+        }
         if (indexOfFirstUpdatedContent in 0 until gridState.firstVisibleItemIndex) {
             gridState.scrollToItem(indexOfFirstUpdatedContent)
         }
@@ -930,8 +927,7 @@ private fun BoxScope.CommunalHubLazyGrid(
     var dragDropState: GridDragDropState? = null
     val arrangementSpacing =
         if (isCompactWindow()) Dimensions.ItemSpacingCompact
-        else if (isMediumWindow()) hubDimensions.ItemSpacingMedium
-        else Dimensions.ItemSpacing
+        else if (isMediumWindow()) hubDimensions.ItemSpacingMedium else Dimensions.ItemSpacing
     val windowSize = WindowSizeUtils.getWindowSizeCategory(LocalContext.current)
     var draggingPlaceHolderAlpha: Float by remember { mutableStateOf(1f) }
     if (viewModel.isEditMode && viewModel is CommunalEditModeViewModel) {
@@ -995,8 +991,7 @@ private fun BoxScope.CommunalHubLazyGrid(
             span = { _, item -> GridItemSpan(item.getSpanOrMax(sizeInfo.gridSize.height)) },
         ) { index, item ->
             val currentItemSpan = item.getSpanOrMax(sizeInfo.gridSize.height)
-            val dpSize =
-                DpSize(sizeInfo.cellSize.width, sizeInfo.calculateHeight(currentItemSpan))
+            val dpSize = DpSize(sizeInfo.cellSize.width, sizeInfo.calculateHeight(currentItemSpan))
             val size = SizeF(dpSize.width.value, dpSize.height.value)
             val selected = item.key == selectedKey.value
             val isResizable =
@@ -1017,10 +1012,8 @@ private fun BoxScope.CommunalHubLazyGrid(
                     isResizable = isResizable,
                 )
 
-            val cellHeightPx =
-                with(LocalDensity.current) { sizeInfo.cellSize.height.toPx() }
-            val spacingPx =
-                with(LocalDensity.current) { sizeInfo.verticalArrangement.toPx() }
+            val cellHeightPx = with(LocalDensity.current) { sizeInfo.cellSize.height.toPx() }
+            val spacingPx = with(LocalDensity.current) { sizeInfo.verticalArrangement.toPx() }
             val minWidgetConfigSpan = widgetSizeInfo.minConfigSpan(cellHeightPx, spacingPx)
             val maxWidgetConfigSpan = widgetSizeInfo.maxConfigSpan(cellHeightPx, spacingPx)
 
@@ -1063,8 +1056,7 @@ private fun BoxScope.CommunalHubLazyGrid(
                     currentSpan = GridItemSpan(currentItemSpan),
                     gridState = gridState,
                     gridContentPadding = sizeInfo.contentPadding,
-                    verticalArrangement =
-                        Arrangement.spacedBy(sizeInfo.verticalArrangement),
+                    verticalArrangement = Arrangement.spacedBy(sizeInfo.verticalArrangement),
                     enabled = selected && !isItemDragging,
                     alpha = { outlineAlpha },
                     modifier =
@@ -1614,8 +1606,9 @@ private fun WidgetContent(
 
     val isFocusable by viewModel.isFocusable.collectAsStateWithLifecycle(initialValue = false)
     val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
-    val selectedIndex =
-        selectedKey?.let { key -> contentListState.list.indexOfFirst { it.key == key } }
+    val selectedIndex = selectedKey?.let { key ->
+        contentListState.list.indexOfFirst { it.key == key }
+    }
 
     val interactionSource = remember { MutableInteractionSource() }
     val focusRequester = remember { FocusRequester() }
@@ -2173,8 +2166,7 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingV
     val itemSpacing =
         if (isCompactWindow()) Dimensions.ItemSpacingCompact
         else if (isMediumWindow()) hubDimensions.ItemSpacingMedium else Dimensions.ItemSpacing
-    val editModeTopPadding =
-        toolbarPadding().calculateTopPadding() + toolbarHeight + itemSpacing
+    val editModeTopPadding = toolbarPadding().calculateTopPadding() + toolbarHeight + itemSpacing
     // For compact windows, allow the bottom spacing to be minimum so that all items shift
     // down. For medium and large windows, use top padding for both vertical directions to
     // ensure items are centered vertically.
