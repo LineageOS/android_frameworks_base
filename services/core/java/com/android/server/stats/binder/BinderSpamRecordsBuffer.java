@@ -98,7 +98,7 @@ class BinderSpamRecordsBuffer {
             }
         }
         list.sort((a, b) -> b.isLowerThan(a.mTotalSec125, a.mTotalSec250) ? -1 : 1);
-        pw.println("  Client UID, Calling UID, Method, Sec>=125, Sec>=250");
+        pw.println("  Client UID, Calling UID, interfaceDescriptor#Method, Sec>=125, Sec>=250");
         for (SpamRecord r : list) {
             pw.println("  " + r.mKey.clientUid() + ", " + r.mKey.callingUid() + ", "
                     + r.mKey.interfaceDescriptor() + "#" + r.mKey.aidlMethod() + ", "
