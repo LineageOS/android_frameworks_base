@@ -10794,15 +10794,15 @@
         android:protectionLevel="signature|privileged"
       android:featureFlag="com.android.internal.telephony.flags.sms_network_security_events"/>
 
-    <!-- Allows only the default PackageInstaller app to check if an installation session is for
+    <!-- Permission needed to check if an installation session is for
          a registered app store or to get registered app store details.
          @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
          @SystemApi
          @hide
-         <p>Protection level: internal|installer
+         <p>Protection level: signature|privileged
     -->
     <permission android:name="android.permission.GET_REGISTERED_APP_STORE_INFO"
-        android:protectionLevel="internal|installer"
+        android:protectionLevel="signature|privileged"
         android:featureFlag="android.permission.flags.registered_app_store" />
 
     <!-- Must be required by a ContentCaptureProcessingConfigurationProviderService,
