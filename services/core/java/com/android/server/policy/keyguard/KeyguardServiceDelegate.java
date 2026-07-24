@@ -130,8 +130,8 @@ public class KeyguardServiceDelegate {
     private final DreamManagerInternal.DreamManagerStateListener mDreamManagerStateListener =
             new DreamManagerInternal.DreamManagerStateListener() {
                 @Override
-                public void onDreamingStarted() {
-                    KeyguardServiceDelegate.this.onDreamingStarted();
+                public void onDreamingStarted(@DreamManager.DreamStartReason int reason) {
+                    KeyguardServiceDelegate.this.onDreamingStarted(reason);
                 }
 
                 @Override
@@ -422,13 +422,11 @@ public class KeyguardServiceDelegate {
         return mLockPatternUtils.isSecure(userId);
     }
 
-    /**
-     * Called when dreaming has started.
-     */
-    public void onDreamingStarted() {
+    /** Called when dreaming has started. */
+    public void onDreamingStarted(@DreamManager.DreamStartReason int reason) {
         if (mKeyguardService != null) {
             try {
-                mKeyguardService.onDreamingStarted();
+                mKeyguardService.onDreamingStarted(reason);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Remote Exception", e);
             }
