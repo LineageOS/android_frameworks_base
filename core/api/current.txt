@@ -55044,11 +55044,11 @@ package android.view {
     method public float getCurrentPosition();
     method public long getCurrentTimeMillis();
     method public float getCurrentVelocity();
-    method public float getDragMultiplier();
+    method @FloatRange(fromInclusive=false, from=0.0f) public float getDragMultiplier();
     method public boolean isAccumulatingVelocity();
     method public boolean isStable();
     method public void reset();
-    method public void setDragMultiplier(float);
+    method public void setDragMultiplier(@FloatRange(fromInclusive=false, from=0.0f) float);
     method public void setInitialState(float, float, long);
   }
 
