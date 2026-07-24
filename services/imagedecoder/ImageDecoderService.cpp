@@ -50,6 +50,19 @@
 using namespace aidl::android::graphics;
 using namespace android;
 
+static std::vector<uint8_t> serializeColorSpace(const SkColorSpace* colorSpace) {
+    if (!colorSpace) {
+        return {};
+    }
+    auto data = colorSpace->serialize();
+    if (!data || data->size() == 0) {
+        return {};
+    }
+    return std::vector<uint8_t>(
+            static_cast<const uint8_t*>(data->data()),
+            static_cast<const uint8_t*>(data->data()) + data->size());
+}
+
 static std::optional<NinePatchInfo> extractNinePatchInfo(const NinePatchPeeker* peeker) {
     if (!peeker || !peeker->mPatch) {
         return std::nullopt;
@@ -193,11 +206,10 @@ public:
 
                 const auto& gainmapInfo = gainmap->info;
                 if (gainmapInfo.fGainmapMathColorSpace) {
-                    auto data = gainmapInfo.fGainmapMathColorSpace->serialize();
-                    if (data) {
-                        decodedGainmap.alternativeColorSpaceData = std::vector<uint8_t>(
-                            static_cast<const uint8_t*>(data->data()),
-                            static_cast<const uint8_t*>(data->data()) + data->size());
+                    auto altColorSpaceData = serializeColorSpace(
+                            gainmapInfo.fGainmapMathColorSpace.get());
+                    if (!altColorSpaceData.empty()) {
+                        decodedGainmap.alternativeColorSpaceData = std::move(altColorSpaceData);
                     }
                 }
                 decodedGainmap.gainmapRatioMin = {gainmapInfo.fGainmapRatioMin.fR,
@@ -228,15 +240,7 @@ public:
         aidlReturn->colorType = static_cast<int32_t>(skBitmap.colorType());
         aidlReturn->alphaType = static_cast<int32_t>(skBitmap.alphaType());
 
-        aidlReturn->colorSpaceData = {};
-        if (skBitmap.colorSpace()) {
-            auto data = skBitmap.colorSpace()->serialize();
-            if (data) {
-                aidlReturn->colorSpaceData.assign(static_cast<const uint8_t*>(data->data()),
-                                                    static_cast<const uint8_t*>(data->data())
-                                                        + data->size());
-            }
-        }
+        aidlReturn->colorSpaceData = serializeColorSpace(skBitmap.colorSpace());
 
         if (decoder->mPeeker) {
             aidlReturn->ninePatchInfo = extractNinePatchInfo(
@@ -327,14 +331,7 @@ public:
         aidlReturn->colorSpaceData = {};
         auto colorType = androidCodec->computeOutputColorType(kN32_SkColorType);
         sk_sp<SkColorSpace> colorSpace = androidCodec->computeOutputColorSpace(colorType, nullptr);
-        if (colorSpace) {
-            auto data = colorSpace->serialize();
-            if (data) {
-                aidlReturn->colorSpaceData.assign(static_cast<const uint8_t*>(data->data()),
-                                                    static_cast<const uint8_t*>(data->data())
-                                                    + data->size());
-            }
-        }
+        aidlReturn->colorSpaceData = serializeColorSpace(colorSpace.get());
 
         aidlReturn->colorType = static_cast<int32_t>(colorType);
 
