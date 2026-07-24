@@ -283,7 +283,30 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
                         + " and cow_mostly_redundant.profile");
     }
 
-    private static String getSimpleperfCommand() {
+    // Field offset of 'address' within kernel struct vm_fault:
+    // - 64-bit kernels (arm64, x86_64): +24 bytes
+    //   (valid for modern Linux kernels 4.x through 6.x+)
+    // - 32-bit kernels (arm, x86): +16 bytes
+    // Note: Dynamic resolution via bpftool is not universally available
+    // across target devices/emulators.
+    private int getKprobeAddressOffset() {
+        try {
+            String arch = mDevice.executeShellCommand("uname -m").trim();
+            CLog.i("Detected target device architecture: %s", arch);
+            if (!arch.contains("64")) {
+                return 16;
+            }
+            return 24;
+        } catch (Exception e) {
+            CLog.w(
+                    "Failed to query kernel arch for kprobe offset: %s, defaulting to 24",
+                    e.getMessage());
+            return 24;
+        }
+    }
+
+    private String getSimpleperfCommand() {
+        int addressOffset = getKprobeAddressOffset();
         return String.format(
                 "simpleperf record "
                         // Record system-wide (-a)
@@ -292,11 +315,11 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
                         // - 'do_wp_page' signature:
                         //     vm_fault_t do_wp_page(struct vm_fault *vmf)
                         // - '$arg1' is the pointer to 'struct vm_fault' (first argument).
-                        // - '+24($arg1)' accesses the 'address' field (offset 24 in
-                        //   struct vm_fault on 64-bit kernels).
+                        // - '+24($arg1)' or dynamic offset accesses the 'address' field
+                        //   in struct vm_fault.
                         // - 'addr=' assigns this faulting virtual address to the 'addr'
                         //   field in the trace event.
-                        + "--kprobe 'p:mm_fault_wp do_wp_page addr=+24($arg1)' "
+                        + "--kprobe 'p:mm_fault_wp do_wp_page addr=+%d($arg1)' "
                         // Trace the registered kprobe event.
                         + "-e kprobes:mm_fault_wp "
                         // Enable call graphs (-g) for stack traces.
@@ -317,6 +340,6 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
                         // Signal ready status by writing to FD 3, which is redirected to the FIFO.
                         // This allows the host to block-read the FIFO and synchronize start.
                         + "--start_profiling_fd 3 3>%s",
-                RECORD_DURATION_SECS, PERF_DATA_PATH, READY_FIFO_PATH);
+                addressOffset, RECORD_DURATION_SECS, PERF_DATA_PATH, READY_FIFO_PATH);
     }
 }
