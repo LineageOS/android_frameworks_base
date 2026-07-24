@@ -267,6 +267,7 @@ class AllowedPropertiesRule(ModuleRule):
         allowed = self.allowed_properties
         if allowed is None:
             allowed = [
+                "aidl",
                 "defaults",
                 "libs",
                 "manifest",

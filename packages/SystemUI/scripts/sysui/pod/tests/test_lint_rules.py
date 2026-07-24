@@ -310,6 +310,7 @@ class TestLintRules(unittest.TestCase):
     def test_AllowedPropertiesRule_default_list_passes(self):
         rule = AllowedPropertiesRule()
         module = Module("java_library", [
+            Property("aidl", List([])),
             Property("defaults", List([])),
             Property("libs", List([])),
             Property("manifest", String("AndroidManifest.xml")),
