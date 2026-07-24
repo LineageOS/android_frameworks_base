@@ -320,6 +320,7 @@ constructor(
                             UserSwitcherDropdownItemViewModel(
                                 icon = Icon.Loaded(user.image, contentDescription = null),
                                 text = user.name,
+                                isSelected = user.isSelectionMarkerVisible,
                                 onClick = user.onClicked ?: {},
                             )
                         } +
@@ -638,6 +639,7 @@ constructor(
     data class UserSwitcherDropdownItemViewModel(
         val icon: Icon,
         val text: Text,
+        val isSelected: Boolean = false,
         val onClick: () -> Unit,
     )
 
