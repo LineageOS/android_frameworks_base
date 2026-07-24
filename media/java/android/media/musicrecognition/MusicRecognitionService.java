@@ -129,7 +129,6 @@ public abstract class MusicRecognitionService extends Service {
             @NonNull AudioFormat audioFormat,
             @NonNull Callback callback);
 
-    @Hide
     @Nullable
     @Override
     public IBinder onBind(@NonNull Intent intent) {

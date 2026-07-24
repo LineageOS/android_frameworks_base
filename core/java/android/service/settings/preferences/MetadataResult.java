@@ -100,14 +100,12 @@ public final class MetadataResult implements Parcelable {
         in.readTypedList(mMetadataList, SettingsPreferenceMetadata.CREATOR);
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResultCode);
         dest.writeTypedList(mMetadataList, flags);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

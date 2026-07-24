@@ -2187,7 +2187,6 @@ public final class PermissionManager {
             }
         };
 
-        @Hide
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -2196,13 +2195,11 @@ public final class PermissionManager {
             return mGranted == that.mGranted && mFlags == that.mFlags;
         }
 
-        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(mGranted, mFlags);
         }
 
-        @Hide
         @Override
         public String toString() {
             return "PermissionState{"

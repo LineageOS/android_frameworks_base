@@ -16,7 +16,6 @@
 package android.app.modes;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
@@ -89,7 +88,6 @@ public final class ContextualModesMutation implements Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -98,7 +96,6 @@ public final class ContextualModesMutation implements Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedList(mUpdatedModes);

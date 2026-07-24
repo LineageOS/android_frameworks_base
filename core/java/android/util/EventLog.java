@@ -311,7 +311,6 @@ public class EventLog {
             mLastWtf = null;
         }
 
-        @Hide
         @Override
         public boolean equals(@Nullable Object o) {
             // Not using ByteBuffer.equals since it takes buffer position into account and we
@@ -322,7 +321,6 @@ public class EventLog {
             return Arrays.equals(mBuffer.array(), other.mBuffer.array());
         }
 
-        @Hide
         @Override
         public int hashCode() {
             // Not using ByteBuffer.hashCode since it takes buffer position into account and we

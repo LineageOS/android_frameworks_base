@@ -436,7 +436,6 @@ public class RippleDrawable extends LayerDrawable {
         return changed;
     }
 
-    @Hide
     @Override
     public boolean isProjected() {
         // If the layer is bounded, then we don't need to project.

@@ -53,7 +53,6 @@ public final class CapabilityChangeRequest implements Parcelable {
             this.radioTech = radioTech;
         }
 
-        @Hide
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -65,7 +64,6 @@ public final class CapabilityChangeRequest implements Parcelable {
             return getRadioTech() == that.getRadioTech();
         }
 
-        @Hide
         @Override
         public int hashCode() {
             int result = getCapability();
@@ -217,7 +215,6 @@ public final class CapabilityChangeRequest implements Parcelable {
                 + ", mCapabilitiesToDisable=" + mCapabilitiesToDisable + '}';
     }
 
-    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -230,7 +227,6 @@ public final class CapabilityChangeRequest implements Parcelable {
         return mCapabilitiesToDisable.equals(that.mCapabilitiesToDisable);
     }
 
-    @Hide
     @Override
     public int hashCode() {
         int result = mCapabilitiesToEnable.hashCode();

@@ -3619,7 +3619,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public void dispatchStartTemporaryDetach() {
         super.dispatchStartTemporaryDetach();
@@ -3633,7 +3632,6 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public void dispatchFinishTemporaryDetach() {
         super.dispatchFinishTemporaryDetach();

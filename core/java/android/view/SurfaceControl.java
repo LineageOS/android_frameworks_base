@@ -1968,7 +1968,6 @@ public final class SurfaceControl implements Parcelable {
         }
     };
 
-    @Hide
     @Override
     protected void finalize() throws Throwable {
         try {

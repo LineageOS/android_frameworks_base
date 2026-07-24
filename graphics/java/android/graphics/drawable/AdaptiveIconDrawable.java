@@ -595,7 +595,6 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
         return (mLayerState != null && mLayerState.canApplyTheme()) || super.canApplyTheme();
     }
 
-    @Hide
     @Override
     public boolean isProjected() {
         if (super.isProjected()) {

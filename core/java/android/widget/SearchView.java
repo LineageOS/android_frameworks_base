@@ -484,7 +484,6 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
         return mSearchSrcTextView.getInputType();
     }
 
-    @Hide
     @Override
     public boolean requestFocus(int direction, Rect previouslyFocusedRect) {
         // Don't accept focus if in the middle of clearing focus
@@ -510,7 +509,6 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
         }
     }
 
-    @Hide
     @Override
     public void clearFocus() {
         mClearingFocus = true;

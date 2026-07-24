@@ -10911,13 +10911,11 @@ public abstract class PackageManager {
             }
         }
 
-        @Hide
         @Override
         public int describeContents() {
             return 0;
         }
 
-        @Hide
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeStrongBinder(mBinder.asBinder());

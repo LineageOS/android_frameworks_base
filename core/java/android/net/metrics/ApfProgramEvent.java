@@ -179,7 +179,6 @@ public final class ApfProgramEvent implements IpConnectivityLog.Event {
         }
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeLong(lifetime);
@@ -190,7 +189,6 @@ public final class ApfProgramEvent implements IpConnectivityLog.Event {
         out.writeInt(this.flags);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

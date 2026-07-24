@@ -91,7 +91,6 @@ public abstract class ContentSafetySettingsService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null /* callback */, true /* async */);
     }
 
-    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {

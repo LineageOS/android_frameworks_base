@@ -24,7 +24,6 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 import android.annotation.CallSuper;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -121,7 +120,6 @@ public abstract class OnDeviceIntelligenceService extends Service {
             "android.service.ondeviceintelligence.OnDeviceIntelligenceService";
 
 
-    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@NonNull Intent intent) {

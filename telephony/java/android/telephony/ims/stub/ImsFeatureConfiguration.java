@@ -195,7 +195,6 @@ public final class ImsFeatureConfiguration implements Parcelable {
         }
     }
 
-    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -207,7 +206,6 @@ public final class ImsFeatureConfiguration implements Parcelable {
         return mFeatures.equals(that.mFeatures);
     }
 
-    @Hide
     @Override
     public int hashCode() {
         return mFeatures.hashCode();

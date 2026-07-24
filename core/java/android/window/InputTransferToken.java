@@ -90,13 +90,11 @@ public final class InputTransferToken implements Parcelable {
         this(nativeReadFromParcel(in));
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         nativeWriteToParcel(mNativeObject, dest);
@@ -112,13 +110,11 @@ public final class InputTransferToken implements Parcelable {
         }
     };
 
-    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(nativeGetBinderTokenRef(mNativeObject));
     }
 
-    @Hide
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;

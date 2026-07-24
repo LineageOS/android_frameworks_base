@@ -107,7 +107,6 @@ public abstract class ContentSafetySandboxedService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), /* callback */ null, /* async */ true);
     }
 
-    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {

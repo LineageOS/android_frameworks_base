@@ -215,7 +215,6 @@ public final class TaskFragmentCreationParams implements Parcelable {
         mConfigurationChangeMask = in.readInt();
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         mOrganizer.writeToParcel(dest, flags);
@@ -260,7 +259,6 @@ public final class TaskFragmentCreationParams implements Parcelable {
                 + "}";
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

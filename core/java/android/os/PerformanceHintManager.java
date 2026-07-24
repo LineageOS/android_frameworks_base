@@ -188,7 +188,6 @@ public final class PerformanceHintManager {
         })
         public @interface Hint {}
 
-        @Hide
         @Override
         protected void finalize() throws Throwable {
             try {

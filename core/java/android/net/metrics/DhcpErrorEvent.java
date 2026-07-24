@@ -84,13 +84,11 @@ public final class DhcpErrorEvent implements IpConnectivityLog.Event {
         this.errorCode = in.readInt();
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(errorCode);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

@@ -135,7 +135,6 @@ public abstract class AugmentedAutofillService extends Service {
         BaseBundle.setShouldDefuse(true);
     }
 
-    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         mServiceComponentName = intent.getComponent();

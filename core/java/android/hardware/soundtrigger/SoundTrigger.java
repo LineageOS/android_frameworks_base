@@ -699,7 +699,6 @@ public class SoundTrigger {
             }
         }
 
-        @Hide
         @Override
         public int describeContents() {
             return 0;
@@ -821,7 +820,6 @@ public class SoundTrigger {
             return new KeyphraseSoundModel(uuid, vendorUuid, data, keyphrases, version);
         }
 
-        @Hide
         @Override
         public int describeContents() {
             return 0;
@@ -1023,13 +1021,11 @@ public class SoundTrigger {
                     }
                 };
 
-        @Hide
         @Override
         public int describeContents() {
             return 0;
         }
 
-        @Hide
         @Override
         public int hashCode() {
             final int prime = 31;

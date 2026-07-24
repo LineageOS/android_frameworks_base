@@ -21,7 +21,6 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -145,7 +144,6 @@ public abstract class OnDeviceIntelligenceGatewayService extends Service {
 
     @Nullable
     @Override
-    @Hide
     public final IBinder onBind(@Nullable Intent intent) {
         if (intent != null && SERVICE_INTERFACE.equals(intent.getAction())) {
             return mBinder.asBinder();

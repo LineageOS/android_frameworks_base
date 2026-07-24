@@ -88,7 +88,6 @@ public class TextPaint extends Paint {
         underlineThickness = thickness;
     }
 
-    @Hide
     @Override
     public float getUnderlineThickness() {
         if (underlineColor != 0) { // Return custom thickness only if underline color is set.
