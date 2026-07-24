@@ -170,9 +170,7 @@ public class InputMethodPreference extends PrimarySwitchPreference
         } else {
             maybeShowSecurityWarnDialog(
                     /* skipOrOkayAction= */ () -> maybeShowDirectBootWarnDialog(
-                            /* skipOrOkayAction= */ () -> setCheckedInternal(true),
-                            /* cancelAction= */ () -> setCheckedInternal(false)),
-                    /* cancelOrDismissAction= */ () -> setCheckedInternal(false));
+                            /* skipOrOkayAction= */ () -> setCheckedInternal(true)));
         }
 
         // Returns false to NOT have the state of the preference updated with the new value. Such
@@ -242,8 +240,7 @@ public class InputMethodPreference extends PrimarySwitchPreference
         notifyChanged();
     }
 
-    private void maybeShowSecurityWarnDialog(
-            Runnable skipOrOkayAction, Runnable cancelOrDismissAction) {
+    private void maybeShowSecurityWarnDialog(Runnable skipOrOkayAction) {
         if (mImi.isSystem()) {
             skipOrOkayAction.run();
             return;
@@ -260,9 +257,7 @@ public class InputMethodPreference extends PrimarySwitchPreference
                 .setTitle(android.R.string.dialog_alert_title)
                 .setMessage(context.getString(R.string.ime_security_warning, label))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> skipOrOkayAction.run())
-                .setNegativeButton(
-                        android.R.string.cancel, (dialog, which) -> cancelOrDismissAction.run())
-                .setOnCancelListener((dialog) -> cancelOrDismissAction.run())
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {})
                 .create();
         mDialog.show();
     }
@@ -272,7 +267,7 @@ public class InputMethodPreference extends PrimarySwitchPreference
                 & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION;
     }
 
-    private void maybeShowDirectBootWarnDialog(Runnable skipOrOkayAction, Runnable cancelAction) {
+    private void maybeShowDirectBootWarnDialog(Runnable skipOrOkayAction) {
         if (mImi.getServiceInfo().directBootAware || isTv()) {
             skipOrOkayAction.run();
             return;
@@ -286,7 +281,7 @@ public class InputMethodPreference extends PrimarySwitchPreference
                 .setCancelable(true /* cancelable */)
                 .setMessage(context.getText(R.string.direct_boot_unaware_dialog_message))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> skipOrOkayAction.run())
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> cancelAction.run())
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {})
                 .create();
         mDialog.show();
     }

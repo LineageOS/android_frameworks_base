@@ -113,7 +113,7 @@ class InputMethodPreferenceTest {
 
         assertNoDialogsShown()
         assertThat(pref.isChecked).isFalse()
-        verify(onSaveListener).onSaveInputMethodPreference(pref)
+        verifyNoMoreInteractions(onSaveListener)
     }
 
     @Test
@@ -161,7 +161,7 @@ class InputMethodPreferenceTest {
 
         assertNoDialogsShown()
         assertThat(pref.isChecked).isFalse()
-        verify(onSaveListener).onSaveInputMethodPreference(pref)
+        verifyNoMoreInteractions(onSaveListener)
     }
 
     @Test
@@ -179,7 +179,7 @@ class InputMethodPreferenceTest {
 
         assertNoDialogsShown()
         assertThat(pref.isChecked).isFalse()
-        verify(onSaveListener).onSaveInputMethodPreference(pref)
+        verifyNoMoreInteractions(onSaveListener)
     }
 
     @Test
@@ -216,7 +216,7 @@ class InputMethodPreferenceTest {
 
         assertNoDialogsShown()
         assertThat(pref.isChecked).isFalse()
-        verify(onSaveListener).onSaveInputMethodPreference(pref)
+        verifyNoMoreInteractions(onSaveListener)
     }
 
     @Test
