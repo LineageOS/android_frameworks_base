@@ -17,6 +17,7 @@
 package com.android.wm.shell.bubbles;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 
 import static com.android.wm.shell.bubbles.util.BubbleUtils.getExitBubbleTransaction;
 import static com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleMovedToAnotherRootTask;
@@ -113,7 +114,7 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
 
             final ActivityTransitionInfo activityInfo = change.getActivityTransitionInfo();
             if (taskInfo != null) {  // Task transition.
-                if (shouldBypassCollapseForChange(change, taskInfo.taskId, expandedTaskId)) {
+                if (shouldBypassCollapseForChange(change, taskInfo.taskId, expandedTaskId, info)) {
                     continue;
                 }
 
@@ -127,7 +128,7 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
                 }
             } else if (activityInfo != null) {  // Activity transition.
                 if (shouldBypassCollapseForChange(change, activityInfo.getTaskId(),
-                        expandedTaskId)) {
+                        expandedTaskId, info)) {
                     continue;
                 }
             } else {  // Invalid transition.
@@ -143,7 +144,7 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
 
     /** Checks if a transition change should be skipped for bubble collapse. */
     private boolean shouldBypassCollapseForChange(TransitionInfo.Change change, int taskId,
-            int expandedTaskId) {
+            int expandedTaskId, @NonNull TransitionInfo info) {
         if (taskId == INVALID_TASK_ID) {
             ProtoLog.w(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
                     + "task id is invalid so skip collapsing");
@@ -183,6 +184,15 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
         final int activityType = taskInfo.getActivityType();
         if (activityType == android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
                 || activityType == android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS) {
+            // Check if this is a desktop mode activation (freeform task opening).
+            // In that case, HOME becomes visible, but we shouldn't collapse the bubble.
+            if (isDesktopActivationFlow(info)) {
+                ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
+                        "BubblesTransitionObserver.onTransitionReady(): "
+                        + "taskId=%d is home/recents but desktop activating, skipping collapse",
+                        taskId);
+                return true;
+            }
             ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
                     + "taskId=%d is home/recents so collapse", taskId);
             return false;
@@ -195,6 +205,17 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
         // When bubble pinning is enabled, keep the bubble expanded for new task launches, or the
         // task being moved to the front.
         return TransitionUtil.isOpeningMode(change.getMode());
+    }
+
+    private boolean isDesktopActivationFlow(@NonNull TransitionInfo info) {
+        for (TransitionInfo.Change c : info.getChanges()) {
+            if (c.getTaskInfo() != null
+                    && c.getTaskInfo().getWindowingMode() == WINDOWING_MODE_FREEFORM
+                    && TransitionUtil.isOpeningMode(c.getMode())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void removeBubbleIfLaunchingToAnotherRootTask(@NonNull TransitionInfo info) {
