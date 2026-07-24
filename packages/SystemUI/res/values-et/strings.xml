@@ -143,6 +143,10 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Ühe rakenduse salvestamine"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Ekraanikuva jäädvustamine"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Kuva %s jäädvustamine"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Kui salvestate kogu ekraani, salvestatakse kõik ekraanil kuvatud andmed. Seega olge ettevaatlik selliste andmetega nagu paroolid, makseteave, sõnumid, fotod ning heli ja video."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Kui salvestate rakendust, salvestatakse kõik, mida selles rakenduses näidatakse või esitatakse. Seega olge ettevaatlik selliste andmetega nagu paroolid, makseteave, sõnumid, fotod ning heli ja video."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Salvesta ekraanikuva"</string>
@@ -197,7 +201,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Tühista vaigistus"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> / <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Selfi kohandamiseks liigutage sõrmi selfi peal kokku/lahku, lohistage ja puudutage seda."</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Kohandamiseks lohistage ja liigutage sõrmi kokku/lahku."</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Kohandamiseks lohistage ja liigutage sõrmi kokku/lahku"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Lohistage selfi ümberpaigutamiseks ja liigutage sõrmi kokku-lahku, et muuta selle suurust."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Puudutage kuju muutmiseks"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Puudutage oma selfit, et muuta selle taustakuju."</string>
@@ -1108,6 +1112,8 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Avakuva"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"Lõpp"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Sisesta"</string>
+    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
+    <skip />
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Numbrilukk"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Numbriklahvistik <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Eemalda manus"</string>
@@ -1150,11 +1156,13 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Maagiline kursor"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Lukustuskuva"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Märkme tegemine"</string>
+    <!-- no translation found for group_system_access_help (664792259883782368) -->
+    <skip />
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitegumtöö"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Jagatud ekraanikuva kasutamine, rakendus kuvatakse paremal"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Jagatud ekraanikuva kasutamine, rakendus kuvatakse vasakul"</string>
-    <string name="system_multitasking_full_screen" msgid="4221409316059910349">"Lülita täisekraanile"</string>
-    <string name="system_multitasking_desktop_view" msgid="8871367687089347180">"Kasuta töölaua aknaid"</string>
+    <string name="system_multitasking_full_screen" msgid="4221409316059910349">"Täisekraanile lülitumine"</string>
+    <string name="system_multitasking_desktop_view" msgid="8871367687089347180">"Töölauaakende kasutamine"</string>
     <string name="system_multitasking_splitscreen_focus_rhs" msgid="3838578650313318508">"Paremale või alumisele rakendusele lülitamine jagatud ekraani ajal"</string>
     <string name="system_multitasking_splitscreen_focus_lhs" msgid="3164261844398662518">"Vasakule või ülemisele rakendusele lülitamine jagatud ekraani ajal"</string>
     <string name="system_multitasking_replace" msgid="7410071959803642125">"Ekraanikuva jagamise ajal: ühe rakenduse asendamine teisega"</string>
@@ -1172,6 +1180,8 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Klaviatuuri hämardamine"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Järgmisele keelele lülitamine"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Eelmisele keelele lülitamine"</string>
+    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
+    <skip />
     <string name="input_access_emoji" msgid="8105642858900406351">"Juurdepääs emotikonile"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Juurdepääs häälsisestusele"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Rakendused"</string>
@@ -1994,6 +2004,12 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Nupp Seaded"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Tagasisidenupp Meeldib"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Tagasiside nupp Ei meeldi"</string>
-    <string name="personal_context_consent_title" msgid="6353725864435842168">"Isikliku abi juurdepääsutaotlus"</string>
-    <string name="personal_context_consent_message" msgid="7369057813552531937">"Kas lubada rakendusel &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; juurde pääseda isiklikule kontekstile?"</string>
+    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
+    <skip />
 </resources>

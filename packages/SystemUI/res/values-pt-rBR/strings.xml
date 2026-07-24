@@ -143,6 +143,10 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Gravar um app"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Gravar esta tela"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Gravar %s"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Quando você grava a tela toda, tudo o que aparece nela é registrado. Portanto, tenha cuidado com senhas, detalhes de pagamento, mensagens, fotos, áudios e vídeos."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Quando você grava um app, todas as informações visíveis ou abertas nele ficam registradas. Portanto, tenha cuidado com senhas, detalhes de pagamento, mensagens, fotos, áudios e vídeos."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Gravar a tela"</string>
@@ -187,7 +191,7 @@
     <string name="screen_record_video_saved" msgid="1345283626390232282">"Vídeo salvo"</string>
     <string name="screen_record_video_deleted" msgid="30786214839944540">"Vídeo excluído"</string>
     <string name="screen_record_undo" msgid="7942716736019800870">"Desfazer"</string>
-    <string name="screen_record_take_another" msgid="5877933424208100617">"Nova"</string>
+    <string name="screen_record_take_another" msgid="5877933424208100617">"Gravar"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"Editar"</string>
     <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"Excluir esta gravação?"</string>
     <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"Ao excluir a gravação, o vídeo será excluído permanentemente do seu dispositivo."</string>
@@ -1108,6 +1112,8 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Home"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"End"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Insert"</string>
+    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
+    <skip />
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Numpad <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Remover anexo"</string>
@@ -1150,6 +1156,8 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Cursor Mágico"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Tela de bloqueio"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Criar nota"</string>
+    <!-- no translation found for group_system_access_help (664792259883782368) -->
+    <skip />
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitarefas"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Usar a tela dividida com o app à direita"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Usar a tela dividida com o app à esquerda"</string>
@@ -1172,6 +1180,8 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Diminuir brilho do teclado"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Mudar para o próximo idioma"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Mudar para o idioma anterior"</string>
+    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
+    <skip />
     <string name="input_access_emoji" msgid="8105642858900406351">"Acessar emojis"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Acessar a digitação por voz"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Aplicativos"</string>
@@ -1305,9 +1315,9 @@
     <string name="accessibility_key_gesture_magnification_dialog_positive_button_text" msgid="895076240681888057">"Manter assim"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"O atalho do teclado para usar o <xliff:g id="ID_4">^4</xliff:g> é o "<annotation id="action_key_icon">"ícone"</annotation>" de <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. O <xliff:g id="ID_5">^4</xliff:g> é um leitor de tela que fala itens em voz alta. Ele pode ser útil para pessoas com dificuldade de ver a tela. Esse recurso pode mudar o funcionamento do dispositivo."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"Ao ativar o atalho do teclado, você permite que o TalkBack tenha controle total do dispositivo."</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"O controle total é adequado para apps que ajudam você com as necessidades de acessibilidade, mas não para a maioria dos apps."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"O controle total é adequado para apps que oferecem recursos de acessibilidade, mas não para a maioria dos apps."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"Ver e controlar tela"</string>
-    <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"Pode ler todo o conteúdo na tela e mostrar conteúdo sobreposto a outros apps."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"Pode ler todo o conteúdo na tela e exibir conteúdo por cima de outros apps."</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"Ver e realizar ações"</string>
     <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"Pode monitorar suas interações com um app ou um sensor de hardware e interagir com apps em seu nome."</string>
     <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"O atalho do teclado para usar o <xliff:g id="ID_4">^4</xliff:g> é o "<annotation id="action_key_icon">"ícone"</annotation>" de <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Assim, você pode personalizar a fonte e o espaçamento e ouvir o texto em voz alta no dispositivo."</string>
@@ -1994,6 +2004,12 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Botão de configurações"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Botão de gostei"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Botão de não gostei"</string>
-    <string name="personal_context_consent_title" msgid="6353725864435842168">"Solicitação de acesso ao contexto pessoal"</string>
-    <string name="personal_context_consent_message" msgid="7369057813552531937">"Permitir que o app &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; acesse o contexto pessoal?"</string>
+    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
+    <skip />
 </resources>
