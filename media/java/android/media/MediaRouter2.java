@@ -25,7 +25,6 @@ import static android.media.RoutingChangeInfo.ENTRY_POINT_PROXY_ROUTER_UNSPECIFI
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 import static com.android.media.flags.Flags.FLAG_ENABLE_GET_TRANSFERABLE_ROUTES;
 import static com.android.media.flags.Flags.FLAG_ENABLE_PRIVILEGED_ROUTING_FOR_MEDIA_ROUTING_CONTROL;
-import static com.android.media.flags.Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
@@ -841,7 +840,6 @@ public final class MediaRouter2 {
      *
      * <p>Calls using a previously registered callback will overwrite the previous executor.
      */
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void registerDeviceSuggestionsUpdatesCallback(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull DeviceSuggestionsUpdatesCallback deviceSuggestionsUpdatesCallback) {
@@ -878,7 +876,6 @@ public final class MediaRouter2 {
      *
      * @see #registerDeviceSuggestionsUpdatesCallback(Executor, DeviceSuggestionsUpdatesCallback)
      */
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void unregisterDeviceSuggestionsUpdatesCallback(
             @NonNull DeviceSuggestionsUpdatesCallback callback) {
         Objects.requireNonNull(callback, "callback must not be null");
@@ -976,7 +973,6 @@ public final class MediaRouter2 {
      * @param suggestedDeviceInfo The {@link SuggestedDeviceInfo} the router suggests should be
      *     provided to the user.
      */
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void setDeviceSuggestions(@NonNull List<SuggestedDeviceInfo> suggestedDeviceInfo) {
         if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
             updateDeviceSuggestions(
@@ -997,7 +993,6 @@ public final class MediaRouter2 {
      * <p>If the router explicitly wants to recommend that no suggestion is appropriate, use {@link
      * setDeviceSuggestions} with an empty list
      */
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void clearDeviceSuggestions() {
         if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
             updateDeviceSuggestions(mContext.getPackageName(), null, /* setWithService= */ true);
@@ -1011,7 +1006,6 @@ public final class MediaRouter2 {
      *
      * @return the suggested devices, keyed by the package name providing each suggestion list.
      */
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     @NonNull
     public Map<String, List<SuggestedDeviceInfo>> getDeviceSuggestions() {
         if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
@@ -1036,7 +1030,6 @@ public final class MediaRouter2 {
      * on local routers is a no-op.
      */
     @Hide
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void notifyDeviceSuggestionRequested() {
         mImpl.notifyDeviceSuggestionRequested();
     }
@@ -2024,7 +2017,6 @@ public final class MediaRouter2 {
     }
 
     /** Callback for receiving events about device suggestions */
-    @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public interface DeviceSuggestionsUpdatesCallback {
 
         /**

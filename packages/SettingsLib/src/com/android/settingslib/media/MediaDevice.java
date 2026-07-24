@@ -163,9 +163,7 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
         mRlpItem = rlpItem;
         mDynamicRouteAttributes = dynamicRouteAttributes;
         setType(routeInfo);
-        if (Flags.enableSuggestedDeviceApi()) {
-            mState = LocalMediaManager.MediaDeviceState.STATE_DISCONNECTED;
-        }
+        mState = LocalMediaManager.MediaDeviceState.STATE_DISCONNECTED;
     }
 
     // MediaRoute2Info.getType was made public on API 34, but exists since API 30.

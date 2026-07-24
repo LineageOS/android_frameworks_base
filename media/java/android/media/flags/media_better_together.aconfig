@@ -127,13 +127,6 @@ flag {
     bug: "281067101"
 }
 
-flag {
-    name: "enable_suggested_device_api"
-    is_exported: true
-    namespace: "media_better_together"
-    description: "Enables the API allowing proxy routers to suggest routes."
-    bug: "393216553"
-}
 
 flag {
     name: "enable_system_routing_permission_check_fix"
@@ -272,3 +265,12 @@ flag {
     description: "Enables a new API to obtain the provider package name from MediaRoute2Info."
     bug: "378788958"
 }
+
+flag {
+    name: "enable_suggested_device_api"
+    is_exported: true
+    namespace: "media_better_together"
+    description: "Enables the API allowing proxy routers to suggest routes."
+    bug: "393216553"
+}
+
