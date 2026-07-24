@@ -91,6 +91,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -3425,6 +3426,39 @@ public class ActivityManagerServiceTest {
     @SuppressWarnings("GuardedBy")
     @Test
     @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_doesNothingWhenUidIsSystemCoreUid() {
+        ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                Process.SYSTEM_UID, TEST_PID, TEST_PACKAGE_NAME, "Test Message",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mAppErrors, never()).scheduleAppCrashLocked(
+                anyInt(), anyInt(), any(), anyInt(), any(), anyBoolean(),
+                anyInt(), any(), anyInt(), anyInt());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testCrashApplication_doesNothingWhenPackageIsProtected() throws Exception {
+        AndroidPackage mockPkg = mock(AndroidPackage.class);
+        doReturn(TEST_PACKAGE_NAME).when(mockPkg).getPackageName();
+        doReturn(List.of(mockPkg)).when(mPackageManagerInternal)
+                .getPackagesForAppId(eq(UserHandle.getAppId(TEST_UID)));
+        doReturn(true).when(mPackageManagerInternal)
+                .isPackageStateProtected(eq(TEST_PACKAGE_NAME), anyInt());
+
+        ((ActivityManagerLocal) mAms.mInternal).crashApplication(
+                TEST_UID, TEST_PID, TEST_PACKAGE_NAME, "Test Message",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mAppErrors, never()).scheduleAppCrashLocked(
+                anyInt(), anyInt(), any(), anyInt(), any(), anyBoolean(),
+                anyInt(), any(), anyInt(), anyInt());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
     public void testCrashApplication_throwsNpeForNullMessage() {
         assertThrows(NullPointerException.class, () ->
                 ((ActivityManagerLocal) mAms.mInternal).crashApplication(
@@ -3533,6 +3567,45 @@ public class ActivityManagerServiceTest {
                 eq(ApplicationExitInfo.REASON_ANOMALY),
                 eq(ApplicationExitInfo.SUBREASON_ANOMALY_GENERIC),
                 eq(true));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_doesNothingWhenUidIsSystemCoreUid() {
+        spyOn(mAms.mProcessList);
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                Process.SYSTEM_UID, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mProcessList, never()).killPackageProcessesLSP(
+                any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt(),
+                anyInt(), anyString());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testKillApplication_doesNothingWhenPackageIsProtected() throws Exception {
+        AndroidPackage mockPkg = mock(AndroidPackage.class);
+        doReturn(TEST_PACKAGE_NAME).when(mockPkg).getPackageName();
+        doReturn(List.of(mockPkg)).when(mPackageManagerInternal)
+                .getPackagesForAppId(eq(UserHandle.getAppId(TEST_UID)));
+        doReturn(true).when(mPackageManagerInternal)
+                .isPackageStateProtected(eq(TEST_PACKAGE_NAME), anyInt());
+
+        spyOn(mAms.mProcessList);
+
+        ((ActivityManagerLocal) mAms.mInternal).killApplication(
+                TEST_UID, TEST_PID, "Custom Kill Reason",
+                ApplicationExitInfo.REASON_ANOMALY);
+
+        verify(mAms.mProcessList, never()).killPackageProcessesLSP(
+                any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt(),
+                anyInt(), anyString());
     }
 
     @SuppressWarnings("GuardedBy")
