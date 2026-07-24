@@ -771,7 +771,7 @@ public class ClipboardService extends SystemService {
 
                 if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                         && clipboard.mDataLeakPreventionCheckOnReadRequired
-                        && !mDlpmInternal.checkClipboardRead(
+                        && !mDlpmInternal.checkClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage)) {
@@ -842,7 +842,7 @@ public class ClipboardService extends SystemService {
                 }
                 if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                         && clipboard.mDataLeakPreventionCheckOnReadRequired
-                        && !mDlpmInternal.precheckClipboardRead(
+                        && !mDlpmInternal.precheckClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage)) {
@@ -878,7 +878,7 @@ public class ClipboardService extends SystemService {
                 }
                 if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                         && clipboard.mDataLeakPreventionCheckOnReadRequired
-                        && !mDlpmInternal.precheckClipboardRead(
+                        && !mDlpmInternal.precheckClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage)) {
@@ -964,7 +964,7 @@ public class ClipboardService extends SystemService {
                 }
                 if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                         && clipboard.mDataLeakPreventionCheckOnReadRequired
-                        && !mDlpmInternal.precheckClipboardRead(
+                        && !mDlpmInternal.precheckClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage)) {

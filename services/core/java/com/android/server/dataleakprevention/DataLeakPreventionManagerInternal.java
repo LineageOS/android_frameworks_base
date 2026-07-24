@@ -142,8 +142,8 @@ public abstract class DataLeakPreventionManagerInternal {
     /**
      * Checks if the clip data requires a read check against Data Leak Prevention policies.
      *
-     * <p>This method must be called before {@link #precheckClipboardRead(String, int, String)} or
-     * {@link #checkClipboardRead(String, int, String, boolean)}.
+     * <p>This method must be called before {@link #precheckClipboardReadAction(String, int,
+     * String)} or {@link #checkClipboardReadAction(String, int, String, boolean)}.
      *
      * @param userId the ID of the user
      * @param sourcePackage the package name of the application the data is being copied from
@@ -168,7 +168,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return true if the clipboard read operation should be allowed or warned due to Data Leak
      *     Prevention policies, false otherwise
      */
-    public abstract boolean precheckClipboardRead(
+    public abstract boolean precheckClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage);
@@ -187,7 +187,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
      *     policies, false otherwise
      */
-    public abstract boolean checkClipboardRead(
+    public abstract boolean checkClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage);

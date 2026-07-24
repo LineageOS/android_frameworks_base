@@ -328,7 +328,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean precheckClipboardRead(
+        public boolean precheckClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage) {
@@ -337,7 +337,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean checkClipboardRead(
+        public boolean checkClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage) {
