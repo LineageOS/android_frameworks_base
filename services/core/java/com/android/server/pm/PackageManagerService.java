@@ -9161,6 +9161,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 .maybeUpdateRegisteredAppStoreRole(request, executor, callback);
     }
 
+    void clearRegisteredAppStoreTransitionState(String packageName, int[] userIds) {
+        if (mInstallerService == null) {
+            return;
+        }
+        var controller = mInstallerService.getRegisteredAppStoreController();
+        if (controller != null) {
+            controller.clearRegisteredAppStoreTransitionState(packageName, userIds);
+        }
+    }
+
     /**
      * Wrapper for {@link AppLockPackageHelper#isPackageAppLockEnabled} passing Process.myUid().
      * This is for internal usage only and should be used with caution as it bypasses the calling

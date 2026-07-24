@@ -476,17 +476,27 @@ public class RegisteredAppStoreController {
      * Clears the cached transition status for a package and user.
      */
     public void clearRegisteredAppStoreTransitionState(@NonNull String packageName, int userId) {
+        clearRegisteredAppStoreTransitionState(packageName, new int[] { userId });
+    }
+
+    /**
+     * Clears the cached transition status for a package and users.
+     */
+    public void clearRegisteredAppStoreTransitionState(@NonNull String packageName, int[] userIds) {
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return;
         }
         synchronized (mLock) {
-            Set<String> gained = mGainedStatusPackages.get(userId);
-            if (gained != null) {
-                gained.remove(packageName);
-            }
-            Set<String> lost = mLostStatusPackages.get(userId);
-            if (lost != null) {
-                lost.remove(packageName);
+            for (int i = 0; i < userIds.length; i++) {
+                int userId = userIds[i];
+                Set<String> gained = mGainedStatusPackages.get(userId);
+                if (gained != null) {
+                    gained.remove(packageName);
+                }
+                Set<String> lost = mLostStatusPackages.get(userId);
+                if (lost != null) {
+                    lost.remove(packageName);
+                }
             }
         }
     }
