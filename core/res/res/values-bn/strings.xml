@@ -1892,8 +1892,7 @@
     <string name="accessibility_dialog_button_deny" msgid="4129575637812472671">"খারিজ করুন"</string>
     <string name="accessibility_dialog_button_uninstall" msgid="2952465517671708108">"আনইনস্টল করুন"</string>
     <string name="accessibility_dialog_touch_filtered_warning" msgid="3741940116597822451">"কোনও অ্যাপ অনুমতির অনুরোধ আড়াল করছে তাই আপনার উত্তর যাচাই করা যাবে না।"</string>
-    <!-- no translation found for accessibility_select_shortcut_menu_title (4586794159698060268) -->
-    <skip />
+    <string name="accessibility_select_shortcut_menu_title" msgid="4586794159698060268">"এটি ব্যবহার করা শুরু করতে একটি ফিচার বেছে নিন:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"অ্যাক্সেসিবিলিটি বোতামের সাহায্যে আপনি যেসব ফিচার ব্যবহার করতে চান সেগুলি বেছে নিন"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"ভলিউম কী শর্টকাটের সাহায্যে আপনি যেসব ফিচার ব্যবহার করতে চান সেগুলি বেছে নিন"</string>
     <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"অ্যাক্সেসিবিলিটি বোতাম"</string>
@@ -2223,8 +2222,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"আপনার মেসেজে অ্যাক্সেস রয়েছে এমন অ্যাপ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"সবগুলি দেখুন"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"চালিয়ে যান"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"আপনি এখন সেটিংস থেকে একবারে একাধিক অ্যাপে অ্যাপ লক যোগ করতে পারবেন"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"যেকোনও সময় দ্রুত অ্যাপ লক যোগ করুন ও ম্যানেজ করুন। অতিরিক্ত সুরক্ষার জন্য, শুধুমাত্র বায়োমেট্রিক্সের মাধ্যমেও আপনার অ্যাপের অ্যাক্সেস সীমিত করতে পারবেন।"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"অফিসের অ্যাপ আনপজ করতে চান?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"আনপজ করুন"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"জরুরি"</string>
@@ -2775,4 +2776,30 @@
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"আপনার সিঙ্ক করা ডিভাইসে কপি করা হয়েছে"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> থেকে পেস্ট করেছে"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g><xliff:g id="DEVICE_NAME">%2$s</xliff:g> থেকে পেস্ট করেছে"</string>
+    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <skip />
+    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <skip />
+    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
+    <skip />
+    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
 </resources>

@@ -1892,8 +1892,7 @@
     <string name="accessibility_dialog_button_deny" msgid="4129575637812472671">"ଅଗ୍ରାହ୍ୟ"</string>
     <string name="accessibility_dialog_button_uninstall" msgid="2952465517671708108">"ଅନଇନଷ୍ଟଲ କରନ୍ତୁ"</string>
     <string name="accessibility_dialog_touch_filtered_warning" msgid="3741940116597822451">"ଏକ ଆପ ଅନୁମତି ଅନୁରୋଧକୁ ଅସ୍ପଷ୍ଟ କରୁଛି ତେଣୁ ଆପଣଙ୍କ ଉତ୍ତରକୁ ଯାଞ୍ଚ କରାଯାଇପାରିବ ନାହିଁ।"</string>
-    <!-- no translation found for accessibility_select_shortcut_menu_title (4586794159698060268) -->
-    <skip />
+    <string name="accessibility_select_shortcut_menu_title" msgid="4586794159698060268">"ଏକ ଫିଚରକୁ ବ୍ୟବହାର କରିବା ଆରମ୍ଭ କରିବାକୁ ଏହାକୁ ବାଛନ୍ତୁ:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"ଆକ୍ସେସିବିଲିଟୀ ବଟନ୍ ସହିତ ବ୍ୟବହାର କରିବାକୁ ଫିଚରଗୁଡ଼ିକ ବାଛନ୍ତୁ"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"ଭଲ୍ୟୁମ କୀ ସର୍ଟକଟ ସହିତ ବ୍ୟବହାର କରିବାକୁ ଫିଚରଗୁଡ଼ିକ ବାଛନ୍ତୁ"</string>
     <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"ଆକ୍ସେସିବିଲିଟୀ ବଟନ"</string>
@@ -2223,8 +2222,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"ଆପଣଙ୍କ ମେସେଜଗୁଡ଼ିକୁ ଆକ୍ସେସ ଥିବା ଆପ୍ସ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"ସବୁ ଭ୍ୟୁ କରନ୍ତୁ"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ଜାରି ରଖନ୍ତୁ"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ଆପଣ ବର୍ତ୍ତମାନ ସେଟିଂସରେ ଏକାଥରକେ ଏକାଧିକ ଆପ୍ସରେ ଆପ ଲକ ଯୋଗ କରିପାରିବେ"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"ଯେ କୌଣସି ସମୟରେ ଆପ ଲକକୁ ଶୀଘ୍ର ଯୋଗ କରି ପରିଚାଳନା କରନ୍ତୁ। ଅତିରିକ୍ତ ସିକ୍ୟୁରିଟି ପାଇଁ ଆପଣ କେବଳ ବାୟୋମେଟ୍ରିକ୍ସ ବ୍ୟବହାର କରି ଆପଣଙ୍କ ଆପ୍ସର ଆକ୍ସେସକୁ ମଧ୍ୟ ସୀମିତ କରିପାରିବେ।"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"ୱାର୍କ ଆପ୍ସକୁ ପୁଣି ଚାଲୁ କରିବେ?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"ପୁଣି ଚାଲୁ କରନ୍ତୁ"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"ଜରୁରୀକାଳୀନ"</string>
@@ -2775,4 +2776,30 @@
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ଆପଣଙ୍କ ସିଙ୍କ ହୋଇଥିବା ଡିଭାଇସଗୁଡ଼ିକୁ କପି କରାଯାଇଛି"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ରୁ ପେଷ୍ଟ କରିଛି"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ରୁ ପେଷ୍ଟ କରିଛି"</string>
+    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <skip />
+    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <skip />
+    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
+    <skip />
+    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
 </resources>
