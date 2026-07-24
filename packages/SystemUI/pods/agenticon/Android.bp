@@ -54,6 +54,7 @@ android_library {
         "com.android.systemui.common_api",
         "com.android.systemui.demomode_api",
         "com.android.systemui.lifecycle_api",
+        "com.android.systemui.packagemanager_api",
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui.user.data_api",
         "com.android.systemui.user.domain_api",

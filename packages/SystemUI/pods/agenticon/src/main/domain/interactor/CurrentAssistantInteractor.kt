@@ -41,6 +41,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.packagemanager.isComponentActuallyEnabled
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import java.util.concurrent.Executor
@@ -178,7 +179,7 @@ constructor(
             return
         }
 
-        if (!resolvedActivityInfo.activityInfo.isEnabled()) {
+        if (!packageManager.isComponentActuallyEnabled(resolvedActivityInfo.activityInfo)) {
             logger.i({
                 "Assistant package $str1 ACTION_AGENT_TASK_MAIN is disabled -> defaultState=null"
             }) {
