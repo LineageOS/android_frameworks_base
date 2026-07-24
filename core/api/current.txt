@@ -4092,7 +4092,6 @@ package android.agenticon {
     method @Nullable public android.graphics.drawable.Icon getBackground();
     method @Nullable public android.app.PendingIntent getClickAction();
     method @Nullable public CharSequence getContentDescription();
-    method @Nullable public android.agenticon.AgentTaskEvent.ExtraContent getExtraContent();
     method @Deprecated @Nullable public android.graphics.drawable.Icon getIcon();
     method @NonNull public java.util.List<android.graphics.drawable.Icon> getLeadingIcons();
     method @IntRange(from=1) public static int getMaxAllowedLeadingIcons();
@@ -4112,33 +4111,11 @@ package android.agenticon {
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setBackground(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setContentDescription(@Nullable CharSequence);
-    method @NonNull public android.agenticon.AgentTaskEvent.Builder setExtraContent(@Nullable android.agenticon.AgentTaskEvent.ExtraContent);
     method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setLeadingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@Nullable CharSequence);
     method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setTrailingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
-  }
-
-  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.ExtraContent implements android.os.Parcelable {
-    method public int describeContents();
-    method @NonNull public java.util.List<android.graphics.drawable.Icon> getLeadingIcons();
-    method @IntRange(from=1) public static int getMaxAllowedLeadingIcons();
-    method @IntRange(from=1) public static int getMaxAllowedTrailingIcons();
-    method @Nullable public CharSequence getText();
-    method @NonNull public java.util.List<android.graphics.drawable.Icon> getTrailingIcons();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskEvent.ExtraContent> CREATOR;
-  }
-
-  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.ExtraContent.Builder {
-    ctor public AgentTaskEvent.ExtraContent.Builder(@NonNull android.agenticon.AgentTaskEvent.ExtraContent.Builder);
-    ctor public AgentTaskEvent.ExtraContent.Builder(@NonNull CharSequence);
-    ctor public AgentTaskEvent.ExtraContent.Builder(@NonNull java.util.List<android.graphics.drawable.Icon>, @NonNull java.util.List<android.graphics.drawable.Icon>);
-    method @NonNull public android.agenticon.AgentTaskEvent.ExtraContent build();
-    method @NonNull public android.agenticon.AgentTaskEvent.ExtraContent.Builder setLeadingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
-    method @NonNull public android.agenticon.AgentTaskEvent.ExtraContent.Builder setText(@Nullable CharSequence);
-    method @NonNull public android.agenticon.AgentTaskEvent.ExtraContent.Builder setTrailingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
   }
 
   @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskOutcome implements android.os.Parcelable {

@@ -300,6 +300,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return an {@link ExtraContent} for this event, or {@code null}.
      */
     @Nullable
+    @Hide
     public ExtraContent getExtraContent() {
         return mExtraContent;
     }
@@ -621,6 +622,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          */
         @NonNull
+        @Hide
         public Builder setExtraContent(@Nullable ExtraContent extraContent) {
             mExtraContent = extraContent;
             return this;
@@ -682,7 +684,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * the full available width, with the content of the {@link AgentTaskEvent} on the start side of
      * the element and the content of the {@link ExtraContent} on the end side of the element.
      */
-    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @Hide
     public static final class ExtraContent implements Parcelable, IconUriPermissionCheckable {
 
         /**
@@ -814,7 +816,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         /**
          * Builder for creating instances of {@link ExtraContent}.
          */
-        @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        @Hide
         public static final class Builder {
             private CharSequence mText;
             private ArrayList<Icon> mLeadingIcons = new ArrayList<>();
