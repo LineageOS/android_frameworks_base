@@ -5697,6 +5697,9 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         mLock.lock();
         try {
             mAllowedForUnknownSources = true;
+            synchronized (mMetrics) {
+                mMetrics.onInstallerHasSessionAllowedForUnknownSourcePermission();
+            }
         } finally {
             mLock.unlock();
         }
