@@ -22,21 +22,33 @@ import android.annotation.NonNull;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.ComponentData;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 
 import java.util.List;
 
 /** Used to represent a long */
-public class LongConstant extends Operation implements Serializable {
+public class LongConstant extends Operation
+        implements Serializable, VariableProvider, ComponentData {
     private static final String CLASS_NAME = "LongConstant";
-
     private static final int OP_CODE = Operations.DATA_LONG;
     private long mValue;
-    public final int mId;
+    public int mId;
+
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
 
     /**
      * @param id the id of the constant
@@ -116,9 +128,8 @@ public class LongConstant extends Operation implements Serializable {
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
-
-        long value = buffer.readLong();
+        int id = buffer.declareId();
+        long value = buffer.readLongNanId();
         operations.add(new LongConstant(id, value));
     }
 

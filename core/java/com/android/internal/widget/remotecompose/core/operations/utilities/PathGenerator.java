@@ -123,11 +123,7 @@ public class PathGenerator {
      * @return the number of float in the path
      */
     public int getPath(
-            @NonNull float [] dest,
-            @NonNull float [] x,
-            @NonNull float [] y,
-            int mode,
-            boolean loop) {
+            @NonNull float[] dest, @NonNull float[] x, @NonNull float[] y, int mode, boolean loop) {
         switch (mode) {
             case LINEAR:
             case MONOTONIC:
@@ -159,9 +155,9 @@ public class PathGenerator {
      * @return the number of float in the path
      */
     public int getPath(
-            @NonNull float [] dest,
-            @NonNull float [] expressionX,
-            @NonNull float [] expressionY,
+            @NonNull float[] dest,
+            @NonNull float[] expressionX,
+            @NonNull float[] expressionY,
             float min,
             float max,
             int count,
@@ -224,9 +220,9 @@ public class PathGenerator {
      * @return the number of float in the path
      */
     public int getPolarPath(
-            @NonNull float [] dest,
-            @NonNull float [] expressionRad,
-            @NonNull float [] coord,
+            @NonNull float[] dest,
+            @NonNull float[] expressionRad,
+            @NonNull float[] coord,
             float start,
             float end,
             int count,

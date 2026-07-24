@@ -18,6 +18,7 @@ package com.android.internal.widget.remotecompose.core.operations.paint;
 
 import android.annotation.NonNull;
 
+import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.operations.Utils;
 
 public abstract class PaintPathEffects {
@@ -29,9 +30,7 @@ public abstract class PaintPathEffects {
     public static final int SUM = 4;
     public static final int COMPOSE = 5;
 
-    /**
-     * Interface to register a path effect
-     */
+    /** Interface to register a path effect */
     public interface Register {
         /**
          * Register a path effect
@@ -41,16 +40,15 @@ public abstract class PaintPathEffects {
         void id(int id);
     }
 
-
     /**
      * Get the ids for the path effects
      *
-     * @param data     array of ids
-     * @param offset   offset into the array
+     * @param data array of ids
+     * @param offset offset into the array
      * @param register register the ids
      * @return the offset into the array after the ids have been processed
      */
-    static int getIds(@NonNull int [] data, int offset, @NonNull Register register) {
+    static int getIds(@NonNull int[] data, int offset, @NonNull Register register) {
 
         switch (data[offset++]) {
             case DASH:
@@ -68,12 +66,10 @@ public abstract class PaintPathEffects {
         return -1;
     }
 
-    abstract @NonNull float [] toFloatArray();
+    abstract @NonNull float[] toFloatArray();
 
-    /**
-     * Parse a path effect from a float array
-     */
-    public static @NonNull PaintPathEffects parse(@NonNull float [] data, int offset) {
+    /** Parse a path effect from a float array */
+    public static @NonNull PaintPathEffects parse(@NonNull float[] data, int offset) {
         switch (Float.floatToRawIntBits(data[offset++])) {
             case DASH:
                 return Dash.decode(data, offset);
@@ -104,7 +100,7 @@ public abstract class PaintPathEffects {
      * @param pe path effect
      * @return float array
      */
-    public static @NonNull float [] encode(@NonNull PaintPathEffects pe) {
+    public static @NonNull float[] encode(@NonNull PaintPathEffects pe) {
         return pe.toFloatArray();
     }
 
@@ -112,11 +108,11 @@ public abstract class PaintPathEffects {
      * Fuze two path effects together
      *
      * @param type type of path effect
-     * @param a    first path effect
-     * @param b    second path effect
+     * @param a first path effect
+     * @param b second path effect
      * @return float array
      */
-    public static @NonNull float [] fuze(int type, @NonNull float [] a, @NonNull float [] b) {
+    public static @NonNull float[] fuze(int type, @NonNull float[] a, @NonNull float[] b) {
         float[] ret = new float[a.length + b.length + 1];
         ret[0] = Float.intBitsToFloat(type);
         System.arraycopy(a, 0, ret, 1, a.length);
@@ -128,15 +124,15 @@ public abstract class PaintPathEffects {
 
     public static class Dash extends PaintPathEffects {
         public float mPhase;
-        public @NonNull float [] mIntervals;
+        public @NonNull float[] mIntervals;
 
         /**
          * Create a dash path effect
          *
-         * @param phase     phase offset
+         * @param phase phase offset
          * @param intervals dash intervals
          */
-        public Dash(float phase, @NonNull float ... intervals) {
+        public Dash(float phase, @NonNull float... intervals) {
             this.mPhase = phase;
             this.mIntervals = intervals;
             this.mType = DASH;
@@ -145,12 +141,16 @@ public abstract class PaintPathEffects {
         /**
          * Parse a dash path effect from a float array
          *
-         * @param data   float array
+         * @param data float array
          * @param offset offset into the array
          */
-        public static @NonNull PaintPathEffects decode(@NonNull float [] data, int offset) {
+        public static @NonNull PaintPathEffects decode(@NonNull float[] data, int offset) {
             float phase = data[offset];
-            float[] intervals = new float[Float.floatToRawIntBits(data[offset + 1])];
+            int len = Float.floatToRawIntBits(data[offset + 1]);
+            if (len < 0 || len > Limits.MAX_DASH_INTERVALS) {
+                throw new RuntimeException("Invalid dash intervals");
+            }
+            float[] intervals = new float[len];
             System.arraycopy(data, offset + 2, intervals, 0, intervals.length);
             Dash ret = new Dash(phase, intervals);
             ret.mDataLength = intervals.length + 2;
@@ -160,12 +160,12 @@ public abstract class PaintPathEffects {
         /**
          * Get the ids for the path effects
          *
-         * @param data     array of ids
-         * @param offset   offset into the array
+         * @param data array of ids
+         * @param offset offset into the array
          * @param register register the ids
          * @return the offset into the array after the ids have been processed
          */
-        static int gitIds(@NonNull int [] data, int offset, @NonNull Register register) {
+        static int gitIds(@NonNull int[] data, int offset, @NonNull Register register) {
             registerIfId(data, offset, register);
             int count = data[offset + 1];
             for (int i = 0; i < count; i++) {
@@ -180,7 +180,8 @@ public abstract class PaintPathEffects {
          * @return float array
          */
         @Override
-        @NonNull float [] toFloatArray() {
+        @NonNull
+        float[] toFloatArray() {
             return dash(mPhase, mIntervals);
         }
     }
@@ -188,20 +189,18 @@ public abstract class PaintPathEffects {
     /**
      * Register an id if it is a NaN id
      *
-     * @param data     float array
-     * @param offset   offset into the array
+     * @param data float array
+     * @param offset offset into the array
      * @param register register the id
      */
-    private static void registerIfId(@NonNull int [] data, int offset, @NonNull Register register) {
+    private static void registerIfId(@NonNull int[] data, int offset, @NonNull Register register) {
         float v = Float.intBitsToFloat(data[offset]);
         if (Float.isNaN(v)) {
             register.id(offset);
         }
     }
 
-    /**
-     * Chop the path into lines of segmentLength, randomly deviating from the original path by
-     */
+    /** Chop the path into lines of segmentLength, randomly deviating from the original path by */
     public static class Discrete extends PaintPathEffects {
         public float mSegmentLength;
         public float mDeviation;
@@ -215,11 +214,11 @@ public abstract class PaintPathEffects {
         /**
          * Parse a discrete path effect from a float array
          *
-         * @param data   float array
+         * @param data float array
          * @param offset offset into the array
          * @return discrete path effect
          */
-        public static @NonNull PaintPathEffects decode(@NonNull float [] data, int offset) {
+        public static @NonNull PaintPathEffects decode(@NonNull float[] data, int offset) {
             float segmentLength = data[offset];
             float deviation = data[offset + 1];
             Discrete ret = new Discrete(segmentLength, deviation);
@@ -230,12 +229,12 @@ public abstract class PaintPathEffects {
         /**
          * Get the ids for the path effects
          *
-         * @param data     array of ids
-         * @param offset   offset into the array
+         * @param data array of ids
+         * @param offset offset into the array
          * @param register register the ids
          * @return the offset into the array after the ids have been processed
          */
-        public static int gitIds(@NonNull int [] data, int offset, @NonNull Register register) {
+        public static int gitIds(@NonNull int[] data, int offset, @NonNull Register register) {
             registerIfId(data, offset, register);
             registerIfId(data, offset + 1, register);
             return offset + 2;
@@ -247,14 +246,13 @@ public abstract class PaintPathEffects {
          * @return float array
          */
         @Override
-        @NonNull float [] toFloatArray() {
+        @NonNull
+        float[] toFloatArray() {
             return discrete(mSegmentLength, mDeviation);
         }
     }
 
-    /**
-     * class represents a dash path effect
-     */
+    /** class represents a dash path effect */
     public static class PathDash extends PaintPathEffects {
         public int mShapeId;
         public float mAdvance;
@@ -266,8 +264,8 @@ public abstract class PaintPathEffects {
          *
          * @param shapeId id of the shape to use
          * @param advance advance
-         * @param phase   phase offset
-         * @param style   how to transform the shape at each position as it is stamped
+         * @param phase phase offset
+         * @param style how to transform the shape at each position as it is stamped
          */
         public PathDash(int shapeId, float advance, float phase, int style) {
             this.mShapeId = shapeId;
@@ -280,11 +278,11 @@ public abstract class PaintPathEffects {
         /**
          * Parse a dash path effect from a float array
          *
-         * @param data   float array
+         * @param data float array
          * @param offset offset into the array
          * @return dash path effect
          */
-        public static @NonNull PaintPathEffects decode(@NonNull float [] data, int offset) {
+        public static @NonNull PaintPathEffects decode(@NonNull float[] data, int offset) {
             int shapeId = Float.floatToRawIntBits(data[offset]);
             float advance = data[offset + 1];
             float phase = data[offset + 2];
@@ -297,30 +295,27 @@ public abstract class PaintPathEffects {
         /**
          * Get the ids for the path effects
          *
-         * @param data     array of ids
-         * @param offset   offset into the array
+         * @param data array of ids
+         * @param offset offset into the array
          * @param register register the ids
          * @return the offset into the array after the ids have been processed
          */
-        public static int gitIds(@NonNull int [] data, int offset, @NonNull Register register) {
+        public static int gitIds(@NonNull int[] data, int offset, @NonNull Register register) {
             // offset is shapeId
             registerIfId(data, offset + 1, register); // advance
             registerIfId(data, offset + 2, register); // phase
             return offset + 4;
         }
 
-        /**
-         * Convert a dash path effect to a float array
-         */
+        /** Convert a dash path effect to a float array */
         @Override
-        @NonNull float [] toFloatArray() {
+        @NonNull
+        float[] toFloatArray() {
             return pathDash(mShapeId, mAdvance, mPhase, mStyle);
         }
     }
 
-    /**
-     * Sum two path effects together
-     */
+    /** Sum two path effects together */
     public static class Sum extends PaintPathEffects {
         public @NonNull PaintPathEffects mFirst;
         public @NonNull PaintPathEffects mSecond;
@@ -328,7 +323,7 @@ public abstract class PaintPathEffects {
         /**
          * `Sum` two path effects together
          *
-         * @param first  first path effect
+         * @param first first path effect
          * @param second second path effect
          */
         public Sum(@NonNull PaintPathEffects first, @NonNull PaintPathEffects second) {
@@ -340,11 +335,11 @@ public abstract class PaintPathEffects {
         /**
          * Parse a sum path effect from a float array
          *
-         * @param data   float array
+         * @param data float array
          * @param offset offset into the array
          * @return sum path effect
          */
-        public static @NonNull PaintPathEffects decode(@NonNull float [] data, int offset) {
+        public static @NonNull PaintPathEffects decode(@NonNull float[] data, int offset) {
             PaintPathEffects first = parse(data, offset);
             PaintPathEffects second = parse(data, offset + first.mDataLength + 1);
             Sum ret = new Sum(first, second);
@@ -355,16 +350,15 @@ public abstract class PaintPathEffects {
         /**
          * Get the ids for the path effects
          *
-         * @param data     array of ids
-         * @param offset   offset into the array
+         * @param data array of ids
+         * @param offset offset into the array
          * @param register register the ids
          * @return the offset into the array after the ids have been processed
          */
-        public static int gitIds(@NonNull int [] data, int offset, @NonNull Register register) {
+        public static int gitIds(@NonNull int[] data, int offset, @NonNull Register register) {
             offset = PaintPathEffects.getIds(data, offset, register);
             offset = PaintPathEffects.getIds(data, offset, register);
             return offset;
-
         }
 
         /**
@@ -373,16 +367,15 @@ public abstract class PaintPathEffects {
          * @return float array
          */
         @Override
-        @NonNull float [] toFloatArray() {
+        @NonNull
+        float[] toFloatArray() {
             float[] f = encode(mFirst);
             float[] s = encode(mSecond);
             return fuze(SUM, f, s);
         }
     }
 
-    /**
-     * Compose two path effects together
-     */
+    /** Compose two path effects together */
     public static class Compose extends PaintPathEffects {
         public @NonNull PaintPathEffects mOuterPE;
         public @NonNull PaintPathEffects mInnerPE;
@@ -402,11 +395,11 @@ public abstract class PaintPathEffects {
         /**
          * Parse a compose path effect from a float array
          *
-         * @param data   float array
+         * @param data float array
          * @param offset offset into the array
          * @return compose path effect
          */
-        public static @NonNull PaintPathEffects decode(@NonNull float [] data, int offset) {
+        public static @NonNull PaintPathEffects decode(@NonNull float[] data, int offset) {
             PaintPathEffects outerPE = parse(data, offset);
             PaintPathEffects innerPE = parse(data, offset + outerPE.mDataLength + 1);
             Compose ret = new Compose(outerPE, innerPE);
@@ -417,12 +410,12 @@ public abstract class PaintPathEffects {
         /**
          * Get the ids for the path effects
          *
-         * @param data     array of ids
-         * @param offset   offset into the array
+         * @param data array of ids
+         * @param offset offset into the array
          * @param register register the ids
          * @return the offset into the array after the ids have been processed
          */
-        public static int gitIds(@NonNull int [] data, int offset, @NonNull Register register) {
+        public static int gitIds(@NonNull int[] data, int offset, @NonNull Register register) {
             return 0;
         }
 
@@ -432,22 +425,22 @@ public abstract class PaintPathEffects {
          * @return float array
          */
         @Override
-        @NonNull float [] toFloatArray() {
+        @NonNull
+        float[] toFloatArray() {
             float[] f = encode(mOuterPE);
             float[] s = encode(mInnerPE);
             return fuze(COMPOSE, f, s);
         }
-
     }
 
     /**
      * Create a dash path effect
      *
-     * @param phase     support phase offset
+     * @param phase support phase offset
      * @param intervals support dash intervals
      * @return dash path effect as a float array
      */
-    public static @NonNull float [] dash(float phase, @NonNull float ... intervals) {
+    public static @NonNull float[] dash(float phase, @NonNull float... intervals) {
         float[] ret = new float[intervals.length + 3];
         ret[0] = Float.intBitsToFloat(DASH);
         ret[1] = phase;
@@ -459,13 +452,13 @@ public abstract class PaintPathEffects {
     }
 
     /**
-     * Chop the path into lines of segmentLength, randomly deviating from the
-     * original path by deviation.
+     * Chop the path into lines of segmentLength, randomly deviating from the original path by
+     * deviation.
      *
      * @param segmentLength segment length
-     * @param deviation     deviation path
+     * @param deviation deviation path
      */
-    public static @NonNull float [] discrete(float segmentLength, float deviation) {
+    public static @NonNull float[] discrete(float segmentLength, float deviation) {
         float[] ret = new float[3];
         ret[0] = Float.intBitsToFloat(DISCRETE_PATH);
         ret[1] = segmentLength;
@@ -474,17 +467,16 @@ public abstract class PaintPathEffects {
     }
 
     /**
-     * Dash the drawn path by stamping it with the specified shape. This only
-     * applies to drawings when the paint's style is STROKE or STROKE_AND_FILL.
-     * If the paint's style is FILL, then this effect is ignored. The paint's
-     * strokeWidth does not affect the results.
+     * Dash the drawn path by stamping it with the specified shape. This only applies to drawings
+     * when the paint's style is STROKE or STROKE_AND_FILL. If the paint's style is FILL, then this
+     * effect is ignored. The paint's strokeWidth does not affect the results.
      *
      * @param shapeId The path to stamp along
      * @param advance spacing between each stamp of shape
-     * @param phase   amount to offset before the first shape is stamped
-     * @param style   how to transform the shape at each position as it is stamped
+     * @param phase amount to offset before the first shape is stamped
+     * @param style how to transform the shape at each position as it is stamped
      */
-    public static @NonNull float [] pathDash(int shapeId, float advance, float phase, int style) {
+    public static @NonNull float[] pathDash(int shapeId, float advance, float phase, int style) {
         float[] ret = new float[5];
         ret[0] = Float.intBitsToFloat(PATH_DASH);
         ret[1] = Float.intBitsToFloat(shapeId);
@@ -494,10 +486,8 @@ public abstract class PaintPathEffects {
         return ret;
     }
 
-    /**
-     * Sum two path effects together
-     */
-    public static @NonNull float [] sum(@NonNull float [] first, @NonNull float [] second) {
+    /** Sum two path effects together */
+    public static @NonNull float[] sum(@NonNull float[] first, @NonNull float[] second) {
         float[] ret = new float[first.length + second.length + 1];
         ret[0] = Float.intBitsToFloat(SUM);
         for (int i = 0; i < first.length; i++) {
@@ -509,10 +499,8 @@ public abstract class PaintPathEffects {
         return ret;
     }
 
-    /**
-     * Compose two path effects together
-     */
-    public static @NonNull float [] compose(@NonNull float [] outerPE, @NonNull float [] innerPE) {
+    /** Compose two path effects together */
+    public static @NonNull float[] compose(@NonNull float[] outerPE, @NonNull float[] innerPE) {
         float[] ret = new float[outerPE.length + innerPE.length + 1];
         ret[0] = Float.intBitsToFloat(COMPOSE);
         for (int i = 0; i < outerPE.length; i++) {
@@ -523,5 +511,4 @@ public abstract class PaintPathEffects {
         }
         return ret;
     }
-
 }

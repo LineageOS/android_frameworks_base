@@ -24,17 +24,19 @@ import android.annotation.Nullable;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomWireBuffer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 
 import java.util.Arrays;
 import java.util.List;
 
-public class PathData extends Operation implements VariableSupport, Serializable {
+public class PathData extends Operation implements VariableSupport, Serializable, VariableProvider {
     private static final int OP_CODE = Operations.DATA_PATH;
     private static final String CLASS_NAME = "PathData";
     private static final int MAX_PATH_LENGTH = 20000;
@@ -44,8 +46,18 @@ public class PathData extends Operation implements VariableSupport, Serializable
     int mWinding;
     private boolean mPathChanged = true;
 
+    @Override
+    public int getId() {
+        return mInstanceId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mInstanceId = id;
+    }
+
     @SuppressWarnings("UnknownNullness") // Annotations on a primitive array are compile error.
-    public PathData(int instanceId, float[] floatPath, int winding) {
+    public PathData(int instanceId, @NonNull float[] floatPath, int winding) {
         mInstanceId = instanceId;
         mFloatPath = floatPath;
         mOutputPath = Arrays.copyOf(mFloatPath, mFloatPath.length);
@@ -144,7 +156,7 @@ public class PathData extends Operation implements VariableSupport, Serializable
      * @param id the id of the path
      * @param data the path
      */
-    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull float [] data) {
+    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull float[] data) {
         buffer.start(Operations.DATA_PATH);
         buffer.writeInt(id);
         buffer.writeInt(data.length);
@@ -163,13 +175,35 @@ public class PathData extends Operation implements VariableSupport, Serializable
         int imageId = buffer.readInt();
         int winding = imageId >> 24;
         imageId &= 0xffffff;
+        // Since we need to resolve a modified int, we use the RemapContext directly
+        // if available via the buffer.
+        if (buffer instanceof LoomWireBuffer) {
+            imageId = ((LoomWireBuffer) buffer).getRemapContext().resolveId(imageId);
+        }
+
         int len = buffer.readInt();
         if (len > MAX_PATH_LENGTH) {
             throw new RuntimeException("Path too long");
         }
         float[] data = new float[len];
         for (int i = 0; i < data.length; i++) {
-            data[i] = buffer.readFloat();
+            float v = buffer.peekInt(); // Peeking as int to check NaN-ness
+            if (Float.isNaN(Float.intBitsToFloat((int) v))) {
+                float fv = buffer.readFloat();
+                int vid = Utils.idFromNan(fv);
+                if (vid > DONE) {
+                    // Manual remapping since we already read it
+                    if (buffer instanceof LoomWireBuffer) {
+                        data[i] = ((LoomWireBuffer) buffer).getRemapContext().resolveNanId(fv);
+                    } else {
+                        data[i] = fv;
+                    }
+                } else {
+                    data[i] = fv;
+                }
+            } else {
+                data[i] = buffer.readFloat();
+            }
         }
         operations.add(new PathData(imageId, data, winding));
     }
@@ -194,7 +228,7 @@ public class PathData extends Operation implements VariableSupport, Serializable
      * @return string describing the path
      */
     @NonNull
-    public static String pathString(@Nullable float [] path) {
+    public static String pathString(@Nullable float[] path) {
         if (path == null) {
             return "null";
         }

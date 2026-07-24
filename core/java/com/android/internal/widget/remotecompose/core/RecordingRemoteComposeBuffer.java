@@ -159,6 +159,11 @@ import com.android.internal.widget.remotecompose.core.operations.layout.modifier
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.WidthInModifierOperation;
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.WidthModifierOperation;
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.ZIndexModifierOperation;
+import com.android.internal.widget.remotecompose.core.operations.loom.PatternArgument;
+import com.android.internal.widget.remotecompose.core.operations.loom.PatternBlock;
+import com.android.internal.widget.remotecompose.core.operations.loom.PatternDefine;
+import com.android.internal.widget.remotecompose.core.operations.loom.PatternForEach;
+import com.android.internal.widget.remotecompose.core.operations.loom.PatternInflation;
 import com.android.internal.widget.remotecompose.core.operations.matrix.MatrixConstant;
 import com.android.internal.widget.remotecompose.core.operations.matrix.MatrixExpression;
 import com.android.internal.widget.remotecompose.core.operations.matrix.MatrixVectorMath;
@@ -317,7 +322,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     private interface OperationBlock {
-        void run(WireBuffer buffer, ArrayList<Operation> operations);
+        void run(WireBuffer buffer, List<Operation> operations);
     }
 
     private void addOperation(int id, @NonNull OperationBlock block) {
@@ -422,7 +427,11 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
     @Override
     public void addDrawBitmap(
-            int imageId, float left, float top, float right, float bottom,
+            int imageId,
+            float left,
+            float top,
+            float right,
+            float bottom,
             int contentDescriptionId) {
         addOperation(new DrawBitmap(imageId, left, top, right, bottom, contentDescriptionId));
     }
@@ -458,7 +467,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public int addBitmapFont(int id, @NonNull BitmapFontData.Glyph [] glyphs) {
+    public int addBitmapFont(int id, @NonNull BitmapFontData.Glyph[] glyphs) {
         addOperation(new BitmapFontData(id, glyphs), id);
         return id;
     }
@@ -466,7 +475,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     @Override
     public int addBitmapFont(
             int id,
-            @NonNull BitmapFontData.Glyph [] glyphs,
+            @NonNull BitmapFontData.Glyph[] glyphs,
             @NonNull Map<String, Short> kerningTable) {
         addOperation(new BitmapFontData(id, glyphs, BitmapFontData.VERSION_2, kerningTable), id);
         return id;
@@ -505,7 +514,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void pathAppend(int id, @NonNull float ... path) {
+    public void pathAppend(int id, @NonNull float... path) {
         addOperation(new PathAppend(id, path));
     }
 
@@ -570,14 +579,24 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
     @Override
     public void addDrawBitmapFontTextRun(
-            int textId, int bitmapFontId, int start, int end, float x, float y,
+            int textId,
+            int bitmapFontId,
+            int start,
+            int end,
+            float x,
+            float y,
             float glyphSpacing) {
         addOperation(new DrawBitmapFontText(textId, bitmapFontId, start, end, x, y, glyphSpacing));
     }
 
     @Override
     public void addDrawBitmapFontTextRunOnPath(
-            int textId, int bitmapFontId, int pathId, int start, int end, float yAdj,
+            int textId,
+            int bitmapFontId,
+            int pathId,
+            int start,
+            int end,
+            float yAdj,
             float glyphSpacing) {
         addOperation(
                 new DrawBitmapFontTextOnPath(
@@ -624,14 +643,14 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public int addPathData(int id, @NonNull float [] pathData) {
+    public int addPathData(int id, @NonNull float[] pathData) {
         int winding = id >> 24;
         addOperation(new PathData(id, pathData, winding), id);
         return id;
     }
 
     @Override
-    public int addPathData(int id, @NonNull float [] pathData, int winding) {
+    public int addPathData(int id, @NonNull float[] pathData, int winding) {
         addOperation(new PathData(id, pathData, winding), id);
         return id;
     }
@@ -715,12 +734,12 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void addAnimatedFloat(int id, @NonNull float ... value) {
+    public void addAnimatedFloat(int id, @NonNull float... value) {
         addOperation(new FloatExpression(id, value, null), id);
     }
 
     @Override
-    public void addAnimatedFloat(int id, @NonNull float [] value, @Nullable float [] animation) {
+    public void addAnimatedFloat(int id, @NonNull float[] value, @Nullable float[] animation) {
         addOperation(new FloatExpression(id, value, animation), id);
     }
 
@@ -732,10 +751,10 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
             float max,
             float velocityId,
             int touchEffects,
-            @NonNull float [] exp,
+            @NonNull float[] exp,
             int touchMode,
-            @Nullable float [] touchSpec,
-            @Nullable float [] easingSpec) {
+            @Nullable float[] touchSpec,
+            @Nullable float[] easingSpec) {
         addOperation(
                 id,
                 (buffer, operations) -> {
@@ -767,7 +786,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void addFloatArray(int id, @NonNull float [] values) {
+    public void addFloatArray(int id, @NonNull float[] values) {
         addOperation(new DataListFloat(id, values), id);
     }
 
@@ -782,7 +801,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void addList(int id, @NonNull int [] listId) {
+    public void addList(int id, @NonNull int[] listId) {
         // Force the DataListIds and dependents to be in the mSpanTreeRoot because the rust player
         // doesn't properly support them inside conditional nodes. See b/465085573.
         SpanOp spanOp = new SpanOp(new DataListIds(id, listId), mSpanTreeRoot);
@@ -805,7 +824,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
     @Override
     public void addMap(
-            int id, @NonNull String[] keys, @Nullable byte [] types, @NonNull int [] listId) {
+            int id, @NonNull String[] keys, @Nullable byte[] types, @NonNull int[] listId) {
         addOperation(new DataMapIds(id, keys, types, listId), id);
     }
 
@@ -825,7 +844,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void addIntegerExpression(int id, int mask, @NonNull int [] value) {
+    public void addIntegerExpression(int id, int mask, @NonNull int[] value) {
         addOperation(new IntegerExpression(id, mask, value), id);
     }
 
@@ -882,6 +901,61 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
+    public int definePattern(@NonNull String name, @NonNull int[] paramIds) {
+        int id = name.hashCode();
+        addText(id, name);
+        addOperation(new PatternDefine(id, paramIds));
+        return id;
+    }
+
+    @Override
+    public int definePatternParameter(@NonNull String name) {
+        int id = name.hashCode();
+        addText(id, name);
+        return id;
+    }
+
+    @Override
+    public void inflatePattern(int id, @NonNull int[] argIds) {
+        addOperation(new PatternInflation(id, argIds));
+    }
+
+    @Override
+    public void addPatternBlock(int paramIndex) {
+        addOperation(new PatternBlock(paramIndex));
+    }
+
+    @Override
+    public void addPatternArgument(int paramIndex) {
+        addOperation(new PatternArgument(paramIndex));
+    }
+
+    @Override
+    public void addPatternForEach(int collectionId, int localItemId) {
+        addOperation(new PatternForEach(collectionId, localItemId));
+    }
+
+    @Override
+    public void endPatternForEach() {
+        addContainerEnd();
+    }
+
+    @Override
+    public void endPatternDefine() {
+        addContainerEnd();
+    }
+
+    @Override
+    public void endPatternInflation() {
+        addContainerEnd();
+    }
+
+    @Override
+    public void endPatternBlock() {
+        addContainerEnd();
+    }
+
+    @Override
     public void addContainerEnd() {
         addOperation(new ContainerEnd());
     }
@@ -920,7 +994,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
         float a = (color >> 24 & 0xff) / 255.0f;
         addOperation(
                 new BorderModifierOperation(
-                        0, 0, 0, 0, borderWidth, borderRoundedCorner, r, g, b, a, shape));
+                        0, 0, 1, 0, borderWidth, borderRoundedCorner, r, g, b, a, shape));
     }
 
     @Override
@@ -1009,16 +1083,14 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     @Override
     public void addFitBoxStart(int componentId, int animationId, int horizontal, int vertical) {
         mLastComponentId = getComponentId(componentId);
-        addOperation(
-                new FitBoxLayout(null, mLastComponentId, animationId, horizontal, vertical));
+        addOperation(new FitBoxLayout(null, mLastComponentId, animationId, horizontal, vertical));
     }
 
     @Override
     public void addImage(
             int componentId, int animationId, int bitmapId, int scaleType, float alpha) {
         mLastComponentId = getComponentId(componentId);
-        addOperation(
-                new ImageLayout(null, componentId, animationId, bitmapId, scaleType, alpha));
+        addOperation(new ImageLayout(null, componentId, animationId, bitmapId, scaleType, alpha));
     }
 
     @Override
@@ -1158,8 +1230,8 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
             int justificationMode,
             boolean underline,
             boolean strikethrough,
-            @NonNull int [] fontAxis,
-            @NonNull float [] fontAxisValues,
+            @NonNull int[] fontAxis,
+            @NonNull float[] fontAxisValues,
             boolean autosize,
             int flags) {
         mLastComponentId = getComponentId(componentId);
@@ -1217,8 +1289,8 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
             @Nullable Integer justificationMode,
             @Nullable Boolean underline,
             @Nullable Boolean strikethrough,
-            @Nullable int [] fontAxis,
-            @Nullable float [] fontAxisValues,
+            @Nullable int[] fontAxis,
+            @Nullable float[] fontAxisValues,
             @Nullable Boolean autosize,
             @Nullable Integer parentId) {
         addOperation(
@@ -1251,11 +1323,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
     @Override
     public void addTextComponentStart(
-            int componentId,
-            int animationId,
-            int textId,
-            int textStyleId,
-            int flags) {
+            int componentId, int animationId, int textId, int textStyleId, int flags) {
         mLastComponentId = getComponentId(componentId);
         addOperation(
                 new CoreText(
@@ -1307,15 +1375,15 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     @Override
     public void addParticles(
             int id,
-            @NonNull int [] varIds,
-            @NonNull float [][] initialExpressions,
+            @NonNull int[] varIds,
+            @NonNull float[][] initialExpressions,
             int particleCount) {
         addOperation(new ParticlesCreate(id, varIds, initialExpressions, particleCount));
     }
 
     @Override
     public void addParticlesLoop(
-            int id, @Nullable float [] restart, @NonNull float [][] expressions) {
+            int id, @Nullable float[] restart, @NonNull float[][] expressions) {
         addOperation(new ParticlesLoop(id, restart, expressions));
     }
 
@@ -1325,9 +1393,9 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
             short flags,
             float min,
             float max,
-            @Nullable float [] condition,
-            @Nullable float [][] apply1,
-            @Nullable float [][] apply2) {
+            @Nullable float[] condition,
+            @Nullable float[][] apply1,
+            @Nullable float[][] apply2) {
         addOperation(new ParticlesCompare(id, flags, min, max, condition, apply1, apply2));
     }
 
@@ -1337,7 +1405,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void defineFloatFunction(int fid, @NonNull int [] args) {
+    public void defineFloatFunction(int fid, @NonNull int[] args) {
         addOperation(new FloatFunctionDefine(fid, args), fid);
     }
 
@@ -1347,7 +1415,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void callFloatFunction(int id, @Nullable float [] args) {
+    public void callFloatFunction(int id, @Nullable float[] args) {
         addOperation(new FloatFunctionCall(id, args), id);
     }
 
@@ -1362,7 +1430,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void timeAttribute(int id, int timeId, short attribute, @Nullable int ... args) {
+    public void timeAttribute(int id, int timeId, short attribute, @Nullable int... args) {
         addOperation(new TimeAttribute(id, timeId, attribute, args), id);
     }
 
@@ -1372,7 +1440,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public int storeBitmap(int imageId, int imageWidth, int imageHeight, @NonNull byte [] data) {
+    public int storeBitmap(int imageId, int imageWidth, int imageHeight, @NonNull byte[] data) {
         addOperation(new BitmapData(imageId, imageWidth, imageHeight, data));
         return imageId;
     }
@@ -1396,7 +1464,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public int storeBitmapA8(int imageId, int imageWidth, int imageHeight, @NonNull byte [] data) {
+    public int storeBitmapA8(int imageId, int imageWidth, int imageHeight, @NonNull byte[] data) {
         addOperation(
                 new BitmapData(
                         imageId,
@@ -1409,14 +1477,14 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public int storeBitmapUrl(int imageId, @NonNull String url) {
+    public int storeBitmapUrl(int imageId, @NonNull String url, int width, int height) {
         addOperation(
                 new BitmapData(
                         imageId,
                         BitmapData.TYPE_PNG,
-                        (short) 1,
+                        (short) width,
                         BitmapData.ENCODING_URL,
-                        (short) 1,
+                        (short) height,
                         url.getBytes(StandardCharsets.UTF_8)));
         return imageId;
     }
@@ -1490,33 +1558,37 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
     @Override
     public void setVersion(int documentApiLevel, int profiles) {
-        throw new UnsupportedOperationException("setVersion is not supported");
+        mApiLevel = documentApiLevel;
+        mProfileMask = profiles;
     }
 
     @Override
-    public void setVersion(int documentApiLevel, int operationsProfiles,
+    public void setVersion(
+            int documentApiLevel,
+            int operationsProfiles,
             @NonNull Set<Integer> supportedOperations) {
-        throw new UnsupportedOperationException("setVersion is not supported");
+        mApiLevel = documentApiLevel;
+        mProfileMask = operationsProfiles;
     }
 
     @Override
-    public void addMatrixConst(int id, @NonNull float [] values) {
+    public void addMatrixConst(int id, @NonNull float[] values) {
         addOperation(new MatrixConstant(id, 0, values), id);
     }
 
     @Override
-    public void addMatrixExpression(int id, @NonNull float [] exp) {
+    public void addMatrixExpression(int id, @NonNull float[] exp) {
         addOperation(new MatrixExpression(id, 0, exp), id);
     }
 
     @Override
     public void addMatrixVectorMath(
-            float matrixId, short type, @NonNull float [] from, @NonNull int [] outId) {
+            float matrixId, short type, @NonNull float[] from, @NonNull int[] outId) {
         addOperation(new MatrixVectorMath(type, outId, Utils.idFromNan(matrixId), from));
     }
 
     @Override
-    public void addFont(int id, int type, @NonNull byte [] data) {
+    public void addFont(int id, int type, @NonNull byte[] data) {
         addOperation(new FontData(id, type, data));
     }
 
@@ -1528,8 +1600,8 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     @Override
     public void addPathExpression(
             int id,
-            @NonNull float [] expressionX,
-            @Nullable float [] expressionY,
+            @NonNull float[] expressionX,
+            @Nullable float[] expressionY,
             float start,
             float end,
             float count,
@@ -1622,6 +1694,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
     /**
      * Add a click modifier operation
+     *
      * @param clickType type of click (0=single, 1=long, 2=double)
      */
     @Override
@@ -1704,7 +1777,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
         }
 
         @Override
-        public void loadPathData(int instanceId, int winding, @NonNull float [] floatPath) {
+        public void loadPathData(int instanceId, int winding, @NonNull float[] floatPath) {
             throw new UnsupportedOperationException("Not yet implemented");
         }
 
@@ -1785,7 +1858,7 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
 
         @Override
         public void addCollection(int id, @NonNull ArrayAccess collection) {
-            throw new UnsupportedOperationException("Not yet implemented");
+            // Ignore, called by RecordingRemoteComposeBuffer.addDynamicFloatArray.
         }
 
         @Override
@@ -1826,13 +1899,23 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
         }
 
         @Override
+        public void loadSound(int soundId, @NonNull byte[] data) {
+            throw new UnsupportedOperationException("Not yet implemented");
+        }
+
+        @Override
+        public void playSound(int soundId) {
+            throw new UnsupportedOperationException("Not yet implemented");
+        }
+
+        @Override
         public void loadBitmap(
                 int imageId,
                 short encoding,
                 short type,
                 int width,
                 int height,
-                @NonNull byte [] bitmap) {
+                @NonNull byte[] bitmap) {
             throw new UnsupportedOperationException("Not yet implemented");
         }
 

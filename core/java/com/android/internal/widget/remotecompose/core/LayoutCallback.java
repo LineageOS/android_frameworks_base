@@ -16,10 +16,7 @@
 
 package com.android.internal.widget.remotecompose.core;
 
-
 public interface LayoutCallback {
-    /**
-     * Called when the layout has changed.
-     */
+    /** Called when the layout has changed. */
     void onRequestLayout();
 }

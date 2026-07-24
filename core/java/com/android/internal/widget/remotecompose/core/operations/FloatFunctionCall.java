@@ -56,7 +56,7 @@ public class FloatFunctionCall extends PaintOperation implements VariableSupport
      * @param id The function to call
      * @param args the arguments to call it with
      */
-    public FloatFunctionCall(int id, @Nullable float [] args) {
+    public FloatFunctionCall(int id, @Nullable float[] args) {
         mId = id;
         mArgs = args;
         if (args != null) {
@@ -119,7 +119,7 @@ public class FloatFunctionCall extends PaintOperation implements VariableSupport
      * @param id the id of the function to call
      * @param args the arguments to call the function with
      */
-    public static void apply(@NonNull WireBuffer buffer, int id, @Nullable float [] args) {
+    public static void apply(@NonNull WireBuffer buffer, int id, @Nullable float[] args) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
         if (args != null) {
@@ -139,7 +139,7 @@ public class FloatFunctionCall extends PaintOperation implements VariableSupport
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.readId();
         int argLen = buffer.readInt();
         if (argLen > MAX_FLOAT_ARRAY_SIZE) {
             throw new RuntimeException("array too big " + argLen);
@@ -148,7 +148,7 @@ public class FloatFunctionCall extends PaintOperation implements VariableSupport
         if (argLen > 0) {
             args = new float[argLen];
             for (int i = 0; i < argLen; i++) {
-                args[i] = buffer.readFloat();
+                args[i] = buffer.readNanId();
             }
         }
 

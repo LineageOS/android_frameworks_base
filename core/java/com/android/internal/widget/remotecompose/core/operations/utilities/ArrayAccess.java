@@ -46,7 +46,8 @@ public interface ArrayAccess {
      *
      * @return array of floats
      */
-    @Nullable float [] getFloats();
+    @Nullable
+    float[] getFloats();
 
     /**
      * Get the length of the collection

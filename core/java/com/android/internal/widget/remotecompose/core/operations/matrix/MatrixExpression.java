@@ -22,11 +22,14 @@ import com.android.internal.widget.remotecompose.core.MatrixAccess;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.ComponentData;
 import com.android.internal.widget.remotecompose.core.operations.Utils;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomWireBuffer;
 import com.android.internal.widget.remotecompose.core.operations.utilities.Matrix;
 import com.android.internal.widget.remotecompose.core.operations.utilities.MatrixOperations;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
@@ -37,17 +40,27 @@ import java.util.List;
 
 /** This is a matrix that is formed by an expression */
 public class MatrixExpression extends Operation
-        implements VariableSupport, MatrixAccess, Serializable {
+        implements VariableSupport, MatrixAccess, Serializable, VariableProvider, ComponentData {
     private static final int OP_CODE = Operations.MATRIX_EXPRESSION;
     private static final String CLASS_NAME = "MatrixExpression";
     private int mMatrixId;
     private int mType;
-    private @NonNull float [] mValues = new float[16];
-    private final @NonNull float [] mExpression;
-    private @Nullable float [] mOutExpression;
+    private @NonNull float[] mValues = new float[16];
+    private final @NonNull float[] mExpression;
+    private @Nullable float[] mOutExpression;
     MatrixOperations mMatrixOperations = new MatrixOperations();
 
-    public MatrixExpression(int matrixId, int type, @NonNull float [] expression) {
+    @Override
+    public int getId() {
+        return mMatrixId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mMatrixId = id;
+    }
+
+    public MatrixExpression(int matrixId, int type, @NonNull float[] expression) {
         this.mMatrixId = matrixId;
         this.mType = type;
         this.mExpression = expression;
@@ -91,14 +104,17 @@ public class MatrixExpression extends Operation
 
     @Override
     public void write(@NonNull WireBuffer buffer) {
-        apply(buffer, mMatrixId, mType, mValues);
+        apply(buffer, mMatrixId, mType, mExpression);
     }
 
     @NonNull
     @Override
     public String toString() {
-        return "MatrixExpression[" + mMatrixId + "] = "
-                + MatrixOperations.toString(mExpression, null) + "-> "
+        return "MatrixExpression["
+                + mMatrixId
+                + "] = "
+                + MatrixOperations.toString(mExpression, null)
+                + "-> "
                 + Arrays.toString(mValues);
     }
 
@@ -124,30 +140,31 @@ public class MatrixExpression extends Operation
     /**
      * Writes out the operation to the buffer
      *
-     * @param buffer   write command to this buffer
+     * @param buffer write command to this buffer
      * @param matrixId the id
-     * @param type     the type of matrix it is
-     * @param values   the value of the float
+     * @param type the type of matrix it is
+     * @param expression the value of the float
      */
     public static void apply(
-            @NonNull WireBuffer buffer, int matrixId, int type, @NonNull float [] values) {
+            @NonNull WireBuffer buffer, int matrixId, int type, @NonNull float[] expression) {
         buffer.start(OP_CODE);
         buffer.writeInt(matrixId);
         buffer.writeInt(type);
-        buffer.writeInt(values.length);
-        for (int i = 0; i < values.length; i++) {
-            buffer.writeFloat(values[i]);
+        buffer.writeInt(expression.length);
+        for (int i = 0; i < expression.length; i++) {
+            buffer.writeFloat(expression[i]);
         }
     }
 
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
-     * @param operations the list of operations that will be added to
+     * @param buffer the buffer to read
+     * @param operations the list of operations that will be added to mapping context for remapping
+     *     IDs
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.readId();
         int type = buffer.readInt();
         int len = buffer.readInt();
         if (len > 32 || len < 0) {
@@ -155,7 +172,17 @@ public class MatrixExpression extends Operation
         }
         float[] exp = new float[len];
         for (int i = 0; i < exp.length; i++) {
-            exp[i] = buffer.readFloat();
+            float v = buffer.readFloat();
+            if (Float.isNaN(v) && !MatrixOperations.isOperator(v)) {
+                // Manual remapping since we already read it
+                if (buffer instanceof LoomWireBuffer) {
+                    exp[i] = ((LoomWireBuffer) buffer).getRemapContext().resolveNanId(v);
+                } else {
+                    exp[i] = v;
+                }
+            } else {
+                exp[i] = v;
+            }
         }
 
         operations.add(new MatrixExpression(id, type, exp));
@@ -199,7 +226,7 @@ public class MatrixExpression extends Operation
     }
 
     @Override
-    public @NonNull float [] get() {
+    public @NonNull float[] get() {
         return mValues;
     }
 }

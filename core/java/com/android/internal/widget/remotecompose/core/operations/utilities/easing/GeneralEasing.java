@@ -19,7 +19,7 @@ import android.annotation.NonNull;
 
 /** Provides and interface to create easing functions */
 public class GeneralEasing extends Easing {
-    @NonNull float [] mEasingData = new float[0];
+    @NonNull float[] mEasingData = new float[0];
     @NonNull Easing mEasingCurve = new CubicEasing(CUBIC_STANDARD);
 
     /**
@@ -27,7 +27,7 @@ public class GeneralEasing extends Easing {
      *
      * @param data the float encoding of the curve
      */
-    public void setCurveSpecification(@NonNull float [] data) {
+    public void setCurveSpecification(@NonNull float[] data) {
         mEasingData = data;
         createEngine();
     }
@@ -37,7 +37,7 @@ public class GeneralEasing extends Easing {
      *
      * @return the float encoding of the curve
      */
-    public @NonNull float [] getCurveSpecification() {
+    public @NonNull float[] getCurveSpecification() {
         return mEasingData;
     }
 
@@ -55,7 +55,7 @@ public class GeneralEasing extends Easing {
             case CUBIC_CUSTOM:
                 mEasingCurve =
                         new CubicEasing(
-                                mEasingData[1], mEasingData[2], mEasingData[3], mEasingData[5]);
+                                mEasingData[1], mEasingData[2], mEasingData[3], mEasingData[4]);
                 break;
             case EASE_OUT_BOUNCE:
                 mEasingCurve = new BounceCurve(type);

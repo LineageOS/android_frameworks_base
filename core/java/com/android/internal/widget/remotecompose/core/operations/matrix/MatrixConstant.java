@@ -21,9 +21,11 @@ import com.android.internal.widget.remotecompose.core.MatrixAccess;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.ComponentData;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 
@@ -31,14 +33,25 @@ import java.util.Arrays;
 import java.util.List;
 
 /** This is for a constant matrix */
-public class MatrixConstant extends Operation implements Serializable, MatrixAccess {
+public class MatrixConstant extends Operation
+        implements Serializable, MatrixAccess, VariableProvider, ComponentData {
     private static final int OP_CODE = Operations.MATRIX_CONSTANT;
     private static final String CLASS_NAME = "MatrixConstant";
-    private final int mMatrixId;
+    private int mMatrixId;
     private final int mType;
-    private @NonNull float [] mValues;
+    private @NonNull float[] mValues;
 
-    public MatrixConstant(int matrixId, int type, @NonNull float [] values) {
+    @Override
+    public int getId() {
+        return mMatrixId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mMatrixId = id;
+    }
+
+    public MatrixConstant(int matrixId, int type, @NonNull float[] values) {
         this.mMatrixId = matrixId;
         this.mType = type;
         this.mValues = values;
@@ -86,13 +99,13 @@ public class MatrixConstant extends Operation implements Serializable, MatrixAcc
     /**
      * Writes out the operation to the buffer
      *
-     * @param buffer   write command to this buffer
+     * @param buffer write command to this buffer
      * @param matrixId the id
-     * @param type     the type of matrix it is
-     * @param values   the value of the float
+     * @param type the type of matrix it is
+     * @param values the value of the float
      */
     public static void apply(
-            @NonNull WireBuffer buffer, int matrixId, int type, @NonNull float [] values) {
+            @NonNull WireBuffer buffer, int matrixId, int type, @NonNull float[] values) {
         buffer.start(OP_CODE);
         buffer.writeInt(matrixId);
         buffer.writeInt(type);
@@ -105,11 +118,11 @@ public class MatrixConstant extends Operation implements Serializable, MatrixAcc
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.readId();
         int type = buffer.readInt();
         int len = buffer.readInt();
         if (len > 16 || len < 0) {
@@ -117,7 +130,7 @@ public class MatrixConstant extends Operation implements Serializable, MatrixAcc
         }
         float[] matrix = new float[len];
         for (int i = 0; i < len; i++) {
-            matrix[i] = buffer.readFloat();
+            matrix[i] = buffer.readNanId();
         }
         operations.add(new MatrixConstant(id, type, matrix));
     }
@@ -158,7 +171,7 @@ public class MatrixConstant extends Operation implements Serializable, MatrixAcc
     }
 
     @Override
-    public @NonNull float [] get() {
+    public @NonNull float[] get() {
         return mValues;
     }
 }

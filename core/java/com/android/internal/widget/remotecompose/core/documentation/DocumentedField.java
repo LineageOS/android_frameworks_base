@@ -19,9 +19,7 @@ package com.android.internal.widget.remotecompose.core.documentation;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
-/**
- * Interface for a documented field
- */
+/** Interface for a documented field */
 public interface DocumentedField {
     /**
      * Returns the size of the field
@@ -35,12 +33,14 @@ public interface DocumentedField {
      *
      * @return
      */
-    @Nullable String getVarSize();
+    @Nullable
+    String getVarSize();
 
     /**
      * Returns the string representation of the field
      *
      * @return
      */
-    @NonNull String toDoc();
+    @NonNull
+    String toDoc();
 }

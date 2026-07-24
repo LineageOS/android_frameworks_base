@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
@@ -31,7 +32,8 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.List;
 
 /** Operation that defines a simple Color based on ID Mainly for colors in theming. */
-public class ColorConstant extends Operation implements Serializable, ComponentData {
+public class ColorConstant extends Operation
+        implements Serializable, ComponentData, VariableProvider {
     private static final int OP_CODE = Operations.COLOR_CONSTANT;
     private static final String CLASS_NAME = "ColorConstant";
 
@@ -41,8 +43,18 @@ public class ColorConstant extends Operation implements Serializable, ComponentD
     /** the color value (AARRGGBB) */
     public int mColor;
 
+    @Override
+    public int getId() {
+        return mColorId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mColorId = id;
+    }
+
     /**
-     * Creat a color constant
+     * Create a color constant
      *
      * @param colorId id of color
      * @param color AARRGGBB value
@@ -102,9 +114,9 @@ public class ColorConstant extends Operation implements Serializable, ComponentD
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int colorId = buffer.readInt();
+        int id = buffer.declareId();
         int color = buffer.readInt();
-        operations.add(new ColorConstant(colorId, color));
+        operations.add(new ColorConstant(id, color));
     }
 
     /**
