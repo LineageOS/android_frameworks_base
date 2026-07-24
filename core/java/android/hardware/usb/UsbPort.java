@@ -456,7 +456,6 @@ public final class UsbPort {
      * @return true if the local port reports the partner port BC 1.2 type,
      *         false otherwise.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public boolean supportsPartnerBc12Type() {
         return mSupportsPartnerBc12Type;
     }
@@ -472,7 +471,6 @@ public final class UsbPort {
      * @return true if the local port reports port and partner source/sink power profiles,
      *         false otherwise
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public boolean supportsPowerProfiles() {
         return mSupportsPowerProfiles;
     }
