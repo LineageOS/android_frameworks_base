@@ -63,4 +63,18 @@ constructor(private val context: Context, attrs: AttributeSet? = null, defStyleA
 
         imageTintList = ColorStateList.valueOf(iconTintColor)
     }
+
+    fun reinflate() {
+        with(context.resources) {
+            val size = getDimensionPixelSize(R.dimen.notification_dismiss_button_size)
+            layoutParams?.let { lp ->
+                lp.width = size
+                lp.height = size
+                layoutParams = lp
+            }
+
+            val padding = getDimensionPixelSize(R.dimen.notification_dismiss_button_padding)
+            setPadding(padding, padding, padding, padding)
+        }
+    }
 }
