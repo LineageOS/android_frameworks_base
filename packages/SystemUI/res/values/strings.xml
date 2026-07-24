@@ -301,8 +301,6 @@
         your organization</string>
     <!-- Notification text displayed when screenshots are blocked by an IT admin. [CHAR LIMIT=100] -->
     <string name="screenshot_blocked_by_admin">Taking screenshots is blocked by your IT admin</string>
-    <!-- Label for UI element which allows copying the screenshot to clipboard [CHAR LIMIT=NONE] -->
-    <string name="screenshot_copy_label">Copy</string>
     <!-- Content description indicating that tapping the element will allow copying the screenshot to clipboard [CHAR LIMIT=NONE] -->
     <string name="screenshot_copy_description">Copy screenshot to clipboard</string>
     <!-- Bottom notification text when a screenshot is copied to the clipboard. [CHAR LIMIT=20] -->
@@ -313,8 +311,6 @@
     <string name="screenshot_edit_description">Edit screenshot</string>
     <!-- Title for screenshot window used for accessibility announcements [CHAR LIMIT=50] -->
     <string name="screenshot_window_title">Screenshot preview</string>
-    <!-- Label for UI element which allows sharing the screenshot [CHAR LIMIT=30] -->
-    <string name="screenshot_share_label">Share</string>
     <!-- Content description indicating that tapping the element will allow sharing the screenshot [CHAR LIMIT=NONE] -->
     <string name="screenshot_share_description">Share screenshot</string>
     <!-- Label for UI element which allows the user to capture additional off-screen content in a screenshot. [CHAR LIMIT=30] -->
@@ -323,8 +319,6 @@
     <string name="screenshot_dismiss_description">Dismiss screenshot</string>
     <!-- Content description indicating that tapping a button will dismiss the work profile first run dialog [CHAR LIMIT=NONE] -->
     <string name="screenshot_dismiss_work_profile">Dismiss work profile message</string>
-    <!-- Label for UI element which allows opening the screenshot in the Files app [CHAR LIMIT=30] -->
-    <string name="screenshot_open_in_folder_label">View</string>
     <!-- Content description indicating that tapping the element will allow opening the screenshot in the Files app [CHAR LIMIT=NONE] -->
     <string name="screenshot_open_in_folder_description">View screenshot in Files</string>
     <!-- Content description indicating that the view is a preview of the screenshot that was just taken [CHAR LIMIT=NONE] -->
