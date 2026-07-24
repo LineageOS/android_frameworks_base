@@ -25,7 +25,6 @@ import android.window.TaskFragmentInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ServiceLifecycleDispatcher
-import androidx.lifecycle.lifecycleScope
 import com.android.systemui.dreams.DreamLogger
 import com.android.systemui.dreams.homecontrols.service.TaskFragmentComponent
 import com.android.systemui.dreams.homecontrols.shared.model.HomeControlsDataSource
@@ -33,6 +32,7 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.dagger.DreamLog
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.util.wakelock.WakeLock
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -136,7 +136,7 @@ constructor(
         pokeUserActivity()
         if (handleRedirect && service.redirectWake) {
             service.wakeUp()
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 delay(ACTIVITY_RESTART_DELAY)
                 launchActivity()
             }
@@ -146,7 +146,7 @@ constructor(
     }
 
     private fun launchActivity() {
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             val (componentName, setting) = dataSource.componentInfo.first()
             logger.d("Starting embedding $componentName")
             val intent =

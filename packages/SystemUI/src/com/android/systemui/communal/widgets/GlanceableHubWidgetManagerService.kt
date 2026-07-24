@@ -28,7 +28,6 @@ import android.os.RemoteException
 import android.os.UserHandle
 import android.widget.RemoteViews
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.lifecycleScope
 import com.android.systemui.communal.data.repository.CommunalWidgetRepository
 import com.android.systemui.communal.shared.model.GlanceableHubMultiUserHelper
 import com.android.systemui.communal.widgets.IGlanceableHubWidgetManagerService.IAppWidgetHostListener
@@ -37,6 +36,7 @@ import com.android.systemui.communal.widgets.IGlanceableHubWidgetManagerService.
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.log.dagger.CommunalLog
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -112,7 +112,7 @@ constructor(
                         }
                     }
                 }
-                .launchIn(lifecycleScope)
+                .launchIn(sysuiLifecycleScope)
         widgetListenersRegistry.register(listener, job)
     }
 
