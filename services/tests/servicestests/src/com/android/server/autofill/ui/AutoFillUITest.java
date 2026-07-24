@@ -28,13 +28,17 @@ import android.content.IntentSender;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.autofill.FillResponse;
+import android.service.autofill.SaveInfo;
+import android.service.autofill.ValueFinder;
 import android.view.WindowManager;
 import android.view.autofill.AutofillId;
+import android.view.autofill.IAutoFillManagerClient;
 import android.widget.RemoteViews;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -42,6 +46,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.server.LocalServices;
 import com.android.server.UiModeManagerInternal;
 import com.android.server.UiThread;
+import com.android.server.autofill.SaveEventLogger;
 import com.android.window.flags.Flags;
 
 import org.junit.After;
@@ -73,6 +78,14 @@ public class AutoFillUITest {
     private IntentSender mMockAuthentication;
     @Mock
     private RemoteViews mMockPresentation;
+    @Mock
+    private ValueFinder mMockValueFinder;
+    @Mock
+    private IBinder mMockToken;
+    @Mock
+    private IAutoFillManagerClient mMockClient;
+    @Mock
+    private SaveEventLogger mMockSaveEventLogger;
 
     private AutoCloseable mMockitoSession;
     private TestContext mDefaultContext;
@@ -159,6 +172,80 @@ public class AutoFillUITest {
                 /* presentationStatsEventLogger= */ null,
                 new Object());
         waitHandlerIdle(UiThread.getHandler());
+
+        assertThat(mDefaultContext.mCreateWindowContextCalled).isFalse();
+        verify(mMockUiModeMgr).isNightMode(eq(DEFAULT_DISPLAY_ID));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISPLAY_AWARE_AUTOFILL_DIALOG)
+    public void testShowSaveUi_displayAwareAutofillDialogEnabled_usesWindowContextDisplayId()
+            throws Exception {
+        SaveInfo info = new SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_GENERIC).build();
+        ComponentName componentName = new ComponentName("test.package", "TestClass");
+        PendingUi pendingUi = new PendingUi(mMockToken, TEST_SESSION_ID, mMockClient);
+
+        try {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .adoptShellPermissionIdentity();
+            mAutoFillUI.showSaveUi(
+                    "TestService",
+                    mMockServiceIcon,
+                    "test.package",
+                    info,
+                    mMockValueFinder,
+                    componentName,
+                    mMockCallback,
+                    mDefaultContext,
+                    pendingUi,
+                    /* isUpdate= */ false,
+                    /* compatMode= */ false,
+                    /* showServiceIcon= */ false,
+                    mMockSaveEventLogger);
+            waitHandlerIdle(UiThread.getHandler());
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+
+        assertThat(mDefaultContext.mCreateWindowContextCalled).isTrue();
+        verify(mMockUiModeMgr).isNightMode(eq(EXTERNAL_DISPLAY_ID));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DISPLAY_AWARE_AUTOFILL_DIALOG)
+    public void testShowSaveUi_displayAwareAutofillDialogDisabled_usesDefaultDisplayId()
+            throws Exception {
+        SaveInfo info = new SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_GENERIC).build();
+        ComponentName componentName = new ComponentName("test.package", "TestClass");
+        PendingUi pendingUi = new PendingUi(mMockToken, TEST_SESSION_ID, mMockClient);
+
+        try {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .adoptShellPermissionIdentity();
+            mAutoFillUI.showSaveUi(
+                    "TestService",
+                    mMockServiceIcon,
+                    "test.package",
+                    info,
+                    mMockValueFinder,
+                    componentName,
+                    mMockCallback,
+                    mDefaultContext,
+                    pendingUi,
+                    /* isUpdate= */ false,
+                    /* compatMode= */ false,
+                    /* showServiceIcon= */ false,
+                    mMockSaveEventLogger);
+            waitHandlerIdle(UiThread.getHandler());
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
 
         assertThat(mDefaultContext.mCreateWindowContextCalled).isFalse();
         verify(mMockUiModeMgr).isNightMode(eq(DEFAULT_DISPLAY_ID));
