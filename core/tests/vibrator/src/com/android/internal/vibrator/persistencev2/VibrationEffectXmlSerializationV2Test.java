@@ -45,7 +45,6 @@ import java.util.List;
 @EnableFlags({
         Flags.FLAG_VIBRATION_XML_APIS_V2,
         Flags.FLAG_COMPOSITION_API,
-        Flags.FLAG_BEATING_EFFECT_API,
         Flags.FLAG_NORMALIZED_PWLE_EFFECTS
 })
 public class VibrationEffectXmlSerializationV2Test {
@@ -78,21 +77,6 @@ public class VibrationEffectXmlSerializationV2Test {
                                 .addControlPoint(0.5f, 120f, 150)
                                 .addControlPoint(0.2f, 100f, 200)
                 ))
-                .build();
-
-        assertRoundTrip(effect);
-    }
-
-
-    @Test
-    public void testBeatingEnvelope() throws Exception {
-        VibrationEffect effect = new VibrationEffect.Builder()
-                .addEnvelope(20, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
-                        0.7f, 10.0f)
-                        .addControlPoint(1.0f, 100)
-                        .addControlPoint(0.5f, 150)
-                        .addControlPoint(0.0f, 200)
-                        .build())
                 .build();
 
         assertRoundTrip(effect);
@@ -134,12 +118,6 @@ public class VibrationEffectXmlSerializationV2Test {
                                 .addControlPoint(0.5f, 200.0f, 150)
                                 .addControlPoint(0.8f, 150.0f, 100)
                                 .addControlPoint(0.2f, 100.0f, 200)))
-                .addEnvelope(950, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
-                        0.7f, 10.0f)
-                        .addControlPoint(1.0f, 100)
-                        .addControlPoint(0.5f, 150)
-                        .addControlPoint(0.0f, 200)
-                        .build())
                 .build();
 
         assertRoundTrip(effect);
@@ -252,28 +230,6 @@ public class VibrationEffectXmlSerializationV2Test {
     }
 
     @Test
-    public void testVibrationEffect_parseFromXml_beatingEnvelope() throws Exception {
-        VibrationEffect effect = new VibrationEffect.Builder()
-                .addEnvelope(20, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
-                        0.7f, 10.0f)
-                        .addControlPoint(1.0f, 100)
-                        .addControlPoint(0.5f, 150)
-                        .addControlPoint(0.0f, 200)
-                        .build())
-                .build();
-
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        TypedXmlSerializer serializer = Xml.newFastSerializer();
-        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name());
-        VibrationEffectSerializer.serializeDocument(serializer, effect);
-
-        ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
-        VibrationEffect parsedEffect = VibrationEffect.parseFromXml(inputStream);
-
-        assertThat(parsedEffect).isEqualTo(effect);
-    }
-
-    @Test
     public void testVibrationEffect_parseFromXml_mixedEvents() throws Exception {
         VibrationEffect effect = new VibrationEffect.Builder()
                 .addPreset(0, VibrationEffect.Preset.create(
@@ -294,12 +250,6 @@ public class VibrationEffectXmlSerializationV2Test {
                                 .addControlPoint(0.5f, 200.0f, 150)
                                 .addControlPoint(0.8f, 150.0f, 100)
                                 .addControlPoint(0.2f, 100.0f, 200)))
-                .addEnvelope(950, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
-                        0.7f, 10.0f)
-                        .addControlPoint(1.0f, 100)
-                        .addControlPoint(0.5f, 150)
-                        .addControlPoint(0.0f, 200)
-                        .build())
                 .build();
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -377,22 +327,6 @@ public class VibrationEffectXmlSerializationV2Test {
                             <advancedEnvelope>
                                 <controlPoint amplitude="1.0" frequencyHz="150" durationMillis="0" />
                             </advancedEnvelope>
-                        </event>
-                    </hapticEffect>
-                </hapticPattern>
-                """;
-        assertThrows(XmlParserException.class, () -> parseXml(xml));
-    }
-
-    @Test
-    public void testInvalidBeatingControlPointDuration_throwsException() {
-        String xml = """
-                <hapticPattern version="2.0">
-                    <hapticEffect>
-                        <event startTimeMillis="0">
-                            <beatingEnvelope sharpness="0.7" beatsPerSecond="10">
-                                <controlPoint amplitudeScale="1.0" durationMillis="0" />
-                            </beatingEnvelope>
                         </event>
                     </hapticEffect>
                 </hapticPattern>

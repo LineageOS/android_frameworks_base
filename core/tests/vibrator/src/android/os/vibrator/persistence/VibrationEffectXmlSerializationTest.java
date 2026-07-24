@@ -236,47 +236,7 @@ public class VibrationEffectXmlSerializationTest {
 
     @EnableFlags({
         Flags.FLAG_VIBRATION_XML_APIS_V2,
-        Flags.FLAG_COMPOSITION_API,
-        Flags.FLAG_BEATING_EFFECT_API
-    })
-    @Test
-    public void testParseVibrationEffect_BeatingEnvelope_succeeds() throws Exception {
-        VibrationEffect expectedEffect =
-                new VibrationEffect.Builder()
-                        .addEnvelope(
-                                20,
-                                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.7f, 10.0f)
-                                        .addControlPoint(1.0f, 100)
-                                        .addControlPoint(0.5f, 150)
-                                        .addControlPoint(0.0f, 200)
-                                        .build())
-                        .build();
-
-        String xml =
-                """
-                <hapticPattern version="2.0">
-                    <hapticEffect>
-                        <event startTimeMillis="20">
-                            <beatingEnvelope sharpness="0.7" beatsPerSecond="10.0">
-                                <controlPoint amplitudeScale="1.0" durationMillis="100" />
-                                <controlPoint amplitudeScale="0.5" durationMillis="150" />
-                                <controlPoint amplitudeScale="0.0" durationMillis="200" />
-                            </beatingEnvelope>
-                        </event>
-                    </hapticEffect>
-                </hapticPattern>
-                """
-                        .trim();
-
-        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
-        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(expectedEffect);
-        assertEndOfDocument(parser);
-    }
-
-    @EnableFlags({
-        Flags.FLAG_VIBRATION_XML_APIS_V2,
-        Flags.FLAG_COMPOSITION_API,
-        Flags.FLAG_BEATING_EFFECT_API
+        Flags.FLAG_COMPOSITION_API
     })
     @Test
     public void testParseVibrationEffect_Mixed_succeeds() throws Exception {
@@ -310,13 +270,6 @@ public class VibrationEffectXmlSerializationTest {
                                                 .addControlPoint(0.5f, 200.0f, 150)
                                                 .addControlPoint(0.8f, 150.0f, 100)
                                                 .addControlPoint(0.2f, 100.0f, 200)))
-                        .addEnvelope(
-                                750,
-                                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.7f, 10.0f)
-                                        .addControlPoint(1.0f, 100)
-                                        .addControlPoint(0.5f, 150)
-                                        .addControlPoint(0.0f, 200)
-                                        .build())
                         .build();
 
         String xml =
@@ -350,13 +303,6 @@ public class VibrationEffectXmlSerializationTest {
                                 <controlPoint amplitude="0.2" frequencyHz="100.0"
                                         durationMillis="200" />
                             </advancedEnvelope>
-                        </event>
-                        <event startTimeMillis="750">
-                            <beatingEnvelope sharpness="0.7" beatsPerSecond="10.0">
-                                <controlPoint amplitudeScale="1.0" durationMillis="100" />
-                                <controlPoint amplitudeScale="0.5" durationMillis="150" />
-                                <controlPoint amplitudeScale="0.0" durationMillis="200" />
-                            </beatingEnvelope>
                         </event>
                     </hapticEffect>
                 </hapticPattern>
