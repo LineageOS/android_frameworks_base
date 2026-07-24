@@ -6775,6 +6775,13 @@
   <!-- Disable the Video Capability over IWLAN when Wi-Fi Calling is turned off  -->
   <java-symbol type="bool" name="config_disable_video_capability_when_wfc_off" />
 
+  <!-- Computer Control Cross-device Notification -->
+  <java-symbol type="string" name="computer_control_notification_title" />
+  <java-symbol type="string" name="computer_control_notification_text" />
+  <java-symbol type="string" name="computer_control_notification_stop_action" />
+  <java-symbol type="string" name="computer_control_notification_text_disconnected" />
+  <java-symbol type="string" name="computer_control_notification_channel_name" />
+
   <!-- ShareCast configuration -->
   <java-symbol type="string" name="config_shareCastPackage" />
   <java-symbol type="string" name="config_shareCastRouteId" />
