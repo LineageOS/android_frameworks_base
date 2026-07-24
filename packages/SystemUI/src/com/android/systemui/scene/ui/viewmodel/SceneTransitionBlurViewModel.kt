@@ -122,6 +122,17 @@ constructor(
             setOf(Overlays.QuickSettingsShade, Overlays.NotificationsShade, Overlays.QuickAction)
         }
 
+    private val isFinishedOnAmbientAod: Boolean by
+        wallpaperInteractor.wallpaperSupportsAmbientMode
+            .flatMapLatest { supported ->
+                if (supported) {
+                    keyguardTransitionInteractor.transitionValue(AOD).map { it == 1f }
+                } else {
+                    flowOf(false)
+                }
+            }
+            .hydratedStateOf(false)
+
     private val isCommunalBackgroundBlurred: Boolean by
         communalSettingsInteractor.communalBackground
             .map { it == CommunalBackgroundType.BLUR }
@@ -337,10 +348,7 @@ constructor(
                             blurConfig.minBlurRadiusPx
                         }
                     Scenes.Lockscreen ->
-                        if (
-                            ambientModeSupported &&
-                                keyguardTransitionInteractor.currentKeyguardState.value == AOD
-                        ) {
+                        if (isFinishedOnAmbientAod) {
                             blurConfig.maxBlurRadiusPx / 2
                         } else {
                             blurConfig.minBlurRadiusPx
