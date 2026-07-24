@@ -89,6 +89,7 @@ import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.notificationElement
 import com.android.systemui.shade.domain.interactor.qsElement
 import com.android.systemui.shade.shadeTestUtil
+import com.android.systemui.shared.notifications.data.repository.notificationSettingsRepository
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.NORMAL_PACKAGE
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.setUpPackageManagerForMediaProjection
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
@@ -1944,6 +1945,55 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     private val testNotifications by lazy {
         listOf(activeNotificationModel(key = "notif1"), activeNotificationModel(key = "notif2"))
     }
+
+    @DisableSceneContainer
+    @Test
+    fun isNotificationsChipVisible_sceneContainerDisabled() = kosmos.runTest {
+        val latest = underTest.isNotificationsChipVisible
+        assertThat(latest).isTrue()
+    }
+
+    @EnableSceneContainer
+    @Test
+    fun isNotificationsChipVisible_desktopDisabled_isTrue() = kosmos.runTest {
+        var latest = underTest.isNotificationsChipVisible
+        assertThat(latest).isTrue()
+
+        transitionKeyguardToGone()
+        latest = underTest.isNotificationsChipVisible
+        assertThat(latest).isTrue()
+    }
+
+    @EnableSceneContainer
+    @Test
+    fun isNotificationsChipVisible_desktopEnabled_keyguardGone_isTrue() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+        transitionKeyguardToGone()
+        val latest = underTest.isNotificationsChipVisible
+        assertThat(latest).isTrue()
+    }
+
+    @EnableSceneContainer
+    @Test
+    fun isNotificationsChipVisible_desktopEnabled_keyguardNotGone_lockscreenNotificationsEnabled_isTrue() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+            kosmos.notificationSettingsRepository.setShowNotificationsOnLockscreenEnabled(true)
+            val latest = underTest.isNotificationsChipVisible
+
+            assertThat(latest).isTrue()
+        }
+
+    @EnableSceneContainer
+    @Test
+    fun isNotificationsChipVisible_desktopEnabled_keyguardNotGone_lockscreenNotificationsDisabled_isFalse() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+            kosmos.notificationSettingsRepository.setShowNotificationsOnLockscreenEnabled(false)
+            val latest = underTest.isNotificationsChipVisible
+
+            assertThat(latest).isFalse()
+        }
 
     companion object {
         @JvmStatic

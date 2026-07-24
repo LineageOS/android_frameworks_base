@@ -461,11 +461,11 @@ constructor(
         if (SceneContainerFlag.isEnabled) {
                 combine(
                     desktopInteractor.useDesktopStatusBar,
-                    keyguardTransitionInteractor.isCurrentlyIn(Scenes.Lockscreen, LOCKSCREEN),
+                    sceneInteractor.currentScene.map { it == Scenes.Gone },
                     notificationSettingsInteractor.isShowNotificationsOnLockScreenEnabled(),
-                ) { useDesktop, isKeyguardShowing, isShowNotificationsOnLockScreenEnabled ->
+                ) { useDesktop, isSceneGone, isShowNotificationsOnLockScreenEnabled ->
                     if (useDesktop) {
-                        !isKeyguardShowing || isShowNotificationsOnLockScreenEnabled
+                        isSceneGone || isShowNotificationsOnLockScreenEnabled
                     } else {
                         true
                     }
