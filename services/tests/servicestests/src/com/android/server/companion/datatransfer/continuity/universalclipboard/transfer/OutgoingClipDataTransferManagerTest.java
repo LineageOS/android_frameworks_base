@@ -22,6 +22,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.ClipData;
@@ -190,6 +193,80 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                 description,
                 itemId,
                 UniversalClipboardClipItemRequestResponseMessage.FailureCode.ITEM_ID_NOT_FOUND);
+    }
+
+    @Test
+    public void testSendClipItemToAssociation_lastItem_showsToastOncePerClip() throws Exception {
+        int itemId = 0;
+        EncodedClipDescription description1 =
+                new EncodedClipDescription.Builder()
+                        .setLabel("myLabel")
+                        .setTimestampMs(1000L)
+                        .build();
+        ClipData clipData1 = setPrimaryClip(description1, 1); // 1 item, so index 0 is last item
+        ClipData.Item clipDataItem1 = clipData1.getItemAt(itemId);
+
+        EncodedClipDataItem encodedClipDataItem1 =
+                new EncodedClipDataItem.Builder().setText("myText").build();
+        when(mMockClipDataEncoder.encode(eq(clipDataItem1))).thenReturn(encodedClipDataItem1);
+        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+
+        // First transfer of Clip 1 completes
+        mOutgoingClipDataTransferManager.sendClipItemToAssociation(
+                ASSOCIATION_ID, description1, itemId);
+
+        // Verify toast shown
+        verify(mMockToastPresenter).showToast(
+                eq("Clip synced to nearby devices"));
+
+        // Second transfer of Clip 1 completes (simulating another device)
+        mOutgoingClipDataTransferManager.sendClipItemToAssociation(
+                ASSOCIATION_ID + 1, description1, itemId);
+
+        // Verify toast NOT shown again (still only 1 call to showToast)
+        verify(mMockToastPresenter, times(1)).showToast(any());
+
+        // Now change to Clip 2
+        EncodedClipDescription description2 =
+                new EncodedClipDescription.Builder()
+                        .setLabel("myLabel2")
+                        .setTimestampMs(2000L)
+                        .build();
+        ClipData clipData2 = setPrimaryClip(description2, 1);
+        ClipData.Item clipDataItem2 = clipData2.getItemAt(itemId);
+        EncodedClipDataItem encodedClipDataItem2 =
+                new EncodedClipDataItem.Builder().setText("myText2").build();
+        when(mMockClipDataEncoder.encode(eq(clipDataItem2))).thenReturn(encodedClipDataItem2);
+
+        // Transfer of Clip 2 completes
+        mOutgoingClipDataTransferManager.sendClipItemToAssociation(
+                ASSOCIATION_ID, description2, itemId);
+
+        // Verify toast shown again (total 2 calls now)
+        verify(mMockToastPresenter, times(2)).showToast(any());
+    }
+
+    @Test
+    public void testSendClipItemToAssociation_nonLastItem_doesNotShowToast() throws Exception {
+        int itemId = 0;
+        EncodedClipDescription description =
+                new EncodedClipDescription.Builder()
+                        .setLabel("myLabel")
+                        .setTimestampMs(1000L)
+                        .build();
+        ClipData clipData = setPrimaryClip(description, 2); // 2 items, index 0 is not last
+        ClipData.Item clipDataItem = clipData.getItemAt(itemId);
+
+        EncodedClipDataItem encodedClipDataItem =
+                new EncodedClipDataItem.Builder().setText("myText").build();
+        when(mMockClipDataEncoder.encode(eq(clipDataItem))).thenReturn(encodedClipDataItem);
+        setSendMessageResult(ASSOCIATION_ID, TaskContinuityMessenger.SendMessageResult.SUCCESS);
+
+        mOutgoingClipDataTransferManager.sendClipItemToAssociation(
+                ASSOCIATION_ID, description, itemId);
+
+        // Verify NO toast shown
+        verify(mMockToastPresenter, never()).showToast(any());
     }
 
     private void sendClipItemAndAssertResponse(

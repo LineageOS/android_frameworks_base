@@ -20,7 +20,7 @@ import android.annotation.NonNull;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
-import android.content.IClipboard;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipboardWrapper;
 import android.os.Binder;
 import android.util.Slog;
 
@@ -41,25 +41,28 @@ public class IncomingClipDataTransferManager {
     private static final String TAG = IncomingClipDataTransferManager.class.getSimpleName();
 
     private final Context mContext;
-    private final IClipboard mClipboard;
+    private final ClipboardWrapper mClipboardWrapper;
     private final int mUserId;
     private final ClipDataEncoder mClipDataEncoder;
     private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final TimeoutManager mTimeoutManager;
 
     @GuardedBy("this")
     private IncomingClipDataTransfer mActiveTransfer = null;
 
     public IncomingClipDataTransferManager(
             @NonNull Context context,
-            IClipboard clipboard,
+            ClipboardWrapper clipboardWrapper,
             int userId,
             @NonNull ClipDataEncoder clipDataEncoder,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger) {
+            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull TimeoutManager timeoutManager) {
         mContext = Objects.requireNonNull(context);
-        mClipboard = clipboard;
+        mClipboardWrapper = Objects.requireNonNull(clipboardWrapper);
         mUserId = userId;
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mTimeoutManager = Objects.requireNonNull(timeoutManager);
     }
 
     /**
@@ -89,6 +92,7 @@ public class IncomingClipDataTransferManager {
 
             mActiveTransfer =
                     new IncomingClipDataTransfer(associationId, encodedClipDescription, itemCount);
+            resetTimer(mActiveTransfer);
 
             int nextItemId = mActiveTransfer.getNextClipDataItemToRequest();
             if (nextItemId != -1) {
@@ -143,36 +147,17 @@ public class IncomingClipDataTransferManager {
                 if (newClipToSet != null) {
                     final long ident = Binder.clearCallingIdentity();
                     try {
-                        ClipDescription localClipDescription =
-                                mClipboard.getPrimaryClipDescription(
-                                        mContext.getOpPackageName(),
-                                        mContext.getAttributionTag(),
-                                        mUserId,
-                                        mContext.getDeviceId());
-                        if (localClipDescription != null
-                                && localClipDescription.getTimestamp()
-                                        >= newClipToSet.getDescription().getTimestamp()) {
-                            Slog.i(
-                                    TAG,
-                                    "Received clip is copied later than local clip, ignore the new"
-                                            + " clip and keep local clip");
-                        } else {
-                            mClipboard.setPrimaryClip(
-                                    newClipToSet,
-                                    mContext.getOpPackageName(),
-                                    mContext.getAttributionTag(),
-                                    mUserId,
-                                    mContext.getDeviceId());
-                            Slog.i(TAG, "Successfully set new remote clip");
-                        }
+                        mClipboardWrapper.setPrimaryClip(newClipToSet, associationId);
                     } catch (Exception e) {
                         Slog.e(TAG, "Error when trying to set primary clip", e);
                     } finally {
                         Binder.restoreCallingIdentity(ident);
                     }
                 }
+                mTimeoutManager.cancelTimer(getTransferKey(mActiveTransfer));
                 mActiveTransfer = null;
             } else {
+                resetTimer(mActiveTransfer);
                 int nextItemId = mActiveTransfer.getNextClipDataItemToRequest();
                 if (nextItemId != -1) {
                     sendRequestMessage(nextItemId);
@@ -185,7 +170,10 @@ public class IncomingClipDataTransferManager {
 
     private void cancelActiveTransfer() {
         synchronized (this) {
-            mActiveTransfer = null;
+            if (mActiveTransfer != null) {
+                mTimeoutManager.cancelTimer(getTransferKey(mActiveTransfer));
+                mActiveTransfer = null;
+            }
         }
     }
 
@@ -206,5 +194,23 @@ public class IncomingClipDataTransferManager {
                     mActiveTransfer.getAssociationId(),
                     new TaskContinuityMessage.Builder().setData(message).build());
         }
+    }
+
+    private String getTransferKey(IncomingClipDataTransfer transfer) {
+        return transfer.getAssociationId() + "_" + transfer.getClipDescription().timestampMs();
+    }
+
+    private void resetTimer(IncomingClipDataTransfer transfer) {
+        String key = getTransferKey(transfer);
+        mTimeoutManager.resetTimer(
+                key,
+                () -> {
+                    synchronized (this) {
+                        if (mActiveTransfer == transfer) {
+                            Slog.w(TAG, "Timeout waiting for transfer to complete for " + key);
+                            cancelActiveTransfer();
+                        }
+                    }
+                });
     }
 }
