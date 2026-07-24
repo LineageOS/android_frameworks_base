@@ -237,7 +237,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean isScreenCaptureAllowed(@UserIdInt int userId) {
+        public boolean checkScreenCaptureAction(@UserIdInt int userId) {
             // TODO: b/522112506 - Evaluate DLP policy.
             // Fallback to AE policy.
             synchronized (getLockObject()) {
@@ -247,7 +247,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public DataLeakPreventionVerdict isScreenCaptureAllowed(
+        public DataLeakPreventionVerdict checkScreenCaptureAction(
                 @NonNull List<Integer> sourceUids, int targetUid) {
             // TODO: b/522112506 - Evaluate DLP policy.
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
@@ -286,7 +286,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public DataLeakPreventionVerdict isScreenRecordingAllowed(
+        public DataLeakPreventionVerdict checkScreenRecordingAction(
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {

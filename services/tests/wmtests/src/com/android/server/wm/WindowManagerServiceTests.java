@@ -3320,7 +3320,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         // 2. Stub DLP to enable pre-flight and return BLOCK
         when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any())).thenReturn(true);
-        when(mDlpManagerInternal.isScreenCaptureAllowed(any(), eq(testUid)))
+        when(mDlpManagerInternal.checkScreenCaptureAction(any(), eq(testUid)))
                 .thenReturn(new DataLeakPreventionVerdictBlock());
 
         final ScreenCaptureInternal.ScreenCaptureListener listener =
@@ -3344,10 +3344,10 @@ public class WindowManagerServiceTests extends WindowTestsBase {
                 argThat(list -> list != null && list.contains(blockedUserId))))
                 .thenReturn(true);
 
-        when(mDlpManagerInternal.isScreenCaptureAllowed(
+        when(mDlpManagerInternal.checkScreenCaptureAction(
                 argThat(list -> list != null && list.contains(blockedUid)), eq(testUid)))
                 .thenReturn(new DataLeakPreventionVerdictBlock());
-        when(mDlpManagerInternal.isScreenCaptureAllowed(
+        when(mDlpManagerInternal.checkScreenCaptureAction(
                 argThat(list -> list != null && !list.contains(blockedUid)
                         && list.contains(allowedUid)),
                 eq(testUid)))
@@ -3399,7 +3399,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         // 2. Stub DLP to enable pre-flight and return ALLOW
         when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any())).thenReturn(true);
-        when(mDlpManagerInternal.isScreenCaptureAllowed(any(), eq(testUid)))
+        when(mDlpManagerInternal.checkScreenCaptureAction(any(), eq(testUid)))
                 .thenReturn(new DataLeakPreventionVerdictAllow());
 
         final ScreenCaptureInternal.ScreenCaptureListener listener =
