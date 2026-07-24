@@ -72,6 +72,7 @@ import android.window.TaskSnapshotManager;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.TransitionAnimation;
 import com.android.internal.protolog.ProtoLog;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -218,8 +219,12 @@ class BackNavigationController {
                 window = currentTask != null
                         ? currentTask.getWindow(WindowState::isFocused) : null;
             }
-
             if (window == null) {
+                final BackNavigationInfo info = tryRouteEmbeddedWindowInTransientLaunch(
+                        adapter.mOriginDisplayId, infoBuilder, currentTask);
+                if (info != null) {
+                    return info;
+                }
                 Slog.e(TAG, "Window is null, returning null.");
                 return null;
             }
@@ -250,18 +255,24 @@ class BackNavigationController {
             if (!window.getDisplayContent().getImeContainer().isVisible()) {
                 window = mWindowManagerService.getMostRecentUsedEmbeddedWindowForBack(window);
             }
-            if (!window.isDrawn()) {
-                ProtoLog.d(WM_DEBUG_BACK_PREVIEW,
-                        "Focused window didn't have a valid surface drawn.");
-                return null;
-            }
-
             final TransitionController tc = window.mTransitionController;
             // Allow transient launch target to receive onBack event.
             if (tc.inTransition() && !tc.hasTransientLaunch(window.getDisplayContent())) {
                 infoBuilder.setType(BackNavigationInfo.TYPE_IN_TRANSITION);
                 ProtoLog.d(WM_DEBUG_BACK_PREVIEW, "A transition is happening.");
                 return infoBuilder.build();
+            }
+
+            final BackNavigationInfo standaloneInfo = tryRouteEmbeddedWindowInTransientLaunch(
+                    adapter.mOriginDisplayId, infoBuilder, window.getTask());
+            if (standaloneInfo != null) {
+                return standaloneInfo;
+            }
+
+            if (!window.isDrawn()) {
+                ProtoLog.d(WM_DEBUG_BACK_PREVIEW,
+                        "Focused window didn't have a valid surface drawn.");
+                return null;
             }
 
             currentActivity = window.mActivityRecord;
@@ -529,6 +540,49 @@ class BackNavigationController {
             mLastBackType = backType;
             return infoBuilder.build();
         }
+    }
+
+    @Nullable
+    private BackNavigationInfo tryRouteEmbeddedWindowInTransientLaunch(int displayId,
+            @NonNull BackNavigationInfo.Builder infoBuilder, @Nullable Task task) {
+        if (!Flags.delegateEmbeddedWindowFocusToHost()) {
+            return null;
+        }
+        if (displayId == INVALID_DISPLAY) {
+            return null;
+        }
+        final DisplayContent dc = mWindowManagerService.mRoot.getDisplayContent(displayId);
+        if (dc == null || !dc.mTransitionController.hasTransientLaunch(dc)) {
+            return null;
+        }
+        final EmbeddedWindowController.EmbeddedWindow topEw = mWindowManagerService
+                .mEmbeddedWindowController.getTopFocusedStandaloneEmbeddedWindow(displayId);
+        if (topEw == null) {
+            return null;
+        }
+        return createBackNavigationInfoForEmbeddedWindow(topEw, infoBuilder, task);
+    }
+
+    @Nullable
+    private BackNavigationInfo createBackNavigationInfoForEmbeddedWindow(
+            @NonNull EmbeddedWindowController.EmbeddedWindow ew,
+            @NonNull BackNavigationInfo.Builder infoBuilder, @Nullable Task task) {
+        final OnBackInvokedCallbackInfo cbInfo = ew.getOnBackInvokedCallbackInfo();
+        if (cbInfo == null) {
+            return null;
+        }
+        infoBuilder.setOnBackInvokedCallback(cbInfo.getCallback());
+        infoBuilder.setAnimationCallback(cbInfo.isAnimationCallback());
+        infoBuilder.setType(BackNavigationInfo.TYPE_CALLBACK);
+        infoBuilder.setOnBackNavigationDone(new RemoteCallback(result ->
+                onBackNavigationDone(result, BackNavigationInfo.TYPE_CALLBACK)));
+        mLastBackType = BackNavigationInfo.TYPE_CALLBACK;
+        if (task != null) {
+            infoBuilder.setFocusedTaskId(task.mTaskId);
+        }
+        ProtoLog.d(WM_DEBUG_BACK_PREVIEW,
+                "Using standalone embedded window callback: %s", ew);
+        return infoBuilder.build();
     }
 
     /**

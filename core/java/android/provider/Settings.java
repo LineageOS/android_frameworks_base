@@ -13883,33 +13883,6 @@ public final class Settings {
                 "otp_redaction_lock_time";
 
         /**
-         * These entries are considered common between the personal and the managed profile,
-         * since the managed profile doesn't get to change them.
-         */
-        private static final Set<String> CLONE_TO_MANAGED_PROFILE = new ArraySet<>();
-
-        static {
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_ENABLED);
-            CLONE_TO_MANAGED_PROFILE.add(ALLOW_MOCK_LOCATION);
-            CLONE_TO_MANAGED_PROFILE.add(ALLOWED_GEOLOCATION_ORIGINS);
-            CLONE_TO_MANAGED_PROFILE.add(CONTENT_CAPTURE_ENABLED);
-            CLONE_TO_MANAGED_PROFILE.add(ENABLED_ACCESSIBILITY_SERVICES);
-            CLONE_TO_MANAGED_PROFILE.add(LOCATION_CHANGER);
-            CLONE_TO_MANAGED_PROFILE.add(LOCATION_MODE);
-            CLONE_TO_MANAGED_PROFILE.add(SHOW_IME_WITH_HARD_KEYBOARD);
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_BOUNCE_KEYS);
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_SLOW_KEYS);
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_STICKY_KEYS);
-            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_BUBBLES);
-            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_HISTORY_ENABLED);
-        }
-
-        @Hide
-        public static void getCloneToManagedProfileSettings(Set<String> outKeySet) {
-            outKeySet.addAll(CLONE_TO_MANAGED_PROFILE);
-        }
-
-        /**
          * Secure settings which can be accessed by instant apps.
          */
         @Hide
@@ -14263,6 +14236,41 @@ public final class Settings {
         @Readable
         public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
                 "desktop-effects-camera-framing";
+
+        /**
+         * These entries are considered common between the personal and the managed profile,
+         * since the managed profile doesn't get to change them.
+         */
+        private static final Set<String> CLONE_TO_MANAGED_PROFILE = new ArraySet<>();
+
+        static {
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(ALLOW_MOCK_LOCATION);
+            CLONE_TO_MANAGED_PROFILE.add(ALLOWED_GEOLOCATION_ORIGINS);
+            CLONE_TO_MANAGED_PROFILE.add(CONTENT_CAPTURE_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(ENABLED_ACCESSIBILITY_SERVICES);
+            CLONE_TO_MANAGED_PROFILE.add(LOCATION_CHANGER);
+            CLONE_TO_MANAGED_PROFILE.add(LOCATION_MODE);
+            CLONE_TO_MANAGED_PROFILE.add(SHOW_IME_WITH_HARD_KEYBOARD);
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_BOUNCE_KEYS);
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_SLOW_KEYS);
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_STICKY_KEYS);
+            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_BUBBLES);
+            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_HISTORY_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD_TOUCH);
+            CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD_PHYSICAL);
+        }
+
+        /**
+         * Returns the set of secure settings that are cloned to the managed profile.
+         *
+         * @param outKeySet The set to add the cloneable settings keys to.
+         * @hide
+         */
+        @Hide
+        public static void getCloneToManagedProfileSettings(Set<String> outKeySet) {
+            outKeySet.addAll(CLONE_TO_MANAGED_PROFILE);
+        }
     }
 
     /**

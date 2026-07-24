@@ -87,39 +87,43 @@ public class SeekBarWithIconButtonsView extends LinearLayout {
                     R.styleable.SeekBarWithIconButtonsView_Layout,
                     defStyleAttr, defStyleRes
             );
-            int max = typedArray.getInt(
-                    R.styleable.SeekBarWithIconButtonsView_Layout_max, DEFAULT_SEEKBAR_MAX);
-            int progress = typedArray.getInt(
-                    R.styleable.SeekBarWithIconButtonsView_Layout_progress,
-                    DEFAULT_SEEKBAR_PROGRESS);
-            mSeekbar.setMax(max);
-            setProgress(progress);
+            try {
+                int max = typedArray.getInt(
+                        R.styleable.SeekBarWithIconButtonsView_Layout_max, DEFAULT_SEEKBAR_MAX);
+                int progress = typedArray.getInt(
+                        R.styleable.SeekBarWithIconButtonsView_Layout_progress,
+                        DEFAULT_SEEKBAR_PROGRESS);
+                mSeekbar.setMax(max);
+                setProgress(progress);
 
-            int iconStartFrameContentDescriptionId = typedArray.getResourceId(
-                    R.styleable.SeekBarWithIconButtonsView_Layout_iconStartContentDescription,
-                    /* defValue= */ 0);
-            int iconEndFrameContentDescriptionId = typedArray.getResourceId(
-                    R.styleable.SeekBarWithIconButtonsView_Layout_iconEndContentDescription,
-                    /* defValue= */ 0);
-            if (iconStartFrameContentDescriptionId != 0) {
-                final String contentDescription =
-                        context.getString(iconStartFrameContentDescriptionId);
-                mIconStartFrame.setContentDescription(contentDescription);
+                int iconStartFrameContentDescriptionId = typedArray.getResourceId(
+                        R.styleable.SeekBarWithIconButtonsView_Layout_iconStartContentDescription,
+                        /* defValue= */ 0);
+                int iconEndFrameContentDescriptionId = typedArray.getResourceId(
+                        R.styleable.SeekBarWithIconButtonsView_Layout_iconEndContentDescription,
+                        /* defValue= */ 0);
+                if (iconStartFrameContentDescriptionId != 0) {
+                    final String contentDescription =
+                            context.getString(iconStartFrameContentDescriptionId);
+                    mIconStartFrame.setContentDescription(contentDescription);
+                }
+                if (iconEndFrameContentDescriptionId != 0) {
+                    final String contentDescription =
+                            context.getString(iconEndFrameContentDescriptionId);
+                    mIconEndFrame.setContentDescription(contentDescription);
+                }
+                int tickMarkId = typedArray.getResourceId(
+                        R.styleable.SeekBarWithIconButtonsView_Layout_tickMark,
+                        DEFAULT_SEEKBAR_TICK_MARK);
+                if (tickMarkId != DEFAULT_SEEKBAR_TICK_MARK) {
+                    mSeekbar.setTickMark(getResources().getDrawable(tickMarkId));
+                }
+                mSeekBarChangeMagnitude = typedArray.getInt(
+                        R.styleable.SeekBarWithIconButtonsView_Layout_seekBarChangeMagnitude,
+                        /* defValue= */ 1);
+            } finally {
+                typedArray.recycle();
             }
-            if (iconEndFrameContentDescriptionId != 0) {
-                final String contentDescription =
-                        context.getString(iconEndFrameContentDescriptionId);
-                mIconEndFrame.setContentDescription(contentDescription);
-            }
-            int tickMarkId = typedArray.getResourceId(
-                    R.styleable.SeekBarWithIconButtonsView_Layout_tickMark,
-                    DEFAULT_SEEKBAR_TICK_MARK);
-            if (tickMarkId != DEFAULT_SEEKBAR_TICK_MARK) {
-                mSeekbar.setTickMark(getResources().getDrawable(tickMarkId));
-            }
-            mSeekBarChangeMagnitude = typedArray.getInt(
-                    R.styleable.SeekBarWithIconButtonsView_Layout_seekBarChangeMagnitude,
-                    /* defValue= */ 1);
         } else {
             mSeekbar.setMax(DEFAULT_SEEKBAR_MAX);
             setProgress(DEFAULT_SEEKBAR_PROGRESS);

@@ -22,11 +22,13 @@ import android.content.Context;
 import android.content.IClipboard;
 import android.os.ServiceManager;
 
+
 import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.TimeoutManager;
 
 import java.util.Objects;
 
@@ -44,6 +46,8 @@ public class UniversalClipboardControllerCache
     @Override
     protected UniversalClipboardController createResourceForUser(int userId) {
         IClipboard clipboard = (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE);
+        ClipboardWrapper clipboardWrapper = new ClipboardWrapper(mContext, clipboard, userId);
+        ToastPresenter toastPresenter = new ToastPresenter(mContext);
         TaskContinuityMessenger taskContinuityMessenger =
                 new TaskContinuityMessenger(
                         userId,
@@ -51,18 +55,26 @@ public class UniversalClipboardControllerCache
                         BackgroundThread.getExecutor());
         IncomingClipDataTransferManager incomingClipDataTransferManager =
                 new IncomingClipDataTransferManager(
-                        mContext, clipboard, userId, mClipDataEncoder, taskContinuityMessenger);
+                        mContext,
+                        clipboardWrapper,
+                        userId,
+                        mClipDataEncoder,
+                        taskContinuityMessenger,
+                        new TimeoutManager(BackgroundThread.getHandler()));
         OutgoingClipDataTransferManager outgoingClipDataTransferManager =
                 new OutgoingClipDataTransferManager(
                         mContext,
                         userId,
                         taskContinuityMessenger,
                         mClipDataEncoder,
-                        new ToastPresenter(mContext));
+                        toastPresenter);
         return new UniversalClipboardController(
+                mContext,
                 userId,
                 taskContinuityMessenger,
+                clipboardWrapper,
                 incomingClipDataTransferManager,
-                outgoingClipDataTransferManager);
+                outgoingClipDataTransferManager,
+                toastPresenter);
     }
 }

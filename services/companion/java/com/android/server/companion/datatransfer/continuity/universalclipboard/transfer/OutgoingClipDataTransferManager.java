@@ -25,6 +25,8 @@ import android.content.IClipboard;
 import android.os.Binder;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
@@ -45,6 +47,9 @@ public class OutgoingClipDataTransferManager {
     private final TaskContinuityMessenger mTaskContinuityMessenger;
     private final ClipDataEncoder mClipDataEncoder;
     private final ToastPresenter mToastPresenter;
+
+    @GuardedBy("this")
+    private long mLastToastShownClipTimestamp = 0;
 
     public OutgoingClipDataTransferManager(
             @NonNull Context context,
@@ -117,6 +122,16 @@ public class OutgoingClipDataTransferManager {
                 itemId,
                 mClipDataEncoder.encode(clipData.getItemAt(itemId)),
                 null);
+        if (itemId == clipData.getItemCount() - 1) {
+            synchronized (this) {
+                if (mLastToastShownClipTimestamp != description.getTimestamp()) {
+                    mLastToastShownClipTimestamp = description.getTimestamp();
+                    mToastPresenter.showToast(
+                            mContext.getText(
+                                    R.string.universal_clipboard_transferred_to_nearby_devices));
+                }
+            }
+        }
     }
 
     private void sendClipItemRequestResponse(

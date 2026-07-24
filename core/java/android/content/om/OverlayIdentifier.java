@@ -83,7 +83,6 @@ public final class OverlayIdentifier implements Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public String toString() {
         return mOverlayName == null ? mPackageName : mPackageName + ":" + mOverlayName;

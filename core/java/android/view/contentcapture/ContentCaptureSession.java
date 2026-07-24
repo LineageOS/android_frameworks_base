@@ -467,7 +467,6 @@ public abstract class ContentCaptureSession implements AutoCloseable {
 
     abstract void onDestroy();
 
-    @Hide
     @Override
     public void close() {
         destroy();

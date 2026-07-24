@@ -39,6 +39,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.PersistableBundle;
+import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -183,6 +184,22 @@ public class AuditModeContextTest {
                 () ->
                         auditModeContext.writeToAuditLog(
                                 getTestBundle(), TEST_PACKAGE_NAME, TEST_UID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLog_differentUserButSystemUid_doesNotThrow() throws Exception {
+        AuditModeContext auditModeContext =
+                new AuditModeContext(
+                        mContext,
+                        UserHandle.getUserId(TEST_UID) + 1,
+                        newDirectExecutorService(),
+                        newDirectExecutorService(),
+                        mTemporaryFolder.getRoot(),
+                        mInjector);
+
+        auditModeContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, Process.SYSTEM_UID);
+        auditModeContext.stopAuditing();
     }
 
     @Test

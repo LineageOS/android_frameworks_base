@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"Emmagatzematge local"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"Emmagatzematge intern"</string>
     <string name="root_documents" msgid="5695037589229175941">"Documents"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"Emmagatzematge no admès"</string>
 </resources>

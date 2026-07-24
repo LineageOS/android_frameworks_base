@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -69,7 +70,7 @@ public class ClipDataEncoderTest {
         assertNotNull(encodedItem);
         assertEquals(TEXT, encodedItem.text());
         assertEquals(HTML_TEXT, encodedItem.htmlText());
-        assertEquals(URI, encodedItem.uri());
+        assertNull(encodedItem.uri());
     }
 
     @Test
@@ -86,7 +87,7 @@ public class ClipDataEncoderTest {
         assertNotNull(decodedItem);
         assertEquals(TEXT, decodedItem.getText().toString());
         assertEquals(HTML_TEXT, decodedItem.getHtmlText());
-        assertEquals(URI, decodedItem.getUri());
+        assertNull(decodedItem.getUri());
     }
 
     @Test
@@ -105,22 +106,20 @@ public class ClipDataEncoderTest {
         ClipData decoded = mEncoder.decode(description, items);
 
         assertNotNull(decoded);
-        assertEquals(2, decoded.getItemCount());
+        assertEquals(1, decoded.getItemCount());
 
         ClipData.Item decodedItem = decoded.getItemAt(0);
         assertEquals(TEXT, decodedItem.getText().toString());
         assertEquals(HTML_TEXT, decodedItem.getHtmlText());
 
-        ClipData.Item decodedItem2 = decoded.getItemAt(1);
-        assertEquals(URI, decodedItem2.getUri());
-
         ClipDescription decodedDescription = decoded.getDescription();
         assertNotNull(decodedDescription);
         assertEquals("label", decodedDescription.getLabel().toString());
         assertEquals(TIMESTAMP, decodedDescription.getTimestamp());
+        assertTrue(decodedDescription.isRemoteClipboard());
         assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
         assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN));
-        assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST));
+        assertFalse(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST));
 
         PersistableBundle extras = decodedDescription.getExtras();
         assertNotNull(extras);

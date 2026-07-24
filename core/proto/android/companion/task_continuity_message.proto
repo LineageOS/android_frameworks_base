@@ -35,6 +35,7 @@ message TaskContinuityMessage {
         universal_clipboard_clip_item_request_response = 7;
     UniversalClipboardClipItemRequestMessage
         universal_clipboard_clip_item_request = 8;
+    UniversalClipboardClipAccessedMessage universal_clipboard_clip_accessed = 9;
   }
 }
 
@@ -82,6 +83,19 @@ message EncodedClipDescription {
   string label = 1;
   int64 timestamp_ms = 2;
   bool is_sensitive = 3;
+}
+
+message UniversalClipboardClipAccessedMessage {
+  string device_name = 1;
+  string app_name = 2;
+  int64 timestamp = 3;
+
+  enum AccessType {
+    UNKNOWN = 0;
+    USER = 1;
+    APP = 2;
+  }
+  AccessType access_type = 4;
 }
 
 message EncodedClipDataItem {

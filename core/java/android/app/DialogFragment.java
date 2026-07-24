@@ -409,7 +409,6 @@ public class DialogFragment extends Fragment
         }
     }
 
-    @Hide
     @Override
     public LayoutInflater onGetLayoutInflater(Bundle savedInstanceState) {
         if (!mShowsDialog) {

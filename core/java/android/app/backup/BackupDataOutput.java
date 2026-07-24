@@ -158,7 +158,6 @@ public class BackupDataOutput {
         setKeyPrefix_native(mBackupWriter, keyPrefix);
     }
 
-    @Hide
     @Override
     protected void finalize() throws Throwable {
         try {

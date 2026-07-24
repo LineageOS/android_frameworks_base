@@ -66,7 +66,12 @@ public class SoongBuilder {
         System.out.println("Running build command: m " + String.join(" ", buildTargets));
 
         ProcessBuilder pb = new ProcessBuilder(cmd);
-        pb.inheritIO();
+        if (mIsTesting) {
+            pb.redirectOutput(new File("/dev/null"));
+            pb.redirectError(new File("/dev/null"));
+        } else {
+            pb.inheritIO();
+        }
         try {
             Process process = pb.start();
             int exitCode = process.waitFor();

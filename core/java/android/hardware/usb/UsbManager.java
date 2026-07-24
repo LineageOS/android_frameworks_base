@@ -786,7 +786,6 @@ public class UsbManager {
      * {@link UsbPort}
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public interface Bc12TypeListener {
         /**
          * Callback to be executed when the partner BC 1.2 type changes on a {@link UsbPort}
@@ -802,7 +801,6 @@ public class UsbManager {
      * {@link UsbPortStatus} change on a {@link UsbPort}
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     public interface PowerProfileInfoListener {
         /**
          * Callback to be executed when the {@link PowerProfileInfo} objects change on a
@@ -2295,7 +2293,6 @@ public class UsbManager {
      * @throws IllegalStateException if listener has already been registered previously but not
      * unregistered or an unexpected system failure occurs.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public void registerBc12TypeListener(
@@ -2348,7 +2345,6 @@ public class UsbManager {
      * @param listener          Bc12TypeListener used to register the listener
      *                          in registerBc12TypeListener.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public void unregisterBc12TypeListener(
@@ -2394,7 +2390,6 @@ public class UsbManager {
      * @throws IllegalStateException if listener has already been registered previously but not
      * unregistered or an unexpected system failure occurs.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public void registerPowerProfileInfoListener(
@@ -2447,7 +2442,6 @@ public class UsbManager {
      * @param listener          PowerProfileInfoListener used to register the listener
      *                          in registerPowerProfileInfoListener.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_POWER_PROFILE_REPORTING)
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public void unregisterPowerProfileInfoListener(

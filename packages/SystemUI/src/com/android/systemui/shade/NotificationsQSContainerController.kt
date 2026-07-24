@@ -25,7 +25,6 @@ import androidx.constraintlayout.widget.ConstraintSet.END
 import androidx.constraintlayout.widget.ConstraintSet.PARENT_ID
 import androidx.constraintlayout.widget.ConstraintSet.START
 import androidx.constraintlayout.widget.ConstraintSet.TOP
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.LauncherProxyService.LauncherProxyListener
@@ -48,6 +47,7 @@ import com.android.systemui.statusbar.policy.SplitShadeStateController
 import com.android.systemui.util.LargeScreenUtils
 import com.android.systemui.util.ViewController
 import com.android.systemui.util.concurrency.DelayableExecutor
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import dagger.Lazy
 import java.util.function.Consumer
 import javax.inject.Inject
@@ -126,7 +126,7 @@ constructor(
 
     override fun onInit() {
         mView.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 shadeInteractor.isQsExpanded.collect { _ -> mView.invalidate() }
             }
         }

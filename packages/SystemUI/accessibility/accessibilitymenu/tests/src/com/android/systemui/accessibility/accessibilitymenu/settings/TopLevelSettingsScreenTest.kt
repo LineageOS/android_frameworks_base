@@ -26,6 +26,7 @@ import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.preferencesapi.adapter.ApiAdapterUtils
 import com.android.systemui.accessibility.accessibilitymenu.R
+import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepositoryImpl
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.TopLevelSettingsScreen
 import com.google.common.truth.Truth.assertThat
@@ -45,7 +46,7 @@ class TopLevelSettingsScreenTest {
         val storage =
             SharedPreferencesStorage.getDefault(
                 context = appContext,
-                name = "a11y_menu_settings_backup",
+                name = PreferenceRepositoryImpl.SETTINGS_BACKUP_NAME,
             )
         PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
         PreferenceScreenRegistry.uiPreferenceScreenFactories =

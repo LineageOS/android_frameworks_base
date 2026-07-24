@@ -302,3 +302,11 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_supervision_modes"
+  is_exported: false
+  namespace: "supervision"
+  description: "Guards the supervision modes feature, including lockscreen and local bonus time."
+  bug: "536035998"
+}

@@ -89,14 +89,12 @@ public final class DhcpClientEvent implements IpConnectivityLog.Event {
         }
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeString(msg);
         out.writeInt(durationMs);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

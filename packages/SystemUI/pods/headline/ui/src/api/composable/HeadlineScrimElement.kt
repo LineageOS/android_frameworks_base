@@ -40,10 +40,17 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
  */
 public fun Modifier.drawWithHeadlineScrim(viewModel: HeadlineViewModel?): Modifier {
     if (viewModel == null) return this
-    // 1. Outer layer (Offscreen) enables DstIn blending for the mask.
+    // 1. Outer layer (Offscreen) enables DstIn blending for the mask when the scrim is active.
     // 2. Inner layer caches content to prevent scrim updates from invalidating
     //    the legacy status bar view.
-    return this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    return this.graphicsLayer {
+            compositingStrategy =
+                if (viewModel.format == HeadlineFormat.CAROUSEL && viewModel.uiBounds.width > 0f) {
+                    CompositingStrategy.Offscreen
+                } else {
+                    CompositingStrategy.Auto
+                }
+        }
         .then(HeadlineScrimElement(viewModel))
         .graphicsLayer()
 }

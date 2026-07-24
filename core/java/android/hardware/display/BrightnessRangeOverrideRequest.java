@@ -51,11 +51,15 @@ public final class BrightnessRangeOverrideRequest implements Parcelable {
     /** Brightness override is requested for user authentication. */
     public static final int REASON_USER_AUTHENTICATION = 1;
 
+    /** Brightness override is requested by ADB shell. */
+    public static final int REASON_SHELL_REQUEST = 2;
+
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"REASON_"}, value = {
             REASON_NONE,
             REASON_USER_AUTHENTICATION,
+            REASON_SHELL_REQUEST,
     })
     public @interface Reason {}
 
@@ -184,6 +188,7 @@ public final class BrightnessRangeOverrideRequest implements Parcelable {
         return switch (reason) {
             case REASON_NONE -> "none";
             case REASON_USER_AUTHENTICATION -> "user_authentication";
+            case REASON_SHELL_REQUEST -> "shell_request";
             default -> Integer.toString(reason);
         };
     }

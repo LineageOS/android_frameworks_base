@@ -15,18 +15,17 @@
  */
 
 package com.android.server.personalcontext.notifications;
-
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.Adjustment;
 import android.service.notification.StatusBarNotification;
+import android.service.personalcontext.destination.NotificationDestinationSpec;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.DisplayInsight;
 import android.service.personalcontext.insight.ListInsight;
-import android.service.personalcontext.insight.destination.NotificationDestinationSpec;
 import android.util.Log;
 import android.util.Slog;
 

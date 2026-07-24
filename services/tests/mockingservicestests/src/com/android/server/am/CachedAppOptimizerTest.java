@@ -27,10 +27,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -58,7 +61,9 @@ import android.text.TextUtils;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.os.KernelAllocationStats;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.server.LocalServices;
@@ -128,7 +133,9 @@ public final class CachedAppOptimizerTest {
 
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
-            .addStaticMockFixtures(TestableDeviceConfig::new).build();
+            .addStaticMockFixtures(TestableDeviceConfig::new)
+            .spyStatic(FrameworkStatsLog.class)
+            .build();
 
     @Before
     public void setUp() {
@@ -904,6 +911,86 @@ public final class CachedAppOptimizerTest {
                 new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000, /*swap*/9000};
         verifyZramWriteback(rssAfter, /*hasActivities*/ true, /*supportsZramOps*/ true,
                 /*shouldBeCalled*/ true);
+    }
+
+    @EnableFlags({
+            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
+            com.android.server.am.Flags.FLAG_CANCEL_ZRAM_WRITEBACK_ON_UNFREEZE
+    })
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void zramWritebackCancelledOnUnfreeze() throws Exception {
+        initActivityManagerService();
+        setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_ENABLED, "true", true);
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_WAIT_SECONDS, "600", false);
+
+        AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
+        ArgumentCaptor<AlarmManager.OnAlarmListener> listenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        doNothing().when(alarmManager).setWindow(anyInt(), anyLong(), anyLong(), anyString(),
+                listenerCaptor.capture(), any(Handler.class));
+
+        long[] rssBefore =
+                new long[]{/*totalRSS*/ 10000, /*fileRSS*/ 10000, /*anonRSS*/ 12000, /*swap*/
+                        10000};
+        long[] rssAfter =
+                new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000, /*swap*/9000};
+        int pid = 1;
+        ProcessRecord processRecord = spy(makeProcessRecord(pid, 2, 3, "p1", "app1"));
+        doReturn(true).when(processRecord).hasActivities();
+        doReturn(true).when(mIMmd).supportsProcessMemoryZramOps();
+
+        mProcessDependencies.setRss(rssBefore);
+        mProcessDependencies.setRssAfterCompaction(rssAfter);
+
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                processRecord.mOptRecord.setFrozen(true);
+            }
+        }
+
+        mCachedAppOptimizerUnderTest.compactApp(processRecord,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
+                false);
+        waitForHandler();
+
+        verify(alarmManager).setWindow(anyInt(), anyLong(), anyLong(), anyString(),
+                any(AlarmManager.OnAlarmListener.class), any(Handler.class));
+
+        AlarmManager.OnAlarmListener listener = listenerCaptor.getValue();
+        assertThat(listener).isNotNull();
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT),
+                eq(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__QUEUED),
+                anyInt(), anyString(), anyBoolean(), anyLong(), anyLong(),
+                anyBoolean(), anyBoolean(), anyLong(), anyLong(), anyLong(), anyInt()
+        ));
+
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                mCachedAppOptimizerUnderTest.unfreezeAppLSP(processRecord,
+                        CachedAppOptimizer.UNFREEZE_REASON_NONE);
+            }
+        }
+
+        verify(alarmManager).cancel(eq(listener));
+
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                assertThat(processRecord.mOptRecord.getPendingWritebackToken()).isNull();
+            }
+        }
+
+        listener.onAlarm();
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT),
+                eq(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_UNFROZEN),
+                anyInt(), anyString(), anyBoolean(), anyLong(), anyLong(),
+                anyBoolean(), anyBoolean(), anyLong(), anyLong(), anyLong(), anyInt()
+        ));
+        verify(mIMmd, never()).asyncWritebackProcessZramMemory(any(), any());
     }
 
     @SuppressWarnings("GuardedBy")

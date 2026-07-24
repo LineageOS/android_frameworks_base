@@ -37,6 +37,7 @@ class ScreenCaptureDisplayTest : SysuiTestCase() {
             mock<Display> {
                 on { displayId } doReturn 123
                 on { name } doReturn "FakeLabel"
+                on { type } doReturn Display.TYPE_INTERNAL
             }
 
         // Act
@@ -46,6 +47,7 @@ class ScreenCaptureDisplayTest : SysuiTestCase() {
         with(result) {
             assertThat(displayId).isEqualTo(123)
             assertThat(label).isEqualTo("FakeLabel")
+            assertThat(type).isEqualTo(Display.TYPE_INTERNAL)
         }
     }
 }

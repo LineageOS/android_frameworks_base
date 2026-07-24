@@ -25,11 +25,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.UserHandle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.common.domain.interactor.PackageChangeInteractor
+import com.android.systemui.common.shared.model.PackageChangeModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -41,8 +46,11 @@ import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -50,6 +58,7 @@ import kotlinx.coroutines.launch
  * Interactor that provides updates on the current assistant app's default agent-task icon & intent.
  */
 @SysUISingleton
+@OptIn(ExperimentalCoroutinesApi::class)
 class CurrentAssistantInteractor
 @Inject
 constructor(
@@ -58,6 +67,7 @@ constructor(
     private val packageManager: PackageManager,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val userLockedInteractor: UserLockedInteractor,
+    private val packageChangeInteractor: PackageChangeInteractor,
     @Background private val backgroundScope: CoroutineScope,
     @Background private val backgroundExecutor: Executor,
     private val agentIconInteractor: AgentIconInteractor,
@@ -67,6 +77,8 @@ constructor(
 
     private val selectedUserInfo by
         selectedUserInteractor.selectedUserInfo.hydratedStateOf(initialValue = null)
+
+    private var currentAssistantPackageName by mutableStateOf<String?>(null)
 
     private val assistantRoleChangedListener = OnRoleHoldersChangedListener { roleName, user ->
         if (roleName == RoleManager.ROLE_ASSISTANT) {
@@ -88,6 +100,27 @@ constructor(
             assistantRoleChangedListener,
             UserHandle.ALL,
         )
+
+        // Listen for when activities are disabled/enabled. The agent icon must be hidden if the
+        // activity associated with the agent icon is disabled.
+        backgroundScope.launch {
+            selectedUserInteractor.selectedUserInfo
+                .flatMapConcat { selectedUser ->
+                    packageChangeInteractor.packageChanged(selectedUser.userHandle).filter {
+                        it is PackageChangeModel.Changed || it is PackageChangeModel.UpdateFinished
+                    }
+                }
+                .collect { model ->
+                    if (model.packageName == currentAssistantPackageName) {
+                        logger.d({
+                            "#updateCurrentAgentDefaultState via package change. type: $str1"
+                        }) {
+                            str1 = model::class.simpleName
+                        }
+                        updateCurrentAgentDefaultState(model.user)
+                    }
+                }
+        }
 
         // Listen for user changes
         backgroundScope.launch {
@@ -122,6 +155,8 @@ constructor(
     private fun updateCurrentAgentDefaultState(user: UserHandle) {
         val assistantPackage =
             roleManager.getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, user).firstOrNull()
+        currentAssistantPackageName = assistantPackage
+
         if (assistantPackage == null) {
             logger.i({ "No assistant package set -> defaultState=null" }) {}
             agentIconInteractor.setDefaultAgentState(null)
@@ -143,7 +178,15 @@ constructor(
             return
         }
 
-        // TODO: b/521971718 - If the activity is disabled, also set the default agent state to null
+        if (!resolvedActivityInfo.activityInfo.isEnabled()) {
+            logger.i({
+                "Assistant package $str1 ACTION_AGENT_TASK_MAIN is disabled -> defaultState=null"
+            }) {
+                str1 = assistantPackage
+            }
+            agentIconInteractor.setDefaultAgentState(null)
+            return
+        }
 
         val launchActivityIntent =
             Intent().apply {

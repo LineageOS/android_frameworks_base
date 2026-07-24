@@ -23,6 +23,7 @@ import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
 import com.android.compose.animation.scene.SceneKey
+import com.android.compose.animation.scene.TransitionKey
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -68,6 +69,16 @@ interface HeadlineViewModel {
          * item.
          */
         val GoneScene: SceneKey = HeadlineItemKey.None.toSceneKey()
+
+        /** Transition key for the default transition between two Headline scenes. */
+        val DefaultTransition: TransitionKey = TransitionKey("Default")
+
+        /**
+         * Transition key for the special transition between Gone and an item scene (in either
+         * direction) when the scene change is triggered by the item's HUN appearing or
+         * disappearing.
+         */
+        val HunTransition: TransitionKey = TransitionKey("Hun")
     }
 
     interface Factory {

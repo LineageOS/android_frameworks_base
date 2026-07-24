@@ -143,6 +143,10 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Rekam satu aplikasi"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Rekam layar ini"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Rekam %s"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Saat Anda merekam seluruh layar, semua hal yang ditampilkan di layar akan direkam. Jadi, berhati-hatilah saat menangani sandi, detail pembayaran, pesan, foto, audio, dan video."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Saat Anda merekam suatu aplikasi, semua hal yang ditampilkan atau diputar di aplikasi tersebut akan direkam. Jadi, berhati-hatilah saat menangani sandi, detail pembayaran, pesan, foto, audio, dan video."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Rekam layar"</string>
@@ -1108,6 +1112,8 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Home"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"End"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Insert"</string>
+    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
+    <skip />
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Numpad <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Hapus lampiran"</string>
@@ -1150,6 +1156,8 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Magic Cursor"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Kunci layar"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Buat catatan"</string>
+    <!-- no translation found for group_system_access_help (664792259883782368) -->
+    <skip />
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitasking"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Gunakan layar terpisah dengan aplikasi di sebelah kanan"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Gunakan layar terpisah dengan aplikasi di sebelah kiri"</string>
@@ -1172,6 +1180,8 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Redupkan lampu latar keyboard"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Beralih ke bahasa berikutnya"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Beralih ke bahasa sebelumnya"</string>
+    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
+    <skip />
     <string name="input_access_emoji" msgid="8105642858900406351">"Akses emoji"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Akses dikte"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Aplikasi"</string>
@@ -1994,6 +2004,12 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Tombol setelan"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Tombol beri tanda suka pada masukan"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Tombol beri tanda tidak suka pada masukan"</string>
-    <string name="personal_context_consent_title" msgid="6353725864435842168">"Permintaan Akses Bantuan Pribadi"</string>
-    <string name="personal_context_consent_message" msgid="7369057813552531937">"Izinkan &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; mengakses konteks personal?"</string>
+    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
+    <skip />
 </resources>

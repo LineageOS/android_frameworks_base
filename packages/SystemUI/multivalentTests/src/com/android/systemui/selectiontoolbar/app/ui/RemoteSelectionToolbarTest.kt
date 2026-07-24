@@ -69,7 +69,12 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
         val mockClassificationManager =
             mock(android.view.textclassifier.TextClassificationManager::class.java)
-        `when`(mockClassificationManager.textClassifier).thenReturn(mockTextClassifier)
+        `when`(
+                mockClassificationManager.createTextClassificationSession(
+                    any(android.view.textclassifier.TextClassificationContext::class.java)
+                )
+            )
+            .thenReturn(mockTextClassifier)
 
         val mockUserContext = mock(Context::class.java)
         `when`(
@@ -121,6 +126,65 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
             .createContextAsUser(eq(android.os.UserHandle.getUserHandleForUid(1000)), eq(0))
     }
 
+    @Test
+    fun testSelectionTextClassifier_createsAndReusesSession() {
+        val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
+        val mockClassificationManager =
+            mock(android.view.textclassifier.TextClassificationManager::class.java)
+        `when`(
+                mockClassificationManager.createTextClassificationSession(
+                    any(android.view.textclassifier.TextClassificationContext::class.java)
+                )
+            )
+            .thenReturn(mockTextClassifier)
+        `when`(mockTextClassifier.isDestroyed).thenReturn(false)
+
+        val mockUserContext = mock(Context::class.java)
+        `when`(
+                mockUserContext.getSystemService(
+                    android.view.textclassifier.TextClassificationManager::class.java
+                )
+            )
+            .thenReturn(mockClassificationManager)
+
+        val spyContext = spy(mContext)
+        doReturn(mockUserContext).`when`(spyContext).createContextAsUser(any(), anyInt())
+
+        val classification = android.view.textclassifier.TextClassification.Builder().build()
+        `when`(
+                mockTextClassifier.classifyText(
+                    any(android.view.textclassifier.TextClassification.Request::class.java)
+                )
+            )
+            .thenReturn(classification)
+
+        val testableLooper = TestableLooper.get(this)
+        val handler = Handler(testableLooper.looper)
+
+        val classifier = SelectionTextClassifier(spyContext, 1000, handler) {}
+
+        // Act - Call classify twice
+        classifier.classify("first test", 0, 5, LocaleList.getDefault())
+        waitForLooper(testableLooper) { false } // process queue
+        classifier.classify("second test", 0, 6, LocaleList.getDefault())
+        waitForLooper(testableLooper) { false } // process queue
+
+        // Assert - verify createTextClassificationSession was called exactly once (session is
+        // reused)
+        verify(mockClassificationManager, times(1))
+            .createTextClassificationSession(
+                any(android.view.textclassifier.TextClassificationContext::class.java)
+            )
+        verify(mockTextClassifier, times(2))
+            .classifyText(any(android.view.textclassifier.TextClassification.Request::class.java))
+
+        // Act - destroy
+        classifier.destroy()
+
+        // Assert - verify session.destroy() was called
+        verify(mockTextClassifier).destroy()
+    }
+
     private fun createShowInfo(context: Context): ShowInfo {
         return ShowInfo().apply {
             sequenceNumber = 1
@@ -139,6 +203,12 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
         val mockClassificationManager =
             mock(android.view.textclassifier.TextClassificationManager::class.java)
+        `when`(
+                mockClassificationManager.createTextClassificationSession(
+                    any(android.view.textclassifier.TextClassificationContext::class.java)
+                )
+            )
+            .thenReturn(mockTextClassifier)
         `when`(mockClassificationManager.textClassifier).thenReturn(mockTextClassifier)
 
         val mockUserContext = mock(Context::class.java)
@@ -181,6 +251,12 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
         val mockClassificationManager =
             mock(android.view.textclassifier.TextClassificationManager::class.java)
+        `when`(
+                mockClassificationManager.createTextClassificationSession(
+                    any(android.view.textclassifier.TextClassificationContext::class.java)
+                )
+            )
+            .thenReturn(mockTextClassifier)
         `when`(mockClassificationManager.textClassifier).thenReturn(mockTextClassifier)
 
         val mockUserContext = mock(Context::class.java)
@@ -469,6 +545,12 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
         val mockClassificationManager =
             mock(android.view.textclassifier.TextClassificationManager::class.java)
+        `when`(
+                mockClassificationManager.createTextClassificationSession(
+                    any(android.view.textclassifier.TextClassificationContext::class.java)
+                )
+            )
+            .thenReturn(mockTextClassifier)
         `when`(mockClassificationManager.textClassifier).thenReturn(mockTextClassifier)
 
         val mockUserContext = mock(Context::class.java)

@@ -836,7 +836,6 @@ public abstract class DomainSelectionService extends Service {
         }
     }
 
-    @Hide
     @Override
     public final @Nullable IBinder onBind(@Nullable Intent intent) {
         if (intent == null) return null;

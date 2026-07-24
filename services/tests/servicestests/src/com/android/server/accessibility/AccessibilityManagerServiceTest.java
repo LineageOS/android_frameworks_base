@@ -142,6 +142,7 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityWindowAttributes;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.IAccessibilityManager;
+import android.view.accessibility.IAccessibilityManagerClient;
 import android.view.accessibility.IUserInitializationCompleteCallback;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -197,6 +198,7 @@ import org.mockito.internal.util.reflection.FieldSetter;
 import org.mockito.stubbing.Answer;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -4638,6 +4640,69 @@ public class AccessibilityManagerServiceTest {
     @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
     public void testA11yFocusOnlyInActiveWindow_concurrentUiAutomation_userNull_returnsFalse() {
         assertFalse(mA11yms.accessibilityFocusOnlyInActiveWindow(UserHandle.USER_NULL));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    @SuppressWarnings("GuardedBy")
+    public void
+            testSendStateToAllClients_concurrentUiAutomation_skipsGlobalClientsForBackgroundUser()
+            throws Exception {
+        IAccessibilityManagerClient globalClient = mock(IAccessibilityManagerClient.class);
+        IBinder globalBinder = mock(IBinder.class);
+        when(globalClient.asBinder()).thenReturn(globalBinder);
+
+        IAccessibilityManagerClient bgUserClient = mock(IAccessibilityManagerClient.class);
+        IBinder bgBinder = mock(IBinder.class);
+        when(bgUserClient.asBinder()).thenReturn(bgBinder);
+
+        final int bgUserId = TEST_USER_ID_2;
+
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(
+                eq(UserHandle.USER_ALL))).thenReturn(UserHandle.USER_ALL);
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(eq(bgUserId)))
+                .thenReturn(bgUserId);
+
+        when(mMockSecurityPolicy.isCallerInteractingAcrossUsers(eq(UserHandle.USER_ALL)))
+                .thenReturn(true);
+        when(mMockSecurityPolicy.isCallerInteractingAcrossUsers(eq(bgUserId)))
+                .thenReturn(true);
+
+        mA11yms.addClient(globalClient, UserHandle.USER_ALL);
+        mA11yms.addClient(bgUserClient, bgUserId);
+
+        // Send state update for background user
+        Method sendStateToAllClientsMethod = AccessibilityManagerService.class
+                .getDeclaredMethod("sendStateToAllClients", int.class, int.class);
+        sendStateToAllClientsMethod.setAccessible(true);
+        sendStateToAllClientsMethod.invoke(mA11yms, 1, bgUserId);
+
+        // Verify background user client received update, but global client was skipped
+        verify(bgUserClient).setState(1);
+        verify(globalClient, never()).setState(anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void testAddClient_crossUserCaller_registersBackgroundUserInUserClients()
+            throws Exception {
+        IAccessibilityManagerClient bgUserClient = mock(IAccessibilityManagerClient.class);
+        IBinder bgBinder = mock(IBinder.class);
+        when(bgUserClient.asBinder()).thenReturn(bgBinder);
+
+        final int bgUserId = TEST_USER_ID_2;
+
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(eq(bgUserId)))
+                .thenReturn(bgUserId);
+        when(mMockSecurityPolicy.isCallerInteractingAcrossUsers(eq(bgUserId)))
+                .thenReturn(true);
+
+        mA11yms.addClient(bgUserClient, bgUserId);
+
+        synchronized (mA11yms.getLock()) {
+            AccessibilityUserState bgUserState = mA11yms.getUserStateLocked(bgUserId);
+            assertTrue(bgUserState.mUserClients.getRegisteredCallbackCount() > 0);
+        }
     }
 
     private void flushBackgroundThread() {

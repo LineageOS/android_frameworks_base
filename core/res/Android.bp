@@ -176,7 +176,6 @@ android_app {
         "android.aiseal.flags-aconfig",
         "backup_flags",
         "android.systemserver.flags-aconfig",
-        "android.app.abelsafety.flags-aconfig",
         "android.app.appfunctions.flags-aconfig",
         "android.app.supervision.flags-aconfig",
         "android.app.contentsafety-aconfig",

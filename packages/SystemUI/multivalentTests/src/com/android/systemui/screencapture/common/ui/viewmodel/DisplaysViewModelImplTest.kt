@@ -63,7 +63,7 @@ class DisplaysViewModelImplTest : SysuiTestCase() {
         )
     }
     private val Kosmos.fakeDisplay by Kosmos.Fixture {
-        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel")
+        ScreenCaptureDisplay(displayId = 123, label = "FakeLabel", type = Display.TYPE_INTERNAL)
     }
 
     @Test

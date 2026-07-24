@@ -410,7 +410,6 @@ public class LayerDrawable extends Drawable implements Drawable.Callback {
         return mLayerState.canApplyTheme() || super.canApplyTheme();
     }
 
-    @Hide
     @Override
     public boolean isProjected() {
         if (super.isProjected()) {

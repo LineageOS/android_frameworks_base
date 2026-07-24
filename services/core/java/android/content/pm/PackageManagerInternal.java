@@ -31,6 +31,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.pm.PackageManager.RegisteredAppStoreTransitionStatus;
 import android.content.pm.PackageManager.SignatureResult;
 import android.content.pm.SigningDetails.CertCapabilities;
 import android.content.pm.overlay.OverlayPaths;
@@ -1693,15 +1694,9 @@ public abstract class PackageManagerInternal {
             throws Installer.InstallerException;
 
     /**
-     * Returns whether a Registered App Store package has lost its status for a user.
+     * Returns the transition status of a Registered App Store package for a user.
      */
-    public abstract boolean isRegisteredAppStoreLostStatus(
-            @NonNull String packageName, int userId);
-
-    /**
-     * Returns whether a Registered App Store package has gained its status for a user.
-     */
-    public abstract boolean isRegisteredAppStoreGainedStatus(
+    public abstract @RegisteredAppStoreTransitionStatus int getRegisteredAppStoreTransitionState(
             @NonNull String packageName, int userId);
 
     /**

@@ -187,13 +187,11 @@ public class ContextWrapper extends Context {
         return mBase.getBasePackageName();
     }
 
-    @Hide
     @Override
     public String getOpPackageName() {
         return mBase.getOpPackageName();
     }
 
-    @Hide
     @Override
     public @Nullable String getAttributionTag() {
         return mBase.getAttributionTag();
@@ -931,14 +929,12 @@ public class ContextWrapper extends Context {
         return mBase.bindIsolatedService(service, flags, instanceName, executor, conn);
     }
 
-    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             UserHandle user) {
         return mBase.bindServiceAsUser(service, conn, flags, user);
     }
 
-    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn,
             @NonNull BindServiceFlags flags, UserHandle user) {
@@ -1431,7 +1427,6 @@ public class ContextWrapper extends Context {
         }
     }
 
-    @Hide
     @Override
     public boolean isUiContext() {
         if (mBase == null) {

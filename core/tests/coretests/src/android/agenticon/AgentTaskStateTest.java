@@ -30,6 +30,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
+import android.text.TextUtils;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -123,5 +124,23 @@ public class AgentTaskStateTest {
         state.checkPermissionForIcons(consumer);
 
         assertThat(consumer.mAccepted).containsExactly(icon);
+    }
+
+    @Test
+    public void testBadParcel_nullIcon_nullPointerException() {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeTypedObject((Icon) null, 0); // icon
+        TextUtils.writeToParcel("test", parcel, 0); // content description
+        parcel.writeBoolean(false); // should loop animation
+        parcel.writeBoolean(false); // should interrupt previous animation
+        parcel.writeTypedObject(null, 0); // click action
+
+        parcel.setDataPosition(0);
+        assertThrows(
+                NullPointerException.class,
+                () -> AgentTaskState.CREATOR.createFromParcel(parcel)
+        );
+
+        parcel.recycle();
     }
 }

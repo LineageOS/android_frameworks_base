@@ -25,6 +25,7 @@ import static android.app.AppProtoEnums.BROADCAST_TYPE_INTERACTIVE;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_MANIFEST_RECEIVER;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_NONE;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_ORDERED;
+import static android.app.AppProtoEnums.BROADCAST_TYPE_CROSS_APP_PENDING_INTENT;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_PRIORITIZED;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_PUSH_MESSAGE;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_PUSH_MESSAGE_OVER_QUOTA;
@@ -52,6 +53,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ResolveInfo;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -1037,6 +1039,9 @@ final class BroadcastRecord extends Binder {
         if (initialSticky) {
             type |= BROADCAST_TYPE_INITIAL_STICKY;
         }
+        if (realCallingUid != Process.INVALID_UID && callingUid != realCallingUid) {
+            type |= BROADCAST_TYPE_CROSS_APP_PENDING_INTENT;
+        }
         if (BroadcastSkipPolicy.disallowBackgroundStart(this)) {
             type |= BROADCAST_TYPE_REGISTERED_RECEIVER_ONLY;
         } else {
@@ -1081,6 +1086,9 @@ final class BroadcastRecord extends Binder {
         }
         if (initialSticky) {
             types.add(BROADCAST_TYPE_INITIAL_STICKY);
+        }
+        if (realCallingUid != Process.INVALID_UID && callingUid != realCallingUid) {
+            types.add(BROADCAST_TYPE_CROSS_APP_PENDING_INTENT);
         }
         if (BroadcastSkipPolicy.disallowBackgroundStart(this)) {
             types.add(BROADCAST_TYPE_REGISTERED_RECEIVER_ONLY);

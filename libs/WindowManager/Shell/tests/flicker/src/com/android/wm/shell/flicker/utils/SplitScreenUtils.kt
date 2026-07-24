@@ -51,6 +51,7 @@ import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.server.wm.flicker.testapp.ActivityOptions
 import com.android.server.wm.flicker.testapp.ActivityOptions.SplitScreen.Primary
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 
 object SplitScreenUtils {
     private const val TIMEOUT_MS = 3_000L
@@ -466,7 +467,6 @@ object SplitScreenUtils {
             )
         assertNotNull("Unable to find the TextView", textView)
         textView.click(LONG_PRESS_TIME_MS)
-
         val copyBtn = device.wait(Until.findObject(By.text("Copy")), TIMEOUT_MS)
         assertNotNull("Unable to find the copy button", copyBtn)
         copyBtn.click()
@@ -479,43 +479,14 @@ object SplitScreenUtils {
             )
         assertNotNull("Unable to find the EditText", editText)
         editText.click(LONG_PRESS_TIME_MS)
-
         val pasteBtn = device.wait(Until.findObject(By.text("Paste")), TIMEOUT_MS)
         assertNotNull("Unable to find the paste button", pasteBtn)
         pasteBtn.click()
 
-        // 1. Capture immediate state right after paste click (before any delay)
-        val immediateSourceText = textView.text
-        val immediateEditTextText = editText.text
-        val immediateNpeRisk = (immediateEditTextText == null)
-
-        val logSourceText = immediateSourceText?.take(100)
-        val logEditTextText = immediateEditTextText?.take(100)
-        Log.d(
-            "SplitScreenUtils",
-            "b/537289442 [CURRENT METHOD IMMEDIATE]: sourceText='$logSourceText', " +
-            "editTextText='$logEditTextText', wouldThrowNpe=$immediateNpeRisk"
-        )
-
-        // 2. Test proposed fix polling wait behavior
-        val expectedText = immediateSourceText ?: ""
-        val startWaitTime = SystemClock.uptimeMillis()
-        val proposedFixWouldFindText =
-            device.wait(Until.findObject(By.text(expectedText)), TIMEOUT_MS) != null
-        val waitDurationMs = SystemClock.uptimeMillis() - startWaitTime
-        val textAfterWait = editText.text?.take(100)
-
-        Log.d(
-            "SplitScreenUtils",
-            "b/537289442 [PROPOSED FIX]: foundText=$proposedFixWouldFindText, " +
-            "durationMs=$waitDurationMs, textAfterWait='$textAfterWait'"
-        )
-
-        // 3. Evaluate original check using the IMMEDIATE text captured right after paste
-        //    (no side-effect from wait delay)
-        if (!immediateSourceText.contentEquals(immediateEditTextText)) {
-            error("Fail to copy content in split")
-        }
+        // Verify text
+        val expectedText = textView.text ?: ""
+        val textPasted = device.wait(Until.findObject(By.text(expectedText)), TIMEOUT_MS) != null
+        assertTrue("Fail to copy content in split", textPasted)
     }
 
     fun isLeftRightSplit(context: Context, rotation: Rotation, displaySizeDp: Point): Boolean {

@@ -356,6 +356,7 @@ package android {
     field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final String SHOW_POWER_MENU_PRIVILEGED = "android.permission.SHOW_POWER_MENU_PRIVILEGED";
     field public static final String SIGNAL_PERSISTENT_PROCESSES = "android.permission.SIGNAL_PERSISTENT_PROCESSES";
     field @Deprecated public static final String SMS_FINANCIAL_TRANSACTIONS = "android.permission.SMS_FINANCIAL_TRANSACTIONS";
+    field @FlaggedApi("android.multiuser.login_screen_allowlist_activities_permission") public static final String START_ACTIVITIES_ON_LOGIN_SCREEN = "android.permission.START_ACTIVITIES_ON_LOGIN_SCREEN";
     field public static final String START_FOREGROUND_SERVICES_FROM_BACKGROUND = "android.permission.START_FOREGROUND_SERVICES_FROM_BACKGROUND";
     field public static final String START_VIEW_APP_FEATURES = "android.permission.START_VIEW_APP_FEATURES";
     field public static final String START_VIEW_PERMISSION_USAGE = "android.permission.START_VIEW_PERMISSION_USAGE";
@@ -10442,7 +10443,7 @@ package android.app.job {
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int BACKOFF_POLICY_EXPONENTIAL = 1; // 0x1
     field public static final int BACKOFF_POLICY_LINEAR = 0; // 0x0
-    field @FlaggedApi("android.permission.flags.registered_app_store") public static final int CATEGORY_APP_UPDATES = 1; // 0x1
+    field @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE) public static final int CATEGORY_APP_UPDATES = 1; // 0x1
     field @FlaggedApi("android.permission.flags.registered_app_store") public static final int CATEGORY_NONE = 0; // 0x0
     field @NonNull public static final android.os.Parcelable.Creator<android.app.job.JobInfo> CREATOR;
     field public static final long DEFAULT_INITIAL_BACKOFF_MILLIS = 30000L; // 0x7530L
@@ -14129,6 +14130,7 @@ package android.content.pm {
     method public static CharSequence getCategoryTitle(android.content.Context, int);
     method public int getGwpAsanMode();
     method @NonNull public java.util.Set<String> getKnownActivityEmbeddingCerts();
+    method @FlaggedApi("android.app.memory_budgets_enabled") @NonNull public java.util.List<android.content.pm.MemoryBudget> getMemoryBudgets();
     method public int getMemtagMode();
     method public int getNativeHeapZeroInitialized();
     method public int getRequestRawExternalStorageAccess();
@@ -14559,6 +14561,25 @@ package android.content.pm {
     method @FlaggedApi("android.os.allow_private_profile") public void writeToParcel(@NonNull android.os.Parcel, int);
     field @FlaggedApi("android.os.allow_private_profile") @NonNull public static final android.os.Parcelable.Creator<android.content.pm.LauncherUserInfo> CREATOR;
     field @FlaggedApi("android.multiuser.add_launcher_user_config") public static final String PRIVATE_SPACE_ENTRYPOINT_HIDDEN = "private_space_entrypoint_hidden";
+  }
+
+  @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudget implements android.os.Parcelable {
+    method public long calculateBudgetInBytes(@Nullable android.view.WindowMetrics);
+    method public int describeContents();
+    method public long getAdditionalBytesPerDisplayPixel();
+    method public long getAdditionalMbPerDensity();
+    method public int getFeature();
+    method public long getMaxMb();
+    method public int getState();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.MemoryBudget> CREATOR;
+    field public static final int FEATURE_AUTOMOTIVE = 1; // 0x1
+    field public static final int FEATURE_LEANBACK = 2; // 0x2
+    field public static final int FEATURE_UNSPECIFIED = 0; // 0x0
+    field public static final int FEATURE_WATCH = 3; // 0x3
+    field public static final int STATE_BACKGROUND = 300; // 0x12c
+    field public static final int STATE_FOREGROUND = 100; // 0x64
+    field public static final int STATE_PERCEPTIBLE = 200; // 0xc8
   }
 
   public final class ModuleInfo implements android.os.Parcelable {
@@ -47080,7 +47101,7 @@ package android.telephony {
     field public static final String KEY_SUPPORTS_DEVICE_TO_DEVICE_COMMUNICATION_USING_DTMF_BOOL = "supports_device_to_device_communication_using_dtmf_bool";
     field public static final String KEY_SUPPORTS_DEVICE_TO_DEVICE_COMMUNICATION_USING_RTP_BOOL = "supports_device_to_device_communication_using_rtp_bool";
     field public static final String KEY_SUPPORTS_SDP_NEGOTIATION_OF_D2D_RTP_HEADER_EXTENSIONS_BOOL = "supports_sdp_negotiation_of_d2d_rtp_header_extensions_bool";
-    field @FlaggedApi("android.telecom.flags.is_using_unidirectional_video_service") public static final String KEY_SUPPORTS_UNIDIRECTIONAL_VIDEO_SERVICE_BOOL = "supports_unidirectional_video_service_bool";
+    field public static final String KEY_SUPPORTS_UNIDIRECTIONAL_VIDEO_SERVICE_BOOL = "supports_unidirectional_video_service_bool";
     field @FlaggedApi("android.telecom.flags.is_using_video_ringback") public static final String KEY_SUPPORTS_VIDEO_RINGBACK_BOOL = "supports_video_back_tone_bool";
     field public static final String KEY_SUPPORT_3GPP_CALL_FORWARDING_WHILE_ROAMING_BOOL = "support_3gpp_call_forwarding_while_roaming_bool";
     field public static final String KEY_SUPPORT_ADD_CONFERENCE_PARTICIPANTS_BOOL = "support_add_conference_participants_bool";
@@ -54875,7 +54896,7 @@ package android.view {
     field public static final int KEYCODE_STEM_1 = 265; // 0x109
     field public static final int KEYCODE_STEM_2 = 266; // 0x10a
     field public static final int KEYCODE_STEM_3 = 267; // 0x10b
-    field @FlaggedApi("com.android.hardware.input.enable_new_26q4_keycodes") public static final int KEYCODE_STEM_CROWN = 342; // 0x156
+    field @FlaggedApi("com.android.hardware.input.enable_new_27q2_keycodes") public static final int KEYCODE_STEM_CROWN = 342; // 0x156
     field public static final int KEYCODE_STEM_PRIMARY = 264; // 0x108
     field public static final int KEYCODE_STYLUS_BUTTON_PRIMARY = 308; // 0x134
     field public static final int KEYCODE_STYLUS_BUTTON_SECONDARY = 309; // 0x135

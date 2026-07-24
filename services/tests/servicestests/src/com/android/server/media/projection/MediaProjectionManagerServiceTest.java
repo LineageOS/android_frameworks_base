@@ -1724,7 +1724,8 @@ public class MediaProjectionManagerServiceTest {
 
         verify(mUgmInternal).grantUriPermissionFromOwner(
                 any(), anyInt(), eq("com.android.systemui"), eq(outputUri),
-                eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION), anyInt(), anyInt());
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq(UserHandle.USER_SYSTEM));
     }
 
     @Test
@@ -1802,8 +1803,9 @@ public class MediaProjectionManagerServiceTest {
         });
 
         verify(mUgmInternal).revokeUriPermissionFromOwner(
-                any(), eq(outputUri), eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), anyInt());
+                any(), eq(outputUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
     }
 
     @Test
@@ -1880,8 +1882,9 @@ public class MediaProjectionManagerServiceTest {
         assertThat(receivedResultCode[0]).isEqualTo(Activity.RESULT_OK);
         assertThat(receivedData[0]).isEqualTo(savedUri);
         verify(mUgmInternal).revokeUriPermissionFromOwner(
-                any(), eq(outputUri), eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), anyInt());
+                any(), eq(outputUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
         targetContext.unregisterReceiver(receiver);
     }
 
@@ -1945,8 +1948,75 @@ public class MediaProjectionManagerServiceTest {
         assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
         assertThat(receivedResultCode[0]).isEqualTo(Activity.RESULT_CANCELED);
         verify(mUgmInternal).revokeUriPermissionFromOwner(
-                any(), eq(outputUri), eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), anyInt());
+                any(), eq(outputUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+        targetContext.unregisterReceiver(receiver);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCREEN_RECORDING_AS_A_SERVICE)
+    public void testStartScreenRecorder_onNotSavedStatus_sendsCompletionIntentWithResultCanceled()
+            throws Exception {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        doReturn(true).when(mAtmInternal).isUidForeground(anyInt());
+
+        ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        doReturn(true).when(mContext).bindServiceAsUser(
+                any(), connectionCaptor.capture(), anyInt(), any());
+
+        Uri outputUri = Uri.parse("content://media/test");
+        Context targetContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        PendingIntent completionIntent = PendingIntent.getBroadcast(
+                targetContext, 0, new Intent("com.android.test.NOT_SAVED_COMPLETION"),
+                PendingIntent.FLAG_MUTABLE);
+        ScreenRecordingConfig config = new ScreenRecordingConfig.Builder()
+                .setCustomSaveLocationUri(outputUri)
+                .setCompletionIntent(completionIntent)
+                .build();
+
+        CountDownLatch latch = new CountDownLatch(1);
+        final int[] receivedResultCode = new int[1];
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                receivedResultCode[0] = getResultCode();
+                latch.countDown();
+            }
+        };
+        targetContext.registerReceiver(
+                receiver,
+                new IntentFilter("com.android.test.NOT_SAVED_COMPLETION"),
+                Context.RECEIVER_EXPORTED_UNAUDITED);
+
+        mediaProjectionBinderService.startScreenRecorder(config);
+
+        ServiceConnection connection = connectionCaptor.getValue();
+        IBinder mockBinder = mock(IBinder.class);
+        IScreenRecordingControlService controlService =
+                mock(IScreenRecordingControlService.class);
+        when(mockBinder.queryLocalInterface(anyString())).thenReturn(controlService);
+
+        ArgumentCaptor<ICallback> callbackCaptor = ArgumentCaptor.forClass(ICallback.class);
+
+        connection.onServiceConnected(
+                new ComponentName("com.android.systemui", "TestService"),
+                mockBinder);
+
+        verify(controlService).showScreenRecordingUi(any(), callbackCaptor.capture());
+
+        ICallback callback = callbackCaptor.getValue();
+        callback.onStatusChanged(Status.notSaved());
+
+        assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
+        assertThat(receivedResultCode[0]).isEqualTo(Activity.RESULT_CANCELED);
+        verify(mUgmInternal).revokeUriPermissionFromOwner(
+                any(), eq(outputUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
         targetContext.unregisterReceiver(receiver);
     }
 
@@ -2003,8 +2073,9 @@ public class MediaProjectionManagerServiceTest {
 
         verify(mContext).unbindService(connection);
         verify(mUgmInternal).revokeUriPermissionFromOwner(
-                any(), eq(outputUri), eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), anyInt());
+                any(), eq(outputUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
     }
 
     @Test
@@ -2034,7 +2105,8 @@ public class MediaProjectionManagerServiceTest {
 
         verify(mContext).unbindService(connection);
         verify(mUgmInternal).revokeUriPermissionFromOwner(
-                any(), eq(outputUri), eq(Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), anyInt());
+                any(), eq(outputUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
     }
 }

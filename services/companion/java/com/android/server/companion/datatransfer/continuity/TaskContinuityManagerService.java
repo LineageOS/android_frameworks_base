@@ -21,7 +21,6 @@ import android.annotation.NonNull;
 import android.companion.Flags;
 import android.content.ClipData;
 import android.content.Context;
-import android.os.Binder;
 
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -55,20 +54,17 @@ public final class TaskContinuityManagerService extends SystemService {
             new ClipboardManagerInternal.PrimaryClipListener() {
                 @Override
                 public void onPrimaryClipChanged(ClipData clip, int userId) {
-                    Binder.withCleanCallingIdentity(
-                            () -> {
-                                UniversalClipboardController controller =
-                                        mUniversalClipboardControllerCache.getOrCreateResource(
-                                                userId);
-                                controller.sendClip(clip);
-                            });
+                    UniversalClipboardController controller =
+                            mUniversalClipboardControllerCache.getOrCreateResource(userId);
+                    controller.sendClip(clip);
                 }
 
                 @Override
                 public void onPrimaryClipAccessed(
                         String packageName, int uid, int userId, int clipAccessFlags) {
-                    // TODO: Implement the function to show send clip access events to
-                    // original device.
+                    UniversalClipboardController controller =
+                            mUniversalClipboardControllerCache.getOrCreateResource(userId);
+                    controller.onPrimaryClipAccessed(packageName, clipAccessFlags);
                 }
             };
 

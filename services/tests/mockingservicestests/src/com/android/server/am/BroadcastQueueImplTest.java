@@ -1629,7 +1629,8 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 eq(BROADCAST_DELIVERY_EVENT_REPORTED__PROC_START_TYPE__PROCESS_START_TYPE_COLD),
                 anyLong(), anyLong(), anyLong(), anyInt(), nullable(String.class),
                 anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                anyBoolean(), anyLong(), eq(PACKAGE_GREEN), eq(PACKAGE_ORANGE), eq(false)),
+                anyBoolean(), anyLong(), eq(PACKAGE_GREEN), eq(PACKAGE_ORANGE), eq(false),
+                anyInt()),
                 times(1));
     }
 
@@ -1653,7 +1654,8 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 eq(BROADCAST_DELIVERY_EVENT_REPORTED__PROC_START_TYPE__PROCESS_START_TYPE_COLD),
                 anyLong(), anyLong(), anyLong(), anyInt(), nullable(String.class),
                 anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                anyBoolean(), anyLong(), eq(PACKAGE_ORANGE), eq(PACKAGE_ORANGE), eq(true)),
+                anyBoolean(), anyLong(), eq(PACKAGE_ORANGE), eq(PACKAGE_ORANGE), eq(true),
+                anyInt()),
                 times(1));
     }
 

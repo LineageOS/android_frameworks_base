@@ -218,7 +218,6 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null /* callback */, true /* async */);
     }
 
-    @Hide
     // TODO:b/493564722 - Add regression test for binder thread pool exhaustion.
     @Nullable
     @Override

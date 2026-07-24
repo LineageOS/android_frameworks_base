@@ -868,7 +868,7 @@ public class CompanionDeviceManagerService extends SystemService {
                 }
             }
 
-            android.os.Trace.asyncTraceForTrackBegin(
+            Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
                     "CompanionDeviceManager",
                     "requestAction",
@@ -1029,7 +1029,7 @@ public class CompanionDeviceManagerService extends SystemService {
         public void notifyDevicePresence(int associationId, @NonNull DevicePresenceEvent event) {
             notifyDevicePresence_enforcePermission();
 
-            android.os.Trace.asyncTraceForTrackBegin(
+            Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
                     "CompanionDeviceManager",
                     "notifyDevicePresence",
@@ -1071,13 +1071,19 @@ public class CompanionDeviceManagerService extends SystemService {
         public void requestDeviceTrustPairing(int associationId,
                 android.companion.OutOfBandPairingRequest requestOobPairing,
                 int[] trustTypes, ITrustPairingCallback callback) {
+            Trace.asyncTraceForTrackBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    "CompanionDeviceManager",
+                    "requestDeviceTrustPairing",
+                    associationId
+            );
             mTrustPairingInitiatorProcessor.requestDeviceTrustPairing(
                     associationId, requestOobPairing, trustTypes, callback);
         }
 
         @Override
         public void notifyActionResult(int associationId, @NonNull ActionResult result) {
-            android.os.Trace.asyncTraceForTrackBegin(
+            Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
                     "CompanionDeviceManager",
                     "notifyActionResult",

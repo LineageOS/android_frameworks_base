@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"แท็บเล็ต"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ทีวี"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"อุปกรณ์"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"จับคู่กับ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ใช่ไหม"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"ยืนยันว่ารหัส PIN ด้านล่างตรงกับ PIN ที่แสดงบน &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"ยืนยัน PIN เพื่อจับคู่แอป &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; กับ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ใช่ไหม"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"แอปจะสามารถดูและโต้ตอบกับอุปกรณ์ของคุณเพื่อใช้ฟีเจอร์ต่างๆ เช่น ช่วยคุณทำงานให้เสร็จ แม้ว่าอุปกรณ์จะล็อกอยู่ก็ตาม คุณเปิดหรือปิดฟีเจอร์ได้ในการตั้งค่า Android"</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ยืนยัน PIN เพื่อจับคู่กับ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ใช่ไหม"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"การโต้ตอบกับเนื้อหาบนหน้าจอโดยอัตโนมัติ"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"ดูและโต้ตอบกับเนื้อหาบนหน้าจอของแอปที่คุณอนุญาตเพื่อช่วยคุณทำงานให้เสร็จ แม้ว่าหน้าจอจะล็อกอยู่ก็ตาม"</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"การให้ความช่วยเหลือเชิงรุก"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ใช้เนื้อหาบนหน้าจอของแอปเพื่อให้คุณเห็นคำแนะนำ"</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"การตรวจสอบสิทธิ์ข้ามอุปกรณ์"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"อนุญาตให้อุปกรณ์ที่เชื่อถือได้ตรวจสอบสิทธิ์และปลดล็อกอุปกรณ์นี้"</string>
 </resources>

@@ -260,7 +260,6 @@ public abstract class NetworkService extends Service {
         return false;
     }
 
-    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quitSafely();

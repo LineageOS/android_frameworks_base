@@ -99,20 +99,6 @@ char const* limitName(MonitoredLimit type) {
     return "invalid";
 }
 
-/*
- * The known resource buckets.
- */
-enum class TargetBucket : int32_t {
-    // LINT.IfChange(bucketTypes)
-    kIgnored = 0,
-    kForeground = 1,
-    kPerceptible = 2,
-    kBackground = 3,
-    kCached = 4,
-    kUnlimited = 5,
-    // LINT.ThenChange(/services/core/java/com/android/server/am/MemoryLimiter.java:bucketTypes)
-};
-
 /**
  * Target memory falls into three bands with respect to AnonSwap.  In the Cold band, target
  * memory use is low and rises can be monitored using cgroup events.  In the Okay band, target
@@ -525,6 +511,11 @@ public:
         }
     }
 
+    // Return the current token.
+    int64_t getToken() const {
+        return mToken;
+    }
+
     // Add the second operand to the limit value. What is special about this is that a limit
     // value of DISABLED is never altered.
     static int64_t incrLimit(int64_t limit, int64_t incr) {
@@ -559,18 +550,18 @@ public:
     }
 
     // Set the target limits.
-    void setLimits(int64_t memHigh, int64_t swapMax, int64_t anonSwap, TargetBucket bucket) {
+    void setLimits(int64_t memHigh, int64_t swapMax, int64_t anonSwap, int64_t token) {
         setLimit(MonitoredLimit::kMemoryHigh, memHigh);
         setLimit(MonitoredLimit::kSwapMax, swapMax);
         setLimit(MonitoredLimit::kAnonSwap, anonSwap);
-        mBucket = bucket;
+        mToken = token;
     }
 
     // Reset the stored limits.  The primary purpose is to add the margin to memory.high if the
     // swap event has fired.  This is only called when either the memory.high or swap.max events
     // have just fired.
     void resetLimits() {
-        setLimits(mMemoryHighLimit, mSwapMaxLimit, mAnonSwapLimit, mBucket);
+        setLimits(mMemoryHighLimit, mSwapMaxLimit, mAnonSwapLimit, mToken);
     }
 
     // Set the "event" flag based on the limit.
@@ -657,8 +648,8 @@ private:
     // True if the anon+swap has triggered.
     bool mAnonSwapTriggered = false;
 
-    // The current target bucket of this limiter.
-    TargetBucket mBucket = TargetBucket::kIgnored;
+    // The current target token of this limiter.
+    int64_t mToken = 0;
 
     // A simple wrapper to stop watching a watch descriptor.  This does nothing if the watch
     // descriptor is unset.   The wrapper returns UNSET so that it can be used in an assignment.
@@ -753,7 +744,7 @@ public:
             throwRuntime(env, "failed to create global ref");
             return;
         }
-        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJJJ)V");
+        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJJ)V");
         if (mLimitExceeded == nullptr) {
             // Throws NoSuchMethodError, ExceptionInInitializerError, or OutOfMemoryError
             return;
@@ -780,9 +771,7 @@ public:
         JNIEnv* env;
         if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
             env->CallVoidMethod(mLimiter, mLimitExceeded, target.getPid(), target.getUid(), type,
-                                target.getLimitValue(MonitoredLimit::kMemoryHigh),
-                                target.getLimitValue(MonitoredLimit::kSwapMax),
-                                target.getLimitValue(MonitoredLimit::kAnonSwap));
+                                target.getLimitValue(type), target.getToken());
         } else {
             ALOGE("GetEnv() failed");
         }
@@ -913,7 +902,7 @@ public:
     // Set limits on a target.  This does nothing if the target cgroup files are not ready.
     // If watch is true, start monitoring events.
     void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax, int64_t anonSwap,
-                   TargetBucket bucket, bool watch) {
+                   int64_t token, bool watch) {
         std::lock_guard _l(mLock);
         if (auto p = findLocked(pid, uid); p.has_value()) {
             // Watching and unwatching do nothing if the Limiter is already in the desired state.
@@ -922,7 +911,7 @@ public:
             } else {
                 (*p)->unwatch(mInotifyFd, mWdMap);
             }
-            (*p)->setLimits(memHigh, swapMax, anonSwap, bucket);
+            (*p)->setLimits(memHigh, swapMax, anonSwap, token);
         }
     }
 
@@ -1326,9 +1315,9 @@ void startLimiter(JNIEnv* env, jclass, jlong service, jint pid, jint uid) {
 // Configure a limiter with memory and swap limits.  See writeLimit() for special handling of
 // non-positive limits.
 void configureLimiter(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap,
-                      jlong anonSwap, jint bucket, jboolean watch) {
+                      jlong anonSwap, jlong token, jboolean watch) {
     Monitor* m = getMonitor(service);
-    m->setLimits(pid, uid, mem, swap, anonSwap, static_cast<TargetBucket>(bucket), watch);
+    m->setLimits(pid, uid, mem, swap, anonSwap, token, watch);
 }
 
 // Return the statistics for the memory limiter.  If the limiter is invalid, null is returned.
@@ -1461,7 +1450,7 @@ const JNINativeMethod sMethods[] = {
         {"initService", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initService},
         {"closeService", "(J)V", (void*)closeService},
         {"startLimiter", "(JII)V", (void*)startLimiter},
-        {"configureLimiter", "(JIIJJJIZ)V", (void*)configureLimiter},
+        {"configureLimiter", "(JIIJJJJZ)V", (void*)configureLimiter},
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},

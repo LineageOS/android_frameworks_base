@@ -22,7 +22,6 @@ import android.content.ComponentName
 import android.os.UserHandle
 import android.os.UserManager
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.Flags.communalWidgetPopulationOptimization
 import com.android.systemui.common.data.repository.PackageChangeRepository
 import com.android.systemui.common.shared.model.PackageInstallSession
@@ -175,18 +174,13 @@ constructor(
                     item = widget,
                     rank = rank.rank,
                     providerInfo = providers[widget.widgetId.value],
-                    spanY = if (communalResponsiveGrid()) widget.spanYNew else widget.spanY,
+                    spanY = widget.spanYNew,
                 )
             }
         }
 
     override fun resizeWidget(appWidgetId: Int, spanY: Int, widgetIdToRankMap: Map<Int, Int>) {
-        val spanValue =
-            if (communalResponsiveGrid()) {
-                SpanValue.Responsive(spanY)
-            } else {
-                SpanValue.Fixed(spanY)
-            }
+        val spanValue = SpanValue.Responsive(spanY)
         bgScope.launch {
             communalWidgetDao.resizeWidget(appWidgetId, spanValue, widgetIdToRankMap)
             logger.i({ "Updated spanY of widget $int1 to $int2." }) {

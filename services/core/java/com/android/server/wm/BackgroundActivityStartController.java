@@ -857,7 +857,8 @@ public class BackgroundActivityStartController {
         }
 
         public void addAdditionalVerdict(BalVerdict verdict) {
-            if (mImmutable) {
+            // Don't add blocking or duplicate verdicts, as they just clutter the debug logs.
+            if (mImmutable || verdict.blocks() || verdict.getCode() == getCode()) {
                 return;
             }
             if (mAdditionalBalCodes == null) {

@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.util.fastAny
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.compose.animation.scene.TransitionKey
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
@@ -32,7 +33,9 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.DefaultTransition
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.HunTransition
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
 
 /**
@@ -52,13 +55,18 @@ fun rememberHeadlineCarouselSceneState(
 ): HeadlineCarouselSceneState {
     val currentChips = viewModel.chips
     val currentBriefs = viewModel.briefs
+    val hasVisibleHun = viewModel.hasVisibleHun
 
     val state = remember(viewModel) { HeadlineCarouselSceneState(viewModel, initialScene) }
 
     // Using a launched effect here means that the state is updated one frame late.
     // This is necessary to avoid recompositions and launching transitions in composition.
-    LaunchedEffect(currentChips, currentBriefs) {
-        state.onItemsChanged(newChips = currentChips, newBriefs = currentBriefs)
+    LaunchedEffect(currentChips, currentBriefs, hasVisibleHun) {
+        state.onStateChanged(
+            newChips = currentChips,
+            newBriefs = currentBriefs,
+            newHasVisibleHun = hasVisibleHun,
+        )
     }
 
     return state
@@ -75,6 +83,7 @@ fun rememberHeadlineCarouselSceneState(
 class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: SceneKey?) {
     private var activeChips: List<HeadlineChipItemViewModel> = viewModel.chips
     private var activeBriefs: List<HeadlineBriefItemViewModel> = viewModel.briefs
+    private var hasVisibleHun: Boolean = viewModel.hasVisibleHun
 
     @VisibleForTesting
     var prevScene: SceneKey = GoneScene
@@ -90,7 +99,15 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
 
     val state: HoistedSceneTransitionLayoutState =
         HoistedSceneTransitionLayoutState(
-            initialScene = calculatePreferredScene(viewModel.briefs, viewModel.chips, initialScene),
+            initialScene =
+                calculatePreferredSceneAndTransition(
+                        briefs = viewModel.briefs,
+                        chips = viewModel.chips,
+                        prevHasVisibleHun = viewModel.hasVisibleHun,
+                        newHasVisibleHun = viewModel.hasVisibleHun,
+                        initialScene = initialScene,
+                    )
+                    .first,
             canChangeScene = ::canChangeScene,
             onTransitionEnd = { pruneItems() },
             onSnap = { pruneItems() },
@@ -104,12 +121,19 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
      *
      * @param newChips The new list of active chip view models.
      * @param newBriefs The new list of active brief view models.
+     * @param newHasVisibleHun The updated value for whether there is a visible HUN associated with
+     *   Headline.
      */
-    fun onItemsChanged(
+    fun onStateChanged(
         newChips: List<HeadlineChipItemViewModel>,
         newBriefs: List<HeadlineBriefItemViewModel>,
+        newHasVisibleHun: Boolean,
     ) {
-        if (newChips == activeChips && newBriefs == activeBriefs) {
+        if (
+            newChips == activeChips &&
+                newBriefs == activeBriefs &&
+                newHasVisibleHun == hasVisibleHun
+        ) {
             return
         }
 
@@ -125,13 +149,18 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
 
         activeChips = newChips
         activeBriefs = newBriefs
+        val prevHasVisibleHun = hasVisibleHun
+        hasVisibleHun = newHasVisibleHun
 
         val initialScene = state.currentScene.takeIf { !wereItemsAdded }
-        val newScene =
-            calculatePreferredScene(
+        val (newScene, transition) =
+            calculatePreferredSceneAndTransition(
                 briefs = newBriefs,
                 chips = newChips,
+                prevHasVisibleHun = prevHasVisibleHun,
+                newHasVisibleHun = newHasVisibleHun,
                 initialScene = initialScene,
+                prevScene = prevScene,
             )
         if (HeadlineHunAnimation.isEnabled && newScene != state.currentScene) {
             val isCurrentSceneStillValid =
@@ -148,7 +177,7 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
 
         // Animate to the new preferred scene if items were added OR the current scene is removed,
         // otherwise stay on the current scene
-        animateOrSnapTo(newScene)
+        animateOrSnapTo(newScene, transition)
     }
 
     /**
@@ -186,17 +215,17 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
     }
 
     /**
-     * Animates or snaps to [scene].
+     * Animates or snaps to [scene] using the chosen [transition].
      *
      * If [scene] is null, it falls back to [GoneScene]. It will snap if this state isn't bound to
      * STL yet.
      */
-    fun animateOrSnapTo(scene: SceneKey?) {
+    fun animateOrSnapTo(scene: SceneKey?, transition: TransitionKey = DefaultTransition) {
         val targetScene = scene ?: GoneScene
 
         val uiBoundState = state.uiBoundState
         if (uiBoundState != null) {
-            uiBoundState.setTargetScene(targetScene)
+            uiBoundState.setTargetScene(targetScene, transitionKey = transition)
         } else {
             state.snapTo(targetScene)
         }
@@ -238,26 +267,57 @@ class HeadlineCarouselSceneState(viewModel: HeadlineViewModel, initialScene: Sce
          * It prioritizes [initialScene] if it is [GoneScene] or still present in the lists, then
          * the first item in [briefs], then the first item in [chips], and falls back to [GoneScene]
          * if all are empty.
+         *
+         * If the HUN state has changed, the chosen transition will be [HunTransition], and
+         * [DefaultTransition] otherwise.
+         *
+         * @return A [Pair] whose first value is the chosen [SceneKey] and the second is the chosen
+         *   [TransitionKey].
          */
-        fun calculatePreferredScene(
+        fun calculatePreferredSceneAndTransition(
             briefs: List<HeadlineBriefItemViewModel>,
             chips: List<HeadlineChipItemViewModel>,
+            prevHasVisibleHun: Boolean,
+            newHasVisibleHun: Boolean,
             initialScene: SceneKey? = null,
-        ): SceneKey {
+            prevScene: SceneKey? = null,
+        ): Pair<SceneKey, TransitionKey> {
             // The initial scene is valid if it is GoneScene or still present in the updated lists.
             val initialKey = initialScene?.toHeadlineItemKey()
+            val hasHunStateChanged = prevHasVisibleHun != newHasVisibleHun
             val isInitialValid =
-                initialScene == GoneScene ||
-                    (initialKey != null &&
-                        (briefs.any { it.key == initialKey } || chips.any { it.key == initialKey }))
+                (!HeadlineHunAnimation.isEnabled || !hasHunStateChanged) &&
+                    (initialScene == GoneScene ||
+                        (initialKey != null &&
+                            (briefs.any { it.key == initialKey } ||
+                                chips.any { it.key == initialKey })))
 
-            return if (isInitialValid) {
-                initialScene
-            } else {
-                briefs.firstOrNull()?.key?.toSceneKey()
-                    ?: chips.firstOrNull()?.key?.toSceneKey()
-                    ?: GoneScene
-            }
+            val scene =
+                if (isInitialValid) {
+                    initialScene
+                } else if (HeadlineHunAnimation.isEnabled && newHasVisibleHun) {
+                    GoneScene
+                } else if (HeadlineHunAnimation.isEnabled && hasHunStateChanged) {
+                    // Since this is the result of a HUN disappearing, prioritize the previous scene
+                    // (which should match the now closed HUN) instead of defaulting to the first
+                    // item.
+                    briefs.firstOrNull { it.key.toSceneKey() == prevScene }?.key?.toSceneKey()
+                        ?: chips.firstOrNull { it.key.toSceneKey() == prevScene }?.key?.toSceneKey()
+                        ?: briefs.firstOrNull()?.key?.toSceneKey()
+                        ?: chips.firstOrNull()?.key?.toSceneKey()
+                        ?: GoneScene
+                } else {
+                    briefs.firstOrNull()?.key?.toSceneKey()
+                        ?: chips.firstOrNull()?.key?.toSceneKey()
+                        ?: GoneScene
+                }
+            val transition =
+                if (HeadlineHunAnimation.isEnabled && hasHunStateChanged) {
+                    HunTransition
+                } else {
+                    DefaultTransition
+                }
+            return Pair(scene, transition)
         }
     }
 }

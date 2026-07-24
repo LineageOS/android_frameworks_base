@@ -28,6 +28,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidPro
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.PROCESS_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.REASON;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.RSS_KB;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.START_SEQ_ID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.SUB_REASON;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.PROCESS_DIED_EVENT;
@@ -1093,6 +1094,7 @@ public final class AppExitInfoTracker {
                 .addField(SUB_REASON, info.getSubReason())
                 .addField(IMPORTANCE, info.getImportance())
                 .addField(HAS_FOREGROUND_SERVICES, info.hasForegroundServices() ? 1 : 0)
+                .addField(START_SEQ_ID, info.getStartSeq())
                 .endNested()
                 .endProto()
                 .emit();
@@ -1197,10 +1199,16 @@ public final class AppExitInfoTracker {
             info = new ApplicationExitInfo();
         }
 
+        final long startSeq;
+        synchronized (app.mService) {
+            startSeq = app.getStartSeq();
+        }
+
         synchronized (mService.mProcLock) {
             final int definingUid = app.getHostingRecord() != null
                     ? app.getHostingRecord().getDefiningUid() : 0;
             info.setPid(app.getPid());
+            info.setStartSeq(startSeq);
             info.setRealUid(app.uid);
             info.setPackageUid(app.info.uid);
             info.setDefiningUid(definingUid > 0 ? definingUid : app.info.uid);

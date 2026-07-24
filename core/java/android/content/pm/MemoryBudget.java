@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -31,13 +32,28 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Memory budget information for an application.
+ * Memory budget information for an application. These are retrieved from &lt;memory-budget&gt;
+ * entries in an app's manifest, and can be obtained through ApplicationInfo.getMemoryBudgets().
  */
-@Hide
+@FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
 @RavenwoodKeepWholeClass
 public final class MemoryBudget implements Parcelable {
+
+    /**
+     * Indicates that this MemoryBudget can apply to a process that is in the foreground (or in a
+     * less important state). This is the default if "state" is not specified in the manifest.
+     */
     public static final int STATE_FOREGROUND = 100;
+
+    /**
+     * Indicates that this MemoryBudget can apply to a process that is perceptible (or in a less
+     * important state).
+     */
     public static final int STATE_PERCEPTIBLE = 200;
+
+    /**
+     * Indicates that this MemoryBudget can apply to a process that is in the background.
+     */
     public static final int STATE_BACKGROUND = 300;
 
     // LINT.IfChange
@@ -47,12 +63,30 @@ public final class MemoryBudget implements Parcelable {
             STATE_BACKGROUND
     })
     @Retention(RetentionPolicy.SOURCE)
+    @Hide
     public @interface State {}
 
+    /**
+     * Indicates that this MemoryBudget is generic, and can apply to any form factor. This is the
+     * default if "feature" is not specified in the manifest.
+     */
     public static final int FEATURE_UNSPECIFIED = 0;
+
+    /**
+     * Indicates that this MemoryBudget applies to the automotive form factor.
+     */
     public static final int FEATURE_AUTOMOTIVE = 1;
+
+    /**
+     * Indicates that this MemoryBudget applies to the TV form factor.
+     */
     public static final int FEATURE_LEANBACK = 2;
+
+    /**
+     * Indicates that this MemoryBudget applies to the watch form factor.
+     */
     public static final int FEATURE_WATCH = 3;
+
     private static final int FEATURE_MAX = FEATURE_WATCH;
 
     @IntDef(prefix = { "FEATURE_" }, value = {
@@ -62,14 +96,19 @@ public final class MemoryBudget implements Parcelable {
         FEATURE_WATCH
     })
     @Retention(RetentionPolicy.SOURCE)
+    @Hide
     public @interface Feature {}
     // LINT.ThenChange(/core/res/res/values/attrs_manifest.xml)
 
     // Upper limits on the values.
+    @Hide
     public static final long MAX_MAXMB = 1024 * 1024L;
+    @Hide
     public static final long MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL = 4096L;
+    @Hide
     public static final long MAX_ADDITIONAL_MB_PER_DENSITY = 4096L;
     // Permit at most 100 budgets in a manifest, to protect against DoS attacks.
+    @Hide
     public static final int MAX_BUDGETS = 100;
 
     private static final long BYTES_PER_MB = 1024 * 1024L;
@@ -104,22 +143,39 @@ public final class MemoryBudget implements Parcelable {
         return result;
     }
 
+    /**
+     * Returns the memory limit (in MiB) that this MemoryBudget represents.
+     */
     public long getMaxMb() {
         return mMaxMb;
     }
 
+    /**
+     * Returns the process state that this MemoryBudget applies to.
+     */
     public @State int getState() {
         return mState;
     }
 
+    /**
+     * Returns the form factor that this MemoryBudget applies to.
+     */
     public @Feature int getFeature() {
         return mFeature;
     }
 
+    /**
+     * Returns the additional bytes per pixel that this MemoryBudget's limit will be raised by.
+     */
     public long getAdditionalBytesPerDisplayPixel() {
         return mAdditionalBytesPerDisplayPixel;
     }
 
+    /**
+     * Returns the additional memory (in MiB) that this MemoryBudget's limit will be raised by, based
+     * on the screen density of the device. The formula used for calculating the additional memory
+     * is (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... }).
+     */
     public long getAdditionalMbPerDensity() {
         return mAdditionalMbPerDensity;
     }
@@ -127,6 +183,7 @@ public final class MemoryBudget implements Parcelable {
     /**
      * Return the name of the state, for debug messages.
      */
+    @Hide
     public static String stateString(int state) {
         return switch (state) {
             case STATE_FOREGROUND -> "foreground";
@@ -139,6 +196,7 @@ public final class MemoryBudget implements Parcelable {
     /**
      * Return the name of the feature, for debug messages.
      */
+    @Hide
     public static String featureString(int feature) {
         return switch (feature) {
             case FEATURE_UNSPECIFIED -> "unspecified";
@@ -152,20 +210,24 @@ public final class MemoryBudget implements Parcelable {
     /**
      * Return whether this is a supported feature.
      */
+    @Hide
     public static boolean supportedFeature(int feature) {
         return feature >= 0 && feature <= FEATURE_MAX;
     }
 
+    @Hide
     public MemoryBudget(long maxMb, @State int state) {
         this(maxMb, state, FEATURE_UNSPECIFIED, 0, 0);
     }
 
+    @Hide
     public MemoryBudget(long maxMb, @State int state, long additionalBytesPerDisplayPixel,
             long additionalMbPerDensity) {
         this(maxMb, state, FEATURE_UNSPECIFIED, additionalBytesPerDisplayPixel,
                 additionalMbPerDensity);
     }
 
+    @Hide
     public MemoryBudget(long maxMb, @State int state, @Feature int feature,
             long additionalBytesPerDisplayPixel, long additionalMbPerDensity) {
         this.mMaxMb = maxMb;
@@ -176,6 +238,7 @@ public final class MemoryBudget implements Parcelable {
         validate();
     }
 
+    @Hide
     public MemoryBudget(@NonNull MemoryBudget orig) {
         this.mMaxMb = orig.mMaxMb;
         this.mState = orig.mState;
@@ -212,7 +275,7 @@ public final class MemoryBudget implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeLong(mMaxMb);
         dest.writeInt(mState);
         dest.writeInt(mFeature);
@@ -269,6 +332,7 @@ public final class MemoryBudget implements Parcelable {
      *
      * The method throws an exception if the list size is at or above MAX_BUDGETS.
      */
+    @Hide
     public static void addBudget(List<MemoryBudget> budgetList, MemoryBudget budget) {
         budgetList.removeIf(b -> b.mState == budget.mState && b.mFeature == budget.mFeature);
         if (budgetList.size() >= MAX_BUDGETS) {

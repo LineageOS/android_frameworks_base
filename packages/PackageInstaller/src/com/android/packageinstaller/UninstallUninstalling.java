@@ -74,7 +74,8 @@ public class UninstallUninstalling extends Activity implements
 
         setFinishOnTouchOutside(false);
 
-        mAppInfo = getIntent().getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO);
+        mAppInfo = getIntent().getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO,
+                ApplicationInfo.class);
         mCallback = getIntent().getParcelableExtra(PackageInstaller.EXTRA_CALLBACK,
                 PackageManager.UninstallCompleteCallback.class);
         mReturnResult = getIntent().getBooleanExtra(Intent.EXTRA_RETURN_RESULT, false);
@@ -85,7 +86,8 @@ public class UninstallUninstalling extends Activity implements
                 boolean allUsers = getIntent().getBooleanExtra(Intent.EXTRA_UNINSTALL_ALL_USERS,
                         false);
                 boolean keepData = getIntent().getBooleanExtra(EXTRA_KEEP_DATA, false);
-                UserHandle user = getIntent().getParcelableExtra(Intent.EXTRA_USER);
+                UserHandle user = getIntent().getParcelableExtra(
+                        Intent.EXTRA_USER, UserHandle.class);
 
                 boolean isCloneUser = false;
                 if (user == null) {

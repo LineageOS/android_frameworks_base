@@ -250,7 +250,6 @@ public final class ContextualMode implements Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -259,7 +258,6 @@ public final class ContextualMode implements Parcelable {
     /**
      * {@inheritDoc}
      */
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mId);

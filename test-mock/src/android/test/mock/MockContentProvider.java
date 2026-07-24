@@ -307,9 +307,8 @@ public class MockContentProvider extends ContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method");
     }
 
-    @Hide
     @Override
-    public Bundle call(String method, String request, Bundle args) {
+    public Bundle call(@NonNull String method, @Nullable String request, @Nullable Bundle args) {
         throw new UnsupportedOperationException("unimplemented mock method call");
     }
 

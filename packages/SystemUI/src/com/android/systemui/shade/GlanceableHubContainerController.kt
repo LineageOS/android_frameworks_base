@@ -33,8 +33,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.annotations.VisibleForTesting
@@ -70,6 +68,8 @@ import com.android.systemui.statusbar.notification.stack.NotificationStackScroll
 import com.android.systemui.util.kotlin.BooleanFlowOperators.anyOf
 import com.android.systemui.util.kotlin.Quad
 import com.android.systemui.util.kotlin.collectFlow
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import java.util.function.Consumer
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -288,7 +288,7 @@ constructor(
         return initView(
             ComposeView(context).apply {
                 repeatWhenAttached {
-                    lifecycleScope.launch {
+                    sysuiLifecycleScope.launch {
                         repeatOnLifecycle(Lifecycle.State.CREATED) {
                             initOnBackPressedDispatcherOwner(this@repeatWhenAttached.lifecycle)
 

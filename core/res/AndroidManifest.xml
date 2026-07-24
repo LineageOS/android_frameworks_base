@@ -3954,6 +3954,16 @@
         android:featureFlag="android.multiuser.hsu_allowlist_activities"
         android:protectionLevel="signature|privileged|development" />
 
+    <!-- Allows an application to launch activities on Login Screen.
+         <p>Protection level: internal|appop
+         @FlaggedApi(android.multiuser.Flags.FLAG_LOGIN_SCREEN_ALLOWLIST_ACTIVITIES_PERMISSION)
+    -->
+    <permission android:name="android.permission.START_ACTIVITIES_ON_LOGIN_SCREEN"
+        android:description="@string/permdesc_startActivitiesOnLoginScreen"
+        android:label="@string/permlab_startActivitiesOnLoginScreen"
+        android:protectionLevel="internal|appop"
+        android:featureFlag="android.multiuser.login_screen_allowlist_activities_permission" />
+
     <!-- Allows an application to access data blobs across users. -->
     <permission android:name="android.permission.ACCESS_BLOBS_ACROSS_USERS"
         android:protectionLevel="signature|privileged|development|role" />
@@ -10875,7 +10885,7 @@
                 android:theme="@style/Theme.Dialog.Alert"
                 android:finishOnCloseSystemDialogs="true"
                 android:excludeFromRecents="true"
-                android:multiprocess="true"
+                android:process=":ui"
                 android:permission="android.permission.SHOW_CUSTOMIZED_RESOLVER"
                 android:exported="true">
             <intent-filter android:priority="100" >

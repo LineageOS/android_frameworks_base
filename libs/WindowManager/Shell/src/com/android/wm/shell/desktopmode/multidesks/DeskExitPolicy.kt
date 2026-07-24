@@ -17,7 +17,6 @@
 package com.android.wm.shell.desktopmode.multidesks
 
 import android.view.Display.DEFAULT_DISPLAY
-import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -27,8 +26,8 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup
 import com.android.wm.shell.shared.desktopmode.DesktopState
 
 /**
- * Represents the possible actions to take on an active desk when there is a trigger event that
- * may cause the desk to be exited (e.g. a task is closed, a desk is removed, etc).
+ * Represents the possible actions to take on an active desk when there is a trigger event that may
+ * cause the desk to be exited (e.g. a task is closed, a desk is removed, etc).
  */
 enum class DeskExitAction {
     /** Do not exit; keep the desk active and empty. */
@@ -111,17 +110,17 @@ class DeskExitPolicy(
         return action
     }
 
-     /**
-     * Calculates the exit action for the [triggerTaskId]'s desk, assuming the task is being
-     * removed from its desk for any reason (e.g. closed, moved to fullscreen, etc) and assuming
-     * the desk is currently active.
+    /**
+     * Calculates the exit action for the [triggerTaskId]'s desk, assuming the task is being removed
+     * from its desk for any reason (e.g. closed, moved to fullscreen, etc) and assuming the desk is
+     * currently active.
      *
      * The calculation takes into account several factors, but the main driver is whether the task
      * was the last task in its desk, which is usually the starting point for whether the desk
      * should be exited (if it is becoming empty) or not (if it has other tasks in it).
      *
-     * When [forceExitDesktop] is [true], the desk will always be exited without regardless of
-     * "last task in desk" status. This is used for case such as changing a desk's task mode to
+     * When [forceExitDesktop] is [true], the desk will always be exited without regardless of "last
+     * task in desk" status. This is used for case such as changing a desk's task mode to
      * fullscreen, which should always result in a desk exit regardless of the number of tasks in
      * the desk.
      *
@@ -161,24 +160,26 @@ class DeskExitPolicy(
 
         val isLastTask =
             triggerTaskId?.let { isOnlyVisibleNonClosingTask(it, deskId, displayId, userId) }
-            ?: false
+                ?: false
 
         // Check whether the desk should be exited at all vs kept active.
-        val shouldExit = when {
-            forceExitDesktop -> true
-            // If the task is not the last task in its desk, we should not exit the desk.
-            // This is true for both primary and secondary displays.
-            !isLastTask -> false
-            // Keep empty desk active in desktop first displays when showing home behind desktop.
-            Flags.keepEmptyDeskActiveInDesktopFirstShowingHome() &&
+        val shouldExit =
+            when {
+                forceExitDesktop -> true
+                // If the task is not the last task in its desk, we should not exit the desk.
+                // This is true for both primary and secondary displays.
+                !isLastTask -> false
+                // Keep empty desk active in desktop first displays when showing home behind
+                // desktop.
+                Flags.keepEmptyDeskActiveInDesktopFirstShowingHome() &&
                     rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId) &&
                     desktopState.shouldShowHomeBehindDesktop(displayId) -> false
-            // If the task is the last task in its desk, we should exit the desk on the primary
-            // display, but not on secondary displays. It is preferable to stay in an empty desk
-            // than in the secondary home launcher that has no workspace and looks like an empty
-            // desk but won't behave like one. See b/448829063.
-            else -> displayId == DEFAULT_DISPLAY
-        }
+                // If the task is the last task in its desk, we should exit the desk on the primary
+                // display, but not on secondary displays. It is preferable to stay in an empty desk
+                // than in the secondary home launcher that has no workspace and looks like an empty
+                // desk but won't behave like one. See b/448829063.
+                else -> displayId == DEFAULT_DISPLAY
+            }
 
         if (!shouldExit) {
             // Don't want to exit the desk, so keep it active and empty.
@@ -197,7 +198,8 @@ class DeskExitPolicy(
 
         // Now that exiting is decided, determine whether to just deactivate or deactivate and
         // remove the desk.
-        val action = if (shouldRemoveDesk(forceRemoveDesk, triggerTaskId, deskId, displayId, userId)) {
+        val action =
+            if (shouldRemoveDesk(forceRemoveDesk, triggerTaskId, deskId, displayId, userId)) {
                 DeskExitAction.DEACTIVATE_AND_REMOVE
             } else {
                 DeskExitAction.DEACTIVATE
@@ -258,14 +260,10 @@ class DeskExitPolicy(
         // TODO: can this be migrated to [DesktopTaskRepository.isOnlyTaskInDesk] instead? Does
         // visibility and non-closing state matter for this?
         val repository = userRepositories.getProfile(userId)
-        return if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-            if (deskId == null) {
-                repository.isOnlyVisibleNonClosingTask(taskId, displayId)
-            } else {
-                repository.isOnlyVisibleNonClosingTaskInDesk(taskId, deskId, displayId)
-            }
+        return if (deskId == null) {
+            repository.isOnlyVisibleNonClosingTask(taskId, displayId)
         } else {
-            repository.isOnlyVisibleNonClosingTask(taskId)
+            repository.isOnlyVisibleNonClosingTaskInDesk(taskId, deskId, displayId)
         }
     }
 

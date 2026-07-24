@@ -2222,8 +2222,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Apps with access to your messages"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"View all"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continue"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"You can now add app lock to multiple apps at once in Settings"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Quickly add and manage app lock anytime. For extra security, you can also limit access to your apps by requiring only biometrics."</string>
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"You can now add app lock to multiple apps at one time"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> is locked. Quickly manage app lock anytime in Settings. For extra security, you can also limit access to your apps by requiring only your biometrics."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Unpause work apps?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Unpause"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Emergency"</string>
@@ -2774,4 +2774,30 @@
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Pasted from <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <skip />
+    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <skip />
+    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
+    <skip />
+    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
+    <skip />
+    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
+    <skip />
+    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
+    <skip />
+    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
 </resources>

@@ -250,7 +250,6 @@ public final class ApfStats implements IpConnectivityLog.Event {
         }
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeLong(durationMs);
@@ -265,7 +264,6 @@ public final class ApfStats implements IpConnectivityLog.Event {
         out.writeInt(maxProgramSize);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

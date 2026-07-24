@@ -44,11 +44,7 @@ impl MapRange {
         let start = max(self.start, other.start);
         let end = min(self.end, other.end);
 
-        if self.name == other.name && start < end {
-            Some(MapRange { start, end, name: self.name.clone() })
-        } else {
-            None
-        }
+        if start < end { Some(MapRange { start, end, name: self.name.clone() }) } else { None }
     }
 
     fn step_by(&self, step: usize) -> std::iter::StepBy<std::ops::Range<u64>> {
@@ -518,5 +514,20 @@ mod tests {
         assert_eq!(ranges[1].start, 0x7f00124000);
         assert_eq!(ranges[1].end, 0x7f00125000);
         assert_eq!(ranges[1].name, "[anonymous]");
+    }
+
+    #[test]
+    fn test_map_range_intersect_differing_names() {
+        let range1 = MapRange {
+            start: 0x7f00123000,
+            end: 0x7f00125000,
+            name: "/system/lib64/libc.so".to_string(),
+        };
+        let range2 =
+            MapRange { start: 0x7f00124000, end: 0x7f00126000, name: "[anonymous]".to_string() };
+
+        let intersection = range1.intersect(&range2).unwrap();
+        assert_eq!(intersection.start, 0x7f00124000);
+        assert_eq!(intersection.end, 0x7f00125000);
     }
 }

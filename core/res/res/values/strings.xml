@@ -1189,6 +1189,11 @@
 
     <!--  Permissions -->
 
+    <!-- Title of an application permission that allows launching activities on Login Screen. -->
+    <string name="permlab_startActivitiesOnLoginScreen">launch activities on the login screen</string>
+    <!-- Description of an application permission that allows launching activities on Login Screen. -->
+    <string name="permdesc_startActivitiesOnLoginScreen">Allows the app to launch activities on the login screen (a neutral space that hosts a dedicated login menu; this is different from the lock screen or user switcher).</string>
+
     <!-- Title of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
     <string name="permlab_statusBar">disable or modify status bar</string>
     <!-- Description of an application permission, listed so the user can choose whether they want to allow the application to do this. -->

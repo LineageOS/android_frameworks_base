@@ -449,7 +449,7 @@ public class JobInfo implements Parcelable {
      * Category indicating the job is for performing app updates by a registered app store.
      * <p>
      * This category can only be used by registered app stores (apps holding the
-     * {@link android.Manifest.permission#INSTALL_PACKAGES_AS_REGISTERED_APP_STORES} permission)
+     * {@link android.Manifest.permission#INSTALL_PACKAGES_AS_REGISTERED_APP_STORE} permission)
      * and will throw a {@link SecurityException} otherwise.
      * <p>
      * This is a hint to the system. The system may choose relaxed throttling and quota policies for
@@ -462,6 +462,7 @@ public class JobInfo implements Parcelable {
      * Attempting to set any of these will result in an {@link IllegalArgumentException} when
      * calling {@link #build()}.
      */
+    @RequiresPermission(android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE)
     @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
     public static final int CATEGORY_APP_UPDATES = 1;
 

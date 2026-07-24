@@ -14,6 +14,8 @@
 // limitations under the License.
 //
 
+// pod-lint-disable: whole-file
+
 package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
     // The package default_visibility specified here is inherited to subpackages that do not
@@ -54,6 +56,7 @@ java_library {
         "com.android.systemui.notifications.intelligence.rules.ui_testlib",
         "com.android.systemui.notifications.stack.emptyshade.ui_testlib",
         "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
+        "com.android.systemui.packagemanager_testlib",
         "com.android.systemui.qs.panels.ui_testlib",
         "com.android.systemui.screencapture.record.control_testlib",
         "com.android.systemui.retail_testlib",

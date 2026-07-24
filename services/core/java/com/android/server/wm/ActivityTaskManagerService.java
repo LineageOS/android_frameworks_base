@@ -1797,6 +1797,13 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 }
             }
             if (ignoreTargetSecurity) {
+                if (UserHandle.getAppId(sourceRecord.app.mUid) != SYSTEM_UID
+                        && checkCallingPermission(Manifest.permission.START_ACTIVITY_AS_CALLER)
+                                != PERMISSION_GRANTED) {
+                    throw new SecurityException(
+                            "ignoreTargetSecurity requires SYSTEM_UID host or "
+                                    + "START_ACTIVITY_AS_CALLER");
+                }
                 if (intent.getComponent() == null) {
                     throw new SecurityException(
                             "Component must be specified with ignoreTargetSecurity");
@@ -3677,7 +3684,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
      * Binder IPC calls go through the public entry point.
      * This can be called with or without the global lock held.
      */
-    private static int checkCallingPermission(String permission) {
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    static int checkCallingPermission(String permission) {
         return checkPermission(
                 permission, Binder.getCallingPid(), Binder.getCallingUid());
     }

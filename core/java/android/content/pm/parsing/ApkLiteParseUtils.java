@@ -22,6 +22,7 @@ import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.admin.DeviceAdminReceiver;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -857,8 +858,8 @@ public class ApkLiteParseUtils {
         }
 
         final boolean isRegisteredAppStoreCandidate = isRegisteredAppStoreCandidate(
-                parsedReceiverResult, parsedActivityResult, parsedUsesPermissionResult,
-                targetSdkVersion);
+                packageSplit.first, parsedReceiverResult, parsedActivityResult,
+                parsedUsesPermissionResult, targetSdkVersion);
 
         return input.success(
                 new ApkLite(codePath, packageSplit.first, packageSplit.second, isFeatureSplit,
@@ -1056,36 +1057,70 @@ public class ApkLiteParseUtils {
         }
     }
 
-    private static boolean isRegisteredAppStoreCandidate(ParsedReceiverResult parsedReceiverResult,
-            ParsedActivityResult parsedActivityResult,
-            ParsedUsesPermissionResult parsedUsesPermissionResult,
+    private static boolean isRegisteredAppStoreCandidate(
+            @Nullable String packageName,
+            @Nullable ParsedReceiverResult parsedReceiverResult,
+            @Nullable ParsedActivityResult parsedActivityResult,
+            @Nullable ParsedUsesPermissionResult parsedUsesPermissionResult,
             int targetSdkVersion) {
+        if (packageName == null
+                || parsedUsesPermissionResult == null
+                || parsedReceiverResult == null
+                || parsedActivityResult == null
+                || !parsedUsesPermissionResult.mUsesInstallPackagesAsRegisteredAppStorePermission) {
+            return false;
+        }
         if (!android.permission.flags.Flags.registeredAppStore()) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but registeredAppStore flag is disabled");
             return false;
         }
         if (targetSdkVersion < SDK_VERSION - 1) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but targetSdkVersion (" + targetSdkVersion + ") is lower than required ("
+                    + (SDK_VERSION - 1) + ")");
             return false;
         }
         if (!parsedReceiverResult.mHasUnarchivePackageReceiver) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but is missing an unarchive package broadcast receiver");
             return false;
         }
         if (!parsedActivityResult.mHasLauncherActivity) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but is missing a launcher activity");
             return false;
         }
         if (!parsedActivityResult.mHasShowAppInfoActivity) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but is missing an ACTION_SHOW_APP_INFO activity");
             return false;
         }
         if (!parsedActivityResult.mHasSessionDetailsActivity) {
-            return false;
-        }
-        if (!parsedUsesPermissionResult.mUsesInstallPackagesAsRegisteredAppStorePermission) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but is missing an ACTION_VIEW_SESSION_DETAILS activity");
             return false;
         }
         if (!parsedUsesPermissionResult.mUsesPostNotificationsPermission) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but is missing POST_NOTIFICATIONS permission");
             return false;
         }
-        return parsedUsesPermissionResult.mUsesRequestInstallPackagesPermission
-                || parsedUsesPermissionResult.mUsesInstallPackagesPermission;
+        if (!parsedUsesPermissionResult.mUsesRequestInstallPackagesPermission
+                && !parsedUsesPermissionResult.mUsesInstallPackagesPermission) {
+            Slog.w(TAG, "Package " + packageName + " declares "
+                    + PERMISSION_INSTALL_PACKAGES_AS_REGISTERED_APP_STORE
+                    + ", but is missing REQUEST_INSTALL_PACKAGES or INSTALL_PACKAGES permission");
+            return false;
+        }
+        return true;
     }
 
     public static ParseResult<Pair<String, String>> parsePackageSplitNames(ParseInput input,

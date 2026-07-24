@@ -17,6 +17,7 @@
 package com.android.systemui.media.dialog.ui.model
 
 import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
 
 /**
  * MediaItem represents an item in OutputSwitcher list (could be a MediaDevice, a device group, or a
@@ -34,15 +35,22 @@ sealed class MediaItem {
         val subtitle: String? = null,
         /** Optional drawable to show as an icon representing this item. */
         val icon: Drawable? = null,
-        /** The membership state of the device in the active group. */
-        val selectionAndGroupMemberState: SelectionAndGroupMemberState =
-            SelectionAndGroupMemberState.UNSELECTED_FIXED,
-        /** Whether or not the item is currently connected. */
-        val isConnected: Boolean = false,
+        /** The connection state of the device. */
+        val connectionState: ConnectionState = ConnectionState.DISCONNECTED,
+        /** The group button state of the device. */
+        val groupButtonState: GroupButtonState = GroupButtonState.NONE,
         /** Whether this item is an input device (rather than an output device). */
         val isInputDevice: Boolean = false,
         /** Whether this output device is expected to be muted during a transition. */
         val isMutingExpectedDevice: Boolean = false,
+
+        // Route Listing Preference (RLP) properties
+        /** The status icon resource ID to represent device status. */
+        @get:DrawableRes val statusIconResId: Int? = null,
+        /** The action to trigger when the item row is clicked. */
+        val clickAction: DeviceClickAction = DeviceClickAction.None,
+        /** Whether the device is disabled (e.g. grayed out in UI). */
+        val isDisabled: Boolean = false,
 
         // TODO: b/522589810 - Re-add ongoing session properties using an Enum
         //  to accurately represent the UI state. It should be the UI side of
@@ -86,19 +94,36 @@ sealed class MediaItem {
     ) : MediaItem()
 }
 
-/** Represents the selection and group membership state of an item in the device list. */
-enum class SelectionAndGroupMemberState {
-    /** The device is the single selected active device, and grouping is not active. */
-    SELECTED_NONE,
-    /** The device is selected as a member of the group and can be removed. */
-    SELECTED_REMOVABLE,
-    /** The device is selected as a member of the group but cannot be removed. */
-    SELECTED_FIXED,
-    /**
-     * The device is not selected and not groupable (single device playback or grouping
-     * unavailable).
-     */
-    UNSELECTED_FIXED,
-    /** The device is not in the group but can be added. */
-    UNSELECTED_ADDABLE,
+/** Represents the possible click actions for a media device row. */
+sealed class DeviceClickAction {
+    /** The row is disabled or has no click action. */
+    object None : DeviceClickAction()
+
+    /** Standard transfer of audio playback to this device. */
+    object Transfer : DeviceClickAction()
+
+    /** Opens the app-specific routing activity for this device. */
+    data class GoToApp(val routeId: String) : DeviceClickAction()
+
+    /** Cancels the mute await connection. */
+    object CancelMuteAwait : DeviceClickAction()
+}
+
+/** Represents the connection state of a media device. */
+enum class ConnectionState {
+    DISCONNECTED,
+    CONNECTING,
+    CONNECTED,
+}
+
+/** Represents the group management button state of a media device row. */
+enum class GroupButtonState {
+    /** The device is currently selected and can be removed from the active group playback. */
+    REMOVE,
+
+    /** The device is not currently selected but is selectable to be added to the active group. */
+    ADD,
+
+    /** Group management is not applicable or not allowed for this device. */
+    NONE,
 }

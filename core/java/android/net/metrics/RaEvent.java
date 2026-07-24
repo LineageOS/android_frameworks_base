@@ -77,7 +77,6 @@ public final class RaEvent implements IpConnectivityLog.Event {
         dnsslLifetime           = in.readLong();
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeLong(routerLifetime);
@@ -88,7 +87,6 @@ public final class RaEvent implements IpConnectivityLog.Event {
         out.writeLong(dnsslLifetime);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

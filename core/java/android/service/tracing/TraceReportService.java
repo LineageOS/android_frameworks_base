@@ -144,7 +144,6 @@ public class TraceReportService extends Service {
     /**
      * Returns an IBinder for handling binder calls from system_server.
      */
-    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@NonNull Intent intent) {

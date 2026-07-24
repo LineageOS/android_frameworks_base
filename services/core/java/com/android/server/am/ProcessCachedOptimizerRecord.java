@@ -119,6 +119,12 @@ public final class ProcessCachedOptimizerRecord {
     private boolean mPendingFreeze;
 
     /**
+     * Token representing a pending zram writeback operation.
+     */
+    @GuardedBy("mProcLock")
+    private Object mPendingWritebackToken;
+
+    /**
      * This is the soonest the process can be allowed to freeze, in uptime millis
      */
     @GuardedBy("mProcLock")
@@ -298,6 +304,16 @@ public final class ProcessCachedOptimizerRecord {
     @GuardedBy("mProcLock")
     boolean isPendingFreeze() {
         return mPendingFreeze;
+    }
+
+    @GuardedBy("mProcLock")
+    Object getPendingWritebackToken() {
+        return mPendingWritebackToken;
+    }
+
+    @GuardedBy("mProcLock")
+    void setPendingWritebackToken(Object token) {
+        mPendingWritebackToken = token;
     }
 
     void addFrozenProcessListener(Executor executor, FrozenProcessListener listener) {

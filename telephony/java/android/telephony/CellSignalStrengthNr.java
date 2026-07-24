@@ -336,7 +336,6 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(mCsiRsrp);

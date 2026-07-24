@@ -53,7 +53,7 @@ class FakeAppContentsViewModel(
     }
 
     override fun createViewModelFor(item: CaptureItem): AppContentViewModel =
-        fakeViewModelFactory.create(item as ScreenCaptureAppContent)
+        fakeViewModelFactory.create(item as ScreenCaptureAppContent, 24)
 
     fun setAppContents(appContents: List<ScreenCaptureAppContent>?) {
         fakeAppContents.value = appContents

@@ -93,8 +93,7 @@ public class TaskViewTransitionsTest extends ShellTestCase {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(
-                FLAG_ENABLE_BUBBLE_ANYTHING, FLAG_FIX_TASK_VIEW_ROTATION_BOUNDS);
+        return FlagsParameterization.allCombinationsOf(FLAG_FIX_TASK_VIEW_ROTATION_BOUNDS);
     }
 
     @Mock

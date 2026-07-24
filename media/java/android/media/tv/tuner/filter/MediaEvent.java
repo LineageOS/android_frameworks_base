@@ -18,7 +18,6 @@ package android.media.tv.tuner.filter;
 
 import android.annotation.BytesLong;
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -303,7 +302,6 @@ public class MediaEvent extends FilterEvent {
     /**
      * Finalize the MediaEvent object.
      */
-    @Hide
     @Override
     protected void finalize() {
         release();

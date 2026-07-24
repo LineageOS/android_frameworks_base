@@ -360,7 +360,6 @@ public class AudioMixingRule implements Parcelable {
         return false;
     }
 
-    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

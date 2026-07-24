@@ -198,13 +198,29 @@ public class BroadcastHistory {
         // So don't change the incoming record directly.
         final BroadcastRecord historyRecord = original.maybeStripForHistory();
 
+        final BroadcastRecord evicted = mBroadcastHistory[mHistoryNext];
+        if (evicted != null) {
+            addSummaryToHistoryLocked(evicted);
+        }
+
         mBroadcastHistory[mHistoryNext] = historyRecord;
         mHistoryNext = ringAdvance(mHistoryNext, 1, mMaxBroadcastHistory);
+    }
 
-        mBroadcastSummaryHistory[mSummaryHistoryNext] = historyRecord.intent;
-        mSummaryHistoryEnqueueTime[mSummaryHistoryNext] = historyRecord.enqueueClockTime;
-        mSummaryHistoryDispatchTime[mSummaryHistoryNext] = historyRecord.dispatchClockTime;
-        mSummaryHistoryFinishTime[mSummaryHistoryNext] = System.currentTimeMillis();
+    private void addSummaryToHistoryLocked(@NonNull BroadcastRecord r) {
+        if (mMaxBroadcastSummaryHistory <= 0) {
+            return;
+        }
+        mBroadcastSummaryHistory[mSummaryHistoryNext] = r.intent;
+        mSummaryHistoryEnqueueTime[mSummaryHistoryNext] = r.enqueueClockTime;
+        mSummaryHistoryDispatchTime[mSummaryHistoryNext] = r.dispatchClockTime;
+        // Derive the wall-clock finish time by adding the monotonic duration
+        // (finishTime - dispatchTime) to the wall-clock dispatch time.
+        // This ensures the summary duration is accurate even if the system
+        // clock changes during execution. Fall back to dispatch time if not finished.
+        mSummaryHistoryFinishTime[mSummaryHistoryNext] = (r.finishTime > 0 && r.dispatchTime > 0)
+                ? r.dispatchClockTime + (r.finishTime - r.dispatchTime)
+                : r.dispatchClockTime;
         mSummaryHistoryNext = ringAdvance(mSummaryHistoryNext, 1, mMaxBroadcastSummaryHistory);
     }
 
@@ -357,10 +373,6 @@ public class BroadcastHistory {
                 "  Historical Self-Broadcast #");
 
         if (dumpPackage == null && dumpIntentAction == null) {
-            int lastIndex = mSummaryHistoryNext;
-            int ringIndex = lastIndex;
-            boolean printed = false;
-
             int historyCount = 0;
             for (BroadcastRecord r : mBroadcastHistory) {
                 if (r != null) {
@@ -370,22 +382,11 @@ public class BroadcastHistory {
             // Start numbering summary entries from where complete history left off.
             int i = historyCount - 1;
 
-            if (dumpAll) {
-                printed = false;
-                i = -1;
-            } else {
-                // roll over the 'i' full dumps that have already been issued
-                for (int j = i; j > 0 && ringIndex != lastIndex;) {
-                    ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
-                    BroadcastRecord r = mBroadcastHistory[ringIndex];
-                    if (r == null) {
-                        continue;
-                    }
-                    j--;
-                }
-            }
-            // done skipping; dump the remainder of the ring. 'i' is still the ordinal within
-            // the overall broadcast history.
+            int lastIndex = mSummaryHistoryNext;
+            int ringIndex = lastIndex;
+            boolean printed = false;
+            int dumpedSummaryCount = 0;
+
             do {
                 ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
                 Intent intent = mBroadcastSummaryHistory[ringIndex];
@@ -400,10 +401,11 @@ public class BroadcastHistory {
                     pw.println("  Historical broadcasts summary:");
                     printed = true;
                 }
-                if (!dumpAll && i >= 50) {
+                if (!dumpAll && dumpedSummaryCount >= 50) {
                     pw.println("  ...");
                     break;
                 }
+                dumpedSummaryCount++;
                 i++;
                 pw.print("  #"); pw.print(i); pw.print(": ");
                 pw.println(intent.toShortString(false, true, true, false));

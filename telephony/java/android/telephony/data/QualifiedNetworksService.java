@@ -428,7 +428,6 @@ public abstract class QualifiedNetworksService extends Service {
     @NonNull
     public abstract NetworkAvailabilityProvider onCreateNetworkAvailabilityProvider(int slotIndex);
 
-    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if (intent == null || !QUALIFIED_NETWORKS_SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -438,14 +437,12 @@ public abstract class QualifiedNetworksService extends Service {
         return mBinder;
     }
 
-    @Hide
     @Override
     public boolean onUnbind(Intent intent) {
         mHandler.obtainMessage(QNS_REMOVE_ALL_NETWORK_AVAILABILITY_PROVIDERS).sendToTarget();
         return false;
     }
 
-    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quit();

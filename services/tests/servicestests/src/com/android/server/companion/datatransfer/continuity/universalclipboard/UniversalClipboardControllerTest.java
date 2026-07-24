@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -30,15 +31,18 @@ import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.content.ContentResolver;
+import android.content.res.Resources;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
 
-
+import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipAccessedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
@@ -62,15 +66,25 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Mock private IncomingClipDataTransferManager mMockIncomingClipDataTransferManager;
     @Mock private OutgoingClipDataTransferManager mMockOutgoingClipDataTransferManager;
+    @Mock private ClipboardWrapper mMockClipboardWrapper;
+    @Mock private ToastPresenter mMockToastPresenter;
+    @Mock private Resources mResources;
+    @Mock private ContentResolver mMockContentResolver;
 
     @Before
     public void setUp() throws Exception {
+        when(mMockContext.getResources()).thenReturn(mResources);
+        when(mMockContext.getContentResolver()).thenReturn(mMockContentResolver);
+
         mUniversalClipboardController =
                 new UniversalClipboardController(
+                        mMockContext,
                         USER_ID,
                         mMockTaskContinuityMessenger,
+                        mMockClipboardWrapper,
                         mMockIncomingClipDataTransferManager,
-                        mMockOutgoingClipDataTransferManager);
+                        mMockOutgoingClipDataTransferManager,
+                        mMockToastPresenter);
     }
 
     @Test
@@ -81,7 +95,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ClipData clipData = ClipData.newPlainText("label", text);
 
         mUniversalClipboardController.sendClip(clipData);
-
+        verify(mMockOutgoingClipDataTransferManager, never())
+                .sendClipItemToAssociation(anyInt(), any(), anyInt());
         verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
     }
 
@@ -142,9 +157,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                 .thenReturn(List.of(association));
 
         ClipData clipData = ClipData.newPlainText("label", "text content");
-        PersistableBundle extras = new PersistableBundle();
-        extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
-        clipData.getDescription().setExtras(extras);
+        clipData.getDescription().setIsRemoteClipboard(true);
 
         mUniversalClipboardController.sendClip(clipData);
 
@@ -218,5 +231,73 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         verify(mMockOutgoingClipDataTransferManager)
                 .sendClipItemToAssociation(associationId, request.description(), request.itemId());
+    }
+
+    @Test
+    public void testOnAccessedEventReceived_showsClipAccessedToast() throws Exception {
+        int associationId = 1;
+        UniversalClipboardClipAccessedMessage accessedEvent =
+                new UniversalClipboardClipAccessedMessage.Builder()
+                        .setDeviceName("Remote Device")
+                        .setAppName("com.example.app")
+                        .setTimestamp(System.currentTimeMillis())
+                        .setAccessType(android.companion.UniversalClipboardClipAccessedMessage.APP)
+                        .build();
+        mUniversalClipboardController.onMessageReceived(
+                associationId,
+                new TaskContinuityMessage.Builder()
+                        .setData(accessedEvent)
+                        .build());
+        verify(mMockToastPresenter).showClipAccessedToast(accessedEvent);
+    }
+
+    @Test
+    public void testOnPrimaryClipAccessed_sendsMessage() throws Exception {
+        mUniversalClipboardController.enable();
+        int associationId = 1;
+        String packageName = "com.example.app";
+        String appName = "Example App";
+
+        RemoteClipState mockRemoteClipState =
+                new RemoteClipState(associationId, new ClipDescription("label", new String[0]));
+        when(mMockClipboardWrapper.getRemoteClipStateToNotify(eq(packageName), eq(0)))
+                .thenReturn(mockRemoteClipState);
+
+        android.content.pm.ApplicationInfo appInfo = new android.content.pm.ApplicationInfo();
+        appInfo.packageName = packageName;
+        when(mMockPackageManager.getApplicationInfoAsUser(eq(packageName), anyInt(), anyInt()))
+                .thenReturn(appInfo);
+        when(mMockPackageManager.getApplicationLabel(eq(appInfo))).thenReturn(appName);
+
+        mUniversalClipboardController.onPrimaryClipAccessed(packageName, 0);
+
+        ArgumentCaptor<TaskContinuityMessage> messageCaptor =
+                ArgumentCaptor.forClass(TaskContinuityMessage.class);
+        verify(mMockTaskContinuityMessenger)
+                .sendMessage(eq(associationId), messageCaptor.capture());
+
+        UniversalClipboardClipAccessedMessage sentEvent =
+                (UniversalClipboardClipAccessedMessage) messageCaptor.getValue().data();
+        assertThat(sentEvent).isNotNull();
+        assertThat(sentEvent.appName()).isEqualTo(appName);
+        assertThat(sentEvent.accessType())
+                .isEqualTo(android.companion.UniversalClipboardClipAccessedMessage.APP);
+    }
+
+    @Test
+    public void testOnPrimaryClipAccessed_ignoresIgnoredFlags() throws Exception {
+        mUniversalClipboardController.enable();
+        int associationId = 1;
+
+        when(mMockClipboardWrapper.getRemoteClipStateToNotify(
+                        eq("com.example.app"), eq(ClipboardManagerInternal.FLAG_CLIP_ACCESS_IME)))
+                .thenReturn(null);
+
+        // Call with ignored flag (e.g. IME)
+        mUniversalClipboardController.onPrimaryClipAccessed(
+                "com.example.app", ClipboardManagerInternal.FLAG_CLIP_ACCESS_IME);
+
+        // Verify NO message sent
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(eq(associationId), any());
     }
 }

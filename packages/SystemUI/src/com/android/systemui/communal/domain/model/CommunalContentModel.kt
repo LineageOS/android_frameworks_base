@@ -22,7 +22,6 @@ import android.content.ComponentName
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.widget.RemoteViews
-import com.android.systemui.Flags.communalResponsiveGrid
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import java.util.UUID
 
@@ -36,7 +35,7 @@ sealed interface CommunalContentModel {
 
     /** The minimum size content can be resized to. */
     val minSize: CommunalContentSize
-        get() = fixedHalfOrResponsiveSize()
+        get() = defaultResponsiveSize()
 
     /**
      * A type of communal content is ongoing / live / ephemeral, and can be sized and ordered
@@ -44,13 +43,8 @@ sealed interface CommunalContentModel {
      */
     sealed interface Ongoing : CommunalContentModel {
         override var size: CommunalContentSize
-        override val minSize
-            get() =
-                if (communalResponsiveGrid()) {
-                    CommunalContentSize.Responsive(1)
-                } else {
-                    CommunalContentSize.FixedSize.THIRD
-                }
+        override val minSize: CommunalContentSize
+            get() = CommunalContentSize.Responsive(1)
 
         /** Timestamp in milliseconds of when the content was created. */
         val createdTimestampMillis: Long
@@ -107,7 +101,7 @@ sealed interface CommunalContentModel {
         override val key: String = KEY.widgetPlaceholder()
         // Same as widget size.
         override val size: CommunalContentSize
-            get() = fixedHalfOrResponsiveSize()
+            get() = defaultResponsiveSize()
     }
 
     /** An empty spacer to reserve space in the grid. */
@@ -120,7 +114,7 @@ sealed interface CommunalContentModel {
         override val key: String = KEY.CTA_TILE_IN_VIEW_MODE_KEY
         // Same as widget size.
         override val size: CommunalContentSize
-            get() = fixedHalfOrResponsiveSize()
+            get() = defaultResponsiveSize()
     }
 
     class Tutorial(id: Int, override var size: CommunalContentSize) : CommunalContentModel {
@@ -131,15 +125,15 @@ sealed interface CommunalContentModel {
         smartspaceTargetId: String,
         val remoteViews: RemoteViews,
         override val createdTimestampMillis: Long,
-        override var size: CommunalContentSize = fixedHalfOrResponsiveSize(),
+        override var size: CommunalContentSize = defaultResponsiveSize(),
     ) : Ongoing {
         override val key = KEY.smartspace(smartspaceTargetId)
     }
 
     class Umo(
         override val createdTimestampMillis: Long,
-        override var size: CommunalContentSize = fixedHalfOrResponsiveSize(),
-        override var minSize: CommunalContentSize = fixedHalfOrResponsiveSize(),
+        override var size: CommunalContentSize = defaultResponsiveSize(),
+        override var minSize: CommunalContentSize = defaultResponsiveSize(),
     ) : Ongoing {
         override val key = KEY.umo()
     }
@@ -188,9 +182,4 @@ sealed interface CommunalContentModel {
     fun isLiveContent() = this is Smartspace || this is Umo
 }
 
-private fun fixedHalfOrResponsiveSize() =
-    if (communalResponsiveGrid()) {
-        CommunalContentSize.Responsive(1)
-    } else {
-        CommunalContentSize.FixedSize.HALF
-    }
+private fun defaultResponsiveSize() = CommunalContentSize.Responsive(1)

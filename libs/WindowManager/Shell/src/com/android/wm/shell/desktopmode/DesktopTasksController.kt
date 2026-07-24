@@ -74,7 +74,6 @@ import android.window.DesktopExperienceFlags
 import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import android.window.DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY
 import android.window.DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX
-import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
 import android.window.RemoteTransition
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import android.window.TaskSnapshotManager
@@ -2127,11 +2126,11 @@ class DesktopTasksController(
             wct.startTask(
                 taskId,
                 createActivityOptionsForStartTask(
-                    deskId = deskId,
-                    desksOrganizer = desksOrganizer,
-                    launchBounds = initialBounds,
-                )
-                .toBundle(),
+                        deskId = deskId,
+                        desksOrganizer = desksOrganizer,
+                        launchBounds = initialBounds,
+                    )
+                    .toBundle(),
             )
         }
 
@@ -4341,19 +4340,17 @@ class DesktopTasksController(
             wct.reorder(wallpaperActivityToken, /* onTop= */ true)
             return
         }
-        val intent = Intent(context, DesktopWallpaperActivity::class.java)
-        if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-        }
+        val intent =
+            Intent(context, DesktopWallpaperActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            }
         val options =
             ActivityOptions.makeBasic().apply {
                 launchWindowingMode = WINDOWING_MODE_FULLSCREEN
                 pendingIntentBackgroundActivityStartMode =
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
-                if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-                    launchDisplayId = displayId
-                }
+                launchDisplayId = displayId
             }
         val pendingIntent =
             PendingIntent.getActivity(
@@ -8467,7 +8464,6 @@ class DesktopTasksController(
             taskId: Int,
             deskId: Int,
             transitionSource: DesktopModeTransitionSource,
-            remoteTransition: RemoteTransition?,
             callback: IMoveToDeskCallback?,
         ) {
             executeRemoteCallWithTaskPermission(controller, "moveTaskToDesk") { c ->
@@ -8502,7 +8498,6 @@ class DesktopTasksController(
                     c.shellController.isOverviewVisible(repository.getDisplayForDesk(deskId))
                 val isDragAndDrop =
                     com.android.launcher3.Flags.enableTasksDragAndDropInOverview() &&
-                        remoteTransition == null &&
                         isOverviewVisible
 
                 val started =
@@ -8511,7 +8506,6 @@ class DesktopTasksController(
                         deskId = deskId,
                         userId = userId,
                         transitionSource = transitionSource,
-                        remoteTransition = remoteTransition,
                         moveToDeskCallback = callback,
                         activateDesk = !isDragAndDrop,
                     )

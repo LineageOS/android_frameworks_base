@@ -948,7 +948,6 @@ public class SecurityLog {
             }
         };
 
-        @Hide
         @Override
         public boolean equals(@Nullable Object o) {
             if (this == o) return true;
@@ -957,7 +956,6 @@ public class SecurityLog {
             return mEvent.equals(other.mEvent) && mId == other.mId;
         }
 
-        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(mEvent, mId);

@@ -20,13 +20,14 @@ import static android.app.admin.DevicePolicyManager.DEVICE_OWNER;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.admin.UnsupportedHardwareException;
+import android.app.admin.DevicePolicyManager;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Security;
 import android.app.admin.policy.SystemPolicies;
+import android.os.ServiceSpecificException;
 import android.os.UserManager;
 
 import com.android.internal.util.Preconditions;
@@ -188,7 +189,9 @@ public class PolicyHandlerFactory {
                             return;
                         }
                         if (!delegate.isMteSupported()) {
-                            throw new UnsupportedHardwareException("device does not support MTE");
+                            throw new ServiceSpecificException(
+                                    DevicePolicyManager.ERROR_MTE_UNSUPPORTED,
+                                    "device does not support MTE");
                         }
                         // DISABLED setting is restricted to device owner. If we want to allow this
                         // in the future, it should be done with a separate permission.

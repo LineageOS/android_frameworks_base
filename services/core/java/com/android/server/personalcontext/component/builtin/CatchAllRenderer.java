@@ -15,13 +15,12 @@
  */
 
 package com.android.server.personalcontext.component.builtin;
-
 import android.annotation.Hide;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.destination.CatchAllDestinationSpec;
+import android.service.personalcontext.destination.LegacyCatchAllDestinationSpec;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
-import android.service.personalcontext.insight.destination.LegacyCatchAllDestinationSpec;
 import android.util.Log;
 
 import androidx.annotation.NonNull;

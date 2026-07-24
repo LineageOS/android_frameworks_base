@@ -22,6 +22,7 @@ import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.content.ClipData;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
@@ -85,7 +86,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param targetUid the UID of the target (capturing) app attempting to capture the screen
      * @return the {@link DataLeakPreventionVerdict} indicating if it is allowed
      */
-    public abstract DataLeakPreventionVerdict isScreenCaptureAllowed(
+    public abstract DataLeakPreventionVerdict checkScreenCaptureAction(
             @NonNull List<Integer> sourceUids, int targetUid);
 
     /**
@@ -97,7 +98,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param userId the ID of the user to check
      * @return {@code true} if screen capture is allowed, {@code false} otherwise
      */
-    public abstract boolean isScreenCaptureAllowed(@UserIdInt int userId);
+    public abstract boolean checkScreenCaptureAction(@UserIdInt int userId);
 
     /**
      * Sets whether screen capture is disallowed for a user.
@@ -115,8 +116,8 @@ public abstract class DataLeakPreventionManagerInternal {
      * Returns the {@link DataLeakPreventionVerdict} indicating whether the screen recording session
      * is allowed by the Data Leak Prevention policy.
      *
-     * <p>This is the same as {@link #isScreenCaptureAllowed(List, int)} with additional information
-     * of the recording session state.
+     * <p>This is the same as {@link #checkScreenCaptureAction(List, int)} with additional
+     * information of the recording session state.
      *
      * @param sourceUids the list of UIDs of the applications whose windows are currently visible in
      *     the recording
@@ -124,7 +125,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param sessionState the current state of the recording session (START, UPDATE, STOP)
      * @return the {@link DataLeakPreventionVerdict}
      */
-    public abstract DataLeakPreventionVerdict isScreenRecordingAllowed(
+    public abstract DataLeakPreventionVerdict checkScreenRecordingAction(
             @NonNull List<Integer> sourceUids,
             int targetUid,
             @ScreenRecordingSessionState int sessionState);
@@ -141,8 +142,8 @@ public abstract class DataLeakPreventionManagerInternal {
     /**
      * Checks if the clip data requires a read check against Data Leak Prevention policies.
      *
-     * <p>This method must be called before {@link #precheckClipboardRead(String, int, String)} or
-     * {@link #checkClipboardRead(String, int, String, boolean)}.
+     * <p>This method must be called before {@link #precheckClipboardReadAction(String, int,
+     * String)} or {@link #checkClipboardReadAction(String, int, String, boolean)}.
      *
      * @param userId the ID of the user
      * @param sourcePackage the package name of the application the data is being copied from
@@ -167,7 +168,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return true if the clipboard read operation should be allowed or warned due to Data Leak
      *     Prevention policies, false otherwise
      */
-    public abstract boolean precheckClipboardRead(
+    public abstract boolean precheckClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage);
@@ -186,7 +187,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
      *     policies, false otherwise
      */
-    public abstract boolean checkClipboardRead(
+    public abstract boolean checkClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage);
@@ -218,4 +219,24 @@ public abstract class DataLeakPreventionManagerInternal {
      */
     public abstract DataLeakPreventionVerdict checkContentUriPermissionCheck(
             @NonNull Uri uri, int targetUid, @Nullable Bundle extras);
+
+    /**
+     * Evaluates whether an intent sharing action (such as an activity launch or a result Intent) is
+     * allowed under Data Leak Prevention policies.
+     *
+     * @param sourceUserId the ID of the user owning the application launching the activity or
+     *     returning the result
+     * @param sourcePackage the package name of the source application providing the intent
+     * @param targetUserId the ID of the user profile where the target application will run or
+     *     receive the result
+     * @param targetPackage the package name of the target application receiving the intent
+     * @param intent the {@link Intent} being tested for potential data transfer
+     * @return the {@link DataLeakPreventionVerdict} indicating if the intent sharing is allowed
+     */
+    public abstract DataLeakPreventionVerdict checkIntentSharingAction(
+            @UserIdInt int sourceUserId,
+            @Nullable String sourcePackage,
+            @UserIdInt int targetUserId,
+            @Nullable String targetPackage,
+            @Nullable Intent intent);
 }

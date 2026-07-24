@@ -218,7 +218,7 @@ fun Expandable(
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
-    useModifierBasedImplementation: Boolean = true,
+    useModifierBasedImplementation: Boolean = false,
     defaultMinSize: Boolean = true,
     content: @Composable (Expandable) -> Unit,
 ) {

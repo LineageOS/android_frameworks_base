@@ -10810,6 +10810,9 @@ public class WindowManagerService extends IWindowManager.Stub
     void updateEmbeddedWindowFocusIfNeeded(InputTarget lastTarget, InputTarget newTarget) {
         if (lastTarget instanceof EmbeddedWindowController.EmbeddedWindow ew) {
             ew.updatePotentialHostWhileFocus(null);
+            if (Flags.delegateEmbeddedWindowFocusToHost()) {
+                ew.setIsFocused(false);
+            }
         }
         if (newTarget instanceof EmbeddedWindowController.EmbeddedWindow ew) {
             final int displayId = ew.mDisplayId;
@@ -10817,6 +10820,9 @@ public class WindowManagerService extends IWindowManager.Stub
             WindowState focusWindow = displayContent == null
                     ? null : displayContent.mCurrentFocus;
             ew.updatePotentialHostWhileFocus(focusWindow);
+            if (Flags.delegateEmbeddedWindowFocusToHost()) {
+                ew.setIsFocused(true);
+            }
         }
     }
 
@@ -10856,6 +10862,9 @@ public class WindowManagerService extends IWindowManager.Stub
             WindowState focusWindow = displayContent == null
                     ? null : displayContent.findFocusedWindow();
             embeddedWindow.updatePotentialHostWhileFocus(grantFocus ? focusWindow : null);
+            if (Flags.delegateEmbeddedWindowFocusToHost()) {
+                embeddedWindow.setIsFocused(grantFocus);
+            }
             if (grantFocus) {
                 t.setFocusedWindow(inputToken, embeddedWindow.toString(), displayId,
                         View.FOCUS_UNDEFINED).apply();
@@ -10876,6 +10885,9 @@ public class WindowManagerService extends IWindowManager.Stub
                 EventLog.writeEvent(LOGTAG_INPUT_FOCUS,
                         "Focus request " + focusWindow,
                         "reason=grantEmbeddedWindowFocus(false)");
+            }
+            if (displayContent != null) {
+                displayContent.getInputMonitor().updateInputWindowsLw(true);
             }
             ProtoLog.v(WM_DEBUG_FOCUS, "grantEmbeddedWindowFocus win=%s grantFocus=%b",
                     embeddedWindow, grantFocus);
@@ -10916,11 +10928,14 @@ public class WindowManagerService extends IWindowManager.Stub
                         "Transfer focus request " + hostWindow,
                         "reason=grantEmbeddedWindowFocus(false)");
             }
+            embeddedWindow.updatePotentialHostWhileFocus(grantFocus ? hostWindow : null);
+            if (Flags.delegateEmbeddedWindowFocusToHost()) {
+                embeddedWindow.setIsFocused(grantFocus);
+            }
             DisplayContent dc = mRoot.getDisplayContent(hostWindow.getDisplayId());
             if (dc != null) {
                 dc.getInputMonitor().updateInputWindowsLw(true);
             }
-            embeddedWindow.updatePotentialHostWhileFocus(grantFocus ? hostWindow : null);
             ProtoLog.v(WM_DEBUG_FOCUS, "grantEmbeddedWindowFocus win=%s grantFocus=%b",
                     embeddedWindow, grantFocus);
         }
@@ -11257,7 +11272,7 @@ public class WindowManagerService extends IWindowManager.Stub
         // If any of the visible window's user has DLP enabled, check the policy.
         if (mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(userIds)) {
             DataLeakPreventionVerdict verdict =
-                    mDlpManagerInternal.isScreenCaptureAllowed(sourceUids, callingUid);
+                    mDlpManagerInternal.checkScreenCaptureAction(sourceUids, callingUid);
             if (verdict instanceof DataLeakPreventionVerdictBlock) {
                 throw new SecurityException("Access denied to process: " + callingUid
                         + " due to DLP policy restriction");

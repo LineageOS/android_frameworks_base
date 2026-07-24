@@ -58,10 +58,6 @@ import java.util.concurrent.ThreadLocalRandom;
     /* package */ static final long GROUP_ID_NO_GROUP = -1L;
     /* package */ static final int INVALID_VOLUME = -1;
     /* package */ static final int MAXIMUM_DEVICE_VOLUME = 255;
-    // TODO(b/397568136): remove reading primary group id from SettingsProvider once
-    //  adopt_primary_group_management_api_v2  is rolled out
-    private static final String KEY_PRIMARY_GROUP_ID =
-            "bluetooth_le_broadcast_fallback_active_group_id";
 
     private static final int INVALID_BROADCAST_ID = 0;
     private static final String UNDERLINE = "_";
@@ -491,20 +487,8 @@ import java.util.concurrent.ThreadLocalRandom;
             return false;
         }
         long primaryGroupId = GROUP_ID_NO_GROUP;
-        if (com.android.settingslib.flags.Flags.adoptPrimaryGroupManagementApiV2()) {
-            if (mLeAudioProfile != null) {
-                primaryGroupId = mLeAudioProfile.getBroadcastToUnicastFallbackGroup();
-            }
-        } else {
-            // TODO(b/397568136): remove reading primary group id from SettingsProvider once
-            //  adopt_primary_group_management_api_v2 is rolled out
-            ContentResolver contentResolver = mContext.getContentResolver();
-            primaryGroupId =
-                    Settings.Secure.getIntForUser(
-                            contentResolver,
-                            KEY_PRIMARY_GROUP_ID,
-                            (int) GROUP_ID_NO_GROUP,
-                            contentResolver.getUserId());
+        if (mLeAudioProfile != null) {
+            primaryGroupId = mLeAudioProfile.getBroadcastToUnicastFallbackGroup();
         }
         return groupId != primaryGroupId;
     }

@@ -394,7 +394,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
             }
             // If the session key is a restriction managed by supervision, lift the restriction
             // for the duration of the session.
-            if (UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.contains(sessionKey)) {
+            if (UserRestrictionsUtils.getDefaultSupervisionRestrictions().contains(sessionKey)) {
                 setUserRestrictionInternal(userId, sessionKey, false);
                 // By default, DISALLOW_GRANT_ADMIN prevents supervised users from elevating
                 // other users to admin status. However, when DISALLOW_ADD_USER is temporarily
@@ -467,7 +467,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
         if (!getUserDataLocked(userId).supervisionEnabled) {
             return;
         }
-        if (UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.contains(sessionKey)) {
+        if (UserRestrictionsUtils.getDefaultSupervisionRestrictions().contains(sessionKey)) {
             Slogf.i(
                     SupervisionLog.TAG,
                     "Re-applying restriction %s for user %d",
@@ -1167,7 +1167,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                     updateWebContentFilters(userId, true);
                     dispatchSupervisionEvent(
                             userId, listener -> listener.onSetSupervisionEnabled(userId, true));
-                    maybeApplyUserRestrictionsFor(UserHandle.of(userId));
+                    maybeApplyUserRestrictionsFor(
+                            UserHandle.of(userId), /* forceReapplyDevSettingsRestriction= */ true);
                 });
     }
 
@@ -1345,6 +1346,18 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void maybeApplyUserRestrictionsFor(@NonNull UserHandle user) {
+        maybeApplyUserRestrictionsFor(user, /* forceReapplyDevSettingsRestriction= */ false);
+    }
+
+    /**
+     * Re-applies applicable default supervision user restrictions to the given user.
+     *
+     * <p>The Developer Options restriction is special in that it is sticky once released. It should
+     * only be re-applied if the user manually disables Developer Options or it is right after
+     * supervision is enabled.
+     */
+    private void maybeApplyUserRestrictionsFor(
+            @NonNull UserHandle user, boolean forceReapplyDevSettingsRestriction) {
         if (!Flags.enableSupervisionSettingsSessionUpdates()) {
             applyFactoryResetRestrictionFor(user);
             return;
@@ -1355,11 +1368,20 @@ public class SupervisionService extends ISupervisionManager.Stub {
         UserInfo userInfo = mUserManagerInternal.getUserInfo(userId);
         boolean isAdmin = userInfo != null && userInfo.isAdmin();
 
-        for (String restriction : UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS) {
+        for (String restriction : UserRestrictionsUtils.getDefaultSupervisionRestrictions()) {
             boolean enabled = isSupervised;
 
             if (UserManager.DISALLOW_FACTORY_RESET.equals(restriction)) {
                 enabled = enabled && hasValidRecoveryMethod(userId);
+            } else if (Flags.enableDevOptionsRestrictionOverride()
+                    && UserManager.DISALLOW_DEBUGGING_FEATURES.equals(restriction)) {
+                boolean isDevSettingsEnabled =
+                        Settings.Global.getInt(
+                                        mInjector.context.getContentResolver(),
+                                        Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+                                        0)
+                                != 0;
+                enabled = enabled && (forceReapplyDevSettingsRestriction || !isDevSettingsEnabled);
             }
 
             if (UserRestrictionsUtils.isMainUserOnly(restriction) && !isAdmin) {

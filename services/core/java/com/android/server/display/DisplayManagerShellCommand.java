@@ -28,8 +28,10 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.hardware.display.BrightnessRangeOverrideRequest;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.HdrConversionMode;
+import android.os.Handler;
 import android.os.ShellCommand;
 import android.util.Slog;
 import android.view.Display;
@@ -65,6 +67,8 @@ class DisplayManagerShellCommand extends ShellCommand {
                 return showNotification();
             case "cancel-notifications":
                 return cancelNotifications();
+            case "get-brightness-info":
+                return getBrightnessInfo();
             case "get-brightness":
                 return getBrightness();
             case "set-brightness":
@@ -133,6 +137,10 @@ class DisplayManagerShellCommand extends ShellCommand {
                 return getSupportedHdrOutputTypes();
             case "get-active-mode":
                 return getActiveMode();
+            case "override-brightness-range":
+                if (com.android.server.display.feature.flags.Flags.minBrightnessOverrideEnabled()) {
+                    return overrideBrightnessRange();
+                }
             default:
                 return handleDefaultCommands(cmd);
         }
@@ -149,6 +157,9 @@ class DisplayManagerShellCommand extends ShellCommand {
         pw.println("    Show notification for one of the following types: " + NOTIFICATION_TYPES);
         pw.println("  cancel-notifications");
         pw.println("    Cancel notifications.");
+        pw.println("  get-brightness-info [--id DISPLAY_ID]");
+        pw.println("    Gets the current brightness info. Can specify the display ID, otherwise "
+                + "the default display is used.");
         pw.println("  get-brightness [--id DISPLAY_ID] [--unit UNIT]");
         pw.println("    Gets the current brightness. Can specify the display ID, otherwise the "
                 + "default display is used. If no unit is specified, the returned value is in the "
@@ -277,6 +288,13 @@ class DisplayManagerShellCommand extends ShellCommand {
         pw.println("  get-active-mode DISPLAY_ID");
         pw.println("    Gets the current active display mode (resolution, refresh rate)");
         pw.println("    for the specified DISPLAY_ID.");
+        if (com.android.server.display.feature.flags.Flags.minBrightnessOverrideEnabled()) {
+            pw.println("  override-brightness-range [--id DISPLAY_ID] [--unit UNIT] [--min MIN]"
+                    + " [--max MAX] [--duration DURATION_MILLIS] [--ramp DURATION_MILLIS]");
+            pw.println("    Temporarily overrides the brightness range allowed in the display for "
+                    + " a fixed duration (default 5 seconds), animating with given ramp duration.");
+            pw.println("    The maximum duration allowed for the override is 5 seconds.");
+        }
         pw.println();
         Intent.printIntentArgsHelp(pw, "");
     }
@@ -404,6 +422,33 @@ class DisplayManagerShellCommand extends ShellCommand {
     }
 
     @SuppressLint("AndroidFrameworkRequiresPermission")
+    private int getBrightnessInfo() {
+        String opt;
+        int displayId = Display.DEFAULT_DISPLAY;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--id" -> {
+                    int parsedDisplayId = parseDisplayId(getNextArgRequired());
+                    if (parsedDisplayId == Display.INVALID_DISPLAY) {
+                        return 1;
+                    }
+                    displayId = parsedDisplayId;
+                }
+            }
+        }
+
+        final Context context = mService.getContext();
+        final DisplayManager dm = context.getSystemService(DisplayManager.class);
+        final Display display = dm.getDisplay(displayId);
+        if (display == null) {
+            getErrPrintWriter().println("Error: display not found for id=" + displayId);
+            return 1;
+        }
+        getOutPrintWriter().println(display.getBrightnessInfo());
+        return 0;
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     private int getBrightness() {
         String opt;
         int displayId = Display.DEFAULT_DISPLAY;
@@ -411,28 +456,18 @@ class DisplayManagerShellCommand extends ShellCommand {
         while ((opt = getNextOption()) != null) {
             switch (opt) {
                 case "--id" -> {
-                    String displayIdString = getNextArgRequired();
-                    try {
-                        displayId = Integer.parseInt(displayIdString);
-                    } catch (NumberFormatException e) {
-                        getErrPrintWriter().println(
-                                "Error: invalid displayId=" + displayIdString + ", not an int");
+                    int parsedDisplayId = parseDisplayId(getNextArgRequired());
+                    if (parsedDisplayId == Display.INVALID_DISPLAY) {
                         return 1;
                     }
+                    displayId = parsedDisplayId;
                 }
                 case "--unit" -> {
-                    String brightnessUnitString = getNextArgRequired();
-                    if (brightnessUnitString.equals(
-                            brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE))) {
-                        unit = DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
-                    } else if (brightnessUnitString.equals(
-                            brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_NITS))) {
-                        unit = DisplayManager.BRIGHTNESS_UNIT_NITS;
-                    } else {
-                        getErrPrintWriter().println(
-                                "Unexpected brightness unit: " + brightnessUnitString);
+                    int parsedBrightnessUnit = parseBrightnessUnit(getNextArgRequired());
+                    if (parsedBrightnessUnit < 0) {
                         return 1;
                     }
+                    unit = parsedBrightnessUnit;
                 }
             }
         }
@@ -471,28 +506,18 @@ class DisplayManagerShellCommand extends ShellCommand {
         while ((opt = getNextOption()) != null) {
             switch (opt) {
                 case "--id" -> {
-                    String displayIdString = getNextArgRequired();
-                    try {
-                        displayId = Integer.parseInt(displayIdString);
-                    } catch (NumberFormatException e) {
-                        getErrPrintWriter().println(
-                                "Error: invalid displayId=" + displayIdString + ", not an int");
+                    int parsedDisplayId = parseDisplayId(getNextArgRequired());
+                    if (parsedDisplayId == Display.INVALID_DISPLAY) {
                         return 1;
                     }
+                    displayId = parsedDisplayId;
                 }
                 case "--unit" -> {
-                    String brightnessUnitString = getNextArgRequired();
-                    if (brightnessUnitString.equals(
-                            brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE))) {
-                        unit = DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
-                    } else if (brightnessUnitString.equals(
-                            brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_NITS))) {
-                        unit = DisplayManager.BRIGHTNESS_UNIT_NITS;
-                    } else {
-                        getErrPrintWriter().println(
-                                "Unexpected brightness unit: " + brightnessUnitString);
+                    int parsedBrightnessUnit = parseBrightnessUnit(getNextArgRequired());
+                    if (parsedBrightnessUnit < 0) {
                         return 1;
                     }
+                    unit = parsedBrightnessUnit;
                 }
             }
         }
@@ -576,10 +601,8 @@ class DisplayManagerShellCommand extends ShellCommand {
         final String displayIdText = getNextArg();
         int displayId = Display.INVALID_DISPLAY;
         if (displayIdText != null) {
-            try {
-                displayId = Integer.parseInt(displayIdText);
-            } catch (NumberFormatException e) {
-                getErrPrintWriter().println("Error: invalid format of display ID");
+            displayId = parseDisplayId(displayIdText);
+            if (displayId == Display.INVALID_DISPLAY) {
                 return 1;
             }
         }
@@ -591,10 +614,8 @@ class DisplayManagerShellCommand extends ShellCommand {
         final String displayIdText = getNextArg();
         int displayId = Display.INVALID_DISPLAY;
         if (displayIdText != null) {
-            try {
-                displayId = Integer.parseInt(displayIdText);
-            } catch (NumberFormatException e) {
-                getErrPrintWriter().println("Error: invalid format of display ID");
+            displayId = parseDisplayId(displayIdText);
+            if (displayId == Display.INVALID_DISPLAY) {
                 return 1;
             }
         }
@@ -606,10 +627,8 @@ class DisplayManagerShellCommand extends ShellCommand {
         final String displayIdText = getNextArg();
         int displayId = Display.INVALID_DISPLAY;
         if (displayIdText != null) {
-            try {
-                displayId = Integer.parseInt(displayIdText);
-            } catch (NumberFormatException e) {
-                getErrPrintWriter().println("Error: invalid format of display ID");
+            displayId = parseDisplayId(displayIdText);
+            if (displayId == Display.INVALID_DISPLAY) {
                 return 1;
             }
         }
@@ -662,10 +681,8 @@ class DisplayManagerShellCommand extends ShellCommand {
         final String displayIdText = getNextArg();
         int displayId = Display.INVALID_DISPLAY;
         if (displayIdText != null) {
-            try {
-                displayId = Integer.parseInt(displayIdText);
-            } catch (NumberFormatException e) {
-                getErrPrintWriter().println("Error: invalid format of display ID");
+            displayId = parseDisplayId(displayIdText);
+            if (displayId == Display.INVALID_DISPLAY) {
                 return null;
             }
         }
@@ -680,16 +697,8 @@ class DisplayManagerShellCommand extends ShellCommand {
     }
 
     private int getActiveDisplayModeAtStart() {
-        final String displayIdText = getNextArg();
-        if (displayIdText == null) {
-            getErrPrintWriter().println("Error: no displayId specified");
-            return 1;
-        }
-        final int displayId;
-        try {
-            displayId = Integer.parseInt(displayIdText);
-        } catch (NumberFormatException e) {
-            getErrPrintWriter().println("Error: invalid displayId");
+        int displayId = parseDisplayId(getNextArgRequired());
+        if (displayId == Display.INVALID_DISPLAY) {
             return 1;
         }
 
@@ -800,16 +809,8 @@ class DisplayManagerShellCommand extends ShellCommand {
     }
 
     private int setDisplayEnabled(boolean enable) {
-        final String displayIdText = getNextArg();
-        if (displayIdText == null) {
-            getErrPrintWriter().println("Error: no displayId specified");
-            return 1;
-        }
-        final int displayId;
-        try {
-            displayId = Integer.parseInt(displayIdText);
-        } catch (NumberFormatException e) {
-            getErrPrintWriter().println("Error: invalid displayId: '" + displayIdText + "'");
+        int displayId = parseDisplayId(getNextArgRequired());
+        if (displayId == Display.INVALID_DISPLAY) {
             return 1;
         }
         if (!enable && displayId == Display.DEFAULT_DISPLAY) {
@@ -821,16 +822,8 @@ class DisplayManagerShellCommand extends ShellCommand {
     }
 
     private int requestDisplayPower(int state) {
-        final String displayIdText = getNextArg();
-        if (displayIdText == null) {
-            getErrPrintWriter().println("Error: no displayId specified");
-            return 1;
-        }
-        final int displayId;
-        try {
-            displayId = Integer.parseInt(displayIdText);
-        } catch (NumberFormatException e) {
-            getErrPrintWriter().println("Error: invalid displayId: '" + displayIdText + "'");
+        int displayId = parseDisplayId(getNextArgRequired());
+        if (displayId == Display.INVALID_DISPLAY) {
             return 1;
         }
         mService.requestDisplayPower(displayId, state);
@@ -876,17 +869,8 @@ class DisplayManagerShellCommand extends ShellCommand {
     }
 
     private int getReportedHdrTypes() {
-        final String displayIdText = getNextArgRequired();
-        if (displayIdText == null) {
-            getErrPrintWriter().println("Error: Missing required argument DISPLAY_ID.");
-            return 1;
-        }
-
-        int displayId;
-        try {
-            displayId = Integer.parseInt(displayIdText);
-        } catch (NumberFormatException e) {
-            getErrPrintWriter().println("Error: Invalid format for DISPLAY_ID: " + displayIdText);
+        int displayId = parseDisplayId(getNextArgRequired());
+        if (displayId == Display.INVALID_DISPLAY) {
             return 1;
         }
 
@@ -913,17 +897,8 @@ class DisplayManagerShellCommand extends ShellCommand {
     }
 
     private int getSupportedModes() {
-        final String displayIdText = getNextArgRequired();
-        if (displayIdText == null) {
-            getErrPrintWriter().println("Error: Missing required argument DISPLAY_ID.");
-            return 1;
-        }
-
-        int displayId;
-        try {
-            displayId = Integer.parseInt(displayIdText);
-        } catch (NumberFormatException e) {
-            getErrPrintWriter().println("Error: Invalid format for DISPLAY_ID: " + displayIdText);
+        int displayId = parseDisplayId(getNextArgRequired());
+        if (displayId == Display.INVALID_DISPLAY) {
             return 1;
         }
 
@@ -1164,18 +1139,8 @@ class DisplayManagerShellCommand extends ShellCommand {
     private int getActiveMode() {
         final Context context = mService.getContext();
         final DisplayManager dm = context.getSystemService(DisplayManager.class);
-
-        final String displayIdText = getNextArgRequired();
-        if (displayIdText == null) {
-            getErrPrintWriter().println("Error: Missing required argument DISPLAY_ID.");
-            return 1;
-        }
-
-        int displayId;
-        try {
-            displayId = Integer.parseInt(displayIdText);
-        } catch (NumberFormatException e) {
-            getErrPrintWriter().println("Error: Invalid format for DISPLAY_ID: " + displayIdText);
+        int displayId = parseDisplayId(getNextArgRequired());
+        if (displayId == Display.INVALID_DISPLAY) {
             return 1;
         }
 
@@ -1209,5 +1174,139 @@ class DisplayManagerShellCommand extends ShellCommand {
             return 1;
         }
         return 0;
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private int overrideBrightnessRange() {
+        String opt;
+        int displayId = Display.DEFAULT_DISPLAY;
+        int brightnessUnit = DisplayManager.BRIGHTNESS_UNIT_RAW;
+        float minBrightness = BrightnessRangeOverrideRequest.BRIGHTNESS_UNSET;
+        float maxBrightness = BrightnessRangeOverrideRequest.BRIGHTNESS_UNSET;
+        long rampDurationMillis = BrightnessRangeOverrideRequest.ANIMATION_DURATION_UNSET;
+        long durationMillis = 5000;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--id" -> {
+                    int parsedDisplayId = parseDisplayId(getNextArgRequired());
+                    if (parsedDisplayId == Display.INVALID_DISPLAY) {
+                        return 1;
+                    }
+                    displayId = parsedDisplayId;
+                }
+                case "--unit" -> {
+                    int parsedBrightnessUnit = parseBrightnessUnit(getNextArgRequired());
+                    if (parsedBrightnessUnit < 0) {
+                        return 1;
+                    }
+                    brightnessUnit = parsedBrightnessUnit;
+                }
+                case "--min" -> {
+                    float parsedMinBrightness = parseBrightness(getNextArgRequired());
+                    if (parsedMinBrightness < 0) {
+                        return 1;
+                    }
+                    minBrightness = parsedMinBrightness;
+                }
+                case "--max" -> {
+                    float parsedMaxBrightness = parseBrightness(getNextArgRequired());
+                    if (parsedMaxBrightness < 0) {
+                        return 1;
+                    }
+                    maxBrightness = parsedMaxBrightness;
+                }
+                case "--duration" -> {
+                    durationMillis = parseDurationMillis(getNextArgRequired());
+                    if (durationMillis <= 0 || durationMillis > 5000) {
+                        getErrPrintWriter().println("Error: Invalid duration, must be"
+                                + " in range [1, 5000]");
+                        return 1;
+                    }
+                }
+                case "--ramp" -> {
+                    rampDurationMillis = parseDurationMillis(getNextArgRequired());
+                    if (rampDurationMillis <= 0 || rampDurationMillis > 5000) {
+                        getErrPrintWriter().println("Error: Invalid duration, must be"
+                                + " in range [1, 5000]");
+                        return 1;
+                    }
+                }
+            }
+        }
+
+        final int requestDisplayId = displayId;
+        final BrightnessRangeOverrideRequest request =
+                new BrightnessRangeOverrideRequest.Builder(
+                        BrightnessRangeOverrideRequest.REASON_SHELL_REQUEST)
+                        .setMinBrightness(minBrightness)
+                        .setMaxBrightness(maxBrightness)
+                        .setBrightnessUnit(brightnessUnit)
+                        .setAnimationDurationMillis(rampDurationMillis)
+                        .build();
+        final BrightnessRangeOverrideRequest clearRequest =
+                new BrightnessRangeOverrideRequest.Builder(
+                        BrightnessRangeOverrideRequest.REASON_SHELL_REQUEST).build();
+
+        try {
+            // Attach the override request to the system_server process (i.e. use mService, which
+            // will use the binder token from the singleton DisplayManagerGlobal). This will keep
+            // the override active on the given display after the shell command exits.
+            // Use system_server looper for the delayed clear request to make sure it's temporary.
+            final DisplayManager dm = mService.getContext().getSystemService(DisplayManager.class);
+            dm.setBrightnessRangeOverride(requestDisplayId, request);
+            getOutPrintWriter().println("Active brightness range override: " + request);
+            Handler.createAsync(mService.getContext().getMainLooper()).postDelayed(() -> {
+                try {
+                    dm.setBrightnessRangeOverride(requestDisplayId, clearRequest);
+                } catch (Exception e) {
+                    Slog.e(TAG, "Failed to clear brightness range override", e);
+                }
+            }, durationMillis);
+        } catch (Exception e) {
+            getErrPrintWriter().println("Error overriding brightness range: " + e.getMessage());
+            Slog.e(TAG, "Failed to set brightness range override " + request, e);
+            return 1;
+        }
+        return 0;
+    }
+
+    private int parseDisplayId(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException | NullPointerException e) {
+            getErrPrintWriter().println("Error: invalid displayId=" + value + ", not an int");
+            return Display.INVALID_DISPLAY;
+        }
+    }
+
+    private int parseBrightnessUnit(String value) {
+        if (value.equals(brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE))) {
+            return DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+        } else if (value.equals(brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_NITS))) {
+            return DisplayManager.BRIGHTNESS_UNIT_NITS;
+        } else if (value.equals(brightnessUnitToString(DisplayManager.BRIGHTNESS_UNIT_RAW))) {
+            return DisplayManager.BRIGHTNESS_UNIT_RAW;
+        } else {
+            getErrPrintWriter().println("Unexpected brightness unit: " + value);
+            return -1;
+        }
+    }
+
+    private float parseBrightness(String value) {
+        try {
+            return Float.parseFloat(value);
+        } catch (NumberFormatException | NullPointerException e) {
+            getErrPrintWriter().println("Error: invalid brightness=" + value + ", not a float");
+            return -1;
+        }
+    }
+
+    private long parseDurationMillis(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException | NullPointerException e) {
+            getErrPrintWriter().println("Error: invalid duration=" + value + ", not a int");
+            return -1;
+        }
     }
 }

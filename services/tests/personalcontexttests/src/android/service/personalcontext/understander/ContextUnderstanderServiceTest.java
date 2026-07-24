@@ -15,7 +15,6 @@
  */
 
 package android.service.personalcontext.understander;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
@@ -30,6 +29,9 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
+import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -37,9 +39,6 @@ import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.destination.ContextDestination;
-import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
-import android.service.personalcontext.insight.destination.UnknownDestinationSpec;
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;

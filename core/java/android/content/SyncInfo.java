@@ -83,12 +83,10 @@ public class SyncInfo implements Parcelable {
         this.startTime = other.startTime;
     }
 
-    @Hide
     public int describeContents() {
         return 0;
     }
 
-    @Hide
     public void writeToParcel(Parcel parcel, int flags) {
         parcel.writeInt(authorityId);
         parcel.writeParcelable(account, flags);

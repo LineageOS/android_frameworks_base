@@ -280,7 +280,6 @@ public abstract class ImsFeature {
             return mCapabilities;
         }
 
-        @Hide
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -291,13 +290,11 @@ public abstract class ImsFeature {
             return mCapabilities == that.mCapabilities;
         }
 
-        @Hide
         @Override
         public int hashCode() {
             return mCapabilities;
         }
 
-        @Hide
         @Override
         public String toString() {
             return "Capabilities: " + Integer.toBinaryString(mCapabilities);

@@ -28,12 +28,12 @@ import android.service.autofill.Field
 import android.service.autofill.InlinePresentation
 import android.service.personalcontext.builtin.IAutofillInsightConverterService
 import android.service.personalcontext.builtin.InlineAutofillData
+import android.service.personalcontext.destination.AugmentedAutofillDestinationSpec
 import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.ContextInsightWrapper
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.ListInsight
-import android.service.personalcontext.insight.destination.AugmentedAutofillDestinationSpec
 import android.text.TextUtils
 import android.util.Log
 import android.view.autofill.AutofillId

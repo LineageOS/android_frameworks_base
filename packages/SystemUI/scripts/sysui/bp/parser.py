@@ -733,7 +733,7 @@ class Parser:
                 raise RuntimeError(f'Expected , or }}, got {peek_kind}')
         return items
 
-def parse(path):
+def parse(path, content=None):
     """
     Parses an Android.bp file into a list of declarations.
 
@@ -744,15 +744,17 @@ def parse(path):
 
     Args:
         path: File system path to the Android.bp file.
+        content: Optional file content string. If not provided, reads from path.
 
     Returns:
         A list of objects (Module, Variable, VariableAppend, BlockComment,
         EndComment, or BlankLine).
     """
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"File not found: {path}")
-    with open(path, 'r') as f:
-        content = f.read()
+    if content is None:
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"File not found: {path}")
+        with open(path, 'r') as f:
+            content = f.read()
     try:
         tokens = tokenize(content)
         parser = Parser(tokens)

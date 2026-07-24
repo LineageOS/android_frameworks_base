@@ -953,6 +953,81 @@ class DevicePolicyEngineTest {
         assertThat(resolvedPolicy).isEqualTo("valueA_updated")
     }
 
+    @Test
+    fun setLocalPolicy_updatesAdminPolicySize() {
+        usePolicyMap(testingPolicyMap)
+        val sizeBeforeSet = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+
+        ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("testValue"))
+
+        val sizeAfterSet = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        assertThat(sizeAfterSet).isGreaterThan(sizeBeforeSet)
+    }
+
+    @Test
+    fun removeLocalPolicy_updatesAdminPolicySize() {
+        usePolicyMap(testingPolicyMap)
+        val sizeBefore = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("testValue"))
+        val sizeAfterSet = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        assertThat(sizeAfterSet).isGreaterThan(sizeBefore)
+
+        ensurePolicyIsRemovedLocally(stringPolicyDefinition)
+
+        val sizeAfterRemove = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        assertThat(sizeAfterRemove).isEqualTo(sizeBefore)
+    }
+
+    @Test
+    fun setMultipleLocalPolicies_updatesAdminPolicySizeToCumulative() {
+        usePolicyMap(testingPolicyMap)
+        val sizeBefore = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+
+        // Set policy 1 (String)
+        ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("value1"))
+        val sizeAfter1 = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        val sizeOfPolicy1 = sizeAfter1 - sizeBefore
+        assertThat(sizeOfPolicy1).isGreaterThan(0)
+
+        // Set policy 2 (StringList)
+        ensurePolicyIsSetLocally(stringListPolicyDefinition, ListOfStringPolicyValue(listOf("value2")))
+        val sizeAfter2 = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        val sizeOfPolicy2 = sizeAfter2 - sizeAfter1
+        assertThat(sizeOfPolicy2).isGreaterThan(0)
+
+        // Total size should be cumulative
+        assertThat(sizeAfter2).isEqualTo(sizeBefore + sizeOfPolicy1 + sizeOfPolicy2)
+
+        // Remove policy 1
+        ensurePolicyIsRemovedLocally(stringPolicyDefinition)
+        val sizeAfterRemove1 = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        assertThat(sizeAfterRemove1).isEqualTo(sizeBefore + sizeOfPolicy2)
+
+        // Remove policy 2
+        ensurePolicyIsRemovedLocally(stringListPolicyDefinition)
+        val sizeAfterRemove2 = devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)
+        assertThat(sizeAfterRemove2).isEqualTo(sizeBefore)
+    }
+
+    @Test
+    fun setLocalPolicy_exceedsSizeLimit_returnsError() {
+        usePolicyMap(testingPolicyMap)
+
+        // Set a very small limit to trigger the storage limit reached error
+        devicePolicyEngine.setMaxPolicyStorageLimit(1)
+
+        val result =
+            devicePolicyEngine.setLocalPolicy(
+                stringPolicyDefinition,
+                DEVICE_OWNER_ADMIN,
+                StringPolicyValue("testValue"),
+                SYSTEM_USER_ID,
+            )
+
+        assertThat(result.get()).isEqualTo(PolicyUpdateResult.RESULT_FAILURE_STORAGE_LIMIT_REACHED)
+        assertThat(devicePolicyEngine.getPolicySizeForAdmin(DEVICE_OWNER_ADMIN)).isEqualTo(0)
+    }
+
 
     companion object {
         private const val POLICY_SET = PolicyUpdateResult.RESULT_POLICY_SET

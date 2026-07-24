@@ -254,7 +254,8 @@ public class UninstallAppProgress extends Activity implements
                 });
 
         Intent intent = getIntent();
-        mAppInfo = intent.getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO);
+        mAppInfo = intent.getParcelableExtra(PackageUtil.INTENT_ATTR_APPLICATION_INFO,
+                ApplicationInfo.class);
         mCallback = intent.getParcelableExtra(PackageInstaller.EXTRA_CALLBACK,
                 PackageManager.UninstallCompleteCallback.class);
 
@@ -274,7 +275,7 @@ public class UninstallAppProgress extends Activity implements
         }
 
         mAllUsers = intent.getBooleanExtra(Intent.EXTRA_UNINSTALL_ALL_USERS, false);
-        UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
+        UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class);
         if (user == null) {
             user = Process.myUserHandle();
         }

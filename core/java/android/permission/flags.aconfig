@@ -184,6 +184,13 @@ flag {
 }
 
 flag {
+    name: "enable_able_safety_stack"
+    namespace: "permissions"
+    description: "Gate the Able safety stack feature."
+    bug: "532896030"
+}
+
+flag {
     name: "enable_all_sqlite_appops_accesses"
     is_fixed_read_only: true
     is_exported: true

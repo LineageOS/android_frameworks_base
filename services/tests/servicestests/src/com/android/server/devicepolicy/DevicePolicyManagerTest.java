@@ -120,7 +120,6 @@ import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.IntegerPolicyValue;
 import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
-import android.app.admin.PolicyIdentifier;
 import android.app.admin.PreferentialNetworkServiceConfig;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.UnsupportedHardwareException;
@@ -129,6 +128,7 @@ import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.Reporting;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
@@ -2574,16 +2574,16 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         setAsProfileOwner(admin1);
 
         // Make device multiuser-managed
-        dpms.mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
-                DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+        dpms.mDeviceAdmins
+                .getOwners()
+                .setMultiuserManagedDeviceProvisioningState(
+                        DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
 
         // Call addUserRestriction and verify it succeeds
         dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER);
 
-        verify(getServices().userManagerInternal, Mockito.atLeastOnce()).setUserRestriction(
-                CALLER_USER_HANDLE,
-                UserManager.DISALLOW_ADD_USER,
-                true);
+        verify(getServices().userManagerInternal, Mockito.atLeastOnce())
+                .setUserRestriction(CALLER_USER_HANDLE, UserManager.DISALLOW_ADD_USER, true);
     }
 
     @Test
@@ -2594,7 +2594,8 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // Do NOT make device multiuser-managed
 
         // Call addUserRestriction and verify it throws SecurityException
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER));
     }
 
@@ -2604,11 +2605,14 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         setAsProfileOwner(admin1);
 
         // Make device multiuser-managed
-        dpms.mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
-                DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+        dpms.mDeviceAdmins
+                .getOwners()
+                .setMultiuserManagedDeviceProvisioningState(
+                        DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
 
         // Call addUserRestriction and verify it throws SecurityException
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> dpm.addUserRestriction(admin1, UserManager.DISALLOW_ADD_USER));
     }
 
@@ -3169,7 +3173,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     public void testGetMacAddressWithPermission() throws Exception {
         mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS);
 
-        final String[] macAddresses = new String[]{"11:22:33:44:55:66"};
+        final String[] macAddresses = new String[] {"11:22:33:44:55:66"};
         when(getServices().wifiManager.getFactoryMacAddresses()).thenReturn(macAddresses);
         assertThat(dpm.getWifiMacAddress(null)).isEqualTo("11:22:33:44:55:66");
     }
@@ -10575,13 +10579,13 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Set policy
         dpm.setPolicy(
-                PolicyIdentifier.SCREEN_CAPTURE,
+                DataLeakPrevention.SCREEN_CAPTURE,
                 POLICY_SCOPE_USER,
-                PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+                DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED);
 
         List<EnforcingAdmin> enforcingAdmins =
                 dpm.getEnforcingAdminsForPolicy(
-                                PolicyIdentifier.SCREEN_CAPTURE, UserHandle.USER_SYSTEM, false)
+                                DataLeakPrevention.SCREEN_CAPTURE, UserHandle.USER_SYSTEM, false)
                         .getAllAdmins();
 
         assertThat(enforcingAdmins.size()).isEqualTo(1);
@@ -10610,21 +10614,21 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.binder.callingUid = admin1Uid;
         mContext.packageName = admin1.getPackageName();
         dpm.setPolicy(
-                PolicyIdentifier.SCREEN_CAPTURE,
+                DataLeakPrevention.SCREEN_CAPTURE,
                 POLICY_SCOPE_USER,
-                PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+                DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED);
 
         // Set policy as second admin (admin2)
         mContext.binder.callingUid = admin2Uid;
         mContext.packageName = admin2.getPackageName();
         dpm.setPolicy(
-                PolicyIdentifier.SCREEN_CAPTURE,
+                DataLeakPrevention.SCREEN_CAPTURE,
                 POLICY_SCOPE_USER,
-                PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+                DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED);
 
         // Query enforcing admins
         List<EnforcingAdmin> enforcingAdmins =
-                dpm.getEnforcingAdminsForPolicy(PolicyIdentifier.SCREEN_CAPTURE, userId, false)
+                dpm.getEnforcingAdminsForPolicy(DataLeakPrevention.SCREEN_CAPTURE, userId, false)
                         .getAllAdmins();
 
         // Verify both admins are enforcing the policy
@@ -10638,7 +10642,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     public void getEnforcingAdminsForPolicyIdentifier_ignoresDefaultWhenRequested()
             throws Exception {
         boolean ignoreDefault = true;
-        int defaultValue = PolicyIdentifier.SCREEN_CAPTURE_ALLOWED;
+        int defaultValue = DataLeakPrevention.SCREEN_CAPTURE_ALLOWED;
 
         // Setup device owner.
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
@@ -10647,11 +10651,11 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
 
         // Set policy
-        dpm.setPolicy(PolicyIdentifier.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
+        dpm.setPolicy(DataLeakPrevention.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
 
         List<EnforcingAdmin> enforcingAdmins =
                 dpm.getEnforcingAdminsForPolicy(
-                                PolicyIdentifier.SCREEN_CAPTURE,
+                                DataLeakPrevention.SCREEN_CAPTURE,
                                 UserHandle.USER_SYSTEM,
                                 ignoreDefault)
                         .getAllAdmins();
@@ -10664,7 +10668,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     public void getEnforcingAdminsForPolicyIdentifier_includesDefaultWhenRequested()
             throws Exception {
         boolean ignoreDefault = false;
-        int defaultValue = PolicyIdentifier.SCREEN_CAPTURE_ALLOWED;
+        int defaultValue = DataLeakPrevention.SCREEN_CAPTURE_ALLOWED;
 
         // Setup device owner.
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
@@ -10673,11 +10677,11 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
 
         // Set policy
-        dpm.setPolicy(PolicyIdentifier.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
+        dpm.setPolicy(DataLeakPrevention.SCREEN_CAPTURE, POLICY_SCOPE_USER, defaultValue);
 
         List<EnforcingAdmin> enforcingAdmins =
                 dpm.getEnforcingAdminsForPolicy(
-                                PolicyIdentifier.SCREEN_CAPTURE,
+                                DataLeakPrevention.SCREEN_CAPTURE,
                                 UserHandle.USER_SYSTEM,
                                 ignoreDefault)
                         .getAllAdmins();

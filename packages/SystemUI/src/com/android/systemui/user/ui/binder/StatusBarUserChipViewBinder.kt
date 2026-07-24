@@ -19,13 +19,13 @@ package com.android.systemui.user.ui.binder
 
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.ui.binder.TextViewBinder
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.statusbar.phone.userswitcher.StatusBarUserSwitcherContainer
 import com.android.systemui.user.ui.viewmodel.StatusBarUserChipViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 

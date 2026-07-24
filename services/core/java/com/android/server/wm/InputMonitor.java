@@ -70,6 +70,7 @@ import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.LocalServices;
 import com.android.server.inputmethod.InputMethodManagerInternal;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
@@ -421,6 +422,17 @@ final class InputMonitor {
      * Called when the current input focus changes.
      */
     private void updateInputFocusRequest(InputConsumerImpl recentsAnimationInputConsumer) {
+        if (Flags.delegateEmbeddedWindowFocusToHost()
+                && mDisplayContent.mTransitionController.hasTransientLaunch(mDisplayContent)) {
+            final EmbeddedWindowController.EmbeddedWindow topFocusedEw =
+                    mService.mEmbeddedWindowController.getTopFocusedStandaloneEmbeddedWindow(
+                            mDisplayId);
+            if (topFocusedEw != null && topFocusedEw.getInputChannelToken() != null) {
+                requestFocus(topFocusedEw.getInputChannelToken(), topFocusedEw.toString());
+                return;
+            }
+        }
+
         final WindowState focus = mDisplayContent.mCurrentFocus;
         // Request focus for the recents animation input consumer if an input consumer should
         // be applied for the window.

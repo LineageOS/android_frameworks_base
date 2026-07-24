@@ -58,13 +58,13 @@ public class UninstallFinish extends BroadcastReceiver {
         Log.i(LOG_TAG, "Uninstall finished extras=" + intent.getExtras());
 
         if (returnCode == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            context.startActivity(intent.getParcelableExtra(Intent.EXTRA_INTENT));
+            context.startActivity(intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class));
             return;
         }
 
         int uninstallId = intent.getIntExtra(EXTRA_UNINSTALL_ID, 0);
         ApplicationInfo appInfo = intent.getParcelableExtra(
-                PackageUtil.INTENT_ATTR_APPLICATION_INFO);
+                PackageUtil.INTENT_ATTR_APPLICATION_INFO, ApplicationInfo.class);
         String appLabel = intent.getStringExtra(EXTRA_APP_LABEL);
         boolean allUsers = intent.getBooleanExtra(Intent.EXTRA_UNINSTALL_ALL_USERS, false);
 

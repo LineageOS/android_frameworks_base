@@ -48,9 +48,9 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
             }
             return
         }
-        for ((agentPackageName, targets) in parseAppInteractionPregrantFiles()) {
+        for ((interactorPackageName, targets) in parseAppInteractionPregrantFiles()) {
             val packageStates = oldState.externalState.packageStates
-            if (packageStates[agentPackageName]?.isSystem != true) {
+            if (packageStates[interactorPackageName]?.isSystem != true) {
                 // only system apps can be pregranted app interaction access
                 continue
             }
@@ -60,7 +60,7 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
                     continue
                 }
                 service.updateAccessFlags(
-                    agentPackageName,
+                    interactorPackageName,
                     userId,
                     targetPackageName,
                     userId,
@@ -71,7 +71,7 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
                     Slog.i(
                         LOG_TAG,
                         "Applied app interaction access pregrant for " +
-                            "$agentPackageName with target $targetPackageName on user $userId",
+                            "$interactorPackageName with target $targetPackageName on user $userId",
                     )
                 }
             }
@@ -161,27 +161,27 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
                 Slog.i(LOG_TAG, "Parsing app interaction access pregrant for top level tag $name")
             }
             when (tagName) {
-                TAG_PREGRANTS -> parseAppInteractionAgent(pregrants)
+                TAG_PREGRANTS -> parseAppInteractionInteractor(pregrants)
                 else -> Slog.w(LOG_TAG, "Unknown tag $name")
             }
         }
     }
 
-    private fun XmlPullParser.parseAppInteractionAgent(
+    private fun XmlPullParser.parseAppInteractionInteractor(
         pregrants: MutableMap<String, MutableList<String>>
     ) {
         forEachTag {
             when (tagName) {
-                TAG_AGENT -> {
-                    val agentPackageName = getAttributeValueOrThrow(ATTR_PACKAGE)
-                    val targets = pregrants.getOrPut(agentPackageName) { mutableListOf() }
+                TAG_INTERACTOR -> {
+                    val interactorPackageName = getAttributeValueOrThrow(ATTR_PACKAGE)
+                    val targets = pregrants.getOrPut(interactorPackageName) { mutableListOf() }
                     parseAppInteractionTargets(targets)
-                    pregrants[agentPackageName] = targets
+                    pregrants[interactorPackageName] = targets
                     if (DEBUG) {
                         Slog.i(
                             LOG_TAG,
                             "Parsed app interaction access pregrant for " +
-                                "$agentPackageName, with targets $targets",
+                                "$interactorPackageName, with targets $targets",
                         )
                     }
                 }
@@ -194,7 +194,7 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
         forEachTag {
             when (tagName) {
                 TAG_TARGET -> pregrants.add(getAttributeValueOrThrow(ATTR_PACKAGE))
-                else -> Slog.w(LOG_TAG, "Unknown tag $name under $TAG_AGENT")
+                else -> Slog.w(LOG_TAG, "Unknown tag $name under $TAG_INTERACTOR")
             }
         }
     }
@@ -207,7 +207,7 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
         private const val DIRECTORY_PATH = "etc/app-interaction-access-pregrants"
 
         private const val TAG_PREGRANTS = "pregrants"
-        private const val TAG_AGENT = "agent"
+        private const val TAG_INTERACTOR = "interactor"
         private const val TAG_TARGET = "target"
         private const val ATTR_PACKAGE = "package"
     }

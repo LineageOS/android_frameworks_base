@@ -20,7 +20,6 @@ import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.ClipData;
-import android.content.ClipDescription;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -97,9 +96,8 @@ public interface ClipboardManagerInternal {
             ClipData clip, String sourcePackage, @UserIdInt int userId, int deviceId);
 
     /**
-     * Gets the primary clip description directly from a system service without any permission
-     * checks.
+     * Gets the primary clip directly from a system service without any permission checks.
      */
     @Nullable
-    ClipDescription getPrimaryClipDescription(@UserIdInt int userId, int deviceId);
+    ClipData getPrimaryClip(@UserIdInt int userId, int deviceId);
 }

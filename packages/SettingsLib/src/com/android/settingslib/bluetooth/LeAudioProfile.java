@@ -37,7 +37,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import com.android.settingslib.R;
-import com.android.settingslib.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -117,16 +116,14 @@ public class LeAudioProfile implements LocalBluetoothProfile {
             mProfileManager.callServiceConnectedListeners();
             if (!mIsProfileReady) {
                 mIsProfileReady = true;
-                if (Flags.adoptPrimaryGroupManagementApiV2()) {
-                    if (DEBUG) {
-                        Log.d(
-                                TAG,
-                                "onServiceConnected, register mCachedCallbackExecutorMap = "
-                                        + mCachedCallbackExecutorMap);
-                    }
-                    mCachedCallbackExecutorMap.forEach(
-                            (callback, executor) -> registerCallback(executor, callback));
+                if (DEBUG) {
+                    Log.d(
+                            TAG,
+                            "onServiceConnected, register mCachedCallbackExecutorMap = "
+                                    + mCachedCallbackExecutorMap);
                 }
+                mCachedCallbackExecutorMap.forEach(
+                        (callback, executor) -> registerCallback(executor, callback));
             }
         }
 
@@ -137,9 +134,7 @@ public class LeAudioProfile implements LocalBluetoothProfile {
             mProfileManager.callServiceDisconnectedListeners();
             if (mIsProfileReady) {
                 mIsProfileReady = false;
-                if (Flags.adoptPrimaryGroupManagementApiV2()) {
-                    mCachedCallbackExecutorMap.clear();
-                }
+                mCachedCallbackExecutorMap.clear();
             }
         }
     }
@@ -411,9 +406,7 @@ public class LeAudioProfile implements LocalBluetoothProfile {
             @NonNull BluetoothLeAudio.Callback callback) {
         if (mService == null) {
             Log.w(TAG, "Proxy not attached to service. Cannot register callback.");
-            if (Flags.adoptPrimaryGroupManagementApiV2()) {
-                mCachedCallbackExecutorMap.putIfAbsent(callback, executor);
-            }
+            mCachedCallbackExecutorMap.putIfAbsent(callback, executor);
             return;
         }
         mService.registerCallback(executor, callback);
@@ -431,9 +424,7 @@ public class LeAudioProfile implements LocalBluetoothProfile {
      *                              callback is registered
      */
     public void unregisterCallback(@NonNull BluetoothLeAudio.Callback callback) {
-        if (Flags.adoptPrimaryGroupManagementApiV2()) {
-            mCachedCallbackExecutorMap.remove(callback);
-        }
+        mCachedCallbackExecutorMap.remove(callback);
         if (mService == null) {
             Log.w(TAG, "Proxy not attached to service. Cannot unregister callback.");
             return;

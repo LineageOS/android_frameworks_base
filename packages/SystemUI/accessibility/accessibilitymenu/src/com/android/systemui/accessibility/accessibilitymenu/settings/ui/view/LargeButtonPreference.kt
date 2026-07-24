@@ -18,6 +18,7 @@ package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import com.android.settingslib.metadata.SwitchPreference
 import com.android.systemui.accessibility.accessibilitymenu.R
+import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepository
 
 /** Preference for enabling/disabling large buttons in the accessibility menu. */
 class LargeButtonPreference :
@@ -30,6 +31,6 @@ class LargeButtonPreference :
 
     // TODO (b/426597986): Update permissions and permit and sensitivity level
     companion object {
-        const val KEY = "pref_large_buttons"
+        const val KEY = PreferenceRepository.KEY_LARGE_BUTTON
     }
 }

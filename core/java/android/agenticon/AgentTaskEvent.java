@@ -60,11 +60,12 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     /**
      * Takes the first n elements of a list.
      *
-     * It will return the same list if the size is not greater than n.
+     * <p>It will return the same list if the size is not greater than n.
      *
      * @throws IllegalArgumentException if n < 0.
      */
-    private static <T> ArrayList<T> constrainToSize(ArrayList<T> list, int n) {
+    @NonNull
+    private static <T> ArrayList<T> constrainToSize(@NonNull ArrayList<T> list, int n) {
         if (n < 0) {
             throw new IllegalArgumentException("Cannot take " + n + " elements from list");
         }
@@ -119,6 +120,15 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     private final CharSequence mContentDescription;
     @Nullable
     private final ExtraContent mExtraContent;
+
+    /**
+     * Validates all the parameters and scales down icons.
+     *
+     * @throws IllegalStateException if the text and the icons lists are empty
+     * @throws IllegalStateException if the click action is non {@code null} and does not target
+     * an activity.
+     * @throws NullPointerException if the lists contain {@code null} elements after truncation
+     */
     private AgentTaskEvent(
             @Nullable CharSequence text,
             @Nullable Icon background,
@@ -130,25 +140,58 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     ) {
         mText = text;
         mBackground = background;
-        mLeadingIcons = leadingIcons;
-        mTrailingIcons = trailingIcons;
+        mLeadingIcons = constrainToSize(
+                Objects.requireNonNull(leadingIcons),
+                getMaxAllowedLeadingIcons()
+        );
+        mTrailingIcons = constrainToSize(
+                Objects.requireNonNull(trailingIcons),
+                getMaxAllowedTrailingIcons()
+        );
+
         mClickAction = clickAction;
         mContentDescription = contentDescription;
         mExtraContent = extraContent;
+
+        validateIconList(mLeadingIcons);
+        validateIconList(mTrailingIcons);
+
+        if (TextUtils.isEmpty(mText) && mLeadingIcons.isEmpty() && mTrailingIcons.isEmpty()) {
+            throw new IllegalStateException(
+                    "Event cannot have both empty text and no icons"
+            );
+        }
+
+        if (mClickAction != null && !mClickAction.isActivity()) {
+            throw new IllegalStateException("PendingIntent must target an Activity");
+        }
+
+        scaleDownIconsIfNecessary();
     }
 
     private AgentTaskEvent(Parcel in) {
-        mText = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
-        mBackground = in.readTypedObject(Icon.CREATOR);
-        ArrayList<Icon> leadingIcons =
-                Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
-        mLeadingIcons = constrainToSize(leadingIcons, getMaxAllowedLeadingIcons());
-        ArrayList<Icon> trailingIcons =
-                Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
-        mTrailingIcons = constrainToSize(trailingIcons, getMaxAllowedTrailingIcons());
-        mClickAction = in.readTypedObject(PendingIntent.CREATOR);
-        mContentDescription = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
-        mExtraContent = in.readTypedObject(ExtraContent.CREATOR);
+        this(
+                /* text= */ TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in),
+                /* background= */ in.readTypedObject(Icon.CREATOR),
+                /* leadingIcons= */ in.createTypedArrayList(Icon.CREATOR),
+                /* trailingIcons= */ in.createTypedArrayList(Icon.CREATOR),
+                /* clickAction= */ in.readTypedObject(PendingIntent.CREATOR),
+                /* contentDescription= */ TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in),
+                /* extension= */in.readTypedObject(ExtraContent.CREATOR)
+        );
+    }
+
+    private void scaleDownIconsIfNecessary() {
+        int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+        if (mBackground != null) {
+            mBackground.scaleDownIfNecessary(maxSize, maxSize);
+        }
+        for (int i = 0; i < mLeadingIcons.size(); i++) {
+            mLeadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+        }
+        for (int i = 0; i < mTrailingIcons.size(); i++) {
+            mTrailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+        }
     }
 
     /**
@@ -441,8 +484,8 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         public Builder(@NonNull Builder other) {
             mText = other.mText;
             mBackground = other.mBackground;
-            mLeadingIcons = other.mLeadingIcons;
-            mTrailingIcons = other.mTrailingIcons;
+            mLeadingIcons = new ArrayList<>(other.mLeadingIcons);
+            mTrailingIcons = new ArrayList<>(other.mTrailingIcons);
             mClickAction = other.mClickAction;
             mContentDescription = other.mContentDescription;
             mExtraContent = other.mExtraContent;
@@ -636,34 +679,12 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          */
         @NonNull
         public AgentTaskEvent build() {
-            int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
-            if (TextUtils.isEmpty(mText) && mLeadingIcons.isEmpty() && mTrailingIcons.isEmpty()) {
-                throw new IllegalStateException(
-                        "Event cannot have both empty text and no icons"
-                );
-            }
-            if (mBackground != null) {
-                mBackground.scaleDownIfNecessary(maxSize, maxSize);
-            }
-
-            ArrayList<Icon> leadingIcons =
-                    constrainToSize(mLeadingIcons, getMaxAllowedLeadingIcons());
-
-            ArrayList<Icon> trailingIcons =
-                    constrainToSize(mTrailingIcons, getMaxAllowedTrailingIcons());
-
-            for (int i = 0; i < leadingIcons.size(); i++) {
-                leadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
-            }
-            for (int i = 0; i < trailingIcons.size(); i++) {
-                trailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
-            }
-
+            // All validation and error checking performed in constructor
             return new AgentTaskEvent(
                     mText,
                     mBackground,
-                    leadingIcons,
-                    trailingIcons,
+                    mLeadingIcons,
+                    mTrailingIcons,
                     mClickAction,
                     mContentDescription,
                     mExtraContent
@@ -711,21 +732,50 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
         private final ArrayList<Icon> mLeadingIcons;
         @NonNull
         private final ArrayList<Icon> mTrailingIcons;
-        private ExtraContent(CharSequence text, ArrayList<Icon> leadingIcons,
-                ArrayList<Icon> trailingIcons) {
+        private ExtraContent(
+                @Nullable CharSequence text,
+                @NonNull ArrayList<Icon> leadingIcons,
+                @NonNull ArrayList<Icon> trailingIcons
+        ) {
             mText = text;
-            mLeadingIcons = leadingIcons;
-            mTrailingIcons = trailingIcons;
+            mLeadingIcons = constrainToSize(
+                    Objects.requireNonNull(leadingIcons),
+                    getMaxAllowedLeadingIcons()
+            );
+            mTrailingIcons = constrainToSize(
+                    Objects.requireNonNull(trailingIcons),
+                    getMaxAllowedTrailingIcons()
+            );
+
+            validateIconList(mLeadingIcons);
+            validateIconList(mTrailingIcons);
+
+            if (TextUtils.isEmpty(mText) && mLeadingIcons.isEmpty() && mTrailingIcons.isEmpty()) {
+                throw new IllegalStateException(
+                        "Event cannot have both empty text and no icons"
+                );
+            }
+
+            scaleDownIconsIfNecessary();
+
         }
 
         private ExtraContent(Parcel in) {
-            mText = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in);
-            ArrayList<Icon> leadingIcons =
-                    Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
-            mLeadingIcons = constrainToSize(leadingIcons, getMaxAllowedLeadingIcons());
-            ArrayList<Icon> trailingIcons =
-                    Objects.requireNonNull(in.createTypedArrayList(Icon.CREATOR));
-            mTrailingIcons = constrainToSize(trailingIcons, getMaxAllowedTrailingIcons());
+            this(
+                /* text= */ TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(in),
+                /* leadingIcons= */ in.createTypedArrayList(Icon.CREATOR),
+                /* trailingIcons=*/ in.createTypedArrayList(Icon.CREATOR)
+            );
+        }
+
+        private void scaleDownIconsIfNecessary() {
+            int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+            for (int i = 0; i < mLeadingIcons.size(); i++) {
+                mLeadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+            }
+            for (int i = 0; i < mTrailingIcons.size(); i++) {
+                mTrailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
+            }
         }
 
         /**
@@ -871,8 +921,8 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
              */
             public Builder(@NonNull Builder other) {
                 mText = other.mText;
-                mLeadingIcons = other.mLeadingIcons;
-                mTrailingIcons = other.mTrailingIcons;
+                mLeadingIcons = new ArrayList<>(other.mLeadingIcons);
+                mTrailingIcons = new ArrayList<>(other.mTrailingIcons);
             }
 
             /**
@@ -945,27 +995,8 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
              */
             @NonNull
             public ExtraContent build() {
-                int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
-                if (TextUtils.isEmpty(mText) && mLeadingIcons.isEmpty()
-                        && mTrailingIcons.isEmpty()) {
-                    throw new IllegalStateException(
-                            "Extension cannot have both empty text and no icons");
-                }
-
-                ArrayList<Icon> leadingIcons =
-                        constrainToSize(mLeadingIcons, getMaxAllowedLeadingIcons());
-
-                ArrayList<Icon> trailingIcons =
-                        constrainToSize(mTrailingIcons, getMaxAllowedTrailingIcons());
-
-                for (int i = 0; i < leadingIcons.size(); i++) {
-                    leadingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
-                }
-                for (int i = 0; i < trailingIcons.size(); i++) {
-                    trailingIcons.get(i).scaleDownIfNecessary(maxSize, maxSize);
-                }
-
-                return new ExtraContent(mText, leadingIcons, trailingIcons);
+                // All validation and error checking performed in constructor
+                return new ExtraContent(mText, mLeadingIcons, mTrailingIcons);
             }
         }
     }

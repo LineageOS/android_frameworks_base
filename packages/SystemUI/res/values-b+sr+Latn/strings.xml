@@ -143,6 +143,10 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Snimaj jednu aplikaciju"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Snimaj ovaj ekran"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Snimi %s"</string>
+    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
+    <skip />
+    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
+    <skip />
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Kada snimate ceo ekran, snima se sve što je na njemu. Zato pazite na lozinke, informacije o plaćanju, poruke, slike, audio i video sadržaj."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Kada snimate aplikaciju, snima se sav sadržaj koji se prikazuje ili pušta u njoj. Zato pazite na lozinke, informacije o plaćanju, poruke, slike, audio i video sadržaj."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Snimi ekran"</string>
@@ -1108,6 +1112,8 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Taster Početna"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"Taster za kraj"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Taster za umetanje"</string>
+    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
+    <skip />
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Taster <xliff:g id="NAME">%1$s</xliff:g> na numeričkoj tastaturi"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Ukloni prilog"</string>
@@ -1150,6 +1156,8 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Magični pokazivač"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Otključavanje ekrana"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Napravi belešku"</string>
+    <!-- no translation found for group_system_access_help (664792259883782368) -->
+    <skip />
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Obavljanje više zadataka istovremeno"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Koristi podeljeni ekran sa aplikacijom s desne strane"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Koristi podeljeni ekran sa aplikacijom s leve strane"</string>
@@ -1172,6 +1180,8 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Zatamni tastaturu"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Pređi na sledeći jezik"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Pređi na prethodni jezik"</string>
+    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
+    <skip />
     <string name="input_access_emoji" msgid="8105642858900406351">"Pristup emodžijima"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Pristup unosu teksta glasom"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Aplikacije"</string>
@@ -1994,6 +2004,12 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Dugme Podešavanja"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Dugme za povratne informacije Sviđa mi se"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Dugme za povratne informacije Ne sviđa mi se"</string>
-    <string name="personal_context_consent_title" msgid="6353725864435842168">"Zahtev za pristup ličnoj pomoći"</string>
-    <string name="personal_context_consent_message" msgid="7369057813552531937">"Dozvoljavate da aplikacija &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; pristupa ličnom kontekstu?"</string>
+    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
+    <skip />
 </resources>

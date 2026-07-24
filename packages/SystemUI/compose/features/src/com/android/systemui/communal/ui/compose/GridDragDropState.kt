@@ -122,8 +122,7 @@ class GridDragDropState(
     // and no longer in the list of visible items).
     private var draggingItemWhileScrolling: LazyGridItemInfo? by mutableStateOf(null)
 
-    private val spacer =
-        CommunalContentModel.Spacer(CommunalContentSize.fixedThirdOrResponsiveSize())
+    private val spacer = CommunalContentModel.Spacer(CommunalContentSize.Responsive(2))
 
     private var previousTargetItemKey: Any? = null
 

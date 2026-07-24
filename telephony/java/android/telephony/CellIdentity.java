@@ -271,7 +271,6 @@ public abstract class CellIdentity implements Parcelable {
     /**
      * Used by child classes for parceling.
      */
-    @Hide
     @CallSuper
     public void writeToParcel(Parcel dest, int type) {
         dest.writeInt(type);

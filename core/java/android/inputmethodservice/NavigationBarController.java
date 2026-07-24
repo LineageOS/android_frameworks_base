@@ -46,6 +46,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController.Appearance;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.Flags;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -612,7 +614,11 @@ public final class NavigationBarController implements Window.DecorCallback,
 
     @Override
     public boolean onImeSwitchButtonLongClick(View v) {
-        mDelegate.onImeSwitchButtonLongClickFromClient();
+        if (Flags.imeSwitcherMenuPosition()) {
+            mDelegate.onImeSwitchButtonLongClickFromClient();
+        } else {
+            v.getContext().getSystemService(InputMethodManager.class).showInputMethodPicker();
+        }
         return true;
     }
 

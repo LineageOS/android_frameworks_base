@@ -1,0 +1,59 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.permission.access.appinteraction
+
+import android.app.AppInteractionManager.ACCESS_FLAG_UPGRADE_GRANTED
+import android.permission.flags.Flags
+import com.android.server.permission.access.MutateStateScope
+import com.android.server.pm.pkg.PackageState
+
+class AppInteractionAccessUpgrade(private val policy: AppInteractionAccessPolicy) {
+    fun MutateStateScope.upgradePackageState(
+        packageState: PackageState,
+        userId: Int,
+        version: Int,
+    ) {
+        // Version 21 is the first package version with app functions enabled. When updating to it,
+        // pregrant all existing interactors and targets
+        if (Flags.appInteractionAccessControlEnabled() && version < 21) {
+            with(policy) {
+                if (!isValidInteractor(packageState, userId)) {
+                    return
+                }
+                if (!packageState.isPrivileged) {
+                    // If this package wasn't privileged before version 21, it didn't actually have
+                    // AppFunction access
+                    return
+                }
+                for (target in getTargetPackageNames(userId)) {
+                    if (oldState.userStates[userId]?.packageVersions[target] == null) {
+                        // This is a new target package, do not grant access to it
+                        continue
+                    }
+                    updateAccessFlags(
+                        packageState.appId,
+                        userId,
+                        newState.externalState.packageStates[target]!!.appId,
+                        userId,
+                        ACCESS_FLAG_UPGRADE_GRANTED,
+                        ACCESS_FLAG_UPGRADE_GRANTED,
+                    )
+                }
+            }
+        }
+    }
+}

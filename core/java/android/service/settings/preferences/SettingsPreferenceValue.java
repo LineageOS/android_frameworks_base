@@ -136,7 +136,6 @@ public final class SettingsPreferenceValue implements Parcelable {
         }
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
@@ -153,7 +152,6 @@ public final class SettingsPreferenceValue implements Parcelable {
         }
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

@@ -19419,6 +19419,14 @@ public class DevicePolicyManager {
     // LINT.ThenChange(/tools/processors/devicepolicy/proto/policy_metadata.proto:dpc_type)
 
     /**
+     * Service-specific error code used in implementation of {@code setPolicy} methods.
+     *
+     * @hide
+     */
+    @Hide
+    public static final int ERROR_MTE_UNSUPPORTED = 1;
+
+    /**
      * Sets the given policy.
      *
      * <p> Use {@link #getPolicy} to read back the value.
@@ -19450,6 +19458,14 @@ public class DevicePolicyManager {
             try {
                 mService.setPolicy(mContext.getPackageName(), id.getId(), scope,
                         policyValueToTransport(id, value));
+            } catch (ServiceSpecificException e) {
+                switch (e.errorCode) {
+                    case ERROR_MTE_UNSUPPORTED:
+                        throw new UnsupportedHardwareException(e.getMessage());
+                    default:
+                        throw new RuntimeException(
+                                "Unknown error setting policy: " + e.errorCode, e);
+                }
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }

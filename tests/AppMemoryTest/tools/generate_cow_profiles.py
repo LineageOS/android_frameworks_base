@@ -149,17 +149,20 @@ def main() -> None:
                     break
 
                 sample_count += 1
+                # Must register event sample types in pprof header before applying filter,
+                # otherwise profiles with 0 matching samples will fail pprof validation due to missing sample types.
+                event = self.lib.GetEventOfCurrentSample()
+                sample_type_id = self.get_sample_type_id(event.name)
+
                 # Apply filter if set
                 if self.sample_filter and not self.sample_filter(self.lib):
                     continue
 
                 filtered_count += 1
-                event = self.lib.GetEventOfCurrentSample()
                 symbol = self.lib.GetSymbolOfCurrentSample()
                 callchain = self.lib.GetCallChainOfCurrentSample()
 
                 sample = pprof_proto_generator.Sample()
-                sample_type_id = self.get_sample_type_id(event.name)
                 sample.add_value(sample_type_id, 1)
                 sample.add_value(sample_type_id + 1, report_sample.period)
                 self.add_event_counters(sample, last_counts)

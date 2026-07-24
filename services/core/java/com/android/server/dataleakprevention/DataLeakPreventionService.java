@@ -31,9 +31,11 @@ import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
+import android.util.ArraySet;
 import android.util.LruCache;
 
 import com.android.internal.annotations.GuardedBy;
@@ -91,12 +93,12 @@ public final class DataLeakPreventionService {
 
     private final DataLeakPreventionEventReporter mEventReporter;
 
-    private final ActivityInterceptorCallback mActivityInterceptorCallback =
-            new DataLeakPreventionActivityInterceptorCallback();
-
     @VisibleForTesting
     final DataLeakPreventionManagerInternal mLocalService =
             new DataLeakPreventionManagerInternalImpl();
+
+    private final ActivityInterceptorCallback mActivityInterceptorCallback =
+            new DataLeakPreventionActivityInterceptorCallback(mLocalService);
 
     // No user is managed by default.
     @GuardedBy("getLockObject()")
@@ -237,7 +239,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean isScreenCaptureAllowed(@UserIdInt int userId) {
+        public boolean checkScreenCaptureAction(@UserIdInt int userId) {
             // TODO: b/522112506 - Evaluate DLP policy.
             // Fallback to AE policy.
             synchronized (getLockObject()) {
@@ -247,7 +249,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public DataLeakPreventionVerdict isScreenCaptureAllowed(
+        public DataLeakPreventionVerdict checkScreenCaptureAction(
                 @NonNull List<Integer> sourceUids, int targetUid) {
             // TODO: b/522112506 - Evaluate DLP policy.
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
@@ -255,7 +257,7 @@ public final class DataLeakPreventionService {
             if (sourceUids == null || sourceUids.isEmpty()) {
                 return new DataLeakPreventionVerdictAllow();
             }
-            List<Integer> redactedUids = new ArrayList<>();
+            Set<Integer> redactedUids = new ArraySet<>();
             synchronized (getLockObject()) {
                 if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
                     redactedUids.addAll(sourceUids);
@@ -286,7 +288,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public DataLeakPreventionVerdict isScreenRecordingAllowed(
+        public DataLeakPreventionVerdict checkScreenRecordingAction(
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
@@ -327,7 +329,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean precheckClipboardRead(
+        public boolean precheckClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage) {
@@ -336,7 +338,7 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean checkClipboardRead(
+        public boolean checkClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage) {
@@ -355,6 +357,17 @@ public final class DataLeakPreventionService {
         public DataLeakPreventionVerdict checkContentUriPermissionCheck(
                 @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
             // TODO: b/519368323 - Implement check content uri permission check.
+            return new DataLeakPreventionVerdictAllow();
+        }
+
+        @Override
+        public DataLeakPreventionVerdict checkIntentSharingAction(
+                @UserIdInt int sourceUserId,
+                @Nullable String sourcePackage,
+                @UserIdInt int targetUserId,
+                @Nullable String targetPackage,
+                @Nullable Intent intent) {
+            // TODO: b/519363785 - Implement check intent sharing action against DLP policies.
             return new DataLeakPreventionVerdictAllow();
         }
     }

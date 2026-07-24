@@ -615,7 +615,6 @@ public class MmTelFeature extends ImsFeature {
             return super.isCapable(capabilities);
         }
 
-        @Hide
         @NonNull
         @Override
         public String toString() {

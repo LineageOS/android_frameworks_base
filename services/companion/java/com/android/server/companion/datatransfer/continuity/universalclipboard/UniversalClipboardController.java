@@ -20,12 +20,21 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Binder;
+import android.os.Build;
+import android.os.PersistableBundle;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Slog;
 
+import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipAccessedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestResponseMessage;
@@ -38,59 +47,142 @@ public class UniversalClipboardController extends FeatureController {
 
     private final IncomingClipDataTransferManager mIncomingClipDataTransferManager;
     private final OutgoingClipDataTransferManager mOutgoingClipDataTransferManager;
+    private final ClipboardWrapper mClipboardWrapper;
+    private final ToastPresenter mToastPresenter;
+    private final Context mContext;
 
     public UniversalClipboardController(
+            @NonNull Context context,
             int userId,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull ClipboardWrapper clipboardWrapper,
             @NonNull IncomingClipDataTransferManager incomingClipDataTransferManager,
-            @NonNull OutgoingClipDataTransferManager outgoingClipDataTransferManager) {
+            @NonNull OutgoingClipDataTransferManager outgoingClipDataTransferManager,
+            @NonNull ToastPresenter toastPresenter) {
         super(userId, taskContinuityMessenger);
+        mContext = Objects.requireNonNull(context);
         mIncomingClipDataTransferManager = Objects.requireNonNull(incomingClipDataTransferManager);
         mOutgoingClipDataTransferManager = Objects.requireNonNull(outgoingClipDataTransferManager);
+        mClipboardWrapper = Objects.requireNonNull(clipboardWrapper);
+        mToastPresenter = Objects.requireNonNull(toastPresenter);
     }
 
     public void sendClip(@Nullable ClipData clipData) {
         if (!isEnabled()) {
             return;
         }
-
-        if (clipData == null || isClipRemote(clipData)) {
+        if (clipData != null && (isClipRemote(clipData) || isClipOptedOut(clipData))) {
             return;
         }
 
-        if (mTaskContinuityMessenger.getConnectedAssociations().isEmpty()) {
-            Slog.i(getTag(), "No enabled associations available");
-            return;
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            mClipboardWrapper.setPrimaryClip(clipData, 0);
+
+            if (clipData == null) {
+                return;
+            }
+
+            if (mTaskContinuityMessenger.getConnectedAssociations().isEmpty()) {
+                Slog.i(getTag(), "No enabled associations available");
+                return;
+            }
+
+            ClipDescription clipDescription = clipData.getDescription();
+            CharSequence label = clipDescription != null ? clipDescription.getLabel() : null;
+            PersistableBundle extra = clipDescription != null ? clipDescription.getExtras() : null;
+
+            EncodedClipDescription description =
+                    new EncodedClipDescription.Builder()
+                            .setLabel(label != null ? label.toString() : null)
+                            .setIsSensitive(extra != null && extra.getBoolean(
+                                                            ClipDescription.EXTRA_IS_SENSITIVE,
+                                                            false))
+                            .setTimestampMs(clipDescription != null
+                                                ? clipDescription.getTimestamp()
+                                                : SystemClock.elapsedRealtime())
+                            .build();
+
+            UniversalClipboardClipChangedMessage clipChangedMessage =
+                    new UniversalClipboardClipChangedMessage.Builder()
+                            .setDescription(description)
+                            .setItemCount(clipData.getItemCount())
+                            .build();
+
+            TaskContinuityMessenger.SendMessageResult sendChangedMessageResult =
+                    mTaskContinuityMessenger.sendMessage(
+                            new TaskContinuityMessage.Builder()
+                                    .setData(clipChangedMessage)
+                                    .build());
+
+            if (sendChangedMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
+                Slog.e(getTag(), "Failed to send clip changed message");
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
         }
+    }
 
-        EncodedClipDescription description =
-                new EncodedClipDescription.Builder()
-                        .setLabel(
-                                clipData.getDescription().getLabel() != null
-                                        ? clipData.getDescription().getLabel().toString()
-                                        : null)
-                        .setIsSensitive(
-                                clipData.getDescription().getExtras() != null
-                                        && clipData.getDescription()
-                                                .getExtras()
-                                                .getBoolean(
-                                                        ClipDescription.EXTRA_IS_SENSITIVE, false))
-                        .setTimestampMs(clipData.getDescription().getTimestamp())
-                        .build();
+    public void onPrimaryClipAccessed(
+            String packageName,
+            @ClipboardManagerInternal.ClipAccessFlags int clipboardAccessSourceFlags) {
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (!isEnabled()) {
+                return;
+            }
 
-        UniversalClipboardClipChangedMessage clipChangedMessage =
-                new UniversalClipboardClipChangedMessage.Builder()
-                        .setDescription(description)
-                        .setItemCount(clipData.getItemCount())
-                        .build();
+            RemoteClipState remoteClipState =
+                    mClipboardWrapper.getRemoteClipStateToNotify(
+                            packageName, clipboardAccessSourceFlags);
+            if (remoteClipState == null) {
+                return;
+            }
+            String deviceName =
+                    Settings.Global.getString(
+                            mContext.getContentResolver(), Settings.Global.DEVICE_NAME);
+            boolean isUserAccess =
+                    (clipboardAccessSourceFlags
+                            & ClipboardManagerInternal.FLAG_CLIP_ACCESS_USER_AUTHORIZED)
+                            != 0;
 
-        TaskContinuityMessenger.SendMessageResult sendChangedMessageResult =
-                mTaskContinuityMessenger.sendMessage(
-                        new TaskContinuityMessage.Builder().setData(clipChangedMessage).build());
+            String appName = packageName;
+            PackageManager pm = mContext.getPackageManager();
+            if (pm != null) {
+                try {
+                    appName =
+                            pm.getApplicationLabel(
+                                            pm.getApplicationInfoAsUser(packageName, 0, mUserId))
+                                    .toString();
+                } catch (PackageManager.NameNotFoundException e) {
+                    Slog.w(getTag(), "Could not find app label for " + packageName, e);
+                }
+            }
 
-        if (sendChangedMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
-            Slog.e(getTag(), "Failed to send clip changed message");
-            return;
+            TaskContinuityMessage clipAccessedMessage =
+                    new TaskContinuityMessage.Builder()
+                            .setData(
+                                    new UniversalClipboardClipAccessedMessage.Builder()
+                                            .setDeviceName(
+                                                    (deviceName == null || deviceName.isBlank())
+                                                            ? Build.MODEL
+                                                            : deviceName)
+                                            .setAppName(appName)
+                                            .setTimestamp(System.currentTimeMillis())
+                                            .setAccessType(
+                                                    isUserAccess
+                                                            ? android.companion
+                                                              .UniversalClipboardClipAccessedMessage
+                                                              .USER
+                                                            : android.companion
+                                                              .UniversalClipboardClipAccessedMessage
+                                                              .APP)
+                                            .build())
+                            .build();
+            mTaskContinuityMessenger.sendMessage(
+                    remoteClipState.getAssociationId(), clipAccessedMessage);
+        } finally {
+            Binder.restoreCallingIdentity(ident);
         }
     }
 
@@ -115,6 +207,14 @@ public class UniversalClipboardController extends FeatureController {
         mIncomingClipDataTransferManager.processClipItemResponse(associationId, message);
     }
 
+    @Override
+    protected void onUniversalClipboardClipAccessedMessageReceived(
+            int associationId,
+            @NonNull UniversalClipboardClipAccessedMessage message) {
+        Objects.requireNonNull(message);
+        mToastPresenter.showClipAccessedToast(message);
+    }
+
     @NonNull
     @Override
     protected String getTag() {
@@ -122,10 +222,16 @@ public class UniversalClipboardController extends FeatureController {
     }
 
     private boolean isClipRemote(ClipData clipData) {
-        return clipData.getDescription() != null
-                && clipData.getDescription().getExtras() != null
-                && clipData.getDescription()
-                        .getExtras()
-                        .getBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, false);
+        if (clipData.getDescription() == null) {
+            return false;
+        }
+        return clipData.getDescription().isRemoteClipboard();
+    }
+
+    private boolean isClipOptedOut(ClipData clipData) {
+        if (clipData.getDescription() == null) {
+            return false;
+        }
+        return clipData.getDescription().isExcludedFromRemoteClipboard();
     }
 }

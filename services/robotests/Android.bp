@@ -39,6 +39,7 @@ java_defaults {
 
 android_app {
     name: "FrameworksServicesLib",
+    defaults: ["services_robo_apps_defaults"],
     platform_apis: true,
 
     privileged: true,

@@ -23,10 +23,10 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.lifecycleScope
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.LargeScreenCaptureParametersInteractor
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -51,7 +51,7 @@ constructor(
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                         contentResolver.takePersistableUriPermission(uri, takeFlags)
 
-                        lifecycleScope.launch { interactor.setCustomSaveLocation(uri) }
+                        sysuiLifecycleScope.launch { interactor.setCustomSaveLocation(uri) }
                     } catch (e: SecurityException) {
                         Log.e(TAG, "Failed to take persistable URI permission for $uri", e)
                     }

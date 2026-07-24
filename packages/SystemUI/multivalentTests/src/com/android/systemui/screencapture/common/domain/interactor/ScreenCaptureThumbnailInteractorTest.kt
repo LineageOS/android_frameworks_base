@@ -17,6 +17,7 @@
 package com.android.systemui.screencapture.common.domain.interactor
 
 import android.platform.test.annotations.EnableFlags
+import android.view.Display
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -89,14 +90,19 @@ class ScreenCaptureThumbnailInteractorTest : SysuiTestCase() {
             mockImageCapture.stub {
                 on { captureDisplay(any(), anyOrNull(), any()) } doReturn fakeThumbnail
             }
-            val fakeDisplay = ScreenCaptureDisplay(displayId = 1, label = "FakeLabel")
+            val fakeDisplay =
+                ScreenCaptureDisplay(
+                    displayId = 1,
+                    label = "FakeLabel",
+                    type = Display.TYPE_INTERNAL,
+                )
 
             // Act
             val result = interactor.loadThumbnail(fakeDisplay)
 
             // Assert
             verify(mockImageCapture).captureDisplay(eq(1), isNull(), eq(0))
-            assertThat(result.getOrNull()?.sameAs(fakeThumbnail))
+            assertThat(result.getOrNull()?.sameAs(fakeThumbnail)).isTrue()
         }
     }
 }

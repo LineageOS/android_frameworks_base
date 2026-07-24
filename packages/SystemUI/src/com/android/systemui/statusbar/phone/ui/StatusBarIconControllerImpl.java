@@ -328,6 +328,8 @@ public class StatusBarIconControllerImpl implements Tunable,
         // to support demo mode for now
         removeAllIconsForSlot(slotName, /* fromNewPipeline */ true);
 
+        // Create a defensive copy so Collections.reverse does not mutate caller's shared list
+        subIds = new ArrayList<>(subIds);
         Collections.reverse(subIds);
 
         for (Integer subId : subIds) {

@@ -110,7 +110,6 @@ public abstract class JobService extends Service {
 
     private JobServiceEngine mEngine;
 
-    @Hide
     public final IBinder onBind(Intent intent) {
         if (mEngine == null) {
             mEngine = new JobServiceEngine(this) {

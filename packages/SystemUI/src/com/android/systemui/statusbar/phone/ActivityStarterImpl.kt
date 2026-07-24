@@ -259,6 +259,16 @@ constructor(
         }
     }
 
+    override fun postStartActivityDismissingKeyguard(intent: PendingIntent, fillInIntent: Intent?) {
+        postOnUiThread {
+            activityStarterInternal.startPendingIntentDismissingKeyguard(
+                intent = intent,
+                fillInIntent = fillInIntent,
+                dismissShade = true,
+            )
+        }
+    }
+
     override fun postStartActivityDismissingKeyguard(
         intent: PendingIntent,
         animationController: ActivityTransitionAnimator.Controller?,

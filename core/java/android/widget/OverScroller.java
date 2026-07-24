@@ -660,6 +660,8 @@ public class OverScroller {
         private static final int BALLISTIC = 2;
         private static final int KINEMATIC_FLING = 3;
 
+        private static final float MIN_SUBPIXEL_VELOCITY_PX_PER_SEC = 30.0f;
+
         static {
             float x_min = 0.0f;
             float y_min = 0.0f;
@@ -791,7 +793,7 @@ public class OverScroller {
                 //  to reach a target position once available.
                 mState = SPLINE;
                 if (mSplineDuration == 0) {
-                    mSplineDuration = mDuration > 0 ? mDuration : getSplineFlingDuration(mVelocity);
+                    mDuration = mSplineDuration = getSplineFlingDuration(mVelocity);
                 }
             }
             mFinal = position;
@@ -1107,6 +1109,16 @@ public class OverScroller {
                         onEdgeReached();
                         distance = 0;
                     } else {
+                        int newPosition = mStart + (int) Math.round(relativePosition);
+                        if (mKinematicScrollerSystem.isStable()
+                                || (!mKinematicScrollerSystem.isAccumulatingVelocity()
+                                        && Math.abs(mCurrVelocity)
+                                                < MIN_SUBPIXEL_VELOCITY_PX_PER_SEC
+                                        && newPosition == mCurrentPosition)) {
+                            mFinal = mCurrentPosition = newPosition;
+                            mVelocity = (int) mCurrVelocity;
+                            return false;
+                        }
                         distance = relativePosition;
                     }
                     break;

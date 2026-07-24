@@ -17,9 +17,9 @@
 package android.app;
 
 /**
- * Listener for changes in the app function access for installed packages.
+ * Listener for changes in the app interaction access for installed packages.
  * @hide
  */
 oneway interface IOnAppInteractionAccessChangeListener {
-    void onAppInteractionAccessChanged(int agentUid);
+    void onAppInteractionAccessChanged(int interactorUid);
 }

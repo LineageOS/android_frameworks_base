@@ -80,6 +80,7 @@ import android.os.ShellCallback;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.service.personalcontext.UnderstanderSettings;
 import android.sysprop.PccProperties;
 import android.util.IntArray;
 import android.util.Log;
@@ -530,7 +531,29 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             // TODO(b/532463723): this is correct for EgressValidationHelper but not other callers.
             String gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
             for (PersistableBundle bundle : data) {
-                context.writeToAuditLog(bundle, packageName, logUid, gatewayPackageName);
+                if (bundle == null) {
+                    continue;
+                }
+                PersistableBundle copyBundle = new PersistableBundle(bundle);
+                int entryType =
+                        copyBundle.getInt(
+                                AuditLogBundleKeys.ENTRY_TYPE,
+                                AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
+                if (entryType == AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE
+                        && callingUid != Process.SYSTEM_UID) {
+                    throw new SecurityException(
+                            "Only system server (SYSTEM_UID) can log "
+                                    + "ENTRY_TYPE_PROACTIVE_ASSISTANCE entries");
+                }
+                if (callingUid == Process.SYSTEM_UID) {
+                    copyBundle.putInt(
+                            AuditLogBundleKeys.ENTRY_TYPE,
+                            AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
+                    copyBundle.putInt(
+                            AuditLogBundleKeys.FEATURE,
+                            AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+                }
+                context.writeToAuditLog(copyBundle, packageName, logUid, gatewayPackageName);
             }
         }
         return true;
@@ -544,6 +567,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             String packageName = mContext.getPackageManager().getNameForUid(callingUid);
             PrivateComputeStatsLogUtil.logPccWriteToAuditLog(
                     PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE);
+            bundle.putInt(
+                    AuditLogBundleKeys.ENTRY_TYPE, AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+            if (!bundle.containsKey(AuditLogBundleKeys.FEATURE)) {
+                bundle.putInt(
+                        AuditLogBundleKeys.FEATURE, AuditLogDataEntry.FEATURE_UNSET);
+            }
             writeToAuditLogInternal(bundle, packageName);
         }
     }
@@ -1007,8 +1036,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         // Consent Validation
-        if (!hasUserConsent()) {
-            throw new IllegalStateException("Egress consent missing for package: " + targetPackage);
+        if (!hasUserConsent(userId, targetPackage)) {
+            throw new SecurityException("Egress consent missing for package: " + targetPackage);
         }
 
         synchronized (mLock) {
@@ -1162,9 +1191,24 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         return false;
     }
 
-    private boolean hasUserConsent() {
-        // TODO(b/524620016): Add secure Settings consent logic.
-        return true;
+    private boolean hasUserConsent(int userId, @NonNull String packageName) {
+        if (!android.service.personalcontext.Flags.allowUnderstanderRegistration()) {
+            return true;
+        }
+        final long token = Binder.clearCallingIdentity();
+        try {
+            final Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final UnderstanderSettings understanderSettings =
+                    new UnderstanderSettings(userContext);
+            final ComponentName understanderComponent =
+                    understanderSettings.getUnderstanderFromPackage(packageName);
+            if (understanderComponent == null) {
+                return false;
+            }
+            return understanderSettings.isUnderstanderEnabled(understanderComponent);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     private void bindAndForwardToProxy(

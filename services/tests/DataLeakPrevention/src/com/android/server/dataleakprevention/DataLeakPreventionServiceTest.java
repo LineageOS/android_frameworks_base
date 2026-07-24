@@ -38,6 +38,7 @@ import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.content.ClipData;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.UserHandle;
@@ -414,58 +415,58 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testIsScreenCaptureAllowed_singleArg_defaultTrue() {
-        assertThat(mInternalService.isScreenCaptureAllowed(USER_ID_1)).isTrue();
+    public void testCheckScreenCaptureAction_singleArg_defaultTrue() {
+        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isTrue();
     }
 
     @Test
-    public void testIsScreenCaptureAllowed_twoArgs_defaultAllowed() {
+    public void testCheckScreenCaptureAction_twoArgs_defaultAllowed() {
         DataLeakPreventionVerdict verdict =
-                mInternalService.isScreenCaptureAllowed(
+                mInternalService.checkScreenCaptureAction(
                         /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     @Test
-    public void testIsScreenCaptureAllowed_twoArgs_aEPolicy_disallowedUser_returnsRedact() {
+    public void testCheckScreenCaptureAction_twoArgs_aEPolicy_disallowedUser_returnsRedact() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         // The existing AE policy only checks source, not target.
         // So the returned verdict is still redact even though target belongs to the
         // same user.
         DataLeakPreventionVerdict verdict =
-                mInternalService.isScreenCaptureAllowed(
+                mInternalService.checkScreenCaptureAction(
                         /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
         assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
-                .isEqualTo(new int[] {SOURCE_UID});
+                .containsExactly(SOURCE_UID);
     }
 
     @Test
-    public void testIsScreenCaptureAllowed_twoArgs_aEPolicy_mixed_returnsRedact() {
+    public void testCheckScreenCaptureAction_twoArgs_aEPolicy_mixed_returnsRedact() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         // The existing AE policy only checks source, not target.
         // So the returned verdict is still redact even though target belongs to the
         // same user.
         DataLeakPreventionVerdict verdict =
-                mInternalService.isScreenCaptureAllowed(
+                mInternalService.checkScreenCaptureAction(
                         /* sourceUids= */ List.of(SOURCE_UID, SOURCE_UID_UNTRUSTED),
                         /* targetUid= */ TARGET_UID);
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
         assertThat(((DataLeakPreventionVerdictRedact) verdict).getRedactAppUids())
-                .isEqualTo(new int[] {SOURCE_UID});
+                .containsExactly(SOURCE_UID);
     }
 
     @Test
     public void testSetScreenCaptureDisallowedUser_aEPolicy_disallowed_returnsFalse() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
-        assertThat(mInternalService.isScreenCaptureAllowed(USER_ID_1)).isFalse();
+        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isFalse();
     }
 
     @Test
     public void testSetScreenCaptureDisallowedUser_aEPolicy_allowed_returnsTrue() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, false);
-        assertThat(mInternalService.isScreenCaptureAllowed(USER_ID_1)).isTrue();
+        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isTrue();
     }
 
     @Test
@@ -852,78 +853,84 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testCheckClipboardRead_samePackage_returnsTrue() {
+    public void testCheckClipboardReadAction_samePackage_returnsTrue() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testCheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
+    public void testCheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
-    public void testCheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
+    public void testCheckClipboardReadAction_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(1);
     }
 
     @Test
-    public void testCheckClipboardRead_noMatchingPrecachedRules_fallsBack_allowed() {
+    public void testCheckClipboardReadAction_noMatchingPrecachedRules_fallsBack_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, "some.other.package", createClipData(201));
 
         boolean allowed =
-                mInternalService.checkClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testPrecheckClipboardRead_matchesPrecachedBlockingRules_blocked() {
+    public void testPrecheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.precheckClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testPrecheckClipboardRead_matchesPrecachedAllowingRules_allowed() {
+    public void testPrecheckClipboardReadAction_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
         boolean allowed =
-                mInternalService.precheckClipboardRead(SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                mInternalService.precheckClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -963,6 +970,14 @@ public class DataLeakPreventionServiceTest {
         } finally {
             LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         }
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_skeleton_returnsAllow() {
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "pkg.source", USER_ID_1, "pkg.target", new Intent());
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     private static ClipData createClipData(int length) {

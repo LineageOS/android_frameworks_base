@@ -683,14 +683,79 @@ private class NestedDraggableNode(
                     // awaitPanStarted will continue detection.
                 }
 
-                val drag = awaitPanDragOrCancellation(orientation, onPanDragDetected)
+                var panEnded = false
+                var drag =
+                    awaitPanDragOrCancellation(
+                        orientation,
+                        onPanDragDetected,
+                        onPanEnd = { panEnded = true },
+                    )
+
+                velocityTracker.resetTracking()
+                var isGesturePickupEvent = false
+                var deltaSumSincePanStart = Offset.Zero
+
+                while (drag == null && !panEnded) {
+                    // This NestedDraggable is watching pointer events to wait if it should pick up
+                    // a gesture that a child stops handling (e.g. when leaves the composition).
+                    // Note that this NestedDraggable could already be receiving scroll deltas
+                    // from that child through NestedScrollConnection.
+                    var event: PointerEvent
+                    do {
+                        // Use final pass so we only pick up a gesture if it was really ignored by
+                        // everyone else.
+                        event = awaitPointerEvent(pass = PointerEventPass.Final)
+
+                        if (event.type == PointerEventType.PanMove) {
+                            val change = event.changes.firstOrNull() ?: continue
+                            deltaSumSincePanStart += totalPanDragDelta(change, velocityTracker)
+                        }
+                    } while (
+                        event.type != PointerEventType.PanEnd &&
+                            (event.changes.fastAny { it.isConsumed })
+                    )
+
+                    if (event.type == PointerEventType.PanEnd) {
+                        break
+                    }
+
+                    // The pan gesture is still in progress and an event has been encountered
+                    // which was not consumed
+                    isGesturePickupEvent = true
+                    drag =
+                        awaitPanDragOrCancellation(
+                            orientation,
+                            onPanDragDetected,
+                            onPanEnd = { panEnded = true },
+                        )
+                    if (drag == null) {
+                        // If the gesture pickup failed, ensure any pending nested scroll state
+                        // is cleanly terminated to prevent stuck transitions.
+                        nestedScrollController?.ensureOnDragStoppedIsCalled()
+                        nestedScrollController = null
+                    }
+                }
+
                 if (drag == null) {
                     continue
                 }
 
-                velocityTracker.resetTracking()
-                val initialDelta = totalPanDragDelta(drag, velocityTracker)
-                val sign = initialDelta.toFloat().sign
+                val curDelta = totalPanDragDelta(drag, velocityTracker)
+                val latestMovementSign = curDelta.toFloat().sign
+                var sign =
+                    if (isGesturePickupEvent) {
+                        // During a gesture pickup, the latest event might not have moved in the
+                        // current orientation. If so, fallback to the total pan delta from pan
+                        // gesture start.
+                        if (latestMovementSign != 0f) {
+                            latestMovementSign
+                        } else {
+                            deltaSumSincePanStart.toFloat().sign
+                        }
+                    } else {
+                        latestMovementSign
+                    }
+
                 check(sign != 0f) { "pan initial delta sign is equal to 0" }
 
                 val controller =
@@ -700,7 +765,9 @@ private class NestedDraggableNode(
                         pointersDown = 1,
                         PointerType.Mouse,
                     )
-                onDrag(controller, initialDelta.toFloat())
+                val initialDeltaToReport =
+                    if (isGesturePickupEvent) deltaSumSincePanStart + curDelta else curDelta
+                onDrag(controller, initialDeltaToReport.toFloat())
 
                 // If a drag was started, we cancel any other drag started by a nested scrollable.
                 //

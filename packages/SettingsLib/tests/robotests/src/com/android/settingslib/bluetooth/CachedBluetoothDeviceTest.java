@@ -51,7 +51,6 @@ import android.os.ParcelUuid;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.provider.Settings;
 import android.text.Spannable;
 import android.text.style.ForegroundColorSpan;
 import android.util.LruCache;
@@ -2381,8 +2380,7 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_adoptAPI_isBroadcastPrimary_fallbackDevice_returnActive() {
+    public void getConnectionSummary_isBroadcastPrimary_fallbackDevice_returnActive() {
         when(mBroadcast.isEnabled(any())).thenReturn(true);
         when(mCachedDevice.getDevice()).thenReturn(mDevice);
         when(mLeAudioProfile.getBroadcastToUnicastFallbackGroup()).thenReturn(1);
@@ -2401,8 +2399,7 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_adoptAPI_isBroadcastPrimary_activeDevice_returnActive() {
+    public void getConnectionSummary_isBroadcastPrimary_activeDevice_returnActive() {
         when(mBroadcast.isEnabled(any())).thenReturn(true);
         when(mCachedDevice.getDevice()).thenReturn(mDevice);
         when(mLeAudioProfile.getBroadcastToUnicastFallbackGroup()).thenReturn(
@@ -2423,8 +2420,7 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_adoptAPI_isBroadcastNotPrimary_returnActiveMedia() {
+    public void getConnectionSummary_isBroadcastNotPrimary_returnActiveMedia() {
         when(mBroadcast.isEnabled(any())).thenReturn(true);
         when(mCachedDevice.getDevice()).thenReturn(mDevice);
         when(mLeAudioProfile.getBroadcastToUnicastFallbackGroup()).thenReturn(1);
@@ -2443,76 +2439,6 @@ public class CachedBluetoothDeviceTest {
                         mContext.getString(R.string.bluetooth_active_media_only_no_battery_level));
     }
 
-    @Test
-    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_isBroadcastPrimary_fallbackDevice_returnActive() {
-        when(mBroadcast.isEnabled(any())).thenReturn(true);
-        when(mCachedDevice.getDevice()).thenReturn(mDevice);
-        Settings.Secure.putInt(
-                mContext.getContentResolver(),
-                BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-                1);
-
-        List<Long> bisSyncState = new ArrayList<>();
-        bisSyncState.add(1L);
-        when(mLeBroadcastReceiveState.getBisSyncState()).thenReturn(bisSyncState);
-        List<BluetoothLeBroadcastReceiveState> sourceList = new ArrayList<>();
-        sourceList.add(mLeBroadcastReceiveState);
-        when(mAssistant.getAllSources(any())).thenReturn(sourceList);
-
-        when(mCachedDevice.getGroupId()).thenReturn(1);
-
-        assertThat(mCachedDevice.getConnectionSummary(false))
-                .isEqualTo(mContext.getString(R.string.bluetooth_active_no_battery_level));
-    }
-
-    @Test
-    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_isBroadcastPrimary_activeDevice_returnActive() {
-        when(mBroadcast.isEnabled(any())).thenReturn(true);
-        when(mCachedDevice.getDevice()).thenReturn(mDevice);
-        Settings.Secure.putInt(
-                mContext.getContentResolver(),
-                BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-                BluetoothCsipSetCoordinator.GROUP_ID_INVALID);
-
-        List<Long> bisSyncState = new ArrayList<>();
-        bisSyncState.add(1L);
-        when(mLeBroadcastReceiveState.getBisSyncState()).thenReturn(bisSyncState);
-        List<BluetoothLeBroadcastReceiveState> sourceList = new ArrayList<>();
-        sourceList.add(mLeBroadcastReceiveState);
-        when(mAssistant.getAllSources(any())).thenReturn(sourceList);
-
-        when(mCachedDevice.getGroupId()).thenReturn(1);
-        when(mCachedDevice.isActiveDevice(BluetoothProfile.LE_AUDIO)).thenReturn(true);
-
-        assertThat(mCachedDevice.getConnectionSummary(false))
-                .isEqualTo(mContext.getString(R.string.bluetooth_active_no_battery_level));
-    }
-
-    @Test
-    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_isBroadcastNotPrimary_returnActiveMedia() {
-        when(mBroadcast.isEnabled(any())).thenReturn(true);
-        when(mCachedDevice.getDevice()).thenReturn(mDevice);
-        Settings.Secure.putInt(
-                mContext.getContentResolver(),
-                BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-                1);
-
-        List<Long> bisSyncState = new ArrayList<>();
-        bisSyncState.add(1L);
-        when(mLeBroadcastReceiveState.getBisSyncState()).thenReturn(bisSyncState);
-        List<BluetoothLeBroadcastReceiveState> sourceList = new ArrayList<>();
-        sourceList.add(mLeBroadcastReceiveState);
-        when(mAssistant.getAllSources(any())).thenReturn(sourceList);
-
-        when(mCachedDevice.getGroupId()).thenReturn(BluetoothCsipSetCoordinator.GROUP_ID_INVALID);
-
-        assertThat(mCachedDevice.getConnectionSummary(false))
-                .isEqualTo(
-                        mContext.getString(R.string.bluetooth_active_media_only_no_battery_level));
-    }
 
     @Test
     public void getConnectionSummary_supportBroadcastConnected_returnConnectedSupportLe() {
@@ -2550,9 +2476,7 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void
-            getConnectionSummary_adoptAPI_guestDeviceBroadcastPrimary_activeDevice_returnActive() {
+    public void getConnectionSummary_guestDeviceBroadcastPrimary_activeDevice_returnActive() {
         when(mBroadcast.isEnabled(any())).thenReturn(true);
         when(mCachedDevice.getDevice()).thenReturn(mDevice);
         when(mLeAudioProfile.getBroadcastToUnicastFallbackGroup()).thenReturn(
@@ -2575,9 +2499,7 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void
-            getConnectionSummary_adoptAPI_guestDeviceNotPrimary_activeDevice_returnGuestMedia() {
+    public void getConnectionSummary_guestDeviceNotPrimary_activeDevice_returnGuestMedia() {
         when(mBroadcast.isEnabled(any())).thenReturn(true);
         when(mCachedDevice.getDevice()).thenReturn(mDevice);
         when(mLeAudioProfile.getBroadcastToUnicastFallbackGroup()).thenReturn(1);
@@ -2598,57 +2520,7 @@ public class CachedBluetoothDeviceTest {
                         mContext.getString(R.string.bluetooth_guest_media_only_no_battery_level));
     }
 
-    @Test
-    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_guestDeviceBroadcastPrimary_activeDevice_returnActive() {
-        when(mBroadcast.isEnabled(any())).thenReturn(true);
-        when(mCachedDevice.getDevice()).thenReturn(mDevice);
-        Settings.Secure.putInt(
-                mContext.getContentResolver(),
-                BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-                BluetoothCsipSetCoordinator.GROUP_ID_INVALID);
-        when(mDevice.getMetadata(METADATA_FAST_PAIR_CUSTOMIZED_FIELDS))
-                .thenReturn(TEMP_BOND_METADATA.getBytes());
 
-        List<Long> bisSyncState = new ArrayList<>();
-        bisSyncState.add(1L);
-        when(mLeBroadcastReceiveState.getBisSyncState()).thenReturn(bisSyncState);
-        List<BluetoothLeBroadcastReceiveState> sourceList = new ArrayList<>();
-        sourceList.add(mLeBroadcastReceiveState);
-        when(mAssistant.getAllSources(any())).thenReturn(sourceList);
-
-        when(mCachedDevice.getGroupId()).thenReturn(1);
-        when(mCachedDevice.isActiveDevice(BluetoothProfile.LE_AUDIO)).thenReturn(true);
-
-        assertThat(mCachedDevice.getConnectionSummary(false))
-                .isEqualTo(mContext.getString(R.string.bluetooth_active_no_battery_level));
-    }
-
-    @Test
-    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    public void getConnectionSummary_guestDeviceBroadcastSecondary_activeDevice_returnGuestMedia() {
-        when(mBroadcast.isEnabled(any())).thenReturn(true);
-        when(mCachedDevice.getDevice()).thenReturn(mDevice);
-        Settings.Secure.putInt(
-                mContext.getContentResolver(),
-                BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-                1);
-        when(mDevice.getMetadata(METADATA_FAST_PAIR_CUSTOMIZED_FIELDS))
-                .thenReturn(TEMP_BOND_METADATA.getBytes());
-
-        List<Long> bisSyncState = new ArrayList<>();
-        bisSyncState.add(1L);
-        when(mLeBroadcastReceiveState.getBisSyncState()).thenReturn(bisSyncState);
-        List<BluetoothLeBroadcastReceiveState> sourceList = new ArrayList<>();
-        sourceList.add(mLeBroadcastReceiveState);
-        when(mAssistant.getAllSources(any())).thenReturn(sourceList);
-
-        when(mCachedDevice.getGroupId()).thenReturn(BluetoothCsipSetCoordinator.GROUP_ID_INVALID);
-
-        assertThat(mCachedDevice.getConnectionSummary(false))
-                .isEqualTo(
-                        mContext.getString(R.string.bluetooth_guest_media_only_no_battery_level));
-    }
 
     @Test
     public void getConnectionSummary_GuestDeviceSupportsBroadcastConnected_returnGuestSupportLe() {

@@ -799,6 +799,9 @@ public class NotificationManagerService extends SystemService {
     private final Set<Integer> mToastRateLimitingDisabledUids = new ArraySet<>();
     final ArrayMap<String, NotificationRecord> mSummaryByGroupKey = new ArrayMap<>();
 
+    @GuardedBy("mNotificationLock")
+    private final Map<Pair<String, Integer>, Boolean> mCanSetAgentTaskCache = new ArrayMap<>();
+
     // True if the toast that's on top of the queue is being shown at the moment.
     @GuardedBy("mToastQueue")
     private boolean mIsCurrentToastShown = false;
@@ -10054,6 +10057,12 @@ public class NotificationManagerService extends SystemService {
             }
         }
 
+        if (android.app.Flags.statusBarAgentIcon()) {
+            // TODO(b/514311614): Remove this call. Instead, we should always load from the cache
+            // when needed, and invalidate the cache when the user changes the agent app.
+            setCanSetAgentTaskCached(pkg, r.getSbn().getNormalizedUserId());
+        }
+
         ShortcutInfo info = mShortcutHelper != null
                 ? mShortcutHelper.getValidShortcutInfo(notification.getShortcutId(), pkg, user)
                 : null;
@@ -13838,6 +13847,27 @@ public class NotificationManagerService extends SystemService {
         }
     }
 
+    private boolean setCanSetAgentTaskCached(String packageName, int normalizedUserId) {
+        if (mStatusBar == null) {
+            return false;
+        }
+        boolean result = mStatusBar.canSetAgentTask(packageName, normalizedUserId);
+        synchronized (mNotificationLock) {
+            mCanSetAgentTaskCache.put(new Pair<>(packageName, normalizedUserId), result);
+        }
+        return result;
+    }
+
+    private boolean fetchCanSetAgentTaskFromCache(String packageName, int normalizedUserId) {
+        Pair<String, Integer> packageNameAndUserId = new Pair<>(packageName, normalizedUserId);
+        synchronized (mNotificationLock) {
+            if (mCanSetAgentTaskCache.containsKey(packageNameAndUserId)) {
+                return mCanSetAgentTaskCache.get(packageNameAndUserId);
+            }
+        }
+        return setCanSetAgentTaskCached(packageName, normalizedUserId);
+    }
+
     /**
      * Generates a NotificationRankingUpdate from 'sbns', considering only notifications visible to
      * the given listener.
@@ -13905,7 +13935,7 @@ public class NotificationManagerService extends SystemService {
             int agentFlags = 0;
             if (android.app.Flags.statusBarAgentIcon()
                     && mStatusBar != null
-                    && mStatusBar.canSetAgentTask(
+                    && fetchCanSetAgentTaskFromCache(
                             record.getSbn().getPackageName(),
                             record.getSbn().getNormalizedUserId())) {
                 agentFlags = record.getNotification().getAgentInteractionFlags();

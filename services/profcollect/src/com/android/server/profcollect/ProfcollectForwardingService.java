@@ -514,7 +514,14 @@ public final class ProfcollectForwardingService extends SystemService {
         BackgroundThread.get().getThreadHandler().post(() -> {
             IProfCollectd profcollect = sIProfcollect;
             if (profcollect == null) {
-                return;
+                // Attempt to reconnect to the native service, guarded by the feature flag.
+                if (Flags.enableProfcollectServiceUploader()) {
+                    pfs.tryConnectNativeService();
+                    profcollect = sIProfcollect;
+                }
+                if (profcollect == null) {
+                    return;
+                }
             }
             String reportName;
             String reportUuid;
@@ -573,7 +580,7 @@ public final class ProfcollectForwardingService extends SystemService {
         Context context = pfs.getContext();
         String uploaderPackage = context.getResources().getString(
                 R.string.config_profcollectUploaderServicePackage);
-        String uploaderAction = "android.os.action.UPLOAD_SYSTEM_SNAPSHOT";
+        String uploaderAction = "android.os.action.DEBUG_FILE_UPLOAD";
 
         if (uploaderPackage.isEmpty()) {
             Log.e(LOG_TAG, "Uploader package is empty; falling back to legacy broadcast");

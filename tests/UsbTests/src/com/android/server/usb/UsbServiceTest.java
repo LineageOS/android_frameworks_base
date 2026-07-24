@@ -47,10 +47,14 @@ import android.hardware.usb.flags.Flags;
 import android.hardware.usb.UsbPort;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.hardware.usb.UsbAccessory;
+import android.hardware.usb.UsbDevice;
 import android.os.UserManager;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.runner.AndroidJUnit4;
+
+import java.lang.reflect.Field;
 
 import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
@@ -80,6 +84,10 @@ public class UsbServiceTest {
     @Mock private IUsbOperationInternalProvider mUsbOperationInternalProvider;
     @Mock private UserManagerInternal mUserManagerInternal;
     @Mock private Resources mResources;
+    @Mock private UsbHostManager mUsbHostManager;
+    @Mock private UsbDeviceManager mUsbDeviceManager;
+    @Mock private UsbPermissionManager mUsbPermissionManager;
+    @Mock private UsbUserPermissionManager mUsbUserPermissionManager;
 
     private static final String TEST_PORT_ID = "1";
 
@@ -455,5 +463,123 @@ public class UsbServiceTest {
         tracker.onStrongAuthRequiredChanged(userId);
 
         verifyNoMoreInteractions(mUsbPortManager);
+    }
+
+    private void injectMockManagers() throws Exception {
+        Field hostManagerField = UsbService.class.getDeclaredField("mHostManager");
+        hostManagerField.setAccessible(true);
+        hostManagerField.set(mUsbService, mUsbHostManager);
+
+        Field deviceManagerField = UsbService.class.getDeclaredField("mDeviceManager");
+        deviceManagerField.setAccessible(true);
+        deviceManagerField.set(mUsbService, mUsbDeviceManager);
+
+        Field permissionManagerField = UsbService.class.getDeclaredField("mPermissionManager");
+        permissionManagerField.setAccessible(true);
+        permissionManagerField.set(mUsbService, mUsbPermissionManager);
+    }
+
+    /** Verifies permission check succeeds for a connected device. */
+    @Test
+    public void hasDevicePermission_deviceConnected_returnsPermission() throws Exception {
+        injectMockManagers();
+        UsbDevice device = mock(UsbDevice.class);
+        UsbDevice resolvedDevice = mock(UsbDevice.class);
+        when(device.getDeviceName()).thenReturn("real_device");
+        when(resolvedDevice.getDeviceName()).thenReturn("real_device");
+        when(mUsbHostManager.getConnectedDeviceForAddress("real_device"))
+                .thenReturn(resolvedDevice);
+
+        when(mUsbPermissionManager.getPermissionsForUser(anyInt()))
+                .thenReturn(mUsbUserPermissionManager);
+        when(mUsbUserPermissionManager.hasPermission(
+                eq(resolvedDevice), any(), eq("com.test.app"), anyInt(), anyInt()))
+                .thenReturn(true);
+
+        assertTrue(mUsbService.hasDevicePermission(device, "com.test.app"));
+    }
+
+    /**
+     * Verifies that if a connected accessory matches the client-supplied accessory,
+     * permission check is delegated to the permission manager using the authoritative object.
+     */
+    @Test
+    public void hasAccessoryPermission_accessoryConnectedAndMatches_returnsPermission()
+            throws Exception {
+        injectMockManagers();
+        UsbAccessory accessory = new UsbAccessory("man", "model", "desc", "1.0", "uri", "serial");
+
+        when(mUsbDeviceManager.getCurrentAccessory()).thenReturn(accessory);
+
+        when(mUsbPermissionManager.getPermissionsForUser(anyInt()))
+                .thenReturn(mUsbUserPermissionManager);
+        when(mUsbUserPermissionManager.hasPermission(
+                eq(accessory), eq("com.test.app"), anyInt(), anyInt()))
+                .thenReturn(true);
+
+        assertTrue(mUsbService.hasAccessoryPermission(accessory, "com.test.app"));
+    }
+
+    /**
+     * Verifies that if a connected accessory does not match the client-supplied accessory
+     * (i.e. spoofed parameters), hasAccessoryPermission returns false.
+     */
+    @Test
+    public void hasAccessoryPermission_accessoryConnectedButMismatched_returnsFalse()
+            throws Exception {
+        injectMockManagers();
+        UsbAccessory accessory = new UsbAccessory("man", "model", "desc", "1.0", "uri", "serial");
+        UsbAccessory connectedAccessory =
+                new UsbAccessory("diff_man", "model", "desc", "1.0", "uri", "serial");
+
+        when(mUsbDeviceManager.getCurrentAccessory()).thenReturn(connectedAccessory);
+
+        assertFalse(mUsbService.hasAccessoryPermission(accessory, "com.test.app"));
+    }
+
+    /** Verifies hasDevicePermission returns false when device is disconnected. */
+    @Test
+    public void hasDevicePermission_deviceDisconnected_returnsFalse() throws Exception {
+        injectMockManagers();
+        UsbDevice device = mock(UsbDevice.class);
+        when(device.getDeviceName()).thenReturn("disconnected_device");
+        when(mUsbHostManager.getConnectedDeviceForAddress("disconnected_device"))
+                .thenReturn(null);
+
+        assertFalse(mUsbService.hasDevicePermission(device, "com.test.app"));
+    }
+
+    /** Verifies requestAccessoryPermission throws exception for mismatched accessory. */
+    @Test
+    public void requestAccessoryPermission_mismatchedAccessory_throwsIllegalArgumentException()
+            throws Exception {
+        injectMockManagers();
+        UsbAccessory accessory = new UsbAccessory("man", "model", "desc", "1.0", "uri", "serial");
+        UsbAccessory connectedAccessory =
+                new UsbAccessory("diff_man", "model", "desc", "1.0", "uri", "serial");
+
+        when(mUsbDeviceManager.getCurrentAccessory()).thenReturn(connectedAccessory);
+
+        try {
+            mUsbService.requestAccessoryPermission(accessory, "com.test.app", null);
+            fail("Expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            // expected
+        }
+    }
+
+    /** Verifies hasDevicePermission returns false for null device. */
+    @Test
+    public void hasDevicePermission_nullDevice_returnsFalse() throws Exception {
+        injectMockManagers();
+        assertFalse(mUsbService.hasDevicePermission(null, "com.test.app"));
+    }
+
+    /** Verifies requestDevicePermission returns silently for null device. */
+    @Test
+    public void requestDevicePermission_nullDevice_returnsSilently() throws Exception {
+        injectMockManagers();
+        mUsbService.requestDevicePermission(null, "com.test.app", null);
+        // Expect no exception to be thrown and method to return silently
     }
 }

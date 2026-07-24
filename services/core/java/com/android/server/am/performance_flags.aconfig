@@ -42,3 +42,13 @@ flag {
     description: "Use AlarmManager for zRAM writeback delay instead of Handler"
     bug: "520395571"
 }
+
+flag {
+    name: "cancel_zram_writeback_on_unfreeze"
+    namespace: "system_performance"
+    description: "Cancel pending zram writeback when app is unfrozen."
+    bug: "535341353"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

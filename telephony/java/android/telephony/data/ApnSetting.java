@@ -1195,7 +1195,6 @@ public class ApnSetting implements Parcelable {
      *
      * This method prints null for unset elements. The output doesn't contain password or user.
      */
-    @Hide
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("[ApnSetting] ")
@@ -1739,13 +1738,11 @@ public class ApnSetting implements Parcelable {
 
     // Implement Parcelable.
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mId);

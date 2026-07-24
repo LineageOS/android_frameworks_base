@@ -27,8 +27,6 @@ import android.bluetooth.BluetoothVolumeControl
 import android.content.ContentResolver
 import android.content.Context
 import android.database.ContentObserver
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
@@ -45,7 +43,6 @@ import com.android.settingslib.bluetooth.LocalBluetoothLeBroadcastAssistant
 import com.android.settingslib.bluetooth.LocalBluetoothManager
 import com.android.settingslib.bluetooth.LocalBluetoothProfileManager
 import com.android.settingslib.bluetooth.VolumeControlProfile
-import com.android.settingslib.flags.Flags
 import com.google.common.truth.Truth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -115,8 +112,6 @@ class AudioSharingRepositoryTest {
 
     @Captor private lateinit var btCallbackCaptor: ArgumentCaptor<BluetoothCallback>
 
-    @Captor private lateinit var contentObserverCaptor: ArgumentCaptor<ContentObserver>
-
     @Captor
     private lateinit var volumeCallbackCaptor: ArgumentCaptor<BluetoothVolumeControl.Callback>
 
@@ -144,11 +139,6 @@ class AudioSharingRepositoryTest {
         `when`(deviceManager.findDevice(device2)).thenReturn(cachedDevice2)
         `when`(receiveState.bisSyncState).thenReturn(arrayListOf(TEST_RECEIVE_STATE_CONTENT))
         `when`(assistant.getAllSources(any())).thenReturn(listOf(receiveState))
-        Settings.Secure.putInt(
-            contentResolver,
-            BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-            TEST_GROUP_ID_INVALID
-        )
         underTest =
             AudioSharingRepositoryImpl(
                 contentResolver,
@@ -203,26 +193,7 @@ class AudioSharingRepositoryTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    fun primaryGroupIdChange_getValueFromContentResolver_emitValues() {
-        testScope.runTest {
-            val groupIds = mutableListOf<Int?>()
-            underTest.primaryGroupId.onEach { groupIds.add(it) }.launchIn(backgroundScope)
-            runCurrent()
-            triggerContentObserverChange()
-            runCurrent()
-
-            Truth.assertThat(groupIds)
-                .containsExactly(
-                    TEST_GROUP_ID_INVALID,
-                    TEST_GROUP_ID2
-                )
-        }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    fun primaryGroupIdChange_getValueFromApi_emitValues() {
+    fun primaryGroupIdChange_emitValues() {
         testScope.runTest {
             `when`(broadcast.isProfileReady).thenReturn(true)
             `when`(assistant.isProfileReady).thenReturn(true)
@@ -244,24 +215,7 @@ class AudioSharingRepositoryTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
     fun primaryDeviceChange_emitValues() {
-        testScope.runTest {
-            `when`(assistant.allConnectedDevices).thenReturn(listOf(device1, device2))
-
-            val devices = mutableListOf<CachedBluetoothDevice?>()
-            underTest.primaryDevice.onEach { devices.add(it) }.launchIn(backgroundScope)
-            runCurrent()
-            triggerContentObserverChange()
-            runCurrent()
-
-            Truth.assertThat(devices).containsExactly(null, cachedDevice2)
-        }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    fun primaryDeviceChange_getPrimaryGroupIdFromApi_emitValues() {
         testScope.runTest {
             `when`(broadcast.isProfileReady).thenReturn(true)
             `when`(assistant.isProfileReady).thenReturn(true)
@@ -290,7 +244,6 @@ class AudioSharingRepositoryTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
     fun secondaryGroupIdChange_profileReady_emitValues() {
         testScope.runTest {
             `when`(broadcast.isProfileReady).thenReturn(true)
@@ -302,7 +255,7 @@ class AudioSharingRepositoryTest {
             runCurrent()
             triggerSourceAdded()
             runCurrent()
-            triggerContentObserverChange()
+            triggerPrimaryGroupIdChanged()
             runCurrent()
             triggerSourceRemoved()
             runCurrent()
@@ -342,59 +295,6 @@ class AudioSharingRepositoryTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    fun secondaryGroupIdChange_getPrimaryGroupIdFromApi_profileReady_emitValues() {
-        testScope.runTest {
-            `when`(broadcast.isProfileReady).thenReturn(true)
-            `when`(assistant.isProfileReady).thenReturn(true)
-            `when`(volumeControl.isProfileReady).thenReturn(true)
-            `when`(leAudio.isProfileReady).thenReturn(true)
-            val groupIds = mutableListOf<Int?>()
-            underTest.secondaryGroupId.onEach { groupIds.add(it) }.launchIn(backgroundScope)
-            runCurrent()
-            triggerSourceAddedWithGetPrimaryGroupApi()
-            runCurrent()
-            triggerPrimaryGroupIdChanged()
-            runCurrent()
-            triggerSourceRemovedWithGetPrimaryGroupApi()
-            runCurrent()
-            triggerSourceAddedWithGetPrimaryGroupApi()
-            runCurrent()
-            triggerProfileConnectionChangeWithGetPrimaryGroupApi(
-                BluetoothAdapter.STATE_CONNECTING, BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT
-            )
-            runCurrent()
-            triggerProfileConnectionChangeWithGetPrimaryGroupApi(
-                BluetoothAdapter.STATE_DISCONNECTED, BluetoothProfile.LE_AUDIO
-            )
-            runCurrent()
-            triggerProfileConnectionChangeWithGetPrimaryGroupApi(
-                BluetoothAdapter.STATE_DISCONNECTED, BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT
-            )
-            runCurrent()
-
-            Truth.assertThat(groupIds)
-                .containsExactly(
-                    TEST_GROUP_ID_INVALID,
-                    TEST_GROUP_ID2,
-                    TEST_GROUP_ID1,
-                    TEST_GROUP_ID_INVALID,
-                    TEST_GROUP_ID2,
-                    TEST_GROUP_ID_INVALID
-                )
-            Truth.assertThat(logger.logs)
-                .containsAtLeastElementsIn(
-                    listOf(
-                        "onSecondaryGroupIdChanged groupId=$TEST_GROUP_ID_INVALID",
-                        "onSecondaryGroupIdChanged groupId=$TEST_GROUP_ID2",
-                        "onSecondaryGroupIdChanged groupId=$TEST_GROUP_ID1",
-                    )
-                ).inOrder()
-        }
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
     fun secondaryDeviceChange_emitValues() {
         testScope.runTest {
             `when`(broadcast.isProfileReady).thenReturn(true)
@@ -405,31 +305,6 @@ class AudioSharingRepositoryTest {
             underTest.secondaryDevice.onEach { devices.add(it) }.launchIn(backgroundScope)
             runCurrent()
             triggerSourceAdded()
-            runCurrent()
-            triggerContentObserverChange()
-            runCurrent()
-
-            Truth.assertThat(devices)
-                .containsExactly(
-                    null,
-                    cachedDevice2,
-                    cachedDevice1,
-                )
-        }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    fun secondaryDeviceChange_getPrimaryGroupIdFromApi_emitValues() {
-        testScope.runTest {
-            `when`(broadcast.isProfileReady).thenReturn(true)
-            `when`(assistant.isProfileReady).thenReturn(true)
-            `when`(volumeControl.isProfileReady).thenReturn(true)
-            `when`(leAudio.isProfileReady).thenReturn(true)
-            val devices = mutableListOf<CachedBluetoothDevice?>()
-            underTest.secondaryDevice.onEach { devices.add(it) }.launchIn(backgroundScope)
-            runCurrent()
-            triggerSourceAddedWithGetPrimaryGroupApi()
             runCurrent()
             triggerPrimaryGroupIdChanged()
             runCurrent()
@@ -492,31 +367,7 @@ class AudioSharingRepositoryTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
     fun setSecondaryVolume_setValue() {
-        testScope.runTest {
-            Settings.Secure.putInt(
-                contentResolver,
-                BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-                TEST_GROUP_ID2
-            )
-            `when`(assistant.allConnectedDevices).thenReturn(listOf(device1, device2))
-            underTest.setSecondaryVolume(TEST_VOLUME1)
-
-            runCurrent()
-            verify(volumeControl).setDeviceVolume(device1, TEST_VOLUME1, true)
-            Truth.assertThat(logger.logs)
-                .isEqualTo(
-                    listOf(
-                        "onSetVolumeRequested volume=$TEST_VOLUME1",
-                    )
-                )
-        }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ADOPT_PRIMARY_GROUP_MANAGEMENT_API_V2)
-    fun setSecondaryVolume_getPrimaryGroupIdFromApi_setValue() {
         testScope.runTest {
             `when`(broadcast.isProfileReady).thenReturn(true)
             `when`(assistant.isProfileReady).thenReturn(true)
@@ -557,34 +408,12 @@ class AudioSharingRepositoryTest {
 
     private fun triggerSourceAdded() {
         verify(assistant).registerServiceCallBack(any(), assistantCallbackCaptor.capture())
-        Settings.Secure.putInt(
-            contentResolver,
-            BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-            TEST_GROUP_ID1
-        )
-        `when`(assistant.allConnectedDevices).thenReturn(listOf(device1, device2))
-        assistantCallbackCaptor.value.sourceAdded(device1)
-    }
-
-    private fun triggerSourceAddedWithGetPrimaryGroupApi() {
-        verify(assistant).registerServiceCallBack(any(), assistantCallbackCaptor.capture())
         `when`(leAudio.broadcastToUnicastFallbackGroup).thenReturn(TEST_GROUP_ID1)
         `when`(assistant.allConnectedDevices).thenReturn(listOf(device1, device2))
         assistantCallbackCaptor.value.sourceAdded(device1)
     }
 
     private fun triggerSourceRemoved() {
-        verify(assistant).registerServiceCallBack(any(), assistantCallbackCaptor.capture())
-        `when`(assistant.allConnectedDevices).thenReturn(listOf(device1))
-        Settings.Secure.putInt(
-            contentResolver,
-            BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-            TEST_GROUP_ID1
-        )
-        assistantCallbackCaptor.value.sourceRemoved(device2)
-    }
-
-    private fun triggerSourceRemovedWithGetPrimaryGroupApi() {
         verify(assistant).registerServiceCallBack(any(), assistantCallbackCaptor.capture())
         `when`(assistant.allConnectedDevices).thenReturn(listOf(device1))
         `when`(leAudio.broadcastToUnicastFallbackGroup).thenReturn(TEST_GROUP_ID1)
@@ -594,35 +423,8 @@ class AudioSharingRepositoryTest {
     private fun triggerProfileConnectionChange(state: Int, profile: Int) {
         verify(eventManager).registerCallback(btCallbackCaptor.capture())
         `when`(assistant.allConnectedDevices).thenReturn(listOf(device1))
-        Settings.Secure.putInt(
-            contentResolver,
-            BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-            TEST_GROUP_ID1
-        )
-        btCallbackCaptor.value.onProfileConnectionStateChanged(cachedDevice2, state, profile)
-    }
-
-    private fun triggerProfileConnectionChangeWithGetPrimaryGroupApi(state: Int, profile: Int) {
-        verify(eventManager).registerCallback(btCallbackCaptor.capture())
-        `when`(assistant.allConnectedDevices).thenReturn(listOf(device1))
         `when`(leAudio.broadcastToUnicastFallbackGroup).thenReturn(TEST_GROUP_ID1)
         btCallbackCaptor.value.onProfileConnectionStateChanged(cachedDevice2, state, profile)
-    }
-
-    private fun triggerContentObserverChange() {
-        verify(contentResolver)
-            .registerContentObserver(
-                eq(Settings.Secure.getUriFor(BluetoothUtils.getPrimaryGroupIdUriForBroadcast())),
-                eq(false),
-                contentObserverCaptor.capture()
-            )
-        `when`(assistant.allConnectedDevices).thenReturn(listOf(device1, device2))
-        Settings.Secure.putInt(
-            contentResolver,
-            BluetoothUtils.getPrimaryGroupIdUriForBroadcast(),
-            TEST_GROUP_ID2
-        )
-        contentObserverCaptor.value.primaryChanged()
     }
 
     private fun triggerPrimaryGroupIdChanged() {
@@ -667,6 +469,5 @@ class AudioSharingRepositoryTest {
             { sink ->
                 onSourceRemoved(sink, TEST_SOURCE_ID, TEST_REASON)
             }
-        val primaryChanged: ContentObserver.() -> Unit = { onChange(false) }
     }
 }

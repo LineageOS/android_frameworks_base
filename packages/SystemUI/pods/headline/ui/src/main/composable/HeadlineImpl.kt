@@ -116,6 +116,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.effect.OffsetOverscrollEffectFactory
 import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
+import com.android.compose.modifiers.skipToLookaheadSize
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -228,9 +229,19 @@ fun Headline(
                     state = sceneState.state,
                     transitions = HeadlineTransitions,
                     modifier =
-                        Modifier.align(Alignment.Center).fillMaxHeight().onPlaced {
-                            stlBounds = Rect(it.positionInRoot(), it.size.toSize())
-                        },
+                        Modifier.align(Alignment.Center)
+                            .fillMaxHeight()
+                            .onPlaced { stlBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+                            .thenIf(
+                                (sceneState.state.transitionState as? TransitionState.Transition)
+                                    ?.isHunTransition() == true
+                            ) {
+                                // During HUN transitions the only animation is a fade. By skipping
+                                // to the lookahead size we avoid the scale+translation animation
+                                // which otherwise causes the HUN close animation to boomerang to
+                                // the side.
+                                Modifier.skipToLookaheadSize()
+                            },
                     debugName = "Headline",
                 ) {
                     scene(GoneScene) { GoneScene() }
@@ -296,9 +307,11 @@ private inline fun <T> List<T>.forEachWithNeighbors(
 
 @Composable
 private fun ContentScope.GoneScene(modifier: Modifier = Modifier) {
-    // Find the last item that is animated from/to the Gone scene, so that we can tag the dark
-    // circle using that item pill key and get the shared transition animation.
-    val lastGoneTransition = layoutState.currentTransitions.lastOrNull { it.isGoneTransition() }
+    // Find the last item that is animated from/to the Gone scene (unless it was a HUN animation),
+    // so that we can tag the dark circle using that item pill key and get the shared transition
+    // animation.
+    val lastGoneTransition =
+        layoutState.currentTransitions.lastOrNull { it.isGoneTransition() && !it.isHunTransition() }
     val otherContent =
         lastGoneTransition?.toContent?.takeIf { it != GoneScene } ?: lastGoneTransition?.fromContent
     val elementKey = otherContent?.let { it as SceneKey }?.toHeadlineItemKey()?.toPillElementKey()
@@ -755,17 +768,18 @@ private fun IconBasedContent(
 private fun IconBackground(
     model: HeadlineIconBackgroundModel,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.(iconSize: Dp) -> Unit,
+    content: @Composable (iconSize: Dp) -> Unit,
 ) {
     val color = model.color(LocalContext.current)?.let { Color(it) }
     if (color != null) {
         Box(
             modifier = modifier.size(IconSize).background(color, CircleShape),
             contentAlignment = Alignment.Center,
-            content = { content(CompactIconSize) },
-        )
+        ) {
+            content(CompactIconSize)
+        }
     } else {
-        Box(content = { content(IconSize) }, modifier = modifier)
+        content(IconSize)
     }
 }
 
@@ -866,12 +880,11 @@ private fun StatusBarIcon(
     iconFactory: () -> ImageView?,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val iconSizePx = with(density) { iconSize.roundToPx() }
-    val colorTintList = ColorStateList.valueOf(LocalContentColor.current.toArgb())
+    val contentColor = LocalContentColor.current
+    val colorTintList = remember(contentColor) { ColorStateList.valueOf(contentColor.toArgb()) }
     AndroidView(
         modifier =
-            modifier.semantics {
+            modifier.size(iconSize).semantics {
                 if (contentDescription != null) {
                     this.contentDescription = contentDescription
                 }
@@ -884,7 +897,11 @@ private fun StatusBarIcon(
             if (icon != null) {
                 icon.apply {
                     id = StatusBarIconViewId
-                    layoutParams = FrameLayout.LayoutParams(iconSizePx, iconSizePx)
+                    layoutParams =
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
                 }
 
                 // If needed, remove the icon from its old parent (views can only be attached
@@ -901,9 +918,6 @@ private fun StatusBarIcon(
         update = { frameLayout ->
             frameLayout.findViewById<ImageView>(StatusBarIconViewId)?.apply {
                 this.imageTintList = colorTintList
-                if (layoutParams?.width != iconSizePx || layoutParams?.height != iconSizePx) {
-                    layoutParams = FrameLayout.LayoutParams(iconSizePx, iconSizePx)
-                }
             }
         },
     )

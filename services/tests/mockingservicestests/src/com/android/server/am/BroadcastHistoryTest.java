@@ -310,4 +310,61 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
         assertThat(history.mSelfBroadcastHistory[2].enqueueTime).isEqualTo(3000);
         assertThat(history.mSelfBroadcastHistory[3].enqueueTime).isEqualTo(4000);
     }
+
+    @Test
+    public void testBroadcastHistory_OverflowToSummaryHistory() {
+        mConstants.MAX_HISTORY_COMPLETE_SIZE = 3;
+        mConstants.MAX_HISTORY_SUMMARY_SIZE = 5;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        final BroadcastRecord r1 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION + "_1", 1000);
+        final BroadcastRecord r2 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION + "_2", 2000);
+        final BroadcastRecord r3 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION + "_3", 3000);
+
+        history.addBroadcastToHistoryLocked(r1);
+        history.addBroadcastToHistoryLocked(r2);
+        history.addBroadcastToHistoryLocked(r3);
+
+        // Before overflow: complete history has 3, summary history has 0
+        assertThat(history.mBroadcastSummaryHistory[0]).isNull();
+
+        // 4th broadcast forces r1 to overflow into summary history
+        final BroadcastRecord r4 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION + "_4", 4000);
+        history.addBroadcastToHistoryLocked(r4);
+
+        assertThat(history.mBroadcastSummaryHistory[0]).isNotNull();
+        assertThat(history.mBroadcastSummaryHistory[0].getAction()).isEqualTo(TEST_ACTION + "_1");
+    }
+
+    @Test
+    public void testDumpLocked_summaryExceedsCompleteHistorySize() {
+        mConstants.MAX_HISTORY_COMPLETE_SIZE = 3;
+        mConstants.MAX_HISTORY_SUMMARY_SIZE = 10;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        // Add 8 broadcasts (3 stay in complete history, 5 overflow to summary history)
+        for (int i = 0; i < 8; i++) {
+            final BroadcastRecord r = createBroadcastRecord(
+                    PACKAGE_GREEN, TEST_ACTION + "_" + i, i * 1000L);
+            history.addBroadcastToHistoryLocked(r);
+        }
+
+        final java.io.StringWriter sw = new java.io.StringWriter();
+        final java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+        final java.text.SimpleDateFormat sdf =
+                new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+
+        // Dump should not throw ArrayIndexOutOfBoundsException
+        history.dumpLocked(pw, null, null, sdf, /* dumpAll= */ false);
+
+        final String dump = sw.toString();
+        assertThat(dump).contains("Historical broadcasts:");
+        assertThat(dump).contains("Historical broadcasts summary:");
+        // Complete history entries #0..#2
+        assertThat(dump).contains("#0:");
+        assertThat(dump).contains("#2:");
+        // Summary history entries #3..#7
+        assertThat(dump).contains("#3:");
+        assertThat(dump).contains("#7:");
+    }
 }

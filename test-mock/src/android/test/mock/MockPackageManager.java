@@ -419,25 +419,21 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public void clearInstantAppCookie() {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public void updateInstantAppCookie(@NonNull byte[] cookie) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public boolean setInstantAppCookie(@NonNull byte[] cookie) {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public ChangedPackages getChangedPackages(int sequenceNumber) {
         throw new UnsupportedOperationException();
@@ -998,7 +994,6 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    @Hide
     @Override
     public void setApplicationCategoryHint(String packageName, int categoryHint) {
         throw new UnsupportedOperationException();

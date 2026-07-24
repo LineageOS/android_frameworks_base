@@ -716,8 +716,23 @@ public class Cuj {
     public static final int CUJ_AGENT_ICON_ANIMATION = 183;
     public static final int CUJ_AGENT_ICON_WHISPER_BG_ANIMATION = 184;
 
+    /**
+     * Track entering desktop mode interaction via the keyboard shortcut.
+     *
+     * <p>Tracking starts after the transition is ready and finishes when the window animation to
+     * desktop ends.
+     */
+    public static final int CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT = 185;
+    /**
+     * Track exiting desktop mode to fullscreen interaction via the keyboard shortcut.
+     *
+     * <p>Tracking starts after the transition is ready and finishes when the window animation to
+     * fullscreen ends.
+     */
+    public static final int CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT = 186;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_AGENT_ICON_WHISPER_BG_ANIMATION;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT;
 
     /** @hide */
     @IntDef({
@@ -893,7 +908,9 @@ public class Cuj {
             CUJ_SHADE_BLUETOOTH_DETAILS_OPEN,
             CUJ_SHADE_TILE_DETAILS_OPEN,
             CUJ_UNLOCK_AUTH_RIPPLE,
-            CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE
+            CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE,
+            CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT,
+            CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1088,6 +1105,8 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_AGENT_ICON_WHISPER_BG_ANIMATION] =
             FrameworkStatsLog
             .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__AGENT_ICON_WHISPER_BG_ANIMATION;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT;
     }
 
     private Cuj() {
@@ -1452,6 +1471,10 @@ public class Cuj {
                 return "AGENT_ICON_ANIMATION";
             case CUJ_AGENT_ICON_WHISPER_BG_ANIMATION:
                 return "AGENT_ICON_WHISPER_BG_ANIMATION";
+            case CUJ_DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT:
+                return "DESKTOP_MODE_ENTER_MODE_KEYBOARD_SHORTCUT";
+            case CUJ_DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT:
+                return "DESKTOP_MODE_EXIT_MODE_KEYBOARD_SHORTCUT";
         }
         return "UNKNOWN";
     }

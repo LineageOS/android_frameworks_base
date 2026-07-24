@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ടാബ്‌ലെറ്റ്"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ടിവി"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ഉപകരണം"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതുമായി ജോടിയാക്കണോ?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"ചുവടെയുള്ള പിൻ കോഡ്, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതിൽ കാണിച്ചിരിക്കുന്ന പിന്നുമായി പൊരുത്തപ്പെടുന്നുവെന്ന് സ്ഥിരീകരിക്കുക."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; എന്നതുമായി &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്ന ആപ്പ് ജോടിയാക്കാൻ പിൻ സ്ഥിരീകരിക്കണോ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"ഉപകരണം ലോക്ക് ചെയ്തിരിക്കുമ്പോൾ പോലും ടാസ്‌ക്കുകൾ പൂർത്തിയാക്കാൻ നിങ്ങളെ സഹായിക്കുന്നത് പോലുള്ള ഫീച്ചറുകൾ ഉപയോഗിക്കുന്നതിന് ആപ്പിന് നിങ്ങളുടെ ഉപകരണങ്ങൾ കാണാനും അവയുമായി ഇടപഴകാനും കഴിയും. നിങ്ങളുടെ Android ക്രമീകരണത്തിൽ ഫീച്ചറുകൾ ഓണാക്കാനോ ഓഫാക്കാനോ കഴിയും."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"നിങ്ങളുടെ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതുമായി ജോടിയാക്കാൻ പിൻ സ്ഥിരീകരിക്കണോ?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"സ്ക്രീൻ ഓട്ടോമേഷൻ"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"സ്ക്രീൻ ലോക്ക് ചെയ്തിട്ടുണ്ടെങ്കിൽ പോലും, ടാസ്‌ക്കുകൾ പൂർത്തിയാക്കാൻ നിങ്ങളെ സഹായിക്കുന്നതിന്, നിങ്ങൾ അനുവദിച്ചിട്ടുള്ള ആപ്പുകളുടെ സ്ക്രീൻ ഉള്ളടക്കം കാണാനും അവയുമായി ഇടപഴകാനും കഴിയും."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"സ്മാർട്ട് അസിസ്റ്റൻസ്"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"നിങ്ങൾക്ക് നിർദ്ദേശങ്ങൾ കാണാനാകുന്നതിന് ആപ്പിന്റെ സ്ക്രീൻ ഉള്ളടക്കം ഉപയോഗിക്കുന്നു."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ക്രോസ്-ഡിവൈസ് ഒഥെന്റിക്കേഷൻ"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ഈ ഉപകരണം പരിശോധിച്ചുറപ്പിക്കാനും അൺലോക്ക് ചെയ്യാനും വിശ്വസ്തമായൊരു ഉപകരണത്തെ അനുവദിക്കുക."</string>
 </resources>

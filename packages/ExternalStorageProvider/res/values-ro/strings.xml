@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"Stocare locală"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"Stocare internă"</string>
     <string name="root_documents" msgid="5695037589229175941">"Documente"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"Stocare neacceptată"</string>
 </resources>

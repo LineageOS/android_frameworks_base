@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
 import android.app.job.JobParameters;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
+import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.EgressResponse;
 import android.content.Context;
@@ -384,12 +385,12 @@ public class EgressValidationHelperServiceTest {
                 bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
 
         PersistableBundle bundle = bundleCaptor.getValue();
-        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
-                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
-        assertThat(bundle.getString(AuditLogBundleKeys.EGRESS_REQUEST))
+        assertThat(bundle.getInt(AuditLogBundleKeys.FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+        assertThat(bundle.getString(AuditLogBundleKeys.QUERY))
                 .isEqualTo(TEST_REQUEST_CONTENT);
         assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
-        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.DESTINATION_UID)).isEqualTo(TEST_TARGET_UID);
 
         String[] serializedHints = bundle.getStringArray(AuditLogBundleKeys.HINTS);
         assertThat(serializedHints).hasLength(5);
@@ -423,10 +424,10 @@ public class EgressValidationHelperServiceTest {
                 bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
 
         PersistableBundle bundle = bundleCaptor.getValue();
-        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
-                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
+        assertThat(bundle.getInt(AuditLogBundleKeys.FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
         assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
-        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.DESTINATION_UID)).isEqualTo(TEST_TARGET_UID);
         String[] serializedHints = bundle.getStringArray(AuditLogBundleKeys.HINTS);
         assertThat(serializedHints).hasLength(501);
     }
@@ -511,13 +512,13 @@ public class EgressValidationHelperServiceTest {
                 bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
 
         PersistableBundle bundle = bundleCaptor.getValue();
-        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
-                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
+        assertThat(bundle.getInt(AuditLogBundleKeys.FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
         assertThat(bundle.getString(AuditLogBundleKeys.SESSION_ID)).isEqualTo(sessionId);
         assertThat(bundle.getInt(AuditLogBundleKeys.USER_ID)).isEqualTo(TEST_USER_ID);
         assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
-        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
-        assertThat(bundle.getString(AuditLogBundleKeys.EGRESS_REQUEST))
+        assertThat(bundle.getInt(AuditLogBundleKeys.DESTINATION_UID)).isEqualTo(TEST_TARGET_UID);
+        assertThat(bundle.getString(AuditLogBundleKeys.QUERY))
                 .isEqualTo(TEST_REQUEST_CONTENT);
 
         assertThat(bundle.containsKey(AuditLogBundleKeys.HINTS)).isFalse();
@@ -558,12 +559,12 @@ public class EgressValidationHelperServiceTest {
                 bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
 
         PersistableBundle bundle = bundleCaptor.getValue();
-        assertThat(bundle.getString(AuditLogBundleKeys.FEATURE_NAME))
-                .isEqualTo(AssistantQueryEgressEvent.FEATURE_NAME);
-        assertThat(bundle.getString(AuditLogBundleKeys.EGRESS_RESPONSE))
+        assertThat(bundle.getInt(AuditLogBundleKeys.FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+        assertThat(bundle.getString(AuditLogBundleKeys.RESPONSE))
                 .isEqualTo(TEST_RESPONSE_CONTENT);
         assertThat(bundle.getInt(AuditLogBundleKeys.CALLING_UID)).isEqualTo(TEST_CALLING_UID);
-        assertThat(bundle.getInt(AuditLogBundleKeys.TARGET_UID)).isEqualTo(TEST_TARGET_UID);
+        assertThat(bundle.getInt(AuditLogBundleKeys.DESTINATION_UID)).isEqualTo(TEST_TARGET_UID);
     }
 
     @Test

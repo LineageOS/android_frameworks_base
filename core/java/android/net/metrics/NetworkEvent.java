@@ -95,14 +95,12 @@ public final class NetworkEvent implements IpConnectivityLog.Event {
         durationMs = in.readLong();
     }
 
-    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(eventType);
         out.writeLong(durationMs);
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

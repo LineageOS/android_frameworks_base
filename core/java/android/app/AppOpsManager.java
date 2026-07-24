@@ -2031,9 +2031,21 @@ public class AppOpsManager {
     @Hide
     public static final int OP_MANAGE_ASSISTANT_AUDIO = AppOpEnums.APP_OP_MANAGE_ASSISTANT_AUDIO;
 
+    /**
+     * Allows an application to launch activities on the login screen on the headless system user.
+     */
+    @Hide
+    public static final int OP_START_ACTIVITIES_ON_LOGIN_SCREEN =
+            AppOpEnums.APP_OP_START_ACTIVITIES_ON_LOGIN_SCREEN;
+
+    /**
+     * Total number of defined app ops.
+     */
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public static final int _NUM_OP = 182;
+    // CHECKSTYLE:OFF Unsupported app usage
+    public static final int _NUM_OP = 183;
+    // CHECKSTYLE:ON Unsupported app usage
 
     /**
      * All app ops represented as strings.
@@ -2218,6 +2230,7 @@ public class AppOpsManager {
             OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION,
             OPSTR_MANAGE_CONTACTS,
             OPSTR_MANAGE_ASSISTANT_AUDIO,
+            OPSTR_START_ACTIVITIES_ON_LOGIN_SCREEN,
     })
     public @interface AppOpString {}
 
@@ -3178,6 +3191,12 @@ public class AppOpsManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_MANAGE_CONTACTS_PERMISSION_ENABLED)
     public static final String OPSTR_MANAGE_CONTACTS = "android:manage_contacts";
 
+    /** Allows an application to launch activities on the login screen (a neutral space that hosts
+     * a dedicated login menu; this is different from the lock screen or user switcher). */
+    @Hide
+    public static final String OPSTR_START_ACTIVITIES_ON_LOGIN_SCREEN =
+            "android:start_activities_on_login_screen";
+
     /** {@link #sAppOpsToNote} not initialized yet for this op */
     private static final byte SHOULD_COLLECT_NOTE_OP_NOT_INITIALIZED = 0;
     /** Should not collect noting of this app-op in {@link #sAppOpsToNote} */
@@ -3293,30 +3312,32 @@ public class AppOpsManager {
      * be preferred over the per-package mode for new app op permissions.
      */
     private static final int[] APP_OP_PERMISSION_UID_OPS = {
-            OP_MANAGE_EXTERNAL_STORAGE,
-            OP_INTERACT_ACROSS_PROFILES,
-            OP_MANAGE_ONGOING_CALLS,
-            OP_USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER,
-            OP_SCHEDULE_EXACT_ALARM,
-            OP_MANAGE_MEDIA,
-            OP_TURN_SCREEN_ON,
-            OP_RUN_USER_INITIATED_JOBS,
-            OP_FOREGROUND_SERVICE_SPECIAL_USE,
-            OP_CAPTURE_CONSENTLESS_BUGREPORT_ON_USERDEBUG_BUILD,
-            OP_USE_FULL_SCREEN_INTENT,
-            OP_RECEIVE_SANDBOX_TRIGGER_AUDIO,
-            OP_MEDIA_ROUTING_CONTROL,
-            OP_READ_SYSTEM_GRAMMATICAL_GENDER,
-            OP_WRITE_SYSTEM_PREFERENCES,
-            OP_POST_PROMOTED_NOTIFICATIONS,
-            OP_SYSTEM_APPLICATION_OVERLAY,
-            com.android.hardware.input.Flags.hidApi() ? OP_ACCESS_HID : OP_NONE,
-            com.android.hardware.input.Flags.enablePoemInputCustomization()
-                    ? OP_MANAGE_PERIPHERAL_CUSTOMIZATION : OP_NONE,
-            android.permission.flags.Flags.manageContactsPermissionEnabled() ? OP_MANAGE_CONTACTS
-                    : OP_NONE,
-            android.media.audio.Flags.manageAssistantAudioPermissionSpecial()
-                    ? OP_MANAGE_ASSISTANT_AUDIO : OP_NONE,
+        OP_MANAGE_EXTERNAL_STORAGE,
+        OP_INTERACT_ACROSS_PROFILES,
+        OP_MANAGE_ONGOING_CALLS,
+        OP_USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER,
+        OP_SCHEDULE_EXACT_ALARM,
+        OP_MANAGE_MEDIA,
+        OP_TURN_SCREEN_ON,
+        OP_RUN_USER_INITIATED_JOBS,
+        OP_FOREGROUND_SERVICE_SPECIAL_USE,
+        OP_CAPTURE_CONSENTLESS_BUGREPORT_ON_USERDEBUG_BUILD,
+        OP_USE_FULL_SCREEN_INTENT,
+        OP_RECEIVE_SANDBOX_TRIGGER_AUDIO,
+        OP_MEDIA_ROUTING_CONTROL,
+        OP_READ_SYSTEM_GRAMMATICAL_GENDER,
+        OP_WRITE_SYSTEM_PREFERENCES,
+        OP_POST_PROMOTED_NOTIFICATIONS,
+        OP_SYSTEM_APPLICATION_OVERLAY,
+        com.android.hardware.input.Flags.hidApi() ? OP_ACCESS_HID : OP_NONE,
+        com.android.hardware.input.Flags.enablePoemInputCustomization()
+            ? OP_MANAGE_PERIPHERAL_CUSTOMIZATION : OP_NONE,
+        android.permission.flags.Flags.manageContactsPermissionEnabled() ? OP_MANAGE_CONTACTS
+            : OP_NONE,
+        android.media.audio.Flags.manageAssistantAudioPermissionSpecial()
+            ? OP_MANAGE_ASSISTANT_AUDIO : OP_NONE,
+        android.multiuser.Flags.loginScreenAllowlistActivitiesPermission()
+            ? OP_START_ACTIVITIES_ON_LOGIN_SCREEN : OP_NONE,
     };
 
     @SuppressWarnings("FlaggedApi")
@@ -3958,6 +3979,12 @@ public class AppOpsManager {
                 "MANAGE_ASSISTANT_AUDIO", AppOpsManager.MODE_ERRORED)
                 .setPermission(android.media.audio.Flags.manageAssistantAudioPermissionSpecial()
                         ? Manifest.permission.MANAGE_ASSISTANT_AUDIO : null)
+                .build(),
+        new AppOpInfo.Builder(OP_START_ACTIVITIES_ON_LOGIN_SCREEN,
+                OPSTR_START_ACTIVITIES_ON_LOGIN_SCREEN, "START_ACTIVITIES_ON_LOGIN_SCREEN",
+                AppOpInfo.PCC_MODE_INHERIT)
+                .setPermission(android.multiuser.Flags.loginScreenAllowlistActivitiesPermission()
+                        ? android.Manifest.permission.START_ACTIVITIES_ON_LOGIN_SCREEN : null)
                 .build(),
     };
 

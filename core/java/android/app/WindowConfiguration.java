@@ -711,7 +711,6 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
         return n;
     }
 
-    @Hide
     @Override
     public boolean equals(@Nullable Object that) {
         if (that == null) return false;
@@ -722,7 +721,6 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
         return this.compareTo((WindowConfiguration) that) == 0;
     }
 
-    @Hide
     @Override
     public int hashCode() {
         int result = 0;
@@ -737,7 +735,6 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
         return result;
     }
 
-    @Hide
     @Override
     public String toString() {
         return "{ mBounds=" + mBounds

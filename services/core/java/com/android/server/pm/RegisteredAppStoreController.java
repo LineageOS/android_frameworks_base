@@ -23,8 +23,11 @@ import android.annotation.SuppressLint;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.RegisteredAppStoreTransitionStatus;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
+import android.os.Build;
 import android.os.Handler;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -38,6 +41,7 @@ import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -55,6 +59,7 @@ import java.util.function.Supplier;
 @Hide
 public class RegisteredAppStoreController {
     private static final String TAG = "RegisteredAppStoreController";
+    private static final boolean DEBUG = Build.IS_DEBUGGABLE;
 
     private final Context mContext;
     private final Handler mHandler;
@@ -255,6 +260,8 @@ public class RegisteredAppStoreController {
 
     private void revokeRole(String packageName, UserHandle user) {
         try {
+            Slog.i(TAG, "Attempting to revoke ROLE_REGISTERED_APP_STORE from "
+                    + packageName + " for user " + user);
             mRoleManager.removeRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, packageName,
                     /* flags= */ 0, user, mHandler::post, result -> {
                         if (result) {
@@ -288,6 +295,8 @@ public class RegisteredAppStoreController {
 
     private void grantRole(String packageName, UserHandle user) {
         try {
+            Slog.i(TAG, "Attempting to grant ROLE_REGISTERED_APP_STORE to "
+                    + packageName + " for user " + user);
             mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, packageName,
                     /* flags= */ 0, user, mHandler::post, result -> {
                         if (result) {
@@ -320,28 +329,23 @@ public class RegisteredAppStoreController {
     }
 
     /**
-     * Checks if the package has gained registered app store status due to allowlist changes.
+     * Checks the transition status of a Registered App Store package for a user.
      */
-    public boolean isRegisteredAppStoreGainedStatus(@NonNull String packageName, int userId) {
+    public @RegisteredAppStoreTransitionStatus int getRegisteredAppStoreTransitionState(
+            @NonNull String packageName, int userId) {
         if (!android.permission.flags.Flags.registeredAppStore()) {
-            return false;
+            return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
         }
         synchronized (mLock) {
             Set<String> gained = mGainedStatusPackages.get(userId);
-            return gained != null && gained.contains(packageName);
-        }
-    }
-
-    /**
-     * Checks if the package has lost registered app store status due to allowlist changes.
-     */
-    public boolean isRegisteredAppStoreLostStatus(@NonNull String packageName, int userId) {
-        if (!android.permission.flags.Flags.registeredAppStore()) {
-            return false;
-        }
-        synchronized (mLock) {
+            if (gained != null && gained.contains(packageName)) {
+                return PackageManager.REGISTERED_APP_STORE_STATUS_GAIN;
+            }
             Set<String> lost = mLostStatusPackages.get(userId);
-            return lost != null && lost.contains(packageName);
+            if (lost != null && lost.contains(packageName)) {
+                return PackageManager.REGISTERED_APP_STORE_STATUS_LOSS;
+            }
+            return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
         }
     }
 
@@ -409,6 +413,11 @@ public class RegisteredAppStoreController {
             return;
         }
 
+        if (DEBUG) {
+            Slog.i(TAG, "Candidate package installed: " + pkg.getPackageName()
+                    + " for users: " + Arrays.toString(userIds));
+        }
+
         // Filter user IDs to only those where the package is allowlisted.
         final ArrayList<Integer> allowlistedUserIds = new ArrayList<>();
         for (int i = 0; i < userIds.length; i++) {
@@ -419,6 +428,11 @@ public class RegisteredAppStoreController {
         }
 
         if (allowlistedUserIds.isEmpty()) {
+            if (DEBUG) {
+                Slog.i(TAG, "Candidate package " + pkg.getPackageName()
+                        + " is not in allowlist for any newly installed users: "
+                        + Arrays.toString(userIds));
+            }
             executor.execute(callback);
             return;
         }
@@ -426,7 +440,16 @@ public class RegisteredAppStoreController {
         final AtomicInteger remainingUsers = new AtomicInteger(allowlistedUserIds.size());
         for (int i = 0; i < allowlistedUserIds.size(); i++) {
             final int userId = allowlistedUserIds.get(i);
+            Slog.i(TAG, "Attempting to grant ROLE_REGISTERED_APP_STORE on install to "
+                    + pkg.getPackageName() + " for user " + userId);
             Consumer<Boolean> consumer = (result) -> {
+                if (result) {
+                    Slog.i(TAG, "Successfully granted ROLE_REGISTERED_APP_STORE on install to "
+                            + pkg.getPackageName() + " for user " + userId);
+                } else {
+                    Slog.w(TAG, "Failed to grant ROLE_REGISTERED_APP_STORE on install to "
+                            + pkg.getPackageName() + " for user " + userId);
+                }
                 if (remainingUsers.decrementAndGet() == 0) {
                     executor.execute(callback);
                 }

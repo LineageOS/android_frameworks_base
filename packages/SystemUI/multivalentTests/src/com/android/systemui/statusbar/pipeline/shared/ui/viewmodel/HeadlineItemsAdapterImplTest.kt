@@ -419,12 +419,11 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    fun chips_filtersOutChipsWithVisibleHuns() = kosmos.runTest {
+    fun hasVisibleHun_hasHun() = kosmos.runTest {
         val activeChips =
             listOf(
                 OngoingActivityChipModel.Active(
                     key = "visible_chip_key",
-                    notificationKey = "visible_chip_key",
                     icon = null,
                     content = OngoingActivityChipModel.Content.Text("Visible Chip"),
                     colors = ColorsModel.SystemThemed,
@@ -432,8 +431,8 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
                     isHidden = false,
                 ),
                 OngoingActivityChipModel.Active(
-                    key = "visible_hun_key",
-                    notificationKey = "visible_hun_key",
+                    key = "visible_chip_key",
+                    notificationKey = "visible_hun_notification_key",
                     icon = null,
                     content = OngoingActivityChipModel.Content.Text("Visible HUN"),
                     colors = ColorsModel.SystemThemed,
@@ -451,13 +450,11 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
                 }
             }
         )
-        headsUpNotificationInteractor.addVisibleHun("visible_hun_key")
+        headsUpNotificationInteractor.addVisibleHun("visible_hun_notification_key")
 
-        val latest by collectLastValue(underTest.chips)
+        val latest by collectLastValue(underTest.hasVisibleHun)
 
-        assertThat(latest).hasSize(1)
-        assertThat(latest!![0].key)
-            .isEqualTo(HeadlineItemKey.HeadlineChipItemKey("visible_chip_key"))
+        assertThat(latest).isTrue()
     }
 
     @Test

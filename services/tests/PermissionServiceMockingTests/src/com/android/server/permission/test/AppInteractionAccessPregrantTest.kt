@@ -84,12 +84,12 @@ class AppInteractionAccessPregrantTest {
         state.mutateExternalState().mutateUserIds().add(userId)
         state.mutateUserStatesNoWrite().put(userId, MutableUserState())
         state.mutateExternalState().setPackageStates(mapOf(
-            AGENT_PACKAGE_NAME_1 to mockPackageState(AGENT_PACKAGE_NAME_1),
-            AGENT_PACKAGE_NAME_2 to mockPackageState(AGENT_PACKAGE_NAME_2),
+            INTERACTOR_PACKAGE_NAME_1 to mockPackageState(INTERACTOR_PACKAGE_NAME_1),
+            INTERACTOR_PACKAGE_NAME_2 to mockPackageState(INTERACTOR_PACKAGE_NAME_2),
             TARGET_PACKAGE_NAME_1 to mockPackageState(TARGET_PACKAGE_NAME_1),
             TARGET_PACKAGE_NAME_2 to mockPackageState(TARGET_PACKAGE_NAME_2),
             TARGET_PACKAGE_NAME_3 to mockPackageState(TARGET_PACKAGE_NAME_3),
-            NON_SYSTEM_AGENT to mockPackageState(NON_SYSTEM_AGENT, false),
+            NON_SYSTEM_INTERACTOR to mockPackageState(NON_SYSTEM_INTERACTOR, false),
             NON_SYSTEM_TARGET to mockPackageState(NON_SYSTEM_TARGET, false)
         ))
         return state
@@ -164,7 +164,7 @@ class AppInteractionAccessPregrantTest {
 
             val flag = AppInteractionManager.ACCESS_FLAG_PREGRANTED
             verify(service, times(1)).updateAccessFlags(
-                AGENT_PACKAGE_NAME_1,
+                INTERACTOR_PACKAGE_NAME_1,
                 userId,
                 TARGET_PACKAGE_NAME_1,
                 userId,
@@ -172,23 +172,23 @@ class AppInteractionAccessPregrantTest {
                 flag
             )
             verify(service, times(1)).updateAccessFlags(
-                AGENT_PACKAGE_NAME_1,
+                INTERACTOR_PACKAGE_NAME_1,
                 userId,
                 TARGET_PACKAGE_NAME_2,
                 userId,
                 flag,
                 flag
             )
-            // There should NOT be a call to updateAccessFlags for the first agent and third target
+            // There should NOT be a call to updateAccessFlags for the first interactor and third target
             verify(service, never()).updateAccessFlags(
-                AGENT_PACKAGE_NAME_1,
+                INTERACTOR_PACKAGE_NAME_1,
                 userId,
                 TARGET_PACKAGE_NAME_3,
                 userId,
                 flag,
                 flag)
             verify(service, times(1)).updateAccessFlags(
-                AGENT_PACKAGE_NAME_2,
+                INTERACTOR_PACKAGE_NAME_2,
                 userId,
                 TARGET_PACKAGE_NAME_3,
                 userId,
@@ -213,10 +213,10 @@ class AppInteractionAccessPregrantTest {
         }
 
         val flag = AppInteractionManager.ACCESS_FLAG_PREGRANTED
-        verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_1, userId, flag, flag)
-        verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_2, userId, flag, flag)
-        verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_3, userId, flag, flag)
-        verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_2, userId, TARGET_PACKAGE_NAME_3, userId, flag, flag)
+        verify(service, times(1)).updateAccessFlags(INTERACTOR_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_1, userId, flag, flag)
+        verify(service, times(1)).updateAccessFlags(INTERACTOR_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_2, userId, flag, flag)
+        verify(service, times(1)).updateAccessFlags(INTERACTOR_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_3, userId, flag, flag)
+        verify(service, times(1)).updateAccessFlags(INTERACTOR_PACKAGE_NAME_2, userId, TARGET_PACKAGE_NAME_3, userId, flag, flag)
 
         assertEquals(Build.FINGERPRINT, newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint)
     }
@@ -276,16 +276,16 @@ class AppInteractionAccessPregrantTest {
     fun testApplyIfNeeded_onlySystemAppsGetPregrants() {
         val pregrantXml = """
             <pregrants>
-                <agent package="$SYSTEM_AGENT">
+                <interactor package="$SYSTEM_INTERACTOR">
                     <target package="$NON_SYSTEM_TARGET"/>
                     <target package="$NON_EXISTENT_TARGET"/>
-                </agent>
-                <agent package="$NON_SYSTEM_AGENT">
+                </interactor>
+                <interactor package="$NON_SYSTEM_INTERACTOR">
                     <target package="$SYSTEM_TARGET"/>
-                </agent>
-                <agent package="$NON_EXISTENT_AGENT">
+                </interactor>
+                <interactor package="$NON_EXISTENT_INTERACTOR">
                     <target package="$SYSTEM_TARGET"/>
-                </agent>
+                </interactor>
             </pregrants>
         """.trimIndent()
         setupPregrantFiles(ROOT, "pregrants.xml" to pregrantXml)
@@ -299,44 +299,44 @@ class AppInteractionAccessPregrantTest {
         }
 
         val flag = AppInteractionManager.ACCESS_FLAG_PREGRANTED
-        verify(service, never()).updateAccessFlags(SYSTEM_AGENT, userId, NON_SYSTEM_TARGET, userId, flag, flag)
-        verify(service, never()).updateAccessFlags(SYSTEM_AGENT, userId, NON_EXISTENT_TARGET, userId, flag, flag)
-        verify(service, never()).updateAccessFlags(NON_SYSTEM_AGENT, userId, SYSTEM_TARGET, userId, flag, flag)
-        verify(service, never()).updateAccessFlags(NON_EXISTENT_AGENT, userId, SYSTEM_TARGET, userId, flag, flag)
+        verify(service, never()).updateAccessFlags(SYSTEM_INTERACTOR, userId, NON_SYSTEM_TARGET, userId, flag, flag)
+        verify(service, never()).updateAccessFlags(SYSTEM_INTERACTOR, userId, NON_EXISTENT_TARGET, userId, flag, flag)
+        verify(service, never()).updateAccessFlags(NON_SYSTEM_INTERACTOR, userId, SYSTEM_TARGET, userId, flag, flag)
+        verify(service, never()).updateAccessFlags(NON_EXISTENT_INTERACTOR, userId, SYSTEM_TARGET, userId, flag, flag)
 
         assertEquals(Build.FINGERPRINT, newState.userStates[userId]!!.appInteractionAccessPregrantFingerprint)
     }
 
     companion object {
-        private const val AGENT_PACKAGE_NAME_1 = "com.test.agent1"
-        private const val AGENT_PACKAGE_NAME_2 = "com.test.agent2"
+        private const val INTERACTOR_PACKAGE_NAME_1 = "com.test.interactor1"
+        private const val INTERACTOR_PACKAGE_NAME_2 = "com.test.interactor2"
         private const val TARGET_PACKAGE_NAME_1 = "com.test.target1"
         private const val TARGET_PACKAGE_NAME_2 = "com.test.target2"
         private const val TARGET_PACKAGE_NAME_3 = "com.test.target3"
-        private const val SYSTEM_AGENT = AGENT_PACKAGE_NAME_1
-        private const val NON_SYSTEM_AGENT = "com.test.nonsystem.agent"
-        private const val NON_EXISTENT_AGENT = "com.test.nonexistent.agent"
+        private const val SYSTEM_INTERACTOR = INTERACTOR_PACKAGE_NAME_1
+        private const val NON_SYSTEM_INTERACTOR = "com.test.nonsystem.interactor"
+        private const val NON_EXISTENT_INTERACTOR = "com.test.nonexistent.interactor"
         private const val SYSTEM_TARGET = TARGET_PACKAGE_NAME_1
         private const val NON_SYSTEM_TARGET = "com.test.nonsystem.target"
         private const val NON_EXISTENT_TARGET = "com.test.nonexistent.target"
 
         private val pregrantXml = """
             <pregrants>
-                <agent package="$AGENT_PACKAGE_NAME_1">
+                <interactor package="$INTERACTOR_PACKAGE_NAME_1">
                     <target package="$TARGET_PACKAGE_NAME_1"/>
                     <target package="$TARGET_PACKAGE_NAME_2"/>
-                </agent>
-                <agent package="$AGENT_PACKAGE_NAME_2">
+                </interactor>
+                <interactor package="$INTERACTOR_PACKAGE_NAME_2">
                     <target package="$TARGET_PACKAGE_NAME_3"/>
-                </agent>
+                </interactor>
             </pregrants>
         """.trimIndent()
 
         private val pregrantXml2 = """
             <pregrants>
-                <agent package="$AGENT_PACKAGE_NAME_1">
+                <interactor package="$INTERACTOR_PACKAGE_NAME_1">
                     <target package="$TARGET_PACKAGE_NAME_3"/>
-                </agent>
+                </interactor>
             </pregrants>
         """.trimIndent()
 

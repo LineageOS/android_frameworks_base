@@ -104,15 +104,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tabletă"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televizor"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"dispozitiv"</string>
-    <string name="trust_pairing_title" msgid="5017268220381886400">"Asociezi cu &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_summary" msgid="4959513089263523138">"Confirmă că PIN-ul de mai jos corespunde PIN-ului afișat pe &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Confirmi PIN-ul pentru a asocia aplicația &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; cu &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Aplicația va putea să vadă dispozitivele și să interacționeze cu ele pentru a folosi funcții precum finalizarea activităților, chiar și atunci când dispozitivul este blocat. Poți să activezi sau să dezactivezi funcții din setările Android."</string>
+    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
+    <skip />
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Confirmi PIN-ul pentru asocierea cu &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatizarea ecranului"</string>
-    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Să vadă conținutul de pe ecran din aplicațiile cărora le-ai permis să te ajute să finalizezi activități și să interacționeze cu acesta, chiar dacă ecranul este blocat."</string>
+    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
+    <skip />
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Asistență proactivă"</string>
-    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Folosește conținutul de pe ecran dintr-o aplicație pentru a afișa sugestii."</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
+    <skip />
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Autentificare pe mai multe dispozitive"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Permite unui dispozitiv de încredere să se autentifice și să deblocheze acest dispozitiv."</string>
 </resources>

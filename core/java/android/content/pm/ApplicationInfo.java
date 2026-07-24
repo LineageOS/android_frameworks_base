@@ -3168,4 +3168,13 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     public int getBackupAgentUid() {
         return shouldBackupAgentRunInPccProcess() ? pccUid : uid;
     }
+
+    /**
+     * Return the memory budgets for this application.
+     */
+    @NonNull
+    @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
+    public List<MemoryBudget> getMemoryBudgets() {
+        return Collections.unmodifiableList(memoryBudgets);
+    }
 }

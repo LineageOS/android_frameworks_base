@@ -48,9 +48,6 @@ public class ClipDataEncoder {
         if (item.getHtmlText() != null) {
             encodedClipDataItemBuilder.setHtmlText(item.getHtmlText());
         }
-        if (item.getUri() != null) {
-            encodedClipDataItemBuilder.setUri(item.getUri());
-        }
         return encodedClipDataItemBuilder.build();
     }
 
@@ -70,24 +67,28 @@ public class ClipDataEncoder {
         Set<String> mimeTypes = new HashSet<>();
         for (int i = 0; i < encodedItems.size(); i++) {
             EncodedClipDataItem item = encodedItems.get(i);
-            if (item.text() != null) {
+            boolean hasText = item.text() != null;
+            boolean hasHtml = item.htmlText() != null;
+            if (!hasText && !hasHtml) {
+                continue;
+            }
+            if (hasText) {
                 mimeTypes.add(ClipDescription.MIMETYPE_TEXT_PLAIN);
             }
-
-            if (item.htmlText() != null) {
+            if (hasHtml) {
                 mimeTypes.add(ClipDescription.MIMETYPE_TEXT_HTML);
             }
-
-            if (item.uri() != null) {
-                mimeTypes.add(ClipDescription.MIMETYPE_TEXT_URILIST);
-            }
-
             items.add(decode(item));
+        }
+
+        if (items.isEmpty()) {
+            return null;
         }
 
         ClipDescription description =
                 new ClipDescription(encodedDescription.label(), mimeTypes.toArray(new String[0]));
         description.setTimestamp(encodedDescription.timestampMs());
+        description.setIsRemoteClipboard(true);
 
         PersistableBundle extras = new PersistableBundle();
         extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, encodedDescription.isSensitive());
@@ -107,9 +108,6 @@ public class ClipDataEncoder {
         }
         if (item.htmlText() != null) {
             clipDataItemBuilder.setHtmlText(item.htmlText());
-        }
-        if (item.uri() != null) {
-            clipDataItemBuilder.setUri(item.uri());
         }
         return clipDataItemBuilder.build();
     }

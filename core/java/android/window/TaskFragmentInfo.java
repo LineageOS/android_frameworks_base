@@ -269,7 +269,6 @@ public final class TaskFragmentInfo implements Parcelable {
         mIsTopNonFishingChild = in.readBoolean();
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeStrongBinder(mFragmentToken);
@@ -319,7 +318,6 @@ public final class TaskFragmentInfo implements Parcelable {
                 + "}";
     }
 
-    @Hide
     @Override
     public int describeContents() {
         return 0;

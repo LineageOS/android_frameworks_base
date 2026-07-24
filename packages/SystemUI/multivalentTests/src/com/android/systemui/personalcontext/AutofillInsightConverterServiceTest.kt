@@ -23,13 +23,13 @@ import android.os.Bundle
 import android.service.autofill.Dataset
 import android.service.personalcontext.builtin.IAutofillInsightConverterService
 import android.service.personalcontext.builtin.InlineAutofillData
+import android.service.personalcontext.destination.AugmentedAutofillDestinationSpec
 import android.service.personalcontext.hint.AutofillInlineRequestHint
 import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.ContextInsightWrapper
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.insight.ListInsight
-import android.service.personalcontext.insight.destination.AugmentedAutofillDestinationSpec
 import android.testing.AndroidTestingRunner
 import android.util.Size
 import android.view.autofill.AutofillId
@@ -90,192 +90,175 @@ class AutofillInsightConverterServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun testConvert_bundleInsight() =
-        kosmos.runTest {
-            val title = "test title"
-            val subtitle = "test subtitle"
-            val contentDescription = "test content description"
-            val icon =
-                android.graphics.drawable.Icon.createWithResource(
-                    applicationContext,
-                    android.R.drawable.ic_menu_add,
+    fun testConvert_bundleInsight() = kosmos.runTest {
+        val title = "test title"
+        val subtitle = "test subtitle"
+        val contentDescription = "test content description"
+        val icon =
+            android.graphics.drawable.Icon.createWithResource(
+                applicationContext,
+                android.R.drawable.ic_menu_add,
+            )
+        val displayDetails =
+            InsightDisplayDetails.Builder(title, icon)
+                .setSubtitle(subtitle)
+                .setContentDescription(contentDescription)
+                .build()
+        val dataBundle =
+            Bundle().apply {
+                putParcelable(AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS, displayDetails)
+            }
+        val bundleInsight =
+            BundleInsight.Builder()
+                .setDataBundle(dataBundle)
+                .addOriginHint(
+                    PublishedContextHint.Builder(
+                            AUTOFILL_INLINE_REQUEST_HINT,
+                            generateSignedHintKey(),
+                        )
+                        .build()
                 )
-            val displayDetails =
-                InsightDisplayDetails.Builder(title, icon)
-                    .setSubtitle(subtitle)
-                    .setContentDescription(contentDescription)
-                    .build()
-            val dataBundle =
-                Bundle().apply {
-                    putParcelable(
-                        AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS,
-                        displayDetails,
-                    )
-                }
-            val bundleInsight =
-                BundleInsight.Builder()
-                    .setDataBundle(dataBundle)
-                    .addOriginHint(
-                        PublishedContextHint.Builder(
-                                AUTOFILL_INLINE_REQUEST_HINT,
-                                generateSignedHintKey(),
-                            )
-                            .build()
-                    )
-                    .build()
-            val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
-            val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
-            binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
+                .build()
+        val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
+        val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
 
-            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-            verify(autofillManager)
-                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-            val datasets = datasetCaptor.firstValue
-            assertThat(datasets).hasSize(1)
+        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+        verify(autofillManager)
+            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+        val datasets = datasetCaptor.firstValue
+        assertThat(datasets).hasSize(1)
 
-            // Title and subtitle are included in the generated dataset.
-            val sliceItems = datasets.first().getFieldInlinePresentation(0)!!.slice.items
-            assertThat(
-                    sliceItems
-                        .stream()
-                        .filter { it.format == SliceItem.FORMAT_TEXT }
-                        .anyMatch { it.text.toString() == title }
-                )
-                .isTrue()
-            assertThat(
-                    sliceItems
-                        .stream()
-                        .filter { it.format == SliceItem.FORMAT_TEXT }
-                        .anyMatch { it.text.toString() == subtitle }
-                )
-                .isTrue()
-            // Icon is included (as an image item).
-            assertThat(sliceItems.stream().anyMatch { it.format == SliceItem.FORMAT_IMAGE })
-                .isTrue()
+        // Title and subtitle are included in the generated dataset.
+        val sliceItems = datasets.first().getFieldInlinePresentation(0)!!.slice.items
+        assertThat(
+                sliceItems
+                    .stream()
+                    .filter { it.format == SliceItem.FORMAT_TEXT }
+                    .anyMatch { it.text.toString() == title }
+            )
+            .isTrue()
+        assertThat(
+                sliceItems
+                    .stream()
+                    .filter { it.format == SliceItem.FORMAT_TEXT }
+                    .anyMatch { it.text.toString() == subtitle }
+            )
+            .isTrue()
+        // Icon is included (as an image item).
+        assertThat(sliceItems.stream().anyMatch { it.format == SliceItem.FORMAT_IMAGE }).isTrue()
 
-            // TODO(b/520152008): update test when attribution is fully implemented
-            // Attribution intent is attached.
-            val actionItems =
-                sliceItems.stream().filter { it.format == SliceItem.FORMAT_ACTION }.toList()
-            assertThat(actionItems).hasSize(1)
-            val actionItem = actionItems.first().action
-            assertThat(actionItem).isNotNull()
-            assertThat(actionItem.isBroadcast).isTrue()
-        }
+        // TODO(b/520152008): update test when attribution is fully implemented
+        // Attribution intent is attached.
+        val actionItems =
+            sliceItems.stream().filter { it.format == SliceItem.FORMAT_ACTION }.toList()
+        assertThat(actionItems).hasSize(1)
+        val actionItem = actionItems.first().action
+        assertThat(actionItem).isNotNull()
+        assertThat(actionItem.isBroadcast).isTrue()
+    }
 
     @Test
-    fun testConvert_bundleInsight_noTitle_returnsEmptyDatasets() =
-        kosmos.runTest {
-            val icon =
-                android.graphics.drawable.Icon.createWithResource(
-                    applicationContext,
-                    android.R.drawable.ic_menu_add,
+    fun testConvert_bundleInsight_noTitle_returnsEmptyDatasets() = kosmos.runTest {
+        val icon =
+            android.graphics.drawable.Icon.createWithResource(
+                applicationContext,
+                android.R.drawable.ic_menu_add,
+            )
+        val displayDetails = InsightDisplayDetails.Builder(icon).build()
+        val dataBundle =
+            Bundle().apply {
+                putParcelable(AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS, displayDetails)
+            }
+        val bundleInsight =
+            BundleInsight.Builder()
+                .setDataBundle(dataBundle)
+                .addOriginHint(
+                    PublishedContextHint.Builder(
+                            AUTOFILL_INLINE_REQUEST_HINT,
+                            generateSignedHintKey(),
+                        )
+                        .build()
                 )
-            val displayDetails = InsightDisplayDetails.Builder(icon).build()
-            val dataBundle =
-                Bundle().apply {
-                    putParcelable(
-                        AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS,
-                        displayDetails,
-                    )
-                }
-            val bundleInsight =
-                BundleInsight.Builder()
-                    .setDataBundle(dataBundle)
-                    .addOriginHint(
-                        PublishedContextHint.Builder(
-                                AUTOFILL_INLINE_REQUEST_HINT,
-                                generateSignedHintKey(),
-                            )
-                            .build()
-                    )
-                    .build()
-            val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
+                .build()
+        val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
 
-            val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
-            binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
+        val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
 
-            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-            verify(autofillManager)
-                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-            assertThat(datasetCaptor.firstValue).hasSize(0)
-        }
+        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+        verify(autofillManager)
+            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+        assertThat(datasetCaptor.firstValue).hasSize(0)
+    }
 
     @Test
-    fun testConvert_bundleInsight_withInlineSuggestionHints() =
-        kosmos.runTest {
-            val inlineSuggestionHints = arrayOf("inline_hint1", "inline_hint2")
-            val displayDetails = InsightDisplayDetails.Builder("title").build()
-            val dataBundle =
-                Bundle().apply {
-                    putParcelable(
-                        AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS,
-                        displayDetails,
-                    )
-                    putStringArray(
-                        AugmentedAutofillDestinationSpec.KEY_INLINE_SUGGESTIONS_HINTS,
-                        inlineSuggestionHints,
-                    )
-                }
-            val bundleInsight =
-                BundleInsight.Builder()
-                    .setDataBundle(dataBundle)
-                    .addOriginHint(
-                        PublishedContextHint.Builder(
-                                AUTOFILL_INLINE_REQUEST_HINT,
-                                generateSignedHintKey(),
-                            )
-                            .build()
-                    )
-                    .build()
-            val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
+    fun testConvert_bundleInsight_withInlineSuggestionHints() = kosmos.runTest {
+        val inlineSuggestionHints = arrayOf("inline_hint1", "inline_hint2")
+        val displayDetails = InsightDisplayDetails.Builder("title").build()
+        val dataBundle =
+            Bundle().apply {
+                putParcelable(AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS, displayDetails)
+                putStringArray(
+                    AugmentedAutofillDestinationSpec.KEY_INLINE_SUGGESTIONS_HINTS,
+                    inlineSuggestionHints,
+                )
+            }
+        val bundleInsight =
+            BundleInsight.Builder()
+                .setDataBundle(dataBundle)
+                .addOriginHint(
+                    PublishedContextHint.Builder(
+                            AUTOFILL_INLINE_REQUEST_HINT,
+                            generateSignedHintKey(),
+                        )
+                        .build()
+                )
+                .build()
+        val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
 
-            val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
-            binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
+        val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
 
-            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-            verify(autofillManager)
-                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-            assertThat(datasetCaptor.firstValue).hasSize(1)
-            assertThat(datasetCaptor.firstValue.first().getFieldInlinePresentation(0)!!.slice.hints)
-                .containsExactly(*inlineSuggestionHints)
-        }
+        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+        verify(autofillManager)
+            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+        assertThat(datasetCaptor.firstValue).hasSize(1)
+        assertThat(datasetCaptor.firstValue.first().getFieldInlinePresentation(0)!!.slice.hints)
+            .containsExactly(*inlineSuggestionHints)
+    }
 
     @Test
-    fun testConvert_bundleInsight_withDatasetIds() =
-        kosmos.runTest {
-            val expectedDatasetId = "test dataset ID"
-            val displayDetails = InsightDisplayDetails.Builder("title").build()
-            val dataBundle =
-                Bundle().apply {
-                    putParcelable(
-                        AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS,
-                        displayDetails,
-                    )
-                    putString(AugmentedAutofillDestinationSpec.KEY_DATASET_ID, expectedDatasetId)
-                }
-            val bundleInsight =
-                BundleInsight.Builder()
-                    .setDataBundle(dataBundle)
-                    .addOriginHint(
-                        PublishedContextHint.Builder(
-                                AUTOFILL_INLINE_REQUEST_HINT,
-                                generateSignedHintKey(),
-                            )
-                            .build()
-                    )
-                    .build()
-            val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
+    fun testConvert_bundleInsight_withDatasetIds() = kosmos.runTest {
+        val expectedDatasetId = "test dataset ID"
+        val displayDetails = InsightDisplayDetails.Builder("title").build()
+        val dataBundle =
+            Bundle().apply {
+                putParcelable(AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS, displayDetails)
+                putString(AugmentedAutofillDestinationSpec.KEY_DATASET_ID, expectedDatasetId)
+            }
+        val bundleInsight =
+            BundleInsight.Builder()
+                .setDataBundle(dataBundle)
+                .addOriginHint(
+                    PublishedContextHint.Builder(
+                            AUTOFILL_INLINE_REQUEST_HINT,
+                            generateSignedHintKey(),
+                        )
+                        .build()
+                )
+                .build()
+        val contextInsight = ListInsight.Builder().addInsight(bundleInsight).build()
 
-            val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
-            binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
+        val binder = IAutofillInsightConverterService.Stub.asInterface(underTest.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
 
-            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-            verify(autofillManager)
-                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-            assertThat(datasetCaptor.firstValue).hasSize(1)
-            assertThat(datasetCaptor.firstValue.first().id).isEqualTo(expectedDatasetId)
-        }
+        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+        verify(autofillManager)
+            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+        assertThat(datasetCaptor.firstValue).hasSize(1)
+        assertThat(datasetCaptor.firstValue.first().id).isEqualTo(expectedDatasetId)
+    }
 
     private companion object {
         const val SESSION_ID = 42

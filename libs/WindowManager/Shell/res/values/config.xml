@@ -213,4 +213,7 @@
 
     <!-- Determines whether Home Screen Peeking supports multiple displays. -->
     <bool name="config_desktopHomeScreenPeekMultiDisplay">false</bool>
+
+    <!-- Base intent packages allowed to override app header resources using TaskDescription. -->
+    <string-array name="config_windowDecorTaskDescriptionAllowlist"/>
 </resources>

@@ -20,6 +20,7 @@ import static android.content.res.AssetFileDescriptor.UNKNOWN_LENGTH;
 
 import static com.android.packageinstaller.PackageInstallerActivity.EXTRA_STAGED_SESSION_ID;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -30,7 +31,6 @@ import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
-import android.Manifest;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -185,14 +185,14 @@ public class InstallStaging extends Activity {
             @Nullable ParcelFileDescriptor pfd, @NonNull String debugPathName) {
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        final Uri referrerUri = intent.getParcelableExtra(Intent.EXTRA_REFERRER);
+        final Uri referrerUri = intent.getParcelableExtra(Intent.EXTRA_REFERRER, Uri.class);
         params.setPackageSource(
                 referrerUri != null ? PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
                         : PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE);
         params.setInstallAsInstantApp(false);
         params.setReferrerUri(referrerUri);
         params.setOriginatingUri(intent
-                .getParcelableExtra(Intent.EXTRA_ORIGINATING_URI));
+                .getParcelableExtra(Intent.EXTRA_ORIGINATING_URI, Uri.class));
         params.setOriginatingUid(intent.getIntExtra(Intent.EXTRA_ORIGINATING_UID,
                 Process.INVALID_UID));
         params.setInstallerPackageName(intent.getStringExtra(

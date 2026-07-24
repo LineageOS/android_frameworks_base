@@ -592,6 +592,86 @@ public class InputRouteManagerTest {
     }
 
     @Test
+    public void onAudioDevicesRemoved_outputDeviceRemoved_updatesInputsAndNotifiesCallback() {
+        AudioDeviceInfo builtinMicInfo = mockBuiltinMicInfo();
+        AudioDeviceInfo usbHeadsetInputInfo = mockUsbHeadsetInfo();
+        AudioDeviceInfo[] initialInputDevices = {builtinMicInfo, usbHeadsetInputInfo};
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                .thenReturn(initialInputDevices);
+
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(initialInputDevices);
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(2);
+
+        InputRouteManager.InputDeviceCallback callback =
+                mock(InputRouteManager.InputDeviceCallback.class);
+        mInputRouteManager.registerCallback(callback);
+        clearInvocations(callback);
+
+        // Simulate USB headset output removal where the input device was also removed from
+        // AudioManager.
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                .thenReturn(new AudioDeviceInfo[] {builtinMicInfo});
+
+        AudioDeviceInfo[] removedOutputDevices = {mockUsbHeadsetOutputInfo()};
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesRemoved(removedOutputDevices);
+
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(1);
+        assertThat(mInputRouteManager.mInputMediaDevices.get(0).getId())
+                .isEqualTo(String.valueOf(BUILTIN_MIC_ID));
+        verify(callback).onInputDeviceListUpdated(mInputRouteManager.mInputMediaDevices);
+    }
+
+    @Test
+    public void onAudioDevicesAdded_inputDeviceAdded_updatesInputsAndNotifiesCallback() {
+        AudioDeviceInfo builtinMicInfo = mockBuiltinMicInfo();
+        AudioDeviceInfo[] initialInputDevices = {builtinMicInfo};
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                .thenReturn(initialInputDevices);
+
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(initialInputDevices);
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(1);
+
+        InputRouteManager.InputDeviceCallback callback =
+                mock(InputRouteManager.InputDeviceCallback.class);
+        mInputRouteManager.registerCallback(callback);
+        clearInvocations(callback);
+
+        // Simulate a USB headset input device being added.
+        AudioDeviceInfo usbHeadsetInputInfo = mockUsbHeadsetInfo();
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                .thenReturn(new AudioDeviceInfo[] {builtinMicInfo, usbHeadsetInputInfo});
+
+        AudioDeviceInfo[] addedInputDevices = {usbHeadsetInputInfo};
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(addedInputDevices);
+
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(2);
+        verify(callback).onInputDeviceListUpdated(mInputRouteManager.mInputMediaDevices);
+    }
+
+    @Test
+    public void onAudioDevicesRemoved_outputOnlyRemoved_inputsUnchanged_notifiesCallback() {
+        AudioDeviceInfo builtinMicInfo = mockBuiltinMicInfo();
+        AudioDeviceInfo[] inputDevices = {builtinMicInfo};
+        when(mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)).thenReturn(inputDevices);
+
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesAdded(inputDevices);
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(1);
+
+        InputRouteManager.InputDeviceCallback callback =
+                mock(InputRouteManager.InputDeviceCallback.class);
+        mInputRouteManager.registerCallback(callback);
+        clearInvocations(callback);
+
+        // An output-only device is removed and the input device list is unaffected. The callback
+        // is still notified because input updates are dispatched on any add/remove event.
+        AudioDeviceInfo[] removedOutputDevices = {mockUsbHeadsetOutputInfo()};
+        mInputRouteManager.mAudioDeviceCallback.onAudioDevicesRemoved(removedOutputDevices);
+
+        assertThat(mInputRouteManager.mInputMediaDevices).hasSize(1);
+        verify(callback).onInputDeviceListUpdated(mInputRouteManager.mInputMediaDevices);
+    }
+
+    @Test
     public void getMaxInputGain_returnMaxInputGain() {
         assertThat(mInputRouteManager.getMaxInputGain()).isEqualTo(100);
     }

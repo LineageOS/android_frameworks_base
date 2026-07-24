@@ -17,9 +17,11 @@
 package com.android.systemui.bouncer.ui.viewmodel
 
 import android.app.lskfreset.flags.Flags.FLAG_ENABLE_LSKF_RESET_MANAGER
+import android.content.pm.UserInfo
 import android.content.testableContext
 import android.graphics.Point
 import android.os.UserHandle
+import android.os.UserManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.compose.foundation.text.input.clearText
@@ -42,6 +44,7 @@ import com.android.systemui.authentication.shared.model.AuthenticationMethodMode
 import com.android.systemui.biometrics.data.repository.CameraInfo
 import com.android.systemui.biometrics.data.repository.fakeFacePropertyRepository
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
+import com.android.systemui.common.shared.model.Text
 import com.android.systemui.deviceentry.shared.FaceAuthUiEvent
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.Flags.FULL_SCREEN_USER_SWITCHER
@@ -110,68 +113,63 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun authMethod_nonNullForSecureMethods_nullForNotSecureMethods() =
-        kosmos.runTest {
-            var authMethodViewModel: AuthMethodBouncerViewModel?
+    fun authMethod_nonNullForSecureMethods_nullForNotSecureMethods() = kosmos.runTest {
+        var authMethodViewModel: AuthMethodBouncerViewModel?
 
-            authMethodsToTest().forEach { authMethod ->
-                fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-                runCurrent()
-                authMethodViewModel = underTest.authMethodViewModel
+        authMethodsToTest().forEach { authMethod ->
+            fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
+            runCurrent()
+            authMethodViewModel = underTest.authMethodViewModel
 
-                if (authMethod.isSecure) {
-                    assertWithMessage("View-model unexpectedly null for auth method $authMethod")
-                        .that(authMethodViewModel)
-                        .isNotNull()
-                } else {
-                    assertWithMessage(
-                            "View-model unexpectedly non-null for auth method $authMethod"
-                        )
-                        .that(authMethodViewModel)
-                        .isNull()
-                }
+            if (authMethod.isSecure) {
+                assertWithMessage("View-model unexpectedly null for auth method $authMethod")
+                    .that(authMethodViewModel)
+                    .isNotNull()
+            } else {
+                assertWithMessage("View-model unexpectedly non-null for auth method $authMethod")
+                    .that(authMethodViewModel)
+                    .isNull()
             }
         }
+    }
 
     @Test
-    fun authMethodChanged_doesNotReuseInstances() =
-        kosmos.runTest {
-            val seen = mutableMapOf<AuthenticationMethodModel, AuthMethodBouncerViewModel>()
+    fun authMethodChanged_doesNotReuseInstances() = kosmos.runTest {
+        val seen = mutableMapOf<AuthenticationMethodModel, AuthMethodBouncerViewModel>()
 
-            // First pass, populate our "seen" map:
-            authMethodsToTest().forEach { authMethod ->
-                fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-                runCurrent()
-                underTest.authMethodViewModel?.let { seen[authMethod] = it }
-            }
+        // First pass, populate our "seen" map:
+        authMethodsToTest().forEach { authMethod ->
+            fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
+            runCurrent()
+            underTest.authMethodViewModel?.let { seen[authMethod] = it }
+        }
 
-            // Second pass, assert same instances are not reused:
-            authMethodsToTest().forEach { authMethod ->
-                fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-                runCurrent()
-                underTest.authMethodViewModel?.let {
-                    assertThat(it.authenticationMethod).isEqualTo(authMethod)
-                    assertThat(it).isNotSameInstanceAs(seen[authMethod])
-                }
+        // Second pass, assert same instances are not reused:
+        authMethodsToTest().forEach { authMethod ->
+            fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
+            runCurrent()
+            underTest.authMethodViewModel?.let {
+                assertThat(it.authenticationMethod).isEqualTo(authMethod)
+                assertThat(it).isNotSameInstanceAs(seen[authMethod])
             }
         }
+    }
 
     @Test
-    fun authMethodUnchanged_reusesInstances() =
-        kosmos.runTest {
-            authMethodsToTest().forEach { authMethod ->
-                fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-                runCurrent()
-                val firstInstance: AuthMethodBouncerViewModel? = underTest.authMethodViewModel
+    fun authMethodUnchanged_reusesInstances() = kosmos.runTest {
+        authMethodsToTest().forEach { authMethod ->
+            fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
+            runCurrent()
+            val firstInstance: AuthMethodBouncerViewModel? = underTest.authMethodViewModel
 
-                fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-                runCurrent()
-                val secondInstance: AuthMethodBouncerViewModel? = underTest.authMethodViewModel
+            fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
+            runCurrent()
+            val secondInstance: AuthMethodBouncerViewModel? = underTest.authMethodViewModel
 
-                firstInstance?.let { assertThat(it.authenticationMethod).isEqualTo(authMethod) }
-                assertThat(secondInstance).isSameInstanceAs(firstInstance)
-            }
+            firstInstance?.let { assertThat(it.authenticationMethod).isEqualTo(authMethod) }
+            assertThat(secondInstance).isSameInstanceAs(firstInstance)
         }
+    }
 
     @Test
     fun authMethodsToTest_returnsCompleteSampleOfAllAuthMethodTypes() {
@@ -185,434 +183,438 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun isInputEnabled() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            runCurrent()
-            assertThat(underTest.authMethodViewModel?.isInputEnabled()).isEqualTo(true)
+    fun isInputEnabled() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        runCurrent()
+        assertThat(underTest.authMethodViewModel?.isInputEnabled()).isEqualTo(true)
 
-            repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) {
-                bouncerInteractor.authenticate(WRONG_PIN + it)
-            }
-            runCurrent()
-            assertThat(underTest.authMethodViewModel?.isInputEnabled()).isEqualTo(false)
-
-            val lockoutEndTime = authenticationInteractor.lockoutEndTime ?: 0.milliseconds
-            advanceTimeBy(lockoutEndTime - testScope.currentTime.milliseconds)
-            runCurrent()
-            assertThat(underTest.authMethodViewModel?.isInputEnabled()).isEqualTo(true)
+        repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) {
+            bouncerInteractor.authenticate(WRONG_PIN + it)
         }
+        runCurrent()
+        assertThat(underTest.authMethodViewModel?.isInputEnabled()).isEqualTo(false)
+
+        val lockoutEndTime = authenticationInteractor.lockoutEndTime ?: 0.milliseconds
+        advanceTimeBy(lockoutEndTime - testScope.currentTime.milliseconds)
+        runCurrent()
+        assertThat(underTest.authMethodViewModel?.isInputEnabled()).isEqualTo(true)
+    }
 
     @Test
-    fun isOneHandedModeSupported() =
-        kosmos.runTest {
-            val isOneHandedModeSupported by collectLastValue(underTest.isOneHandedModeSupported)
-            fakeFeatureFlagsClassic.set(FULL_SCREEN_USER_SWITCHER, true)
-            testableContext.orCreateTestableResources.addOverride(
-                R.bool.config_enableBouncerUserSwitcher,
-                true,
-            )
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            assertThat(isOneHandedModeSupported).isTrue()
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            assertThat(isOneHandedModeSupported).isTrue()
+    fun isOneHandedModeSupported() = kosmos.runTest {
+        val isOneHandedModeSupported by collectLastValue(underTest.isOneHandedModeSupported)
+        fakeFeatureFlagsClassic.set(FULL_SCREEN_USER_SWITCHER, true)
+        testableContext.orCreateTestableResources.addOverride(
+            R.bool.config_enableBouncerUserSwitcher,
+            true,
+        )
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        assertThat(isOneHandedModeSupported).isTrue()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        assertThat(isOneHandedModeSupported).isTrue()
 
-            fakeFeatureFlagsClassic.set(FULL_SCREEN_USER_SWITCHER, false)
-            testableContext.orCreateTestableResources.addOverride(
-                R.bool.can_use_one_handed_bouncer,
-                true,
-            )
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            assertThat(isOneHandedModeSupported).isTrue()
+        fakeFeatureFlagsClassic.set(FULL_SCREEN_USER_SWITCHER, false)
+        testableContext.orCreateTestableResources.addOverride(
+            R.bool.can_use_one_handed_bouncer,
+            true,
+        )
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        assertThat(isOneHandedModeSupported).isTrue()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            assertThat(isOneHandedModeSupported).isFalse()
-            testableContext.orCreateTestableResources.removeOverride(
-                R.bool.config_enableBouncerUserSwitcher
-            )
-            testableContext.orCreateTestableResources.removeOverride(
-                R.bool.can_use_one_handed_bouncer
-            )
-        }
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        assertThat(isOneHandedModeSupported).isFalse()
+        testableContext.orCreateTestableResources.removeOverride(
+            R.bool.config_enableBouncerUserSwitcher
+        )
+        testableContext.orCreateTestableResources.removeOverride(R.bool.can_use_one_handed_bouncer)
+    }
 
     @Test
-    fun isFoldSplitRequired() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            runCurrent()
-            assertThat(underTest.isFoldSplitRequired).isTrue()
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            runCurrent()
-            assertThat(underTest.isFoldSplitRequired).isFalse()
+    fun isFoldSplitRequired() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        runCurrent()
+        assertThat(underTest.isFoldSplitRequired).isTrue()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        runCurrent()
+        assertThat(underTest.isFoldSplitRequired).isFalse()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            runCurrent()
-            assertThat(underTest.isFoldSplitRequired).isTrue()
-        }
+        fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+        runCurrent()
+        assertThat(underTest.isFoldSplitRequired).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_ENABLE_LSKF_RESET_MANAGER)
-    fun showForgetPasswordButton_whenFlagEnabled() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isTrue()
+    fun showForgetPasswordButton_whenFlagEnabled() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isTrue()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isTrue()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isTrue()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isFalse()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(None)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(None)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isFalse()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Sim)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isFalse()
-        }
+        fakeAuthenticationRepository.setAuthenticationMethod(Sim)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isFalse()
+    }
 
     @Test
     @DisableFlags(FLAG_ENABLE_LSKF_RESET_MANAGER)
-    fun showForgetPasswordButton_whenFlagDisabled() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isFalse()
+    fun showForgetPasswordButton_whenFlagDisabled() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isFalse()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isFalse()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            runCurrent()
-            assertThat(underTest.showForgetPasswordButton).isFalse()
-        }
+        fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+        runCurrent()
+        assertThat(underTest.showForgetPasswordButton).isFalse()
+    }
 
     @Test
-    fun onForgetPasswordClicked_doesNotShowDialog() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            runCurrent()
+    fun onForgetPasswordClicked_doesNotShowDialog() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        runCurrent()
 
-            val dialogViewModel by collectLastValue(underTest.dialogViewModel)
-            assertThat(dialogViewModel).isNull()
+        val dialogViewModel by collectLastValue(underTest.dialogViewModel)
+        assertThat(dialogViewModel).isNull()
 
-            underTest.onForgetPasswordClicked()
-            runCurrent()
+        underTest.onForgetPasswordClicked()
+        runCurrent()
 
-            assertThat(dialogViewModel).isNull()
-        }
+        assertThat(dialogViewModel).isNull()
+    }
 
     @Test
     @DisableFlags(FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun dontShowSignInButton_whenFlagDisabled() =
-        kosmos.runTest {
-            testableContext.orCreateTestableResources.addOverride(
-                R.bool.config_improveLargeScreenInteractionOnLockscreen,
-                true,
-            )
+    fun dontShowSignInButton_whenFlagDisabled() = kosmos.runTest {
+        testableContext.orCreateTestableResources.addOverride(
+            R.bool.config_improveLargeScreenInteractionOnLockscreen,
+            true,
+        )
 
-            assertThat(underTest.showSignInButton).isFalse()
+        assertThat(underTest.showSignInButton).isFalse()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            assertThat(underTest.showSignInButton).isFalse()
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            assertThat(underTest.showSignInButton).isFalse()
-            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            assertThat(underTest.showSignInButton).isFalse()
-        }
-
-    @Test
-    @EnableFlags(FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun showSignInButton_whenEnabledInConfig() =
-        kosmos.runTest {
-            testableContext.orCreateTestableResources.addOverride(
-                R.bool.config_improveLargeScreenInteractionOnLockscreen,
-                true,
-            )
-
-            assertThat(underTest.showSignInButton).isFalse()
-
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            runCurrent()
-            assertThat(underTest.showSignInButton).isFalse()
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            runCurrent()
-            assertThat(underTest.showSignInButton).isTrue()
-            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            runCurrent()
-            assertThat(underTest.showSignInButton).isFalse()
-        }
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        assertThat(underTest.showSignInButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        assertThat(underTest.showSignInButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+        assertThat(underTest.showSignInButton).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
-    fun dontShowSignInButton_whenDisabledInConfig() =
-        kosmos.runTest {
-            testableContext.orCreateTestableResources.addOverride(
-                R.bool.config_improveLargeScreenInteractionOnLockscreen,
-                false,
+    fun showSignInButton_whenEnabledInConfig() = kosmos.runTest {
+        testableContext.orCreateTestableResources.addOverride(
+            R.bool.config_improveLargeScreenInteractionOnLockscreen,
+            true,
+        )
+
+        assertThat(underTest.showSignInButton).isFalse()
+
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        runCurrent()
+        assertThat(underTest.showSignInButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        runCurrent()
+        assertThat(underTest.showSignInButton).isTrue()
+        fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+        runCurrent()
+        assertThat(underTest.showSignInButton).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER)
+    fun dontShowSignInButton_whenDisabledInConfig() = kosmos.runTest {
+        testableContext.orCreateTestableResources.addOverride(
+            R.bool.config_improveLargeScreenInteractionOnLockscreen,
+            false,
+        )
+
+        assertThat(underTest.showSignInButton).isFalse()
+
+        fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+        assertThat(underTest.showSignInButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        assertThat(underTest.showSignInButton).isFalse()
+        fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
+        assertThat(underTest.showSignInButton).isFalse()
+    }
+
+    @Test
+    fun isSignInButtonEnabled_PasswordBouncer() = kosmos.runTest {
+        fakeAuthenticationRepository.setAuthenticationMethod(Password)
+        runCurrent()
+
+        val passwordBouncerViewModel = underTest.authMethodViewModel as PasswordBouncerViewModel
+
+        assertThat(underTest.isSignInButtonEnabled).isFalse()
+
+        runOnMainThreadAndWaitForIdleSync {
+            passwordBouncerViewModel.textFieldState.setTextAndPlaceCursorAtEnd("ab")
+        }
+        kosmos.runCurrent()
+        assertThat(underTest.isSignInButtonEnabled).isTrue()
+
+        runOnMainThreadAndWaitForIdleSync { passwordBouncerViewModel.textFieldState.clearText() }
+        kosmos.runCurrent()
+        assertThat(underTest.isSignInButtonEnabled).isFalse()
+    }
+
+    @Test
+    fun onUiDestroyed_clearsPendingDismissAction() = kosmos.runTest {
+        val dismissAction by collectLastValue(fakeKeyguardRepository.dismissAction)
+        fakeKeyguardRepository.setDismissAction(
+            DismissAction.RunImmediately(
+                onDismissAction = { KeyguardDone.IMMEDIATE },
+                onCancelAction = {},
+                message = "",
+                willAnimateOnLockscreen = true,
             )
+        )
+        assertThat(dismissAction).isNotEqualTo(DismissAction.None)
 
-            assertThat(underTest.showSignInButton).isFalse()
+        underTest.onUiDestroyed()
 
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            assertThat(underTest.showSignInButton).isFalse()
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            assertThat(underTest.showSignInButton).isFalse()
-            fakeAuthenticationRepository.setAuthenticationMethod(Pattern)
-            assertThat(underTest.showSignInButton).isFalse()
-        }
+        assertThat(dismissAction).isEqualTo(DismissAction.None)
+    }
 
     @Test
-    fun isSignInButtonEnabled_PasswordBouncer() =
-        kosmos.runTest {
-            fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            runCurrent()
+    fun isBlurCurrentlySupported_changesBasedOnWhetherBlurIsSupported() = kosmos.runTest {
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+        runCurrent()
 
-            val passwordBouncerViewModel = underTest.authMethodViewModel as PasswordBouncerViewModel
+        assertThat(underTest.isBlurCurrentlySupported).isFalse()
 
-            assertThat(underTest.isSignInButtonEnabled).isFalse()
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        runCurrent()
 
-            runOnMainThreadAndWaitForIdleSync {
-                passwordBouncerViewModel.textFieldState.setTextAndPlaceCursorAtEnd("ab")
-            }
-            kosmos.runCurrent()
-            assertThat(underTest.isSignInButtonEnabled).isTrue()
-
-            runOnMainThreadAndWaitForIdleSync {
-                passwordBouncerViewModel.textFieldState.clearText()
-            }
-            kosmos.runCurrent()
-            assertThat(underTest.isSignInButtonEnabled).isFalse()
-        }
-
-    @Test
-    fun onUiDestroyed_clearsPendingDismissAction() =
-        kosmos.runTest {
-            val dismissAction by collectLastValue(fakeKeyguardRepository.dismissAction)
-            fakeKeyguardRepository.setDismissAction(
-                DismissAction.RunImmediately(
-                    onDismissAction = { KeyguardDone.IMMEDIATE },
-                    onCancelAction = {},
-                    message = "",
-                    willAnimateOnLockscreen = true,
-                )
-            )
-            assertThat(dismissAction).isNotEqualTo(DismissAction.None)
-
-            underTest.onUiDestroyed()
-
-            assertThat(dismissAction).isEqualTo(DismissAction.None)
-        }
-
-    @Test
-    fun isBlurCurrentlySupported_changesBasedOnWhetherBlurIsSupported() =
-        kosmos.runTest {
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
-            runCurrent()
-
-            assertThat(underTest.isBlurCurrentlySupported).isFalse()
-
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            runCurrent()
-
-            assertThat(underTest.isBlurCurrentlySupported).isTrue()
-        }
+        assertThat(underTest.isBlurCurrentlySupported).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun addShadow_changesBasedOnOverlaysAndBlurSupport() =
-        kosmos.runTest {
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
+    fun addShadow_changesBasedOnOverlaysAndBlurSupport() = kosmos.runTest {
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
 
-            kosmos.sceneInteractor.showOverlay(Overlays.NotificationsShade, "add overlay")
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
+        kosmos.sceneInteractor.showOverlay(Overlays.NotificationsShade, "add overlay")
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
 
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
-            runCurrent()
-            assertThat(underTest.addShadow).isTrue()
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+        runCurrent()
+        assertThat(underTest.addShadow).isTrue()
 
-            kosmos.sceneInteractor.hideOverlay(Overlays.NotificationsShade, "remove overlay")
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
-        }
-
-    @Test
-    fun accessibilityActions_offersFaceAuthRetry() =
-        kosmos.runTest {
-            // Disable face auth
-            fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = false
-            assertThat(underTest.accessibilityActions).isEmpty()
-
-            // Enable face auth
-            fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = true
-            assertThat(underTest.accessibilityActions).hasSize(1)
-            assertThat(underTest.accessibilityActions[0].label)
-                .isEqualTo(context.getString(R.string.retry_face))
-
-            // Try face auth using a11y action
-            underTest.accessibilityActions[0].action()
-            assertThat(fakeDeviceEntryFaceAuthRepository.runningAuthRequest.value)
-                .isEqualTo(FaceAuthUiEvent.FACE_AUTH_ACCESSIBILITY_ACTION to false)
-        }
+        kosmos.sceneInteractor.hideOverlay(Overlays.NotificationsShade, "remove overlay")
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
+    }
 
     @Test
-    fun onGoBack_logoutToSystemUser_whenUserIsUnlocked() =
-        kosmos.runTest {
-            prepareOnGoBackTest(
-                userManagerLogoutEnabled = true,
-                mainUserIsUserUnlocked = false,
-                deviceIsProvisioned = true,
-            )
+    fun accessibilityActions_offersFaceAuthRetry() = kosmos.runTest {
+        // Disable face auth
+        fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = false
+        assertThat(underTest.accessibilityActions).isEmpty()
 
-            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-            runCurrent()
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+        // Enable face auth
+        fakeDeviceEntryFaceAuthRepository.canRunFaceAuth.value = true
+        assertThat(underTest.accessibilityActions).hasSize(1)
+        assertThat(underTest.accessibilityActions[0].label)
+            .isEqualTo(context.getString(R.string.retry_face))
 
-            val logoutToSystemUserCount = fakeUserRepository.logOutWithUserManagerCallCount
-
-            underTest.onGoBack()
-            runCurrent()
-
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
-            assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
-                .isEqualTo(logoutToSystemUserCount + 1)
-        }
+        // Try face auth using a11y action
+        underTest.accessibilityActions[0].action()
+        assertThat(fakeDeviceEntryFaceAuthRepository.runningAuthRequest.value)
+            .isEqualTo(FaceAuthUiEvent.FACE_AUTH_ACCESSIBILITY_ACTION to false)
+    }
 
     @Test
-    fun onGoBack_hidesBouncer_whenUserManagerLogoutDisabled() =
-        kosmos.runTest {
-            prepareOnGoBackTest(
-                userManagerLogoutEnabled = false,
-                mainUserIsUserUnlocked = false,
-                deviceIsProvisioned = true,
-            )
+    fun onGoBack_logoutToSystemUser_whenUserIsUnlocked() = kosmos.runTest {
+        prepareOnGoBackTest(
+            userManagerLogoutEnabled = true,
+            mainUserIsUserUnlocked = false,
+            deviceIsProvisioned = true,
+        )
 
-            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-            runCurrent()
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+        sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+        runCurrent()
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
 
-            val logoutToSystemUserCount = fakeUserRepository.logOutWithUserManagerCallCount
+        val logoutToSystemUserCount = fakeUserRepository.logOutWithUserManagerCallCount
 
-            underTest.onGoBack()
-            runCurrent()
+        underTest.onGoBack()
+        runCurrent()
 
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
-            assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
-                .isEqualTo(logoutToSystemUserCount)
-        }
-
-    @Test
-    fun onGoBack_hidesBouncer_whenUserIsUnlocked() =
-        kosmos.runTest {
-            prepareOnGoBackTest(
-                userManagerLogoutEnabled = true,
-                mainUserIsUserUnlocked = true,
-                deviceIsProvisioned = true,
-            )
-
-            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-            runCurrent()
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
-
-            val logoutToSystemUserCount = fakeUserRepository.logOutWithUserManagerCallCount
-
-            underTest.onGoBack()
-            runCurrent()
-
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
-            assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
-                .isEqualTo(logoutToSystemUserCount)
-        }
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+        assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
+            .isEqualTo(logoutToSystemUserCount + 1)
+    }
 
     @Test
-    fun onGoBack_hidesBouncer_whenNotProvisioned() =
-        kosmos.runTest {
-            prepareOnGoBackTest(
-                userManagerLogoutEnabled = true,
-                mainUserIsUserUnlocked = true,
-                deviceIsProvisioned = false,
-            )
+    fun onGoBack_hidesBouncer_whenUserManagerLogoutDisabled() = kosmos.runTest {
+        prepareOnGoBackTest(
+            userManagerLogoutEnabled = false,
+            mainUserIsUserUnlocked = false,
+            deviceIsProvisioned = true,
+        )
 
-            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
-            runCurrent()
-            val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
+        sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+        runCurrent()
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
 
-            underTest.onGoBack()
-            runCurrent()
+        val logoutToSystemUserCount = fakeUserRepository.logOutWithUserManagerCallCount
 
-            assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
-                .isEqualTo(logoutToSystemUserCount)
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
-        }
+        underTest.onGoBack()
+        runCurrent()
+
+        assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
+        assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
+            .isEqualTo(logoutToSystemUserCount)
+    }
+
+    @Test
+    fun onGoBack_hidesBouncer_whenUserIsUnlocked() = kosmos.runTest {
+        prepareOnGoBackTest(
+            userManagerLogoutEnabled = true,
+            mainUserIsUserUnlocked = true,
+            deviceIsProvisioned = true,
+        )
+
+        sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+        runCurrent()
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+
+        val logoutToSystemUserCount = fakeUserRepository.logOutWithUserManagerCallCount
+
+        underTest.onGoBack()
+        runCurrent()
+
+        assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
+        assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
+            .isEqualTo(logoutToSystemUserCount)
+    }
+
+    @Test
+    fun onGoBack_hidesBouncer_whenNotProvisioned() = kosmos.runTest {
+        prepareOnGoBackTest(
+            userManagerLogoutEnabled = true,
+            mainUserIsUserUnlocked = true,
+            deviceIsProvisioned = false,
+        )
+
+        sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+        runCurrent()
+        val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
+
+        underTest.onGoBack()
+        runCurrent()
+
+        assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
+            .isEqualTo(logoutToSystemUserCount)
+        assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
+    }
 
     @Test
     @DisableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
-    fun isFaceAuthRetryButtonSupported_flagDisabled_returnsFalse() =
-        kosmos.runTest {
-            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            runCurrent()
+    fun isFaceAuthRetryButtonSupported_flagDisabled_returnsFalse() = kosmos.runTest {
+        kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        runCurrent()
 
-            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
-        }
-
-    @Test
-    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
-    fun isFaceAuthRetryButtonSupported_noPointerConnected_returnsFalse() =
-        kosmos.runTest {
-            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            runCurrent()
-
-            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
-        }
+        assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
-    fun isFaceAuthRetryButtonSupported_faceAuthNotEnrolled_returnsFalse() =
-        kosmos.runTest {
-            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
-            runCurrent()
+    fun isFaceAuthRetryButtonSupported_noPointerConnected_returnsFalse() = kosmos.runTest {
+        kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        runCurrent()
 
-            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
-        }
+        assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
-    fun isFaceAuthRetryButtonSupported_allConditionsMet_returnsTrue() =
-        kosmos.runTest {
-            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            kosmos.fakeFacePropertyRepository.setCameraInfo(
-                CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = null)
+    fun isFaceAuthRetryButtonSupported_faceAuthNotEnrolled_returnsFalse() = kosmos.runTest {
+        kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
+        runCurrent()
+
+        assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_allConditionsMet_returnsTrue() = kosmos.runTest {
+        kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        kosmos.fakeFacePropertyRepository.setCameraInfo(
+            CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = null)
+        )
+        runCurrent()
+
+        assertThat(underTest.isFaceAuthRetryButtonSupported).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_sensorLocatedOnDisplay_returnsFalse() = kosmos.runTest {
+        kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        kosmos.fakeFacePropertyRepository.setCameraInfo(
+            CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = Point(1, 2))
+        )
+        runCurrent()
+
+        assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+    }
+
+    @Test
+    fun userSwitcherDropdown_marksSelectedUser() = kosmos.runTest {
+        val user1 =
+            UserInfo(
+                0,
+                "Primary User",
+                "",
+                UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                UserManager.USER_TYPE_FULL_SYSTEM,
             )
-            runCurrent()
-
-            assertThat(underTest.isFaceAuthRetryButtonSupported).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
-    fun isFaceAuthRetryButtonSupported_sensorLocatedOnDisplay_returnsFalse() =
-        kosmos.runTest {
-            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            kosmos.fakeFacePropertyRepository.setCameraInfo(
-                CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = Point(1, 2))
+        val user2 =
+            UserInfo(
+                10,
+                "Secondary User",
+                "",
+                UserInfo.FLAG_FULL,
+                UserManager.USER_TYPE_FULL_SYSTEM,
             )
-            runCurrent()
+        kosmos.fakeUserRepository.setUserInfos(listOf(user1, user2))
+        kosmos.fakeUserRepository.setSelectedUserInfo(user2)
+        runCurrent()
 
-            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
-        }
+        val dropdownItems by collectLastValue(underTest.userSwitcherDropdown)
+        runCurrent()
+
+        assertThat(dropdownItems).isNotNull()
+        val selectedItems = dropdownItems!!.filter { it.isSelected }
+        assertThat(selectedItems).hasSize(1)
+        assertThat(selectedItems.first().text).isEqualTo(Text.Loaded("Secondary User"))
+    }
 
     private fun authMethodsToTest(): List<AuthenticationMethodModel> {
         return listOf(None, Pin, Password, Pattern, Sim)

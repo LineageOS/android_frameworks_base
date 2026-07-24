@@ -54,8 +54,7 @@ data class MediaDeviceModel(
     val state: Int = LocalMediaManager.MediaDeviceState.STATE_DISCONNECTED,
 
     /** How this device behaves when selected See [MediaDevice.getSelectionBehavior] */
-    @MediaDevice.SelectionBehavior
-    val selectionBehavior: Int = MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE,
+    @MediaDevice.SelectionBehavior val selectionBehavior: Int,
     /**
      * Whether this device is part of an ongoing session. Derived from
      * [android.media.RouteListingPreference.Item#FLAG_ONGOING_SESSION].

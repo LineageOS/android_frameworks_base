@@ -60,7 +60,8 @@ final class AccessibilityShellCommand extends ShellCommand {
     @RequiresPermission(allOf = {
             Manifest.permission.MANAGE_ACCESSIBILITY,
             Manifest.permission.INTERACT_ACROSS_USERS,
-            Manifest.permission.WRITE_SECURE_SETTINGS
+            Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.INJECT_EVENTS
     })
     public int onCommand(String cmd) {
         mContext.enforceCallingPermission(Manifest.permission.MANAGE_ACCESSIBILITY,
@@ -90,6 +91,11 @@ final class AccessibilityShellCommand extends ShellCommand {
                 }
                 return new MagnificationShellCommand(
                         mService.getMagnificationController(), mContext).onCommand(this);
+            case "inject-event":
+                if (!Flags.enableA11yShellCommands()) {
+                    return handleDefaultCommands(cmd);
+                }
+                return new InjectEventShellCommand(mService, mContext).onCommand(this);
         }
         return handleDefaultCommands(cmd);
     }
@@ -228,6 +234,7 @@ final class AccessibilityShellCommand extends ShellCommand {
         if (Flags.enableA11yShellCommands()) {
             new MagnificationShellCommand(
                     mService.getMagnificationController(), mContext).onHelp(pw);
+            new InjectEventShellCommand(mService, mContext).onHelp(pw);
         }
         mService.getTraceManager().onHelp(pw);
     }

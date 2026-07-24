@@ -1408,7 +1408,7 @@ public class KeyEvent extends InputEvent implements Parcelable {
      * permission, which is only granted to platform-signed or privileged
      * preinstalled system applications.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_NEW_26Q4_KEYCODES)
+    @FlaggedApi(Flags.FLAG_ENABLE_NEW_27Q2_KEYCODES)
     public static final int KEYCODE_STEM_CROWN = 342;
 
     /**

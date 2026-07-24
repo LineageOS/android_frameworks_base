@@ -20,4 +20,5 @@
     <string name="storage_description" msgid="9176081505553938524">"ບ່ອນຈັດເກັບຂໍ້ມູນໃນເຄື່ອງ"</string>
     <string name="root_internal_storage" msgid="4980477711224234931">"ບ່ອນຈັດເກັບຂໍ້ມູນພາຍໃນ"</string>
     <string name="root_documents" msgid="5695037589229175941">"ເອ​ກະ​ສານ"</string>
+    <string name="root_unmountable" msgid="1709541016571499145">"ບ່ອນຈັດເກັບຂໍ້ມູນບໍ່ຮອງຮັບ"</string>
 </resources>

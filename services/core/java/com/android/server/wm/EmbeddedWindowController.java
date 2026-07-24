@@ -39,6 +39,7 @@ import android.window.WindowContainerToken;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.input.InputManagerService;
+import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -180,6 +181,20 @@ class EmbeddedWindowController {
 
     EmbeddedWindow getByWindowToken(IBinder windowToken) {
         return mWindowsByWindowToken.get(windowToken);
+    }
+
+    @Nullable
+    EmbeddedWindow getTopFocusedStandaloneEmbeddedWindow(int displayId) {
+        if (!Flags.delegateEmbeddedWindowFocusToHost()) {
+            return null;
+        }
+        for (int i = mWindows.size() - 1; i >= 0; i--) {
+            final EmbeddedWindow ew = mWindows.valueAt(i);
+            if (ew.mDisplayId == displayId && ew.isFocused() && ew.getWindowState() == null) {
+                return ew;
+            }
+        }
+        return null;
     }
 
     @Nullable ArrayList<EmbeddedWindow> getPotentialFocusHostWindow(WindowState host) {
@@ -412,6 +427,10 @@ class EmbeddedWindowController {
                     wpc.removeHostActivity(mHostActivityRecord);
                 }
             }
+            if (Flags.delegateEmbeddedWindowFocusToHost()) {
+                setIsFocused(false);
+            }
+            updatePotentialHostWhileFocus(null);
         }
 
         @Override
@@ -641,6 +660,16 @@ class EmbeddedWindowController {
             mOnBackInvokedCallbackInfo = callbackInfo;
         }
 
+        private boolean mIsFocused = false;
+
+        void setIsFocused(boolean focused) {
+            mIsFocused = focused;
+        }
+
+        boolean isFocused() {
+            return mIsFocused;
+        }
+
         void dump(PrintWriter pw, String prefix) {
             final Task task = getAttachedToTask();
             pw.println(prefix
@@ -649,6 +678,7 @@ class EmbeddedWindowController {
                     + " display=" + mDisplayId
                     + " type=" + mWindowType
                     + " hostWindow=" + mHostWindowState
+                    + " focused=" + mIsFocused
                     + (task != null ? " task=" + task.mTaskId : "")
             );
         }

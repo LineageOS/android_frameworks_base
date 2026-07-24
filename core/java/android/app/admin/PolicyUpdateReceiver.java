@@ -150,7 +150,6 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
      * Intercept standard policy update broadcasts. Implementations should not override this
      * method and rely on the callbacks instead.
      */
-    @Hide
     @Override
     public final void onReceive(Context context, Intent intent) {
         Objects.requireNonNull(intent.getAction());

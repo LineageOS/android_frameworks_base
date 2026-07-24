@@ -174,7 +174,7 @@ public class UninstallerActivity extends Activity {
             showUserIsNotAllowed();
             return;
         }
-        mDialogInfo.user = intent.getParcelableExtra(Intent.EXTRA_USER);
+        mDialogInfo.user = intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class);
         if (mDialogInfo.user == null) {
             mDialogInfo.user = Process.myUserHandle();
         } else {

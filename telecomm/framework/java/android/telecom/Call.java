@@ -420,7 +420,6 @@ public final class Call {
      * {@link Connection#putExtras(Bundle)} should be used to notify
      * Telecom this extra has been set.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_IS_USING_UNIDIRECTIONAL_VIDEO_SERVICE)
     public static final String EXTRA_IS_USING_UNIDIRECTIONAL_VIDEO_SERVICE =
             "android.telecom.extra.IS_USING_UNIDIRECTIONAL_VIDEO_SERVICE";
 

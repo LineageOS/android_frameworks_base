@@ -306,7 +306,6 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    @Hide
     @Override
     public void close() {
         destroy();

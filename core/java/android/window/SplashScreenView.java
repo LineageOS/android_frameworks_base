@@ -563,7 +563,6 @@ public final class SplashScreenView extends FrameLayout {
         mHasRemoved = true;
     }
 
-    @Hide
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
