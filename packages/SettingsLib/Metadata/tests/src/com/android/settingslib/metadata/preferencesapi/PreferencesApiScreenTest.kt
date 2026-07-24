@@ -23,6 +23,8 @@ import android.os.UserManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.settingslib.metadata.IntroducedVersion
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen.Companion.PARTIALLY_MIGRATED_PREFIX
@@ -85,6 +87,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey1,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {}
                     }
                 }
@@ -111,6 +114,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey1,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { false } }
                     }
@@ -119,6 +123,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey2,
                         purpose = R.string.preference_purpose2,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { 0 } }
                     }
@@ -271,6 +276,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                         appliesTo = PROFILE_GROUP,
                     ) {
                         precondition("Preference is available only if the user has profiles.") {
@@ -329,6 +335,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey1,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { preferenceValue1 } }
                     }
@@ -337,6 +344,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey2,
                         purpose = R.string.preference_purpose2,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { preferenceValue2 } }
                     }
@@ -386,6 +394,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey1,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { preferenceValue1 } }
                     }
@@ -394,6 +403,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey2,
                         purpose = R.string.preference_purpose2,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { preferenceValue2 } }
 
@@ -451,6 +461,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get {
                             precondition(R.string.preconditions_description1) {
@@ -580,6 +591,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get {
                             precondition(preconditionDescription) {
@@ -693,6 +705,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { preferenceValue } }
 
@@ -770,6 +783,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
                         }
@@ -799,6 +813,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
                         }
@@ -860,6 +875,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
                         }
@@ -892,6 +908,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
                         }
@@ -947,6 +964,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
                         }
@@ -1070,6 +1088,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
                         }
@@ -1105,6 +1124,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { preferenceValue } }
                     }
@@ -1137,6 +1157,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             permissions(Manifest.permission.ACCESS_FINE_LOCATION)
                             permissions(Manifest.permission.WRITE_SETTINGS)
@@ -1168,6 +1189,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         precondition(R.string.preconditions_description1) {
                             HardwareUnsupported(R.string.preconditions_hardware_unsupported_message)
@@ -1210,6 +1232,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
 
@@ -1241,6 +1264,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
 
@@ -1274,6 +1298,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set { execute { value -> preferenceValue = value } }
 
@@ -1305,6 +1330,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
 
@@ -1338,6 +1364,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { preferenceValue } }
 
@@ -1376,6 +1403,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1415,6 +1443,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1448,6 +1477,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get {
                             precondition(R.string.preconditions_description1) {
@@ -1494,6 +1524,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get {
                                 execute { preferenceValue }
@@ -1526,6 +1557,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get {
                             execute { preferenceValue }
@@ -1569,6 +1601,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set {
                                 warning {
@@ -1608,6 +1641,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { false } }
                         set {
@@ -1654,6 +1688,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { false } }
                             set {
@@ -1701,6 +1736,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1745,6 +1781,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1794,6 +1831,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set {
                                 permissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1827,6 +1865,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { false } }
                         set {
@@ -1873,6 +1912,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { false } }
                         set {
@@ -1916,6 +1956,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set {
                                 warning {
@@ -1966,6 +2007,7 @@ class PreferencesApiScreenTest {
                             key = preferenceKey,
                             purpose = R.string.preference_purpose1,
                             type = AnyBoolean,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             set {
                                 execute { value -> preferenceValue = value }
@@ -2307,6 +2349,7 @@ class PreferencesApiScreenTest {
                         key = listKey,
                         purpose = R.string.preference_purpose1,
                         type = ListType.withString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { originalList } }
                     }
@@ -2346,6 +2389,7 @@ class PreferencesApiScreenTest {
                         key = listKey,
                         purpose = R.string.preference_purpose1,
                         type = ListType.withInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { originalList } }
                     }
@@ -2383,6 +2427,7 @@ class PreferencesApiScreenTest {
                         key = listKey,
                         purpose = R.string.preference_purpose1,
                         type = ListType.withBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { originalList } }
                     }
@@ -2424,6 +2469,7 @@ class PreferencesApiScreenTest {
                         key = listKey,
                         purpose = R.string.preference_purpose1,
                         type = ListType(customEnum),
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { originalList } }
                     }
@@ -2466,6 +2512,7 @@ class PreferencesApiScreenTest {
                         key = listKey,
                         purpose = R.string.preference_purpose1,
                         type = ListType.withString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { storedValue } }
                         set { execute { value -> storedValue = value } }
@@ -2498,6 +2545,7 @@ class PreferencesApiScreenTest {
                         key = "original_pref",
                         purpose = R.string.preference_purpose1,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { 42 } }
                     }
@@ -2506,6 +2554,7 @@ class PreferencesApiScreenTest {
                         key = "delegating_pref",
                         delegateKey = "original_pref",
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     )
                 }
             }
@@ -2540,6 +2589,7 @@ class PreferencesApiScreenTest {
                             key = "original_pref",
                             purpose = R.string.preference_purpose1,
                             type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { backingValue } }
                             set { execute { value -> backingValue = value } }
@@ -2549,6 +2599,7 @@ class PreferencesApiScreenTest {
                             key = "delegating_pref",
                             delegateKey = "original_pref",
                             type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                         )
                     }
                 }
@@ -2590,6 +2641,7 @@ class PreferencesApiScreenTest {
                         key = "original_pref",
                         purpose = R.string.preference_purpose1,
                         type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     ) {
                         get { execute { 42 } }
                     }
@@ -2600,6 +2652,7 @@ class PreferencesApiScreenTest {
                         key = "delegating_pref",
                         delegateKey = "original_pref",
                         type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                     )
                 }
             }
@@ -2622,6 +2675,7 @@ class PreferencesApiScreenTest {
                             key = "original_pref",
                             purpose = R.string.preference_purpose1,
                             type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) {
                             get { execute { backingValue } }
                             set { execute { value -> backingValue = value } }
@@ -2633,6 +2687,7 @@ class PreferencesApiScreenTest {
                             key = "delegating_pref",
                             delegateKey = "original_pref",
                             type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
                         ) configBuilder@{
                             get {
                                 execute {
@@ -2699,6 +2754,7 @@ class PreferencesApiScreenTest {
                         key = "delegating_pref",
                         delegateKey = "missing_original_key",
                         type = AnyInt,
+                        introducedVersion = API_CINNAMON_BUN,
                     )
                 }
             }

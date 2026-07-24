@@ -319,7 +319,7 @@ abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
     override fun getReadPermit(context: Context, callingPid: Int, callingUid: Int) =
         throw ApiDslValidationException(
             "The getReadPermit operation should not be called without an ApiContext. " +
-                "This indicates a potential misconfiguration in an Api-First preference setup."
+                    "This indicates a potential misconfiguration in an Api-First preference setup."
         )
 
     fun getReadPermit(context: Context, apiContext: ApiContext): @ReadWritePermit Int =
@@ -338,7 +338,7 @@ abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
     override fun getWritePermit(context: Context, callingPid: Int, callingUid: Int) =
         throw ApiDslValidationException(
             "The getWritePermit operation should not be called without an ApiContext. " +
-                "This indicates a potential misconfiguration in an Api-First preference setup."
+                    "This indicates a potential misconfiguration in an Api-First preference setup."
         )
 
     open fun getWritePermit(context: Context, apiContext: ApiContext): @ReadWritePermit Int =
@@ -360,7 +360,7 @@ abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
     override fun storage(context: Context): KeyValueStore =
         throw ApiDslValidationException(
             "The storage operation should not be called without an ApiContext. " +
-                "This indicates a potential misconfiguration in an Api-First preference setup."
+                    "This indicates a potential misconfiguration in an Api-First preference setup."
         )
 
     fun storage(context: Context, apiContext: ApiContext): KeyValueStore =
@@ -672,7 +672,8 @@ class WarningConfigBuilder<V : Any> {
     }
 }
 
-@DslMarker internal annotation class ApiPreferenceDsl
+@DslMarker
+internal annotation class ApiPreferenceDsl
 
 /**
  * Get configuration builder for an [ApiPreference].
@@ -837,9 +838,9 @@ class SetConfigBuilder<InternalType : Any, ExternalType : Any>(
 
         if (
             preconditionsList.isNotEmpty() ||
-                valuePreconditionsList.isNotEmpty() ||
-                warningConfig != null ||
-                executeBlock != null
+            valuePreconditionsList.isNotEmpty() ||
+            warningConfig != null ||
+            executeBlock != null
         ) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("permissions"))
         }
@@ -1030,11 +1031,11 @@ class SetConfigBuilder<InternalType : Any, ExternalType : Any>(
  */
 fun shouldSkipFlagCheck(context: Context): Boolean {
     return AppUtils.isDebuggable() &&
-        Settings.Global.getInt(
-            context.contentResolver,
-            "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            0,
-        ) == 1
+            Settings.Global.getInt(
+                context.contentResolver,
+                "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
+                0,
+            ) == 1
 }
 
 /** Configuration builder for an [ApiPreference]. */
@@ -1043,6 +1044,7 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     val key: String,
     @StringRes val purpose: Int,
     val type: ApiType<InternalType, ExternalType>,
+    val introducedVersion: String,
     val appliesTo: PreferenceTarget,
     val screenPermissions: Permissions?,
     val screenPreconditions: List<Precondition>,
@@ -1085,10 +1087,10 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
 
         if (
             permissionsConfig != null ||
-                preconditionsList.isNotEmpty() ||
-                tagsList != null ||
-                getConfig != null ||
-                setConfig != null
+            preconditionsList.isNotEmpty() ||
+            tagsList != null ||
+            getConfig != null ||
+            setConfig != null
         ) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("flag"))
         }
@@ -1245,13 +1247,14 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
                         if (pref.valueType != valueType) {
                             throw ApiDslValidationException(
                                 "Type mismatch for delegation. Delegate preference '$delegateKey' has type ${pref.valueType.name}, " +
-                                    "but '$key' has type ${valueType.name}. Custom get/set blocks are required for type conversion."
+                                        "but '$key' has type ${valueType.name}. Custom get/set blocks are required for type conversion."
                             )
                         }
                     }
                     pref as ApiPreference<InternalType, ExternalType>
                 }
             }
+
             // 2. Static properties MUST be initialized first to avoid nullability issues in lazy
             // original evaluation
             override val key: String = this@ApiPreferenceConfigBuilder.key
@@ -1259,6 +1262,11 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
                 this@ApiPreferenceConfigBuilder.type
             override val valueType: Class<ExternalType> = this@ApiPreferenceConfigBuilder.valueType
             override val isHidden: Boolean = this@ApiPreferenceConfigBuilder.isHiddenConfig
+
+            override val introducedVersion: String =
+                this@ApiPreferenceConfigBuilder.introducedVersion.takeIf { it.isNotEmpty() }
+                    ?: delegate?.introducedVersion
+                    ?: this@ApiPreferenceConfigBuilder.introducedVersion
 
             // 3. Delegated properties falling back to delegate preference (running after static
             // initialization)
@@ -1287,10 +1295,19 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
                     ?: delegate?.preconditions
                     ?: emptyList()
 
-            override fun tags(context: Context): Array<String> =
-                tagsList?.let { it.toTypedArray() + "api-first" }
-                    ?: delegate?.tags(context)
-                    ?: arrayOf("api-first")
+            override fun tags(context: Context): Array<String> {
+                val tags = tagsList?.toMutableList()
+                    ?: delegate?.tags(context)?.toMutableList()
+                    ?: mutableListOf()
+
+                if (!tags.contains(introducedVersion)) {
+                    tags.add(introducedVersion)
+                }
+
+                tags.add("api-first")
+
+                return tags.toTypedArray()
+            }
 
             override val get: GetConfig<ExternalType> =
                 getConfig

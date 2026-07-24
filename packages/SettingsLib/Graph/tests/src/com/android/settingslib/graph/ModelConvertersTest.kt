@@ -69,13 +69,16 @@ class ModelConvertersTest {
             ): PreferenceHierarchy {
                 throw UnsupportedOperationException()
             }
+
             override fun tags(context: Context): Array<String> = emptyArray()
         }
 
         val screenDef = screen.toScreenDefinition(context, null, emptySet())
 
         assertThat(screenDef.key).isEqualTo("test_screen")
-        assertThat(screenDef.permissions).isNull()
+
+        assertThat(screenDef.permissions)
+            .isEqualTo(PermissionRequirement.permission("android.permission.READ_SYSTEM_PREFERENCES"))
         assertThat(screenDef.preconditions).isEmpty()
     }
 }

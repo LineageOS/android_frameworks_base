@@ -25,6 +25,7 @@ import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.NoOpKeyedObservable
 import com.android.settingslib.datastore.Permissions
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.IntRangeValuePreference
 import com.android.settingslib.metadata.PersistentPreference
@@ -145,13 +146,14 @@ object GraphTestUtils {
      * @param preferenceScreens The preference screens to register.
      */
     fun setRegistryFactories(vararg preferenceScreens: PreferenceScreenMetadata) {
-        val factories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(preferenceScreens.size) { screens ->
-            for (preferenceScreen in preferenceScreens) {
-                screens.put(preferenceScreen.key, object : PreferenceScreenMetadataFactory {
-                    override fun create(context: Context) = preferenceScreen
-                })
+        val factories =
+            FixedArrayMap<String, PreferenceScreenMetadataFactory>(preferenceScreens.size) { screens ->
+                for (preferenceScreen in preferenceScreens) {
+                    screens.put(preferenceScreen.key, object : PreferenceScreenMetadataFactory {
+                        override fun create(context: Context) = preferenceScreen
+                    })
+                }
             }
-        }
         PreferenceScreenRegistry.apiPreferenceScreenFactories = factories
         PreferenceScreenRegistry.uiPreferenceScreenFactories = factories
     }
@@ -161,7 +163,7 @@ object GraphTestUtils {
      *
      * @param lambda The generator function to create a [ApiContext] from a [Context].
      */
-    fun setRegistryApiContextGenerator(lambda: (Context) -> ApiContext ) {
+    fun setRegistryApiContextGenerator(lambda: (Context) -> ApiContext) {
         PreferenceScreenRegistry.apiContextGenerator = lambda
     }
 
@@ -467,7 +469,11 @@ object GraphTestUtils {
      * @property throwsError Whether an error should be thrown during set operation.
      * @return A simple [KeyValueStore] implementation.
      */
-    fun createStorage(defaultValue: Any? = null, defaultKey: String, throwsError: Boolean = false): KeyValueStore {
+    fun createStorage(
+        defaultValue: Any? = null,
+        defaultKey: String,
+        throwsError: Boolean = false
+    ): KeyValueStore {
         return object : NoOpKeyedObservable<String>(), KeyValueStore {
             val hashMap = HashMap<String, Any>().also {
                 if (defaultValue != null)
@@ -516,27 +522,35 @@ object GraphTestUtils {
         override fun getString(resId: Int): String {
             return context.getString(resId)
         }
+
         fun callGetPreconditionService() {
             getPreconditionServiceCalls++
         }
+
         fun callSetPreconditionService() {
             setPreconditionServiceCalls++
         }
+
         fun callGetExecuteService() {
             getExecuteServiceCalls++
         }
+
         fun callSetExecuteService() {
             setExecuteServiceCalls++
         }
+
         fun callPreferencePreconditionService() {
             preferencePreconditionServiceCalls++
         }
+
         fun callPreferenceOptionsService() {
             preferenceOptionsServiceCalls++
         }
+
         fun callParameterOptionsService() {
             parameterOptionsServiceCalls++
         }
+
         fun callPrepareScreenExtrasService() {
             prepareScreenExtrasServiceCalls++
         }
@@ -595,7 +609,8 @@ object GraphTestUtils {
             preference(
                 key = preferenceKey,
                 purpose = purpose,
-                type = WrappedPreferenceType
+                type = WrappedPreferenceType,
+                introducedVersion = API_CINNAMON_BUN,
             ) {
                 sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
                 precondition("Preference precondition using wrapper") {
@@ -625,7 +640,8 @@ object GraphTestUtils {
             preference(
                 key = preferenceKey2,
                 purpose = purpose,
-                type = WrappedPreferenceType
+                type = WrappedPreferenceType,
+                introducedVersion = API_CINNAMON_BUN,
             ) {
                 sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
                 precondition("Preference precondition using wrapper") {

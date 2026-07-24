@@ -38,6 +38,7 @@ import com.android.settingslib.metadata.preferencesapi.types.ListType
 import com.google.common.truth.Truth.assertThat
 import com.android.settingslib.metadata.CatalystFlagProvider
 import com.android.settingslib.metadata.CatalystFlagProviderFactory
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PreferenceSetWarningProvider
 import com.android.settingslib.metadata.WarningInfo
@@ -239,6 +240,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get { execute { 42 } }
                 }
@@ -262,6 +264,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     precondition("precondition_desc") { Allowed }
                     get { execute { 42 } }
@@ -287,6 +290,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get {
                         precondition("get_precondition_desc") { Allowed }
@@ -314,6 +318,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get {
                         execute { 1 }
@@ -344,6 +349,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get {
                         execute { 1 }
@@ -391,6 +397,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get { execute { 42 } }
                     set { execute { } }
@@ -416,6 +423,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get { execute { 42 } }
                 }
@@ -553,6 +561,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get {
                         execute { 1 }
@@ -586,6 +595,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get {
                         execute { 1 }
@@ -620,6 +630,7 @@ class PreferenceGraphBuilderTest {
                     key = "test_api_preference",
                     type = AnyInt,
                     purpose = R.string.preference_purpose,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get {
                         execute { 1 }

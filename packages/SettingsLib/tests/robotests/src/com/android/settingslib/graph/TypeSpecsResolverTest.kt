@@ -21,6 +21,7 @@ import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.FixedArrayMap
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
@@ -36,7 +37,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -59,6 +59,7 @@ class TypeSpecsResolverTest {
                 key = "test_pref",
                 purpose = 1,
                 type = AnyString,
+                introducedVersion = API_CINNAMON_BUN,
             ) {
                 get { execute { "test" } }
             }

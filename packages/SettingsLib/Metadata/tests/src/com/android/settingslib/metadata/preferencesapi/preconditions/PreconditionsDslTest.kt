@@ -22,6 +22,8 @@ import android.os.UserManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 import com.android.settingslib.metadata.preferencesapi.ApiPreferenceConfigBuilder
@@ -49,6 +51,7 @@ class PreconditionsDslTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),
@@ -62,7 +65,9 @@ class PreconditionsDslTest {
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertThat(preference.preconditions.size).isEqualTo(1)
-        assertThat(preference.preconditions.first().getDescription(context)).isEqualTo("The device must have a work profile.")
+        assertThat(
+            preference.preconditions.first().getDescription(context)
+        ).isEqualTo("The device must have a work profile.")
 
         val mockContext = mock(Context::class.java)
         val mockUserManager = mock(UserManager::class.java)
@@ -72,7 +77,11 @@ class PreconditionsDslTest {
 
         val mockApiContext = mock(ApiContext::class.java)
 
-        val apiOperationContext = ApiOperationContext(context = mockContext, mockApiContext, parameters = ValidatedKeyParameters.EMPTY)
+        val apiOperationContext = ApiOperationContext(
+            context = mockContext,
+            mockApiContext,
+            parameters = ValidatedKeyParameters.EMPTY
+        )
         val result = preference.preconditions.first().evaluate(apiOperationContext)
 
         assertThat(result).isInstanceOf(EnterpriseRestriction::class.java)
@@ -85,6 +94,7 @@ class PreconditionsDslTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),
@@ -99,7 +109,9 @@ class PreconditionsDslTest {
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertThat(preference.get.preconditions.size).isEqualTo(1)
-        assertThat(preference.get.preconditions.first().getDescription(context)).isEqualTo("The device must have a work profile.")
+        assertThat(
+            preference.get.preconditions.first().getDescription(context)
+        ).isEqualTo("The device must have a work profile.")
     }
 
     @Test
@@ -116,6 +128,7 @@ class PreconditionsDslTest {
                     key = "key",
                     purpose = R.string.preference_purpose1,
                     type = AnyBoolean,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     get { execute { true } }
                 }
@@ -124,7 +137,9 @@ class PreconditionsDslTest {
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertThat(screen.screenPreconditions.size).isEqualTo(1)
-        assertThat(screen.screenPreconditions.first().getDescription(context)).isEqualTo("The device must have a work profile.")
+        assertThat(
+            screen.screenPreconditions.first().getDescription(context)
+        ).isEqualTo("The device must have a work profile.")
     }
 
     @Test
@@ -133,6 +148,7 @@ class PreconditionsDslTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),
@@ -148,7 +164,9 @@ class PreconditionsDslTest {
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertThat(preference.set!!.preconditions.size).isEqualTo(1)
-        assertThat(preference.set!!.preconditions.first().getDescription(context)).isEqualTo("The device must have a work profile.")
+        assertThat(
+            preference.set!!.preconditions.first().getDescription(context)
+        ).isEqualTo("The device must have a work profile.")
     }
 
     @Test
@@ -157,6 +175,7 @@ class PreconditionsDslTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),
@@ -175,6 +194,8 @@ class PreconditionsDslTest {
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertThat(preference.set!!.warning!!.preconditions.size).isEqualTo(1)
-        assertThat(preference.set!!.warning!!.preconditions.first().getDescription(context)).isEqualTo("The device must have a work profile.")
+        assertThat(
+            preference.set!!.warning!!.preconditions.first().getDescription(context)
+        ).isEqualTo("The device must have a work profile.")
     }
 }

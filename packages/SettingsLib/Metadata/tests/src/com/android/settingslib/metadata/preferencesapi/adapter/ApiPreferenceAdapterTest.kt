@@ -37,6 +37,7 @@ import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.NoOpKeyedObservable
 import com.android.settingslib.metadata.ReadWritePermit
+import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
@@ -227,7 +228,9 @@ class ApiPreferenceAdapterTest {
         assertThat(adapter.sensitivityLevel).isEqualTo(SensitivityLevel.DEEP_LINK_ONLY)
 
         // Verify tags delegate and "api-first" is appended
-        assertThat(adapter.tags(context)).asList().containsExactly("pref_tag", "api-first")
+        assertThat(adapter.tags(context))
+            .asList()
+            .containsExactly("pref_tag", API_BAKLAVA, "api-first")
 
         // Verify preconditions list is empty for default preference that does not override isEnabled or restriction
         assertThat(adapter.preconditions).isEmpty()

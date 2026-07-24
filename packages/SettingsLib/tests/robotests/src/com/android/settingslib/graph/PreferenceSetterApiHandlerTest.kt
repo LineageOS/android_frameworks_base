@@ -53,6 +53,7 @@ import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.types.ListType
 import androidx.fragment.app.Fragment
+import com.android.settingslib.metadata.IntroducedVersion.API_CINNAMON_BUN
 import org.robolectric.shadows.ShadowBuild
 
 @RunWith(RobolectricTestRunner::class)
@@ -77,7 +78,11 @@ class PreferenceSetterApiHandlerTest {
         ApiPermissionChecker.alwaysAllow()
     )
 
-    private fun invokeWithRequest(screenKey: String, preferenceKey: String, value: Any): PreferenceSetterResponse =
+    private fun invokeWithRequest(
+        screenKey: String,
+        preferenceKey: String,
+        value: Any
+    ): PreferenceSetterResponse =
         runBlocking {
             val valueProto = when (value) {
                 is Boolean -> preferenceValueProto {
@@ -114,8 +119,8 @@ class PreferenceSetterApiHandlerTest {
     @Before
     fun setUp() {
         setRegistryFactories()
-        setRegistryApiContextGenerator{
-            context -> GraphTestUtils.MockApiContext(context)
+        setRegistryApiContextGenerator { context ->
+            GraphTestUtils.MockApiContext(context)
         }
         PreferenceScreenRegistry.defaultWritePermit = ReadWritePermit.DISALLOW
         makePermissionPass(application, INTERACT_ACROSS_PROFILES, true)
@@ -897,18 +902,20 @@ class PreferenceSetterApiHandlerTest {
                 PreferenceScreenConfig(
                     screenKey = "screen_key",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = PersistentPreferenceConfig(
-                            PreferenceConfig(
-                                key = "dne_preference",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.DO_NOT_EXPOSE
-                            ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = PersistentPreferenceConfig(
+                                PreferenceConfig(
+                                    key = "dne_preference",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.DO_NOT_EXPOSE
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true,
+                            )
                         )
-                    ))
+                    ),
                 )
             )
         )
@@ -923,23 +930,24 @@ class PreferenceSetterApiHandlerTest {
         var noSensPref: PreferenceMetadata? = null
         setRegistryFactories(
             createScreen(
-               PreferenceScreenConfig(
+                PreferenceScreenConfig(
                     screenKey = "screen_key",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = PersistentPreferenceConfig(
-                            PreferenceConfig(
-                                key = "no_sensitivity_pref",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = PersistentPreferenceConfig(
+                                PreferenceConfig(
+                                    key = "no_sensitivity_pref",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true
                             ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
-                        ),
-                    ).also{
-                        noSensPref = it
-                    })
+                        ).also {
+                            noSensPref = it
+                        })
                 )
             )
         )
@@ -958,20 +966,21 @@ class PreferenceSetterApiHandlerTest {
                 PreferenceScreenConfig(
                     screenKey = "screen_key",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = PersistentPreferenceConfig(
-                            PreferenceConfig(
-                                key = "must_provide_undo_pref",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.MUST_PROVIDE_UNDO
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = PersistentPreferenceConfig(
+                                PreferenceConfig(
+                                    key = "must_provide_undo_pref",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.MUST_PROVIDE_UNDO
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true
                             ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
-                        ),
-                    ).also{
-                        mpuPref = it
-                    })
+                        ).also {
+                            mpuPref = it
+                        })
                 )
             )
         )
@@ -988,18 +997,20 @@ class PreferenceSetterApiHandlerTest {
                 GraphTestUtils.PreferenceScreenConfig(
                     screenKey = "screen_key",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = GraphTestUtils.PersistentPreferenceConfig(
-                            GraphTestUtils.PreferenceConfig(
-                                key = "requires_confirmation_pref",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.REQUIRES_CONFIRMATION
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = GraphTestUtils.PersistentPreferenceConfig(
+                                GraphTestUtils.PreferenceConfig(
+                                    key = "requires_confirmation_pref",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.REQUIRES_CONFIRMATION
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true
                             ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
-                        ),
-                    ))
+                        )
+                    )
                 )
             )
         )
@@ -1020,18 +1031,20 @@ class PreferenceSetterApiHandlerTest {
                 PreferenceScreenConfig(
                     screenKey = "screen_key",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = PersistentPreferenceConfig(
-                            PreferenceConfig(
-                                key = "deeplink_only_pref",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.DEEP_LINK_ONLY
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = PersistentPreferenceConfig(
+                                PreferenceConfig(
+                                    key = "deeplink_only_pref",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.DEEP_LINK_ONLY
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true
                             ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
-                        ),
-                    ))
+                        )
+                    )
                 )
             )
         )
@@ -1048,19 +1061,21 @@ class PreferenceSetterApiHandlerTest {
                 GraphTestUtils.PreferenceScreenConfig(
                     screenKey = "screen_key",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = PersistentPreferenceConfig(
-                            PreferenceConfig(
-                                key = "ui_only_pref",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.NO_SENSITIVITY,
-                                isUiOnly = true
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = PersistentPreferenceConfig(
+                                PreferenceConfig(
+                                    key = "ui_only_pref",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.NO_SENSITIVITY,
+                                    isUiOnly = true
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true
                             ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
-                        ),
-                    ))
+                        )
+                    )
                 )
             )
         )
@@ -1107,18 +1122,20 @@ class PreferenceSetterApiHandlerTest {
                 PreferenceScreenConfig(
                     screenKey = "dne_screen",
                     purpose = R.string.preference_screen_purpose,
-                    preferences = listOf(createPersistentPreference<Boolean>(
-                        persistentPreferenceConfig = GraphTestUtils.PersistentPreferenceConfig(
-                            PreferenceConfig(
-                                key = "no_sensitivity_pref",
-                                purpose = R.string.preference_purpose,
-                                sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+                    preferences = listOf(
+                        createPersistentPreference<Boolean>(
+                            persistentPreferenceConfig = GraphTestUtils.PersistentPreferenceConfig(
+                                PreferenceConfig(
+                                    key = "no_sensitivity_pref",
+                                    purpose = R.string.preference_purpose,
+                                    sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+                                ),
+                                readPermission = null,
+                                writePermission = null,
+                                defaultValue = true
                             ),
-                            readPermission = null,
-                            writePermission = null,
-                            defaultValue = true
-                        ),
-                    )),
+                        )
+                    ),
                     sensitivityLevel = SensitivityLevel.DO_NOT_EXPOSE
                 )
             )
@@ -1136,21 +1153,25 @@ class PreferenceSetterApiHandlerTest {
                 PreferenceScreenConfig(
                     screenKey = "pref_screen",
                     purpose = R.string.preference_screen_purpose,
-                    preferencesInCategories = listOf(GraphTestUtils.PreferenceCategoryConfig(
-                        key = "preference_category",
-                        preferences = listOf(createPersistentPreference<Boolean>(
-                            persistentPreferenceConfig = PersistentPreferenceConfig(
-                                PreferenceConfig(
-                                    key = "no_sensitivity_pref",
-                                    purpose = R.string.preference_purpose,
-                                    sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
-                                ),
-                                readPermission = null,
-                                writePermission = null,
-                                defaultValue = true
-                            ),
-                        ))
-                    )),
+                    preferencesInCategories = listOf(
+                        GraphTestUtils.PreferenceCategoryConfig(
+                            key = "preference_category",
+                            preferences = listOf(
+                                createPersistentPreference<Boolean>(
+                                    persistentPreferenceConfig = PersistentPreferenceConfig(
+                                        PreferenceConfig(
+                                            key = "no_sensitivity_pref",
+                                            purpose = R.string.preference_purpose,
+                                            sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+                                        ),
+                                        readPermission = null,
+                                        writePermission = null,
+                                        defaultValue = true
+                                    ),
+                                )
+                            )
+                        )
+                    ),
                     sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
                 )
             )
@@ -1219,11 +1240,13 @@ class PreferenceSetterApiHandlerTest {
         )
         setRegistryFactories(
             innerScreen,
-            createScreen(PreferenceScreenConfig(
-                screenKey = "outer_screen",
-                purpose = R.string.preference_screen_purpose,
-                preferences = listOf(innerScreen)
-            ))
+            createScreen(
+                PreferenceScreenConfig(
+                    screenKey = "outer_screen",
+                    purpose = R.string.preference_screen_purpose,
+                    preferences = listOf(innerScreen)
+                )
+            )
         )
 
         val response = invokeWithRequest("outer_screen", "inner_preference", false).errorCode
@@ -1247,18 +1270,20 @@ class PreferenceSetterApiHandlerTest {
         )
         val innerScreen = createScreen(
             PreferenceScreenConfig(
-            screenKey = "inner_screen",
-            purpose = R.string.preference_screen_purpose,
-            preferences = listOf(innerPreference)
-        )
+                screenKey = "inner_screen",
+                purpose = R.string.preference_screen_purpose,
+                preferences = listOf(innerPreference)
+            )
         )
         setRegistryFactories(
             innerScreen,
-            createScreen(PreferenceScreenConfig(
-                screenKey = "outer_screen",
-                purpose = R.string.preference_screen_purpose,
-                preferences = listOf(innerScreen)
-            ))
+            createScreen(
+                PreferenceScreenConfig(
+                    screenKey = "outer_screen",
+                    purpose = R.string.preference_screen_purpose,
+                    preferences = listOf(innerScreen)
+                )
+            )
         )
 
         val response = invokeWithRequest("inner_screen", "inner_preference", false).errorCode
@@ -1344,7 +1369,8 @@ class PreferenceSetterApiHandlerTest {
                 preference(
                     key = "preference_key",
                     purpose = R.string.preference_purpose,
-                    type = ListType.withString
+                    type = ListType.withString,
+                    introducedVersion = API_CINNAMON_BUN,
                 ) {
                     sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
                     get { execute { storedValue } }
