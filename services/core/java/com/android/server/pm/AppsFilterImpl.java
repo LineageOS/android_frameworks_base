@@ -42,6 +42,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.AppOpsManager;
 import android.app.ApplicationPackageManager;
+import android.content.pm.Flags;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.SigningDetails;
@@ -101,6 +102,14 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
      */
     @NonNull
     private final SnapshotCache<AppsFilterSnapshot> mSnapshot;
+
+    /**
+     * Lock to serialize component visibility recomputation.
+     */
+    private final Object mRecomputeComponentVisibilityLock = new Object();
+
+    private final java.util.concurrent.atomic.AtomicLong mRecomputeVersion =
+            new java.util.concurrent.atomic.AtomicLong(0);
 
     /**
      * Watchable machinery
@@ -605,6 +614,7 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
             }
             if (protectedBroadcastsChanged) {
                 mQueriesViaComponentRequireRecompute.set(true);
+                mRecomputeVersion.incrementAndGet();
             }
         }
 
@@ -1046,6 +1056,53 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
      */
     private void recomputeComponentVisibility(
             ArrayMap<String, ? extends PackageStateInternal> existingSettings) {
+        if (Flags.serializeComponentVisibilityRecompute()) {
+            recomputeComponentVisibilityLocked(existingSettings);
+        } else {
+            recomputeComponentVisibilityOld(existingSettings);
+        }
+    }
+
+    private void recomputeComponentVisibilityLocked(
+            ArrayMap<String, ? extends PackageStateInternal> existingSettings) {
+        // Fast path: avoid lock if recomputation is not required.
+        if (!mQueriesViaComponentRequireRecompute.get()) {
+            return;
+        }
+        synchronized (mRecomputeComponentVisibilityLock) {
+            if (!mQueriesViaComponentRequireRecompute.get()) {
+                return;
+            }
+            long copiedVersion = mRecomputeVersion.get();
+            final WatchedArraySet<String> protectedBroadcasts;
+            final ArraySet<Integer> forceQueryable;
+            // Acquire locks to get a consistent snapshot of broadcasts and force queryable.
+            synchronized (mProtectedBroadcastsLock) {
+                synchronized (mForceQueryableLock) {
+                    protectedBroadcasts = new WatchedArraySet<String>(mProtectedBroadcasts);
+                    forceQueryable = new ArraySet<Integer>(mForceQueryable.untrackedStorage());
+                }
+            }
+            final ParallelComputeComponentVisibility computer =
+                    new ParallelComputeComponentVisibility(existingSettings, forceQueryable,
+                            protectedBroadcasts);
+            SparseSetArray<Integer> queriesViaComponent = computer.execute();
+            synchronized (mQueriesViaComponentLock) {
+                mQueriesViaComponent = new WatchedSparseSetArray<>(queriesViaComponent);
+                mQueriesViaComponentSnapshot = new SnapshotCache.Auto<>(
+                        mQueriesViaComponent, mQueriesViaComponent,
+                        "AppsFilter.mQueriesViaComponent");
+            }
+
+            if (mRecomputeVersion.get() == copiedVersion) {
+                mQueriesViaComponentRequireRecompute.set(false);
+            }
+        }
+        onChanged();
+    }
+
+    private void recomputeComponentVisibilityOld(
+            ArrayMap<String, ? extends PackageStateInternal> existingSettings) {
         final WatchedArraySet<String> protectedBroadcasts;
         final ArraySet<Integer> forceQueryable;
         synchronized (mProtectedBroadcastsLock) {
@@ -1054,13 +1111,15 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
         synchronized (mForceQueryableLock) {
             forceQueryable = new ArraySet<Integer>(mForceQueryable.untrackedStorage());
         }
-        final ParallelComputeComponentVisibility computer = new ParallelComputeComponentVisibility(
-                existingSettings, forceQueryable, protectedBroadcasts);
+        final ParallelComputeComponentVisibility computer =
+                new ParallelComputeComponentVisibility(existingSettings, forceQueryable,
+                        protectedBroadcasts);
         SparseSetArray<Integer> queriesViaComponent = computer.execute();
         synchronized (mQueriesViaComponentLock) {
             mQueriesViaComponent = new WatchedSparseSetArray<>(queriesViaComponent);
             mQueriesViaComponentSnapshot = new SnapshotCache.Auto<>(
-                    mQueriesViaComponent, mQueriesViaComponent, "AppsFilter.mQueriesViaComponent");
+                    mQueriesViaComponent, mQueriesViaComponent,
+                    "AppsFilter.mQueriesViaComponent");
         }
 
         mQueriesViaComponentRequireRecompute.set(false);
@@ -1210,6 +1269,7 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
 
         if (protectedBroadcastsChanged) {
             mQueriesViaComponentRequireRecompute.set(true);
+            mRecomputeVersion.incrementAndGet();
         }
 
         additionalChangedPackages = mOverlayReferenceMapper.removePkg(setting.getPackageName());
