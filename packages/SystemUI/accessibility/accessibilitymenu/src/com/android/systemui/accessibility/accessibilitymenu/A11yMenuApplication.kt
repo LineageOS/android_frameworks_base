@@ -23,6 +23,7 @@ import com.android.settingslib.datastore.SharedPreferencesStorage
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.preferencesapi.adapter.ApiAdapterUtils
+import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepositoryImpl
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.TopLevelSettingsScreen
 
 /** Application class for the Accessibility Menu. */
@@ -32,7 +33,10 @@ class A11yMenuApplication : Application() {
         super.onCreate()
 
         val storage =
-            SharedPreferencesStorage.getDefault(context = this, name = "a11y_menu_settings_backup")
+            SharedPreferencesStorage.getDefault(
+                context = this,
+                name = PreferenceRepositoryImpl.SETTINGS_BACKUP_NAME,
+            )
         PreferenceScreenRegistry.apiContextGenerator = { context -> A11yMenuApiContext(context) }
         PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
         PreferenceScreenRegistry.uiPreferenceScreenFactories =
