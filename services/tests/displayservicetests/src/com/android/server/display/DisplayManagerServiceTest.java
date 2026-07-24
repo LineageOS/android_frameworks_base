@@ -54,6 +54,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.graphics.surfaceflinger.flags.Flags.FLAG_FORCE_SDR_INVALID_HDR_TYPE;
 import static com.android.server.display.ExternalDisplayPolicy.ENABLE_ON_CONNECT;
 import static com.android.server.display.TestUtilsKt.TEST_SENSOR_TYPE;
+import static com.android.server.display.TestUtilsKt.createDisplayMode;
 import static com.android.server.display.TestUtilsKt.createSensor;
 import static com.android.server.display.TestUtilsKt.createTestDisplayAddress;
 import static com.android.server.display.VirtualDisplayAdapter.UNIQUE_ID_PREFIX;
@@ -4748,6 +4749,35 @@ public class DisplayManagerServiceTest {
 
         verify(mMockModeRequestManager).waitingForDeviceInfo(displayId);
         verify(mMockModeRequestManager).storeMode(eq(displayId), any());
+    }
+
+    @Test
+    public void testSetUserPreferredDisplayModesInternal_childMode() throws Exception {
+        Assume.assumeTrue(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
+        mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+
+        Display.Mode[] modes = new Display.Mode[2];
+
+        modes[0] = createDisplayMode(/*id=*/ 101, /*parentId=*/ -1);
+        modes[1] = createDisplayMode(/*id=*/ 102, /*parentId=*/ 101);
+
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(
+                mDisplayManager, modes, Display.TYPE_EXTERNAL, "testDevice");
+        flushHandlers();
+
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+
+        DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
+        int displayId = getDisplayIdForDisplayDevice(mDisplayManager, bs, displayDevice);
+
+        bs.setUserPreferredDisplayMode(displayId, modes[1], true);
+        flushHandlers();
+
+        InOrder inOrder = inOrder(mMockModeRequestManager);
+        inOrder.verify(mMockModeRequestManager).waitingForDeviceInfo(displayId);
+        inOrder.verify(mMockModeRequestManager).storeMode(eq(displayId), any());
+        inOrder.verify(mMockModeRequestManager).clearRequests();
     }
 
     @Test
