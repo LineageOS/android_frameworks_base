@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import android.content.Context
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
@@ -31,6 +32,7 @@ class MobileIconStateImpl(viewModel: MobileIconViewModelCommon) :
     override val contentDescription: MobileContentDescription? by
         viewModel.contentDescription.hydratedStateOf(null)
     override val roaming: Boolean by viewModel.roaming.hydratedStateOf(false)
+    override val mobileContext: Context = viewModel.mobileContext
     override val networkTypeIcon: NetworkType? by viewModel.networkTypeIcon.hydratedStateOf(null)
     override val networkTypeBackground: Icon.Resource? by
         viewModel.networkTypeBackground.hydratedStateOf()

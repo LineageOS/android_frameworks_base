@@ -21,6 +21,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.statusbar.connectivity.MobileIconCarrierIdOverridesFake
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
@@ -33,7 +34,6 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
-import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.FakeUserSetupRepository
 import com.android.systemui.testKosmosNew
@@ -129,6 +129,8 @@ class LocationBasedMobileIconViewModelTest : SysuiTestCase() {
                 interactor,
                 kosmos.airplaneModeInteractor,
                 constants,
+                kosmos.mobileContextProvider,
+                context,
                 testScope.backgroundScope,
             )
 
@@ -138,34 +140,33 @@ class LocationBasedMobileIconViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun locationBasedViewModelsReceiveSameIconIdWhenCommonImplUpdates() =
-        testScope.runTest {
-            var latestHome: SignalIconModel? = null
-            val homeJob = homeIcon.icon.onEach { latestHome = it }.launchIn(this)
+    fun locationBasedViewModelsReceiveSameIconIdWhenCommonImplUpdates() = testScope.runTest {
+        var latestHome: SignalIconModel? = null
+        val homeJob = homeIcon.icon.onEach { latestHome = it }.launchIn(this)
 
-            var latestQs: SignalIconModel? = null
-            val qsJob = qsIcon.icon.onEach { latestQs = it }.launchIn(this)
+        var latestQs: SignalIconModel? = null
+        val qsJob = qsIcon.icon.onEach { latestQs = it }.launchIn(this)
 
-            var latestKeyguard: SignalIconModel? = null
-            val keyguardJob = keyguardIcon.icon.onEach { latestKeyguard = it }.launchIn(this)
+        var latestKeyguard: SignalIconModel? = null
+        val keyguardJob = keyguardIcon.icon.onEach { latestKeyguard = it }.launchIn(this)
 
-            var expected = defaultSignal(level = 1)
+        var expected = defaultSignal(level = 1)
 
-            assertThat(latestHome).isEqualTo(expected)
-            assertThat(latestQs).isEqualTo(expected)
-            assertThat(latestKeyguard).isEqualTo(expected)
+        assertThat(latestHome).isEqualTo(expected)
+        assertThat(latestQs).isEqualTo(expected)
+        assertThat(latestKeyguard).isEqualTo(expected)
 
-            repository.setAllLevels(2)
-            expected = defaultSignal(level = 2)
+        repository.setAllLevels(2)
+        expected = defaultSignal(level = 2)
 
-            assertThat(latestHome).isEqualTo(expected)
-            assertThat(latestQs).isEqualTo(expected)
-            assertThat(latestKeyguard).isEqualTo(expected)
+        assertThat(latestHome).isEqualTo(expected)
+        assertThat(latestQs).isEqualTo(expected)
+        assertThat(latestKeyguard).isEqualTo(expected)
 
-            homeJob.cancel()
-            qsJob.cancel()
-            keyguardJob.cancel()
-        }
+        homeJob.cancel()
+        qsJob.cancel()
+        keyguardJob.cancel()
+    }
 
     companion object {
         private const val SUB_1_ID = 1

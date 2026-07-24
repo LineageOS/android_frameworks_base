@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
-import androidx.compose.runtime.getValue
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import dagger.assisted.AssistedFactory
@@ -40,7 +39,7 @@ class MobileIconsStateImpl @AssistedInject constructor(viewModel: MobileIconsVie
                         override val subscriptionId: Int
                             get() = iconVm.subscriptionId
 
-                        override fun create(): MobileIconState = MobileIconStateImpl(iconVm)
+                        override fun create() = MobileIconStateImpl(iconVm)
                     }
                 }
             }

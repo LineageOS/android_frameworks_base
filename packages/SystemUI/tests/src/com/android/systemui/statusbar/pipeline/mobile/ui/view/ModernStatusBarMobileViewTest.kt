@@ -32,6 +32,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.StatusBarIconView
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
@@ -454,6 +455,8 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
                 interactor,
                 airplaneModeInteractor,
                 constants,
+                kosmos.mobileContextProvider,
+                context,
                 testScope.backgroundScope,
             )
         viewModel = QsMobileIconViewModel(viewModelCommon)

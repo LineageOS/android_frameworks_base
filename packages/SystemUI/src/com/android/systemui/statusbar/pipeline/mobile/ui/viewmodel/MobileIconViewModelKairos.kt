@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import android.content.Context
 import com.android.settingslib.R as settingsLibR
 import com.android.systemui.activated
 import com.android.systemui.common.shared.model.ContentDescription
@@ -30,6 +31,7 @@ import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
@@ -53,6 +55,8 @@ interface MobileIconViewModelKairosCommon {
     val contentDescriptionComponents: KairosState<MobileContentDescriptionComponents?>
     val contentDescription: KairosState<MobileContentDescription?>
     val roaming: KairosState<Boolean>
+    /** [Context] to use for loading [networkTypeIcon] with mcc-mnc tuple overlays */
+    val mobileContext: Context
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
     val networkTypeIcon: KairosState<NetworkType?>
     /** The slice attribution. Drawn as a background layer */
@@ -74,77 +78,98 @@ class MobileIconViewModelKairos(
     override val subscriptionId: Int,
     override val iconInteractor: MobileIconInteractorKairos,
     private val airplaneModeInteractor: AirplaneModeInteractor,
+    private val mobileContextProvider: MobileContextProvider,
+    private val applicationContext: Context,
     private val constants: ConnectivityConstants,
 ) :
     MobileIconViewModelKairosCommon,
     BaseKairosActivatableWithBuilder({ "MobileIconViewModelKairos(subId=$subscriptionId)" }) {
 
-    private val isAirplaneMode: State<Boolean> =
-        builder.buildState {
-            airplaneModeInteractor.isAirplaneMode.toState(
-                nameTag("MobileIconViewModelKairos.isAirplaneMode")
-            )
-        }
+    private val contextProvider = lazy {
+        mobileContextProvider.getMobileContextForSub(subscriptionId, applicationContext)
+    }
+
+    private val isAirplaneMode: State<Boolean> = builder.buildState {
+        airplaneModeInteractor.isAirplaneMode.toState(
+            nameTag("MobileIconViewModelKairos.isAirplaneMode")
+        )
+    }
 
     private val satelliteProvider by lazy {
-        CarrierBasedSatelliteViewModelKairosImpl(subscriptionId, iconInteractor, isAirplaneMode)
+        CarrierBasedSatelliteViewModelKairosImpl(
+            subscriptionId,
+            contextProvider,
+            iconInteractor,
+            isAirplaneMode,
+        )
     }
 
     /**
      * Similar to repository switching, this allows us to split up the logic of satellite/cellular
      * states, since they are different by nature
      */
-    private val vmProvider: KairosState<MobileIconViewModelKairosCommon> =
-        builder.buildState {
-            iconInteractor.isNonTerrestrial.mapLatestBuild(
-                nameTag("MobileIconViewModelKairos.vmProvider")
-            ) { nonTerrestrial ->
-                if (nonTerrestrial) {
-                    satelliteProvider
-                } else {
-                    activated {
-                        CellularIconViewModelKairos(
-                            subscriptionId,
-                            iconInteractor,
-                            airplaneModeInteractor,
-                            constants,
-                        )
-                    }
+    private val vmProvider: KairosState<MobileIconViewModelKairosCommon> = builder.buildState {
+        iconInteractor.isNonTerrestrial.mapLatestBuild(
+            nameTag("MobileIconViewModelKairos.vmProvider")
+        ) { nonTerrestrial ->
+            if (nonTerrestrial) {
+                satelliteProvider
+            } else {
+                activated {
+                    CellularIconViewModelKairos(
+                        subscriptionId,
+                        contextProvider,
+                        iconInteractor,
+                        airplaneModeInteractor,
+                        constants,
+                    )
                 }
             }
         }
+    }
 
     override val isVisible: KairosState<Boolean> = vmProvider.flatMap { it.isVisible }
 
     override val icon: KairosState<SignalIconModel> = vmProvider.flatMap { it.icon }
 
     override val contentDescriptionComponents: KairosState<MobileContentDescriptionComponents?> =
-        vmProvider.flatMap { it.contentDescriptionComponents }
+        vmProvider.flatMap {
+            it.contentDescriptionComponents
+        }
 
-    override val contentDescription: KairosState<MobileContentDescription?> =
-        vmProvider.flatMap { it.contentDescription }
+    override val contentDescription: KairosState<MobileContentDescription?> = vmProvider.flatMap {
+        it.contentDescription
+    }
 
     override val roaming: KairosState<Boolean> = vmProvider.flatMap { it.roaming }
 
-    override val networkTypeIcon: KairosState<NetworkType?> =
-        vmProvider.flatMap { it.networkTypeIcon }
+    override val mobileContext: Context by contextProvider
 
-    override val networkTypeBackground: KairosState<Icon.Resource?> =
-        vmProvider.flatMap { it.networkTypeBackground }
+    override val networkTypeIcon: KairosState<NetworkType?> = vmProvider.flatMap {
+        it.networkTypeIcon
+    }
 
-    override val activityInVisible: KairosState<Boolean> =
-        vmProvider.flatMap { it.activityInVisible }
+    override val networkTypeBackground: KairosState<Icon.Resource?> = vmProvider.flatMap {
+        it.networkTypeBackground
+    }
 
-    override val activityOutVisible: KairosState<Boolean> =
-        vmProvider.flatMap { it.activityOutVisible }
+    override val activityInVisible: KairosState<Boolean> = vmProvider.flatMap {
+        it.activityInVisible
+    }
 
-    override val activityContainerVisible: KairosState<Boolean> =
-        vmProvider.flatMap { it.activityContainerVisible }
+    override val activityOutVisible: KairosState<Boolean> = vmProvider.flatMap {
+        it.activityOutVisible
+    }
+
+    override val activityContainerVisible: KairosState<Boolean> = vmProvider.flatMap {
+        it.activityContainerVisible
+    }
 }
 
 /** Representation of this network when it is non-terrestrial (e.g., satellite) */
 private class CarrierBasedSatelliteViewModelKairosImpl(
     override val subscriptionId: Int,
+    contextProvider: Lazy<Context>,
     override val iconInteractor: MobileIconInteractorKairos,
     isAirplaneMode: KairosState<Boolean>,
 ) : MobileIconViewModelKairosCommon {
@@ -192,6 +217,8 @@ private class CarrierBasedSatelliteViewModelKairosImpl(
             }
         }
 
+    override val mobileContext: Context by contextProvider
+
     override val networkTypeIcon: KairosState<NetworkType?> =
         stateOf(
             if (NewSatelliteIcon.isEnabled) {
@@ -230,6 +257,7 @@ private class CarrierBasedSatelliteViewModelKairosImpl(
 /** Terrestrial (cellular) icon. */
 private class CellularIconViewModelKairos(
     override val subscriptionId: Int,
+    contextProvider: Lazy<Context>,
     override val iconInteractor: MobileIconInteractorKairos,
     airplaneModeInteractor: AirplaneModeInteractor,
     constants: ConnectivityConstants,
@@ -334,7 +362,9 @@ private class CellularIconViewModelKairos(
         }
 
     override val contentDescription: KairosState<MobileContentDescription?> =
-        contentDescriptionComponents.map { components -> components?.toMobileContentDescription() }
+        contentDescriptionComponents.map { components ->
+            components?.toMobileContentDescription()
+        }
 
     private fun SignalIconModel.CellularTypeIconModel.Cellular.levelDescriptionRes() =
         when (level) {
@@ -358,6 +388,8 @@ private class CellularIconViewModelKairos(
             }
             else -> R.string.accessibility_no_signal
         }
+
+    override val mobileContext: Context by contextProvider
 
     override val networkTypeIcon: KairosState<NetworkType.Drawable?> =
         combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon) {
@@ -410,11 +442,13 @@ private class CellularIconViewModelKairos(
             iconInteractor.activity
         }
 
-    override val activityInVisible: KairosState<Boolean> =
-        activity.map { it?.hasActivityIn ?: false }
+    override val activityInVisible: KairosState<Boolean> = activity.map {
+        it?.hasActivityIn ?: false
+    }
 
-    override val activityOutVisible: KairosState<Boolean> =
-        activity.map { it?.hasActivityOut ?: false }
+    override val activityOutVisible: KairosState<Boolean> = activity.map {
+        it?.hasActivityOut ?: false
+    }
 
     override val activityContainerVisible: KairosState<Boolean> =
         if (SystemStatusIconsInCompose.isEnabled) {

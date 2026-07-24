@@ -40,6 +40,7 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.MobileIconCarrierIdOverridesFake
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.fake
@@ -48,7 +49,6 @@ import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
-import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepository.Companion.DEFAULT_NETWORK_NAME
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepositoryKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
@@ -65,6 +65,7 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlo
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.systemstatusicons.flags.DisableSystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
@@ -83,7 +84,14 @@ import org.mockito.kotlin.stub
 class MobileIconViewModelKairosTest : SysuiTestCase() {
 
     private val Kosmos.underTest: MobileIconViewModelKairos by ActivatedKairosFixture {
-        MobileIconViewModelKairos(SUB_1_ID, interactor, airplaneModeInteractor, constants)
+        MobileIconViewModelKairos(
+            SUB_1_ID,
+            interactor,
+            airplaneModeInteractor,
+            mobileContextProvider,
+            context,
+            constants,
+        )
     }
     private val Kosmos.interactor: MobileIconInteractorKairos by ActivatedKairosFixture {
         MobileIconInteractorKairosImpl(
@@ -102,34 +110,29 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
             connectivityInteractor = connectivityInteractor,
         )
     }
-    private val Kosmos.repository: FakeMobileConnectionRepositoryKairos by
-        Kosmos.Fixture {
-            FakeMobileConnectionRepositoryKairos(SUB_1_ID, tableLogBuffer)
-                .also {
-                    mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(
-                        SUB_1_ID
+    private val Kosmos.repository: FakeMobileConnectionRepositoryKairos by Kosmos.Fixture {
+        FakeMobileConnectionRepositoryKairos(SUB_1_ID, tableLogBuffer)
+            .also {
+                mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_1_ID)
+                mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(
+                    listOf(
+                        SubscriptionModel(SUB_1_ID, carrierName = "carrierName", profileClass = 0)
                     )
-                    mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(
-                        listOf(
-                            SubscriptionModel(
-                                SUB_1_ID,
-                                carrierName = "carrierName",
-                                profileClass = 0,
-                            )
-                        )
-                    )
-                }
-                .apply {
-                    isInService.setValue(true)
-                    dataConnectionState.setValue(DataConnectionState.Connected)
-                    dataEnabled.setValue(true)
-                    setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
-                }
-        }
-    private val Kosmos.constants: ConnectivityConstants by
-        Kosmos.Fixture { mock { on { hasDataCapabilities } doReturn true } }
-    private val Kosmos.tableLogBuffer by
-        Kosmos.Fixture { logcatTableLogBuffer(this, "MobileIconViewModelKairosTest") }
+                )
+            }
+            .apply {
+                isInService.setValue(true)
+                dataConnectionState.setValue(DataConnectionState.Connected)
+                dataEnabled.setValue(true)
+                setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
+            }
+    }
+    private val Kosmos.constants: ConnectivityConstants by Kosmos.Fixture {
+        mock { on { hasDataCapabilities } doReturn true }
+    }
+    private val Kosmos.tableLogBuffer by Kosmos.Fixture {
+        logcatTableLogBuffer(this, "MobileIconViewModelKairosTest")
+    }
 
     private val kosmos = testKosmos().apply { useUnconfinedTestDispatcher() }
 
@@ -142,8 +145,9 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
             }
     }
 
-    private fun runTest(block: suspend KairosTestScope.() -> Unit) =
-        kosmos.run { runKairosTest { block() } }
+    private fun runTest(block: suspend KairosTestScope.() -> Unit) = kosmos.run {
+        runKairosTest { block() }
+    }
 
     @Test
     fun isVisible_notDataCapable_alwaysFalse() = runTest {

@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.table.logcatTableLogBuffer
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
@@ -83,143 +84,139 @@ class MobileIconsViewModelTest : SysuiTestCase() {
                     override val hasDataCapabilities = true
                     override val shouldShowActivityConfig = false
                 },
+                kosmos.mobileContextProvider,
                 logcatTableLogBuffer(kosmos, "summaryLogger"),
                 testScope.backgroundScope,
+                context,
             )
 
         interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
     }
 
     @Test
-    fun subscriptionIdsFlow_matchesInteractor() =
-        testScope.runTest {
-            var latest: List<Int>? = null
-            val job = underTest.subscriptionIdsFlow.onEach { latest = it }.launchIn(this)
+    fun subscriptionIdsFlow_matchesInteractor() = testScope.runTest {
+        var latest: List<Int>? = null
+        val job = underTest.subscriptionIdsFlow.onEach { latest = it }.launchIn(this)
 
-            interactor.filteredSubscriptions.value =
-                listOf(
-                    SubscriptionModel(
-                        subscriptionId = 1,
-                        isOpportunistic = false,
-                        carrierName = "Carrier 1",
-                        profileClass = PROFILE_CLASS_UNSET,
-                    )
+        interactor.filteredSubscriptions.value =
+            listOf(
+                SubscriptionModel(
+                    subscriptionId = 1,
+                    isOpportunistic = false,
+                    carrierName = "Carrier 1",
+                    profileClass = PROFILE_CLASS_UNSET,
                 )
-            assertThat(latest).isEqualTo(listOf(1))
+            )
+        assertThat(latest).isEqualTo(listOf(1))
 
-            interactor.filteredSubscriptions.value =
-                listOf(
-                    SubscriptionModel(
-                        subscriptionId = 2,
-                        isOpportunistic = false,
-                        carrierName = "Carrier 2",
-                        profileClass = PROFILE_CLASS_UNSET,
-                    ),
-                    SubscriptionModel(
-                        subscriptionId = 5,
-                        isOpportunistic = true,
-                        carrierName = "Carrier 5",
-                        profileClass = PROFILE_CLASS_UNSET,
-                    ),
-                    SubscriptionModel(
-                        subscriptionId = 7,
-                        isOpportunistic = true,
-                        carrierName = "Carrier 7",
-                        profileClass = PROFILE_CLASS_UNSET,
-                    ),
-                )
-            assertThat(latest).isEqualTo(listOf(2, 5, 7))
+        interactor.filteredSubscriptions.value =
+            listOf(
+                SubscriptionModel(
+                    subscriptionId = 2,
+                    isOpportunistic = false,
+                    carrierName = "Carrier 2",
+                    profileClass = PROFILE_CLASS_UNSET,
+                ),
+                SubscriptionModel(
+                    subscriptionId = 5,
+                    isOpportunistic = true,
+                    carrierName = "Carrier 5",
+                    profileClass = PROFILE_CLASS_UNSET,
+                ),
+                SubscriptionModel(
+                    subscriptionId = 7,
+                    isOpportunistic = true,
+                    carrierName = "Carrier 7",
+                    profileClass = PROFILE_CLASS_UNSET,
+                ),
+            )
+        assertThat(latest).isEqualTo(listOf(2, 5, 7))
 
-            interactor.filteredSubscriptions.value = emptyList()
-            assertThat(latest).isEmpty()
+        interactor.filteredSubscriptions.value = emptyList()
+        assertThat(latest).isEmpty()
 
-            job.cancel()
-        }
-
-    @Test
-    fun caching_mobileIconViewModelIsReusedForSameSubId() =
-        testScope.runTest {
-            val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
-            val model2 = underTest.viewModelForSub(1, StatusBarLocation.QS)
-
-            assertThat(model1.commonImpl).isSameInstanceAs(model2.commonImpl)
-        }
+        job.cancel()
+    }
 
     @Test
-    fun caching_invalidViewModelsAreRemovedFromCacheWhenSubDisappears() =
-        testScope.runTest {
-            // Retrieve models to trigger caching
-            val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
-            val model2 = underTest.viewModelForSub(2, StatusBarLocation.QS)
+    fun caching_mobileIconViewModelIsReusedForSameSubId() = testScope.runTest {
+        val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
+        val model2 = underTest.viewModelForSub(1, StatusBarLocation.QS)
 
-            // Both impls are cached
-            assertThat(underTest.reuseCache.keys).containsExactly(1, 2)
-
-            // SUB_1 is removed from the list...
-            interactor.filteredSubscriptions.value = listOf(SUB_2)
-
-            // ... and dropped from the cache
-            assertThat(underTest.reuseCache.keys).containsExactly(2)
-        }
+        assertThat(model1.commonImpl).isSameInstanceAs(model2.commonImpl)
+    }
 
     @Test
-    fun caching_invalidatedViewModelsAreCanceled() =
-        testScope.runTest {
-            // Retrieve models to trigger caching
-            val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
-            val model2 = underTest.viewModelForSub(2, StatusBarLocation.QS)
+    fun caching_invalidViewModelsAreRemovedFromCacheWhenSubDisappears() = testScope.runTest {
+        // Retrieve models to trigger caching
+        val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
+        val model2 = underTest.viewModelForSub(2, StatusBarLocation.QS)
 
-            var scope1 = underTest.reuseCache[1]?.second
-            var scope2 = underTest.reuseCache[2]?.second
+        // Both impls are cached
+        assertThat(underTest.reuseCache.keys).containsExactly(1, 2)
 
-            // Scopes are not canceled
-            assertTrue(scope1!!.isActive)
-            assertTrue(scope2!!.isActive)
+        // SUB_1 is removed from the list...
+        interactor.filteredSubscriptions.value = listOf(SUB_2)
 
-            // SUB_1 is removed from the list...
-            interactor.filteredSubscriptions.value = listOf(SUB_2)
-
-            // scope1 is canceled
-            assertFalse(scope1!!.isActive)
-            assertTrue(scope2!!.isActive)
-        }
+        // ... and dropped from the cache
+        assertThat(underTest.reuseCache.keys).containsExactly(2)
+    }
 
     @Test
-    fun isStackable_apmEnabled_false() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isStackable.onEach { latest = it }.launchIn(this)
+    fun caching_invalidatedViewModelsAreCanceled() = testScope.runTest {
+        // Retrieve models to trigger caching
+        val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
+        val model2 = underTest.viewModelForSub(2, StatusBarLocation.QS)
 
-            // Set the interactor to true to test APM
-            interactor.isStackable.value = true
+        var scope1 = underTest.reuseCache[1]?.second
+        var scope2 = underTest.reuseCache[2]?.second
 
-            // Enable APM
-            kosmos.airplaneModeInteractor.setIsAirplaneMode(true)
+        // Scopes are not canceled
+        assertTrue(scope1!!.isActive)
+        assertTrue(scope2!!.isActive)
 
-            interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
+        // SUB_1 is removed from the list...
+        interactor.filteredSubscriptions.value = listOf(SUB_2)
 
-            assertThat(latest).isFalse()
-            job.cancel()
-        }
+        // scope1 is canceled
+        assertFalse(scope1!!.isActive)
+        assertTrue(scope2!!.isActive)
+    }
 
     @Test
-    fun isStackable_apmDisabled_true() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isStackable.onEach { latest = it }.launchIn(this)
+    fun isStackable_apmEnabled_false() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isStackable.onEach { latest = it }.launchIn(this)
 
-            // Set the interactor to true to test APM
-            interactor.isStackable.value = true
+        // Set the interactor to true to test APM
+        interactor.isStackable.value = true
 
-            // Disable APM
-            kosmos.airplaneModeInteractor.setIsAirplaneMode(false)
+        // Enable APM
+        kosmos.airplaneModeInteractor.setIsAirplaneMode(true)
 
-            interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
+        interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isFalse()
+        job.cancel()
+    }
 
-            job.cancel()
-        }
+    @Test
+    fun isStackable_apmDisabled_true() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isStackable.onEach { latest = it }.launchIn(this)
+
+        // Set the interactor to true to test APM
+        interactor.isStackable.value = true
+
+        // Disable APM
+        kosmos.airplaneModeInteractor.setIsAirplaneMode(false)
+
+        interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
+
+        assertThat(latest).isTrue()
+
+        job.cancel()
+    }
 
     companion object {
         private val SUB_1 =

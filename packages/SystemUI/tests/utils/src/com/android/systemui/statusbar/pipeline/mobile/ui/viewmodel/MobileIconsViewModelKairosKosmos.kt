@@ -21,6 +21,7 @@ import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.log.table.tableLogBufferFactory
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractorKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.mobileViewLogger
@@ -35,11 +36,11 @@ val Kosmos.mobileIconsViewModelKairos by ActivatedKairosFixture {
         airplaneModeInteractor = airplaneModeInteractor,
         constants = connectivityConstants,
         logFactory = tableLogBufferFactory,
+        mobileContextProvider = mobileContextProvider,
         context = applicationContext,
     )
 }
 
-val Kosmos.mobileIconsStateKairos by
-    Kosmos.Fixture {
-        MobileIconsStateKairos(viewModel = mobileIconsViewModelKairos, kairosNetwork = kairos)
-    }
+val Kosmos.mobileIconsStateKairos by Kosmos.Fixture {
+    MobileIconsStateKairos(viewModel = mobileIconsViewModelKairos, kairosNetwork = kairos)
+}

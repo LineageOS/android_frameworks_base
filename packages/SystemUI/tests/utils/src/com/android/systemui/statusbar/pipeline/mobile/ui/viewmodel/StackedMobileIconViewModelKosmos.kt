@@ -20,7 +20,6 @@ import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logcatTableLogBuffer
-import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 
 val Kosmos.stackedMobileIconViewModelFactory: StackedMobileIconViewModel.Factory
@@ -31,18 +30,18 @@ val Kosmos.stackedMobileIconViewModelFactory: StackedMobileIconViewModel.Factory
             stackedMobileIconViewModelFactoryImpl
         }
 
-val Kosmos.stackedMobileIconViewModelFactoryImpl: StackedMobileIconViewModelImpl.Factory by
-    Kosmos.Fixture {
+val Kosmos.stackedMobileIconViewModelFactoryImpl: StackedMobileIconViewModelImpl.Factory by Kosmos
+    .Fixture {
         object : StackedMobileIconViewModelImpl.Factory {
             override fun create(): StackedMobileIconViewModelImpl =
                 StackedMobileIconViewModelImpl(
                     mobileIconsViewModel,
                     tableLogBuffer,
                     testableContext,
-                    mobileContextProvider,
                 )
         }
     }
 
-private val Kosmos.tableLogBuffer: TableLogBuffer by
-    Kosmos.Fixture { logcatTableLogBuffer(this, "stackedMobileIconTableLogger") }
+private val Kosmos.tableLogBuffer: TableLogBuffer by Kosmos.Fixture {
+    logcatTableLogBuffer(this, "stackedMobileIconTableLogger")
+}

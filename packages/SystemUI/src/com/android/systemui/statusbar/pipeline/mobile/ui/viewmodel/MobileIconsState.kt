@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import android.content.Context
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
@@ -39,6 +40,8 @@ interface MobileIconState : Activatable {
     val icon: SignalIconModel
     val contentDescription: MobileContentDescription?
     val roaming: Boolean
+    /** [Context] to use when loading the [networkTypeIcon] */
+    val mobileContext: Context
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
     val networkTypeIcon: NetworkType?
     /** The slice attribution. Drawn as a background layer */

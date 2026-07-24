@@ -44,7 +44,7 @@ constructor(viewModel: MobileIconsViewModelKairos, private val kairosNetwork: Ka
                     object : MobileIconState.Factory {
                         override val subscriptionId: Int = subId
 
-                        override fun create(): MobileIconState {
+                        override fun create(): MobileIconStateKairos {
                             return MobileIconStateKairos(iconVm, kairosNetwork)
                         }
                     }

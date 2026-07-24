@@ -22,7 +22,6 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.shade.ShadeDisplayAware
-import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.pipeline.dagger.StackedMobileIconTableLog
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSim
@@ -63,7 +62,6 @@ constructor(
     mobileIconsViewModel: MobileIconsViewModel,
     @StackedMobileIconTableLog private val tableLogger: TableLogBuffer,
     @ShadeDisplayAware private val context: Context,
-    private val mobileContextProvider: MobileContextProvider,
 ) : HydratedActivatable(), StackedMobileIconViewModel {
 
     init {
@@ -79,13 +77,12 @@ constructor(
             viewModels.sortedByDescending { it.subscriptionId == activeSubId }
         }
 
-    private val _dualSim: Flow<DualSim?> =
-        iconViewModelFlow.flatMapLatest { viewModels ->
-            // Map subIds to icons
-            combine(viewModels.map { vm -> vm.icon.map { vm.subscriptionId to it } }) { icons ->
-                tryParseDualSim(icons.toList())
-            }
+    private val _dualSim: Flow<DualSim?> = iconViewModelFlow.flatMapLatest { viewModels ->
+        // Map subIds to icons
+        combine(viewModels.map { vm -> vm.icon.map { vm.subscriptionId to it } }) { icons ->
+            tryParseDualSim(icons.toList())
         }
+    }
 
     private val _isIconVisible: Flow<Boolean> =
         combine(_dualSim, mobileIconsViewModel.isStackable) { dualSim, isStackable ->
@@ -107,15 +104,14 @@ constructor(
         flowIfIconIsVisible(
                 iconViewModelFlow.flatMapLatest { viewModels ->
                     combine(viewModels.map { it.contentDescriptionComponents }) { components ->
-                        val mappedComponents =
-                            components.mapNotNull { perConnectionComponents ->
-                                when (perConnectionComponents) {
-                                    null -> null
-                                    else ->
-                                        perConnectionComponents
-                                            .toMobileContentDescriptionForStackedIcons()
-                                }
+                        val mappedComponents = components.mapNotNull { perConnectionComponents ->
+                            when (perConnectionComponents) {
+                                null -> null
+                                else ->
+                                    perConnectionComponents
+                                        .toMobileContentDescriptionForStackedIcons()
                             }
+                        }
 
                         // The content description of each icon has the format:
                         // "[Carrier name], N bars." To combine, we simply join them
@@ -164,9 +160,7 @@ constructor(
         flowIfIconIsVisible(
                 iconViewModelFlow.map { viewModels ->
                     // Get mobile context of primary connection
-                    viewModels.firstOrNull()?.let {
-                        mobileContextProvider.getMobileContextForSub(it.subscriptionId, context)
-                    }
+                    viewModels.firstOrNull()?.mobileContext
                 }
             )
             .hydratedStateOf(initialValue = null)
