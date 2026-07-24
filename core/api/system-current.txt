@@ -15944,7 +15944,7 @@ package android.service.personalcontext.hint {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public class AutofillInlineRequestHint extends android.service.personalcontext.hint.ContextHint {
     method @NonNull public android.content.ComponentName getActivityComponent();
-    method @NonNull public android.view.autofill.AutofillValue getAutofillValue();
+    method @FlaggedApi("android.service.personalcontext.autofill_value_nullable") @Nullable public android.view.autofill.AutofillValue getAutofillValue();
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.service.autofill.FillEventHistory getFillEventHistory();
     method @NonNull public android.view.autofill.AutofillId getFocusedId();
     method @NonNull public android.view.inputmethod.InlineSuggestionsRequest getInlineSuggestionsRequest();
@@ -15955,9 +15955,10 @@ package android.service.personalcontext.hint {
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class AutofillInlineRequestHint.Builder {
-    ctor public AutofillInlineRequestHint.Builder(int, int, @NonNull java.time.Instant, @NonNull android.content.ComponentName, @NonNull android.view.autofill.AutofillId, @NonNull android.view.autofill.AutofillValue, @NonNull android.view.inputmethod.InlineSuggestionsRequest, @NonNull android.os.IBinder);
+    ctor @FlaggedApi("android.service.personalcontext.autofill_value_nullable") public AutofillInlineRequestHint.Builder(int, int, @NonNull java.time.Instant, @NonNull android.content.ComponentName, @NonNull android.view.autofill.AutofillId, @NonNull android.view.inputmethod.InlineSuggestionsRequest, @NonNull android.os.IBinder);
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder addToken(@NonNull android.service.personalcontext.Token);
     method @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint build();
+    method @FlaggedApi("android.service.personalcontext.autofill_value_nullable") @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder setAutofillValue(@Nullable android.view.autofill.AutofillValue);
     method @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder setFillEventHistory(@Nullable android.service.autofill.FillEventHistory);
   }
 
