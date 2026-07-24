@@ -21,6 +21,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
@@ -46,91 +47,98 @@ class QsShadeComponentsInteractorTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(QsLayoutMode.FLAG_NAME)
-    fun qsShadeComponents_flagDisabled_returnsDefaultList() =
-        kosmos.runTest {
-            val singleLatest by collectLastValue(underTest.qsSingleShadeComponents)
-            val dualLatest by collectLastValue(underTest.qsDualShadeComponents)
-            assertThat(singleLatest)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
-            assertThat(dualLatest)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
-        }
+    fun qsShadeComponents_flagDisabled_returnsDefaultList() = kosmos.runTest {
+        val singleLatest by collectLastValue(underTest.qsSingleShadeComponents)
+        val dualLatest by collectLastValue(underTest.qsDualShadeComponents)
+        assertThat(singleLatest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
+        assertThat(dualLatest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
+    }
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun qsSingleShadeComponents_returnsCorrectDefaultList() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.qsSingleShadeComponents)
-            assertThat(latest)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
-        }
+    fun qsShadeComponents_desktopStatusBarEnabled_returnsDefaultList() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+
+        val isEnabled by collectLastValue(underTest.isLayoutModeEnabled)
+        assertThat(isEnabled).isFalse()
+
+        val singleLatest by collectLastValue(underTest.qsSingleShadeComponents)
+        val dualLatest by collectLastValue(underTest.qsDualShadeComponents)
+        assertThat(singleLatest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
+        assertThat(dualLatest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
+    }
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun qsDualShadeComponents_returnsCorrectDefaultList() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.qsDualShadeComponents)
-            assertThat(latest)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
-        }
+    fun qsSingleShadeComponents_returnsCorrectDefaultList() = kosmos.runTest {
+        val latest by collectLastValue(underTest.qsSingleShadeComponents)
+        assertThat(latest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
+    }
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun setQsSingleShadeComponents_savesToSharedPrefs() =
-        kosmos.runTest {
-            val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
-
-            underTest.setQsSingleShadeComponents(newComponents)
-
-            val latest by collectLastValue(qsPreferencesInteractor.qsSingleShadeComponents)
-            assertThat(latest).isEqualTo(newComponents)
-
-            // Assert dual shade is unchanged
-            val dualShadeLatest by collectLastValue(qsPreferencesInteractor.qsDualShadeComponents)
-            assertThat(dualShadeLatest)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
-        }
+    fun qsDualShadeComponents_returnsCorrectDefaultList() = kosmos.runTest {
+        val latest by collectLastValue(underTest.qsDualShadeComponents)
+        assertThat(latest).isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
+    }
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun setQsDualShadeComponents_savesToSharedPrefs() =
-        kosmos.runTest {
-            val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
+    fun setQsSingleShadeComponents_savesToSharedPrefs() = kosmos.runTest {
+        val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
 
-            underTest.setQsDualShadeComponents(newComponents)
+        underTest.setQsSingleShadeComponents(newComponents)
 
-            val latest by collectLastValue(qsPreferencesInteractor.qsDualShadeComponents)
-            assertThat(latest).isEqualTo(newComponents)
+        val latest by collectLastValue(qsPreferencesInteractor.qsSingleShadeComponents)
+        assertThat(latest).isEqualTo(newComponents)
 
-            // Assert single shade is unchanged
-            val singleShadeLatest by
-                collectLastValue(qsPreferencesInteractor.qsSingleShadeComponents)
-            assertThat(singleShadeLatest)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
-        }
+        // Assert dual shade is unchanged
+        val dualShadeLatest by collectLastValue(qsPreferencesInteractor.qsDualShadeComponents)
+        assertThat(dualShadeLatest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
+    }
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun resetAllToDefault_resetsBoth() =
-        kosmos.runTest {
-            val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
-            qsPreferencesInteractor.setQsSingleShadeComponents(newComponents)
-            qsPreferencesInteractor.setQsDualShadeComponents(newComponents)
+    fun setQsDualShadeComponents_savesToSharedPrefs() = kosmos.runTest {
+        val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
 
-            val single by collectLastValue(qsPreferencesInteractor.qsSingleShadeComponents)
-            val dual by collectLastValue(qsPreferencesInteractor.qsDualShadeComponents)
+        underTest.setQsDualShadeComponents(newComponents)
 
-            // Assert the change was applied
-            assertThat(single).isEqualTo(newComponents)
-            assertThat(dual).isEqualTo(newComponents)
+        val latest by collectLastValue(qsPreferencesInteractor.qsDualShadeComponents)
+        assertThat(latest).isEqualTo(newComponents)
 
-            // Reset both shades
-            underTest.resetAllToDefault()
+        // Assert single shade is unchanged
+        val singleShadeLatest by collectLastValue(qsPreferencesInteractor.qsSingleShadeComponents)
+        assertThat(singleShadeLatest)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
+    }
 
-            // Assert the change was reverted
-            assertThat(single)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
-            assertThat(dual)
-                .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
-        }
+    @Test
+    @EnableFlags(QsLayoutMode.FLAG_NAME)
+    fun resetAllToDefault_resetsBoth() = kosmos.runTest {
+        val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
+        qsPreferencesInteractor.setQsSingleShadeComponents(newComponents)
+        qsPreferencesInteractor.setQsDualShadeComponents(newComponents)
+
+        val single by collectLastValue(qsPreferencesInteractor.qsSingleShadeComponents)
+        val dual by collectLastValue(qsPreferencesInteractor.qsDualShadeComponents)
+
+        // Assert the change was applied
+        assertThat(single).isEqualTo(newComponents)
+        assertThat(dual).isEqualTo(newComponents)
+
+        // Reset both shades
+        underTest.resetAllToDefault()
+
+        // Assert the change was reverted
+        assertThat(single)
+            .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
+        assertThat(dual).isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
+    }
 }
