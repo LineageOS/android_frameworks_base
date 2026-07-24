@@ -1172,6 +1172,9 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
     }
 
     private void failScheduledPrintJobsForServiceInternal(ComponentName serviceName) {
+        if (Flags.skipUnneededPrintCleanup() && !mUserStateStore.hasPrintJobsToPrune()) {
+            return;
+        }
         List<PrintJobInfo> printJobs = mSpooler.getPrintJobInfos(serviceName,
                 PrintJobInfo.STATE_ANY_SCHEDULED, PrintManager.APP_ID_ANY);
         if (printJobs == null) {

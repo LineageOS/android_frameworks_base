@@ -31,7 +31,10 @@ import static org.mockito.Mockito.verify;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -41,11 +44,14 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.print.IPrintDocumentAdapter;
 import android.print.IPrintSpooler;
 import android.print.IPrintSpoolerCallbacks;
+import android.print.PrintManager;
 import android.print.flags.Flags;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
+
+import com.android.internal.os.BackgroundThread;
 
 import org.junit.After;
 import org.junit.Before;
@@ -58,6 +64,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.io.File;
 import java.util.Collections;
+import java.util.List;
 
 /** Tests for {@link UserState} boot deferral and startup behavior. */
 @RunWith(AndroidJUnit4.class)
@@ -96,9 +103,17 @@ public class UserStateTest {
         mContext = spy(ApplicationProvider.getApplicationContext());
         doReturn(mMockContentResolver).when(mContext).getContentResolver();
         doReturn(mMockPackageManager).when(mContext).getPackageManager();
-        doReturn(Collections.emptyList())
+
+        mTestServiceName = new ComponentName("com.example.print", "TestPrintService");
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = mTestServiceName.getPackageName();
+        resolveInfo.serviceInfo.name = mTestServiceName.getClassName();
+        resolveInfo.serviceInfo.permission = android.Manifest.permission.BIND_PRINT_SERVICE;
+
+        doReturn(List.of(resolveInfo))
                 .when(mMockPackageManager)
-                .queryIntentServicesAsUser(any(), anyInt(), anyInt());
+                .queryIntentServicesAsUser(any(Intent.class), anyInt(), anyInt());
 
         doReturn(mMockBinder).when(mMockIPrintSpooler).asBinder();
         doReturn(mMockIPrintSpooler).when(mMockBinder).queryLocalInterface(any());
@@ -166,5 +181,53 @@ public class UserStateTest {
         mUserState.removeObsoletePrintJobs();
 
         assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testUpdateIfNeeded_whenServiceRemovedAndNoJobsToPrune_skipsSpoolerQuery() {
+        // Verify that TestPrintService is installed before package removal
+        assertThat(
+                        mUserState.getPrintServices(
+                                PrintManager.ENABLED_SERVICES | PrintManager.DISABLED_SERVICES))
+                .hasSize(1);
+
+        // Simulate package uninstallation by returning an empty list of print services
+        doReturn(Collections.emptyList())
+                .when(mMockPackageManager)
+                .queryIntentServicesAsUser(any(Intent.class), anyInt(), anyInt());
+
+        // Invoke public function updateIfNeededLocked() triggered by package changes
+        mUserState.updateIfNeededLocked();
+
+        // Drain background thread handler where active print job cleanup is dispatched
+        BackgroundThread.getHandler().runWithScissors(() -> {}, 5000);
+
+        // Verify that PrintSpooler query is NOT invoked when no jobs exist
+        verify(mMockSpooler, never()).getPrintJobInfos(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testUpdateIfNeeded_whenFlagDisabledAndServiceRemoved_queriesSpooler() {
+        // Verify that TestPrintService is installed before package removal
+        assertThat(
+                        mUserState.getPrintServices(
+                                PrintManager.ENABLED_SERVICES | PrintManager.DISABLED_SERVICES))
+                .hasSize(1);
+
+        // Simulate package uninstallation by returning an empty list of print services
+        doReturn(Collections.emptyList())
+                .when(mMockPackageManager)
+                .queryIntentServicesAsUser(any(Intent.class), anyInt(), anyInt());
+
+        // Invoke public function updateIfNeededLocked() triggered by package changes
+        mUserState.updateIfNeededLocked();
+
+        // Drain background thread handler where active print job cleanup is dispatched
+        BackgroundThread.getHandler().runWithScissors(() -> {}, 5000);
+
+        // Verify that PrintSpooler query IS invoked when flag is disabled
+        verify(mMockSpooler).getPrintJobInfos(any(), anyInt(), anyInt());
     }
 }
