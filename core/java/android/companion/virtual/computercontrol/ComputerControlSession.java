@@ -1419,11 +1419,11 @@ public final class ComputerControlSession implements AutoCloseable {
                     new ITargetPackagesAdditionCallback.Stub() {
                         @Override
                         public void onTargetPackagesAdditionPending(
-                                @NonNull PendingIntent pendingIntent) {
+                                @NonNull IntentSender intentSender) {
                             Binder.withCleanCallingIdentity(() ->
                                     executor.execute(() ->
                                             callback.onTargetPackagesAdditionPending(
-                                                    pendingIntent.getIntentSender())));
+                                                    intentSender)));
                         }
 
                         @Override
@@ -1848,10 +1848,10 @@ public final class ComputerControlSession implements AutoCloseable {
         }
 
         @Override
-        public void onSessionPending(@NonNull PendingIntent pendingIntent) {
+        public void onSessionPending(@NonNull IntentSender intentSender) {
             Binder.withCleanCallingIdentity(() ->
                     mExecutor.execute(() ->
-                            mCallback.onSessionPending(pendingIntent.getIntentSender())));
+                            mCallback.onSessionPending(intentSender)));
         }
 
         @Override

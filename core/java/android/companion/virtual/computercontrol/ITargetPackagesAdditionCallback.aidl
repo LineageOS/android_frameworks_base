@@ -16,7 +16,7 @@
 
 package android.companion.virtual.computercontrol;
 
-import android.app.PendingIntent;
+import android.content.IntentSender;
 
 /**
  * Callback for target packages addition operation.
@@ -28,10 +28,10 @@ oneway interface ITargetPackagesAdditionCallback {
     /**
      * Called when the target packages addition request needs to be approved by the user.
      *
-     * @param intent a PendingIntent which applications should use to launch
+     * @param intentSender an IntentSender which applications should use to launch
      *   the UI for the user to allow the addition.
      */
-    void onTargetPackagesAdditionPending(in PendingIntent intent);
+    void onTargetPackagesAdditionPending(in IntentSender intentSender);
 
     /** Called when the target packages have been successfully added. */
     void onTargetPackagesAdditionSuccess();

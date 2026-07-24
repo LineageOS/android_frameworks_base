@@ -376,3 +376,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "computer_control_consent_migration"
+    namespace: "virtual_devices"
+    description: "Migrate CC consent dialog and settings to app interaction service"
+    bug: "519542004"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
