@@ -209,10 +209,10 @@ public class RemoteTransitionHandler implements Transitions.TransitionHandler {
                 remoteStartT == startTransaction ? info : info.localRemoteCopy();
         try {
             handleDeath(remote.asBinder(), wrappedCallback);
+            Transitions.setRunningRemoteTransitionDelegate(transition, remote.getAppThread());
             remote.getRemoteTransition().startAnimation(transition, remoteInfo, remoteStartT, cb);
             // assume that remote will apply the start transaction.
             startTransaction.clear();
-            Transitions.setRunningRemoteTransitionDelegate(transition);
         } catch (RemoteException e) {
             Log.e(Transitions.TAG, "Error running remote transition.", e);
             if (remoteStartT != startTransaction) {

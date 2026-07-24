@@ -338,7 +338,7 @@ interface IActivityTaskManager {
      * Delegates are cleaned-up automatically at the end of the transition.
      * @param transition is the token representing the transition being animated.
      */
-    void setRunningRemoteTransitionDelegate(in IBinder transition);
+    void setRunningRemoteTransitionDelegate(in IBinder transition, in @nullable IApplicationThread delegate);
 
     /**
      * Simulate inject touch event to trigger potential focus change in the server.

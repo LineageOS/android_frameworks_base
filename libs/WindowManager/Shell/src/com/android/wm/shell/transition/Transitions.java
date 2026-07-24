@@ -51,6 +51,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
+import android.app.IApplicationThread;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.ContentObserver;
@@ -696,10 +697,12 @@ public class Transitions implements RemoteCallable<Transitions>,
     }
 
     /** Boosts the process priority of remote animation player. */
-    public static void setRunningRemoteTransitionDelegate(IBinder transitionToken) {
+    public static void setRunningRemoteTransitionDelegate(IBinder transitionToken,
+            IApplicationThread delegate) {
         if (transitionToken == null) return;
         try {
-            ActivityTaskManager.getService().setRunningRemoteTransitionDelegate(transitionToken);
+            ActivityTaskManager.getService().setRunningRemoteTransitionDelegate(transitionToken,
+                    delegate);
         } catch (SecurityException e) {
             Log.e(TAG, "Unable to boost animation process. This should only happen"
                     + " during unit tests");
