@@ -22,8 +22,6 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothVolumeControl
 import android.content.ContentResolver
-import android.database.ContentObserver
-import android.provider.Settings
 import androidx.annotation.IntRange
 import com.android.internal.util.ConcurrentUtils
 import com.android.settingslib.bluetooth.BluetoothUtils
@@ -34,7 +32,6 @@ import com.android.settingslib.bluetooth.onBroadcastToUnicastFallbackGroupChange
 import com.android.settingslib.bluetooth.onProfileConnectionStateChanged
 import com.android.settingslib.bluetooth.onServiceStateChanged
 import com.android.settingslib.bluetooth.onSourceConnectedOrRemoved
-import com.android.settingslib.flags.Flags
 import com.android.settingslib.volume.data.repository.AudioSharingRepository.Companion.AUDIO_SHARING_VOLUME_MAX
 import com.android.settingslib.volume.data.repository.AudioSharingRepository.Companion.AUDIO_SHARING_VOLUME_MIN
 import com.android.settingslib.volume.shared.AudioSharingLogger
@@ -42,7 +39,6 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -126,42 +122,20 @@ class AudioSharingRepositoryImpl(
         }
             .stateIn(coroutineScope, SharingStarted.WhileSubscribed(), false)
 
-    private val primaryChange: Flow<Unit> = callbackFlow {
-        val callback =
-            object : ContentObserver(null) {
-                override fun onChange(selfChange: Boolean) {
-                    launch { send(Unit) }
-                }
-            }
-        contentResolver.registerContentObserver(
-            Settings.Secure.getUriFor(BluetoothUtils.getPrimaryGroupIdUriForBroadcast()),
-            false,
-            callback
-        )
-        awaitClose { contentResolver.unregisterContentObserver(callback) }
-    }
-
     override val primaryGroupId: StateFlow<Int> =
-        if (Flags.adoptPrimaryGroupManagementApiV2()) {
-            isAudioSharingProfilesReady.flatMapLatest { ready ->
-                if (ready) {
-                    btManager.profileManager.leAudioProfile.onBroadcastToUnicastFallbackGroupChanged
-                        .onStart {
-                            emit(
-                                btManager.profileManager
-                                    .leAudioProfile.broadcastToUnicastFallbackGroup
-                            )
-                        }
-                        .flowOn(backgroundCoroutineContext)
-                } else {
-                    flowOf(BluetoothCsipSetCoordinator.GROUP_ID_INVALID)
-                }
+        isAudioSharingProfilesReady.flatMapLatest { ready ->
+            if (ready) {
+                btManager.profileManager.leAudioProfile.onBroadcastToUnicastFallbackGroupChanged
+                    .onStart {
+                        emit(
+                            btManager.profileManager
+                                .leAudioProfile.broadcastToUnicastFallbackGroup
+                        )
+                    }
+                    .flowOn(backgroundCoroutineContext)
+            } else {
+                flowOf(BluetoothCsipSetCoordinator.GROUP_ID_INVALID)
             }
-        } else {
-            primaryChange
-                .map { BluetoothUtils.getPrimaryGroupIdForBroadcast(contentResolver) }
-                .onStart { emit(BluetoothUtils.getPrimaryGroupIdForBroadcast(contentResolver)) }
-                .flowOn(backgroundCoroutineContext)
         }.stateIn(
             coroutineScope,
             SharingStarted.WhileSubscribed(),

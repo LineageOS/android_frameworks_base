@@ -161,15 +161,6 @@ flag {
     }
 }
 
-flag {
-    name: "adopt_primary_group_management_api_v2"
-    namespace: "cross_device_experiences"
-    description: "Adopt more Bluetooth LE broadcast primary group management APIs post launch"
-    bug: "381946931"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
     name: "audio_stream_play_pause_by_modify_source"
