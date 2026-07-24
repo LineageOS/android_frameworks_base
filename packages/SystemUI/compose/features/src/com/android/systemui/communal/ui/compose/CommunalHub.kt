@@ -2207,10 +2207,21 @@ private suspend fun moveItem(
 ) {
     viewModel.enableProgrammaticScroll()
     try {
+        val newIndexVisible = gridState.layoutInfo.isIndexVisible(newIndex)
+
+        val gridStateLastVisibleIndex =
+            gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: Int.MAX_VALUE
+        val willSwapWithFirstVisible = newIndex <= gridState.firstVisibleItemIndex
+        val willSwapWithLastVisible = newIndex >= gridStateLastVisibleIndex
+
         contentListState.swapItems(selectedIndex, newIndex)
         contentListState.onSaveList()
 
-        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == newIndex }) {
+        // Trigger a scroll to the new position if the previous item in that position was outside
+        // the viewport or if the new position is either at the beginning or at the end of the
+        // current visible items (this check is required because the new position of the selected
+        // item might be outside the viewport after the swap).
+        if (!newIndexVisible || willSwapWithFirstVisible || willSwapWithLastVisible) {
             gridState.animateScrollToItem(newIndex)
         }
     } finally {
