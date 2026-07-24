@@ -3568,6 +3568,9 @@ public final class SurfaceControl implements Parcelable {
         // later applied.
         @Nullable
         ArrayList<String> mCalls;
+        // A debug tag to identify this transaction, for use with SurfaceControlRegistry logs
+        @Nullable
+        String mDebugTag;
 
         Runnable mFreeNativeResources;
         private static final float[] INVALID_COLOR = {-1, -1, -1};
@@ -3613,6 +3616,25 @@ public final class SurfaceControl implements Parcelable {
                 SurfaceControlRegistry.getProcessInstance().checkCallStackDebugging(
                         "ctor", this, null, null);
             }
+        }
+
+        /**
+         * Sets a debug tag to be printed with relevant SurfaceControlRegistry logs.
+         */
+        @Hide
+        public void setDebugTag(@NonNull String tag) {
+            if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
+                mDebugTag = tag;
+            }
+        }
+
+        /**
+         * Returns the debug tag.
+         */
+        @Nullable
+        @Hide
+        public String getDebugTag() {
+            return mDebugTag;
         }
 
         /**

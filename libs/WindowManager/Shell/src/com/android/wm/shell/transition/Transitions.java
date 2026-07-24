@@ -2325,6 +2325,8 @@ public class Transitions implements RemoteCallable<Transitions>,
                 throws RemoteException {
             ProtoLog.v(WM_SHELL_TRANSITIONS, "onTransitionReady(transaction=%d)",
                     t.getId());
+            t.setDebugTag("startT_#" + transitionInfo.getDebugId());
+            finishT.setDebugTag("finishT_#" + transitionInfo.getDebugId());
             mMainExecutor.execute(() -> Transitions.this.onTransitionReady(
                     iBinder, transitionInfo, t, finishT));
         }
