@@ -43,6 +43,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.app.Activity;
 import android.app.ActivityManagerInternal;
+import android.app.ActivityOptions;
 import android.app.ActivityOptions.LaunchCookie;
 import android.app.AppOpsManager;
 import android.app.IProcessObserver;
@@ -2112,7 +2113,8 @@ public final class MediaProjectionManagerService extends SystemService
                             Slog.d(TAG, "Screen Recording [" + recorderComponent.getPackageName()
                                     + "]: Received status update: " + status);
                             if (status.status == Status.STATUS_SAVED
-                                    || status.status == Status.STATUS_CANCELLED) {
+                                    || status.status == Status.STATUS_CANCELLED
+                                    || status.status == Status.STATUS_NOT_SAVED) {
                                 cleanupScreenRecorderSession(currentConnection, outputUri,
                                         callingUid, recorderComponent.getPackageName());
 
@@ -2194,7 +2196,11 @@ public final class MediaProjectionManagerService extends SystemService
             int resultCode, @Nullable Intent fillInIntent) {
         if (completionIntent == null) return;
         try {
-            completionIntent.send(mContext, resultCode, fillInIntent);
+            ActivityOptions options = ActivityOptions.makeBasic();
+            options.setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+            completionIntent.send(mContext, resultCode, fillInIntent, null, null, null,
+                    options.toBundle());
         } catch (PendingIntent.CanceledException e) {
             Slog.w(TAG, "Screen Recording completion intent canceled", e);
         }
@@ -2236,7 +2242,7 @@ public final class MediaProjectionManagerService extends SystemService
                     callingUid,
                     recorderPackage,
                     ContentProvider.getUriWithoutUserId(outputUri),
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     ContentProvider.getUserIdFromUri(outputUri, callingUserId),
                     UserHandle.USER_SYSTEM
             );
@@ -2266,7 +2272,7 @@ public final class MediaProjectionManagerService extends SystemService
             getUgmInternal().revokeUriPermissionFromOwner(
                     getPermissionOwner(),
                     ContentProvider.getUriWithoutUserId(outputUri),
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     ContentProvider.getUserIdFromUri(outputUri, callingUserId),
                     recorderPackage,
                     UserHandle.USER_SYSTEM);
