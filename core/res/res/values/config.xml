@@ -1034,6 +1034,9 @@
     <!-- Default intensity level, in percentage, of color filter when activated. -->
     <integer name="config_colorFilterDefaultIntensity">40</integer>
 
+    <!-- Default color (RGB) of color filter when activated. -->
+    <integer name="config_colorFilterDefaultColor">0x0000FF</integer>
+
     <!-- Boolean indicating whether display white balance is supported. -->
     <bool name="config_displayWhiteBalanceAvailable">false</bool>
 

@@ -83,6 +83,84 @@ public class ColorFilterTintControllerTest {
     }
 
     @Test
+    public void setAndGetMatrix_withYellowSpectrumHue_appliesColorMatrix() {
+        // Yellow spectrum hue (60°) with 50% intensity (intensity = 50%, R = 255, G = 255, B = 0)
+        final int yellowWith50PercentIntensity = makeColorFilterInt(
+                /* intensityPercent= */ 50, /* r= */ 255, /* g= */ 255, /* b= */ 0);
+        mTintController.setMatrix(yellowWith50PercentIntensity);
+        mTintController.setActivated(true);
+
+        assertThat(mTintController.getMatrix()).usingTolerance(0.0001f)
+                .containsExactly(
+                        1.0f, 0.0f, 0.0f, 0.0f,
+                        0.0f, 1.0f, 0.0f, 0.0f,
+                        0.0f, 0.0f, 0.5f, 0.0f,
+                        0.0f, 0.0f, 0.0f, 1.0f)
+                .inOrder();
+    }
+
+    @Test
+    public void setAndGetMatrix_withPureWhite_appliesDefaultColor() {
+        // Pure White (R = 255, G = 255, B = 255) has saturation 0.0 < 0.95 and fails isPureHueColor
+        final int whiteColor = makeColorFilterInt(
+                /* intensityPercent= */ 100, /* r= */ 255, /* g= */ 255, /* b= */ 255);
+        mTintController.setMatrix(whiteColor);
+        mTintController.setActivated(true);
+
+        final int defaultIntensity = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_colorFilterDefaultIntensity);
+        final float expectedSuppression = 1.0f - (defaultIntensity / 100.0f);
+
+        assertThat(mTintController.getMatrix()).usingTolerance(0.0001f)
+                .containsExactly(
+                        expectedSuppression, 0.0f, 0.0f, 0.0f,
+                        0.0f, expectedSuppression, 0.0f, 0.0f,
+                        0.0f, 0.0f, 1.0f, 0.0f,
+                        0.0f, 0.0f, 0.0f, 1.0f)
+                .inOrder();
+    }
+
+    @Test
+    public void setAndGetMatrix_withPureBlack_appliesDefaultColor() {
+        // Pure Black (R = 0, G = 0, B = 0) has brightness 0.0 < 0.95 and fails isPureHueColor
+        final int blackColor = makeColorFilterInt(
+                /* intensityPercent= */ 100, /* r= */ 0, /* g= */ 0, /* b= */ 0);
+        mTintController.setMatrix(blackColor);
+        mTintController.setActivated(true);
+
+        final int defaultIntensity = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_colorFilterDefaultIntensity);
+        final float expectedSuppression = 1.0f - (defaultIntensity / 100.0f);
+
+        assertThat(mTintController.getMatrix()).usingTolerance(0.0001f)
+                .containsExactly(
+                        expectedSuppression, 0.0f, 0.0f, 0.0f,
+                        0.0f, expectedSuppression, 0.0f, 0.0f,
+                        0.0f, 0.0f, 1.0f, 0.0f,
+                        0.0f, 0.0f, 0.0f, 1.0f)
+                .inOrder();
+    }
+
+    @Test
+    public void setAndGetMatrix_withZeroColor_appliesDefaultColorAndIntensity() {
+        // When color is 0, fallback to default color (Blue, 0x0000FF) with default intensity (40%)
+        mTintController.setMatrix(0);
+        mTintController.setActivated(true);
+
+        final int defaultIntensity = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_colorFilterDefaultIntensity);
+        final float expectedSuppression = 1.0f - (defaultIntensity / 100.0f);
+
+        assertThat(mTintController.getMatrix()).usingTolerance(0.0001f)
+                .containsExactly(
+                        expectedSuppression, 0.0f, 0.0f, 0.0f,
+                        0.0f, expectedSuppression, 0.0f, 0.0f,
+                        0.0f, 0.0f, 1.0f, 0.0f,
+                        0.0f, 0.0f, 0.0f, 1.0f)
+                .inOrder();
+    }
+
+    @Test
     public void setAndGetMatrix_withZeroIntensity_appliesDefaultIntensity() {
         final int defaultIntensity = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_colorFilterDefaultIntensity);
