@@ -119,6 +119,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.notNull;
@@ -326,6 +327,9 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
                 true);
         Resources res = mContext.getResources();
         when(mPackageManager.getResourcesForApplication(anyString())).thenReturn(res);
+        Context mockUserContext = mock(Context.class);
+        when(mockUserContext.getPackageManager()).thenReturn(mPackageManager);
+        doReturn(mockUserContext).when(mContext).createContextAsUser(any(), anyInt());
 
         mContext.addMockSystemService(AppOpsManager.class, mAppOps);
         mContext.addMockSystemService(NotificationManager.class, mNotificationManager);
@@ -7073,6 +7077,38 @@ public class ZenModeHelperTest extends ModeBaseTestCase {
                 ruleId, CUSTOM_PKG_UID);
 
         assertThat(storedRule.getIconResId()).isEqualTo(0);
+    }
+
+    @Test
+    public void addRule_secondaryUser_looksUpIconInSecondaryUserContext() throws Exception {
+        int userId = 10;
+        UserHandle userHandle = UserHandle.of(userId);
+        mZenModeHelper.onUserSwitched(userId);
+
+        int resourceId = 555;
+        String resourceName = "com.android.server.notification:drawable/secondary_user_icon";
+
+        Context userContext = mock(Context.class);
+        PackageManager userPm = mock(PackageManager.class);
+        Resources userRes = mock(Resources.class);
+
+        doReturn(userContext).when(mContext).createContextAsUser(eq(userHandle), anyInt());
+        when(userContext.getPackageManager()).thenReturn(userPm);
+        when(userPm.getResourcesForApplication(anyString())).thenReturn(userRes);
+        when(userRes.getResourceName(resourceId)).thenReturn(resourceName);
+        when(userRes.getIdentifier(eq(resourceName), any(), any())).thenReturn(resourceId);
+
+        String ruleId = mZenModeHelper.addAutomaticZenRule(userHandle,
+                mContext.getPackageName(),
+                new AutomaticZenRule.Builder("Rule", CONDITION_ID).setIconResId(resourceId).build(),
+                ORIGIN_APP, "reason", CUSTOM_PKG_UID);
+        AutomaticZenRule storedRule = mZenModeHelper.getAutomaticZenRule(userHandle,
+                ruleId, CUSTOM_PKG_UID);
+
+        assertThat(storedRule).isNotNull();
+        assertThat(storedRule.getIconResId()).isEqualTo(resourceId);
+        verify(mContext, atLeastOnce()).createContextAsUser(eq(userHandle), anyInt());
+        verify(userPm, atLeastOnce()).getResourcesForApplication(eq(mContext.getPackageName()));
     }
 
     @Test
