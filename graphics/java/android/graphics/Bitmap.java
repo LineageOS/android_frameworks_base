@@ -574,6 +574,7 @@ public final class Bitmap implements Parcelable {
             mNinePatchChunk = null;
             mRecycled = true;
             mHardwareBuffer = null;
+            mGainmap = null;
             if (mRecycler != null) {
                 mRecycler.run();
                 mRecycler = null;
