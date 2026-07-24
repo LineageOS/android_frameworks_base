@@ -5852,88 +5852,90 @@ public class PackageParser {
             } else if (nodeName.equals("data")) {
                 sa = res.obtainAttributes(parser,
                         com.android.internal.R.styleable.AndroidManifestData);
-
-                String str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_mimeType, 0);
-                if (str != null) {
-                    try {
-                        outInfo.addDataType(str);
-                    } catch (IntentFilter.MalformedMimeTypeException e) {
-                        outError[0] = e.toString();
-                        sa.recycle();
-                        return false;
+                try {
+                    String str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_mimeType, 0);
+                    if (str != null) {
+                        try {
+                            outInfo.addDataType(str);
+                        } catch (IntentFilter.MalformedMimeTypeException e) {
+                            outError[0] = e.toString();
+                            return false;
+                        }
                     }
-                }
 
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_scheme, 0);
-                if (str != null) {
-                    outInfo.addDataScheme(str);
-                }
-
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_ssp, 0);
-                if (str != null) {
-                    outInfo.addDataSchemeSpecificPart(str, PatternMatcher.PATTERN_LITERAL);
-                }
-
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_sspPrefix, 0);
-                if (str != null) {
-                    outInfo.addDataSchemeSpecificPart(str, PatternMatcher.PATTERN_PREFIX);
-                }
-
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_sspPattern, 0);
-                if (str != null) {
-                    if (!allowGlobs) {
-                        outError[0] = "sspPattern not allowed here; ssp must be literal";
-                        return false;
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_scheme, 0);
+                    if (str != null) {
+                        outInfo.addDataScheme(str);
                     }
-                    outInfo.addDataSchemeSpecificPart(str, PatternMatcher.PATTERN_SIMPLE_GLOB);
-                }
 
-                String host = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_host, 0);
-                String port = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_port, 0);
-                if (host != null) {
-                    outInfo.addDataAuthority(host, port);
-                }
-
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_path, 0);
-                if (str != null) {
-                    outInfo.addDataPath(str, PatternMatcher.PATTERN_LITERAL);
-                }
-
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_pathPrefix, 0);
-                if (str != null) {
-                    outInfo.addDataPath(str, PatternMatcher.PATTERN_PREFIX);
-                }
-
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_pathPattern, 0);
-                if (str != null) {
-                    if (!allowGlobs) {
-                        outError[0] = "pathPattern not allowed here; path must be literal";
-                        return false;
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_ssp, 0);
+                    if (str != null) {
+                        outInfo.addDataSchemeSpecificPart(str, PatternMatcher.PATTERN_LITERAL);
                     }
-                    outInfo.addDataPath(str, PatternMatcher.PATTERN_SIMPLE_GLOB);
-                }
 
-                str = sa.getNonConfigurationString(
-                        com.android.internal.R.styleable.AndroidManifestData_pathAdvancedPattern, 0);
-                if (str != null) {
-                    if (!allowGlobs) {
-                        outError[0] = "pathAdvancedPattern not allowed here; path must be literal";
-                        return false;
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_sspPrefix, 0);
+                    if (str != null) {
+                        outInfo.addDataSchemeSpecificPart(str, PatternMatcher.PATTERN_PREFIX);
                     }
-                    outInfo.addDataPath(str, PatternMatcher.PATTERN_ADVANCED_GLOB);
-                }
 
-                sa.recycle();
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_sspPattern, 0);
+                    if (str != null) {
+                        if (!allowGlobs) {
+                            outError[0] = "sspPattern not allowed here; ssp must be literal";
+                            return false;
+                        }
+                        outInfo.addDataSchemeSpecificPart(str, PatternMatcher.PATTERN_SIMPLE_GLOB);
+                    }
+
+                    String host = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_host, 0);
+                    String port = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_port, 0);
+                    if (host != null) {
+                        outInfo.addDataAuthority(host, port);
+                    }
+
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_path, 0);
+                    if (str != null) {
+                        outInfo.addDataPath(str, PatternMatcher.PATTERN_LITERAL);
+                    }
+
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_pathPrefix, 0);
+                    if (str != null) {
+                        outInfo.addDataPath(str, PatternMatcher.PATTERN_PREFIX);
+                    }
+
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable.AndroidManifestData_pathPattern, 0);
+                    if (str != null) {
+                        if (!allowGlobs) {
+                            outError[0] = "pathPattern not allowed here; path must be literal";
+                            return false;
+                        }
+                        outInfo.addDataPath(str, PatternMatcher.PATTERN_SIMPLE_GLOB);
+                    }
+
+                    str = sa.getNonConfigurationString(
+                            com.android.internal.R.styleable
+                                    .AndroidManifestData_pathAdvancedPattern, 0);
+                    if (str != null) {
+                        if (!allowGlobs) {
+                            outError[0] =
+                                    "pathAdvancedPattern not allowed here; path must be literal";
+                            return false;
+                        }
+                        outInfo.addDataPath(str, PatternMatcher.PATTERN_ADVANCED_GLOB);
+                    }
+                } finally {
+                    sa.recycle();
+                }
                 XmlUtils.skipCurrentTag(parser);
             } else if (!RIGID_PARSER) {
                 Slog.w(TAG, "Unknown element under <intent-filter>: "

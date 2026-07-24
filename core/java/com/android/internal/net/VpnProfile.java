@@ -329,12 +329,17 @@ public final class VpnProfile implements Cloneable, Parcelable {
             // Assign null directly if the ikeTunConParams field is empty.
             if (values.length >= 28 && values[27].length() != 0) {
                 final Parcel parcel = Parcel.obtain();
-                final byte[] bytes = HexDump.hexStringToByteArray(values[27]);
-                parcel.unmarshall(bytes, 0, bytes.length);
-                parcel.setDataPosition(0);
-                final PersistableBundle bundle = (PersistableBundle) parcel.readValue(
-                        PersistableBundle.class.getClassLoader());
-                tempIkeTunConnParams = TunnelConnectionParamsUtils.fromPersistableBundle(bundle);
+                try {
+                    final byte[] bytes = HexDump.hexStringToByteArray(values[27]);
+                    parcel.unmarshall(bytes, 0, bytes.length);
+                    parcel.setDataPosition(0);
+                    final PersistableBundle bundle = (PersistableBundle) parcel.readValue(
+                            PersistableBundle.class.getClassLoader());
+                    tempIkeTunConnParams =
+                            TunnelConnectionParamsUtils.fromPersistableBundle(bundle);
+                } finally {
+                    parcel.recycle();
+                }
             } else {
                 tempIkeTunConnParams = null;
             }
@@ -469,9 +474,13 @@ public final class VpnProfile implements Cloneable, Parcelable {
             final PersistableBundle bundle =
                     TunnelConnectionParamsUtils.toPersistableBundle(ikeTunConnParams);
             final Parcel parcel = Parcel.obtain();
-            parcel.writeValue(bundle);
-            final byte[] bytes = parcel.marshall();
-            builder.append(VALUE_DELIMITER).append(HexDump.toHexString(bytes));
+            try {
+                parcel.writeValue(bundle);
+                final byte[] bytes = parcel.marshall();
+                builder.append(VALUE_DELIMITER).append(HexDump.toHexString(bytes));
+            } finally {
+                parcel.recycle();
+            }
         } else {
             builder.append(VALUE_DELIMITER).append("");
         }
