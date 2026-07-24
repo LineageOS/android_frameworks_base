@@ -16,7 +16,7 @@
 *   **Process Isolation & Reuse**: By default executes test classes in worker subprocesses that are reused across test classes within the same module (`--process-reuse` default) to minimize JVM startup overhead while preserving module-level isolation. You can specify `--no-process-reuse` to spawn a completely fresh JVM subprocess per test class if strict class-level isolation is required.
 *   **Parallel Execution (Sharding)**: Run multiple test classes concurrently using a configurable number of threads (`--sharding`). **Essential for performance**, as parallel execution overcomes the JVM startup overhead of per-class isolation.
 *   **JUnit 3/4 Support**: Automatically discovers and runs both JUnit 3 and JUnit 4 tests within a test JAR.
-*   **Target Filtering**: Supports running specific classes or even specific methods using the `MODULE:CLASS#METHOD` syntax.
+*   **Target Filtering**: Supports running specific packages, classes, or even specific methods using the `MODULE[:PACKAGE_OR_CLASS[#METHOD]]` syntax.
 *   **Robust Crash Detection**: Automatically detects JVM crashes in test subprocesses and highlights them in red, pointing directly to the log.
 *   **Isolated Logging**: Subprocess output (stdout/stderr) for each test class is captured in a dedicated log file under a unique run directory.
 *   **Smart Coloring**:
@@ -42,7 +42,7 @@ source <(ravenrunner --bash-completion)
 ## Usage
 
 ```
-ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
+ravenrunner [OPTIONS] TEST-MODULE[:PACKAGE_OR_CLASS[#METHOD]] [TEST-MODULE ...]
 ```
 
 
@@ -70,6 +70,11 @@ ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 Run a whole test module with default settings:
 ```bash
 ravenrunner RavenwoodMinimumTest
+```
+
+Run all test classes in a package (subpackages included):
+```bash
+ravenrunner FrameworksCoreTestsRavenwood:android.view.autofill
 ```
 
 Run a test module with 4 parallel threads and show log paths:

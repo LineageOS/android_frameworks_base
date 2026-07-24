@@ -94,8 +94,7 @@ public class TestScanner {
                                 findTestClasses(jarFile, mRuntimeClassLoader);
                         int matchCount = 0;
                         for (String testClass : testClasses) {
-                            if (target.mClassName != null && !testClass.equals(target.mClassName)
-                                    && !testClass.endsWith("." + target.mClassName)) {
+                            if (!matchesClassOrPackage(testClass, target.mClassName)) {
                                 continue;
                             }
                             localTasks.add(new Ravenrunner.TestTask(
@@ -149,5 +148,24 @@ public class TestScanner {
         return testClasses.stream()
                 .map(Class::getName)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Checks whether a test class matches the given target class or package filter.
+     *
+     * @param testClass Fully-qualified name of the test class.
+     * @param targetClass The filter specified by the user (nullable).
+     * @return True if targetClass is null or if testClass matches targetClass as an exact class,
+     *         class suffix, or package/subpackage prefix.
+     */
+    static boolean matchesClassOrPackage(String testClass, String targetClass) {
+        if (targetClass == null) {
+            return true;
+        }
+        if (testClass.equals(targetClass) || testClass.endsWith("." + targetClass)) {
+            return true;
+        }
+        String packagePrefix = targetClass.endsWith(".") ? targetClass : targetClass + ".";
+        return testClass.startsWith(packagePrefix) || testClass.contains("." + packagePrefix);
     }
 }

@@ -33,7 +33,7 @@ public class CommandLineParserTest {
         assertEquals(1, parser.getTargets().size());
         assertEquals("MyTestModule", parser.getTargets().get(0).mModuleName);
         int expectedDefaultSharding = "1".equals(System.getenv("RAVENRUNNER_TESTING"))
-                ? 1 : Math.min(Runtime.getRuntime().availableProcessors(), 50);
+                ? 1 : Math.min(Runtime.getRuntime().availableProcessors(), 20);
         assertEquals(expectedDefaultSharding, parser.getSharding());
         assertTrue(parser.shouldBuild());
         assertTrue(parser.shouldRun());
