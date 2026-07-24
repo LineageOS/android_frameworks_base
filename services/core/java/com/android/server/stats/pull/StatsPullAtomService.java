@@ -5046,7 +5046,7 @@ public class StatsPullAtomService extends SystemService {
             pulledData.add(FrameworkStatsLog.buildStatsEvent(
                     FrameworkStatsLog.KEYSTORE2_KEY_CREATION_PER_UID, atom.uid, atom.security_level,
                     atom.algorithm, atom.user_auth_type, atom.attestation_requested,
-                    atomWrapper.count));
+                    atomWrapper.count, atom.auth_timeout));
         }
         return StatsManager.PULL_SUCCESS;
     }
