@@ -37,9 +37,16 @@ In addition to the above, some of the **secondary goals** are:
   "screen" or "page" that is as large as the container. Scenes can be
   navigated between / transition to/from. To learn more, please see
   [this section](#Defining-a-scene).
-* **Element** (or "UI element") a single unit of UI within a scene. One scene
+* **Overlay** a special type of scene rendered above (on the z-axis) the current
+  scene. One or more overlays can be displayed on top of any scene without replacing the underlying
+  scene (for example: the `Bouncer` overlay or Dual Shade overlays).
+* **Element** (or "UI element") a single unit of UI within a scene or overlay. One scene or overlay
   can arrange multiple elements within a layout structure.
-* **Transition** the gradual switching from one scene to another scene. There
+* **Content View-Model** a view-model providing UI state and UI event-handling logic to render
+  and update the UI of a scene or overlay.
+* **Action View-Model** a view-model providing mappings between user actions (like swipe
+  gestures or back actions) and destination scenes or overlays.
+* **Transition** the gradual switching from one scene/overlay to another. There
   are two kinds: [user-driven](#Scene-navigation) and
   [automatic](#Automatic-scene-transitions) scene transitions.
 * **Transition animation** the set of UI effects that occurs while/during a
@@ -47,65 +54,72 @@ In addition to the above, some of the **secondary goals** are:
   the scene. To learn more, please see
   [this section](#Scene-transition-animations).
 * **Scene container** (or just "container") the root piece of UI (typically a
-  `@Composable` function) that sets up all the scenes, their transitions, etc.
+  `@Composable` function) that sets up all the scenes, overlays, their transitions, etc.
   To learn more, please see [this section](#Scene-container).
 * **Container configuration** (or just "configuration") the collection of
-  scenes and some added information about the desired behavior of a
+  scenes, overlays, and some added information about the desired behavior of a
   container. To learn more, please see
   [this section](#Scene-container-configuration).
 
 ## Enabling the framework
 
-As of the end of 2023, the scene framework is under development; as such, it is
-disabled by default. For those who are interested in a preview, please follow
-the instructions below to turn it on.
+As of the 26Q3 release of Android, the scene framework is enabled by default. That said, it's still possible to disable its feature flag to return the system to the legacy version of System UI but this isn't recommended because we intend to delete that code in the 27Q1 release.
 
-NOTE: in case these instructions become stale and don't actually enable the
-framework, please make sure `SceneContainerFlag.isEnabled` in the
+In code, `SceneContainerFlag.isEnabled` in
 [`SceneContainerFlag.kt`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/flag/SceneContainerFlag.kt)
-file evaluates to `true`.
-
-1. Set a collection of **aconfig flags** to `true` by running the following
-   commands:
-   ```console
-   $ adb shell aflags enable com.android.systemui.keyguard_wm_state_refactor --immediate
-   $ adb shell aflags enable com.android.systemui.scene_container --immediate
-   ```
-2. **Restart** System UI by issuing the following command:
-   ```console
-   $ adb shell am crash com.android.systemui
-   ```
-3. **Verify** that the scene framework was turned on. There are two ways to do this:
-
-   *(a)* look for the sash/ribbon UI in the bottom-right corner of the
-   display: ![ribbon](imgs/ribbon.png)
-
-   NOTE: this will be removed proper to the actual release of the framework.
-
-   *(b)* look in logcat, see the "Checking if the framework is enabled" section below.
-
-### Checking if the framework is enabled
-
-Look for the log statements from the framework:
-
-```console
-$ adb logcat -s SceneFramework
-```
+is used to gate framework logic.
 
 ### Disabling the framework
 
-To **disable** the framework, simply turn off the main aconfig flag:
+To **disable** the framework, turn off the main aconfig flag:
 
 ```console
 $ adb shell aflags unset com.android.systemui.scene_container --immediate
 ```
 
-## Defining a scene
+### Enabling the framework
 
-By default, the framework ships with fully functional scenes as enumerated
-[here](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/model/Scenes.kt).
-Should a variant owner or OEM want to replace or add a new scene, they could do so by defining their
-own scene. This section describes how to do that.
+If disabled, to re-enable the main **aconfig flag**:
+
+1. Enable the main **aconfig flag**:
+   ```console
+   $ adb shell aflags enable com.android.systemui.scene_container --immediate
+   ```
+2. **Restart** System UI:
+   ```console
+   $ adb shell am crash com.android.systemui
+   ```
+3. **Check** whether the framework is enabled via dumpsys:
+   ```console
+   $ adb shell dumpsys activity service com.android.systemui/.SystemUIService SceneContainerStartable | grep isEnabled
+   ```
+
+### Checking logcat output
+
+Look for log statements from the framework or enable verbose buffer logging:
+
+```console
+$ adb shell cmd statusbar echo -b SceneFramework:verbose
+$ adb logcat -s SceneFramework
+```
+
+### Writing unit tests
+
+To control the framework state in unit tests:
+* Use `@EnableSceneContainer` on test methods or classes that require the Scene Framework to be enabled.
+* Use `@DisableSceneContainer` on test methods testing legacy code paths that are bypassed when the Scene Framework is enabled.
+
+## Defining a scene or overlay
+
+By default, the framework ships with fully functional scenes enumerated in
+[`Scenes.kt`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/model/Scenes.kt)
+and overlays enumerated in
+[`Overlays.kt`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/model/Overlays.kt).
+Should a variant owner or OEM want to replace or add a new scene or overlay, they can do so by defining their own.
+
+Each scene or overlay provides a top-level `@Composable` function declaring its UI and usually (not a requirement) relies on two separate view-models:
+1. **Content View-Model**: Provides all state needed to keep the scene UI up to date and logic to handle user input and events.
+2. **User Actions View-Model**: Provides a mapping between user actions (like swiping or back gesture) and destination scenes or overlays.
 
 Each scene is defined as an implementation of the
 [`Scene`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/scene/ui/composable/Scene.kt)
@@ -115,7 +129,7 @@ interface, which has three parts:
    [`SceneKey`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/model/Scenes.kt)
    that uniquely identifies that scene.
 2. The `userActions` `Flow` returns the (potentially ever-changing) set of navigation edges to other
-   content, based on user-actions, which is how the navigation graph is defined (see
+   content or overlays, based on user actions (see
    [the Scene navigation](#Scene-navigation) section for more).
 3. The `Content` function which uses
    [Jetpack Compose](https://developer.android.com/jetpack/compose) to declare the UI itself.
@@ -131,8 +145,8 @@ For example:
 @SysUISingleton class YourScene @Inject constructor( /* your dependencies here */ ) : Scene {
     override val key = SceneKey.YourScene
 
-    override val userActions: StateFlow<Map<UserAction, SceneModel>> =
-        MutableStateFlow<Map<UserAction, SceneModel>>(
+    override val userActions: StateFlow<Map<UserAction, UserActionResult>> =
+        MutableStateFlow<Map<UserAction, UserActionResult>>(
             mapOf(
                 // This is where scene navigation is defined, more on that below.
             )
@@ -247,20 +261,19 @@ scene to its final bounds in the destination scene.
 ## Scene container
 
 To set up a scene framework instance, a scene container must be declared. This
-is the root of an entire scene graph that puts together the scenes, their
+is the root of an entire scene graph that puts together the scenes, overlays, their
 transitions, and the configuration. The container is then added to a parent
 `@Composable` or `View` so it can be displayed.
 
-The default scene container in System UI is defined in the
-[`SceneContainer.kt` file](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/scene/ui/composable/SceneContainer.kt).
+The default scene container in System UI is defined in
+[`SceneContainer.kt`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/scene/ui/composable/SceneContainer.kt)
+and driven by [`SceneContainerViewModel`](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/ui/viewmodel/SceneContainerViewModel.kt).
 
 ### Scene container configuration
 
-The `SceneContainer` function is passed a few parameters including a view-model
-and a set of scenes. The exact details of what gets passed in depends on the
+The `SceneContainer` function is passed parameters including its view-model and the configured set of scenes and overlays. The exact details of what gets passed in depend on the
 [`SceneContainerConfig` object](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/model/SceneContainerConfig.kt)
-which is injected into the Dagger dependency graph
-[here](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/scene/shared/model/SceneContainerConfigModule.kt).
+which is injected into the Dagger dependency graph.
 
 ## Automatic scene transitions
 
