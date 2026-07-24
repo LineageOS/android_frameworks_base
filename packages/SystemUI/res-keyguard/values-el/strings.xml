@@ -59,7 +59,7 @@
     <string name="kg_wrong_pin" msgid="4160978845968732624">"Λανθασμένο PIN"</string>
     <string name="kg_wrong_pin_try_again" msgid="3129729383303430190">"Λάθος PIN. Δοκιμάστε ξανά."</string>
     <string name="kg_wrong_input_try_fp_suggestion" msgid="3143861542242024833">"Εναλλακτικά, ξεκλειδώστε με δακτυλικό αποτύπωμα"</string>
-    <string name="kg_fp_not_recognized" msgid="5183108260932029241">"Δεν αναγν. το δακτ. αποτ."</string>
+    <string name="kg_fp_not_recognized" msgid="5183108260932029241">"Δεν αναγνωρίστηκε το δακτυλικό αποτύπωμα"</string>
     <string name="bouncer_face_not_recognized" msgid="1666128054475597485">"Το πρόσωπο δεν αναγνωρίστ."</string>
     <string name="kg_bio_try_again_or_pin" msgid="4752168242723808390">"Δοκιμάστε ξανά ή εισαγάγετε το PIN"</string>
     <string name="kg_bio_try_again_or_password" msgid="1473132729225398039">"Δοκιμάστε ξανά ή εισαγάγετε τον κωδικό πρόσβασης"</string>
@@ -91,7 +91,7 @@
     <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Έχετε δοκιμάσει ήδη αυτό το μοτίβο. Δοκιμάστε κάποιο άλλο."</string>
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Έχετε δοκιμάσει ήδη αυτόν τον κωδικό πρόσβασης. Δοκιμάστε κάποιον άλλο."</string>
     <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Υπερβολικά πολλές προσπάθειες με εσφαλμένο μοτίβο"</string>
-    <string name="kg_primary_auth_locked_out_password" msgid="6170245108400198659">"Υπερβολικά πολλές προσπάθειες με εσφαλ. κωδ. πρόσβ."</string>
+    <string name="kg_primary_auth_locked_out_password" msgid="6170245108400198659">"Πάρα πολλές προσπάθειες με λάθος κωδικό."</string>
     <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Πάρα πολλές προσπάθειες με λανθασμένο PIN\nΜάθετε περισσότερα στο <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Πάρα πολλές προσπάθειες με λανθασμένο μοτίβο\nΜάθετε περισσότερα στο <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
     <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Πάρα πολλές προσπάθειες με λανθ. κωδ. πρόσβασης\nΜάθετε περισσότερα στο <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
