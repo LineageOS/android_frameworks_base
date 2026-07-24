@@ -33,8 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.Dumpable
 import com.android.systemui.classifier.Classifier
 import com.android.systemui.dagger.SysUISingleton
@@ -71,6 +69,8 @@ import com.android.systemui.util.boundsOnScreen
 import com.android.systemui.util.kotlin.collectDirect
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import java.io.PrintWriter
 import javax.inject.Inject
 import javax.inject.Named
@@ -120,7 +120,7 @@ constructor(
     private val composeView =
         ComposeView(context).apply {
             repeatWhenAttached {
-                lifecycleScope.launch {
+                sysuiLifecycleScope.launch {
                     repeatOnLifecycle(Lifecycle.State.CREATED) {
                         initOnBackPressedDispatcherOwner(this@repeatWhenAttached.lifecycle)
                         setComposeContent(this@apply)
