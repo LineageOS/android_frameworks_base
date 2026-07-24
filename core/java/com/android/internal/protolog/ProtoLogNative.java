@@ -153,7 +153,12 @@ public final class ProtoLogNative {
                 }
             }
 
-            log(stacktrace, level, tag, message, mask, args.length, primitiveArgs, stringArgs);
+            if (stacktrace != null) {
+                logWithThrowable(stacktrace, level, tag, message, mask, args.length, primitiveArgs,
+                                stringArgs);
+            } else {
+                log(level, tag, message, mask, args.length, primitiveArgs, stringArgs);
+            }
         } finally {
             if (useSharedBuffer) {
                 buffer.mInUse = false;
@@ -241,8 +246,12 @@ public final class ProtoLogNative {
                 }
             }
 
-            log(stacktrace, level, tag, messageHash, paramsMask, args.length, primitiveArgs,
-                stringArgs);
+            if (stacktrace != null) {
+                logWithThrowable(stacktrace, level, tag, messageHash, paramsMask, args.length,
+                                primitiveArgs, stringArgs);
+            } else {
+                log(level, tag, messageHash, paramsMask, args.length, primitiveArgs, stringArgs);
+            }
         } finally {
             if (useSharedBuffer) {
                 buffer.mInUse = false;
@@ -297,7 +306,7 @@ public final class ProtoLogNative {
      * The parameter types in args are defined by paramsMask.
      */
     @FastNative
-    private static native void log(@Nullable String stacktrace, int level, @NonNull String group,
+    private static native void log(int level, @NonNull String group,
             @NonNull String message, long paramsMask, int argCount, long[] primitiveArgs,
             Object[] stringArgs);
 
@@ -306,9 +315,25 @@ public final class ProtoLogNative {
      * The parameter types in args are defined by paramsMask.
      */
     @FastNative
-    private static native void log(@Nullable String stacktrace, int level, @NonNull String group,
+    private static native void log(int level, @NonNull String group,
             long messageHash, long paramsMask, int argCount, long[] primitiveArgs,
             Object[] stringArgs);
+
+    /**
+     * Native log implementation for messages with stacktraces.
+     */
+    @FastNative
+    private static native void logWithThrowable(@NonNull String stacktrace, int level,
+            @NonNull String group, @NonNull String message, long paramsMask, int argCount,
+            long[] primitiveArgs, Object[] stringArgs);
+
+    /**
+     * Native log implementation for messages with stacktraces.
+     */
+    @FastNative
+    private static native void logWithThrowable(@NonNull String stacktrace, int level,
+            @NonNull String group, long messageHash, long paramsMask, int argCount,
+            long[] primitiveArgs, Object[] stringArgs);
 
     /**
      * Set whether logging calls on the current thread should route to the test datasource.
