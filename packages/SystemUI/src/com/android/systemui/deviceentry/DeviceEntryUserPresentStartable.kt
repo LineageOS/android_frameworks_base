@@ -33,6 +33,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.util.InitializationChecker
 import com.android.systemui.util.kotlin.pairwise
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,7 @@ constructor(
     private val powerInteractor: PowerInteractor,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
     private val keyguardInteractor: KeyguardInteractor,
+    private val initializationChecker: InitializationChecker,
 ) : CoreStartable {
 
     private val lock = Any()
@@ -81,8 +83,11 @@ constructor(
             backgroundScope.launch {
                 deviceProvisioningInteractor.isDeviceProvisioned.pairwise().collect {
                     (wasProvisioned, isDeviceProvisioned) ->
-                    if (!wasProvisioned && isDeviceProvisioned
-                        && keyguardInteractor.isSystemReady.value) {
+                    if (
+                        !wasProvisioned &&
+                            isDeviceProvisioned &&
+                            keyguardInteractor.isSystemReady.value
+                    ) {
                         sendUserPresentBroadcast()
                     }
                 }
@@ -130,14 +135,16 @@ constructor(
         }
 
         val currentUserId = selectedUserInteractor.getSelectedUserId()
-        val currentUser = UserHandle(currentUserId)
-        for (profileId in userManager.getProfileIdsWithDisabled(currentUser.identifier)) {
-            context.sendBroadcastAsUser(
-                USER_PRESENT_INTENT,
-                UserHandle.of(profileId),
-                null,
-                USER_PRESENT_INTENT_OPTIONS,
-            )
+        if (initializationChecker.initializeComponents()) {
+            // protected broadcast should only be sent for the main process
+            for (profileId in userManager.getProfileIdsWithDisabled(currentUserId)) {
+                context.sendBroadcastAsUser(
+                    USER_PRESENT_INTENT,
+                    UserHandle.of(profileId),
+                    null,
+                    USER_PRESENT_INTENT_OPTIONS,
+                )
+            }
         }
         lockPatternUtils.userPresent(currentUserId)
     }
