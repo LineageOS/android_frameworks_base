@@ -16,9 +16,11 @@
 
 package com.android.platform.test.ravenwood.ravenrunner;
 
+import org.junit.internal.builders.IgnoredClassRunner;
 import org.junit.runner.Description;
 import org.junit.runner.JUnitCore;
 import org.junit.runner.Result;
+import org.junit.runner.Runner;
 import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 
@@ -29,6 +31,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.annotation.Annotation;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -101,6 +104,33 @@ public class SubprocessRunner {
         }
     }
 
+    static boolean shouldSkipClass(Runner runner) {
+        if (runner instanceof IgnoredClassRunner) {
+            // Class is ignored.
+            return true;
+        }
+
+        // If the test class description has any annotation whose class name starts with
+        // "ClassIgnored", we also skip this test.
+        // This is to handle @DisabledOnRavenwood cleanly. Without this logic, we'd still execute
+        // the test class and have its method throws AssumptionFailedException,
+        // which would show up as "skipped" in the test result, which is noisy.
+        // We treat it as if the class is ignored, in which case it won't show up in the result.
+        //
+        // See more on b/462198969.
+        Description desc = runner.getDescription();
+        if (desc != null && desc.getAnnotations() != null) {
+            for (Annotation annot : desc.getAnnotations()) {
+                if (annot != null
+                        && annot.annotationType().getSimpleName().startsWith("ClassIgnored")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private static void runSingleTest(String moduleName, String className, String methodName,
             BufferedWriter writer, boolean suppressProcessEvents) {
         try {
@@ -117,7 +147,26 @@ public class SubprocessRunner {
                 request = org.junit.runner.Request.aClass(testClass);
             }
 
-            core.run(request);
+            Runner runner = request.getRunner();
+            if (shouldSkipClass(runner)) {
+                if (!suppressProcessEvents) {
+                    sendEvent(writer, String.format(
+                            "{\"event\":\"process-start\", \"module\":\"%s\"}", moduleName));
+                }
+                sendEvent(writer, String.format(
+                        "{\"event\":\"class-start\", \"module\":\"%s\", \"class\":\"%s\"}",
+                        moduleName, className));
+                sendEvent(writer, String.format(
+                        "{\"event\":\"class-finish\", \"module\":\"%s\", \"class\":\"%s\"}",
+                        moduleName, className));
+                if (!suppressProcessEvents) {
+                    sendEvent(writer, String.format(
+                            "{\"event\":\"process-finish\", \"module\":\"%s\"}", moduleName));
+                }
+                return;
+            }
+
+            core.run(runner);
         } catch (ClassNotFoundException e) {
             System.err.println("Class not found: " + className);
             if (suppressProcessEvents) {

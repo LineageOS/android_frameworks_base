@@ -117,6 +117,14 @@ run_scenario "Package Filtering" \
     RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual \
     -t --no-progress --colors --no-process-reuse
 
+# Scenario 3C: Hide Disabled Tests via RAVENWOOD_HIDE_DISABLED_TESTS & RAVENWOOD_FILTER_REGEX
+(
+    RAVENWOOD_HIDE_DISABLED_TESTS=1 RAVENWOOD_FILTER_REGEX=".*Test2A" \
+    run_scenario "Hide Disabled Tests with Filter Regex" \
+        RavenRunnerRavenTest2 \
+        -t --no-progress --colors --no-process-reuse
+)
+
 # Scenario 4: Run specific test method
 run_scenario "Method Filtering" \
     RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass \
