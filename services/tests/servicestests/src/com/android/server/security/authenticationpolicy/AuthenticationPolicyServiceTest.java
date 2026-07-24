@@ -55,7 +55,6 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 
 import android.annotation.SuppressLint;
 import android.app.KeyguardManager;
-import android.companion.DeviceId;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -701,9 +700,6 @@ public class AuthenticationPolicyServiceTest {
     @Test
     @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
     public void testCreateCrossDeviceAuthenticationRequestForCaller_success() throws Exception {
-        DeviceId deviceId = new DeviceId.Builder()
-            .setCustomId("device_id")
-            .build();
         ICreateCrossDeviceAuthenticationCallback callback =
                 mock(ICreateCrossDeviceAuthenticationCallback.class);
 
@@ -711,25 +707,22 @@ public class AuthenticationPolicyServiceTest {
                 .thenReturn(new String[]{"com.example.app"});
 
         IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
-        binder.createCrossDeviceAuthenticationRequestForCaller(deviceId, callback);
+        binder.createCrossDeviceAuthenticationRequestForCaller("obfuscated_device_id", callback);
 
         verify(mAgentAuthService).createCrossDeviceAuthenticationRequest(
-                eq(deviceId), eq("com.example.app"), eq(callback));
+                eq("obfuscated_device_id"), eq("com.example.app"), eq(callback));
     }
 
     @Test
     @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
     public void testCreateCrossDeviceAuthenticationRequestForCaller_unknownPackage_callsOnError() throws Exception {
-        DeviceId deviceId = new DeviceId.Builder()
-                .setCustomId("device_id")
-                .build();
         ICreateCrossDeviceAuthenticationCallback callback =
                 mock(ICreateCrossDeviceAuthenticationCallback.class);
 
         when(mPackageManager.getPackagesForUid(anyInt())).thenReturn(null);
 
         IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
-        binder.createCrossDeviceAuthenticationRequestForCaller(deviceId, callback);
+        binder.createCrossDeviceAuthenticationRequestForCaller("obfuscated_device_id", callback);
 
         verify(callback).onError(
                 eq(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE), any());

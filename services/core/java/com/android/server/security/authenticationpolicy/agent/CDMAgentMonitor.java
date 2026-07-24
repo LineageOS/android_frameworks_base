@@ -161,17 +161,36 @@ public class CDMAgentMonitor {
      */
     public void sendInitiateAuthMessage(@NonNull DeviceId deviceId, @NonNull byte[] payload)
             throws CrossDeviceAuthenticationException {
-        Slog.v(TAG, "sendInitiateAuthMessage: " + deviceId);
+        Slog.v(TAG, "sendInitiateAuthMessage");
 
         final AssociationInfo association =
                 mDeviceManager.getAssociationByDeviceId(mUserId, deviceId);
         if (association == null) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                    "No companion association found for remote device: " + deviceId);
+                    "No companion association found for remote DeviceId");
         }
 
         sendPayloadOrQueueTransport(association.getId(), payload);
+    }
+
+    /**
+     * Sends a cross-device payload to the remote device associated with obfuscatedDeviceId,
+     * queuing if transport is detached.
+     */
+    public void sendInitiateAuthMessage(@NonNull String obfuscatedDeviceId, @NonNull byte[] payload)
+            throws CrossDeviceAuthenticationException {
+        Slog.v(TAG, "sendInitiateAuthMessage");
+
+        final AssociationInfo associationInfo =
+                mDeviceManager.getAssociationByObfuscatedId(mUserId, obfuscatedDeviceId);
+        if (associationInfo == null || associationInfo.getDeviceId() == null) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "No companion association found for remote ObfuscatedDeviceId");
+        }
+
+        sendPayloadOrQueueTransport(associationInfo.getId(), payload);
     }
 
     /**
