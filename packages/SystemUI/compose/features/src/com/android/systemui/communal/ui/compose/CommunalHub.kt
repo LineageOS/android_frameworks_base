@@ -2405,7 +2405,7 @@ data class WidgetSizeInfo(val minHeightPx: Int, val maxHeightPx: Int) {
     }
 }
 
-private fun CommunalContentModel.getSpanOrMax(maxSpan: Int) = size.span.coerceAtMost(maxSpan)
+private fun CommunalContentModel.getSpanOrMax(maxSpan: Int) = size.span.coerceIn(1, maxSpan)
 
 private fun IntRect.percentOverlap(other: IntRect): Float {
     val intersection = intersect(other)
