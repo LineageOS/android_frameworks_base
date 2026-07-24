@@ -45,7 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private const val HOVER_DELAY_MS = 2000L
+private const val HOVER_DELAY_MS = 200L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
