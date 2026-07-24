@@ -586,7 +586,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                             && allowBackground) {
                         // Use the overview background as the background for the animation
                         final Context uiContext = ActivityThread.currentActivityThread()
-                                .getSystemUiContext();
+                                .getSystemUiContext(displayId);
                         backgroundColorForTransition =
                                 uiContext.getColor(R.color.overview_background);
                     }
