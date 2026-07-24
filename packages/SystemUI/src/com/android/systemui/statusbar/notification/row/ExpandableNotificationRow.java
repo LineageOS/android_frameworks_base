@@ -284,7 +284,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private String mAppName;
     private NotificationRebindingTracker mRebindingTracker;
     private FalsingManager mFalsingManager;
-    private ImageView mDismissButton;
+    private NotificationDismissButton mDismissButton;
     private Runnable mHideDismissButtonRunnable;
 
     /**
@@ -1853,6 +1853,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             l.reinflate();
             l.reInflateViews();
         }
+
+        if (mDismissButton != null) {
+            mDismissButton.reinflate();
+        }
+
         if (!getEntryAdapter().isViewBacked()) {
             return;
         }
