@@ -124,7 +124,7 @@ public class PowerGroup {
 
         long dimDuration = INVALID_TIMEOUT;
         long screenOffTimeout = INVALID_TIMEOUT;
-        if (mGroupId != Display.DEFAULT_DISPLAY_GROUP) {
+        if (!isDefaultOrAdjacentGroup()) {
             VirtualDeviceManagerInternal vdm =
                     LocalServices.getService(VirtualDeviceManagerInternal.class);
             if (vdm != null) {
