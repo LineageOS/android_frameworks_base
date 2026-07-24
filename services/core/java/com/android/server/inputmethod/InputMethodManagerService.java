@@ -1583,7 +1583,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     void registerImeRequestedChangedListener() {
         mWindowManagerInternal.setOnImeRequestedChangedListener(
                 (windowToken, imeVisible, statsToken) -> {
-                    if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                    if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()
+                            || Flags.moveImeRequestedChangedListenerToImmsHandler()) {
                         mHandler.post(() -> {
                             if (imeVisible) {
                                 showCurrentInputInternal(
