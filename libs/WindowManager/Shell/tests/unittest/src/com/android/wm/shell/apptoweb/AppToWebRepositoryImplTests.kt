@@ -127,11 +127,7 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
         val callbackCaptor = argumentCaptor<LauncherApps.Callback>()
         verify(launcherApps).registerCallback(callbackCaptor.capture())
         launcherAppsCallback = callbackCaptor.firstValue
-        whenever(
-                mockResources.getStringArray(
-                    R.array.config_appToWebFirstRunPromptExemptPackages
-                )
-            )
+        whenever(mockResources.getStringArray(R.array.config_appToWebFirstRunPromptExemptPackages))
             .thenReturn(emptyArray<String>())
     }
 
@@ -468,6 +464,47 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
 
         assertFalse(appToWebRepository.shouldShowFirstRunPrompt(exemptTaskInfo))
         assertTrue(appToWebRepository.shouldShowFirstRunPrompt(nonExemptTaskInfo))
+    }
+
+    @Test
+    fun firstRunPrompt_ackedOriginalTopPackageAfterTaskMutates() {
+        val originalBasePackage = "org.base"
+        val originalTopPackage = "org.top"
+        val newBasePackage = "org.new.base"
+        val newTopPackage = "org.new.top"
+
+        // 1. Create a task with the original activities
+        val task =
+            createTaskInfo().apply {
+                taskId = TEST_TASK_ID + 10
+                baseActivity = ComponentName(originalBasePackage, "")
+                topActivity = ComponentName(originalTopPackage, "")
+                capturedLink = TEST_CAPTURED_URI
+            }
+
+        // 2. Decide to show the prompt (this caches the original topPackage in the repo)
+        assertTrue(appToWebRepository.shouldShowFirstRunPrompt(task))
+
+        // 3. Mutate the task's activities to simulate the user navigating before ACKing
+        task.baseActivity = ComponentName(newBasePackage, "")
+        task.topActivity = ComponentName(newTopPackage, "")
+
+        // 4. Ack the prompt. This should use the cached original topPackage,
+        //    rather than the new mutated packages.
+        appToWebRepository.onFirstRunPromptAcked(task)
+
+        // 5. Create another task with the original base/top activity
+        val anotherTask =
+            createTaskInfo().apply {
+                taskId = TEST_TASK_ID + 11
+                baseActivity = ComponentName(originalBasePackage, "")
+                topActivity = ComponentName(originalTopPackage, "")
+                capturedLink = TEST_CAPTURED_URI
+            }
+
+        // 6. It should return false because we correctly acked the original top package,
+        //    despite the fact that the original task had changed by the time we acked.
+        assertFalse(appToWebRepository.shouldShowFirstRunPrompt(anotherTask))
     }
 
     @Test

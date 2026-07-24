@@ -75,6 +75,7 @@ class AppToWebRepositoryImpl(
     private val appToWebShellCommandHandler = AppToWebShellCommandHandler(this, shellController)
 
     private var appToWebDataByTask = SparseArray<TaskAppToWebData>()
+    private val firstRunPromptTargetPackageByTaskId = SparseArray<String>()
     private val firstRunPromptShownByTaskId = mutableSetOf<Int>()
     private val firstRunPromptSuppressedByTaskId = mutableSetOf<Int>()
     private var firstRunPromptAckedPackagesByUserId: MutableMap<Int, MutableSet<String>> =
@@ -149,6 +150,7 @@ class AppToWebRepositoryImpl(
             taskInfo.taskId,
         )
         appToWebDataByTask.remove(taskInfo.taskId)
+        firstRunPromptTargetPackageByTaskId.remove(taskInfo.taskId)
         firstRunPromptShownByTaskId.remove(taskInfo.taskId)
         firstRunPromptSuppressedByTaskId.remove(taskInfo.taskId)
     }
@@ -339,6 +341,7 @@ class AppToWebRepositoryImpl(
             taskInfo,
             topPackageName,
         )
+        firstRunPromptTargetPackageByTaskId.put(taskInfo.taskId, topPackageName)
         return true
     }
 
@@ -359,7 +362,16 @@ class AppToWebRepositoryImpl(
     }
 
     override fun onFirstRunPromptAcked(taskInfo: RunningTaskInfo) {
-        val packageName = taskInfo.baseActivity?.packageName ?: return
+        val packageName =
+            firstRunPromptTargetPackageByTaskId.get(taskInfo.taskId)
+                ?: taskInfo.topActivity?.packageName
+                ?: return
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "First run prompt acknowledged for task %s, package=%s",
+            taskInfo,
+            packageName,
+        )
         firstRunPromptAckedPackagesByUserId.putIfAbsent(taskInfo.userId, mutableSetOf())
         checkNotNull(firstRunPromptAckedPackagesByUserId[taskInfo.userId]) {
                 "firstRunPromptAckedPackagesByUserId must be non-null for userId ${taskInfo.userId}"
