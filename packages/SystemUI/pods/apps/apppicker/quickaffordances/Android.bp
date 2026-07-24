@@ -46,9 +46,6 @@ android_library {
     name: "com.android.systemui.apps.apppicker.quickaffordances_dagger",
     defaults: ["sysui_dagger"],
     manifest: "AndroidManifest.xml",
-    visibility: [
-        "//frameworks/base/packages/SystemUI/pods/bundle/phone",
-    ],
     static_libs: [
         // go/keep-sorted start
         "androidx.activity_activity",
@@ -60,4 +57,5 @@ android_library {
         "com.android.systemui.apps.apppicker.quickaffordances_main",
         // go/keep-sorted end
     ],
+    visibility: ["//frameworks/base/packages/SystemUI/pods/bundle/phone"],
 }
