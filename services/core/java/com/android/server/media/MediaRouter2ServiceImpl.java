@@ -1705,10 +1705,16 @@ class MediaRouter2ServiceImpl {
             manager.mLastSessionCreationRequest = null;
         } else {
             String defaultRouteId = userHandler.getSystemProvider().getDefaultRoute().getId();
-            if (route.isSystemRoute()
+            boolean isSystemProviderRoute =
+                    Flags.enableSystemRoutingPermissionCheckFix()
+                            ? TextUtils.equals(
+                                    route.getProviderId(),
+                                    userHandler.getSystemProvider().getUniqueId())
+                            : route.isSystemRoute();
+            if (isSystemProviderRoute
                     && !routerRecord.hasSystemRoutingPermission()
                     && !TextUtils.equals(route.getId(), defaultRouteId)) {
-                Slog.w(TAG, "MODIFY_AUDIO_ROUTING permission is required to transfer to" + route);
+                Slog.w(TAG, "MODIFY_AUDIO_ROUTING permission is required to transfer to " + route);
                 mMediaRouterMetricLogger.logOperationFailure(
                         EVENT_TYPE_CREATE_SESSION,
                         MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_PERMISSION_DENIED,
@@ -1843,7 +1849,13 @@ class MediaRouter2ServiceImpl {
 
         UserHandler userHandler = routerRecord.mUserRecord.mHandler;
         String defaultRouteId = userHandler.getSystemProvider().getDefaultRoute().getId();
-        if (route.isSystemRoute()
+        boolean isSystemProviderRoute =
+                Flags.enableSystemRoutingPermissionCheckFix()
+                        ? TextUtils.equals(
+                        route.getProviderId(),
+                        userHandler.getSystemProvider().getUniqueId())
+                        : route.isSystemRoute();
+        if (isSystemProviderRoute
                 && !routerRecord.hasSystemRoutingPermission()
                 && !TextUtils.equals(route.getId(), defaultRouteId)) {
             userHandler.sendMessage(
