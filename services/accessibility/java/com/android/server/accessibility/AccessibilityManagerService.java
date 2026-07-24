@@ -8037,6 +8037,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     /**
+     * Returns true if AccessibilityInputFilter is installed and ready to receive injected events.
+     */
+    protected boolean canInjectInputEvents() {
+        return waitForInputFilterInstalled();
+    }
+
+    /**
      * Returns true if the input filter is installed before time-out. This method should not be
      * called on the main thread as it can block.
      */
