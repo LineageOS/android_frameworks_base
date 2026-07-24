@@ -537,14 +537,23 @@ public final class QuotaController extends StateController {
     public QuotaController(@NonNull JobSchedulerService service,
             @NonNull BackgroundJobsController backgroundJobsController,
             @NonNull ConnectivityController connectivityController) {
+        this(service, backgroundJobsController, connectivityController,
+                AppSchedulingModuleThread.get().getLooper());
+    }
+
+    @VisibleForTesting
+    QuotaController(@NonNull JobSchedulerService service,
+            @NonNull BackgroundJobsController backgroundJobsController,
+            @NonNull ConnectivityController connectivityController,
+            @NonNull Looper looper) {
         super(service);
-        mHandler = new QcHandler(AppSchedulingModuleThread.get().getLooper());
+        mHandler = new QcHandler(looper);
         mAlarmManager = mContext.getSystemService(AlarmManager.class);
         mQcConstants = new QcConstants();
         mBackgroundJobsController = backgroundJobsController;
         mConnectivityController = connectivityController;
         mInQuotaAlarmQueue =
-                new InQuotaAlarmQueue(mContext, AppSchedulingModuleThread.get().getLooper());
+                new InQuotaAlarmQueue(mContext, looper);
 
         // Set up the app standby bucketing tracker
         AppStandbyInternal appStandby = LocalServices.getService(AppStandbyInternal.class);
@@ -555,7 +564,6 @@ public final class QuotaController extends StateController {
 
         PowerAllowlistInternal pai = LocalServices.getService(PowerAllowlistInternal.class);
         pai.registerTempAllowlistChangeListener(new TempAllowlistTracker());
-
         try {
             ActivityManager.getService().registerUidObserver(new QcUidObserver(),
                     ActivityManager.UID_OBSERVER_PROCSTATE,
