@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.thenIf
-import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.smartspace.SmartspaceInteractionHandler
 import com.android.systemui.communal.ui.compose.extensions.consumeHorizontalDragGestures
@@ -172,22 +171,15 @@ constructor(
 
                 val bottomAreaPlaceable = bottomAreaMeasurable?.measure(noMinConstraints)
 
-                val communalGridMaxHeight: Int
-                val communalGridPositionY: Int
-                if (Flags.communalResponsiveGrid()) {
-                    val communalGridVerticalMargin =
-                        if (lockIconBounds == null) {
-                            0
-                        } else {
-                            constraints.maxHeight - lockIconBounds.top
-                        }
-                    // Use even top and bottom margin for grid to be centered in maxHeight (window)
-                    communalGridMaxHeight = constraints.maxHeight - communalGridVerticalMargin * 2
-                    communalGridPositionY = communalGridVerticalMargin
-                } else {
-                    communalGridMaxHeight = lockIconBounds?.top ?: constraints.maxHeight
-                    communalGridPositionY = 0
-                }
+                val communalGridVerticalMargin =
+                    if (lockIconBounds == null) {
+                        0
+                    } else {
+                        constraints.maxHeight - lockIconBounds.top
+                    }
+                // Use even top and bottom margin for grid to be centered in maxHeight (window)
+                val communalGridMaxHeight = constraints.maxHeight - communalGridVerticalMargin * 2
+                val communalGridPositionY = communalGridVerticalMargin
                 val communalGridPlaceable =
                     communalGridMeasurable.measure(
                         noMinConstraints.copy(maxHeight = communalGridMaxHeight)

@@ -33,7 +33,6 @@ import android.widget.RemoteViews
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
-import com.android.systemui.Flags.FLAG_COMMUNAL_RESPONSIVE_GRID
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.SysuiTestCase
@@ -175,86 +174,6 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(widgetContent!![2].appWidgetId).isEqualTo(3)
         }
 
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
-    @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun smartspaceDynamicSizing_oneCard_fullSize() =
-        testSmartspaceDynamicSizing(
-            totalTargets = 1,
-            expectedSizes = listOf(CommunalContentSize.FixedSize.FULL),
-        )
-
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
-    @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun smartspace_dynamicSizing_twoCards_halfSize() =
-        testSmartspaceDynamicSizing(
-            totalTargets = 2,
-            expectedSizes =
-                listOf(CommunalContentSize.FixedSize.HALF, CommunalContentSize.FixedSize.HALF),
-        )
-
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
-    @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun smartspace_dynamicSizing_threeCards_thirdSize() =
-        testSmartspaceDynamicSizing(
-            totalTargets = 3,
-            expectedSizes =
-                listOf(
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                ),
-        )
-
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
-    @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun smartspace_dynamicSizing_fourCards_threeThirdSizeAndOneFullSize() =
-        testSmartspaceDynamicSizing(
-            totalTargets = 4,
-            expectedSizes =
-                listOf(
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.FULL,
-                ),
-        )
-
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
-    @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun smartspace_dynamicSizing_fiveCards_threeThirdAndTwoHalfSize() =
-        testSmartspaceDynamicSizing(
-            totalTargets = 5,
-            expectedSizes =
-                listOf(
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.HALF,
-                    CommunalContentSize.FixedSize.HALF,
-                ),
-        )
-
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
-    @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun smartspace_dynamicSizing_sixCards_allThirdSize() =
-        testSmartspaceDynamicSizing(
-            totalTargets = 6,
-            expectedSizes =
-                listOf(
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                    CommunalContentSize.FixedSize.THIRD,
-                ),
-        )
 
     private fun testSmartspaceDynamicSizing(
         totalTargets: Int,
@@ -309,9 +228,7 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(umoContent?.size).isEqualTo(0)
         }
 
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
     @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
     fun ongoing_shouldOrderAndSizeByTimestamp() =
         kosmos.runTest {
             // Keyguard showing, and tutorial completed.
@@ -338,15 +255,15 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(ongoingContent?.size).isEqualTo(4)
             assertThat(ongoingContent?.get(0)?.key)
                 .isEqualTo(CommunalContentModel.KEY.smartspace("timer3"))
-            assertThat(ongoingContent?.get(0)?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
+            assertThat(ongoingContent?.get(0)?.size).isEqualTo(CommunalContentSize.Responsive(1))
             assertThat(ongoingContent?.get(1)?.key)
                 .isEqualTo(CommunalContentModel.KEY.smartspace("timer2"))
-            assertThat(ongoingContent?.get(1)?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
+            assertThat(ongoingContent?.get(1)?.size).isEqualTo(CommunalContentSize.Responsive(1))
             assertThat(ongoingContent?.get(2)?.key).isEqualTo(CommunalContentModel.KEY.umo())
-            assertThat(ongoingContent?.get(2)?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
+            assertThat(ongoingContent?.get(2)?.size).isEqualTo(CommunalContentSize.Responsive(1))
             assertThat(ongoingContent?.get(3)?.key)
                 .isEqualTo(CommunalContentModel.KEY.smartspace("timer1"))
-            assertThat(ongoingContent?.get(3)?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
+            assertThat(ongoingContent?.get(3)?.size).isEqualTo(CommunalContentSize.Responsive(1))
         }
 
     @Test
@@ -897,58 +814,7 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
     fun resizeWidget_withoutUpdatingOrder() =
-        kosmos.runTest {
-            val userInfos = listOf(MAIN_USER_INFO)
-            fakeUserRepository.setUserInfos(userInfos)
-            fakeUserTracker.set(userInfos = userInfos, selectedUserIndex = 0)
-
-            // Widgets available.
-            fakeCommunalWidgetRepository.addWidget(
-                appWidgetId = 1,
-                userId = MAIN_USER_INFO.id,
-                rank = 0,
-                spanY = CommunalContentSize.FixedSize.HALF.span,
-            )
-            fakeCommunalWidgetRepository.addWidget(
-                appWidgetId = 2,
-                userId = MAIN_USER_INFO.id,
-                rank = 1,
-                spanY = CommunalContentSize.FixedSize.HALF.span,
-            )
-            fakeCommunalWidgetRepository.addWidget(
-                appWidgetId = 3,
-                userId = MAIN_USER_INFO.id,
-                rank = 2,
-                spanY = CommunalContentSize.FixedSize.HALF.span,
-            )
-
-            val widgetContent by collectLastValue(underTest.widgetContent)
-
-            assertThat(widgetContent?.map { it.appWidgetId to it.size })
-                .containsExactly(
-                    1 to CommunalContentSize.FixedSize.HALF,
-                    2 to CommunalContentSize.FixedSize.HALF,
-                    3 to CommunalContentSize.FixedSize.HALF,
-                )
-                .inOrder()
-
-            underTest.resizeWidget(2, CommunalContentSize.FixedSize.FULL.span, emptyMap())
-
-            // Widget 2 should have been resized to FULL
-            assertThat(widgetContent?.map { it.appWidgetId to it.size })
-                .containsExactly(
-                    1 to CommunalContentSize.FixedSize.HALF,
-                    2 to CommunalContentSize.FixedSize.FULL,
-                    3 to CommunalContentSize.FixedSize.HALF,
-                )
-                .inOrder()
-        }
-
-    @Test
-    @EnableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun resizeWidget_withoutUpdatingOrder_responsive() =
         kosmos.runTest {
             val userInfos = listOf(MAIN_USER_INFO)
             fakeUserRepository.setUserInfos(userInfos)
@@ -997,62 +863,7 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
     fun resizeWidget_andUpdateOrder() =
-        kosmos.runTest {
-            val userInfos = listOf(MAIN_USER_INFO)
-            fakeUserRepository.setUserInfos(userInfos)
-            fakeUserTracker.set(userInfos = userInfos, selectedUserIndex = 0)
-
-            // Widgets available.
-            fakeCommunalWidgetRepository.addWidget(
-                appWidgetId = 1,
-                userId = MAIN_USER_INFO.id,
-                rank = 0,
-                spanY = CommunalContentSize.FixedSize.HALF.span,
-            )
-            fakeCommunalWidgetRepository.addWidget(
-                appWidgetId = 2,
-                userId = MAIN_USER_INFO.id,
-                rank = 1,
-                spanY = CommunalContentSize.FixedSize.HALF.span,
-            )
-            fakeCommunalWidgetRepository.addWidget(
-                appWidgetId = 3,
-                userId = MAIN_USER_INFO.id,
-                rank = 2,
-                spanY = CommunalContentSize.FixedSize.HALF.span,
-            )
-
-            val widgetContent by collectLastValue(underTest.widgetContent)
-
-            assertThat(widgetContent?.map { it.appWidgetId to it.size })
-                .containsExactly(
-                    1 to CommunalContentSize.FixedSize.HALF,
-                    2 to CommunalContentSize.FixedSize.HALF,
-                    3 to CommunalContentSize.FixedSize.HALF,
-                )
-                .inOrder()
-
-            underTest.resizeWidget(
-                2,
-                CommunalContentSize.FixedSize.FULL.span,
-                mapOf(2 to 0, 1 to 1),
-            )
-
-            // Widget 2 should have been resized to FULL and moved to the front of the list
-            assertThat(widgetContent?.map { it.appWidgetId to it.size })
-                .containsExactly(
-                    2 to CommunalContentSize.FixedSize.FULL,
-                    1 to CommunalContentSize.FixedSize.HALF,
-                    3 to CommunalContentSize.FixedSize.HALF,
-                )
-                .inOrder()
-        }
-
-    @Test
-    @EnableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID)
-    fun resizeWidget_andUpdateOrder_responsive() =
         kosmos.runTest {
             val userInfos = listOf(MAIN_USER_INFO)
             fakeUserRepository.setUserInfos(userInfos)
@@ -1118,7 +929,6 @@ class CommunalInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
             return FlagsParameterization.allCombinationsOf(
-                FLAG_COMMUNAL_RESPONSIVE_GRID,
                 FLAG_GLANCEABLE_HUB_V2,
             )
         }

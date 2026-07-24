@@ -27,7 +27,6 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_BOUNCER_UI_REVAMP
 import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
-import com.android.systemui.Flags.FLAG_COMMUNAL_RESPONSIVE_GRID
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_DIRECT_EDIT_MODE
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
@@ -241,100 +240,93 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                 .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
         }
 
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
     @Test
     @DisableFlags(
-        FLAG_COMMUNAL_RESPONSIVE_GRID,
         FLAG_GLANCEABLE_HUB_V2,
         FLAG_MEDIA_CONTROLS_IN_COMPOSE,
         FLAG_SCENE_CONTAINER,
     )
-    fun ongoingContent_umoAndOneTimer_sizedAppropriately() =
-        kosmos.runTest {
-            // Widgets available.
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
+    fun ongoingContent_umoAndOneTimer_sizedAppropriately() = kosmos.runTest {
+        // Widgets available.
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
 
-            // Smartspace available.
-            fakeCommunalSmartspaceRepository.setTimers(
-                listOf(
-                    CommunalSmartspaceTimer(
-                        smartspaceTargetId = "target",
-                        createdTimestampMillis = 0L,
-                        remoteViews = Mockito.mock(RemoteViews::class.java),
-                    )
+        // Smartspace available.
+        fakeCommunalSmartspaceRepository.setTimers(
+            listOf(
+                CommunalSmartspaceTimer(
+                    smartspaceTargetId = "target",
+                    createdTimestampMillis = 0L,
+                    remoteViews = Mockito.mock(RemoteViews::class.java),
                 )
             )
+        )
 
-            // Media playing.
-            fakeCommunalMediaRepository.mediaActive()
+        // Media playing.
+        fakeCommunalMediaRepository.mediaActive()
 
-            val communalContent by collectLastValue(underTest.communalContent)
+        val communalContent by collectLastValue(underTest.communalContent)
 
-            // One timer, UMO, two widgets, and cta.
-            assertThat(communalContent?.size).isEqualTo(5)
+        // One timer, UMO, two widgets, and cta.
+        assertThat(communalContent?.size).isEqualTo(5)
 
-            val timer = communalContent?.get(0)
-            val umo = communalContent?.get(1)
+        val timer = communalContent?.get(0)
+        val umo = communalContent?.get(1)
 
-            assertThat(timer).isInstanceOf(CommunalContentModel.Smartspace::class.java)
-            assertThat(umo).isInstanceOf(CommunalContentModel.Umo::class.java)
+        assertThat(timer).isInstanceOf(CommunalContentModel.Smartspace::class.java)
+        assertThat(umo).isInstanceOf(CommunalContentModel.Umo::class.java)
 
-            assertThat(timer?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
-            assertThat(umo?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
-        }
+        assertThat(timer?.size).isEqualTo(CommunalContentSize.Responsive(1))
+        assertThat(umo?.size).isEqualTo(CommunalContentSize.Responsive(1))
+    }
 
-    /** TODO(b/378171351): Handle ongoing content in responsive grid. */
     @Test
     @DisableFlags(
-        FLAG_COMMUNAL_RESPONSIVE_GRID,
         FLAG_GLANCEABLE_HUB_V2,
         FLAG_MEDIA_CONTROLS_IN_COMPOSE,
         FLAG_SCENE_CONTAINER,
     )
-    fun ongoingContent_umoAndTwoTimers_sizedAppropriately() =
-        kosmos.runTest {
-            // Widgets available.
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
+    fun ongoingContent_umoAndTwoTimers_sizedAppropriately() = kosmos.runTest {
+        // Widgets available.
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
 
-            // Smartspace available.
-            fakeCommunalSmartspaceRepository.setTimers(
-                listOf(
-                    CommunalSmartspaceTimer(
-                        smartspaceTargetId = "target",
-                        createdTimestampMillis = 0L,
-                        remoteViews = Mockito.mock(RemoteViews::class.java),
-                    ),
-                    CommunalSmartspaceTimer(
-                        smartspaceTargetId = "target",
-                        createdTimestampMillis = 0L,
-                        remoteViews = Mockito.mock(RemoteViews::class.java),
-                    ),
-                )
+        // Smartspace available.
+        fakeCommunalSmartspaceRepository.setTimers(
+            listOf(
+                CommunalSmartspaceTimer(
+                    smartspaceTargetId = "target",
+                    createdTimestampMillis = 0L,
+                    remoteViews = Mockito.mock(RemoteViews::class.java),
+                ),
+                CommunalSmartspaceTimer(
+                    smartspaceTargetId = "target",
+                    createdTimestampMillis = 0L,
+                    remoteViews = Mockito.mock(RemoteViews::class.java),
+                ),
             )
+        )
 
-            // Media playing.
-            fakeCommunalMediaRepository.mediaActive()
+        // Media playing.
+        fakeCommunalMediaRepository.mediaActive()
 
-            val communalContent by collectLastValue(underTest.communalContent)
+        val communalContent by collectLastValue(underTest.communalContent)
 
-            // Two timers, UMO, two widgets, and cta.
-            assertThat(communalContent?.size).isEqualTo(6)
+        // Two timers, UMO, two widgets, and cta.
+        assertThat(communalContent?.size).isEqualTo(6)
 
-            val timer1 = communalContent?.get(0)
-            val timer2 = communalContent?.get(1)
-            val umo = communalContent?.get(2)
+        val timer1 = communalContent?.get(0)
+        val timer2 = communalContent?.get(1)
+        val umo = communalContent?.get(2)
 
-            assertThat(timer1).isInstanceOf(CommunalContentModel.Smartspace::class.java)
-            assertThat(timer2).isInstanceOf(CommunalContentModel.Smartspace::class.java)
-            assertThat(umo).isInstanceOf(CommunalContentModel.Umo::class.java)
+        assertThat(timer1).isInstanceOf(CommunalContentModel.Smartspace::class.java)
+        assertThat(timer2).isInstanceOf(CommunalContentModel.Smartspace::class.java)
+        assertThat(umo).isInstanceOf(CommunalContentModel.Umo::class.java)
 
-            // One full-sized timer and a half-sized timer and half-sized UMO.
-            assertThat(timer1?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
-            assertThat(timer2?.size).isEqualTo(CommunalContentSize.FixedSize.HALF)
-            assertThat(umo?.size).isEqualTo(CommunalContentSize.FixedSize.FULL)
-        }
+        assertThat(timer1?.size).isEqualTo(CommunalContentSize.Responsive(1))
+        assertThat(timer2?.size).isEqualTo(CommunalContentSize.Responsive(1))
+        assertThat(umo?.size).isEqualTo(CommunalContentSize.Responsive(1))
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
@@ -1128,7 +1120,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(FLAG_COMMUNAL_RESPONSIVE_GRID)
+            return FlagsParameterization.allCombinationsOf()
                 .andSceneContainer()
         }
     }
