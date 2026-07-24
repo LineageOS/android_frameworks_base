@@ -20,7 +20,7 @@ import android.app.Service
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.lifecycleScope
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -30,7 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 abstract class ComponentService : Service(), LifecycleOwner {
 
     val coroutineScope: CoroutineScope
-        get() = lifecycleScope
+        get() = sysuiLifecycleScope
 
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry

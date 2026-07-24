@@ -21,12 +21,12 @@ import android.os.IBinder
 import android.os.RemoteException
 import android.util.Log
 import androidx.lifecycle.LifecycleService
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -53,7 +53,7 @@ constructor(
             }
 
             override fun dismissKeyguard(callback: IOnDoneCallback) {
-                lifecycleScope.launch("IScreenshotProxy#dismissKeyguard") {
+                sysuiLifecycleScope.launch("IScreenshotProxy#dismissKeyguard") {
                     executeAfterDismissing(callback)
                 }
             }
