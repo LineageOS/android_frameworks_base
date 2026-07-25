@@ -17,6 +17,8 @@
 
 package android.os;
 
+import android.os.ParcelFileDescriptor;
+
 /** @hide */
 interface IPermissionController {
     boolean checkPermission(String permission, int pid, int uid);
@@ -24,4 +26,5 @@ interface IPermissionController {
     String[] getPackagesForUid(int uid);
     boolean isRuntimePermission(String permission);
     int getPackageUid(String packageName, int flags);
+    ParcelFileDescriptor getPermissionInvalidationCacheFd();
 }

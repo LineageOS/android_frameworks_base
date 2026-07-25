@@ -7168,6 +7168,19 @@ public class ActivityManagerService extends IActivityManager.Stub
                 return -1;
             }
         }
+
+        @Override
+        public ParcelFileDescriptor getPermissionInvalidationCacheFd() {
+            if (!android.os.binder.flags.Flags.invalidatePermissionCacheFix()) {
+                return null;
+            }
+            try {
+                PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+                return pmi.getPermissionInvalidationCacheFd();
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to get permission cache FD", e);
+            }
+        }
     }
 
     class IntentFirewallInterface implements IntentFirewall.AMSInterface {

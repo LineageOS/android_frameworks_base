@@ -23,22 +23,33 @@ import static com.android.compatibility.common.util.ShellUtils.runShellCommand;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import static java.lang.reflect.Modifier.isFinal;
 import static java.lang.reflect.Modifier.isPublic;
 import static java.lang.reflect.Modifier.isStatic;
 
+import android.Manifest;
 import android.app.AppGlobals;
 import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
+import android.os.IBinder;
+import android.os.IPermissionController;
+import android.os.ParcelFileDescriptor;
 import android.os.Process;
+import android.os.ServiceManager;
+import android.os.SharedMemory;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.Postsubmit;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -53,6 +64,7 @@ import org.junit.After;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -60,6 +72,7 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -79,6 +92,9 @@ public class PackageManagerServiceTest {
 
     private IPackageManager mIPackageManager;
     private UiAutomation mUiAutomation;
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -721,7 +737,7 @@ public class PackageManagerServiceTest {
         final File testApk = new File(TEST_DATA_PATH, TEST_APP_APK);
         runShellCommand("pm install " + testApk);
         mUiAutomation.adoptShellPermissionIdentity(
-                android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
+                Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
 
         try {
             // 1. Change state to DISABLED
@@ -763,5 +779,40 @@ public class PackageManagerServiceTest {
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0,
                     UserHandle.myUserId(), PACKAGE_NAME);
         });
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.os.binder.flags.Flags.FLAG_INVALIDATE_PERMISSION_CACHE_FIX)
+    public void testPermissionInvalidationCacheNative() throws Exception {
+        IBinder binder = ServiceManager.getService("permission");
+        IPermissionController pc = IPermissionController.Stub.asInterface(binder);
+        assertNotNull("IPermissionController must be registered", pc);
+
+        ParcelFileDescriptor pfd = pc.getPermissionInvalidationCacheFd();
+        assertNotNull("getPermissionInvalidationCacheFd should return a valid FD", pfd);
+
+        try (SharedMemory sharedMemory = SharedMemory.fromFileDescriptor(pfd)) {
+            assertNotNull(sharedMemory);
+            ByteBuffer buffer = sharedMemory.mapReadOnly();
+            // Read initial state
+            int initialVersion = buffer.getInt(0);
+
+            // Trigger invalidation by changing a component setting via Binder IPC
+            mUiAutomation.adoptShellPermissionIdentity(
+                    Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
+            try {
+                mIPackageManager.setComponentEnabledSetting(
+                        new ComponentName(PACKAGE_NAME, "DummyClass"),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0,
+                        UserHandle.myUserId(), PACKAGE_NAME);
+            } catch (IllegalArgumentException e) {
+                // Expected if the component doesn't actually exist
+            }
+
+            // Read next state
+            int newVersion = buffer.getInt(0);
+            assertTrue("The invalidation cache integer should increment",
+                    newVersion > initialVersion);
+        }
     }
 }
