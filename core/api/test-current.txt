@@ -3704,8 +3704,10 @@ package android.service.personalcontext.insight {
     method public int describeContents();
     method @NonNull public android.service.personalcontext.insight.ContextInsight getContextInsight();
     method @NonNull public static <T extends java.util.Collection<android.service.personalcontext.insight.ContextInsight>> T unwrapInto(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsightWrapper>, @NonNull T);
+    method @NonNull public static <T extends java.util.Collection<I>, I extends android.service.personalcontext.insight.ContextInsight> T unwrapInto(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsightWrapper>, @NonNull T, @NonNull Class<I>);
     method @NonNull public static java.util.List<android.service.personalcontext.insight.ContextInsight> unwrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsightWrapper>);
-    method @NonNull public static java.util.List<android.service.personalcontext.insight.ContextInsightWrapper> wrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsight>);
+    method @NonNull public static <T extends android.service.personalcontext.insight.ContextInsight> java.util.List<T> unwrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsightWrapper>, @NonNull Class<T>);
+    method @NonNull public static java.util.List<android.service.personalcontext.insight.ContextInsightWrapper> wrapList(@NonNull java.util.Collection<? extends android.service.personalcontext.insight.ContextInsight>);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.ContextInsightWrapper> CREATOR;
   }
