@@ -124,7 +124,6 @@ public class AnimationUtilsTest {
     public void testAnimationTimeMethods() {
         AnimationUtils.AnimationTime time = AnimationUtils.getAnimationTime();
         assertNotNull(time);
-        assertTrue(time.getCurrent() >= 0);
         assertTrue(time.getCurrentNanos() >= 0);
         assertTrue(time.getLastVsyncNanos() >= 0);
         assertTrue(time.elapsedSinceAnimationStart() >= 0);

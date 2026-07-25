@@ -1353,6 +1353,8 @@ public final class Choreographer {
                 Trace.traceBegin(Trace.TRACE_TAG_VIEW, message);
             }
 
+            AnimationUtils.lockAnimationClockNoAnimationTick(frameTimeNanos);
+
             mFrameInfo.markInputHandlingStart();
             doCallbacks(Choreographer.CALLBACK_INPUT);
 
@@ -1366,6 +1368,7 @@ public final class Choreographer {
             doCallbacks(Choreographer.CALLBACK_COMMIT);
         } finally {
             mInDoFrameCallback = false;
+            AnimationUtils.unlockAnimationClock();
             mAnimationTime.onCallbacksCompleted();
 
             if (resynced) {
@@ -1597,12 +1600,6 @@ public final class Choreographer {
          * </p>
          */
         public long getFrameTimeNanos() {
-            checkInCallback();
-            return noMoreResync() ? mAnimationTime : mFrameTimeNanos;
-        }
-
-        @Hide
-        public long getFrameTimeNanosForInput() {
             checkInCallback();
             return mFrameTimeNanos;
         }

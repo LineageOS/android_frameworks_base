@@ -16,7 +16,6 @@
 
 package android.view.animation;
 
-import static android.view.flags.Flags.noMoreResync;
 import static android.view.flags.Flags.FLAG_NO_MORE_RESYNC;
 
 import android.annotation.AnimRes;
@@ -36,6 +35,7 @@ import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodReplace;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.util.TimeUtils;
 import android.util.Xml;
 import android.view.InflateException;
@@ -110,13 +110,23 @@ public class AnimationUtils {
     @TestApi
     @RavenwoodIgnore
     public static void lockAnimationClock(long vsyncNanos, long frameIntervalNanos) {
+        lockAnimationClockNoAnimationTick(vsyncNanos);
+
+        if (android.view.flags.Flags.noMoreResync()) {
+            sAnimationTime.get().tick(vsyncNanos, frameIntervalNanos);
+        }
+    }
+
+    /**
+     * Same as {@link #lockAnimationClock} but for use by Choreographer. Does not tick the animation
+     * clock, unlike the test API, since Choreographer takes care of that.
+     */
+    @RavenwoodIgnore
+    @Hide
+    public static void lockAnimationClockNoAnimationTick(long vsyncNanos) {
         AnimationState state = sAnimationState.get();
         state.animationClockLocked = true;
         state.currentVsyncTimeMillis = vsyncNanos / TimeUtils.NANOS_PER_MS;
-
-        if (noMoreResync()) {
-            sAnimationTime.get().tick(vsyncNanos, frameIntervalNanos);
-        }
     }
 
     /**
@@ -127,11 +137,6 @@ public class AnimationUtils {
     @RavenwoodIgnore
     public static void unlockAnimationClock() {
         sAnimationState.get().animationClockLocked = false;
-
-        if (noMoreResync()) {
-            sAnimationTime.get().onCallbacksCompleted();
-        }
-
     }
 
     /**
@@ -168,10 +173,6 @@ public class AnimationUtils {
     @FlaggedApi(FLAG_NO_MORE_RESYNC)
     @Deprecated
     public static long currentAnimationTimeMillis() {
-        if (noMoreResync()) {
-            return sAnimationTime.get().getCurrent();
-        }
-
         AnimationState state = sAnimationState.get();
         if (state.animationClockLocked) {
             // It's important that time never rewinds
@@ -204,6 +205,17 @@ public class AnimationUtils {
     @FlaggedApi(FLAG_NO_MORE_RESYNC)
     public static long getAnimationTimeNanos() {
         return sAnimationTime.get().getCurrentNanos();
+    }
+
+    /**
+     * Like {@link #getAnimationTimeNanos}, but returning now if called outside of animations. This
+     * is the same behavior as {@link #currentAnimationTimeMillis()}. This is used by framework
+     * animations as a stop-gap measure to animate smoothly, while keeping the public APIs, where we
+     * cannot control whether they're called in- or outside of animation callbacks.
+     */
+    @Hide
+    public static long getAnimationTimeNanosOrNowOutsideOfAnimations() {
+        return sAnimationTime.get().getCurrentNanosOrNowOutsideOfAnimations();
     }
 
     /**
@@ -510,6 +522,7 @@ public class AnimationUtils {
 
         // Accessed only from Choreographer thread, or while holding Choreographer's mLock.
         private long mLastVsyncNanos;
+        private long mLastValueOfNowUsed;
         private long mLastFrameIntervalNanos;
         private long mVsyncTimeOfAnimationStart;
         private long mAnimationTime;
@@ -529,6 +542,7 @@ public class AnimationUtils {
          */
         void reset() {
             mLastVsyncNanos = 0;
+            mLastValueOfNowUsed = 0;
             mLastFrameIntervalNanos = 0;
             mVsyncTimeOfAnimationStart = 0;
             mAnimationTime = 0;
@@ -651,41 +665,50 @@ public class AnimationUtils {
 
 
         /**
-         * {@link AnimationUtils#currentAnimationTimeMillis}.
-         *
-         * This should only be called from the Choreographer thread, or while holding the
-         * Choreographer's mLock lock.
-         */
-        public long getCurrent() {
-            return getCurrentNanos() / TimeUtils.NANOS_PER_MS;
-        }
-
-        /**
-         * {@link AnimationUtils#currentAnimationTimeMillis}, but in nanos.
+         * {@link AnimationUtils#getAnimationTimeNanos}.
          *
          * This should only be called from the Choreographer thread, or while holding the
          * Choreographer's mLock lock.
          */
         public long getCurrentNanos() {
+            return getCurrentNanos(false);
+        }
+
+        /**
+         * {@link AnimationUtils#getAnimationTimeNanosOrNowOutsideOfAnimations}
+         */
+        long getCurrentNanosOrNowOutsideOfAnimations() {
+            return getCurrentNanos(true);
+        }
+
+        private long getCurrentNanos(boolean returnNowOutsideOfAnimations) {
             if (mLastVsyncNanos == 0) {
                 // We have never been initialized from Choreographer. Either we're being called from
                 // a non-ui thread, or this is during startup. Fallback to the uptime nanos.
                 Trace.instant(Trace.TRACE_TAG_VIEW,
-                        "AnimationUtils#currentAnimationTimeMillis using uptimeNanos");
+                        "AnimationUtils#getAnimationTimeNanos using uptimeNanos");
+                Log.w("AnimationUtils", "AnimationUtils.getAnimationTimeNanos() called from a non "
+                        + "UI thread. This is a bug and will lead to janky animations!",
+                        new Exception());
                 return SystemClock.uptimeNanos();
             }
 
-            long current = mVsyncTimeOfAnimationStart + mAnimationTime;
             if (!mInCallbacks && !mAnimating) {
-                long aboutOneFrameAgo = SystemClock.uptimeNanos() - mLastFrameIntervalNanos;
-                if (current < aboutOneFrameAgo) {
-                    Trace.instant(Trace.TRACE_TAG_VIEW,
-                            "AnimationUtils#currentAnimationTimeMillis using aboutOneFrameAgo");
-                    current = aboutOneFrameAgo;
+                // We might be returning a stale animation time here.
+                Trace.instant(Trace.TRACE_TAG_VIEW,
+                        "AnimationUtils#getAnimationTimeNanos possibly stale");
+                if (returnNowOutsideOfAnimations) {
+                    mLastValueOfNowUsed = SystemClock.uptimeNanos();
+                    return mLastValueOfNowUsed;
                 }
+                Log.w("AnimationUtils", "AnimationUtils.getAnimationTimeNanos() called outside of "
+                        + "an animation callback and while not animating. This is a bug and will "
+                        + "lead to janky animations!",
+                        new Exception());
             }
 
-            return current;
+            // Never allow clocks to go backwards.
+            return Math.max(mVsyncTimeOfAnimationStart + mAnimationTime, mLastValueOfNowUsed);
         }
 
         /**
