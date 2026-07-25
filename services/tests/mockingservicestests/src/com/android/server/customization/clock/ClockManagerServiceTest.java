@@ -558,6 +558,43 @@ public class ClockManagerServiceTest {
         closeClockInstance(finalInstance);
     }
 
+    @Test
+    public void testGetClockDescriptionFile_noFile_returnsNull() {
+        ParcelFileDescriptor pfd = mService.getClockDescriptionFile(USER_ID);
+
+        assertNull(pfd);
+    }
+
+    @Test
+    public void testGetClockDescriptionFile_returnsValidPfd() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock1",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        TestCallback completionCallback = new TestCallback();
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ completionCallback,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        assertTrue(pipes.isEmpty());
+
+        ParcelFileDescriptor pfd = mService.getClockDescriptionFile(USER_ID);
+
+        assertNotNull(pfd);
+        pfd.close();
+    }
+
     private void deleteRecursively(File file) {
         if (file == null || !file.exists()) {
             return;
