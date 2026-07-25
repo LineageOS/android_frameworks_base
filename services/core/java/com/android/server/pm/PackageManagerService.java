@@ -1623,8 +1623,15 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         invalidatePackageInfoCache(
                 PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_SETTINGS);
         ApplicationPackageManager.invalidateQueryIntentActivitiesCache();
-        if (!mHandler.hasMessages(WRITE_SETTINGS)) {
-            mHandler.sendEmptyMessageDelayed(WRITE_SETTINGS, WRITE_SETTINGS_DELAY);
+        if (Flags.offloadSettingsWrite()) {
+            if (!mBackgroundHandler.hasMessages(WRITE_SETTINGS)) {
+                Message msg = mBackgroundHandler.obtainMessage(WRITE_SETTINGS, this);
+                mBackgroundHandler.sendMessageDelayed(msg, WRITE_SETTINGS_DELAY);
+            }
+        } else {
+            if (!mHandler.hasMessages(WRITE_SETTINGS)) {
+                mHandler.sendEmptyMessageDelayed(WRITE_SETTINGS, WRITE_SETTINGS_DELAY);
+            }
         }
     }
 
@@ -1632,10 +1639,18 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         invalidatePackageInfoCache(
                 PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_PACKAGE_LIST);
         ApplicationPackageManager.invalidateQueryIntentActivitiesCache();
-        if (!mHandler.hasMessages(WRITE_PACKAGE_LIST)) {
-            Message msg = mHandler.obtainMessage(WRITE_PACKAGE_LIST);
-            msg.arg1 = userId;
-            mHandler.sendMessageDelayed(msg, WRITE_SETTINGS_DELAY);
+        if (Flags.offloadSettingsWrite()) {
+            if (!mBackgroundHandler.hasMessages(WRITE_PACKAGE_LIST)) {
+                Message msg = mBackgroundHandler.obtainMessage(WRITE_PACKAGE_LIST, this);
+                msg.arg1 = userId;
+                mBackgroundHandler.sendMessageDelayed(msg, WRITE_SETTINGS_DELAY);
+            }
+        } else {
+            if (!mHandler.hasMessages(WRITE_PACKAGE_LIST)) {
+                Message msg = mHandler.obtainMessage(WRITE_PACKAGE_LIST);
+                msg.arg1 = userId;
+                mHandler.sendMessageDelayed(msg, WRITE_SETTINGS_DELAY);
+            }
         }
     }
 
@@ -1685,7 +1700,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     void writeSettings(boolean sync) {
         synchronized (mLock) {
-            mHandler.removeMessages(WRITE_SETTINGS);
+            if (Flags.offloadSettingsWrite()) {
+                mBackgroundHandler.removeMessages(WRITE_SETTINGS);
+            } else {
+                mHandler.removeMessages(WRITE_SETTINGS);
+            }
             mBackgroundHandler.removeMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS);
             writeSettingsLPrTEMP(sync);
             synchronized (mDirtyUsers) {
@@ -1696,7 +1715,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     void writePackageList(int userId) {
         synchronized (mLock) {
-            mHandler.removeMessages(WRITE_PACKAGE_LIST);
+            if (Flags.offloadSettingsWrite()) {
+                mBackgroundHandler.removeMessages(WRITE_PACKAGE_LIST);
+            } else {
+                mHandler.removeMessages(WRITE_PACKAGE_LIST);
+            }
             mSettings.writePackageListLPr(userId);
         }
     }
@@ -1713,6 +1736,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 case WRITE_USER_PACKAGE_RESTRICTIONS: {
                     final Runnable r = (Runnable) msg.obj;
                     r.run();
+                    return true;
+                }
+                case WRITE_SETTINGS: {
+                    PackageManagerService pm = (PackageManagerService) msg.obj;
+                    pm.writeSettings(/*sync=*/false);
+                    return true;
+                }
+                case WRITE_PACKAGE_LIST: {
+                    PackageManagerService pm = (PackageManagerService) msg.obj;
+                    pm.writePackageList(msg.arg1);
                     return true;
                 }
             }
@@ -3109,9 +3142,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     public void shutdown() {
         synchronized (mLock) {
-            if (mHandler.hasMessages(WRITE_SETTINGS)
-                    || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)
-                    || mHandler.hasMessages(WRITE_PACKAGE_LIST)) {
+            boolean hasPendingWrites;
+            if (Flags.offloadSettingsWrite()) {
+                hasPendingWrites = mBackgroundHandler.hasMessages(WRITE_SETTINGS)
+                        || mBackgroundHandler.hasMessages(WRITE_PACKAGE_LIST);
+            } else {
+                hasPendingWrites = mHandler.hasMessages(WRITE_SETTINGS)
+                        || mHandler.hasMessages(WRITE_PACKAGE_LIST);
+            }
+            if (hasPendingWrites
+                    || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)) {
                 writeSettings(/*sync=*/true);
             }
         }

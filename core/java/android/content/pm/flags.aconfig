@@ -402,3 +402,9 @@ flag {
     bug: "538381664"
 }
 
+flag {
+    name: "offload_settings_write"
+    namespace: "system_performance"
+    description: "Offload settings and package list writes to background thread to avoid looper stalls"
+    bug: "538381664"
+}
