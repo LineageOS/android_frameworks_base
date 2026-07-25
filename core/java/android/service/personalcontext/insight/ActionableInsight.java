@@ -21,7 +21,6 @@ import static java.util.Objects.requireNonNull;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.Intent;
 import android.os.Bundle;
@@ -30,22 +29,35 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
 
 import java.util.Objects;
 
 /**
  * An insight that contains information about an action and how to invoke it.
+ *
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ *     context service and the role that insights play in it.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class ActionableInsight extends ContextInsight {
     private static final String KEY_ACTION_DETAILS = "key_action_details";
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";
 
     private final InsightActionDetails mActionDetails;
     private final InsightDisplayDetails mDisplayDetails;
+
+    /**
+     * Creates an instance of {@link ActionableInsight} from the given action and display details.
+     */
+    public ActionableInsight(
+            @NonNull InsightActionDetails actionDetails,
+            @NonNull InsightDisplayDetails displayDetails) {
+        super(new ContextInsight.ConstructorParams.Builder().build());
+        mActionDetails = requireNonNull(actionDetails);
+        mDisplayDetails = requireNonNull(displayDetails);
+    }
 
     /** Private constructor. Used by the builder. */
     private ActionableInsight(
@@ -68,9 +80,7 @@ public final class ActionableInsight extends ContextInsight {
     }
 
     /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
-    ActionableInsight(
-            @NonNull ContextInsight.ConstructorParams baseParams,
-            @NonNull Parcel src) {
+    ActionableInsight(@NonNull ContextInsight.ConstructorParams baseParams, @NonNull Parcel src) {
         this(
                 baseParams,
                 requireNonNull(src.readParcelable(null, InsightActionDetails.class)),
@@ -120,9 +130,7 @@ public final class ActionableInsight extends ContextInsight {
                 + '}';
     }
 
-    /**
-     * Returns the display details of the actionable insight.
-     */
+    /** Returns the display details of the actionable insight. */
     @NonNull
     public InsightDisplayDetails getDisplayDetails() {
         return mDisplayDetails;
@@ -150,21 +158,27 @@ public final class ActionableInsight extends ContextInsight {
     }
 
     /**
-     * Creates a new {@link ReturnHintReport}  based on this insight.
+     * Creates a new {@link ReturnHintReport} based on this insight.
      *
-     * <p>A ReturnHintReport can be handed off to other code. It encapsulates information about
-     * this insight and the information necessary to route an insight based on it back to the same
+     * <p>A ReturnHintReport can be handed off to other code. It encapsulates information about this
+     * insight and the information necessary to route an insight based son it back to the same
      * renderers that received this insight.
      *
      * @see ReturnHintReport
+     * @deprecated return hint report is no longer supported
      */
+    @Deprecated
     @NonNull
     public ReturnHintReport createReturnHintReport() {
         return new ReturnHintReport(this);
     }
 
-    /** Builder for {@link ActionableInsight}. */
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    /**
+     * Builder for {@link ActionableInsight}.
+     *
+     * @deprecated use the {@link ActionableInsight} constructor instead.
+     */
+    @Deprecated
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final InsightActionDetails mActionDetails;
@@ -185,11 +199,12 @@ public final class ActionableInsight extends ContextInsight {
 
         /**
          * Adds an origin {@link ContextHint} to the resulting {@link ActionableInsight}. This hint
-         * will be used in determining how the insight should be delivered based on present
-         * {@link android.service.personalcontext.RenderToken}. It can also be potentially used
-         * to determine how the insight was formulated (attribution).
+         * will be used in determining how the insight should be delivered based on present {@link
+         * android.service.personalcontext.RenderToken}. It can also be potentially used to
+         * determine how the insight was formulated (attribution).
          *
          * @param hint the origin {@link ContextHint} to add
+         * @deprecated origin hints will be removed in a future version.
          */
         @NonNull
         public Builder addOriginHint(@NonNull PublishedContextHint hint) {
@@ -201,22 +216,11 @@ public final class ActionableInsight extends ContextInsight {
          * Adds a token to the resulting {@link ContextInsight}.
          *
          * @param token the token to add
+         * @deprecated tokens are no longer used.
          */
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(requireNonNull(token));
-            return this;
-        }
-
-        /**
-         * Sets the attribution details that can be shown to the user.
-         *
-         * @param attributionDetails Details to show user when they ask for how this insight was
-         *                           generated.
-         */
-        @NonNull
-        Builder setAttributionDetails(@Nullable AttributionDetails attributionDetails) {
-            mBaseBuilder.setAttributionDetails(attributionDetails);
             return this;
         }
 

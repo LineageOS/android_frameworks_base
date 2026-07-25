@@ -38,10 +38,11 @@ import java.util.Objects;
  * Contains the details of an action to be performed, either as an {@link PendingIntent} or a {@link
  * RemoteAction}. Note that multiple actions can be specified, in which case it is up to the
  * receiver to decide which action to perform. Use {@link #hasActionType} to determine if a
- * particular action type has been specified. It is an error for no action type to be specified.
+ * particular action type has been specified. It is guaranteed that there will be at least one
+ * action type.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightActionDetails implements Parcelable {
 
     @Hide
@@ -49,28 +50,53 @@ public final class InsightActionDetails implements Parcelable {
             flag = true,
             prefix = {"ACTION_TYPE_"},
             value = {
-                    ACTION_TYPE_PENDING_INTENT,
-                    ACTION_TYPE_REMOTE_ACTION,
-                    ACTION_TYPE_APP_FUNCTION
+                ACTION_TYPE_PENDING_INTENT,
+                ACTION_TYPE_REMOTE_ACTION,
+                ACTION_TYPE_APP_FUNCTION,
+                ACTION_HAS_PENDING_INTENT,
+                ACTION_HAS_REMOTE_ACTION,
+                ACTION_HAS_APP_FUNCTION
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ActionType {}
 
+    /**
+     * The action details contain an {@link PendingIntent}.
+     *
+     * @deprecated use {@link #ACTION_HAS_PENDING_INTENT}
+     */
+    @Deprecated public static final int ACTION_TYPE_PENDING_INTENT = 1 << 0;
+
+    /**
+     * The action details contain a {@link RemoteAction}.
+     *
+     * @deprecated use {@link #ACTION_HAS_REMOTE_ACTION}
+     */
+    @Deprecated public static final int ACTION_TYPE_REMOTE_ACTION = 1 << 1;
+
+    /**
+     * The action details contain a {@link RemoteAppFunctionAction}.
+     *
+     * @deprecated use {@link #ACTION_HAS_APP_FUNCTION}
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
+    @Deprecated
+    public static final int ACTION_TYPE_APP_FUNCTION = 1 << 2;
+
     /** The action details contain an {@link PendingIntent}. */
-    public static final int ACTION_TYPE_PENDING_INTENT = 1 << 0;
+    public static final int ACTION_HAS_PENDING_INTENT = 1 << 0;
 
     /** The action details contain a {@link RemoteAction}. */
-    public static final int ACTION_TYPE_REMOTE_ACTION = 1 << 1;
+    public static final int ACTION_HAS_REMOTE_ACTION = 1 << 1;
 
     /** The action details contain a {@link RemoteAppFunctionAction}. */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
-    public static final int ACTION_TYPE_APP_FUNCTION = 1 << 2;
+    public static final int ACTION_HAS_APP_FUNCTION = 1 << 2;
 
     private final int mActionTypes;
     private final PendingIntent mPendingIntent;
     private final RemoteAction mRemoteAction;
     private final RemoteAppFunctionAction mRemoteAppFunctionAction;
-
 
     private InsightActionDetails(
             @Nullable PendingIntent actionPendingIntent,
@@ -82,13 +108,13 @@ public final class InsightActionDetails implements Parcelable {
 
         int actionTypes = 0;
         if (actionPendingIntent != null) {
-            actionTypes |= ACTION_TYPE_PENDING_INTENT;
+            actionTypes |= ACTION_HAS_PENDING_INTENT;
         }
         if (remoteAction != null) {
-            actionTypes |= ACTION_TYPE_REMOTE_ACTION;
+            actionTypes |= ACTION_HAS_REMOTE_ACTION;
         }
         if (remoteAppFunctionAction != null) {
-            actionTypes |= ACTION_TYPE_APP_FUNCTION;
+            actionTypes |= ACTION_HAS_APP_FUNCTION;
         }
         mActionTypes = actionTypes;
     }
@@ -100,22 +126,20 @@ public final class InsightActionDetails implements Parcelable {
         mRemoteAppFunctionAction = in.readTypedObject(RemoteAppFunctionAction.CREATOR);
     }
 
-    /** Returns the valid action types contained in this action details. */
+    /** Returns the action types contained in this action details. */
     @ActionType
     public int getActionTypes() {
         return mActionTypes;
     }
 
-    /**
-     * Returns whether the action details has the given action type.
-    */
+    /** Returns whether the action details has the given action type. */
     public boolean hasActionType(@ActionType int actionType) {
         return (mActionTypes & actionType) == actionType;
     }
 
     /**
-     * Returns the {@link PendingIntent} these details contain, or null if there is no
-     * {@link PendingIntent}.
+     * Returns the {@link PendingIntent} these details contain, or null if there is no {@link
+     * PendingIntent}.
      */
     @Nullable
     public PendingIntent getPendingIntent() {
@@ -146,9 +170,9 @@ public final class InsightActionDetails implements Parcelable {
         if (o == null || getClass() != o.getClass()) return false;
 
         final InsightActionDetails that = (InsightActionDetails) o;
-        final boolean pendingIntentEquals = (mPendingIntent == null && that.mPendingIntent == null)
-                || (mPendingIntent
-                != null && mPendingIntent.intentFilterEquals(that.mPendingIntent));
+        final boolean pendingIntentEquals =
+                (mPendingIntent == null && that.mPendingIntent == null)
+                        || mPendingIntent.equals(that.mPendingIntent);
 
         return pendingIntentEquals
                 && Objects.equals(mRemoteAction, that.mRemoteAction)
@@ -201,11 +225,11 @@ public final class InsightActionDetails implements Parcelable {
 
     /**
      * Builder for {@link InsightActionDetails}. A valid {@link InsightActionDetails} requires at
-     * least one type of action to be set, either a {@link PendingIntent}, {@link RemoteAction},
-     * or {@link RemoteAppFunctionAction}. The builder will throw an {@link IllegalStateException}
-     * if none is present when {@link #build()} is invoked. Multiple actions can be set for a
-     * {@link InsightActionDetails}. The {@link InsightActionDetails} consumer may choose the
-     * action that best fits their usage in this case.
+     * least one type of action to be set, either a {@link PendingIntent}, {@link RemoteAction}, or
+     * {@link RemoteAppFunctionAction}. The builder will throw an {@link IllegalStateException} if
+     * none is present when {@link #build()} is invoked. Multiple actions can be set for a {@link
+     * InsightActionDetails}. The {@link InsightActionDetails} consumer may choose the action that
+     * best fits their usage in this case.
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
@@ -213,11 +237,8 @@ public final class InsightActionDetails implements Parcelable {
         private RemoteAction mRemoteAction;
         private RemoteAppFunctionAction mRemoteAppFunctionAction;
 
-        /**
-         * Creates a new builder for the insight action details.
-         */
-        public Builder() {
-        }
+        /** Creates a new builder for the insight action details. */
+        public Builder() {}
 
         /**
          * Sets the {@link PendingIntent} for the insight action details.
