@@ -15295,6 +15295,7 @@ package android.content.pm {
     field @FlaggedApi("android.os.native_framework_prototype") public static final String PROPERTY_NATIVE_SERVICE_FUNCTION_NAME = "android.app.PROPERTY_NATIVE_SERVICE_FUNCTION_NAME";
     field @FlaggedApi("android.os.native_framework_prototype") public static final String PROPERTY_NATIVE_SERVICE_LIBRARY_NAME = "android.app.PROPERTY_NATIVE_SERVICE_LIBRARY_NAME";
     field public static final String PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES = "android.net.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES";
+    field @FlaggedApi("android.multiuser.login_screen_allowlist_activities_permission") public static final String PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN = "android.app.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN";
     field public static final String PROPERTY_SPECIAL_USE_FGS_SUBTYPE = "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE";
     field @FlaggedApi("com.android.server.backup.enable_restricted_mode_changes") public static final String PROPERTY_USE_RESTRICTED_BACKUP_MODE = "android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE";
     field public static final int SIGNATURE_FIRST_NOT_SIGNED = -1; // 0xffffffff
