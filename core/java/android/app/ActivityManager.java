@@ -1372,6 +1372,11 @@ public class ActivityManager {
      */
     @Hide
     public static final boolean isProcStateJankPerceptible(@ProcessState int procState) {
+        if (Flags.topSleepingImperceptible()) {
+            return procState == PROCESS_STATE_PERSISTENT_UI
+                || procState == PROCESS_STATE_TOP
+                || procState == PROCESS_STATE_IMPORTANT_FOREGROUND;
+        }
         return procState == PROCESS_STATE_PERSISTENT_UI
             || procState == PROCESS_STATE_TOP
             || procState == PROCESS_STATE_IMPORTANT_FOREGROUND
