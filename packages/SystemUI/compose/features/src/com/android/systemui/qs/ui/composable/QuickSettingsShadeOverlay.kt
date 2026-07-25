@@ -722,9 +722,8 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
     LaunchedEffectWithLifecycle(Unit) { scrollState.scrollTo(0) }
 
     Column(modifier = modifier.fillMaxWidth().verticalScroll(scrollState)) {
-        media()
-
         if (showMedia) {
+            media()
             VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
         }
 
