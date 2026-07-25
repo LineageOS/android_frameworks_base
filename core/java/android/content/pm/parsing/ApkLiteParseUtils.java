@@ -394,7 +394,7 @@ public class ApkLiteParseUtils {
                 try {
                     final ParseResult<SigningDetails> result =
                             FrameworkParsingPackageUtils.getSigningDetails(input,
-                                    apkFile.getAbsolutePath(),
+                                    fd, apkPath,
                                     skipVerify, /* isStaticSharedLibrary */ false,
                                     SigningDetails.UNKNOWN, DEFAULT_TARGET_SDK_VERSION);
                     if (result.isError()) {
