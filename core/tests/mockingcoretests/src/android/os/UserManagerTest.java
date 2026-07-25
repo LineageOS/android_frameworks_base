@@ -15,24 +15,33 @@
  */
 package android.os;
 
-import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_LOCKED;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKED;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKING;
+import static android.os.UserManager.userLockLoggingStatusToString;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+
 import static com.google.common.truth.Truth.assertWithMessage;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.annotation.UserIdInt;
 import android.content.Context;
+import android.content.res.Resources;
 import android.os.UserManager.UserLockLoggingStatus;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
+
+import com.android.modules.utils.testing.ExtendedMockitoRule;
 
 import com.google.common.truth.Expect;
 
@@ -40,8 +49,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnit;
-import org.mockito.junit.MockitoRule;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -55,13 +62,22 @@ public final class UserManagerTest {
     public final Expect expect = Expect.create();
 
     @Rule
-    public final MockitoRule mocks = MockitoJUnit.rule();
+    public final SetFlagsRule setFlagsRule = new SetFlagsRule();
+
+    @Rule
+    public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
+            .spyStatic(UserManager.class)
+            .build();
 
     private final Context mContext = getInstrumentation().getTargetContext();
     private final @UserIdInt int mMyUserId = mContext.getUserId();
 
     @Mock
     private IUserManager mMockService;
+    @Mock
+    private Context mMockContext;
+    @Mock
+    private Resources mMockResources;
 
     private UserManager mUserManager;
 
@@ -139,6 +155,61 @@ public final class UserManagerTest {
                 mSpyUserManager.getUserLockLoggingStatus());
     }
 
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_IS_HSU_LOGIN_TEST_API)
+    public void testIsHeadlessSystemUserLoginScreen_flagDisabled() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> mUserManager.isHeadlessSystemUserLoginScreen());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_IS_HSU_LOGIN_TEST_API)
+    public void testIsHeadlessSystemUserLoginScreen_hsuAsLoginTrue_hsuTrue() {
+        mockIsHeadlessSystemUserMode(true);
+        mockHsuAsLoginScreen(true);
+        UserManager userManager = new UserManager(mMockContext, mMockService);
+
+        boolean result = userManager.isHeadlessSystemUserLoginScreen();
+
+        expect.that(result).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_IS_HSU_LOGIN_TEST_API)
+    public void testIsHeadlessSystemUserLoginScreen_hsuAsLoginTrue_hsuFalse() {
+        mockIsHeadlessSystemUserMode(false);
+        mockHsuAsLoginScreen(true);
+        UserManager userManager = new UserManager(mMockContext, mMockService);
+
+        boolean result = userManager.isHeadlessSystemUserLoginScreen();
+
+        expect.that(result).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_IS_HSU_LOGIN_TEST_API)
+    public void testIsHeadlessSystemUserLoginScreen_hsuAsLoginFalse_hsuTrue() {
+        mockIsHeadlessSystemUserMode(true);
+        mockHsuAsLoginScreen(false);
+        UserManager userManager = new UserManager(mMockContext, mMockService);
+
+        boolean result = userManager.isHeadlessSystemUserLoginScreen();
+
+        expect.that(result).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_IS_HSU_LOGIN_TEST_API)
+    public void testIsHeadlessSystemUserLoginScreen_hsuAsLoginFalse_hsuFalse() {
+        mockIsHeadlessSystemUserMode(false);
+        mockHsuAsLoginScreen(false);
+        UserManager userManager = new UserManager(mMockContext, mMockService);
+
+        boolean result = userManager.isHeadlessSystemUserLoginScreen();
+
+        expect.that(result).isFalse();
+    }
+
     private void mockIsUserUnlocked(boolean value) {
         when(mSpyUserManager.isUserUnlocked()).thenReturn(value);
     }
@@ -160,5 +231,15 @@ public final class UserManagerTest {
         expect.withMessage("getUserLockLoggingStatus(), where %s=%s and %s=%s)",
                 expected, userLockLoggingStatusToString(expected),
                 actual, userLockLoggingStatusToString(actual)).that(actual).isEqualTo(expected);
+    }
+
+    private void mockHsuAsLoginScreen(boolean value) {
+        when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockResources.getBoolean(com.android.internal.R.bool.config_hsuAsLoginScreen))
+                .thenReturn(value);
+    }
+
+    private void mockIsHeadlessSystemUserMode(boolean enabled) {
+        doReturn(enabled).when(UserManager::isHeadlessSystemUserMode);
     }
 }
