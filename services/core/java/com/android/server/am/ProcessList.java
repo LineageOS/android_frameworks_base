@@ -234,6 +234,12 @@ public final class ProcessList extends ProcessListInternal
     private static final String APPLY_SDK_SANDBOX_AUDIT_RESTRICTIONS = ":isSdkSandboxAudit";
     private static final String APPLY_SDK_SANDBOX_NEXT_RESTRICTIONS = ":isSdkSandboxNext";
 
+    // The maximum number of retries when validating PID ownership of untrusted zygotes.
+    private static final int PID_OWNERSHIP_VALIDATION_MAX_RETRIES = 6;
+
+    // The retry sleep interval in milliseconds when validating PID ownership.
+    private static final int PID_OWNERSHIP_VALIDATION_RETRY_INTERVAL_MS = 2;
+
     // Number of bytes in a Kilobyte.
     private static final int BYTES_IN_KB = 1024;
     // Divisor used to calculate the cached restore threshold from the kernel cache reserve.
@@ -2634,24 +2640,15 @@ public final class ProcessList extends ProcessListInternal
                     ApplicationStartInfo.START_TIMESTAMP_FORK);
 
             if (!regularZygote) {
-                // webview and app zygote don't have the permission to create the nodes
-                synchronized (app) {
-                    if (!app.mSkipProcessGroupCreation) {
-                        final int cgroupUid = app.getCgroupUid();
-                        final int res = Process.createProcessGroup(cgroupUid, uid, startResult.pid);
-                        if (res < 0) {
-                            String errorStr = "Unable to create process group for "
-                                + app.processName + " (uid: " + uid + ", cgroupUid: "
-                                + cgroupUid + ", pid: " + startResult.pid
-                                + "), errno: " + res;
-                            if (res == -OsConstants.ESRCH) {
-                                Slog.e(ActivityManagerService.TAG, errorStr);
-                            } else {
-                                throw new AssertionError(errorStr);
-                            }
-                        } else {
-                            app.mProcessGroupCreated = true;
-                        }
+                if (startResult.pid > 0) {
+                    if (Flags.validateAppZygotePidOnStart()) {
+                        final int zygoteUid = hostingRecord.usesWebviewZygote()
+                                ? Process.WEBVIEW_ZYGOTE_UID
+                                : hostingRecord.getDefiningUid();
+                        validatePidAndCreateProcessGroupAsync(app, startResult.pid, uid, zygoteUid,
+                                0, app.getStartSeq());
+                    } else {
+                        createProcessGroup(app, uid, startResult.pid);
                     }
                 }
             }
@@ -2667,6 +2664,122 @@ public final class ProcessList extends ProcessListInternal
             return startResult;
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+        }
+    }
+
+    /**
+     * Asynchronously validates that the spawned process ID (PID) has successfully dropped
+     * privileges to the target application's UID, and sets up its control group (cgroup).
+     *
+     * <p>This method posts a verification runnable to the process start handler thread, preventing
+     * any blocking of the calling thread or holding the global ActivityManagerService lock
+     * during transition latency.
+     *
+     * @param app The {@link ProcessRecord} tracked for the starting application.
+     * @param pid The process ID returned by the Zygote fork call.
+     * @param uid The expected UID of the target application.
+     * @param zygoteUid The temporary Zygote UID to monitor transitions away from.
+     * @param retries The current iteration count of validation checks.
+     */
+    private void validatePidAndCreateProcessGroupAsync(final ProcessRecord app, final int pid,
+            final int uid, final int zygoteUid, final int retries, final long startSeq) {
+        if (mService.mProcStartHandler.getLooper().isCurrentThread()) {
+            validatePidAndCreateProcessGroup(app, pid, uid, zygoteUid, retries, startSeq);
+        } else {
+            mService.mProcStartHandler.post(() ->
+                    validatePidAndCreateProcessGroup(app, pid, uid, zygoteUid, retries, startSeq));
+        }
+    }
+
+    /**
+     * Performs validation of the PID ownership and creates the cgroup nodes.
+     *
+     * <p>Uses delayed handler retries if the parent Zygote's UID is still reported during drop
+     * privilege latency. If ownership validation fails, the method triggers full process start
+     * failure cleanup.
+     */
+    private void validatePidAndCreateProcessGroup(final ProcessRecord app, final int pid,
+            final int uid, final int zygoteUid, final int retries, final long startSeq) {
+        if (Flags.validateAppZygotePidOnStart()) {
+            synchronized (mService) {
+                if (app.isKilledByAm() || app.getStartSeq() != startSeq) {
+                    return;
+                }
+            }
+
+            int actualUid = Process.getUidForPid(pid);
+            if (actualUid == zygoteUid && retries < PID_OWNERSHIP_VALIDATION_MAX_RETRIES) {
+                final long delayMs = (long) PID_OWNERSHIP_VALIDATION_RETRY_INTERVAL_MS << retries;
+                mService.mProcStartHandler.postDelayed(() ->
+                        validatePidAndCreateProcessGroup(app, pid, uid, zygoteUid, retries + 1,
+                                startSeq),
+                        delayMs);
+                return;
+            }
+
+            if (actualUid != uid && actualUid != Process.INVALID_UID) {
+                String errorStr = "Bad startResult PID " + pid
+                        + " with actual UID " + actualUid
+                        + " (expected UID " + uid + ") for " + app.processName;
+                Slog.wtf(ActivityManagerService.TAG, errorStr);
+                synchronized (mService) {
+                    if (app.isKilledByAm() || app.getStartSeq() != startSeq) {
+                        return;
+                    }
+                    mPendingStarts.remove(app.getStartSeq());
+                    app.setPendingStart(false);
+                    mService.forceStopPackageLocked(app.info.packageName,
+                            UserHandle.getAppId(app.uid),
+                            false, false, true, false, false, false, app.userId, "start failure");
+                    app.doEarlyCleanupIfNecessaryLocked();
+                }
+                return;
+            }
+
+            if (actualUid == Process.INVALID_UID) {
+                return;
+            }
+
+            synchronized (mService) {
+                if (app.isKilledByAm() || app.getStartSeq() != startSeq) {
+                    return;
+                }
+            }
+        }
+
+        createProcessGroup(app, uid, pid);
+    }
+
+    /**
+     * Creates the cgroup nodes for a newly starting application process.
+     *
+     * <p>This operation is synchronized on the process record and will be skipped if
+     * {@link ProcessRecord#mSkipProcessGroupCreation} is set to true.
+     *
+     * @param app The {@link ProcessRecord} tracked for the starting application.
+     * @param uid The expected UID of the target application.
+     * @param pid The process ID returned by the Zygote fork call.
+     */
+    private void createProcessGroup(final ProcessRecord app, final int uid, final int pid) {
+        // webview and app zygote don't have the permission to create the nodes
+        synchronized (app) {
+            if (!app.mSkipProcessGroupCreation) {
+                final int cgroupUid = app.getCgroupUid();
+                final int res = Process.createProcessGroup(cgroupUid, uid, pid);
+                if (res < 0) {
+                    String errorStr = "Unable to create process group for "
+                        + app.processName + " (uid: " + uid + ", cgroupUid: "
+                        + cgroupUid + ", pid: " + pid
+                        + "), errno: " + res;
+                    if (res == -OsConstants.ESRCH) {
+                        Slog.e(ActivityManagerService.TAG, errorStr);
+                    } else {
+                        throw new AssertionError(errorStr);
+                    }
+                } else {
+                    app.mProcessGroupCreated = true;
+                }
+            }
         }
     }
 
