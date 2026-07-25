@@ -17,6 +17,8 @@
 #include "ImageDecoderCommon.h"
 
 #include <HardwareBitmapUploader.h>
+#include <SkAndroidCodec.h>
+#include <SkCodecAnimation.h>
 
 #include <mutex>
 
@@ -173,6 +175,22 @@ bool isP010SupportedForHEVC() {
     bool supportHEVC = false;
     checkP010SupportforAV1HEVC(supportAV1, supportHEVC);
     return supportHEVC;
+}
+
+std::optional<bool> hasRestoreFrame(SkAndroidCodec& codec) {
+    if (codec.getEncodedFormat() != SkEncodedImageFormat::kWEBP) {
+        const int frameCount = codec.codec()->getFrameCount();
+        for (int i = 0; i < frameCount; ++i) {
+            SkCodec::FrameInfo frameInfo;
+            if (!codec.codec()->getFrameInfo(i, &frameInfo)) {
+                return std::nullopt;
+            }
+            if (frameInfo.fDisposalMethod == SkCodecAnimation::DisposalMethod::kRestorePrevious) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 }  // namespace android

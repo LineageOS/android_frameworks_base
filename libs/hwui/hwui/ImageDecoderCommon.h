@@ -18,8 +18,11 @@
 
 #include <SkColorType.h>
 #include <SkEncodedImageFormat.h>
-
 #include <ftl/flags.h>
+
+#include <optional>
+
+class SkAndroidCodec;
 
 namespace android {
 
@@ -83,5 +86,9 @@ bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator alloca
 
 bool isP010SupportedForAV1();
 bool isP010SupportedForHEVC();
+
+// returns true or false based on whether or not a restore frame was found,
+// returns nullopt if an issue was encountered while retrieving frame info
+std::optional<bool> hasRestoreFrame(SkAndroidCodec& codec);
 
 }  // namespace android
