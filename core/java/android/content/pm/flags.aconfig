@@ -396,7 +396,7 @@ flag {
 }
 
 flag {
-    name: "serialize_component_visibility_recompute"
+    name: "apps_filter_serialize_component_visibility_recompute"
     namespace: "system_performance"
     description: "Serialize component visibility recomputation in AppsFilter to prevent stalls."
     bug: "538381664"

@@ -1056,7 +1056,7 @@ public final class AppsFilterImpl extends AppsFilterLocked implements Watchable,
      */
     private void recomputeComponentVisibility(
             ArrayMap<String, ? extends PackageStateInternal> existingSettings) {
-        if (Flags.serializeComponentVisibilityRecompute()) {
+        if (Flags.appsFilterSerializeComponentVisibilityRecompute()) {
             recomputeComponentVisibilityLocked(existingSettings);
         } else {
             recomputeComponentVisibilityOld(existingSettings);
