@@ -43,11 +43,15 @@ fun buildAcceptableNotificationEntry(context: Context): NotificationEntry {
 fun buildAcceptableNotification(context: Context, uri: Uri?): Notification.Builder =
     buildNotification(context, uri, 1)
 
-fun buildOversizedNotification(context: Context, uri: Uri): Notification.Builder {
+fun buildOversizedNotification(
+    context: Context,
+    uri: Uri,
+    reduceImages: Boolean = true
+): Notification.Builder {
     val numImagesForOversize =
         (NotificationCustomContentMemoryVerifier.getStripViewSizeLimit(context) /
             drawableSizeOnDevice(context)) + 2
-    return buildNotification(context, uri, numImagesForOversize)
+    return buildNotification(context, uri, numImagesForOversize, reduceImages)
 }
 
 fun buildWarningSizedNotification(context: Context, uri: Uri): Notification.Builder {
@@ -62,7 +66,12 @@ fun buildWarningSizedNotification(context: Context, uri: Uri): Notification.Buil
     return buildNotification(context, uri, numImagesForOversize)
 }
 
-fun buildNotification(context: Context, uri: Uri?, numImages: Int): Notification.Builder {
+fun buildNotification(
+    context: Context,
+    uri: Uri?,
+    numImages: Int,
+    reduceImages: Boolean = true
+): Notification.Builder {
     val remoteViews = RemoteViews(context.packageName, R.layout.custom_view_flipper)
     repeat(numImages) { i ->
         val remoteViewFlipperImageView =
@@ -80,12 +89,16 @@ fun buildNotification(context: Context, uri: Uri?, numImages: Int): Notification
         remoteViews.addView(R.id.flipper, remoteViewFlipperImageView)
     }
 
-    return Notification.Builder(context, "ChannelId")
+    val builder = Notification.Builder(context, "ChannelId")
         .setSmallIcon(android.R.drawable.ic_info)
         .setStyle(DecoratedCustomViewStyle())
         .setCustomContentView(remoteViews)
         .setCustomBigContentView(remoteViews)
         .setContentTitle("This is a remote view!")
+    if (!reduceImages) {
+        builder.extras.putBoolean(Notification.EXTRA_REDUCED_IMAGES, true)
+    }
+    return builder
 }
 
 fun drawableSizeOnDevice(context: Context): Int {
