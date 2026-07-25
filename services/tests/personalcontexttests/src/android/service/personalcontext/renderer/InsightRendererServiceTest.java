@@ -22,6 +22,7 @@ import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.IBinder;
 import android.os.ParcelUuid;
@@ -36,6 +37,7 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
@@ -130,5 +132,108 @@ public class InsightRendererServiceTest {
                 "mintRenderToken should throw IllegalStateException if called before configure",
                 IllegalStateException.class,
                 service::mintRenderToken);
+    }
+
+    @Test
+    public void testRenderWithFeedbackDelegatesToLegacyOnRender() throws RemoteException {
+        final PublishedContextInsight[] renderedInsight = new PublishedContextInsight[1];
+        final RenderToken[] renderedToken = new RenderToken[1];
+
+        final InsightRendererService service = new InsightRendererService() {
+            @NonNull
+            @Override
+            public InsightFilter onInitializeFilter() {
+                return null;
+            }
+
+            @Override
+            public void onRender(@NonNull PublishedContextInsight insight,
+                    @NonNull RenderToken renderToken) {
+                renderedInsight[0] = insight;
+                renderedToken[0] = renderToken;
+            }
+        };
+
+        service.setExecutor(mFakeExecutor);
+
+        final IInsightRenderer renderer = (IInsightRenderer) service.onBind(mServiceIntent);
+
+        final ContextInsight insight = new BundleInsight.Builder().build();
+        // prime the renderer by getting the filter first
+        renderer.getFilter(new ParcelUuid(UUID.randomUUID()), mock(IGetFilterCallback.class),
+                mock(IOpCallback.class));
+        mFakeExecutor.runAll();
+
+        final RenderToken renderToken = service.mintRenderToken();
+        final PendingIntent feedbackActivity = mock(PendingIntent.class);
+
+        final IOpCallback callback = mock(IOpCallback.Stub.class);
+        renderer.renderWithFeedback(new ParcelUuid(UUID.randomUUID()),
+                new ContextInsightWrapper(insight),
+                renderToken,
+                feedbackActivity,
+                callback);
+        mFakeExecutor.runAll();
+        verify(callback).signalCompletion();
+
+        assertThat(renderedInsight[0]).isNotNull();
+        assertThat(renderedInsight[0].getInsight().getInsightId())
+                .isEqualTo(insight.getInsightId());
+        assertThat(renderedToken[0]).isEqualTo(renderToken);
+    }
+
+    @Test
+    public void testRenderWithFeedbackCallsOverriddenOnRender() throws RemoteException {
+        final PublishedContextInsight[] renderedInsight = new PublishedContextInsight[1];
+        final RenderToken[] renderedToken = new RenderToken[1];
+        final PendingIntent[] receivedFeedback = new PendingIntent[1];
+
+        final InsightRendererService service = new InsightRendererService() {
+            @NonNull
+            @Override
+            public InsightFilter onInitializeFilter() {
+                return null;
+            }
+
+            @Override
+            public void onRender(@NonNull PublishedContextInsight insight,
+                    @NonNull RenderToken renderToken) {
+                // Should not be called because we override the overload
+            }
+
+            @Override
+            public void onRender(@NonNull PublishedContextInsight insight,
+                    @NonNull RenderToken renderToken, @Nullable PendingIntent feedbackActivity) {
+                renderedInsight[0] = insight;
+                renderedToken[0] = renderToken;
+                receivedFeedback[0] = feedbackActivity;
+            }
+        };
+
+        service.setExecutor(mFakeExecutor);
+
+        final IInsightRenderer renderer = (IInsightRenderer) service.onBind(mServiceIntent);
+
+        final ContextInsight insight = new BundleInsight.Builder().build();
+        // prime the renderer by getting the filter first
+        renderer.getFilter(new ParcelUuid(UUID.randomUUID()), mock(IGetFilterCallback.class),
+                mock(IOpCallback.class));
+        mFakeExecutor.runAll();
+
+        final RenderToken renderToken = service.mintRenderToken();
+        final PendingIntent feedbackActivity = mock(PendingIntent.class);
+
+        final IOpCallback callback = mock(IOpCallback.Stub.class);
+        renderer.renderWithFeedback(new ParcelUuid(UUID.randomUUID()),
+                new ContextInsightWrapper(insight),
+                renderToken,
+                feedbackActivity,
+                callback);
+        mFakeExecutor.runAll();
+        verify(callback).signalCompletion();
+
+        assertThat(renderedInsight[0]).isNotNull();
+        assertThat(renderedToken[0]).isEqualTo(renderToken);
+        assertThat(receivedFeedback[0]).isEqualTo(feedbackActivity);
     }
 }

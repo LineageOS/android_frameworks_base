@@ -15774,6 +15774,7 @@ package android.service.personalcontext {
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_UNIVERSAL = 1; // 0x1
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_UNKNOWN = 0; // 0x0
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final String EXTRA_FEEDBACK_REQUEST = "android.service.personalcontext.extra.FEEDBACK_REQUEST";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_TYPE";
     field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
@@ -16627,6 +16628,7 @@ package android.service.personalcontext.renderer {
     method public void onConnected();
     method @NonNull public abstract android.service.personalcontext.insight.InsightFilter onInitializeFilter();
     method public abstract void onRender(@NonNull android.service.personalcontext.insight.PublishedContextInsight, @NonNull android.service.personalcontext.RenderToken);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onRender(@NonNull android.service.personalcontext.insight.PublishedContextInsight, @NonNull android.service.personalcontext.RenderToken, @Nullable android.app.PendingIntent);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
     field public static final String SERVICE_INTERFACE = "android.service.personalcontext.renderer.InsightRendererService";
   }
@@ -16648,6 +16650,15 @@ package android.service.personalcontext.understander {
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class FeedbackRequest {
+    ctor public FeedbackRequest(@NonNull android.service.personalcontext.insight.ContextInsight, int);
+    method public int getProperties();
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getSource();
+    field public static final int FEEDBACK_PROPERTY_NEGATIVE = 2; // 0x2
+    field public static final int FEEDBACK_PROPERTY_POSITIVE = 1; // 0x1
+    field public static final int FEEDBACK_PROPERTY_UNKNOWN = 0; // 0x0
+  }
+
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandRequest {
     method public int getDestinations();
     method @NonNull public java.util.Set<android.service.personalcontext.hint.ContextHint> getHints();
@@ -16656,6 +16667,8 @@ package android.service.personalcontext.understander {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {
     ctor public UnderstandResult(@NonNull android.service.personalcontext.understander.UnderstandRequest);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.app.PendingIntent getFeedbackActivity();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult setFeedbackActivity(@Nullable android.app.PendingIntent);
     method @NonNull public android.service.personalcontext.understander.UnderstandResult setResponseForDestination(int, @NonNull android.service.personalcontext.insight.ContextInsight);
   }
 

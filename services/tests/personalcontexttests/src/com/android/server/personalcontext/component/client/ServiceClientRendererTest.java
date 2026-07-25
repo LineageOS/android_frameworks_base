@@ -21,6 +21,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -122,6 +124,32 @@ public class ServiceClientRendererTest {
         mFakeExecutor.runAll();
 
         // Insight is sent to the renderer service.
+        ArgumentCaptor<ContextInsightWrapper> insightCaptor =
+                ArgumentCaptor.forClass(ContextInsightWrapper.class);
+        verify(mIInsightRenderer).renderWithFeedback(
+                any(), insightCaptor.capture(), any(), isNull(), any());
+        assertThat(insightCaptor.getValue().getContextInsight())
+                .isEqualTo(insight);
+    }
+
+    @Test
+    public void testRender_fallbackToRender() throws Exception {
+        when(mAccessController.isClientAllowed(
+                any(), anyInt())).thenReturn(true);
+        doThrow(new UnsupportedOperationException("Not supported")).when(mIInsightRenderer)
+                .renderWithFeedback(any(), any(), any(), any(), any());
+
+        BundleInsight insight = new BundleInsight.Builder().build();
+
+        // Submit insight to render.
+        mServiceClientRenderer.render(insight,
+                new ContextSurface.RenderTokenContextSurface(
+                        new RenderToken(UUID.randomUUID(), null)));
+        mFakeExecutor.runAll();
+        mServiceClientRenderer.onStarted(mIInsightRenderer);
+        mFakeExecutor.runAll();
+
+        // Fallback is called on the renderer service.
         ArgumentCaptor<ContextInsightWrapper> insightCaptor =
                 ArgumentCaptor.forClass(ContextInsightWrapper.class);
         verify(mIInsightRenderer).render(any(), insightCaptor.capture(), any(), any());

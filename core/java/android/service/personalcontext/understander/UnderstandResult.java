@@ -18,7 +18,9 @@ package android.service.personalcontext.understander;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.app.PendingIntent;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.insight.ContextInsight;
@@ -32,10 +34,30 @@ import androidx.annotation.NonNull;
 public final class UnderstandResult {
     private final UnderstandRequest mRequest;
     private final SparseArray<ContextInsight> mInsightMapping = new SparseArray<>();
+    private @Nullable PendingIntent mFeedbackActivity;
 
     /** Constructs a new {@link UnderstandResult} for the given request. */
     public UnderstandResult(@NonNull UnderstandRequest request) {
         mRequest = request;
+    }
+
+    /**
+     * Sets the {@link PendingIntent} that can be used to launch the feedback activity.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @NonNull
+    public UnderstandResult setFeedbackActivity(@Nullable PendingIntent feedbackActivity) {
+        mFeedbackActivity = feedbackActivity;
+        return this;
+    }
+
+    /**
+     * Gets the {@link PendingIntent} that can be used to launch the feedback activity.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Nullable
+    public PendingIntent getFeedbackActivity() {
+        return mFeedbackActivity;
     }
 
     /** Sets the response insight for the given destination. */

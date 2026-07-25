@@ -347,7 +347,8 @@ public abstract class ContextUnderstanderService extends Service {
                             }
                         }
 
-                        callback.onUnderstood(new UnderstandCallbackResponse(insights));
+                        callback.onUnderstood(new UnderstandCallbackResponse(
+                                insights, result.getFeedbackActivity()));
                     }).setComponentId(componentId).build());
         }
 

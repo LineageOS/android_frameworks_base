@@ -161,7 +161,8 @@ public class ServiceClientUnderstanderTest {
         mServiceClientUnderstander.understand(
                 Set.of(hint),
                 Set.of(destination),
-                resultCallback::put);
+                (componentId, insights, feedbackActivity) ->
+                        resultCallback.put(componentId, insights));
 
         mFakeExecutor.runAll();
         mServiceClientUnderstander.onStarted(mIUnderstander);
@@ -177,7 +178,8 @@ public class ServiceClientUnderstanderTest {
 
         // Complete callback
         assertThat(mIUnderstander.mCallback).isNotNull();
-        mIUnderstander.mCallback.onUnderstood(new UnderstandCallbackResponse(new HashMap<>()));
+        mIUnderstander.mCallback.onUnderstood(
+                new UnderstandCallbackResponse(new HashMap<>(), null));
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper).endSession(eq(0), eq("test-session-id"));
@@ -197,7 +199,8 @@ public class ServiceClientUnderstanderTest {
         mServiceClientUnderstander.understand(
                 Set.of(hint),
                 Set.of(destination),
-                resultCallback::put);
+                (componentId, insights, feedbackActivity) ->
+                        resultCallback.put(componentId, insights));
 
         mFakeExecutor.runAll();
         mServiceClientUnderstander.onStarted(mIUnderstander);
@@ -209,7 +212,8 @@ public class ServiceClientUnderstanderTest {
         assertThat(mIUnderstander.mEgressSessionId).isNull();
 
         assertThat(mIUnderstander.mCallback).isNotNull();
-        mIUnderstander.mCallback.onUnderstood(new UnderstandCallbackResponse(new HashMap<>()));
+        mIUnderstander.mCallback.onUnderstood(
+                new UnderstandCallbackResponse(new HashMap<>(), null));
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper, never()).endSession(anyInt(), any());
@@ -248,7 +252,8 @@ public class ServiceClientUnderstanderTest {
         mServiceClientUnderstander.understand(
                 Set.of(hint),
                 Set.of(destination),
-                resultCallback::put);
+                (componentId, insights, feedbackActivity) ->
+                        resultCallback.put(componentId, insights));
 
         mFakeExecutor.runAll();
         mServiceClientUnderstander.onStarted(mIUnderstander);
@@ -260,7 +265,8 @@ public class ServiceClientUnderstanderTest {
         assertThat(mIUnderstander.mEgressSessionId).isNull();
 
         assertThat(mIUnderstander.mCallback).isNotNull();
-        mIUnderstander.mCallback.onUnderstood(new UnderstandCallbackResponse(new HashMap<>()));
+        mIUnderstander.mCallback.onUnderstood(
+                new UnderstandCallbackResponse(new HashMap<>(), null));
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper, never()).endSession(anyInt(), any());

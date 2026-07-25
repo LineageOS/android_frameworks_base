@@ -28,6 +28,7 @@ import androidx.annotation.NonNull;
 import com.android.server.personalcontext.ContextComponentManager;
 import com.android.server.personalcontext.ContextLogger;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.RendererWorkflow;
 import com.android.server.personalcontext.component.Renderer;
 
@@ -79,7 +80,12 @@ public class CatchAllRenderer implements Renderer {
         }
 
         // TODO(b/517960687): Move handling from RendererWorkflow to here.
-        RendererWorkflow.start(mComponentManager, insight, null, mLogger, mExecutor);
+        RendererWorkflow.start(
+                mComponentManager,
+                new InsightRenderParams(insight, null),
+                null,
+                mLogger,
+                mExecutor);
     }
 
     @Override

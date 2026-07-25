@@ -52,6 +52,7 @@ import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
+import android.service.personalcontext.understander.FeedbackRequest;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -168,6 +169,14 @@ public final class PersonalContextManager {
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE =
             "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_TYPE";
+
+    /**
+     * Intent Extra: The name of the extra storing the {@link FeedbackRequest} in the bundle
+     * that the understander's feedback activity is started with.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final String EXTRA_FEEDBACK_REQUEST =
+            "android.service.personalcontext.extra.FEEDBACK_REQUEST";
 
     private final Context mContext;
     private final IPersonalContextManager mService;

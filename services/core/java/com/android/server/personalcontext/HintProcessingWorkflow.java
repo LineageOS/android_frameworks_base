@@ -19,6 +19,8 @@ import static java.util.Collections.emptySet;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
@@ -55,9 +57,9 @@ public final class HintProcessingWorkflow {
 
     public interface InsightConsumer {
         /**
-         * Called when new {@link ContextInsight}s are available.
+         * Called when new {@link ContextInsight}s and their render parameters are available.
          */
-        void accept(UUID componentId, Map<ContextSurface, ContextInsight> insights);
+        void accept(UUID componentId, Map<ContextSurface, InsightRenderParams> renderParams);
     }
 
     /** Starts a new pass of the hint processing workflow with a seeded set of hints. */
@@ -338,16 +340,20 @@ public final class HintProcessingWorkflow {
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
             understander.understand(
-                    interestedHints, mSurfaces.keySet(), (componentId, insights) -> {
-                        forwardInsightsToSurfaces(componentId, insights);
+                    interestedHints,
+                    mSurfaces.keySet(),
+                    (componentId, insights, feedbackActivity) -> {
+                        forwardInsightsToSurfaces(componentId, insights, feedbackActivity);
                         callback.accept(Set.of());
                     });
         }
     }
 
     private void forwardInsightsToSurfaces(
-            UUID componentId, Map<ContextDestination, ContextInsight> insights) {
-        final Map<ContextSurface, ContextInsight> surfaceToInsight = new HashMap<>();
+            UUID componentId,
+            Map<ContextDestination, ContextInsight> insights,
+            @Nullable PendingIntent feedbackActivity) {
+        final Map<ContextSurface, InsightRenderParams> surfaceToParams = new HashMap<>();
         for (Map.Entry<ContextDestination, ContextInsight> entry : insights.entrySet()) {
             final ContextDestination destination = entry.getKey();
             final ContextInsight insight = entry.getValue();
@@ -368,11 +374,11 @@ public final class HintProcessingWorkflow {
                         mFlowId, new RuntimeException(message));
 
             } else {
-                surfaceToInsight.put(surface, insight);
+                surfaceToParams.put(surface, new InsightRenderParams(insight, feedbackActivity));
             }
         }
 
-        mInsightConsumer.accept(componentId, surfaceToInsight);
+        mInsightConsumer.accept(componentId, surfaceToParams);
     }
 
     /**

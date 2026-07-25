@@ -17,6 +17,7 @@
 package android.service.personalcontext.renderer;
 
 import android.os.ParcelUuid;
+import android.app.PendingIntent;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.renderer.IGetFilterCallback;
 import android.service.personalcontext.RenderToken;
@@ -39,4 +40,13 @@ oneway interface IInsightRenderer {
         in ParcelUuid componentId,
         in IGetFilterCallback callback,
         in IOpCallback opCallback);
+
+    /** Called with the published insight and feedback activity pending intent to render. */
+    void renderWithFeedback(
+        in ParcelUuid componentId,
+        in ContextInsightWrapper insight,
+        in RenderToken renderToken,
+        in PendingIntent feedbackActivity,
+        in IOpCallback opCallback);
 }
+

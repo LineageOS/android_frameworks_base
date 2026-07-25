@@ -19,6 +19,7 @@ package com.android.server.personalcontext.component;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.app.PendingIntent;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
@@ -67,6 +68,14 @@ public interface Renderer extends Component {
 
     /** Renders an insight. */
     void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface);
+
+    /** Renders an insight with an optional feedback activity. */
+    default void render(
+            @NonNull ContextInsight insight,
+            @NonNull ContextSurface contextSurface,
+            @Nullable PendingIntent feedbackActivity) {
+        render(insight, contextSurface);
+    }
 
     /** Renders an insight. Legacy. */
     default void render(

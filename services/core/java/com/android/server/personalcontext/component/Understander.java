@@ -17,6 +17,7 @@
 package com.android.server.personalcontext.component;
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
@@ -57,6 +58,16 @@ public interface Understander extends Component {
     /** Callback for {@link #understand}. */
     interface UnderstandCallback {
         /** Called when an understander has insights to report. */
-        void accept(UUID componentId, Map<ContextDestination, ContextInsight> insights);
+        default void accept(UUID componentId, Map<ContextDestination, ContextInsight> insights) {
+            accept(componentId, insights, null);
+        }
+
+        /**
+         * Called when an understander has insights to report with an optional feedback activity.
+         */
+        void accept(
+                UUID componentId,
+                Map<ContextDestination, ContextInsight> insights,
+                @Nullable PendingIntent feedbackActivity);
     }
 }

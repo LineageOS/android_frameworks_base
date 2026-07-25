@@ -41,21 +41,21 @@ public final class RendererWorkflow {
     private static final String TAG = "RendererWorkflow";
     private static final AtomicLong FLOW_COUNTER = new AtomicLong(0);
 
-    /** Starts a new pass of the renderer workflow with an insight. */
+    /** Starts a new pass of the renderer workflow with insights. */
     public static void start(
             ComponentProvider provider,
-            Collection<ContextInsight> insights,
+            Collection<InsightRenderParams> insights,
             EventListener eventListener,
             ScheduledExecutorService executor) {
-        for (ContextInsight insight : insights) {
-            final Set<RenderToken> renderTokens = insight.getRenderTokens();
+        for (InsightRenderParams params : insights) {
+            final Set<RenderToken> renderTokens = params.getInsight().getRenderTokens();
             if (renderTokens == null || renderTokens.isEmpty()) {
-                start(provider, insight, null, eventListener, executor);
+                start(provider, params, null, eventListener, executor);
             } else {
                 for (RenderToken renderToken : renderTokens) {
                     start(
                             provider,
-                            insight,
+                            params,
                             new ContextSurface.RenderTokenContextSurface(renderToken),
                             eventListener,
                             executor);
@@ -64,33 +64,33 @@ public final class RendererWorkflow {
         }
     }
 
-    /** Starts a new pass of the renderer workflow with an insight. */
+    /** Starts a new pass of the renderer workflow with a single insight. */
     public static void start(
             ComponentProvider provider,
-            ContextInsight insight,
+            InsightRenderParams params,
             ContextSurface surface,
             EventListener eventListener,
             ScheduledExecutorService executor) {
         // Build a new workflow instance and start it.
-        new RendererWorkflow(provider, insight, surface, eventListener, executor)
+        new RendererWorkflow(provider, params, surface, eventListener, executor)
                 .start();
     }
 
     private final long mFlowId = FLOW_COUNTER.incrementAndGet();
     private final ComponentProvider mProvider;
-    private final ContextInsight mInsight;
+    private final InsightRenderParams mParams;
     private final ContextSurface mSurface;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
 
     private RendererWorkflow(
             ComponentProvider provider,
-            ContextInsight insight,
+            InsightRenderParams params,
             ContextSurface surface,
             EventListener eventListener,
             ScheduledExecutorService executor) {
         mProvider = provider;
-        mInsight = insight;
+        mParams = params;
         mSurface = surface;
         mEventListener = eventListener != null ? eventListener : new EventListener() {};
         mExecutor = executor;
@@ -103,7 +103,7 @@ public final class RendererWorkflow {
     private void start() {
         mExecutor.execute(() -> {
             try {
-                mEventListener.onRendererWorkflowStarted(mFlowId, mInsight);
+                mEventListener.onRendererWorkflowStarted(mFlowId, mParams.getInsight());
 
                 if (mSurface != null) {
                     // If we have a surface, then only send the insight to that surface.
@@ -113,8 +113,10 @@ public final class RendererWorkflow {
                         mEventListener.onRendererWorkflowError(
                                 mFlowId, new IllegalStateException("Renderer not found"));
                     } else {
-                        mEventListener.onInsightSentToRenderer(mFlowId, mInsight, renderer);
-                        renderer.render(mInsight, mSurface);
+                        mEventListener.onInsightSentToRenderer(
+                                mFlowId, mParams.getInsight(), renderer);
+                        renderer.render(
+                                mParams.getInsight(), mSurface, mParams.getFeedbackActivity());
                     }
 
                 } else {
@@ -122,13 +124,14 @@ public final class RendererWorkflow {
                     // TODO: Figure out what to do when we have multiple catch-all renderers.
                     for (Renderer renderer : mProvider.getRenderers()) {
                         // ... but only if the renderer actually wants it.
-                        if (renderer.isInterestedInInsight(mInsight)) {
+                        if (renderer.isInterestedInInsight(mParams.getInsight())) {
                             mEventListener.onInsightSentToRenderer(mFlowId,
-                                    mInsight, renderer);
+                                    mParams.getInsight(), renderer);
                             renderer.render(
-                                    mInsight,
+                                    mParams.getInsight(),
                                     new ContextSurface.RenderTokenContextSurface(
-                                            renderer.mintRenderToken()));
+                                            renderer.mintRenderToken()),
+                                    mParams.getFeedbackActivity());
                         }
                     }
                 }
