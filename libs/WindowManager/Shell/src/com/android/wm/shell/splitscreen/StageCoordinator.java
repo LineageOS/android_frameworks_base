@@ -1572,7 +1572,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 onLayoutSizeChanged(mSplitLayout);
             } else {
                 updateWindowBounds(mSplitLayout, wct);
-                sendOnBoundsChanged();
+                sendOnBoundsChangeFinished(true /* changed */);
             }
         }
     }
@@ -2203,8 +2203,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         listener.onStagePositionChanged(STAGE_TYPE_SIDE, getSideStagePosition());
         listener.onSplitVisibilityChanged(isSplitScreenVisible());
         if (mSplitLayout != null) {
-            listener.onSplitBoundsChanged(mSplitLayout.getRootBounds(), getMainStageBounds(),
-                    getSideStageBounds());
+            listener.onSplitBoundsChangeFinished(mSplitLayout.getRootBounds(), getMainStageBounds(),
+                    getSideStageBounds(), true);
         }
         mSideStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_SIDE);
         mMainStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_MAIN);
@@ -2218,11 +2218,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
     }
 
-    private void sendOnBoundsChanged() {
+    private void sendOnBoundsChangeFinished(boolean changed) {
         if (mSplitLayout == null) return;
         for (int i = mListeners.size() - 1; i >= 0; --i) {
-            mListeners.get(i).onSplitBoundsChanged(mSplitLayout.getRootBounds(),
-                    getMainStageBounds(), getSideStageBounds());
+            mListeners.get(i).onSplitBoundsChangeFinished(mSplitLayout.getRootBounds(),
+                    getMainStageBounds(), getSideStageBounds(), changed);
         }
     }
 
@@ -2382,7 +2382,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             final SplitScreen.SplitScreenListener l = mListeners.get(i);
             l.onSplitVisibilityChanged(visible);
         }
-        sendOnBoundsChanged();
+        sendOnBoundsChangeFinished(true /* changed */);
     }
 
     @Override
@@ -2752,6 +2752,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mMainStage.onResized(t);
             mSideStage.onResized(t);
             mTransactionPool.release(t);
+            sendOnBoundsChangeFinished(false /* changed */);
             return;
         }
         final List<SplitDecorManager> decorManagers;
@@ -2764,7 +2765,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (sideDecor != null) {
             decorManagers.add(sideDecor);
         }
-        sendOnBoundsChanged();
+        sendOnBoundsChangeFinished(true /* changed */);
         mSplitLayout.setDividerInteractive(false, false, "onSplitResizeStart");
         mSplitTransitions.startResizeTransition(wct, this, (aborted, finishT) -> {
             mSplitLayout.setDividerInteractive(true, false, "onSplitResizeConsumed");
@@ -2906,7 +2907,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mSplitLayout.rotateTo(toRotation);
         }
         updateWindowBounds(mSplitLayout, wct);
-        sendOnBoundsChanged();
+        sendOnBoundsChangeFinished(true /* changed */);
     }
 
     @VisibleForTesting

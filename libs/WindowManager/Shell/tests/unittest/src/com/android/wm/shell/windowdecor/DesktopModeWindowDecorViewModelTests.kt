@@ -77,6 +77,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
+import com.android.wm.shell.splitscreen.SplitScreen
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.DefaultWindowDecorationActions
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback
@@ -2194,6 +2195,86 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 classification,
             )!!
         return ev
+    }
+
+    @Test
+    fun splitScreenListener_onSplitBoundsChangeFinished_relayoutsDecorations() {
+        val listenerCaptor = argumentCaptor<SplitScreen.SplitScreenListener>()
+        verify(mockSplitScreenController).registerSplitScreenListener(listenerCaptor.capture())
+        val splitScreenListener = listenerCaptor.firstValue
+
+        val task = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
+        val decor = createOpenTaskDecoration(task)
+        whenever(mockSplitScreenController.isTaskInAppHandleImmersiveSplitScreen(task.taskId))
+            .thenReturn(true)
+
+        splitScreenListener.onSplitBoundsChangeFinished(
+            BOUNDS_AFTER_FIRST_MOVE,
+            BOUNDS_AFTER_FIRST_MOVE,
+            BOUNDS_AFTER_FIRST_MOVE,
+            true,
+        )
+
+        verify(decor).relayout(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun splitScreenListener_onSplitBoundsChanging_relayoutsDecorationsOnStateChange() {
+        val listenerCaptor = argumentCaptor<SplitScreen.SplitScreenListener>()
+        verify(mockSplitScreenController).registerSplitScreenListener(listenerCaptor.capture())
+        val splitScreenListener = listenerCaptor.firstValue
+
+        val task = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
+        val decor = createOpenTaskDecoration(task)
+        whenever(mockSplitScreenController.isTaskInAppHandleImmersiveSplitScreen(task.taskId))
+            .thenReturn(true)
+        whenever(mockSplitScreenController.isDividerMoving).thenReturn(true)
+
+        // Divider starts moving -> relayout called
+        splitScreenListener.onSplitBoundsChanging()
+        verify(decor, times(1)).relayout(any(), any(), anyOrNull())
+
+        // Subsequent onSplitBoundsChanging while divider is still moving -> no duplicate relayout
+        splitScreenListener.onSplitBoundsChanging()
+        verify(decor, times(1)).relayout(any(), any(), anyOrNull())
+
+        // Divider stops moving via onSplitBoundsChangeFinished -> relayout called again
+        whenever(mockSplitScreenController.isDividerMoving).thenReturn(false)
+        splitScreenListener.onSplitBoundsChangeFinished(
+            BOUNDS_AFTER_FIRST_MOVE,
+            BOUNDS_AFTER_FIRST_MOVE,
+            BOUNDS_AFTER_FIRST_MOVE,
+            true,
+        )
+        verify(decor, times(2)).relayout(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun splitScreenListener_onSplitBoundsChangeFinished_whenBoundsUnchanged_relayoutsDecorations() {
+        val listenerCaptor = argumentCaptor<SplitScreen.SplitScreenListener>()
+        verify(mockSplitScreenController).registerSplitScreenListener(listenerCaptor.capture())
+        val splitScreenListener = listenerCaptor.firstValue
+
+        val task = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
+        val decor = createOpenTaskDecoration(task)
+        whenever(mockSplitScreenController.isTaskInAppHandleImmersiveSplitScreen(task.taskId))
+            .thenReturn(true)
+        whenever(mockSplitScreenController.isDividerMoving).thenReturn(true)
+
+        // Divider starts moving -> relayout called
+        splitScreenListener.onSplitBoundsChanging()
+        verify(decor, times(1)).relayout(any(), any(), anyOrNull())
+
+        // Simulate divider drag ending at the original position (changed = false)
+        whenever(mockSplitScreenController.isDividerMoving).thenReturn(false)
+        splitScreenListener.onSplitBoundsChangeFinished(
+            BOUNDS_AFTER_FIRST_MOVE,
+            BOUNDS_AFTER_FIRST_MOVE,
+            BOUNDS_AFTER_FIRST_MOVE,
+            /* changed= */ false,
+        )
+
+        verify(decor, times(2)).relayout(any(), any(), anyOrNull())
     }
 
     private companion object {

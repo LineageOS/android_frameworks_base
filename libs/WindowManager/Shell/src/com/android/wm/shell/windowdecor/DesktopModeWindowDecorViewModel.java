@@ -703,10 +703,10 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 private boolean mWasDividerMoving = false;
 
                 @Override
-                public void onSplitBoundsChanged(
-                        Rect rootBounds, Rect mainBounds, Rect sideBounds) {
+                public void onSplitBoundsChangeFinished(Rect rootBounds, Rect mainBounds,
+                        Rect sideBounds, boolean changed) {
                     mWasDividerMoving = false;
-                    relayoutSplitScreenWindowDecorations("onSplitBoundsChanged");
+                    relayoutSplitScreenWindowDecorations("onSplitBoundsChangeFinished");
                 }
 
                 @Override

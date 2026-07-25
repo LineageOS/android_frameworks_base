@@ -67,7 +67,18 @@ public interface SplitScreen {
     interface SplitScreenListener {
         default void onStagePositionChanged(@StageType int stage, @SplitPosition int position) {}
         default void onTaskStageChanged(int taskId, @StageType int stage, boolean visible) {}
-        default void onSplitBoundsChanged(Rect rootBounds, Rect mainBounds, Rect sideBounds) {}
+        /**
+         * Called when split bounds resizing has finished.
+         *
+         * @param rootBounds the root bounds of the split layout
+         * @param mainBounds the bounds of the main stage
+         * @param sideBounds the bounds of the side stage
+         * @param changed {@code true} if the stage bounds changed, {@code false} if resizing
+         *                finished without altering the bounds (e.g. divider bar released at its
+         *                original starting position)
+         */
+        default void onSplitBoundsChangeFinished(Rect rootBounds, Rect mainBounds, Rect sideBounds,
+                boolean changed) {}
         /** Called when split bounds are actively changing. */
         default void onSplitBoundsChanging() {}
         default void onSplitVisibilityChanged(boolean visible) {}
