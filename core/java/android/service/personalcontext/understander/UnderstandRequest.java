@@ -18,6 +18,7 @@ package android.service.personalcontext.understander;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
@@ -33,12 +34,16 @@ import java.util.Set;
 public final class UnderstandRequest {
     private final Set<ContextHint> mHints;
     private final int mDestinations;
+    private final String mSessionId;
 
     @Hide
     UnderstandRequest(
-            Set<ContextHint> hints, @PersonalContextManager.Destination int destinations) {
+            Set<ContextHint> hints,
+            @PersonalContextManager.Destination int destinations,
+            @Nullable String sessionId) {
         mHints = hints;
         mDestinations = destinations;
+        mSessionId = sessionId;
     }
 
     /** Gets hints that can be used to generate an insight. */
@@ -54,5 +59,21 @@ public final class UnderstandRequest {
      */
     public @PersonalContextManager.Destination int getDestinations() {
         return mDestinations;
+    }
+
+    /**
+     * Gets the active egress validation session ID.
+     *
+     * <p>This value can be set as the session ID for an
+     * {@link android.app.privatecompute.AssistantQueryRequest.Query}.
+     *
+     * <p>This value will be {@code null} if egress functionality is not available.
+     *
+     * @see android.app.privatecompute.PccSandboxManager#egressData
+     */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ENABLE_EGRESS_VALIDATION_FOR_UNDERSTANDER)
+    public String getSessionId() {
+        return mSessionId;
     }
 }

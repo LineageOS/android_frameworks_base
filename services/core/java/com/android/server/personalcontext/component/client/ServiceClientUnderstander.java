@@ -24,6 +24,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.service.personalcontext.Flags;
+import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.PersonalContextManager.UnderstanderType;
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -38,9 +41,11 @@ import android.util.Slog;
 
 import androidx.annotation.NonNull;
 
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.privatecompute.EgressValidationHelperInternal;
 
 import java.util.ArrayList;
 import java.util.Set;
@@ -57,6 +62,8 @@ public class ServiceClientUnderstander
     private static final String TAG = "ServiceClientUnderstander";
 
     private HintFilter mFilter = null;
+    private final @UnderstanderType int mType;
+    private final UserHandle mUserHandle;
 
     public ServiceClientUnderstander(
             Context context,
@@ -65,7 +72,8 @@ public class ServiceClientUnderstander
             ServiceInfo serviceInfo,
             UserHandle userHandle,
             boolean allowLegacyUnderstand,
-            OperatingModeProvider operatingModeProvider) {
+            OperatingModeProvider operatingModeProvider,
+            @UnderstanderType int type) {
         this(
                 context,
                 accessController,
@@ -75,7 +83,8 @@ public class ServiceClientUnderstander
                 allowLegacyUnderstand,
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper()),
-                operatingModeProvider);
+                operatingModeProvider,
+                type);
     }
 
     protected ServiceClientUnderstander(
@@ -87,9 +96,12 @@ public class ServiceClientUnderstander
             boolean allowLegacyUnderstand,
             Executor executor,
             Handler handler,
-            OperatingModeProvider operatingModeProvider) {
+            OperatingModeProvider operatingModeProvider,
+            @UnderstanderType int type) {
         super(context, accessController, componentId, serviceInfo, userHandle, executor, handler,
                 operatingModeProvider);
+        mType = type;
+        mUserHandle = userHandle;
         getServiceIntent().putExtra(
                 ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, allowLegacyUnderstand);
 
@@ -132,6 +144,20 @@ public class ServiceClientUnderstander
             return;
         }
 
+        final EgressValidationHelperInternal egressValidationHelper =
+                LocalServices.getService(EgressValidationHelperInternal.class);
+        final String egressSessionId;
+        if (egressValidationHelper != null
+                && Flags.enableEgressValidationForUnderstander()
+                && mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {
+            egressSessionId = egressValidationHelper.startSession();
+            egressValidationHelper.streamHints(
+                    mUserHandle.getIdentifier(), egressSessionId,
+                    new ArrayList<>(inputHints));
+        } else {
+            egressSessionId = null;
+        }
+
         final IUnderstandCallback.Stub understandCallback =
                 new IUnderstandCallback.Stub() {
                     @PermissionManuallyEnforced
@@ -140,6 +166,10 @@ public class ServiceClientUnderstander
                         enforcePermissions(getCallingPid(), getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
+                        if (egressValidationHelper != null && egressSessionId != null) {
+                            egressValidationHelper.endSession(
+                                    mUserHandle.getIdentifier(), egressSessionId);
+                        }
                         callback.accept(getComponentId(), response.getInsights());
                     }
                 };
@@ -148,12 +178,17 @@ public class ServiceClientUnderstander
             try {
                 binder.understand(
                         getParcelComponentId(),
+                        egressSessionId,
                         ContextHintWrapper.wrapList(inputHints),
                         new ArrayList<>(destinations),
                         understandCallback,
                         opCallback);
             } catch (RemoteException e) {
-                Slog.w(TAG, this + " refine() failed", e);
+                Slog.w(TAG, this + " understand() failed", e);
+                if (egressValidationHelper != null && egressSessionId != null) {
+                    egressValidationHelper.endSession(
+                            mUserHandle.getIdentifier(), egressSessionId);
+                }
             }
         });
     }
