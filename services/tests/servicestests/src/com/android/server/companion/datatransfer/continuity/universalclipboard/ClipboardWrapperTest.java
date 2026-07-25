@@ -28,7 +28,6 @@ import static org.mockito.Mockito.when;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
-import android.content.IClipboard;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 
@@ -46,17 +45,16 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
     private TestClipboardWrapper mClipboardWrapper;
 
-    @Mock private IClipboard mMockIClipboard;
-    @Mock private ClipboardManagerInternal mMockClipboardManagerInternal;
     @Mock private ClipData mClipData;
+    @Mock private ClipData mLocalClipData;
     @Mock private ClipDescription mClipDescription;
     @Mock private ClipDescription mLocalClipDescription;
 
     private static class TestClipboardWrapper extends ClipboardWrapper {
         private long mCurrentTime = 10000L;
 
-        TestClipboardWrapper(Context context, IClipboard clipboard, int userId) {
-            super(context, clipboard, userId);
+        TestClipboardWrapper(Context context, int userId) {
+            super(context, userId);
         }
 
         @Override
@@ -71,8 +69,7 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
     @Before
     public void setUp() throws Exception {
-        LocalServices.addService(ClipboardManagerInternal.class, mMockClipboardManagerInternal);
-        mClipboardWrapper = new TestClipboardWrapper(mMockContext, mMockIClipboard, USER_ID);
+        mClipboardWrapper = new TestClipboardWrapper(mMockContext, USER_ID);
         when(mClipData.getDescription()).thenReturn(mClipDescription);
 
         ClipData.Item mockItem = new ClipData.Item("text");
@@ -80,17 +77,12 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
         when(mClipData.getItemAt(0)).thenReturn(mockItem);
     }
 
-    @After
-    public void tearDown() {
-        super.tearDown();
-        LocalServices.removeServiceForTest(ClipboardManagerInternal.class);
-    }
-
     @Test
     public void testSetPrimaryClip_newerThanLocal() throws RemoteException {
         when(mClipDescription.getTimestamp()).thenReturn(200L);
-        when(mMockIClipboard.getPrimaryClipDescription(any(), any(), anyInt(), anyInt()))
-                .thenReturn(mLocalClipDescription);
+        when(mMockClipboardManagerInternal.getPrimaryClip(anyInt(), anyInt()))
+                .thenReturn(mLocalClipData);
+        when(mLocalClipData.getDescription()).thenReturn(mLocalClipDescription);
         when(mLocalClipDescription.getTimestamp()).thenReturn(100L);
 
         mClipboardWrapper.setPrimaryClip(mClipData, 1);
@@ -105,8 +97,9 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
     @Test
     public void testSetPrimaryClip_olderThanLocal() throws RemoteException {
         when(mClipDescription.getTimestamp()).thenReturn(100L);
-        when(mMockIClipboard.getPrimaryClipDescription(any(), any(), anyInt(), anyInt()))
-                .thenReturn(mLocalClipDescription);
+        when(mMockClipboardManagerInternal.getPrimaryClip(anyInt(), anyInt()))
+                .thenReturn(mLocalClipData);
+        when(mLocalClipData.getDescription()).thenReturn(mLocalClipDescription);
         when(mLocalClipDescription.getTimestamp()).thenReturn(200L);
 
         mClipboardWrapper.setPrimaryClip(mClipData, 1);
