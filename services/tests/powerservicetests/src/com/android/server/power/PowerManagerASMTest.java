@@ -17,6 +17,7 @@
 package com.android.server.power;
 
 import static com.android.internal.os.ApplicationSharedMemory.FLAG_PM_IS_DEVICE_IDLE_MODE;
+import static com.android.internal.os.ApplicationSharedMemory.FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -57,10 +58,12 @@ public class PowerManagerASMTest {
     @Test
     public void testSystemReady_InitializesFlagsCorrectly() {
         when(mService.isDeviceIdleModeInternal()).thenReturn(true);
+        when(mService.isLightDeviceIdleModeInternal()).thenReturn(true);
 
         mPowerManagerASM.systemReady();
 
         assertThat(mAsm.getBitFlag(FLAG_PM_IS_DEVICE_IDLE_MODE)).isTrue();
+        assertThat(mAsm.getBitFlag(FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE)).isTrue();
     }
 
     @Test
@@ -70,5 +73,14 @@ public class PowerManagerASMTest {
 
         mPowerManagerASM.onDeviceIdleModeChanged(false);
         assertThat(mAsm.getBitFlag(FLAG_PM_IS_DEVICE_IDLE_MODE)).isFalse();
+    }
+
+    @Test
+    public void testOnLightDeviceIdleModeChanged() {
+        mPowerManagerASM.onLightDeviceIdleModeChanged(true);
+        assertThat(mAsm.getBitFlag(FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE)).isTrue();
+
+        mPowerManagerASM.onLightDeviceIdleModeChanged(false);
+        assertThat(mAsm.getBitFlag(FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE)).isFalse();
     }
 }

@@ -31,17 +31,16 @@ import com.android.internal.util.Preconditions;
 import java.util.Objects;
 
 /**
- * This class captures a common set of display elements associated with a
- * {@link ContextInsight} produced by the
- * {@link android.service.personalcontext.understander.ContextUnderstanderService}. These details
- * provide visual cues for the
- * {@link android.service.personalcontext.renderer.InsightRendererService} to show the insight
- * content. For example, a text suggestion as an insight might have a title and icon within a
- * {@link InsightDisplayDetails}, which the appropriate input suggestion renderer would
- * display to the user.
+ * This class captures a common set of display elements associated with a {@link ContextInsight}
+ * produced by the {@link android.service.personalcontext.understander.ContextUnderstanderService}.
+ * These details provide visual cues for the {@link
+ * android.service.personalcontext.renderer.InsightRendererService} to show the insight content. For
+ * example, a text suggestion as an insight might have a title and icon within a {@link
+ * InsightDisplayDetails}, which the appropriate input suggestion renderer would display to the
+ * user.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightDisplayDetails implements Parcelable {
     private final CharSequence mTitle;
     private final Icon mIcon;
@@ -149,7 +148,6 @@ public final class InsightDisplayDetails implements Parcelable {
             };
 
     /** Builder for {@link InsightDisplayDetails}. */
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private CharSequence mTitle;
         private Icon mIcon;
@@ -208,7 +206,7 @@ public final class InsightDisplayDetails implements Parcelable {
          * Sets the subtitle of the insight.
          *
          * @param subtitle the subtitle of the insight. {@code null} can be specified to clear the
-         * subtitle.
+         *     subtitle.
          */
         @NonNull
         public Builder setSubtitle(@Nullable CharSequence subtitle) {

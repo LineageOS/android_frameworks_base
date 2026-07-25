@@ -1,0 +1,317 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.personalcontext.component.client;
+
+import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import android.Manifest;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.pm.ServiceInfo;
+import android.os.Handler;
+import android.os.ParcelUuid;
+import android.os.UserHandle;
+import android.os.test.FakePermissionEnforcer;
+import android.permission.PermissionManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
+import android.service.personalcontext.IOpCallback;
+import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.UnknownDestinationSpec;
+import android.service.personalcontext.hint.BundleHint;
+import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.interaction.InsightEvent;
+import android.service.personalcontext.refiner.IGetFilterCallback;
+import android.service.personalcontext.understander.IUnderstandCallback;
+import android.service.personalcontext.understander.IUnderstander;
+import android.service.personalcontext.understander.UnderstandCallbackResponse;
+import android.testing.TestableContext;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import com.android.server.LocalServices;
+import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.OperatingModeProvider;
+import com.android.server.privatecompute.EgressValidationHelperInternal;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class ServiceClientUnderstanderTest {
+    private static final String TEST_PACKAGE_NAME = "com.test.package";
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule
+    public final TestableContext mContext = new TestableContext(getInstrumentation().getContext());
+
+    @Mock private UserHandle mUserHandle;
+    @Mock private PermissionManager mPermissionManager;
+    @Mock private Handler mHandler;
+    @Mock private AccessController mAccessController;
+    @Mock private OperatingModeProvider mOperatingModeProvider;
+    @Mock private EgressValidationHelperInternal mEgressValidationHelper;
+
+    private final FakeExecutor mFakeExecutor = new FakeExecutor();
+    private ServiceClientUnderstander mServiceClientUnderstander;
+    private TestIUnderstander mIUnderstander;
+    private FakePermissionEnforcer mFakePermissionEnforcer;
+
+    @Before
+    public void setUp() throws Exception {
+        MockitoAnnotations.initMocks(this);
+
+        when(mOperatingModeProvider.filterAccessFlags(anyInt())).thenAnswer(
+                invocation -> invocation.getArgument(0)
+        );
+
+        LocalServices.addService(EgressValidationHelperInternal.class, mEgressValidationHelper);
+
+        mFakePermissionEnforcer = new FakePermissionEnforcer();
+        mIUnderstander = new TestIUnderstander();
+
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS);
+        mContext.addMockSystemService(Context.PERMISSION_ENFORCER_SERVICE, mFakePermissionEnforcer);
+        mContext.addMockSystemService(PermissionManager.class, mPermissionManager);
+
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        mContext.addMockService(
+                new ComponentName(serviceInfo.packageName, serviceInfo.name),
+                mIUnderstander.asBinder());
+
+        mServiceClientUnderstander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        mFakeExecutor.runAll();
+    }
+
+    @After
+    public void tearDown() {
+        LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_EGRESS_VALIDATION_FOR_UNDERSTANDER)
+    public void testUnderstandWithEgressValidationEnabled() throws Exception {
+        when(mAccessController.isClientAllowed(
+                any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
+        when(mEgressValidationHelper.startSession()).thenReturn("test-session-id");
+        when(mUserHandle.getIdentifier()).thenReturn(0);
+
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextDestination destination =
+                new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        final Map<UUID, Map<ContextDestination, ContextInsight>> resultCallback = new HashMap<>();
+        mServiceClientUnderstander.understand(
+                Set.of(hint),
+                Set.of(destination),
+                resultCallback::put);
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        verify(mEgressValidationHelper).startSession();
+        verify(mEgressValidationHelper).streamHints(
+                eq(0), eq("test-session-id"), any());
+
+        assertThat(mIUnderstander.mEgressSessionId).isEqualTo("test-session-id");
+        assertThat(mIUnderstander.mInputHints).hasSize(1);
+        assertThat(mIUnderstander.mInputHints.get(0).getContextHint()).isEqualTo(hint);
+
+        // Complete callback
+        assertThat(mIUnderstander.mCallback).isNotNull();
+        mIUnderstander.mCallback.onUnderstood(new UnderstandCallbackResponse(new HashMap<>()));
+
+        mFakeExecutor.runAll();
+        verify(mEgressValidationHelper).endSession(eq(0), eq("test-session-id"));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_EGRESS_VALIDATION_FOR_UNDERSTANDER)
+    public void testUnderstandWithEgressValidationDisabled() throws Exception {
+        when(mAccessController.isClientAllowed(
+                any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
+
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextDestination destination =
+                new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        final Map<UUID, Map<ContextDestination, ContextInsight>> resultCallback = new HashMap<>();
+        mServiceClientUnderstander.understand(
+                Set.of(hint),
+                Set.of(destination),
+                resultCallback::put);
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        verify(mEgressValidationHelper, never()).startSession();
+        verify(mEgressValidationHelper, never()).streamHints(anyInt(), any(), any());
+
+        assertThat(mIUnderstander.mEgressSessionId).isNull();
+
+        assertThat(mIUnderstander.mCallback).isNotNull();
+        mIUnderstander.mCallback.onUnderstood(new UnderstandCallbackResponse(new HashMap<>()));
+
+        mFakeExecutor.runAll();
+        verify(mEgressValidationHelper, never()).endSession(anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_EGRESS_VALIDATION_FOR_UNDERSTANDER)
+    public void testUnderstandWithEgressValidationEnabled_oemUnderstander_doesNotTriggerEgress()
+            throws Exception {
+        // Re-create understander with OEM type
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        mServiceClientUnderstander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM);
+        mFakeExecutor.runAll();
+
+        when(mAccessController.isClientAllowed(
+                any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
+
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextDestination destination =
+                new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        final Map<UUID, Map<ContextDestination, ContextInsight>> resultCallback = new HashMap<>();
+        mServiceClientUnderstander.understand(
+                Set.of(hint),
+                Set.of(destination),
+                resultCallback::put);
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        verify(mEgressValidationHelper, never()).startSession();
+        verify(mEgressValidationHelper, never()).streamHints(anyInt(), any(), any());
+
+        assertThat(mIUnderstander.mEgressSessionId).isNull();
+
+        assertThat(mIUnderstander.mCallback).isNotNull();
+        mIUnderstander.mCallback.onUnderstood(new UnderstandCallbackResponse(new HashMap<>()));
+
+        mFakeExecutor.runAll();
+        verify(mEgressValidationHelper, never()).endSession(anyInt(), any());
+    }
+
+    private static final class FakeExecutor implements Executor {
+        private final Queue<Runnable> mQueue = new ArrayDeque<>();
+
+        @Override
+        public void execute(Runnable command) {
+            mQueue.add(command);
+        }
+
+        public void runAll() {
+            while (!mQueue.isEmpty()) {
+                mQueue.remove().run();
+            }
+        }
+    }
+
+    private static class TestIUnderstander extends IUnderstander.Stub {
+        ParcelUuid mComponentId;
+        String mEgressSessionId;
+        List<ContextHintWrapper> mInputHints;
+        List<ContextDestination> mDestinations;
+        IUnderstandCallback mCallback;
+
+        @Override
+        public void understand(
+                ParcelUuid componentId,
+                String egressSessionId,
+                List<ContextHintWrapper> inputHints,
+                List<ContextDestination> destinations,
+                IUnderstandCallback callback,
+                IOpCallback opCallback) {
+            mComponentId = componentId;
+            mEgressSessionId = egressSessionId;
+            mInputHints = inputHints;
+            mDestinations = destinations;
+            mCallback = callback;
+        }
+
+        @Override
+        public void getFilter(
+                ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {}
+
+        @Override
+        public void handleEvent(
+                ParcelUuid componentId,
+                String packageName,
+                InsightEvent event,
+                IOpCallback opCallback) {}
+    }
+}

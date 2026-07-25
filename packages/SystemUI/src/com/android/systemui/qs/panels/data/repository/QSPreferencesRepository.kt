@@ -25,6 +25,7 @@ import com.android.systemui.backup.BackupHelper.Companion.ACTION_RESTORE_FINISHE
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
@@ -44,8 +45,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -60,6 +63,7 @@ constructor(
     private val userRepository: UserRepository,
     private val defaultLargeTilesRepository: DefaultLargeTilesRepository,
     private val defaultQsShadeComponentsRepository: DefaultQsShadeComponentsRepository,
+    private val desktopInteractor: DesktopInteractor,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @PanelsLog private val logBuffer: LogBuffer,
     broadcastDispatcher: BroadcastDispatcher,
@@ -75,6 +79,18 @@ constructor(
             )
             .onEach { logger.i("Restored state for QS preferences.") }
             .emitOnStart()
+
+    /** Master switch determining whether QS Layout Mode customization is enabled. */
+    val isLayoutModeEnabled: Flow<Boolean> =
+        if (!QsLayoutMode.isEnabled) {
+            flowOf(false)
+        } else {
+            desktopInteractor.useDesktopStatusBar.map { !it }.distinctUntilChanged()
+        }
+
+    /** Synchronous check for whether QS Layout Mode customization is enabled. */
+    val isLayoutModeEnabledSync: Boolean
+        get() = QsLayoutMode.isEnabled && !desktopInteractor.useDesktopStatusBar.value
 
     /** Set of [TileSpec] to display as large tiles for the current user. */
     val largeTilesSpecs: Flow<Set<TileSpec>> =
@@ -111,17 +127,19 @@ constructor(
         key: String,
         defaultOrdering: QsShadeComponentOrdering,
     ): Flow<QsShadeComponentOrdering> {
-        return if (QsLayoutMode.isEnabled) {
-            combine(backupRestorationEvents, userRepository.selectedUserInfo, ::Pair)
-                .flatMapLatest { (_, userInfo) ->
-                    val prefs = getSharedPrefs(userInfo.id)
-                    prefs.observe().emitOnStart().map {
-                        prefs.getShadeComponents(key, defaultOrdering)
+        return isLayoutModeEnabled.flatMapLatest { enabled ->
+            if (enabled) {
+                combine(backupRestorationEvents, userRepository.selectedUserInfo, ::Pair)
+                    .flatMapLatest { (_, userInfo) ->
+                        val prefs = getSharedPrefs(userInfo.id)
+                        prefs.observe().emitOnStart().map {
+                            prefs.getShadeComponents(key, defaultOrdering)
+                        }
                     }
-                }
-                .flowOn(backgroundDispatcher)
-        } else {
-            emptyFlow()
+                    .flowOn(backgroundDispatcher)
+            } else {
+                emptyFlow()
+            }
         }
     }
 
@@ -170,7 +188,7 @@ constructor(
     }
 
     private fun writeQsShadeComponents(dualShade: Boolean, ordering: QsShadeComponentOrdering) {
-        if (!QsLayoutMode.isEnabled) return
+        if (!isLayoutModeEnabledSync) return
 
         getSharedPrefs(userRepository.getSelectedUserInfo().id).apply {
             if (dualShade) {

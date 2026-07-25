@@ -17,7 +17,6 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.content.res.Resources
-import android.os.UserHandle
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,13 +30,16 @@ import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
+import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +52,7 @@ constructor(
     private val secureSettings: SecureSettings,
     @Background private val backgroundScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
+    private val userRepository: UserRepository,
 ) : CoreStartable {
     /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
     val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
@@ -86,24 +89,28 @@ constructor(
             return
         }
         backgroundScope.launch {
-            secureSettings
-                .observerFlow(
-                    UserHandle.USER_CURRENT,
-                    Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
-                )
-                .onStart { emit(Unit) }
+            userRepository.selectedUser
+                .flatMapLatestConflated { selectedUser ->
+                    secureSettings
+                        .observerFlow(
+                            selectedUser.userInfo.id,
+                            Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                        )
+                        .onStart { emit(Unit) }
+                        .map { selectedUser.userInfo.id }
+                }
                 .flowOn(backgroundDispatcher)
-                .collect { setAgentIconEnabledSetting() }
+                .collect { setAgentIconEnabledSetting(it) }
         }
     }
 
-    private suspend fun setAgentIconEnabledSetting() {
+    private suspend fun setAgentIconEnabledSetting(userId: Int) {
         withContext(backgroundDispatcher) {
             isAgentIconSettingEnabled =
                 secureSettings.getIntForUser(
                     Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
                     1,
-                    UserHandle.USER_CURRENT,
+                    userId,
                 ) == 1
         }
     }

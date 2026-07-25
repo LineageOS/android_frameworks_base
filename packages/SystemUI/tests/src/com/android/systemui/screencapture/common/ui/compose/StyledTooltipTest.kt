@@ -36,23 +36,23 @@ class StyledTooltipTest : SysuiTestCase() {
     @get:Rule val composeRule = createComposeRule()
 
     @Test
-    fun hover_showsTooltip_after2Seconds() {
+    fun hover_showsTooltip_after200ms() {
         composeRule.setContent { StyledTooltip(tooltipText = "My Tip") { Text(text = "Hover Me") } }
         composeRule.mainClock.autoAdvance = false
 
         composeRule.onNodeWithText("Hover Me").performMouseInput { enter(center) }
-        composeRule.mainClock.advanceTimeBy(2500L)
+        composeRule.mainClock.advanceTimeBy(250L)
 
         composeRule.onNodeWithText("My Tip").assertIsDisplayed()
     }
 
     @Test
-    fun hover_doesNotShowTooltip_before2Seconds() {
+    fun hover_doesNotShowTooltip_before200ms() {
         composeRule.setContent { StyledTooltip(tooltipText = "My Tip") { Text(text = "Hover Me") } }
         composeRule.mainClock.autoAdvance = false
 
         composeRule.onNodeWithText("Hover Me").performMouseInput { enter(center) }
-        composeRule.mainClock.advanceTimeBy(1500L)
+        composeRule.mainClock.advanceTimeBy(150L)
 
         composeRule.onNodeWithText("My Tip").assertDoesNotExist()
     }
@@ -63,10 +63,10 @@ class StyledTooltipTest : SysuiTestCase() {
         composeRule.mainClock.autoAdvance = false
 
         composeRule.onNodeWithText("Hover Me").performMouseInput { enter(center) }
-        composeRule.mainClock.advanceTimeBy(2500L)
+        composeRule.mainClock.advanceTimeBy(250L)
 
         composeRule.onNodeWithText("Hover Me").performMouseInput { exit(Offset(-1f, -1f)) }
-        composeRule.mainClock.advanceTimeBy(1000L)
+        composeRule.mainClock.advanceTimeBy(500L)
 
         composeRule.onNodeWithText("My Tip").assertDoesNotExist()
     }
@@ -77,7 +77,7 @@ class StyledTooltipTest : SysuiTestCase() {
         composeRule.mainClock.autoAdvance = false
 
         composeRule.onNodeWithText("Hover Me").performMouseInput { enter(center) }
-        composeRule.mainClock.advanceTimeBy(2500L)
+        composeRule.mainClock.advanceTimeBy(250L)
 
         composeRule.onNodeWithText("   ").assertDoesNotExist()
     }

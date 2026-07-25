@@ -20,6 +20,7 @@ import com.android.systemui.bundle.aosp.PodModulePhoneAosp;
 import com.android.systemui.bundle.core.PodModuleCore;
 import com.android.systemui.bundle.phone.PodModulePhone;
 import com.android.systemui.controls.dagger.StartControlsStartableModule;
+import com.android.systemui.display.dagger.ReferenceDisplayModule;
 import com.android.systemui.keyguard.CustomizationProvider;
 import com.android.systemui.settings.MultiUserUtilsModule;
 import com.android.systemui.statusbar.NotificationInsetsModule;
@@ -30,26 +31,27 @@ import com.android.systemui.wallpapers.dagger.WallpaperModule;
 
 import dagger.Subcomponent;
 
-/**
- * Dagger Subcomponent for Core SysUI used in AOSP.
- */
+/** Dagger Subcomponent for Core SysUI used in AOSP. */
 @SysUISingleton
-@Subcomponent(modules = {
-        DefaultComponentBinder.class,
-        DependencyProvider.class,
-        MultiUserUtilsModule.class,
-        NotificationInsetsModule.class,
-        QsFrameTranslateModule.class,
-        ReferenceSystemUIModule.class,
-        StartControlsStartableModule.class,
-        StartBinderLoggerModule.class,
-        SystemUIModule.class,
-        PodModuleCore.class,
-        PodModulePhone.class,
-        PodModulePhoneAosp.class,
-        SystemUICoreStartableModule.class,
-        SysUIUnfoldModule.class,
-        WallpaperModule.class})
+@Subcomponent(
+        modules = {
+            DefaultComponentBinder.class,
+            DependencyProvider.class,
+            MultiUserUtilsModule.class,
+            NotificationInsetsModule.class,
+            QsFrameTranslateModule.class,
+            ReferenceSystemUIModule.class,
+            ReferenceDisplayModule.class,
+            StartControlsStartableModule.class,
+            StartBinderLoggerModule.class,
+            SystemUIModule.class,
+            PodModuleCore.class,
+            PodModulePhone.class,
+            PodModulePhoneAosp.class,
+            SystemUICoreStartableModule.class,
+            SysUIUnfoldModule.class,
+            WallpaperModule.class
+        })
 public interface ReferenceSysUIComponent extends SysUIComponent {
 
     /**

@@ -18,8 +18,8 @@ package com.android.systemui.statusbar.gesture
 
 import android.content.Context
 import android.view.MotionEvent
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.settings.DisplayTracker
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
 import javax.inject.Inject

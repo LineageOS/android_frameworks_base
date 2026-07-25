@@ -20,7 +20,7 @@ import android.graphics.RectF
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays

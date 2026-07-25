@@ -98,7 +98,7 @@ import java.util.concurrent.Executor;
  *
  * <p>
  * Cross device access requests can be initiated on one device by calling
- * {@link #createCrossDeviceAuthenticationRequest(DeviceId, String, Executor OutcomeReceiver)}.
+ * {@link #createCrossDeviceAuthenticationRequest(String, Executor, OutcomeReceiver)}.
  * The returned token should be transmitted to another device, via any means, and the receiving
  * service should then use that token to call
  * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
@@ -117,9 +117,9 @@ public final class AuthenticationPolicyManager {
      * element on the <b>originating device</b> (the sender of the request) to specify package
      * name aliases.
      *
-     * <p>This property is only relevant for services that use the cross-device
-     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(DeviceId,
-     * Executor, OutcomeReceiver)}) to guard access to their service. For example, an application
+     * <p>This property is only relevant for applications that use the cross-device
+     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(String,
+     * Executor, OutcomeReceiver)}). For example, an application
      * should use this property when the application's package name on a wearable, or any other
      * form factor, is different than the package name on the phone.
      *
@@ -136,6 +136,10 @@ public final class AuthenticationPolicyManager {
      * element on the <b>target device</b> (the receiver of the request) to specify trusted
      * signing certificates for cross-device authentication requests.
      *
+     * <p>This property is only relevant for applications that use the cross-device
+     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(String,
+     * Executor, OutcomeReceiver)}).
+     *
      * <p>This property allows the target application to trust cross-device authentication requests
      * originating from applications signed with different certificates. The value should be a
      * comma-separated list of SHA-256 fingerprints of the trusted certificates and a maximum
@@ -145,10 +149,10 @@ public final class AuthenticationPolicyManager {
     public static final String PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES =
             "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_CERTIFICATES";
 
-    /** Maximum validity interval for cross device messages in minutes. */
+    /** Maximum validity interval for cross-device messages in minutes. */
     @Hide
     public static final int MAX_CROSS_DEVICE_MESSAGE_VALIDITY_MINUTES = 60;
-    /** Maximum interval for cross device strong authentication in minutes. */
+    /** Maximum interval for cross-device strong authentication in minutes. */
     @Hide
     public static final int MAX_CROSS_DEVICE_STRONG_AUTH_INTERVAL_MINUTES = 60;
 
@@ -614,9 +618,11 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Creates a new cross device authentication request associated with the given
-     * {@link android.companion.CompanionDeviceManager}'s remote device ID for the current
-     * user on this device for the calling application.
+     * Creates a new cross-device authentication request associated with the given
+     * {@link android.companion.CompanionDeviceManager}'s obfuscated remote device ID. Callers
+     * typically get this ID from a companion application which uses
+     * {@link android.companion.AssociationInfo#getObfuscatedId()} to retrieve it along with other
+     * device information that will be shared with applications.
      * <p>
      * Returns an opaque token to be passed to the remote device and used as a parameter in
      * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
@@ -626,22 +632,26 @@ public final class AuthenticationPolicyManager {
      * <p>
      * Use {@link PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES} if the application is known by
      * another name on the remote device.
+     * <p>
+     * Use {@link PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES} if the application is signed
+     * with a different certificate on the remote device.
      *
-     * @param deviceId the ID of the remote device where this request will be processed
+     * @param obfuscatedDeviceId the obfuscated ID of the remote device where this request will
+     *                           be processed
      * @param callbackExecutor the executor on which to invoke the callback
      * @param callback the receiver for the encrypted request on success, or an exception on failure
      */
     @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-    public void createCrossDeviceAuthenticationRequest(@NonNull DeviceId deviceId,
+    public void createCrossDeviceAuthenticationRequest(@NonNull String obfuscatedDeviceId,
             @NonNull @CallbackExecutor Executor callbackExecutor,
             @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
-        Objects.requireNonNull(deviceId, "deviceId cannot be null");
+        Objects.requireNonNull(obfuscatedDeviceId, "obfuscatedDeviceId cannot be null");
         Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
         Objects.requireNonNull(callback, "callback cannot be null");
 
         try {
             mAuthenticationPolicyService.createCrossDeviceAuthenticationRequestForCaller(
-                    deviceId,
+                    obfuscatedDeviceId,
                     new ICreateCrossDeviceAuthenticationCallback.Stub() {
                         @Override
                         public void onSuccess(byte[] result) {
@@ -671,72 +681,9 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Creates a new cross device authentication request associated with the given
-     * {@link android.companion.CompanionDeviceManager}'s remote device ID for the current
-     * user on this device.
-     * <p>
-     * This method is intended to be called by system components that act as proxies for
-     * applications initiating cross-device functionality. The {@code requestingPackageName} for
-     * the originating app must be explicitly provided to validate that the app is present on
-     * both the local and remote devices and that the returned request object is not used for
-     * other apps.
-     * <p>
-     * Returns an opaque token to be passed to the remote device and used as a parameter in
-     * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
-     * to unpack the data and run authorization checks.
-     *
-     * @param deviceId the ID of the remote device where this request will be processed
-     * @param requestingPackageName the package name of the app requesting authentication
-     * @param callbackExecutor the executor on which to invoke the callback
-     * @param callback the receiver for the encrypted request on success, or an exception on failure
-     */
-    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
-    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-    @SystemApi
-    public void createCrossDeviceAuthenticationRequest(@NonNull DeviceId deviceId,
-            @NonNull String requestingPackageName,
-            @NonNull @CallbackExecutor Executor callbackExecutor,
-            @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
-        Objects.requireNonNull(deviceId, "deviceId cannot be null");
-        Objects.requireNonNull(requestingPackageName, "requestingPackageName cannot be null");
-        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
-        Objects.requireNonNull(callback, "callback cannot be null");
-
-        try {
-            mAuthenticationPolicyService.createCrossDeviceAuthenticationRequest(
-                    deviceId, requestingPackageName,
-                    new ICreateCrossDeviceAuthenticationCallback.Stub() {
-                        @Override
-                        public void onSuccess(byte[] result) {
-                            final long identity = Binder.clearCallingIdentity();
-                            try {
-                                callbackExecutor.execute(() -> callback.onResult(result));
-                            } finally {
-                                Binder.restoreCallingIdentity(identity);
-                            }
-                        }
-
-                        @Override
-                        public void onError(int errorCode, String errorMessage) {
-                            final long identity = Binder.clearCallingIdentity();
-                            try {
-                                callbackExecutor.execute(() -> callback.onError(
-                                        new CrossDeviceAuthenticationException(
-                                            errorCode, errorMessage)));
-                            } finally {
-                                Binder.restoreCallingIdentity(identity);
-                            }
-                        }
-                    });
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Creates a new cross device authentication request using a mock source device instead of the
+     * Creates a new cross-device authentication request using a mock source device instead of the
      * device under test. This can be used in tests along with
-     * {@link #parseCrossDeviceAuthenticationRequest} to simulate a cross device authentication
+     * {@link #parseCrossDeviceAuthenticationRequest} to simulate a cross-device authentication
      * scenarios originating from different device types on a single device.
      *
      * @param testSourceDevice the test source device information to use instead of the device
@@ -762,7 +709,7 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Creates a new cross device authentication request using a mock source device instead of the
+     * Creates a new cross-device authentication request using a mock source device instead of the
      * device under test.
      *
      * This method allows the caller to specify whether to send the request payload to the
@@ -828,7 +775,7 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Unpacks a cross device authentication request that was created on a remote device.
+     * Unpacks a cross-device authentication request that was created on a remote device.
      * <p>
      * This method performs two key actions:
      * <ol>
@@ -842,7 +789,7 @@ public final class AuthenticationPolicyManager {
      *     </ul>
      *     </li>
      *     <li><b>Cross device state aggregation:</b> Exposes aggregate device state information
-     *     to the calling system service that is providing cross device functionality to enable
+     *     to the calling system service that is providing cross-device functionality to enable
      *     it to implement finer-grained policies beyond those common checks.</li>
      * </ol>
      *

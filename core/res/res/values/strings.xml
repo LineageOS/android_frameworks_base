@@ -5987,11 +5987,11 @@
     </string>
     <!-- Message shown in a toast notifying the user about the unsuccessful enablement of App Lock on the provided application [CHAR LIMIT=NONE] -->
     <string name="enable_app_lock_failure_toast_message">
-        Can\'t lock <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>
+        Can’t lock <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>
     </string>
     <!-- Message shown in a toast notifying the user about the successful disablement of App Lock on the provided application [CHAR LIMIT=NONE] -->
     <string name="disable_app_lock_success_toast_message">
-        App Lock removed
+        App lock removed
     </string>
     <!-- Message shown on the system-provided BiometricPrompt, informing the user that App Lock is being enabled for the app [CHAR LIMIT=NONE] -->
     <string name="enable_app_lock_biometric_prompt_subtitle">
@@ -7430,6 +7430,18 @@
     <string name="do_not_disturb_sync_notification_title">Do not disturb</string>
     <!-- Notification content for Do not disturb sync [CHAR LIMIT=NONE] -->
     <string name="do_not_disturb_sync_notification_content">Synced from your nearby device</string>
+
+    <!-- Computer Control Cross-device Notification strings -->
+    <!-- Title of the notification shown for computer control from a remote device [CHAR LIMIT=NONE] -->
+    <string name="computer_control_notification_title">Working on automating the task on <xliff:g id="device_name" example="Chromebook">%1$s</xliff:g></string>
+    <!-- Text of the notification shown for computer control from a remote device [CHAR LIMIT=NONE] -->
+    <string name="computer_control_notification_text"><xliff:g id="owner_app" example="Phone Hub">%1$s</xliff:g> is automating <xliff:g id="app_list" example="Calculator, Notes">%2$s</xliff:g></string>
+    <!-- Action on the notification that stops the computer control session [CHAR LIMIT=NONE] -->
+    <string name="computer_control_notification_stop_action">Stop task</string>
+    <!-- Text of the notification shown for computer control when disconnected from the remote device [CHAR LIMIT=NONE] -->
+    <string name="computer_control_notification_text_disconnected">Disconnected from <xliff:g id="device_name" example="Phone">%1$s</xliff:g></string>
+    <!-- Name of the computer control notification channel [CHAR LIMIT=NONE] -->
+    <string name="computer_control_notification_channel_name">Cross-device screen automation</string>
 
     <!-- Universal Clipboard strings -->
     <!-- Toast message shown when a clip is transferred to nearby devices [CHAR LIMIT=NONE] -->

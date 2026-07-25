@@ -27,6 +27,8 @@ import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.R;
+import com.android.server.LocalServices;
+import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
@@ -167,20 +169,13 @@ public class OutgoingClipDataTransferManager {
 
     @Nullable
     private ClipData getPrimaryClip() {
-        final long ident = Binder.clearCallingIdentity();
-        try {
-            IClipboard clipboard =
-                    (IClipboard) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
-            return clipboard.getPrimaryClip(
-                    mContext.getOpPackageName(),
-                    mContext.getAttributionTag(),
-                    mUserId,
-                    mContext.getDeviceId());
-        } catch (Exception e) {
-            Slog.e(TAG, "Error when trying to get primary clip", e);
+        ClipboardManagerInternal clipboardInternal =
+                LocalServices.getService(ClipboardManagerInternal.class);
+        if (clipboardInternal == null) {
+            Slog.e(TAG, "ClipboardManagerInternal not found");
             return null;
-        } finally {
-            Binder.restoreCallingIdentity(ident);
         }
+
+        return clipboardInternal.getPrimaryClip(mUserId, mContext.getDeviceId());
     }
 }

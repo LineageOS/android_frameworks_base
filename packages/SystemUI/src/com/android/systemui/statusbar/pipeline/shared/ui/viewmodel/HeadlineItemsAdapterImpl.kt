@@ -20,7 +20,7 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.activity.data.repository.ActivityManagerRepository
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineLog

@@ -34,6 +34,7 @@ import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +46,10 @@ class InfiniteGridViewModelTest : SysuiTestCase() {
         testKosmos().useUnconfinedTestDispatcher().apply {
             testCase.context.orCreateTestableResources.addOverride(
                 R.integer.quick_settings_infinite_grid_num_columns,
+                4,
+            )
+            testCase.context.orCreateTestableResources.addOverride(
+                R.integer.quick_settings_dual_shade_num_columns,
                 4,
             )
             defaultLargeTilesRepository =
@@ -128,7 +133,12 @@ class InfiniteGridViewModelTest : SysuiTestCase() {
                     R.integer.quick_settings_infinite_grid_num_columns,
                     2,
                 )
+                testCase.context.orCreateTestableResources.addOverride(
+                    R.integer.quick_settings_dual_shade_num_columns,
+                    2,
+                )
                 fakeConfigurationRepository.onConfigurationChange()
+                runCurrent()
 
                 val tiles =
                     listOf(
@@ -173,6 +183,7 @@ class InfiniteGridViewModelTest : SysuiTestCase() {
                 val configuration = Configuration().apply { this.fontScale = 2f }
                 context.orCreateTestableResources.overrideConfiguration(configuration)
                 fakeConfigurationRepository.onConfigurationChange()
+                runCurrent()
 
                 val tiles =
                     listOf(

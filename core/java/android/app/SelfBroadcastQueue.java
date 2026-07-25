@@ -268,13 +268,27 @@ public final class SelfBroadcastQueue {
 
     /**
      * Resets the queue, active broadcast, receiver index, and handler state for testing.
+     *
+     * <p><strong>Note:</strong> This method is strictly intended for unit testing purposes only and
+     * must never be invoked in production code.
      */
     @VisibleForTesting
-    public void resetStateForTesting() {
-        mQueue.clear();
-        mActiveBroadcast = null;
-        mActiveReceiverIndex = -1;
+    public void resetStateForTesting(long timeoutMillis) {
         mHandler.removeCallbacksAndMessages(null);
+        // Using runWithScissors here is dangerous in production code as it can cause deadlocks
+        // if locks are held or if the target thread looper exits. However, this method is strictly
+        // meant for testing only. In this controlled test cleanup context, no locks are held,
+        // making it safe to synchronously block until queue state cleanup finishes on the main
+        // thread looper to guarantee thread-safe state reset before subsequent tests.
+        final boolean success = mHandler.runWithScissors(() -> {
+            mQueue.clear();
+            mActiveBroadcast = null;
+            mActiveReceiverIndex = -1;
+        }, timeoutMillis);
+        if (!success) {
+            throw new IllegalStateException("Failed to reset SelfBroadcastQueue state for testing"
+                    + " via runWithScissors within " + timeoutMillis + "ms");
+        }
     }
 
     /**

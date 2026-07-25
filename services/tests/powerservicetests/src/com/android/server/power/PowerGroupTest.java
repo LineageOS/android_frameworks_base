@@ -874,7 +874,7 @@ public class PowerGroupTest {
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
                 /* supportsSandman= */ true, TIMESTAMP_CREATE,
-                /* isDefaultGroupAdjacent */  true);
+                /* isDefaultGroupAdjacent */  false);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
                 .isEqualTo(DEFAULT_TIMEOUT);
@@ -909,7 +909,7 @@ public class PowerGroupTest {
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
                 /* supportsSandman= */ true, TIMESTAMP_CREATE,
-                /* isDefaultGroupAdjacent */  true);
+                /* isDefaultGroupAdjacent */  false);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
                 .isEqualTo(DEFAULT_TIMEOUT);
@@ -939,7 +939,7 @@ public class PowerGroupTest {
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
                 /* supportsSandman= */ true, TIMESTAMP_CREATE,
-                /* isDefaultGroupAdjacent */  true);
+                /* isDefaultGroupAdjacent */  false);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
                 .isEqualTo(dimDurationOverride);
@@ -969,11 +969,43 @@ public class PowerGroupTest {
         mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
                 /* supportsSandman= */ true, TIMESTAMP_CREATE,
-                /* isDefaultGroupAdjacent */  true);
+                /* isDefaultGroupAdjacent */  false);
 
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
                 .isEqualTo(screenOffTimeoutOverride);
         assertThat(mPowerGroup.getScreenOffTimeoutOverrideLocked(DEFAULT_TIMEOUT))
                 .isEqualTo(screenOffTimeoutOverride);
+    }
+
+    @Test
+    public void testTimeoutsOverride_defaultGroupAdjacent_noOverride() {
+        LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
+        LocalServices.addService(VirtualDeviceManagerInternal.class, mVirtualDeviceManagerInternal);
+
+        final long dimDurationOverride = DEFAULT_TIMEOUT * 3;
+        final long screenOffTimeoutOverride = DEFAULT_TIMEOUT * 5;
+
+        when(mDisplayManagerInternal.getDisplayIdsForGroup(NON_DEFAULT_GROUP_ID))
+                .thenReturn(new int[] {NON_DEFAULT_DISPLAY_ID});
+        when(mVirtualDeviceManagerInternal.getDeviceIdForDisplayId(NON_DEFAULT_DISPLAY_ID))
+                .thenReturn(VIRTUAL_DEVICE_ID);
+        when(mVirtualDeviceManagerInternal.isValidVirtualDeviceId(VIRTUAL_DEVICE_ID))
+                .thenReturn(true);
+        when(mVirtualDeviceManagerInternal.getDimDurationMillisForDeviceId(VIRTUAL_DEVICE_ID))
+                .thenReturn(dimDurationOverride);
+        when(mVirtualDeviceManagerInternal.getScreenOffTimeoutMillisForDeviceId(VIRTUAL_DEVICE_ID))
+                .thenReturn(screenOffTimeoutOverride);
+
+        // Create a PowerGroup that is default group adjacent
+        mPowerGroup = new PowerGroup(NON_DEFAULT_GROUP_ID, mWakefulnessCallbackMock, mNotifier,
+                mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
+                /* supportsSandman= */ true, TIMESTAMP_CREATE,
+                /* isDefaultGroupAdjacent */  true);
+
+        // Verifies that custom VDM screen timeouts are ignored for default group adjacent displays
+        assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
+                .isEqualTo(DEFAULT_TIMEOUT);
+        assertThat(mPowerGroup.getScreenOffTimeoutOverrideLocked(DEFAULT_TIMEOUT))
+                .isEqualTo(DEFAULT_TIMEOUT);
     }
 }

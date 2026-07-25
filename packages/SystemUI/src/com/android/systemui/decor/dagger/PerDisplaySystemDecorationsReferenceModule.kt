@@ -16,7 +16,7 @@
 
 package com.android.systemui.decor.dagger
 
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.DisplayAware
 import dagger.Binds
 import dagger.Module
 

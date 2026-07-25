@@ -16,7 +16,6 @@
 
 package com.android.systemui.ambient.touch;
 
-
 import static com.android.systemui.ambient.dagger.AmbientModule.LOGGING_NAME;
 import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
@@ -64,7 +63,6 @@ import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 import javax.inject.Named;
-
 
 /**
  * {@link TouchMonitor} is responsible for monitoring touches and gestures over the

@@ -69,7 +69,7 @@ public class SelfBroadcastQueueTest {
 
     @After
     public void tearDown() {
-        mQueue.resetStateForTesting();
+        mQueue.resetStateForTesting(TIMEOUT_MS);
     }
 
     private void syncMainHandler() {

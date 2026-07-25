@@ -44,6 +44,7 @@ import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.FakeUserRepository
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.util.initializationChecker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Before
 import org.junit.Test
@@ -84,6 +85,7 @@ class DeviceEntryUserPresentStartableTest : SysuiTestCase() {
                 powerInteractor = kosmos.powerInteractor,
                 deviceProvisioningInteractor = kosmos.deviceProvisioningInteractor,
                 keyguardInteractor = kosmos.keyguardInteractor,
+                initializationChecker = kosmos.initializationChecker,
             )
     }
 

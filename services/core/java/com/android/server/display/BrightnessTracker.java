@@ -63,6 +63,7 @@ import android.view.Display;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.internal.util.DumpUtils;
 import com.android.internal.util.RingBuffer;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -829,7 +830,7 @@ public class BrightnessTracker {
         }
         pw.println("  mWriteBrightnessTrackerStateScheduled="
                 + mWriteBrightnessTrackerStateScheduled);
-        mBgHandler.runWithScissors(() -> dumpLocal(pw), 1000);
+        DumpUtils.dumpAsync(mBgHandler, (pwLocal, prefix) -> dumpLocal(pwLocal), pw, "", 1000);
         if (mAmbientBrightnessStatsTracker != null) {
             pw.println();
             mAmbientBrightnessStatsTracker.dump(pw);

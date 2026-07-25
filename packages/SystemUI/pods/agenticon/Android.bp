@@ -43,6 +43,7 @@ android_library {
         // go/keep-sorted start
         "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
+        "SystemUI-shared-utils",
         "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUIPluginLib",

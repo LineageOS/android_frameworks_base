@@ -24,6 +24,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.fakeFacePropertyRepository
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.biometrics.shared.model.SensorStrength
+import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
 import com.android.systemui.bouncer.domain.interactor.primaryBouncerInteractor
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.collectLastValue
@@ -65,156 +66,164 @@ class AlternateBouncerViewModelTest : SysuiTestCase() {
     private val underTest: AlternateBouncerViewModel by lazy { kosmos.alternateBouncerViewModel }
 
     @Test
-    fun onTapped() =
-        testScope.runTest {
-            underTest.onTapped()
-            verify(statusBarKeyguardViewManager)
-                .showPrimaryBouncer(any(), eq("AlternateBouncerViewModel#onTapped"))
-        }
+    fun onTapped() = testScope.runTest {
+        underTest.onTapped()
+        verify(statusBarKeyguardViewManager)
+            .showPrimaryBouncer(any(), eq("AlternateBouncerViewModel#onTapped"))
+    }
 
     @Test
-    fun onRemovedFromWindow() =
-        testScope.runTest {
-            underTest.onRemovedFromWindow()
-            verify(statusBarKeyguardViewManager).hideAlternateBouncer(any(), eq(false))
-        }
+    fun onRemovedFromWindow() = testScope.runTest {
+        underTest.onRemovedFromWindow()
+        verify(statusBarKeyguardViewManager).hideAlternateBouncer(any(), eq(false))
+    }
 
     @Test
-    fun onBackRequested() =
-        testScope.runTest {
-            kosmos.primaryBouncerInteractor.setDismissAction(
-                mock(ActivityStarter.OnDismissAction::class.java),
-                {},
-            )
-            assertThat(kosmos.primaryBouncerInteractor.bouncerDismissAction).isNotNull()
+    fun onBackRequested() = testScope.runTest {
+        kosmos.primaryBouncerInteractor.setDismissAction(
+            mock(ActivityStarter.OnDismissAction::class.java),
+            {},
+        )
+        assertThat(kosmos.primaryBouncerInteractor.bouncerDismissAction).isNotNull()
 
-            val dismissCallback = mock(IKeyguardDismissCallback::class.java)
-            kosmos.dismissCallbackRegistry.addCallback(dismissCallback)
+        val dismissCallback = mock(IKeyguardDismissCallback::class.java)
+        kosmos.dismissCallbackRegistry.addCallback(dismissCallback)
 
-            underTest.onBackRequested()
-            kosmos.fakeExecutor.runAllReady()
-            verify(statusBarKeyguardViewManager).hideAlternateBouncer(any(), eq(true))
-            verify(dismissCallback).onDismissCancelled()
-            assertThat(kosmos.primaryBouncerInteractor.bouncerDismissAction).isNull()
-        }
-
-    @Test
-    fun transitionToAlternateBouncer_scrimAlphaUpdate() =
-        testScope.runTest {
-            val scrimAlphas by collectValues(underTest.scrimAlpha)
-            assertThat(scrimAlphas.size).isEqualTo(1) // initial value is 0f
-
-            transitionRepository.sendTransitionSteps(
-                listOf(
-                    stepToAlternateBouncer(0f, TransitionState.STARTED),
-                    stepToAlternateBouncer(.4f),
-                    stepToAlternateBouncer(.6f),
-                    stepToAlternateBouncer(1f),
-                ),
-                testScope,
-            )
-
-            assertThat(scrimAlphas.size).isEqualTo(5)
-            scrimAlphas.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
-        }
+        underTest.onBackRequested()
+        kosmos.fakeExecutor.runAllReady()
+        verify(statusBarKeyguardViewManager).hideAlternateBouncer(any(), eq(true))
+        verify(dismissCallback).onDismissCancelled()
+        assertThat(kosmos.primaryBouncerInteractor.bouncerDismissAction).isNull()
+    }
 
     @Test
-    fun transitionFromAlternateBouncer_scrimAlphaUpdate() =
-        testScope.runTest {
-            val scrimAlphas by collectValues(underTest.scrimAlpha)
-            assertThat(scrimAlphas.size).isEqualTo(1) // initial value is 0f
+    fun transitionToAlternateBouncer_scrimAlphaUpdate() = testScope.runTest {
+        val scrimAlphas by collectValues(underTest.scrimAlpha)
+        assertThat(scrimAlphas.size).isEqualTo(1) // initial value is 0f
 
-            transitionRepository.sendTransitionSteps(
-                listOf(
-                    stepFromAlternateBouncer(0f, TransitionState.STARTED),
-                    stepFromAlternateBouncer(.4f),
-                    stepFromAlternateBouncer(.6f),
-                    stepFromAlternateBouncer(1f),
-                ),
-                testScope,
-            )
-            assertThat(scrimAlphas.size).isEqualTo(5)
-            scrimAlphas.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
-        }
+        transitionRepository.sendTransitionSteps(
+            listOf(
+                stepToAlternateBouncer(0f, TransitionState.STARTED),
+                stepToAlternateBouncer(.4f),
+                stepToAlternateBouncer(.6f),
+                stepToAlternateBouncer(1f),
+            ),
+            testScope,
+        )
+
+        assertThat(scrimAlphas.size).isEqualTo(5)
+        scrimAlphas.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
+    }
 
     @Test
-    fun registerForDismissGestures() =
-        testScope.runTest {
-            val registerForDismissGestures by collectLastValue(underTest.registerForDismissGestures)
+    fun transitionFromAlternateBouncer_scrimAlphaUpdate() = testScope.runTest {
+        val scrimAlphas by collectValues(underTest.scrimAlpha)
+        assertThat(scrimAlphas.size).isEqualTo(1) // initial value is 0f
 
-            transitionRepository.sendTransitionSteps(
-                listOf(
-                    stepToAlternateBouncer(0f, TransitionState.STARTED),
-                    stepToAlternateBouncer(.4f),
-                    stepToAlternateBouncer(.6f),
-                    stepToAlternateBouncer(1f),
-                ),
-                testScope,
-            )
-            assertThat(registerForDismissGestures).isTrue()
+        transitionRepository.sendTransitionSteps(
+            listOf(
+                stepFromAlternateBouncer(0f, TransitionState.STARTED),
+                stepFromAlternateBouncer(.4f),
+                stepFromAlternateBouncer(.6f),
+                stepFromAlternateBouncer(1f),
+            ),
+            testScope,
+        )
+        assertThat(scrimAlphas.size).isEqualTo(5)
+        scrimAlphas.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
+    }
 
-            transitionRepository.sendTransitionSteps(
-                listOf(
-                    stepFromAlternateBouncer(0f, TransitionState.STARTED),
-                    stepFromAlternateBouncer(.3f),
-                    stepFromAlternateBouncer(.6f),
-                    stepFromAlternateBouncer(1f),
-                ),
-                testScope,
-            )
-            assertThat(registerForDismissGestures).isFalse()
-        }
+    @Test
+    fun registerForDismissGestures() = testScope.runTest {
+        val registerForDismissGestures by collectLastValue(underTest.registerForDismissGestures)
+
+        transitionRepository.sendTransitionSteps(
+            listOf(
+                stepToAlternateBouncer(0f, TransitionState.STARTED),
+                stepToAlternateBouncer(.4f),
+                stepToAlternateBouncer(.6f),
+                stepToAlternateBouncer(1f),
+            ),
+            testScope,
+        )
+        assertThat(registerForDismissGestures).isTrue()
+
+        transitionRepository.sendTransitionSteps(
+            listOf(
+                stepFromAlternateBouncer(0f, TransitionState.STARTED),
+                stepFromAlternateBouncer(.3f),
+                stepFromAlternateBouncer(.6f),
+                stepFromAlternateBouncer(1f),
+            ),
+            testScope,
+        )
+        assertThat(registerForDismissGestures).isFalse()
+    }
 
     @EnableSceneContainer
     @Test
-    fun activate_strongFaceAuthLockout_showPrimaryBouncer() =
-        testScope.runTest {
-            underTest.activateIn(this)
-            setFaceAuthSensor(strength = SensorStrength.STRONG)
-            runCurrent()
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            runCurrent()
+    fun activate_strongFaceAuthLockout_showPrimaryBouncer() = testScope.runTest {
+        underTest.activateIn(this)
+        setFaceAuthSensor(strength = SensorStrength.STRONG)
+        runCurrent()
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        runCurrent()
 
-            verify(kosmos.statusBarKeyguardViewManager)
-                .showPrimaryBouncer(anyBoolean(), anyString())
-        }
+        verify(kosmos.statusBarKeyguardViewManager).showPrimaryBouncer(anyBoolean(), anyString())
+    }
 
     @DisableSceneContainer
     @Test
-    fun strongFaceAuthLockout_showPrimaryBouncer() =
-        testScope.runTest {
-            underTest.onStrongFaceAuthLockout()
-            verify(kosmos.statusBarKeyguardViewManager)
-                .showPrimaryBouncer(anyBoolean(), anyString())
-        }
+    fun strongFaceAuthLockout_showPrimaryBouncer() = testScope.runTest {
+        underTest.onStrongFaceAuthLockout()
+        verify(kosmos.statusBarKeyguardViewManager).showPrimaryBouncer(anyBoolean(), anyString())
+    }
 
     @EnableSceneContainer
     @Test
-    fun activate_weakFaceAuthLockout_doNotShowPrimaryBouncer() =
-        testScope.runTest {
-            underTest.activateIn(this)
-            setFaceAuthSensor(strength = SensorStrength.WEAK)
-            runCurrent()
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            runCurrent()
+    fun activate_weakFaceAuthLockout_doNotShowPrimaryBouncer() = testScope.runTest {
+        underTest.activateIn(this)
+        setFaceAuthSensor(strength = SensorStrength.WEAK)
+        runCurrent()
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        runCurrent()
 
-            verify(kosmos.statusBarKeyguardViewManager, never())
-                .showPrimaryBouncer(anyBoolean(), anyString())
-        }
+        verify(kosmos.statusBarKeyguardViewManager, never())
+            .showPrimaryBouncer(anyBoolean(), anyString())
+    }
 
     @EnableSceneContainer
     @Test
-    fun convenienceFaceAuthLockout_doNotShowPrimaryBouncer() =
-        testScope.runTest {
-            underTest.activateIn(this)
-            setFaceAuthSensor(strength = SensorStrength.CONVENIENCE)
-            runCurrent()
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            runCurrent()
+    fun convenienceFaceAuthLockout_doNotShowPrimaryBouncer() = testScope.runTest {
+        underTest.activateIn(this)
+        setFaceAuthSensor(strength = SensorStrength.CONVENIENCE)
+        runCurrent()
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        runCurrent()
 
-            verify(kosmos.statusBarKeyguardViewManager, never())
-                .showPrimaryBouncer(anyBoolean(), anyString())
-        }
+        verify(kosmos.statusBarKeyguardViewManager, never())
+            .showPrimaryBouncer(anyBoolean(), anyString())
+    }
+
+    @EnableSceneContainer
+    @Test
+    fun visibilityRequest_whenAlternateBouncerVisible_shows() = testScope.runTest {
+        underTest.activateIn(this)
+        kosmos.keyguardBouncerRepository.setAlternateVisible(true)
+        runCurrent()
+
+        assertThat(underTest.visibilityRequest).isEqualTo(DeviceEntryOverlayRequest.SHOW)
+    }
+
+    @EnableSceneContainer
+    @Test
+    fun visibilityRequest_whenAlternateBouncerNotVisible_dismisses() = testScope.runTest {
+        underTest.activateIn(this)
+        kosmos.keyguardBouncerRepository.setAlternateVisible(false)
+        runCurrent()
+
+        assertThat(underTest.visibilityRequest).isEqualTo(DeviceEntryOverlayRequest.DISMISS)
+    }
 
     private fun setFaceAuthSensor(strength: SensorStrength) {
         kosmos.fakeFacePropertyRepository.setSensorInfo(FaceSensorInfo(id = 0, strength = strength))

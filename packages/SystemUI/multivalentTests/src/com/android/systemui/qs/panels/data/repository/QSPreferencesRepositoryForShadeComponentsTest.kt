@@ -24,6 +24,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
@@ -52,96 +53,106 @@ import platform.test.runner.parameterized.Parameters
 internal class QSPreferencesRepositoryForShadeComponentsTest(private val preferenceKey: String) :
     SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest: QSPreferencesRepository by
-        Kosmos.Fixture { qsPreferencesRepository }
+    private val Kosmos.underTest: QSPreferencesRepository by Kosmos.Fixture {
+        qsPreferencesRepository
+    }
 
     @DisableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun shadeComponents_flagDisabled_isEmptyFlow() =
-        kosmos.runTest {
-            val latest by collectLastValue(shadeComponentsUnderTest())
-            assertThat(latest).isNull()
-        }
+    fun shadeComponents_flagDisabled_isEmptyFlow() = kosmos.runTest {
+        val latest by collectLastValue(shadeComponentsUnderTest())
+        assertThat(latest).isNull()
+    }
 
     @DisableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun shadeComponents_flagDisabled_willNotWrite() =
-        kosmos.runTest {
-            writeQsShadeComponents(QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID))
+    fun shadeComponents_flagDisabled_willNotWrite() = kosmos.runTest {
+        writeQsShadeComponents(QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID))
 
-            val latest by collectLastValue(shadeComponentsUnderTest())
-            assertThat(latest).isNull()
-        }
-
-    @EnableFlags(QsLayoutMode.FLAG_NAME)
-    @Test
-    fun invalidShadeComponents_singleItem_throwsException() =
-        kosmos.runTest {
-            assertThrows(IllegalArgumentException::class.java) {
-                writeQsShadeComponents(QsShadeComponentOrdering(MEDIA))
-            }
-        }
+        val latest by collectLastValue(shadeComponentsUnderTest())
+        assertThat(latest).isNull()
+    }
 
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun invalidShadeComponents_rightSizeWithRepeatedItem_throwsException() =
-        kosmos.runTest {
-            assertThrows(IllegalArgumentException::class.java) {
-                writeQsShadeComponents(QsShadeComponentOrdering(MEDIA, BRIGHTNESS, MEDIA))
-            }
-        }
+    fun shadeComponents_desktopStatusBarEnabled_isEmptyFlow() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+
+        val latest by collectLastValue(shadeComponentsUnderTest())
+        assertThat(latest).isNull()
+    }
 
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun invalidShadeComponents_allItemsWithRepeatedItem_throwsException() =
-        kosmos.runTest {
-            assertThrows(IllegalArgumentException::class.java) {
-                writeQsShadeComponents(
-                    QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID, MEDIA)
-                )
-            }
-        }
+    fun shadeComponents_desktopStatusBarEnabled_willNotWrite() = kosmos.runTest {
+        enableUsingDesktopStatusBar()
+
+        writeQsShadeComponents(QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID))
+
+        val latest by collectLastValue(shadeComponentsUnderTest())
+        assertThat(latest).isNull()
+    }
 
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun shadeComponents_updatesFromSharedPreferences() =
-        kosmos.runTest {
-            val latest by collectLastValue(shadeComponentsUnderTest())
-            assertThat(latest).isEqualTo(defaultShadeComponents())
-
-            val newComponents = QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID)
-            setShadeComponentsInSharedPreferences(preferenceKey, newComponents)
-            assertThat(latest).isEqualTo(newComponents)
+    fun invalidShadeComponents_singleItem_throwsException() = kosmos.runTest {
+        assertThrows(IllegalArgumentException::class.java) {
+            writeQsShadeComponents(QsShadeComponentOrdering(MEDIA))
         }
+    }
 
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun writeQsShadeComponents_savesToSharedPreferences() =
-        kosmos.runTest {
-            val newComponents = QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID)
-            writeQsShadeComponents(newComponents)
-            assertThat(getShadeComponentsFromSharedPreferences(preferenceKey))
-                .isEqualTo(newComponents)
+    fun invalidShadeComponents_rightSizeWithRepeatedItem_throwsException() = kosmos.runTest {
+        assertThrows(IllegalArgumentException::class.java) {
+            writeQsShadeComponents(QsShadeComponentOrdering(MEDIA, BRIGHTNESS, MEDIA))
         }
+    }
 
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     @Test
-    fun qsShadeComponents_updatesFromUserChange() =
-        kosmos.runTest {
-            fakeUserRepository.setUserInfos(USERS)
-            val latest by collectLastValue(shadeComponentsUnderTest())
-
-            fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
-            setShadeComponentsInSharedPreferences(preferenceKey, newComponents)
-
-            fakeUserRepository.setSelectedUserInfo(ANOTHER_USER)
-            val otherComponents = QsShadeComponentOrdering(BRIGHTNESS, MEDIA, TILES_GRID)
-            setShadeComponentsInSharedPreferences(preferenceKey, otherComponents)
-
-            fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            assertThat(latest).isEqualTo(newComponents)
+    fun invalidShadeComponents_allItemsWithRepeatedItem_throwsException() = kosmos.runTest {
+        assertThrows(IllegalArgumentException::class.java) {
+            writeQsShadeComponents(QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID, MEDIA))
         }
+    }
+
+    @EnableFlags(QsLayoutMode.FLAG_NAME)
+    @Test
+    fun shadeComponents_updatesFromSharedPreferences() = kosmos.runTest {
+        val latest by collectLastValue(shadeComponentsUnderTest())
+        assertThat(latest).isEqualTo(defaultShadeComponents())
+
+        val newComponents = QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID)
+        setShadeComponentsInSharedPreferences(preferenceKey, newComponents)
+        assertThat(latest).isEqualTo(newComponents)
+    }
+
+    @EnableFlags(QsLayoutMode.FLAG_NAME)
+    @Test
+    fun writeQsShadeComponents_savesToSharedPreferences() = kosmos.runTest {
+        val newComponents = QsShadeComponentOrdering(MEDIA, BRIGHTNESS, TILES_GRID)
+        writeQsShadeComponents(newComponents)
+        assertThat(getShadeComponentsFromSharedPreferences(preferenceKey)).isEqualTo(newComponents)
+    }
+
+    @EnableFlags(QsLayoutMode.FLAG_NAME)
+    @Test
+    fun qsShadeComponents_updatesFromUserChange() = kosmos.runTest {
+        fakeUserRepository.setUserInfos(USERS)
+        val latest by collectLastValue(shadeComponentsUnderTest())
+
+        fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        val newComponents = QsShadeComponentOrdering(TILES_GRID, MEDIA, BRIGHTNESS)
+        setShadeComponentsInSharedPreferences(preferenceKey, newComponents)
+
+        fakeUserRepository.setSelectedUserInfo(ANOTHER_USER)
+        val otherComponents = QsShadeComponentOrdering(BRIGHTNESS, MEDIA, TILES_GRID)
+        setShadeComponentsInSharedPreferences(preferenceKey, otherComponents)
+
+        fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        assertThat(latest).isEqualTo(newComponents)
+    }
 
     private fun Kosmos.shadeComponentsUnderTest(): Flow<QsShadeComponentOrdering> {
         return when (preferenceKey) {

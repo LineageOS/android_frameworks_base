@@ -33,7 +33,6 @@ import android.service.personalcontext.insight.ListInsight
 import android.testing.AndroidTestingRunner
 import android.util.Size
 import android.view.autofill.AutofillId
-import android.view.autofill.AutofillValue
 import android.view.autofill.autofillManager
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.widget.inline.InlinePresentationSpec
@@ -282,7 +281,6 @@ class AutofillInsightConverterServiceTest : SysuiTestCase() {
                     Instant.now(),
                     ComponentName("test_package", "test_component"),
                     FOCUSED_ID,
-                    AutofillValue.forText("test"),
                     INLINE_SUGGESTIONS_REQUEST,
                     Binder(),
                 )

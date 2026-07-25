@@ -101,3 +101,13 @@ flag {
      description: "Guard the change to allow setting a custom empty process limit."
      bug: "525408393"
 }
+
+flag {
+     namespace: "system_performance"
+     name: "top_sleeping_imperceptible"
+     description: "Treat PROCESS_STATE_TOP_SLEEPING as jank imperceptible."
+     bug: "479679080"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
+}

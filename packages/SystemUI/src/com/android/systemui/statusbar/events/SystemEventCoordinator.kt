@@ -24,8 +24,8 @@ import android.provider.DeviceConfig.NAMESPACE_PRIVACY
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.domain.interactor.ConnectedDisplayInteractor
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
@@ -176,8 +176,9 @@ constructor(
                             false
                         } else {
                             // At this point, we have items to show. Decide whether to animate.
-                            val hasOnlyLocationItems =
-                                nonExemptItems.all { it.privacyType == PrivacyType.TYPE_LOCATION }
+                            val hasOnlyLocationItems = nonExemptItems.all {
+                                it.privacyType == PrivacyType.TYPE_LOCATION
+                            }
                             val hasNonLocationItems = !hasOnlyLocationItems
 
                             val generalDebouncePassed =
@@ -223,32 +224,32 @@ constructor(
                 val locationFlagEnabled = privacyController.locationAvailable
 
                 // First, filter out camera/mic exemptions
-                val afterCameraMicFilter =
-                    items.filterNot { item ->
-                        val isCameraMicExempt =
-                            isCameraOrMicrophoneRequest(item) &&
-                                item.application.packageName == defaultCameraPackageName
-                        if (isCameraMicExempt) {
-                            logBuffer.log(
-                                tag,
-                                LogLevel.DEBUG,
-                                {
-                                    str1 = item.application.packageName
-                                    str2 = item.privacyType.permGroupName
-                                },
-                                {
-                                    "Privacy item from default camera ($str1) is exempt " +
-                                        "from chip animation. Permission group=$str2"
-                                },
-                            )
-                        }
-                        isCameraMicExempt
+                val afterCameraMicFilter = items.filterNot { item ->
+                    val isCameraMicExempt =
+                        isCameraOrMicrophoneRequest(item) &&
+                            item.application.packageName == defaultCameraPackageName
+                    if (isCameraMicExempt) {
+                        logBuffer.log(
+                            tag,
+                            LogLevel.DEBUG,
+                            {
+                                str1 = item.application.packageName
+                                str2 = item.privacyType.permGroupName
+                            },
+                            {
+                                "Privacy item from default camera ($str1) is exempt " +
+                                    "from chip animation. Permission group=$str2"
+                            },
+                        )
                     }
+                    isCameraMicExempt
+                }
 
                 // Now, if the location flag is enabled and only location items remain,
                 // apply the location-specific debounce
-                val locationOnly =
-                    afterCameraMicFilter.all { it.privacyType == PrivacyType.TYPE_LOCATION }
+                val locationOnly = afterCameraMicFilter.all {
+                    it.privacyType == PrivacyType.TYPE_LOCATION
+                }
                 if (locationFlagEnabled && locationOnly) {
                     return afterCameraMicFilter.filterNot { item ->
                         val lastAnimationTime = appLastLocationUseTime[item.application.packageName]

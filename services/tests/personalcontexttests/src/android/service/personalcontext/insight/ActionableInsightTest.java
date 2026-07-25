@@ -54,9 +54,13 @@ public class ActionableInsightTest {
     @Test
     public void testPendingIntentAction_ParcelUnparcel() {
         final InsightActionDetails actionDetails =
-                new InsightActionDetails.Builder().setPendingIntent(PendingIntent.getBroadcast(
-                                InstrumentationRegistry.getTargetContext(), 0,
-                                new Intent(), PendingIntent.FLAG_IMMUTABLE))
+                new InsightActionDetails.Builder()
+                        .setPendingIntent(
+                                PendingIntent.getBroadcast(
+                                        InstrumentationRegistry.getTargetContext(),
+                                        0,
+                                        new Intent(),
+                                        PendingIntent.FLAG_IMMUTABLE))
                         .build();
         final InsightDisplayDetails displayDetails =
                 new InsightDisplayDetails.Builder("title")
@@ -65,7 +69,7 @@ public class ActionableInsightTest {
                         .build();
 
         final ActionableInsight originalInsight =
-                new ActionableInsight.Builder(actionDetails, displayDetails).build();
+                new ActionableInsight(actionDetails, displayDetails);
 
         final ContextInsight outputInsight =
                 ContextInsightTestUtils.assertParcelUnparcel(originalInsight);
@@ -81,7 +85,8 @@ public class ActionableInsightTest {
     @Test
     public void testReturnHintReportHasCorrectInsightId() {
         final InsightActionDetails actionDetails =
-                new InsightActionDetails.Builder().setPendingIntent(mock(PendingIntent.class))
+                new InsightActionDetails.Builder()
+                        .setPendingIntent(mock(PendingIntent.class))
                         .build();
         final InsightDisplayDetails displayDetails =
                 new InsightDisplayDetails.Builder("title")
@@ -89,11 +94,11 @@ public class ActionableInsightTest {
                         .setSubtitle("subtitle")
                         .build();
 
-        final ActionableInsight insight =
-                new ActionableInsight.Builder(actionDetails, displayDetails).build();
+        final ActionableInsight insight = new ActionableInsight(actionDetails, displayDetails);
 
-        InsightReferenceHint hint = ContextHintTestUtils.assertParcelUnparcel(
-                insight.createReturnHintReport().getInsightReferenceHint());
+        InsightReferenceHint hint =
+                ContextHintTestUtils.assertParcelUnparcel(
+                        insight.createReturnHintReport().getInsightReferenceHint());
 
         assertThat(hint.getInsightId()).isEqualTo(insight.getInsightId());
     }

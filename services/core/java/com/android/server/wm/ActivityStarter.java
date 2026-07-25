@@ -366,7 +366,7 @@ class ActivityStarter {
                     throw new IllegalStateException("Too early to start activity.");
                 }
                 UserHelper userHelper = android.multiuser.Flags.hsuAllowlistActivities()
-                        ? new UserHelper(mService.getUserManagerInternal())
+                        ? new UserHelper(mService)
                         : null;
 
                 starter = new ActivityStarter(mController, mService, mSupervisor, mInterceptor,

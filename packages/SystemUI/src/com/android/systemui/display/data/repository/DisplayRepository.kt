@@ -19,7 +19,7 @@ package com.android.systemui.display.data.repository
 import com.android.app.displaylib.DisplayRepository as DisplayRepositoryFromLib
 import com.android.app.displaylib.DisplaysWithDecorationsRepository
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayLib
+import com.android.systemui.display.dagger.DisplayLib
 import com.android.systemui.display.flags.WmCallbackForSysDecorFlag
 import javax.inject.Inject
 

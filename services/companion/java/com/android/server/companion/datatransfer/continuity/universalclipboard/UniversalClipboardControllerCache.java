@@ -45,8 +45,7 @@ public class UniversalClipboardControllerCache
 
     @Override
     protected UniversalClipboardController createResourceForUser(int userId) {
-        IClipboard clipboard = (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE);
-        ClipboardWrapper clipboardWrapper = new ClipboardWrapper(mContext, clipboard, userId);
+        ClipboardWrapper clipboardWrapper = new ClipboardWrapper(mContext, userId);
         ToastPresenter toastPresenter = new ToastPresenter(mContext);
         TaskContinuityMessenger taskContinuityMessenger =
                 new TaskContinuityMessenger(

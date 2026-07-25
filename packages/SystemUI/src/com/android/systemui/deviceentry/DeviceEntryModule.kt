@@ -21,11 +21,14 @@ import com.android.systemui.deviceentry.data.repository.DeviceEntryBypassReposit
 import com.android.systemui.deviceentry.data.repository.DeviceEntryRepositoryModule
 import com.android.systemui.deviceentry.data.repository.FaceWakeUpTriggersConfigModule
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
+import com.android.systemui.keyguard.ui.composable.AlternateBouncerOverlay
+import com.android.systemui.keyguard.ui.composable.DeviceEntryOverlay
 import com.android.systemui.keyguard.ui.transitions.DeviceEntryIconTransition
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
+import dagger.multibindings.IntoSet
 import dagger.multibindings.Multibinds
 
 @Module(
@@ -41,6 +44,15 @@ abstract class DeviceEntryModule {
      * A set of DeviceEntryIconTransitions. Ensures that this can be injected even if it's empty.
      */
     @Multibinds abstract fun deviceEntryIconTransitionSet(): Set<DeviceEntryIconTransition>
+
+    /** A set of DeviceEntryOverlay. Ensures that this can be injected even if it's empty. */
+    @Multibinds abstract fun deviceEntryOverlaySet(): Set<DeviceEntryOverlay>
+
+    @Binds
+    @IntoSet
+    abstract fun alternateBouncerOverlay(
+        alternateBouncerOverlay: AlternateBouncerOverlay
+    ): DeviceEntryOverlay
 
     @Binds
     @IntoMap

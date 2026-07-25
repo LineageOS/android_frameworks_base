@@ -130,7 +130,8 @@ public class NotificationCustomContentMemoryVerifierTest extends SysuiTestCase {
     public void satisfiesMemoryLimits_oversizedNotification_returnsFalse() {
         Notification.Builder notification =
                 buildOversizedNotification(mContext,
-                        TEST_URI);
+                        TEST_URI,
+                        /* reduceImages= */ false);
         NotificationEntry entry = toEntry(notification);
         View inflatedView = inflateNotification(notification);
         assertThat(
@@ -145,7 +146,8 @@ public class NotificationCustomContentMemoryVerifierTest extends SysuiTestCase {
     public void satisfiesMemoryLimits_oversizedNotification_compatDisabled_returnsTrue() {
         Notification.Builder notification =
                 buildOversizedNotification(mContext,
-                        TEST_URI);
+                        TEST_URI,
+                        /* reduceImages= */ false);
         NotificationEntry entry = toEntry(notification);
         View inflatedView = inflateNotification(notification);
         assertThat(

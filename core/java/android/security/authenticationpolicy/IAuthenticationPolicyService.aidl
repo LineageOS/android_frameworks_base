@@ -64,12 +64,8 @@ interface IAuthenticationPolicyService {
     void isWatchRangingAvailable(in IProximityResultCallback resultCallback);
 
     @RequiresNoPermission
-    void createCrossDeviceAuthenticationRequestForCaller(in DeviceId deviceId,
-            in ICreateCrossDeviceAuthenticationCallback callback);
-
-    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
-    void createCrossDeviceAuthenticationRequest(in DeviceId deviceId,
-            in String requestingPackageName,
+    void createCrossDeviceAuthenticationRequestForCaller(
+            in String obfuscatedDeviceId,
             in ICreateCrossDeviceAuthenticationCallback callback);
 
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")

@@ -311,17 +311,17 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
     @Override
     public void createCrossDeviceAuthenticationRequest(
-            DeviceId deviceId,
+            String obfuscatedDeviceId,
             String requestingPackageName,
             ICreateCrossDeviceAuthenticationCallback callback) {
         mHandler.post(() -> {
             handleCreateCrossDeviceAuthenticationRequest(
-                    deviceId, requestingPackageName, callback);
+                    obfuscatedDeviceId, requestingPackageName, callback);
         });
     }
 
     private void handleCreateCrossDeviceAuthenticationRequest(
-            DeviceId deviceId,
+            String obfuscatedDeviceId,
             String requestingPackageName,
             ICreateCrossDeviceAuthenticationCallback callback) {
         try {
@@ -336,7 +336,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             final byte[] payload = mPayloadHelper.serializeDeviceState(
                     uuid, UserHandle.of(mCurrentUserId), requestingPackageName);
 
-            mAgentMonitor.sendInitiateAuthMessage(deviceId, payload);
+            mAgentMonitor.sendInitiateAuthMessage(obfuscatedDeviceId, payload);
 
             callback.onSuccess(CrossDeviceAuthenticationSourceDeviceInfo.getBytesFromUuid(uuid));
         } catch (CrossDeviceAuthenticationException e) {

@@ -27,7 +27,7 @@ import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCall
 public interface AgentAuthServiceInternal {
     /** Creates a cross-device authentication request. */
     void createCrossDeviceAuthenticationRequest(
-            DeviceId deviceId,
+            String obfuscatedDeviceId,
             String requestingPackageName,
             ICreateCrossDeviceAuthenticationCallback callback);
 

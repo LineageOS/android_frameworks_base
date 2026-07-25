@@ -21,27 +21,34 @@ import android.os.Handler
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.compose.ComposeInitializer
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.dagger.AlternateBouncerUiHandler
-import com.android.systemui.keyguard.ui.composable.AlternateBouncer
-import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerDependencies
+import com.android.systemui.keyguard.ui.composable.DeviceEntryOverlay
+import com.android.systemui.keyguard.ui.composable.Overlay
+import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryWindowViewModel
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import javax.inject.Inject
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.asCoroutineDispatcher
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Drives the showing and hiding of the device entry window. This includes the alternate bouncer and
- * other device entry animations that require the UI show over all lock screen views, the
- * notification shade, and dialogs.
+ * Drives the showing, hiding, and touch consuming ability of the device entry window. This window
+ * is used to show [DeviceEntryOverlay]s over all lock screen views, the notification shade, and
+ * dialogs.
  */
 @SysUISingleton
 class DeviceEntryWindowViewBinder
@@ -49,26 +56,49 @@ class DeviceEntryWindowViewBinder
 constructor(
     @param:Application private val applicationScope: CoroutineScope,
     @param:Application private val context: Context,
-    private val alternateBouncerDependencies: AlternateBouncerDependencies,
+    private val viewModel: DeviceEntryWindowViewModel,
     private val windowManager: WindowManager,
     @param:AlternateBouncerUiHandler private val uiHandler: Handler,
 ) : CoreStartable {
 
     override fun start() {
-        if (!SceneContainerFlag.isEnabled) {
+        if (!SceneContainerFlag.isEnabled || viewModel.overlays.isEmpty()) {
             return
         }
 
         applicationScope.launch {
-            alternateBouncerDependencies.viewModel.isVisible.distinctUntilChanged().collect {
-                isVisible ->
-                if (isVisible) {
-                    uiHandler.post {
-                        windowManager.addView(
-                            createView(),
-                            DeviceEntryWindowViewLayoutParams.layoutParams,
-                        )
-                    }
+            viewModel.windowState.collect { (shouldAddWindow, shouldConsumeTouches) ->
+                uiHandler.post {
+                    updateOrAddWindow(
+                        shouldAddWindow = shouldAddWindow,
+                        shouldConsumeTouches = shouldConsumeTouches,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun updateOrAddWindow(shouldAddWindow: Boolean, shouldConsumeTouches: Boolean) {
+        if (!shouldAddWindow) return
+
+        if (!isWindowAdded()) {
+            val newView = createView()
+            view = newView
+            val lp = DeviceEntryWindowViewLayoutParams.getLayoutParams(shouldConsumeTouches)
+            windowManager.addView(newView, lp)
+        } else {
+            updateViewLayout(shouldConsumeTouches)
+        }
+    }
+
+    private fun updateViewLayout(shouldConsumeTouches: Boolean) {
+        view?.let { root ->
+            if (root.isAttachedToWindow) {
+                val targetLp =
+                    DeviceEntryWindowViewLayoutParams.getLayoutParams(shouldConsumeTouches)
+                val currentLp = root.layoutParams as WindowManager.LayoutParams
+                if (currentLp.flags != targetLp.flags) {
+                    windowManager.updateViewLayout(root, targetLp)
                 }
             }
         }
@@ -76,25 +106,69 @@ constructor(
 
     private fun createView(): View {
         val root = FrameLayout(context)
+        val sortedOverlays = viewModel.overlays
+        var pendingRemoval = false
+
         val composeView =
             ComposeView(context).apply {
                 setContent {
-                    AlternateBouncer(
-                        alternateBouncerDependencies = alternateBouncerDependencies,
-                        onHideAnimationFinished = {
-                            uiHandler.post {
-                                if (root.isAttachedToWindow) {
-                                    windowManager.removeView(root)
-                                }
+                    val windowState by
+                        viewModel.windowState.collectAsStateWithLifecycle(
+                            initialValue =
+                                DeviceEntryWindowViewModel.WindowState(
+                                    shouldAddWindow = false,
+                                    shouldConsumeTouches = false,
+                                )
+                        )
+
+                    // Track active showing state for each overlay in a Compose state map.
+                    // Key = DeviceEntryOverlay, Value = true if visible/animating, false
+                    // if fully (and not animating) hidden.
+                    val isOverlayShowingMap = remember {
+                        mutableStateMapOf<DeviceEntryOverlay, Boolean>().apply {
+                            // Assume all overlays are initially shown. For overlays that are not
+                            // shown immediately, it's expected they will call onHideOverlayFinished
+                            // on their first frame.
+                            for (overlay in sortedOverlays) {
+                                put(overlay, true)
                             }
-                        },
-                        coroutineContext =
-                            if (Flags.alternateBouncerHandlerThread()) {
-                                uiHandler.asCoroutineDispatcher()
-                            } else {
-                                EmptyCoroutineContext
-                            },
-                    )
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        for (overlay in sortedOverlays) {
+                            overlay.Overlay(
+                                onHideOverlayFinished = {
+                                    // Mark this overlay as completely hidden after its exit
+                                    // animation completes.
+                                    isOverlayShowingMap[overlay] = false
+
+                                    // Check if none of the overlays are showing (ie: all hidden)
+                                    val areAllOverlaysHidden =
+                                        isOverlayShowingMap.values.none { isShowing -> isShowing }
+
+                                    uiHandler.post {
+                                        // Detach window ONLY if no overlay requires the window AND
+                                        // all overlay exit animations have completed.
+                                        if (!windowState.shouldAddWindow && areAllOverlaysHidden) {
+                                            view = null
+                                            if (root.isAttachedToWindow) {
+                                                windowManager.removeView(root)
+                                            } else {
+                                                pendingRemoval = true
+                                            }
+                                        }
+                                    }
+                                },
+                                coroutineContext =
+                                    if (Flags.alternateBouncerHandlerThread()) {
+                                        uiHandler.asCoroutineDispatcher()
+                                    } else {
+                                        EmptyCoroutineContext
+                                    },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -106,6 +180,12 @@ constructor(
                         useSeparateThreadUnsafe = true,
                     )
                     root.addView(composeView)
+
+                    if (pendingRemoval) {
+                        windowManager.removeView(root)
+                    } else {
+                        updateViewLayout(viewModel.windowState.value.shouldConsumeTouches)
+                    }
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
@@ -118,4 +198,10 @@ constructor(
 
         return root
     }
+
+    private fun isWindowAdded(): Boolean {
+        return view != null
+    }
+
+    private var view: View? = null
 }

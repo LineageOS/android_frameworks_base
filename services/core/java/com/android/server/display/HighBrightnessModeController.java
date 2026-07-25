@@ -35,6 +35,7 @@ import android.view.SurfaceControlHdrLayerInfoListener;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessSynchronizer;
+import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.display.DisplayManagerService.Clock;
 import com.android.server.display.config.HighBrightnessModeData;
@@ -311,7 +312,7 @@ class HighBrightnessModeController {
     }
 
     void dump(PrintWriter pw) {
-        mHandler.runWithScissors(() -> dumpLocal(pw), 1000);
+        DumpUtils.dumpAsync(mHandler, (pwLocal, prefix) -> dumpLocal(pwLocal), pw, "", 1000);
     }
 
     @VisibleForTesting

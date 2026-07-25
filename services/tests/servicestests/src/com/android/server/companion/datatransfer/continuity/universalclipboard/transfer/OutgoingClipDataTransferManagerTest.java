@@ -304,12 +304,12 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
             ClipData.Item item = mock(ClipData.Item.class);
             when(clipData.getItemAt(i)).thenReturn(item);
         }
-        when(mMockIClipboard.getPrimaryClip(any(), any(), eq(USER_ID), anyInt()))
+        when(mMockClipboardManagerInternal.getPrimaryClip(eq(USER_ID), anyInt()))
                 .thenReturn(clipData);
         return clipData;
     }
 
     private void clearPrimaryClip() throws Exception {
-        when(mMockIClipboard.getPrimaryClip(any(), any(), eq(USER_ID), anyInt())).thenReturn(null);
+        when(mMockClipboardManagerInternal.getPrimaryClip(eq(USER_ID), anyInt())).thenReturn(null);
     }
 }

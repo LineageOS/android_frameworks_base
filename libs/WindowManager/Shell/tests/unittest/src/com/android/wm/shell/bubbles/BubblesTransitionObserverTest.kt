@@ -337,6 +337,31 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         verifyNoInteractions(splitScreenController)
     }
 
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testOnTransitionReady_desktopActivation_pinningEnabled_doesNotCollapseStack() {
+        featureConfig.isPinningEnabled = true
+        val homeTaskInfo =
+            createTaskInfo(taskId = 2).apply {
+                this.configuration.windowConfiguration.activityType =
+                    android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+            }
+        val freeformTaskInfo =
+            createTaskInfo(taskId = 3).apply {
+                this.configuration.windowConfiguration.windowingMode =
+                    android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+            }
+        val info =
+            TransitionInfoBuilder(TRANSIT_OPEN, displayId = DEFAULT_DISPLAY_ID)
+                .addChange(TRANSIT_OPEN, homeTaskInfo)
+                .addChange(TRANSIT_OPEN, freeformTaskInfo)
+                .build()
+
+        transitionObserver.onTransitionReady(mock(), info, mock(), mock())
+
+        verify(bubbleData, never()).setExpanded(false)
+    }
+
     // Transits that aren't opening.
     enum class TransitNotOpeningTestCase(
         @TransitionType private val changeType: Int,

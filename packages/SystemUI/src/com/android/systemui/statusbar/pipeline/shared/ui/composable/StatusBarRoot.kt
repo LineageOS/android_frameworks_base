@@ -98,8 +98,8 @@ import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
 import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.display.dagger.DisplayAware
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.composable.Headline
 import com.android.systemui.headline.ui.composable.drawWithHeadlineScrim

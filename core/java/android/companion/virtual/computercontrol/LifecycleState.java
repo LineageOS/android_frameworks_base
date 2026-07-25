@@ -67,7 +67,8 @@ public sealed interface LifecycleState {
 
         @Override
         public String toString() {
-            return "Blocked(reason=" + reason + ", blockingPackage=" + blockingPackage + ")";
+            return "Blocked(reason=" + ComputerControlSession.sessionBlockReasonToString(reason)
+                    + ", blockingPackage=" + blockingPackage + ")";
         }
     }
 
@@ -92,7 +93,8 @@ public sealed interface LifecycleState {
 
         @Override
         public String toString() {
-            return "Closed(reason=" + reason + ")";
+            return "Closed(reason="
+                    + ComputerControlSession.sessionCloseReasonToString(reason) + ")";
         }
     }
 

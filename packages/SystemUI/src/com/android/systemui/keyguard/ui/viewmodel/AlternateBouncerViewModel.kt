@@ -18,6 +18,7 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import android.graphics.Color
+import androidx.compose.runtime.getValue
 import com.android.keyguard.KeyguardViewController
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor
@@ -26,7 +27,7 @@ import com.android.systemui.deviceentry.domain.interactor.SystemUIDeviceEntryFac
 import com.android.systemui.keyguard.DismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState.ALTERNATE_BOUNCER
-import com.android.systemui.lifecycle.ExclusiveActivatable
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import dagger.Lazy
 import dagger.assisted.AssistedFactory
@@ -52,12 +53,7 @@ constructor(
     private val primaryBouncerInteractor: PrimaryBouncerInteractor,
     deviceEntryBiometricsAllowedInteractor: DeviceEntryBiometricsAllowedInteractor,
     deviceEntryFaceAuthInteractor: SystemUIDeviceEntryFaceAuthInteractor,
-) : ExclusiveActivatable() {
-    // Add this interface
-    @AssistedFactory
-    interface Factory {
-        fun create(): AlternateBouncerViewModel
-    }
+) : HydratedActivatable(), DeviceEntryOverlayViewModel {
 
     // When we're fully transitioned to the AlternateBouncer, the alpha of the scrim should be:
     private val alternateBouncerScrimAlpha = .66f
@@ -67,6 +63,16 @@ constructor(
         alternateBouncerInteractor.get().isVisible.onEach {
             SceneContainerFlag.unsafeAssertInNewMode()
         }
+
+    override val visibilityRequest: DeviceEntryOverlayRequest by
+        isVisible
+            .map { visible ->
+                if (visible) DeviceEntryOverlayRequest.SHOW else DeviceEntryOverlayRequest.DISMISS
+            }
+            .hydratedStateOf(
+                traceName = "alternateBouncerVisibilityRequest",
+                initialValue = DeviceEntryOverlayRequest.SHOW,
+            )
 
     /** Progress to a fully transitioned alternate bouncer. 1f represents fully transitioned. */
     val transitionToAlternateBouncerProgress: Flow<Float> =
@@ -120,5 +126,10 @@ constructor(
 
     fun onStrongFaceAuthLockout() {
         keyguardViewController.showPrimaryBouncer(true, "strongFaceAuthLockout")
+    }
+
+    @AssistedFactory
+    interface Factory : DeviceEntryOverlayViewModel.Factory {
+        override fun create(): AlternateBouncerViewModel
     }
 }

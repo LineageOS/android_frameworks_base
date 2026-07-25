@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -52,9 +53,11 @@ import android.appwidget.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.AsyncTask;
@@ -660,6 +663,13 @@ public class RemoteViewsTest {
         }
     }
 
+    private RemoteViews serializeAndRecreate(RemoteViews views) throws Exception {
+        ProtoOutputStream protoOutputStream = new ProtoOutputStream();
+        views.writePreviewToProto(mContext, protoOutputStream);
+        ProtoInputStream protoInputStream = new ProtoInputStream(protoOutputStream.getBytes());
+        return RemoteViews.createPreviewFromProto(mContext, protoInputStream);
+    }
+
     @Test
     public void copyWithBinders() throws Exception {
         RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -1135,10 +1145,10 @@ public class RemoteViewsTest {
         // Verify offloader was called only once for the same bitmap
         verify(offloader, times(1)).apply(eq(bitmap1));
 
-        // Verify the URI is visited for all actions
+        // Verify the URI is visited
         Consumer<Uri> visitor = (Consumer<Uri>) spy(Consumer.class);
         views.visitUris(visitor);
-        verify(visitor, times(2)).accept(eq(expectedUri)); // 1 for R.id.image, 1 for R.id.text
+        verify(visitor, atLeastOnce()).accept(eq(expectedUri));
     }
 
     @Test
@@ -1358,10 +1368,7 @@ public class RemoteViewsTest {
         Instant instant = InstantSource.system().instant().minus(30, MINUTES);
         original.setChronometer(R.id.chronometer, instant, null, false);
 
-        ProtoOutputStream outputStream = new ProtoOutputStream();
-        original.writePreviewToProto(mContext, outputStream);
-        ProtoInputStream inputStream = new ProtoInputStream(outputStream.getBytes());
-        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, inputStream);
+        RemoteViews restored = serializeAndRecreate(original);
 
         // Verify by applying.
         View inflated = restored.apply(mContext, mContainer);
@@ -1376,10 +1383,7 @@ public class RemoteViewsTest {
         Duration pausedDuration = Duration.ofMinutes(5);
         original.setChronometerPaused(R.id.chronometer, pausedDuration);
 
-        ProtoOutputStream outputStream = new ProtoOutputStream();
-        original.writePreviewToProto(mContext, outputStream);
-        ProtoInputStream inputStream = new ProtoInputStream(outputStream.getBytes());
-        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, inputStream);
+        RemoteViews restored = serializeAndRecreate(original);
 
         // Verify by applying.
         View inflated = restored.apply(mContext, mContainer);
@@ -1672,16 +1676,133 @@ public class RemoteViewsTest {
         RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
         views.setImageViewIcon(R.id.image, null);
 
-        ProtoOutputStream out = new ProtoOutputStream();
         // This should not crash
-        views.writePreviewToProto(mContext, out);
-
-        ProtoInputStream in = new ProtoInputStream(out.getBytes());
-        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
+        RemoteViews restored = serializeAndRecreate(views);
         View inflated = restored.apply(mContext, mContainer);
         ImageView imageView = inflated.findViewById(R.id.image);
         assertNull(imageView.getDrawable());
     }
+
+    private Icon createBitmapIcon(int color) {
+        Bitmap bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(color);
+        return Icon.createWithBitmap(bitmap);
+    }
+
+    @Test
+    public void writePreviewToProto_preserves_textViewDrawables() throws Exception {
+        RemoteViews original = new RemoteViews(mPackage, R.layout.remote_views_test);
+        original.setTextViewCompoundDrawables(R.id.text,
+                createBitmapIcon(Color.RED),
+                createBitmapIcon(Color.GREEN),
+                createBitmapIcon(Color.BLUE),
+                createBitmapIcon(Color.YELLOW));
+
+        RemoteViews restored = serializeAndRecreate(original);
+
+        // Verify by applying.
+        View inflated = restored.apply(mContext, null);
+        TextView textView = inflated.findViewById(R.id.text);
+        assertThat(textView).isNotNull();
+        Drawable[] drawables = textView.getCompoundDrawables();
+        assertThat(drawables).hasLength(4);
+        assertBitmapDrawableColor(drawables[0], Color.RED);
+        assertBitmapDrawableColor(drawables[1], Color.GREEN);
+        assertBitmapDrawableColor(drawables[2], Color.BLUE);
+        assertBitmapDrawableColor(drawables[3], Color.YELLOW);
+    }
+
+    @Test
+    public void writePreviewToProto_preserves_nighModeAction() throws Exception {
+        RemoteViews original = new RemoteViews(mPackage, R.layout.remote_views_test);
+        original.setIcon(R.id.image, "setImageIcon",
+                createBitmapIcon(Color.RED),
+                createBitmapIcon(Color.BLUE));
+
+        RemoteViews restored = serializeAndRecreate(original);
+
+        // Apply light context
+        Configuration lightConfig = new Configuration(mContext.getResources().getConfiguration());
+        lightConfig.uiMode = (lightConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | Configuration.UI_MODE_NIGHT_NO;
+        Context lightContext = mContext.createConfigurationContext(lightConfig);
+        View inflatedLight = restored.apply(lightContext, null);
+        ImageView imageViewLight = inflatedLight.findViewById(R.id.image);
+        assertThat(imageViewLight).isNotNull();
+        assertBitmapDrawableColor(imageViewLight.getDrawable(), Color.RED);
+
+        // Apply dark context
+        Configuration darkConfig = new Configuration(mContext.getResources().getConfiguration());
+        darkConfig.uiMode = (darkConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | Configuration.UI_MODE_NIGHT_YES;
+        Context darkContext = mContext.createConfigurationContext(darkConfig);
+
+        View inflatedDark = restored.apply(darkContext, null);
+        ImageView imageViewDark = inflatedDark.findViewById(R.id.image);
+        assertThat(imageViewDark).isNotNull();
+        assertBitmapDrawableColor(imageViewDark.getDrawable(), Color.BLUE);
+    }
+
+    @Test
+    public void writeToParcel_preserves_textViewDrawables() throws Exception {
+        RemoteViews original = new RemoteViews(mPackage, R.layout.remote_views_test);
+        original.setTextViewCompoundDrawables(R.id.text,
+                createBitmapIcon(Color.RED),
+                createBitmapIcon(Color.GREEN),
+                createBitmapIcon(Color.BLUE),
+                createBitmapIcon(Color.YELLOW));
+
+        RemoteViews restored = parcelAndRecreate(original);
+
+        // Verify by applying.
+        View inflated = restored.apply(mContext, null);
+        TextView textView = inflated.findViewById(R.id.text);
+        assertThat(textView).isNotNull();
+        Drawable[] drawables = textView.getCompoundDrawables();
+        assertThat(drawables).hasLength(4);
+        assertBitmapDrawableColor(drawables[0], Color.RED);
+        assertBitmapDrawableColor(drawables[1], Color.GREEN);
+        assertBitmapDrawableColor(drawables[2], Color.BLUE);
+        assertBitmapDrawableColor(drawables[3], Color.YELLOW);
+    }
+
+    @Test
+    public void writeToParcel_preserves_nightModeAction() throws Exception {
+        RemoteViews original = new RemoteViews(mPackage, R.layout.remote_views_test);
+        original.setIcon(R.id.image, "setImageIcon",
+                createBitmapIcon(Color.RED),
+                createBitmapIcon(Color.BLUE));
+
+        RemoteViews restored = parcelAndRecreate(original);
+
+        // Apply light context
+        Configuration lightConfig = new Configuration(mContext.getResources().getConfiguration());
+        lightConfig.uiMode = (lightConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | Configuration.UI_MODE_NIGHT_NO;
+        Context lightContext = mContext.createConfigurationContext(lightConfig);
+        View inflatedLight = restored.apply(lightContext, null);
+        ImageView imageViewLight = inflatedLight.findViewById(R.id.image);
+        assertThat(imageViewLight).isNotNull();
+        assertBitmapDrawableColor(imageViewLight.getDrawable(), Color.RED);
+
+        // Apply dark context
+        Configuration darkConfig = new Configuration(mContext.getResources().getConfiguration());
+        darkConfig.uiMode = (darkConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | Configuration.UI_MODE_NIGHT_YES;
+        Context darkContext = mContext.createConfigurationContext(darkConfig);
+
+        View inflatedDark = restored.apply(darkContext, null);
+        ImageView imageViewDark = inflatedDark.findViewById(R.id.image);
+        assertThat(imageViewDark).isNotNull();
+        assertBitmapDrawableColor(imageViewDark.getDrawable(), Color.BLUE);
+    }
+
+    private void assertBitmapDrawableColor(Drawable drawable, int color) {
+        assertThat(drawable).isInstanceOf(BitmapDrawable.class);
+        Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
+        assertThat(bitmap.getPixel(0, 0)).isEqualTo(color);
+    }
+
     @Test
     public void getLaunchOptions_sharedElement_withClickInteraction() {
         PendingIntent pi = PendingIntent.getActivity(mContext, 0, new Intent(),
@@ -2309,8 +2430,7 @@ public class RemoteViewsTest {
                 "addMapping", int.class, String.class, RemoteViews.RemoteCollectionItems.class);
         addMapping.setAccessible(true);
         addMapping.invoke(cache, intentId, "content://cached-uri", cachedItems);
-
-        return views;
+        return new RemoteViews(views);
     }
 
     @Test

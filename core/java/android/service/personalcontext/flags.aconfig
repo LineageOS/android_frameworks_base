@@ -172,6 +172,14 @@ flag {
 
 flag {
     namespace: "personal_context"
+    name: "enable_egress_validation_for_understander"
+    is_exported: true
+    description: "Enables egress validation session handshake for understanders"
+    bug: "512793040"
+}
+
+flag {
+    namespace: "personal_context"
     name: "visualizer_executor_bugfix"
     description: "Move visualizer package work to the executor"
     bug: "513263677"
@@ -198,6 +206,14 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    namespace: "personal_context"
+    name: "autofill_value_nullable"
+    is_exported: true
+    description: "Allow null AutofillValue in personal context hint"
+    bug: "505588085"
 }
 
 flag {

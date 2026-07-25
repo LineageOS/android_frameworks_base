@@ -26,9 +26,9 @@ import android.util.ArrayMap;
 import android.view.Display;
 import android.widget.ImageView;
 
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware;
+import com.android.systemui.display.dagger.DisplayAware;
+import com.android.systemui.display.dagger.PerDisplaySingleton;
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener;
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton;
 import com.android.systemui.dump.DumpManager;
 
 import kotlinx.coroutines.flow.FlowKt;

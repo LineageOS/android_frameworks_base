@@ -115,11 +115,11 @@ class DisplayAwareDetector : Detector(), SourceCodeScanner {
 
     companion object {
         private const val PER_DISPLAY_SINGLETON_ANNOTATION =
-            "com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton"
+            "com.android.systemui.display.dagger.PerDisplaySingleton"
         private const val DISPLAY_AWARE_ANNOTATION =
-            "com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware"
+            "com.android.systemui.display.dagger.DisplayAware"
         private const val DISPLAY_AWARE_STATUS_BAR_ANNOTATION =
-            "com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAwareStatusBar"
+            "com.android.systemui.display.dagger.DisplayAwareStatusBar"
 
         private const val LEGACY_DISPLAY_ID_ANNOTATION =
             "com.android.systemui.dagger.qualifiers.DisplayId"

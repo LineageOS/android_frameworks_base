@@ -18,7 +18,7 @@ package com.android.systemui.decor.dagger
 
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
+import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.LifecycleListener
 import dagger.Module
 import dagger.Provides

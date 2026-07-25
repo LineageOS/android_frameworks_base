@@ -20,6 +20,7 @@ import static android.app.ActivityManager.START_CLASS_NOT_FOUND;
 import static android.app.ActivityManager.START_SUCCESS;
 import static android.app.ActivityManager.START_NOT_ALLOWED_FOR_USER;
 import static android.os.UserHandle.USER_SYSTEM;
+import static android.Manifest.permission.START_ACTIVITIES_ON_LOGIN_SCREEN;
 
 import static com.android.server.pm.GenericAllowlist.AllowlistStatus;
 import static com.android.server.pm.UserActivitiesAllowlist.ALLOWLIST_MODE_ENABLED;
@@ -32,9 +33,11 @@ import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.AppOpsManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.os.UserHandle;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -73,10 +76,12 @@ final class UserHelper {
     private final boolean mIsHeadlessSystemUserMode;
     private final UserManagerInternal mUmi;
     private final @Nullable UserActivitiesAllowlist mHsuActivitiesAllowlist;
+    private final ActivityTaskManagerService mAtmService;
 
-    UserHelper(UserManagerInternal umi) {
-        mIsHeadlessSystemUserMode = umi.isHeadlessSystemUserMode();
-        mUmi = umi;
+    UserHelper(ActivityTaskManagerService atmService) {
+        mAtmService = atmService;
+        mUmi = mAtmService.getUserManagerInternal();
+        mIsHeadlessSystemUserMode = mUmi.isHeadlessSystemUserMode();
         mHsuActivitiesAllowlist = mIsHeadlessSystemUserMode
                 ? mUmi.getActivitiesAllowlist(USER_SYSTEM)
                 : null;
@@ -151,6 +156,23 @@ final class UserHelper {
 
         request.userAllowlistStatus = mHsuActivitiesAllowlist.getAllowlistStatus(compName);
         if (!UserActivitiesAllowlist.isAllowed(request.userAllowlistStatus)) {
+            // TODO(b/538247780): For now, HSU Activity Allowlist is only used for Login Screen.
+            // However, it could be used for other non Login Screen purposes in the future. Ideally
+            // we would need checks for each use case, e.g.:
+            // if (isHsuUsedForLoginScreen() && isAllowedOnLoginScreenViaAppManifest()) {
+            //    return START_SUCCESS;
+            // }
+            // if (isHsuUsedForUsageX() && isAllowedOnUsageXViaAppManifest()) {
+            //    return START_SUCCESS;
+            // }
+            // Add a such check when b/538247780 is done.
+            if (isAllowedOnLoginScreenViaAppManifest(aInfo)) {
+                if (DEBUG_USER_VISIBILITY) {
+                    Slogf.d(TAG, "Activity %s allowed for HSU via app manifest",
+                            compName.flattenToShortString());
+                }
+                return START_SUCCESS;
+            }
             int userId = getUserId(aInfo);
             if (userId == USER_SYSTEM) {
                 Slogf.w(TAG, "Activity %s not allowed for system user",
@@ -170,6 +192,59 @@ final class UserHelper {
         }
 
         return START_SUCCESS;
+    }
+
+    private boolean isAllowedOnLoginScreenViaAppManifest(ActivityInfo aInfo) {
+        // Protect both checks with the feature flag
+        if (!android.multiuser.Flags.loginScreenAllowlistActivitiesPermission()) {
+            return false;
+        }
+
+        // Check property
+        try {
+            PackageManager.Property property = mAtmService.mContext.getPackageManager()
+                    .getProperty(PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN,
+                            aInfo.getComponentName());
+            if (!property.getBoolean()) {
+                if (DEBUG_USER_VISIBILITY) {
+                    Slogf.d(TAG, "Activity %s property %s is false", aInfo,
+                            PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN);
+                }
+                return false;
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            if (DEBUG_USER_VISIBILITY) {
+                Slogf.d(TAG, "Activity %s lacks property %s", aInfo,
+                        PackageManager.PROPERTY_SHOW_ACTIVITY_ON_LOGIN_SCREEN);
+            }
+            return false;
+        }
+
+        // Check permission
+        String packageName = aInfo.packageName;
+        int permResult = mAtmService.mContext.getPackageManager().checkPermission(
+                START_ACTIVITIES_ON_LOGIN_SCREEN, packageName);
+        if (permResult == PackageManager.PERMISSION_GRANTED) {
+            return true;
+        }
+
+        // If permission is not granted, check AppOp
+        AppOpsManager appOps = mAtmService.getAppOpsManager();
+        if (appOps != null) {
+            int mode = appOps.noteOpNoThrow(AppOpsManager.OP_START_ACTIVITIES_ON_LOGIN_SCREEN,
+                    aInfo.applicationInfo.uid, packageName, null, null);
+            // Note: AppOp has multiple modes: MODE_ALLOWED, MODE_IGNORED, MODE_ERRORED,
+            // MODE_FOREGROUND, MODE_DEFAULT. Besides MODE_ALLOWED, MODE_FOREGROUND also means
+            // "allow" (but only when foreground). However, MODE_FOREGROUND results in false here,
+            // since an activity can only show up and be foreground after we return true here.
+            if (mode == AppOpsManager.MODE_ALLOWED) {
+                return true;
+            }
+        }
+
+        Slogf.w(TAG, "Activity %s lacks START_ACTIVITIES_ON_LOGIN_SCREEN permission or AppOp",
+                aInfo);
+        return false;
     }
 
     private @UserIdInt int getCurrentUserId() {

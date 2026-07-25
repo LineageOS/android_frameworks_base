@@ -19765,6 +19765,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             return ActivityManagerService.this.getTimeoutRecordTracker();
         }
 
+        @Override
         public void crashApplication(int uid, int pid, @Nullable String packageName,
                 @NonNull String message, @ApplicationExitInfo.Reason int reason) {
             if (pid <= 0) {
@@ -19774,6 +19775,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             Preconditions.checkNotNull(message, "message");
             if (!android.app.Flags.anomalyTreatmentsPlatform()) {
                 Slog.w(TAG, "crashApplication: Flag anomaly_treatments_platform is not enabled");
+                return;
+            }
+            if (isUidOrPackageProtected(uid)) {
+                Slog.w(TAG, "crashApplication: Cannot crash system UID or protected package (uid="
+                        + uid + ")");
                 return;
             }
             final int subReason = (reason == ApplicationExitInfo.REASON_ANOMALY)
@@ -19794,6 +19800,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             Preconditions.checkNotNull(message, "message");
             if (!android.app.Flags.anomalyTreatmentsPlatform()) {
                 Slog.w(TAG, "killApplication: Flag anomaly_treatments_platform is not enabled");
+                return;
+            }
+            if (isUidOrPackageProtected(uid)) {
+                Slog.w(TAG, "killApplication: Cannot kill system UID or protected package (uid="
+                        + uid + ")");
                 return;
             }
             final int subReason = (reason == ApplicationExitInfo.REASON_ANOMALY)
@@ -19826,6 +19837,34 @@ public class ActivityManagerService extends IActivityManager.Stub
                     }
                 }
             }
+        }
+
+        /**
+         * Returns {@code true} if the given UID is a system core UID or if any package associated
+         * with the UID is protected (e.g., Device Owner, Supervision, or Emergency app).
+         *
+         * <p>All packages for the UID are queried to ensure that processes sharing a UID with a
+         * protected package are protected from being killed or crashed, even if a specific
+         * non-protected package name is passed by the caller.
+         */
+        private boolean isUidOrPackageProtected(int uid) {
+            if (UserHandle.isCore(uid)) {
+                return true;
+            }
+            final int userId = UserHandle.getUserId(uid);
+            final int appId = UserHandle.getAppId(uid);
+            final PackageManagerInternal pmInt = getPackageManagerInternal();
+            final List<AndroidPackage> packages = pmInt.getPackagesForAppId(appId);
+            if (packages == null) {
+                return false;
+            }
+            for (int i = 0; i < packages.size(); i++) {
+                final String pkgName = packages.get(i).getPackageName();
+                if (pmInt.isPackageStateProtected(pkgName, userId)) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 

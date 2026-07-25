@@ -56,6 +56,9 @@ public class PowerManagerASM {
         if (mAsm != null && mAsm.isMutable()) {
             mAsm.setBitFlag(ApplicationSharedMemory.FLAG_PM_IS_DEVICE_IDLE_MODE,
                     mService.isDeviceIdleModeInternal());
+            // Initialize FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE on boot
+            mAsm.setBitFlag(ApplicationSharedMemory.FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE,
+                    mService.isLightDeviceIdleModeInternal());
         }
     }
 
@@ -65,6 +68,15 @@ public class PowerManagerASM {
     public void onDeviceIdleModeChanged(boolean enabled) {
         if (mAsm != null && mAsm.isMutable()) {
             mAsm.setBitFlag(ApplicationSharedMemory.FLAG_PM_IS_DEVICE_IDLE_MODE, enabled);
+        }
+    }
+
+    /**
+     * Called when light device idle mode changes.
+     */
+    public void onLightDeviceIdleModeChanged(boolean enabled) {
+        if (mAsm != null && mAsm.isMutable()) {
+            mAsm.setBitFlag(ApplicationSharedMemory.FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE, enabled);
         }
     }
 }

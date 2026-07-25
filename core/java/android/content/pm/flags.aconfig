@@ -395,3 +395,16 @@ flag {
     bug: "528755271"
 }
 
+flag {
+    name: "apps_filter_serialize_component_visibility_recompute"
+    namespace: "system_performance"
+    description: "Serialize component visibility recomputation in AppsFilter to prevent stalls."
+    bug: "538381664"
+}
+
+flag {
+    name: "offload_settings_write"
+    namespace: "system_performance"
+    description: "Offload settings and package list writes to background thread to avoid looper stalls"
+    bug: "538381664"
+}
