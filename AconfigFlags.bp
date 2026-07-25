@@ -2043,6 +2043,18 @@ java_aconfig_library {
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
+java_aconfig_library {
+    name: "android.app.dataleakprevention.flags-aconfig-java-export",
+    aconfig_declarations: "android.app.dataleakprevention.flags-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+    min_sdk_version: "30",
+    mode: "exported",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.permission",
+    ],
+}
+
 // Supervision
 aconfig_declarations {
     name: "android.app.supervision.flags-aconfig",
