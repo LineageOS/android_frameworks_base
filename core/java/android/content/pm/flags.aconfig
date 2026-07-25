@@ -397,7 +397,7 @@ flag {
 
 flag {
     name: "serialize_component_visibility_recompute"
-    namespace: "package_manager_service"
+    namespace: "system_performance"
     description: "Serialize component visibility recomputation in AppsFilter to prevent stalls."
     bug: "538381664"
 }
