@@ -36,11 +36,13 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
         ShadeHeader.Elements.ExpandedContent,
         y = -(ShadeHeader.Dimensions.ExpandedHeight - translationY),
     )
+    translate(ShadeHeader.Elements.AgentIcon, y = -translationY)
     translate(ShadeHeader.Elements.Clock, y = -translationY)
     translate(ShadeHeader.Elements.ShadeCarrierGroup, y = -translationY)
 
     fractionRange(start = .58f) {
         fade(ShadeHeader.Elements.ExpandedContent)
+        fade(ShadeHeader.Elements.AgentIcon)
         fade(ShadeHeader.Elements.Clock)
         fade(ShadeHeader.Elements.ShadeCarrierGroup)
         fade(Elements.BrightnessSlider)
