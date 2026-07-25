@@ -96,8 +96,8 @@ public abstract class ContextInsight {
                 INSIGHT_TYPE_MAP,
                 INSIGHT_TYPE_NO_RESULT,
                 INSIGHT_TYPE_PROMPT,
-                INSIGHT_TYPE_HALO_WHISPER,
-                INSIGHT_TYPE_HALO_AUTOFILL,
+                INSIGHT_TYPE_SCREEN_WHISPER,
+                INSIGHT_TYPE_SCREEN_WHISPER_AUTOFILL,
                 INSIGHT_TYPE_NOTIFICATION,
                 INSIGHT_TYPE_TEXT_CLASSIFICATION,
                 INSIGHT_TYPE_AUGMENTED_AUTOFILL,
@@ -140,11 +140,11 @@ public abstract class ContextInsight {
     /** Type identifier for {@link PromptInsight}. */
     static final int INSIGHT_TYPE_PROMPT = 9;
 
-    /** Type identifier for {@link HaloWhisperInsight}. */
-    static final int INSIGHT_TYPE_HALO_WHISPER = 10;
+    /** Type identifier for {@link ScreenWhisperInsight}. */
+    static final int INSIGHT_TYPE_SCREEN_WHISPER = 10;
 
-    /** Type identifier for {@link HaloAutofillInsight}. */
-    static final int INSIGHT_TYPE_HALO_AUTOFILL = 11;
+    /** Type identifier for {@link ScreenWhisperAutofillInsight}. */
+    static final int INSIGHT_TYPE_SCREEN_WHISPER_AUTOFILL = 11;
 
     /** Type identifier for {@link NotificationInsight}. */
     static final int INSIGHT_TYPE_NOTIFICATION = 12;
@@ -428,8 +428,10 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, src);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, src);
                 case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, src);
-                case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, src);
-                case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, src);
+                case INSIGHT_TYPE_SCREEN_WHISPER ->
+                        new ScreenWhisperInsight(constructorParams, src);
+                case INSIGHT_TYPE_SCREEN_WHISPER_AUTOFILL ->
+                        new ScreenWhisperAutofillInsight(constructorParams, src);
                 case INSIGHT_TYPE_NOTIFICATION -> new NotificationInsight(constructorParams, src);
                 case INSIGHT_TYPE_TEXT_CLASSIFICATION ->
                         new TextClassificationInsight(constructorParams, src);
@@ -532,8 +534,10 @@ public abstract class ContextInsight {
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, data);
                 case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, data);
                 case INSIGHT_TYPE_PROMPT -> new PromptInsight(constructorParams, data);
-                case INSIGHT_TYPE_HALO_WHISPER -> new HaloWhisperInsight(constructorParams, data);
-                case INSIGHT_TYPE_HALO_AUTOFILL -> new HaloAutofillInsight(constructorParams, data);
+                case INSIGHT_TYPE_SCREEN_WHISPER ->
+                        new ScreenWhisperInsight(constructorParams, data);
+                case INSIGHT_TYPE_SCREEN_WHISPER_AUTOFILL ->
+                        new ScreenWhisperAutofillInsight(constructorParams, data);
                 case INSIGHT_TYPE_NOTIFICATION -> new NotificationInsight(constructorParams, data);
                 case INSIGHT_TYPE_TEXT_CLASSIFICATION ->
                         new TextClassificationInsight(constructorParams, data);

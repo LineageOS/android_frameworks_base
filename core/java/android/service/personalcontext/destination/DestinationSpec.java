@@ -97,7 +97,7 @@ public abstract class DestinationSpec {
             case DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL ->
                     AugmentedAutofillDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_SCREEN_WHISPER ->
-                    HaloWhisperDestinationSpec.INSTANCE;
+                    ScreenWhisperDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL ->
                     RemoteAutofillDestinationSpec.INSTANCE;
             default -> UnknownDestinationSpec.INSTANCE;

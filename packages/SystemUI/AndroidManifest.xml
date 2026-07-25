@@ -1376,7 +1376,7 @@
         </service>
 
         <service
-            android:name="com.android.systemui.personalcontext.HaloBridgeService"
+            android:name="com.android.systemui.personalcontext.ScreenWhisperBridgeService"
             android:singleUser="true"
             android:exported="true"
             android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"

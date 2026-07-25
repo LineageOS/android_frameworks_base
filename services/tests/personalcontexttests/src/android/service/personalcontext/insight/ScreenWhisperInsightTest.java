@@ -39,7 +39,7 @@ import java.util.UUID;
 
 @SmallTest
 @RunWith(Parameterized.class)
-public class HaloAutofillInsightTest {
+public class ScreenWhisperInsightTest {
     @Parameterized.Parameters(name = "{0}")
     public static List<FlagsParameterization> getFlags() {
         return FlagsParameterization.allCombinationsOf(Flags.FLAG_INSIGHT_SERIALIZATION_BY_PARCEL);
@@ -47,27 +47,8 @@ public class HaloAutofillInsightTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    public HaloAutofillInsightTest(FlagsParameterization flags) {
+    public ScreenWhisperInsightTest(FlagsParameterization flags) {
         mSetFlagsRule.setFlagsParameterization(flags);
-    }
-
-    @Test
-    public void testDisplayInsight() {
-        final UUID publisherId = UUID.randomUUID();
-
-        final InsightDisplayDetails displayDetails =
-                new InsightDisplayDetails.Builder("Thing").build();
-
-        final DisplayInsight display =
-                new DisplayInsight.Builder(displayDetails).build();
-
-        final HaloAutofillInsight insight =
-                (HaloAutofillInsight) new HaloAutofillInsight.Builder(display)
-                        .build()
-                        .attachPublisherInfo(publisherId);
-
-        HaloAutofillInsight outputInsight = assertParcelUnparcel(insight);
-        assertThat(outputInsight.getChildInsight()).isEqualTo(display);
     }
 
     @Test
@@ -86,12 +67,12 @@ public class HaloAutofillInsightTest {
         final ActionableInsight action =
                 new ActionableInsight.Builder(actionDetails, displayDetails).build();
 
-        final HaloAutofillInsight insight =
-                (HaloAutofillInsight) new HaloAutofillInsight.Builder(action)
+        final ScreenWhisperInsight insight =
+                (ScreenWhisperInsight) new ScreenWhisperInsight.Builder(action)
                         .build()
                         .attachPublisherInfo(publisherId);
 
-        HaloAutofillInsight outputInsight = assertParcelUnparcel(insight);
+        ScreenWhisperInsight outputInsight = assertParcelUnparcel(insight);
         assertThat(outputInsight.getChildInsight()).isEqualTo(action);
     }
 
@@ -105,12 +86,12 @@ public class HaloAutofillInsightTest {
         final PromptInsight prompt =
                 new PromptInsight.Builder(displayDetails).build();
 
-        final HaloAutofillInsight insight =
-                (HaloAutofillInsight) new HaloAutofillInsight.Builder(prompt)
+        final ScreenWhisperInsight insight =
+                (ScreenWhisperInsight) new ScreenWhisperInsight.Builder(prompt)
                         .build()
                         .attachPublisherInfo(publisherId);
 
-        HaloAutofillInsight outputInsight = assertParcelUnparcel(insight);
+        ScreenWhisperInsight outputInsight = assertParcelUnparcel(insight);
         assertThat(outputInsight.getChildInsight()).isEqualTo(prompt);
     }
 }

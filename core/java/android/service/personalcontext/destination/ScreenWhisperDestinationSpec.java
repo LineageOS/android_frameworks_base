@@ -24,10 +24,10 @@ import android.service.personalcontext.insight.ContextInsight;
  * Destination spec for insights that will be rendered in the whisper.
  */
 @Hide
-public final class HaloWhisperDestinationSpec extends DestinationSpec {
-    public static final HaloWhisperDestinationSpec INSTANCE = new HaloWhisperDestinationSpec();
+public final class ScreenWhisperDestinationSpec extends DestinationSpec {
+    public static final ScreenWhisperDestinationSpec INSTANCE = new ScreenWhisperDestinationSpec();
 
-    private HaloWhisperDestinationSpec() {
+    private ScreenWhisperDestinationSpec() {
         super(DESTINATION_SPEC_TYPE_SCREEN_WHISPER);
     }
 
@@ -37,7 +37,7 @@ public final class HaloWhisperDestinationSpec extends DestinationSpec {
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // TODO(b/510874345): Implement validation for Halo Whisper insights.
+        // TODO(b/510874345): Implement validation for Screen Whisper insights.
         // For now, accept any insight.
         return true;
     }
