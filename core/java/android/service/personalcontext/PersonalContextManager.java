@@ -322,6 +322,57 @@ public final class PersonalContextManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface OperatingMode { }
 
+    /** @hide */
+    @Hide
+    @IntDef(
+            flag = true,
+            prefix = {"DESTINATION_"},
+            value = {
+                DESTINATION_UNKNOWN,
+                DESTINATION_UNIVERSAL,
+                DESTINATION_NOTIFICATION,
+                DESTINATION_SCREEN_WHISPER,
+                DESTINATION_REMOTE_AUTOFILL,
+                DESTINATION_AUGMENTED_AUTOFILL,
+                DESTINATION_LEGACY_RENDER_TOKEN,
+                DESTINATION_LEGACY_CATCH_ALL,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    @Target(ElementType.TYPE_USE)
+    public @interface Destination {}
+
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_UNKNOWN = 0;
+
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_UNIVERSAL = 1 << 0;
+
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_NOTIFICATION = 1 << 1;
+
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_SCREEN_WHISPER = 1 << 2;
+
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_REMOTE_AUTOFILL = 1 << 3;
+
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_AUGMENTED_AUTOFILL = 1 << 4;
+
+    /** @hide */
+    @Hide
+    public static final int DESTINATION_LEGACY_RENDER_TOKEN = 1 << 30;
+
+    /** @hide */
+    @Hide
+    public static final int DESTINATION_LEGACY_CATCH_ALL = 1 << 31;
+
     /**
      * Unknown understander type.
      */

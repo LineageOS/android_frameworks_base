@@ -1,0 +1,58 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package android.service.personalcontext.understander;
+
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.SystemApi;
+import android.service.personalcontext.Flags;
+import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.hint.ContextHint;
+
+import androidx.annotation.NonNull;
+
+import java.util.Set;
+
+/** Request data for {@link ContextUnderstanderService#onUnderstand}. */
+@SystemApi
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+public final class UnderstandRequest {
+    private final Set<ContextHint> mHints;
+    private final int mDestinations;
+
+    @Hide
+    UnderstandRequest(
+            Set<ContextHint> hints, @PersonalContextManager.Destination int destinations) {
+        mHints = hints;
+        mDestinations = destinations;
+    }
+
+    /** Gets hints that can be used to generate an insight. */
+    @NonNull
+    public Set<ContextHint> getHints() {
+        return mHints;
+    }
+
+    /**
+     * Gets the set of destinations that insights can be delivered to.
+     *
+     * @return a flag set composed of {@link PersonalContextManager.Destination} flags.
+     */
+    public @PersonalContextManager.Destination int getDestinations() {
+        return mDestinations;
+    }
+}

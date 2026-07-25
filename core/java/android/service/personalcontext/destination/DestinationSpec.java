@@ -19,6 +19,7 @@ package android.service.personalcontext.destination;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ListInsight;
@@ -39,27 +40,32 @@ public abstract class DestinationSpec {
     // TODO(b/516534291): Make this public.
 
     static final int DESTINATION_SPEC_TYPE_UNKNOWN =
-            ContextDestination.DESTINATION_UNKNOWN;
+            PersonalContextManager.DESTINATION_UNKNOWN;
     static final int DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN =
-            ContextDestination.DESTINATION_LEGACY_RENDER_TOKEN;
+            PersonalContextManager.DESTINATION_LEGACY_RENDER_TOKEN;
     static final int DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL =
-            ContextDestination.DESTINATION_LEGACY_CATCH_ALL;
+            PersonalContextManager.DESTINATION_LEGACY_CATCH_ALL;
     static final int DESTINATION_SPEC_TYPE_UNIVERSAL =
-            ContextDestination.DESTINATION_UNIVERSAL;
+            PersonalContextManager.DESTINATION_UNIVERSAL;
     static final int DESTINATION_SPEC_TYPE_NOTIFICATION =
-            ContextDestination.DESTINATION_NOTIFICATION;
+            PersonalContextManager.DESTINATION_NOTIFICATION;
     static final int DESTINATION_SPEC_TYPE_SCREEN_WHISPER =
-            ContextDestination.DESTINATION_SCREEN_WHISPER;
+            PersonalContextManager.DESTINATION_SCREEN_WHISPER;
     static final int DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL =
-            ContextDestination.DESTINATION_REMOTE_AUTOFILL;
+            PersonalContextManager.DESTINATION_REMOTE_AUTOFILL;
     static final int DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL =
-            ContextDestination.DESTINATION_AUGMENTED_AUTOFILL;
+            PersonalContextManager.DESTINATION_AUGMENTED_AUTOFILL;
 
     private final int mType;
 
     /** Constructor for use by subclasses. */
-    DestinationSpec(@ContextDestination.Destination int type) {
+    DestinationSpec(@PersonalContextManager.Destination int type) {
         mType = type;
+    }
+
+    @PersonalContextManager.Destination
+    int getType() {
+        return mType;
     }
 
     /**
