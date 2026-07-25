@@ -4611,6 +4611,7 @@ public final class PowerManagerService extends SystemService
         synchronized (mLock) {
             if (mLightDeviceIdleMode != enabled) {
                 mLightDeviceIdleMode = enabled;
+                mPowerManagerASM.onLightDeviceIdleModeChanged(enabled);
                 if (!mDeviceIdleMode && disableWakelocksInLightIdle()) {
                     updateWakeLockDisabledStatesLocked();
                 }
