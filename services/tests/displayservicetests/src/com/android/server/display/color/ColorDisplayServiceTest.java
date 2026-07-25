@@ -989,6 +989,22 @@ public class ColorDisplayServiceTest {
     }
 
     @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void accessibility_colorFilter_transformActivated() {
+        if (!mContext.getResources().getConfiguration().isScreenWideColorGamut()) {
+            return;
+        }
+
+        setAccessibilityColorFilterEnabled(true);
+        setColorMode(ColorDisplayManager.COLOR_MODE_NATURAL);
+
+        startService();
+        assertUserColorMode(ColorDisplayManager.COLOR_MODE_NATURAL);
+        assertActiveColorMode(mContext.getResources().getInteger(
+                R.integer.config_accessibilityColorMode));
+    }
+
+    @Test
     public void accessibility_all_transformActivated() {
         if (!mContext.getResources().getConfiguration().isScreenWideColorGamut()) {
             return;
@@ -1480,6 +1496,16 @@ public class ColorDisplayServiceTest {
     private void setAccessibilityColorInversion(boolean state) {
         Secure.putIntForUser(mContext.getContentResolver(),
                 Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED, state ? 1 : 0, mUserId);
+    }
+
+    /**
+     * Configures the Accessibility color filter setting state.
+     *
+     * @param state {@code true} if color filter should be activated
+     */
+    private void setAccessibilityColorFilterEnabled(boolean state) {
+        Secure.putIntForUser(mContext.getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED, state ? 1 : 0, mUserId);
     }
 
     /**
