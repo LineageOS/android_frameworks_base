@@ -2035,12 +2035,23 @@ public class Resources {
         }
     }
 
-    static class ThemeKey implements Cloneable {
-        int[] mResId;
-        boolean[] mForce;
-        int mCount;
+    @Hide
+    @VisibleForTesting
+    public static class ThemeKey implements Cloneable {
+        @Hide
+        @VisibleForTesting
+        public int[] mResId;
+
+        @Hide
+        @VisibleForTesting
+        public boolean[] mForce;
+
+        @Hide
+        @VisibleForTesting
+        public int mCount;
 
         private int mHashCode = 0;
+        private boolean mShared;
 
         private int findValue(int resId, boolean force) {
             for (int i = 0; i < mCount; ++i) {
@@ -2051,16 +2062,32 @@ public class Resources {
             return -1;
         }
 
+        private void ensureNotShared() {
+            if (mShared) {
+                mResId = mResId == null ? null : mResId.clone();
+                mForce = mForce == null ? null : mForce.clone();
+                mShared = false;
+            }
+        }
+
         private void moveToLast(int index) {
             if (index < 0 || index >= mCount - 1) {
                 return;
             }
+            ensureNotShared();
             final int id = mResId[index];
             final boolean force = mForce[index];
             System.arraycopy(mResId, index + 1, mResId, index, mCount - index - 1);
             mResId[mCount - 1] = id;
             System.arraycopy(mForce, index + 1, mForce, index, mCount - index - 1);
             mForce[mCount - 1] = force;
+
+            // Recalculate hashCode since order changed
+            int hashCode = 0;
+            for (int i = 0; i < mCount; i++) {
+                hashCode = 31 * (31 * hashCode + mResId[i]) + (mForce[i] ? 1 : 0);
+            }
+            mHashCode = hashCode;
         }
 
         public void append(int resId, boolean force) {
@@ -2079,6 +2106,7 @@ public class Resources {
             if (index >= 0) {
                 moveToLast(index);
             } else {
+                ensureNotShared();
                 mResId = GrowingArrayUtils.append(mResId, mCount, resId);
                 mForce = GrowingArrayUtils.append(mForce, mCount, force);
                 mCount++;
@@ -2087,15 +2115,20 @@ public class Resources {
         }
 
         /**
-         * Sets up this key as a deep copy of another key.
+         * Sets up this key as a shallow copy of another key.
          *
-         * @param other the key to deep copy into this key
+         * @param other the key to copy into this key
          */
+        @Hide
         public void setTo(ThemeKey other) {
-            mResId = other.mResId == null ? null : other.mResId.clone();
-            mForce = other.mForce == null ? null : other.mForce.clone();
+            mResId = other.mResId;
+            mForce = other.mForce;
             mCount = other.mCount;
             mHashCode = other.mHashCode;
+            if (mResId != null) {
+                mShared = true;
+                other.mShared = true;
+            }
         }
 
         @Override
@@ -2132,12 +2165,17 @@ public class Resources {
          * @return a shallow copy of this key
          */
         @Override
+        @Hide
         public ThemeKey clone() {
             final ThemeKey other = new ThemeKey();
-            other.mResId = mResId == null ? null : mResId.clone();
-            other.mForce = mForce == null ? null : mForce.clone();
+            other.mResId = mResId;
+            other.mForce = mForce;
             other.mCount = mCount;
             other.mHashCode = mHashCode;
+            if (mResId != null) {
+                mShared = true;
+                other.mShared = true;
+            }
             return other;
         }
     }
