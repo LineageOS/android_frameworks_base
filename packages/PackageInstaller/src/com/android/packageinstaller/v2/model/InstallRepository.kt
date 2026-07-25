@@ -181,9 +181,17 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             sessionId = SessionInfo.INVALID_ID
         }
 
-        stagedSessionId = intent.getIntExtra(EXTRA_STAGED_SESSION_ID, SessionInfo.INVALID_ID)
+        // hasSessionId: True if an external installer initiated a session-based install
+        // via PackageInstaller APIs and passed a valid sessionId created by the caller.
+        val hasSessionId = sessionId != SessionInfo.INVALID_ID
 
-        if (stagedSessionId != SessionInfo.INVALID_ID) {
+        stagedSessionId = intent.getIntExtra(EXTRA_STAGED_SESSION_ID, SessionInfo.INVALID_ID)
+        // isSessionStaged: True if PackageInstaller UI (PIA) itself created and staged
+        // an internal session for an intent-based install (e.g. content:// URI), such
+        // as when relaunching PIA after granting unknown source appOp in Settings.
+        val isSessionStaged = stagedSessionId != SessionInfo.INVALID_ID
+
+        if (isSessionStaged) {
             piaStagesLatencyTracker.setSessionId(stagedSessionId)
         }
 
@@ -212,7 +220,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         }
 
         val sessionInfo: SessionInfo? =
-            if (sessionId != SessionInfo.INVALID_ID)
+            if (hasSessionId)
                 packageInstaller.getSessionInfo(sessionId)
             else null
 
@@ -262,9 +270,9 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             )
         }
 
-        if ((sessionId != SessionInfo.INVALID_ID
+        if ((hasSessionId
                 && !isCallerSessionOwner(packageInstaller, callingUid, sessionId))
-            || (stagedSessionId != SessionInfo.INVALID_ID
+            || (isSessionStaged
                 && !isCallerSessionOwner(packageInstaller, Process.myUid(), stagedSessionId))
         ) {
             Log.e(
@@ -290,6 +298,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         val isIntentInstall =
             Intent.ACTION_VIEW == intent.action
                     || Intent.ACTION_INSTALL_PACKAGE == intent.action
+        val isPackageSchemeInstall = SCHEME_PACKAGE == intent.data?.scheme
 
         isTrustedSource =
             (!isIntentInstall && isInstallPkgPermissionGranted) || isPrivilegedAndKnown
@@ -304,25 +313,31 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             return InstallAborted(ABORT_REASON_INTERNAL_ERROR)
         }
 
-        val restriction = getDevicePolicyRestrictions(isTrustedSource)
-        if (restriction != null) {
-            val adminSupportDetailsIntent =
-                devicePolicyManager!!.createAdminSupportIntent(restriction)
-            Log.e(LOG_TAG, "$restriction set in place. Cannot install.")
-            return InstallAborted(
-                ABORT_REASON_POLICY, message = restriction, resultIntent = adminSupportDetailsIntent
-            )
-        }
-
         if (isRegisteredAppStoreUIEnabled(context)) {
             // Check if we're installing a registered app store, after checking the prerequisites above
-            if (sessionId != SessionInfo.INVALID_ID) {
+            if (hasSessionId) {
                 isInstallingRegisteredAppStore =
                     packageInstaller.isInstallingRegisteredAppStore(sessionId)
-            } else if (stagedSessionId != SessionInfo.INVALID_ID) {
+            } else if (isSessionStaged) {
                 isInstallingRegisteredAppStore =
                     packageInstaller.isInstallingRegisteredAppStore(stagedSessionId)
             }
+        }
+
+        // Check for device policy restrictions here unless it is an unstaged content/file
+        // intent install:
+        // 1. Session-based installs (hasSessionId) already have a session created by the
+        //    caller, allowing registered app store status to be evaluated above before
+        //    checking restrictions.
+        // 2. Package scheme intent installs (package://) do not create a staging session,
+        //    so restrictions must also be evaluated immediately.
+        // 3. Staged intent installs (isSessionStaged) already have an existing staging
+        //    session, so registered app store status was already evaluated above.
+        // 4. Unstaged content/file intent installs defer this check until stageForInstall()
+        //    creates the staging session, allowing registered app store status to be
+        //    evaluated from the APK.
+        if (hasSessionId || isPackageSchemeInstall || isSessionStaged) {
+            getDevicePolicyRestrictionResult()?.let { return it }
         }
 
         maybeRemoveInvalidInstallerPackageName(callerInfo)
@@ -341,9 +356,14 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         }
     }
 
-    private fun getDevicePolicyRestrictions(isTrustedSource: Boolean): String? {
+    private fun getDevicePolicyRestrictions(isTrustedSource: Boolean,
+        isInstallingRegisteredAppStore: Boolean): String? {
         val restrictions: Array<String> = if (isTrustedSource) {
             arrayOf(UserManager.DISALLOW_INSTALL_APPS)
+        } else if (isInstallingRegisteredAppStore) {
+            arrayOf(
+                UserManager.DISALLOW_INSTALL_APPS,
+                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES)
         } else {
             arrayOf(
                 UserManager.DISALLOW_INSTALL_APPS,
@@ -359,6 +379,18 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             return restriction
         }
         return null
+    }
+
+    private fun getDevicePolicyRestrictionResult(): InstallAborted? {
+        val restriction = getDevicePolicyRestrictions(
+                isTrustedSource, isInstallingRegisteredAppStore)
+            ?: return null
+        val adminSupportDetailsIntent =
+            devicePolicyManager!!.createAdminSupportIntent(restriction)
+        Log.e(LOG_TAG, "$restriction set in place. Cannot install.")
+        return InstallAborted(
+            ABORT_REASON_POLICY, message = restriction, resultIntent = adminSupportDetailsIntent
+        )
     }
 
     private fun maybeRemoveInvalidInstallerPackageName(callerInfo: CallerInfo) {
@@ -430,6 +462,15 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                         val (params, isInstallingRegisteredAppStoreLocal) =
                             createSessionParams(originatingUid, intent, pfd, uri.toString())
                         isInstallingRegisteredAppStore = isInstallingRegisteredAppStoreLocal
+
+                        // Perform the device policy restriction check now that registered app
+                        // store status has been evaluated, before creating a new staging session.
+                        val restrictionResult = getDevicePolicyRestrictionResult()
+                        if (restrictionResult != null) {
+                            _stagingResult.value = restrictionResult
+                            return
+                        }
+
                         stagedSessionId = packageInstaller.createSession(params)
                         piaStagesLatencyTracker.setSessionId(stagedSessionId)
                     }
@@ -517,7 +558,8 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         var isInstallingRegisteredAppStore = false
         if (pfd != null) {
             try {
-                val installInfo = packageInstaller.readInstallInfo(pfd, debugPathName, 0)
+                val installInfo = packageInstaller.readInstallInfo(pfd, debugPathName,
+                    PackageManager.GET_SIGNING_CERTIFICATES)
                 params.setAppPackageName(installInfo.packageName)
                 params.setInstallLocation(installInfo.installLocation)
                 params.setSize(installInfo.calculateInstalledSize(params, pfd))
