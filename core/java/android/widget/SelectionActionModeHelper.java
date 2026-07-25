@@ -1167,7 +1167,7 @@ public class SelectionActionModeHelper {
         @WorkerThread
         public SelectionResult classifyText() {
             mInitialized = true;
-            return performClassification(null /* selection */);
+            return performLocalClassification(null /* selection */);
         }
 
         @WorkerThread
@@ -1194,7 +1194,7 @@ public class SelectionActionModeHelper {
                 mSelectionEnd = Math.min(
                         mText.length(), selection.getSelectionEndIndex() + mTrimStart);
             }
-            return performClassification(selection);
+            return performLocalClassification(selection);
         }
 
         public SelectionResult getOriginalSelection() {
@@ -1220,7 +1220,7 @@ public class SelectionActionModeHelper {
             return TextClassificationManager.getSettings(mContext).isModelDarkLaunchEnabled();
         }
 
-        private SelectionResult performClassification(@Nullable TextSelection selection) {
+        private SelectionResult performLocalClassification(@Nullable TextSelection selection) {
             if (!Objects.equals(mText, mLastClassificationText)
                     || mSelectionStart != mLastClassificationSelectionStart
                     || mSelectionEnd != mLastClassificationSelectionEnd
@@ -1239,6 +1239,8 @@ public class SelectionActionModeHelper {
                     classification = TextClassification.EMPTY;
                 } else if (selection != null && selection.getTextClassification() != null) {
                     classification = selection.getTextClassification();
+                } else if (shouldForwardTextSelectionToRemote()) {
+                    classification = TextClassification.EMPTY;
                 } else if (mContext.getApplicationInfo().targetSdkVersion
                         >= Build.VERSION_CODES.P) {
                     final TextClassification.Request request =
