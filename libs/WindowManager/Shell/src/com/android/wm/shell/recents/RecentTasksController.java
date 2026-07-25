@@ -94,6 +94,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -1035,22 +1036,15 @@ public class RecentTasksController implements TaskStackListenerCallback,
         if (componentName == null) {
             return null;
         }
-        List<RecentTaskInfo> tasks = mActivityTaskManager.getRecentTasks(
-                Integer.MAX_VALUE, ActivityManager.RECENT_IGNORE_UNAVAILABLE,
-                ActivityManager.getCurrentUser());
-        for (int i = 0; i < tasks.size(); i++) {
-            final RecentTaskInfo task = tasks.get(i);
+        return findTask(task -> {
             if (task.isVisible) {
-                continue;
+                return false;
             }
-            if (task.token.equals(ignoreTaskToken)) {
-                continue;
+            if (ignoreTaskToken != null && ignoreTaskToken.equals(task.token)) {
+                return false;
             }
-            if (componentName.equals(task.baseIntent.getComponent()) && userId == task.userId) {
-                return task;
-            }
-        }
-        return null;
+            return componentName.equals(task.baseIntent.getComponent()) && userId == task.userId;
+        });
     }
 
     /**
@@ -1058,15 +1052,33 @@ public class RecentTasksController implements TaskStackListenerCallback,
      */
     @Nullable
     public RecentTaskInfo findTaskInBackground(int taskId) {
+        return findTask(task -> !task.isVisible && task.taskId == taskId);
+    }
+
+    /**
+     * Find the task in the recent tasks list matching the given taskId, regardless of whether
+     * it is currently visible or in the background.
+     */
+    @Nullable
+    public RecentTaskInfo findTask(int taskId) {
+        return findTask(task -> task.taskId == taskId);
+    }
+
+    /**
+     * Find the first task in the recent tasks list matching the given predicate, regardless of
+     * whether it is currently visible or in the background.
+     *
+     * @param predicate condition to test against each task in the recent tasks list
+     * @return the first matching {@link RecentTaskInfo}, or {@code null} if no task matches
+     */
+    @Nullable
+    private RecentTaskInfo findTask(Predicate<RecentTaskInfo> predicate) {
         List<RecentTaskInfo> tasks = mActivityTaskManager.getRecentTasks(
                 Integer.MAX_VALUE, ActivityManager.RECENT_IGNORE_UNAVAILABLE,
                 ActivityManager.getCurrentUser());
         for (int i = 0; i < tasks.size(); i++) {
             final RecentTaskInfo task = tasks.get(i);
-            if (task.isVisible) {
-                continue;
-            }
-            if (taskId == task.taskId) {
+            if (predicate.test(task)) {
                 return task;
             }
         }
