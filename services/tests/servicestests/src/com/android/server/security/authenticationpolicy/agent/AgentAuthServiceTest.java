@@ -252,17 +252,19 @@ public class AgentAuthServiceTest {
         when(mParser.serializeDeviceState(any(), any(), eq(TEST_PACKAGE)))
                 .thenReturn(expectedPayload);
 
+        final String obfuscatedDeviceId = "obfuscated_123";
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
+                .setDeviceId(deviceId)
                 .build();
-        when(mMockCDMService.getAssociationByDeviceId(anyInt(), eq(deviceId)))
+        when(mMockCDMService.getAssociationByObfuscatedId(anyInt(), eq(obfuscatedDeviceId)))
                 .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createCrossDeviceAuthenticationRequest(deviceId, TEST_PACKAGE, callback);
+        mService.createCrossDeviceAuthenticationRequest(obfuscatedDeviceId, TEST_PACKAGE, callback);
         mTestableLooper.processAllMessages();
 
         final byte[] result = callback.awaitOutcome();
@@ -296,17 +298,19 @@ public class AgentAuthServiceTest {
         when(mParser.serializeDeviceState(any(), any(), eq(TEST_PACKAGE)))
                 .thenReturn(expectedPayload);
 
+        final String obfuscatedDeviceId = "obfuscated_123";
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
+                .setDeviceId(deviceId)
                 .build();
-        when(mMockCDMService.getAssociationByDeviceId(anyInt(), eq(deviceId)))
+        when(mMockCDMService.getAssociationByObfuscatedId(anyInt(), eq(obfuscatedDeviceId)))
                 .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createCrossDeviceAuthenticationRequest(deviceId, TEST_PACKAGE, callback);
+        mService.createCrossDeviceAuthenticationRequest(obfuscatedDeviceId, TEST_PACKAGE, callback);
         mTestableLooper.processAllMessages();
 
         // Verify that callback succeeds (we return the UUID token to the client immediately)

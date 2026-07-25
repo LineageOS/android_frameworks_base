@@ -755,7 +755,7 @@ public class AuthenticationPolicyService extends SystemService {
 
         @Override
         public void createCrossDeviceAuthenticationRequestForCaller(
-                DeviceId deviceId,
+                String obfuscatedDeviceId,
                 ICreateCrossDeviceAuthenticationCallback callback) {
             final int callingUid = Binder.getCallingUid();
             final String[] packages = mPackageManager.getPackagesForUid(callingUid);
@@ -776,27 +776,7 @@ public class AuthenticationPolicyService extends SystemService {
 
             if (mAgentAuthService != null) {
                 mAgentAuthService.createCrossDeviceAuthenticationRequest(
-                        deviceId, callingPackageName, callback);
-            } else {
-                try {
-                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
-                            "AgentAuthService is not available");
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to call callback onError", e);
-                }
-            }
-        }
-
-        @Override
-        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
-        public void createCrossDeviceAuthenticationRequest(
-                DeviceId deviceId, String requestingPackageName,
-                ICreateCrossDeviceAuthenticationCallback callback) {
-            createCrossDeviceAuthenticationRequest_enforcePermission();
-
-            if (mAgentAuthService != null) {
-                mAgentAuthService.createCrossDeviceAuthenticationRequest(
-                        deviceId, requestingPackageName, callback);
+                        obfuscatedDeviceId, callingPackageName, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
