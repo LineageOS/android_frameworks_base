@@ -3535,18 +3535,62 @@ public final class DisplayManagerService extends SystemService {
 
                 if (changed.get()) {
                     mLogicalDisplayMapper.updateLogicalDisplaysLocked();
+                    boolean modeSwitchNotNeeded = true;
                     for (ModeRequestManager.UserPreferredModeRequest request : requests) {
+                        DisplayInfo displayInfo = getDisplayInfoInternal(request.mDisplayId,
+                                Process.myUid());
                         if (!mModeRequestManager.infoUpdated(request.mDisplayId,
                                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()))) {
                             mModeRequestManager.cancelAndRollback();
                             break;
                         }
+                        modeSwitchNotNeeded = modeSwitchNotNeeded
+                                && userPreferredModeSelected(displayInfo);
+                    }
+                    if (modeSwitchNotNeeded) {
+                        mModeRequestManager.clearRequests();
                     }
                 } else {
                     mModeRequestManager.clearRequests();
                 }
             }
         }
+    }
+
+    private boolean userPreferredModeSelected(DisplayInfo displayInfo) {
+        if (displayInfo == null) {
+            return false;
+        }
+        Display.Mode[] supportedModes = displayInfo.supportedModes;
+        int userPreferredModeId = displayInfo.userPreferredModeId;
+        int activeModeId = displayInfo.modeId;
+        // same mode
+        if (userPreferredModeId == activeModeId) {
+            return true;
+        }
+
+        Display.Mode userPreferredMode = null;
+        Display.Mode activeMode = null;
+
+        for (int i = 0; i < supportedModes.length; i++) {
+            Display.Mode currentMode = supportedModes[i];
+            if (currentMode.getModeId() == userPreferredModeId) {
+                userPreferredMode = currentMode;
+            }
+            if (currentMode.getModeId() == activeModeId) {
+                activeMode = currentMode;
+            }
+            if (activeMode != null && userPreferredMode != null) {
+                break;
+            }
+        }
+
+        if (activeMode != null && userPreferredMode != null) {
+            // if active mode is parent of requested mode - no mode switch will happen
+            return activeMode.getModeId() == userPreferredMode.getParentModeId();
+        }
+
+        return false;
     }
 
     @GuardedBy("mSyncRoot")
