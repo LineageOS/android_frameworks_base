@@ -16,8 +16,6 @@
 
 package com.android.server.location.provider.proxy;
 
-import static android.Manifest.permission.INSTALL_LOCATION_PROVIDER;
-
 import android.annotation.Nullable;
 import android.content.Context;
 import android.location.provider.ForwardGeocodeRequest;
@@ -59,9 +57,7 @@ public class ProxyGeocodeProvider {
                                 context,
                                 GeocodeProviderBase.ACTION_GEOCODE_PROVIDER,
                                 com.android.internal.R.bool.config_enableGeocoderOverlay,
-                                com.android.internal.R.string.config_geocoderProviderPackageName,
-                                /* callerPermission= */ null,
-                                INSTALL_LOCATION_PROVIDER),
+                                com.android.internal.R.string.config_geocoderProviderPackageName),
                         null);
     }
 

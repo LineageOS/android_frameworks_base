@@ -15,8 +15,6 @@
  */
 package com.android.server.location.geofence;
 
-import static android.Manifest.permission.INSTALL_LOCATION_PROVIDER;
-
 import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -70,9 +68,7 @@ public final class GeofenceProxy implements ServiceListener<BoundServiceInfo> {
                 "GeofenceProxy",
                 CurrentUserServiceSupplier.createFromConfig(context, SERVICE_ACTION,
                         com.android.internal.R.bool.config_enableGeofenceOverlay,
-                        com.android.internal.R.string.config_geofenceProviderPackageName,
-                        /* callerPermission= */ null,
-                        INSTALL_LOCATION_PROVIDER),
+                        com.android.internal.R.string.config_geofenceProviderPackageName),
                 this);
 
         mGeofenceHardware = null;
