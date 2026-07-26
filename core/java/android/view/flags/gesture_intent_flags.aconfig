@@ -1,0 +1,9 @@
+package: "android.view.flags"
+container: "system"
+
+flag {
+    name: "enable_gesture_intent"
+    namespace: "toolkit"
+    description: "Main flag controlling gesture intent infrastructure"
+    bug: "469888622"
+}

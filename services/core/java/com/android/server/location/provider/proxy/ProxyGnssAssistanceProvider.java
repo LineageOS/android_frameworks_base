@@ -16,6 +16,8 @@
 
 package com.android.server.location.provider.proxy;
 
+import static android.Manifest.permission.INSTALL_LOCATION_PROVIDER;
+
 import android.annotation.Nullable;
 import android.content.Context;
 import android.location.provider.GnssAssistanceProviderBase;
@@ -60,7 +62,9 @@ public class ProxyGnssAssistanceProvider {
                                 GnssAssistanceProviderBase.ACTION_GNSS_ASSISTANCE_PROVIDER,
                                 com.android.internal.R.bool.config_enableGnssAssistanceOverlay,
                                 com.android.internal.R.string
-                                        .config_gnssAssistanceProviderPackageName),
+                                        .config_gnssAssistanceProviderPackageName,
+                                /* callerPermission= */ null,
+                                INSTALL_LOCATION_PROVIDER),
                         /* serviceListener= */ null);
     }
 

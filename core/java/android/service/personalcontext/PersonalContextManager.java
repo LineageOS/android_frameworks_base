@@ -33,9 +33,11 @@ import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.ParcelUuid;
@@ -133,6 +135,7 @@ public final class PersonalContextManager {
      */
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(protectedBroadcast = true)
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED =
             "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
 
@@ -173,6 +176,12 @@ public final class PersonalContextManager {
             new ArrayList<>();
     private ContentObserver mUnderstanderObserver;
     private List<ComponentName> mCachedEnabledUnderstanders;
+    private final List<PersonalContextEnabledChangedListenerWrapper>
+            mEnabledChangedListeners = new ArrayList<>();
+    private ContentObserver mEnabledChangedObserver;
+    private final List<PersonalContextModeChangedListenerWrapper>
+            mModeChangedListeners = new ArrayList<>();
+    private BroadcastReceiver mModeChangedReceiver;
     private final SettingsProvider mDefaultSettingsProvider = new SettingsProvider() {
         @Override
         public String getString(String name) {
@@ -237,7 +246,7 @@ public final class PersonalContextManager {
     }
 
     /**
-     * Returns whether the Personal Context service is enabled.
+     * Returns whether the Personal Context service is enabled system-wide.
      */
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -252,11 +261,12 @@ public final class PersonalContextManager {
     }
 
     /**
-     * Set whether the Personal Context service is enabled.
+     * Set whether the Personal Context service is enabled system-wide.
      * @param enabled whether to enable or disable the service
      */
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
     public void setEnabled(boolean enabled) {
         try {
@@ -264,6 +274,278 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Callback interface to receive updates when the overall enabled state of the
+     * Personal Context service changes.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public interface OnPersonalContextEnabledChangedListener {
+        /**
+         * Called when the overall enabled state of the Personal Context service changes.
+         */
+        void onPersonalContextEnabledChanged();
+    }
+
+    /**
+     * Callback interface to receive updates when personal context mode for an
+     * application changes.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public interface OnPersonalContextModeChangedListener {
+        /**
+         * Called when the personal context mode for the target application changes.
+         *
+         * @param packageName package name of the application whose setting changed
+         */
+        void onPersonalContextModeChanged(@NonNull String packageName);
+    }
+
+    private static final class PersonalContextEnabledChangedListenerWrapper {
+        final Executor mExecutor;
+        final OnPersonalContextEnabledChangedListener mListener;
+
+        PersonalContextEnabledChangedListenerWrapper(
+                Executor executor, OnPersonalContextEnabledChangedListener listener) {
+            mExecutor = executor;
+            mListener = listener;
+        }
+    }
+
+    private static final class PersonalContextModeChangedListenerWrapper {
+        final Executor mExecutor;
+        final String mPackageName;
+        final OnPersonalContextModeChangedListener mListener;
+
+        PersonalContextModeChangedListenerWrapper(
+                String packageName,
+                Executor executor,
+                OnPersonalContextModeChangedListener listener) {
+            mPackageName = packageName;
+            mExecutor = executor;
+            mListener = listener;
+        }
+    }
+
+
+
+    /**
+     * Registers a listener to be notified when the overall personal context service
+     * enabled state changes.
+     *
+     * @param executor the executor on which the listener will be called
+     * @param listener the listener to register
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void registerOnPersonalContextEnabledChangedListener(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OnPersonalContextEnabledChangedListener listener) {
+        requireNonNull(executor, "executor cannot be null");
+        requireNonNull(listener, "listener cannot be null");
+
+        synchronized (mEnabledChangedListeners) {
+            for (PersonalContextEnabledChangedListenerWrapper wrapper : mEnabledChangedListeners) {
+                if (wrapper.mListener == listener) {
+                    return;
+                }
+            }
+
+            mEnabledChangedListeners.add(
+                    new PersonalContextEnabledChangedListenerWrapper(executor, listener));
+
+            if (mEnabledChangedObserver == null) {
+                mEnabledChangedObserver = new ContentObserver(null) {
+                    @Override
+                    public void onChange(boolean selfChange, Uri uri) {
+                        handlePersonalContextEnabledChanged();
+                    }
+                };
+                mContext.getContentResolver().registerContentObserver(
+                        Settings.Secure.getUriFor(Settings.Secure.PERSONAL_CONTEXT_ENABLED),
+                        /* notifyForDescendants= */ false,
+                        mEnabledChangedObserver,
+                        mContext.getUserId());
+            }
+        }
+    }
+
+    /**
+     * Unregisters a listener previously registered with
+     * {@link #registerOnPersonalContextEnabledChangedListener}.
+     *
+     * @param listener the listener to unregister
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void unregisterOnPersonalContextEnabledChangedListener(
+            @NonNull OnPersonalContextEnabledChangedListener listener) {
+        requireNonNull(listener, "listener cannot be null");
+
+        synchronized (mEnabledChangedListeners) {
+            PersonalContextEnabledChangedListenerWrapper toRemove = null;
+            for (PersonalContextEnabledChangedListenerWrapper wrapper : mEnabledChangedListeners) {
+                if (wrapper.mListener == listener) {
+                    toRemove = wrapper;
+                    break;
+                }
+            }
+
+            if (toRemove != null) {
+                mEnabledChangedListeners.remove(toRemove);
+            }
+
+            if (mEnabledChangedListeners.isEmpty() && mEnabledChangedObserver != null) {
+                mContext.getContentResolver().unregisterContentObserver(mEnabledChangedObserver);
+                mEnabledChangedObserver = null;
+            }
+        }
+    }
+
+    private void handlePersonalContextEnabledChanged() {
+        final List<PersonalContextEnabledChangedListenerWrapper> copy;
+        synchronized (mEnabledChangedListeners) {
+            copy = new ArrayList<>(mEnabledChangedListeners);
+        }
+        for (PersonalContextEnabledChangedListenerWrapper wrapper : copy) {
+            wrapper.mExecutor.execute(
+                    () -> wrapper.mListener.onPersonalContextEnabledChanged());
+        }
+    }
+
+
+    /**
+     * Registers a listener to be notified when the personal context mode setting for the
+     * calling application changes.
+     *
+     * @param executor the executor on which the listener will be called
+     * @param listener the listener to register
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
+    public void registerOnPersonalContextModeChangedListener(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OnPersonalContextModeChangedListener listener) {
+        registerOnPersonalContextModeChangedListener(mContext.getPackageName(), executor, listener);
+    }
+
+    /**
+     * Registers a listener to be notified when the personal context mode setting for a
+     * specific package changes.
+     *
+     * <p>Querying information about a package other than the caller's package requires
+     * package visibility (e.g. via {@code QUERY_ALL_PACKAGES} or {@code <queries>} in the
+     * manifest).
+     *
+     * @param packageName package name of the application to listen for setting changes
+     * @param executor the executor on which the listener will be called
+     * @param listener the listener to register
+     * @throws SecurityException if the caller cannot query the personal context mode for the
+     *         specified package
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
+    public void registerOnPersonalContextModeChangedListener(
+            @NonNull String packageName,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OnPersonalContextModeChangedListener listener) {
+        requireNonNull(packageName, "packageName cannot be null");
+        requireNonNull(executor, "executor cannot be null");
+        requireNonNull(listener, "listener cannot be null");
+        // Verify caller has permission / visibility to query the personal context mode for
+        // the given package before registering a listener for mode changes.
+        // This getter will throw a `SecurityException` if the caller does not have permission.
+        isPersonalContextModeEnabled(packageName);
+
+        synchronized (mModeChangedListeners) {
+            for (PersonalContextModeChangedListenerWrapper wrapper : mModeChangedListeners) {
+                if (wrapper.mListener == listener) {
+                    return;
+                }
+            }
+
+            mModeChangedListeners.add(
+                    new PersonalContextModeChangedListenerWrapper(
+                            packageName, executor, listener));
+
+            if (mModeChangedReceiver == null) {
+                mModeChangedReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (Intent.ACTION_PERSONAL_CONTEXT_MODE_CHANGED.equals(
+                                intent.getAction())) {
+                            String targetPackage =
+                                    intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME);
+                            handlePersonalContextModeChanged(targetPackage);
+                        }
+                    }
+                };
+                IntentFilter filter =
+                        new IntentFilter(Intent.ACTION_PERSONAL_CONTEXT_MODE_CHANGED);
+                mContext.registerReceiver(
+                        mModeChangedReceiver, filter, Context.RECEIVER_EXPORTED);
+            }
+        }
+    }
+
+    /**
+     * Unregisters a listener previously registered with
+     * {@link #registerOnPersonalContextModeChangedListener}.
+     *
+     * @param listener the listener to unregister
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void unregisterOnPersonalContextModeChangedListener(
+            @NonNull OnPersonalContextModeChangedListener listener) {
+        requireNonNull(listener, "listener cannot be null");
+
+        synchronized (mModeChangedListeners) {
+            PersonalContextModeChangedListenerWrapper toRemove = null;
+            for (PersonalContextModeChangedListenerWrapper wrapper : mModeChangedListeners) {
+                if (wrapper.mListener == listener) {
+                    toRemove = wrapper;
+                    break;
+                }
+            }
+
+            if (toRemove != null) {
+                mModeChangedListeners.remove(toRemove);
+            }
+
+            if (mModeChangedListeners.isEmpty() && mModeChangedReceiver != null) {
+                mContext.unregisterReceiver(mModeChangedReceiver);
+                mModeChangedReceiver = null;
+            }
+        }
+    }
+
+    private void handlePersonalContextModeChanged(String targetPackageName) {
+        final List<PersonalContextModeChangedListenerWrapper> copy;
+        synchronized (mModeChangedListeners) {
+            copy = new ArrayList<>(mModeChangedListeners);
+        }
+        for (PersonalContextModeChangedListenerWrapper wrapper : copy) {
+            if (targetPackageName == null || targetPackageName.equals(wrapper.mPackageName)) {
+                wrapper.mExecutor.execute(
+                        () -> wrapper.mListener.onPersonalContextModeChanged(
+                                wrapper.mPackageName));
+            }
+        }
+    }
+
+    /**
+     * Returns {@code true} if personal context data collection is enabled for the calling package.
+     *
+     * <p>When disabled, this setting stops all data collection sources of personal context for a
+     * particular application, such as from the Content Capture API and notifications content. As
+     * a result, contextual information from this application will not participate in the data
+     * capture and processing within the PersonalContext service, excluding this information from
+     * being seen by participating components and thus restricting any PersonalContext experience
+     * from including this application.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
+    public boolean isPersonalContextModeEnabled() {
+        return isPersonalContextModeEnabled(mContext.getPackageName());
     }
 
     /**
@@ -276,9 +558,13 @@ public final class PersonalContextManager {
      * being seen by participating components and thus restricting any PersonalContext experience
      * from including this application.
      *
+     * <p>Querying information about a package other than the caller's package requires
+     * {@link android.Manifest.permission#QUERY_ALL_PACKAGES}.
+     *
      * @param packageName package name of the application to read the setting for
      */
-    @RequiresPermission(Manifest.permission.QUERY_ALL_PACKAGES)
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
     public boolean isPersonalContextModeEnabled(@NonNull String packageName) {
         try {
             return mService.isPersonalContextModeEnabled(mMetadata, packageName);
@@ -293,8 +579,8 @@ public final class PersonalContextManager {
      * @param packageName package name of the application to change the setting for
      * @param enabled value for whether data collection is enabled
      * @see #isPersonalContextModeEnabled(String)
-     *
      */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @RequiresPermission(Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE)
     public void setPersonalContextModeEnabled(@NonNull String packageName, boolean enabled) {
         try {
