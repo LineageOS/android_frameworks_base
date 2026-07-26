@@ -225,6 +225,20 @@ public class DozeUiTest extends SysuiTestCase {
         verify(mMachine).requestState(DozeMachine.State.DOZE_PULSING);
     }
 
+    @Test
+    public void transitionTo_initialized_startsDozing() {
+        mDozeUi.transitionTo(UNINITIALIZED, INITIALIZED);
+
+        verify(mHost).startDozing();
+    }
+
+    @Test
+    public void transitionTo_finish_stopsDozing() {
+        mDozeUi.transitionTo(INITIALIZED, DozeMachine.State.FINISH);
+
+        verify(mHost).stopDozing();
+    }
+
     private void capturePulseCallback(int pulseReason) {
         verify(mHost).pulseWhileDozing(mPulseCallbackCaptor.capture(), eq(pulseReason));
     }
