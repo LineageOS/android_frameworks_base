@@ -50,6 +50,11 @@ public final class MemcgProcMemoryUtil {
             "pgscan_direct "
     };
 
+    private static final int MEMCG_EVENTS_HIGH_IDX = 0;
+    private static final String[] MEMCG_EVENTS_FIELDS = new String[] {
+            "high "
+    };
+
     private MemcgProcMemoryUtil() {}
 
      /**
@@ -219,7 +224,16 @@ public final class MemcgProcMemoryUtil {
             return null;
         }
 
+        snapshot.memoryHighCount = readMemcgMemoryHighCount(cgroupPath);
+
         return snapshot;
+    }
+
+    private static int readMemcgMemoryHighCount(String cgroupPath) {
+        Path eventsFilePath = Paths.get(CGROUP_ROOT, cgroupPath, "memory.events");
+        long[] outEvents = new long[MEMCG_EVENTS_FIELDS.length];
+        Process.readProcLines(eventsFilePath.toString(), MEMCG_EVENTS_FIELDS, outEvents);
+        return Math.toIntExact(outEvents[MEMCG_EVENTS_HIGH_IDX]);
     }
 
     private static Long readSingleValueFromMemcgFile(
@@ -258,5 +272,6 @@ public final class MemcgProcMemoryUtil {
         public int memorySwapInKiloBytes;
         public int majorPageFaultCount;
         public int directPageScanCount;
+        public int memoryHighCount;
     }
 }
