@@ -18,6 +18,7 @@ package android.hardware.input
 
 import android.platform.test.annotations.DisabledOnRavenwood
 import android.platform.test.annotations.Presubmit
+import android.view.MotionEvent
 import com.android.server.testutils.whenever
 import org.junit.Before
 import org.junit.Rule
@@ -64,5 +65,20 @@ class VirtualTouchpadTest {
         virtualTouchpad.sendTouchEvents(events)
 
         verify(virtualInputDevice).sendTouchEvents(any())
+    }
+
+    @Test
+    fun sendButtonEvent_validEvent_callsInputDevice() {
+        val event =
+            VirtualTouchpadButtonEvent(
+                MotionEvent.ACTION_BUTTON_PRESS,
+                MotionEvent.BUTTON_PRIMARY,
+                1000L,
+            )
+        whenever(virtualInputDevice.sendButtonEvent(any())).thenReturn(true)
+
+        virtualTouchpad.sendButtonEvent(event)
+
+        verify(virtualInputDevice).sendButtonEvent(event.aidl)
     }
 }

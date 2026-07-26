@@ -37,8 +37,10 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.companion.virtualdevice.flags.Flags;
 import android.graphics.PointF;
 import android.hardware.display.DisplayManagerInternal;
+import android.hardware.input.AidlVirtualTouchpadButtonEvent;
 import android.hardware.input.IInputDevicesChangedListener;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
@@ -55,16 +57,16 @@ import android.hardware.input.VirtualTouchEvent;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.DisplayInfo;
-import android.companion.virtualdevice.flags.Flags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -688,6 +690,72 @@ public class VirtualInputDeviceControllerTest {
                 VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, 30f, 40f,
                 Float.NaN, Float.NaN, EVENT_TIMESTAMP);
         verify(mNativeWrapperMock).writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP);
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "AidlVirtualTouchpadButtonEvent is not supported on Ravenwood")
+    public void sendTouchpadButtonEvent_writesEvent() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+        when(mNativeWrapperMock.writeTouchpadButtonEvent(PTR,
+                MotionEvent.BUTTON_PRIMARY,
+                MotionEvent.ACTION_BUTTON_PRESS,
+                EVENT_TIMESTAMP))
+                .thenReturn(true);
+
+        AidlVirtualTouchpadButtonEvent event = new AidlVirtualTouchpadButtonEvent();
+        event.action = MotionEvent.ACTION_BUTTON_PRESS;
+        event.buttonCode = MotionEvent.BUTTON_PRIMARY;
+        event.eventTimeNanos = EVENT_TIMESTAMP;
+
+        assertThat(touchpad.sendButtonEvent(event)).isTrue();
+        verify(mNativeWrapperMock).writeTouchpadButtonEvent(PTR,
+                MotionEvent.BUTTON_PRIMARY,
+                MotionEvent.ACTION_BUTTON_PRESS,
+                EVENT_TIMESTAMP);
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "AidlVirtualTouchpadButtonEvent is not supported on Ravenwood")
+    public void sendTouchpadButtonEvent_invalidAction_throwsException() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+        AidlVirtualTouchpadButtonEvent event = new AidlVirtualTouchpadButtonEvent();
+        event.action = -1;
+        event.buttonCode = MotionEvent.BUTTON_PRIMARY;
+        event.eventTimeNanos = EVENT_TIMESTAMP;
+
+        assertThrows(IllegalArgumentException.class, () -> touchpad.sendButtonEvent(event));
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "AidlVirtualTouchpadButtonEvent is not supported on Ravenwood")
+    public void sendTouchpadButtonEvent_invalidButtonCode_throwsException() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+        AidlVirtualTouchpadButtonEvent event = new AidlVirtualTouchpadButtonEvent();
+        event.action = MotionEvent.ACTION_BUTTON_PRESS;
+        event.buttonCode = -1;
+        event.eventTimeNanos = EVENT_TIMESTAMP;
+
+        assertThrows(IllegalArgumentException.class, () -> touchpad.sendButtonEvent(event));
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "AidlVirtualTouchpadButtonEvent is not supported on Ravenwood")
+    public void sendTouchpadButtonEvent_negativeEventTime_throwsException() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+        AidlVirtualTouchpadButtonEvent event = new AidlVirtualTouchpadButtonEvent();
+        event.action = MotionEvent.ACTION_BUTTON_PRESS;
+        event.buttonCode = MotionEvent.BUTTON_PRIMARY;
+        event.eventTimeNanos = -1L;
+
+        assertThrows(IllegalArgumentException.class, () -> touchpad.sendButtonEvent(event));
     }
 
     @Test

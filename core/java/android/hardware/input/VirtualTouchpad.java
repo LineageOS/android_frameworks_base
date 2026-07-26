@@ -77,6 +77,23 @@ public class VirtualTouchpad implements Closeable {
         }
     }
 
+    /**
+     * Sends a button event to the system.
+     *
+     * @param event the button event to send
+     */
+    public void sendButtonEvent(@NonNull VirtualTouchpadButtonEvent event) {
+        Objects.requireNonNull(event, "event cannot be null");
+        try {
+            if (!mVirtualTouchpad.sendButtonEvent(event.getAidl())) {
+                throw new IllegalStateException(
+                        "Failed to send button event to virtual touchpad " + mConfig.name);
+            }
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     @Override
     public void close() {
         try {

@@ -199,6 +199,13 @@ static bool nativeWriteSyncTouchpadEvent(JNIEnv* env, jobject thiz, jlong ptr,
     return virtualTouchpad->writeSync(std::chrono::nanoseconds(eventTimeNanos));
 }
 
+static bool nativeWriteTouchpadButtonEvent(JNIEnv* env, jobject thiz, jlong ptr, jint buttonCode,
+                                           jint action, jlong eventTimeNanos) {
+    VirtualTouchpad* virtualTouchpad = reinterpret_cast<VirtualTouchpad*>(ptr);
+    return virtualTouchpad->writeButtonEvent(buttonCode, action,
+                                             std::chrono::nanoseconds(eventTimeNanos));
+}
+
 // Native methods for VirtualMouse
 static bool nativeWriteButtonEvent(JNIEnv* env, jobject thiz, jlong ptr, jint buttonCode,
                                    jint action, jlong eventTimeNanos) {
@@ -269,6 +276,7 @@ static JNINativeMethod methods[] = {
         {"nativeWriteButtonEvent", "(JIIJ)Z", (void*)nativeWriteButtonEvent},
         {"nativeWriteTouchEvent", "(JIIIFFFFJ)Z", (void*)nativeWriteTouchEvent},
         {"nativeWriteTouchpadEvent", "(JIIIFFFFJ)Z", (void*)nativeWriteTouchpadEvent},
+        {"nativeWriteTouchpadButtonEvent", "(JIIJ)Z", (void*)nativeWriteTouchpadButtonEvent},
         {"nativeWriteSyncTouchpadEvent", "(JJ)Z", (void*)nativeWriteSyncTouchpadEvent},
         {"nativeWriteRelativeEvent", "(JFFJ)Z", (void*)nativeWriteRelativeEvent},
         {"nativeWriteScrollEvent", "(JFFJ)Z", (void*)nativeWriteScrollEvent},
