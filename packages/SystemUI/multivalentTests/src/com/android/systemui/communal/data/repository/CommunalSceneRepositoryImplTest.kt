@@ -16,6 +16,7 @@
 
 package com.android.systemui.communal.data.repository
 
+import android.content.res.Configuration
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -45,57 +46,73 @@ class CommunalSceneRepositoryImplTest : SysuiTestCase() {
 
     private val delegator = mock<CommunalSceneDataSourceDelegator> {}
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            CommunalSceneRepositoryImpl(backgroundScope = backgroundScope, delegator = delegator)
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        CommunalSceneRepositoryImpl(backgroundScope = backgroundScope, delegator = delegator)
+    }
 
     @Test
-    fun transitionState_idleByDefault() =
-        kosmos.runTest {
-            val transitionState by collectLastValue(underTest.transitionStateFlow)
-            assertThat(transitionState)
-                .isEqualTo(ObservableTransitionState.Idle(CommunalScenes.Default))
-        }
+    fun transitionState_idleByDefault() = kosmos.runTest {
+        val transitionState by collectLastValue(underTest.transitionStateFlow)
+        assertThat(transitionState)
+            .isEqualTo(ObservableTransitionState.Idle(CommunalScenes.Default))
+    }
 
     @Test
-    fun transitionState_setTransitionState_returnsNewValue() =
-        kosmos.runTest {
-            val expectedSceneKey = CommunalScenes.Communal
-            underTest.setTransitionState(flowOf(ObservableTransitionState.Idle(expectedSceneKey)))
+    fun transitionState_setTransitionState_returnsNewValue() = kosmos.runTest {
+        val expectedSceneKey = CommunalScenes.Communal
+        underTest.setTransitionState(flowOf(ObservableTransitionState.Idle(expectedSceneKey)))
 
-            val transitionState by collectLastValue(underTest.transitionStateFlow)
-            assertThat(transitionState).isEqualTo(ObservableTransitionState.Idle(expectedSceneKey))
-        }
-
-    @Test
-    fun transitionState_setNullTransitionState_returnsDefaultValue() =
-        kosmos.runTest {
-            // Set a value for the transition state flow.
-            underTest.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
-            )
-
-            // Set the transition state flow back to null.
-            underTest.setTransitionState(null)
-
-            // Flow returns default scene key.
-            val transitionState by collectLastValue(underTest.transitionStateFlow)
-            assertThat(transitionState)
-                .isEqualTo(ObservableTransitionState.Idle(CommunalScenes.Default))
-        }
+        val transitionState by collectLastValue(underTest.transitionStateFlow)
+        assertThat(transitionState).isEqualTo(ObservableTransitionState.Idle(expectedSceneKey))
+    }
 
     @Test
-    fun showHubFromPowerButton() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(false)
+    fun transitionState_setNullTransitionState_returnsDefaultValue() = kosmos.runTest {
+        // Set a value for the transition state flow.
+        underTest.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
+        )
 
-            underTest.showHubFromPowerButton()
+        // Set the transition state flow back to null.
+        underTest.setTransitionState(null)
 
-            argumentCaptor<SceneDataSource>().apply {
-                verify(delegator).setDelegate(capture())
+        // Flow returns default scene key.
+        val transitionState by collectLastValue(underTest.transitionStateFlow)
+        assertThat(transitionState)
+            .isEqualTo(ObservableTransitionState.Idle(CommunalScenes.Default))
+    }
 
-                assertThat(firstValue.currentScene.value).isEqualTo(CommunalScenes.Communal)
-            }
+    @Test
+    fun showHubFromPowerButton() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(false)
+
+        underTest.showHubFromPowerButton()
+
+        argumentCaptor<SceneDataSource>().apply {
+            verify(delegator).setDelegate(capture())
+
+            assertThat(firstValue.currentScene.value).isEqualTo(CommunalScenes.Communal)
         }
+    }
+
+    @Test
+    fun setCommunalContainerOrientation() = kosmos.runTest {
+        underTest.setCommunalContainerOrientation(Configuration.ORIENTATION_LANDSCAPE)
+        assertThat(underTest.communalContainerOrientation.value)
+            .isEqualTo(Configuration.ORIENTATION_LANDSCAPE)
+    }
+
+    @Test
+    fun changeScene() = kosmos.runTest {
+        val scene = CommunalScenes.Communal
+        underTest.changeScene(scene)
+        verify(delegator).changeScene(scene, null)
+    }
+
+    @Test
+    fun instantlyTransitionTo() = kosmos.runTest {
+        val scene = CommunalScenes.Communal
+        underTest.instantlyTransitionTo(scene)
+        verify(delegator).instantlyTransitionTo(scene, null)
+    }
 }
