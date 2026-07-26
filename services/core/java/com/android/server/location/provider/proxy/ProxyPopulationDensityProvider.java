@@ -16,6 +16,8 @@
 
 package com.android.server.location.provider.proxy;
 
+import static android.Manifest.permission.BIND_POPULATION_DENSITY_PROVIDER_SERVICE;
+import static android.Manifest.permission.INSTALL_LOCATION_PROVIDER;
 import static android.location.provider.PopulationDensityProviderBase.ACTION_POPULATION_DENSITY_PROVIDER;
 
 import android.annotation.Nullable;
@@ -61,7 +63,9 @@ public class ProxyPopulationDensityProvider {
                         context,
                         ACTION_POPULATION_DENSITY_PROVIDER,
                         com.android.internal.R.bool.config_enablePopulationDensityProviderOverlay,
-                        com.android.internal.R.string.config_populationDensityProviderPackageName),
+                        com.android.internal.R.string.config_populationDensityProviderPackageName,
+                        BIND_POPULATION_DENSITY_PROVIDER_SERVICE,
+                        INSTALL_LOCATION_PROVIDER),
                 null);
     }
 
