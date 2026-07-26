@@ -338,6 +338,12 @@ final class AppCompatConfiguration {
     @NonNull private final SynchedDeviceConfig mDeviceConfig;
 
     AppCompatConfiguration(@NonNull final Context systemUiContext) {
+        this(systemUiContext, new PersisterQueue());
+    }
+
+    @VisibleForTesting
+    AppCompatConfiguration(@NonNull final Context systemUiContext,
+            @NonNull final PersisterQueue persisterQueue) {
         this(systemUiContext, new AppCompatConfigurationPersister(
                 () -> readLetterboxHorizontalReachabilityPositionFromConfig(
                         systemUiContext, /* forBookMode */ false),
@@ -346,7 +352,8 @@ final class AppCompatConfiguration {
                 () -> readLetterboxHorizontalReachabilityPositionFromConfig(
                         systemUiContext, /* forBookMode */ true),
                 () -> readLetterboxVerticalReachabilityPositionFromConfig(
-                        systemUiContext, /* forTabletopMode */ true)));
+                        systemUiContext, /* forTabletopMode */ true),
+                persisterQueue));
     }
 
     @VisibleForTesting
