@@ -24,12 +24,16 @@ import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_I
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED;
 
 import static com.android.server.wm.ActivityTaskManagerService.APP_SWITCH_ALLOW;
-import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_ALLOWLISTED_COMPONENT;
-import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_ALLOWLISTED_UID;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_COMPANION_APP;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_RECENTS_COMPONENT;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_DEVICE_OWNER;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_AFFILIATED_PROFILE_OWNER;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_FOREGROUND;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_NON_APP_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_VISIBLE_SYSTEM_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERMISSION;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_SYSTEM_EXEMPT_APPOP;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_SAW_PERMISSION;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_WALLPAPER;
@@ -1045,7 +1049,7 @@ public class BackgroundActivityStartControllerExemptionTests {
 
         // assertions
         assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_COMPONENT);
+                BAL_ALLOW_COMPANION_APP);
     }
 
     @Test
@@ -1250,7 +1254,7 @@ public class BackgroundActivityStartControllerExemptionTests {
 
         // assertions
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_COMPONENT);
+                BAL_ALLOW_RECENTS_COMPONENT);
     }
 
     @Test
@@ -1281,7 +1285,7 @@ public class BackgroundActivityStartControllerExemptionTests {
 
         // assertions
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_COMPONENT);
+                BAL_ALLOW_DEVICE_OWNER);
     }
 
     @Test
@@ -1312,7 +1316,7 @@ public class BackgroundActivityStartControllerExemptionTests {
 
         // assertions
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_COMPONENT);
+                BAL_ALLOW_AFFILIATED_PROFILE_OWNER);
     }
 
     @Test
@@ -1347,7 +1351,7 @@ public class BackgroundActivityStartControllerExemptionTests {
 
         // assertions
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_PERMISSION);
+                BAL_ALLOW_SYSTEM_EXEMPT_APPOP);
     }
 
     @Test
@@ -1464,7 +1468,7 @@ public class BackgroundActivityStartControllerExemptionTests {
         balState.setResultForCaller(callerVerdict);
 
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_UID);
+                BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS);
     }
 
     @Test
@@ -1493,7 +1497,7 @@ public class BackgroundActivityStartControllerExemptionTests {
         balState.setResultForRealCaller(realCallerVerdict);
 
         assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_UID);
+                BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS);
     }
 
     @Test
@@ -1522,7 +1526,7 @@ public class BackgroundActivityStartControllerExemptionTests {
         balState.setResultForRealCaller(realCallerVerdict);
 
         assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
-                BAL_ALLOW_ALLOWLISTED_UID);
+                BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS);
     }
 
     @Test

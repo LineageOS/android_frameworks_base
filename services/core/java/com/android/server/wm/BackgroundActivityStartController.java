@@ -204,6 +204,20 @@ public class BackgroundActivityStartController {
             BAL_ALLOW_WALLPAPER,
             BAL_ALLOW_NOTIFICATION_TOKEN,
             BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW,
+            BAL_ALLOW_HOME_APP,
+            BAL_ALLOW_ACTIVE_IME,
+            BAL_ALLOW_RECENTS_COMPONENT,
+            BAL_ALLOW_DEVICE_OWNER,
+            BAL_ALLOW_AFFILIATED_PROFILE_OWNER,
+            BAL_ALLOW_COMPANION_APP,
+            BAL_ALLOW_ROOT_UID,
+            BAL_ALLOW_SYSTEM_UID,
+            BAL_ALLOW_NFC_UID,
+            BAL_ALLOW_SHELL_UID,
+            BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS,
+            BAL_ALLOW_SYSTEM_EXEMPT_APPOP,
+            BAL_ALLOW_INSTRUMENTATION,
+            BAL_ALLOW_VISIBLE_SYSTEM_WINDOW,
             BAL_BLOCK
     })
     public @interface BalCode {}
@@ -219,7 +233,7 @@ public class BackgroundActivityStartController {
     static final int BAL_ALLOW_ALLOWLISTED_UID =
             FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_ALLOWLISTED_UID;
 
-    /** Apps that fulfill a certain role that can can always launch new tasks */
+    /** Apps that fulfill a certain role that can always launch new tasks */
     static final int BAL_ALLOW_ALLOWLISTED_COMPONENT =
             FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_ALLOWLISTED_COMPONENT;
 
@@ -282,6 +296,45 @@ public class BackgroundActivityStartController {
     static final int BAL_ALLOW_VISIBLE_SYSTEM_WINDOW =
             FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_VISIBLE_SYSTEM_WINDOW;
 
+    static final int BAL_ALLOW_HOME_APP =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_HOME_APP;
+
+    static final int BAL_ALLOW_ACTIVE_IME =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_ACTIVE_IME;
+
+    static final int BAL_ALLOW_RECENTS_COMPONENT =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_RECENTS_COMPONENT;
+
+    static final int BAL_ALLOW_DEVICE_OWNER =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_DEVICE_OWNER;
+
+    static final int BAL_ALLOW_AFFILIATED_PROFILE_OWNER =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_AFFILIATED_PROFILE_OWNER;
+
+    static final int BAL_ALLOW_COMPANION_APP =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_COMPANION_APP;
+
+    static final int BAL_ALLOW_ROOT_UID =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_ROOT_UID;
+
+    static final int BAL_ALLOW_SYSTEM_UID =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_SYSTEM_UID;
+
+    static final int BAL_ALLOW_NFC_UID =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_NFC_UID;
+
+    static final int BAL_ALLOW_SHELL_UID =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_SHELL_UID;
+
+    static final int BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS;
+
+    static final int BAL_ALLOW_SYSTEM_EXEMPT_APPOP =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_SYSTEM_EXEMPT_APPOP;
+
+    static final int BAL_ALLOW_INSTRUMENTATION =
+            FrameworkStatsLog.BAL_ALLOWED__ALLOWED_REASON__BAL_ALLOW_INSTRUMENTATION;
+
     static String balCodeToString(@BalCode int balCode) {
         return switch (balCode) {
             case BAL_ALLOW_ALLOWLISTED_COMPONENT -> "BAL_ALLOW_ALLOWLISTED_COMPONENT";
@@ -302,6 +355,19 @@ public class BackgroundActivityStartController {
             case BAL_ALLOW_VISIBLE_SYSTEM_WINDOW -> "BAL_ALLOW_VISIBLE_SYSTEM_WINDOW";
             case BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW ->
                     "BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW";
+            case BAL_ALLOW_HOME_APP -> "BAL_ALLOW_HOME_APP";
+            case BAL_ALLOW_ACTIVE_IME -> "BAL_ALLOW_ACTIVE_IME";
+            case BAL_ALLOW_RECENTS_COMPONENT -> "BAL_ALLOW_RECENTS_COMPONENT";
+            case BAL_ALLOW_DEVICE_OWNER -> "BAL_ALLOW_DEVICE_OWNER";
+            case BAL_ALLOW_AFFILIATED_PROFILE_OWNER -> "BAL_ALLOW_AFFILIATED_PROFILE_OWNER";
+            case BAL_ALLOW_COMPANION_APP -> "BAL_ALLOW_COMPANION_APP";
+            case BAL_ALLOW_ROOT_UID -> "BAL_ALLOW_ROOT_UID";
+            case BAL_ALLOW_SYSTEM_UID -> "BAL_ALLOW_SYSTEM_UID";
+            case BAL_ALLOW_NFC_UID -> "BAL_ALLOW_NFC_UID";
+            case BAL_ALLOW_SHELL_UID -> "BAL_ALLOW_SHELL_UID";
+            case BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS -> "BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS";
+            case BAL_ALLOW_SYSTEM_EXEMPT_APPOP -> "BAL_ALLOW_SYSTEM_EXEMPT_APPOP";
+            case BAL_ALLOW_INSTRUMENTATION -> "BAL_ALLOW_INSTRUMENTATION";
             case BAL_BLOCK -> "BAL_BLOCK";
             default -> throw new IllegalArgumentException("Unexpected value: " + balCode);
         };
@@ -733,7 +799,7 @@ public class BackgroundActivityStartController {
         private boolean mOnlyCreatorAllows;
         /** indicates that this verdict is based on the real calling UID and not the calling UID */
         private boolean mBasedOnRealCaller;
-        private boolean mAllowlisteUid;
+        private boolean mAllowlistedUid;
         private boolean mInGracePeriod;
         private boolean mAllowsNewTask;
         private boolean mVisibleOrForeground;
@@ -743,7 +809,12 @@ public class BackgroundActivityStartController {
             mCode = balCode;
             mMessage = message;
             mImmutable = immutable;
-            mAllowlisteUid = balCode == BAL_ALLOW_ALLOWLISTED_UID;
+            mAllowlistedUid = balCode == BAL_ALLOW_ALLOWLISTED_UID
+                    || balCode == BAL_ALLOW_ROOT_UID
+                    || balCode == BAL_ALLOW_SYSTEM_UID
+                    || balCode == BAL_ALLOW_NFC_UID
+                    || balCode == BAL_ALLOW_SHELL_UID
+                    || balCode == BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS;
             mInGracePeriod = balCode == BAL_ALLOW_GRACE_PERIOD;
         }
 
@@ -809,7 +880,7 @@ public class BackgroundActivityStartController {
                     if (mInGracePeriod) {
                         builder.append("; ").append(balCodeToString(BAL_ALLOW_GRACE_PERIOD));
                     }
-                    if (mAllowlisteUid) {
+                    if (mAllowlistedUid) {
                         builder.append("; ").append(balCodeToString(BAL_ALLOW_ALLOWLISTED_UID));
                     }
                     if (mAdditionalBalCodes != null) {
@@ -828,21 +899,40 @@ public class BackgroundActivityStartController {
             return mCode;
         }
 
-        void setAllowlisteUid(boolean allowlisteUid) {
+        /**
+         * Sets the allowlisted UID metadata flag on this verdict.
+         * <p>Note: This flag indicates that the verdict is derived from an allowlisted system UID
+         * (such as Root, System, NFC, Shell, or Persistent System Process) and is used by the
+         * Activity Security Model (ASM) to exempt the launch.
+         *
+         * @param allowlistedUid true if the calling UID is an allowlisted system UID
+         * @return this verdict for method chaining
+         */
+        public BalVerdict setAllowlistedUid(boolean allowlistedUid) {
             if (mImmutable) {
-                return;
+                return this;
             }
-            mAllowlisteUid = allowlisteUid; }
-
-        boolean isAllowlistedUid() {
-            return mAllowlisteUid;
+            mAllowlistedUid = allowlistedUid;
+            return this;
         }
 
-        public void setInGracePeriod(boolean inGracePeriod) {
+        boolean isAllowlistedUid() {
+            return mAllowlistedUid;
+        }
+
+        /**
+         * Sets the grace period metadata flag on this verdict.
+         *
+         * @param inGracePeriod true if the process is within the app-switching grace period
+         * @return this verdict for method chaining
+         */
+        public BalVerdict setInGracePeriod(boolean inGracePeriod) {
             if (mImmutable) {
-                return;
+                return this;
             }
-            mInGracePeriod = inGracePeriod; }
+            mInGracePeriod = inGracePeriod;
+            return this;
+        }
 
         public boolean isInGracePeriod() {
             return mInGracePeriod;
@@ -1185,7 +1275,11 @@ public class BackgroundActivityStartController {
     BalVerdict checkBackgroundActivityStartAllowedByCaller(BalState state) {
         if (differentDisplayLaunchFocusRestriction()
                 && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mCallingUid,
-                state.mCallerApp, mCheckCallerIsAllowlistedComponent, mCheckCallerIsAllowlistedUid,
+                state.mCallerApp, mCheckCallerHomeApp, mCheckCallerActiveIme,
+                mCheckCallerRecents, mCheckCallerDeviceOwner,
+                mCheckCallerAffiliatedProfileOwner, mCheckCallerCompanionApp,
+                mCheckCallerRootUid, mCheckCallerSystemUid, mCheckCallerNfcUid,
+                mCheckCallerShellUid, mCheckCallerPersistentSystemProcess,
                 mCheckCallerHasBackgroundPermission, mCheckCallerNonAppVisible)) {
             return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
         }
@@ -1202,8 +1296,12 @@ public class BackgroundActivityStartController {
             // PendingIntents should mostly be allowed by the sender (real caller) or a permission
             // the creator of the PendingIntent has. Visibility should be the exceptional case, so
             // test it last (this does not change the result, just the bal code).
-            return evaluateChain(state, basedOnRealCaller, mCheckCallerIsAllowlistedUid,
-                    mCheckCallerIsAllowlistedComponent, mCheckCallerHasBackgroundPermission,
+            return evaluateChain(state, basedOnRealCaller,
+                    mCheckCallerRootUid, mCheckCallerSystemUid, mCheckCallerNfcUid,
+                    mCheckCallerShellUid, mCheckCallerPersistentSystemProcess,
+                    mCheckCallerHomeApp, mCheckCallerActiveIme, mCheckCallerRecents,
+                    mCheckCallerDeviceOwner, mCheckCallerAffiliatedProfileOwner,
+                    mCheckCallerCompanionApp, mCheckCallerHasBackgroundPermission,
                     mCheckCallerHasSawPermission, mCheckCallerHasBgStartAppOp,
                     mCheckCallerProcessAllowsBackground, mCheckCallerVisible,
                     mCheckCallerSdkSandbox, mCheckCallerPcc,
@@ -1213,8 +1311,12 @@ public class BackgroundActivityStartController {
         return evaluateChain(state, basedOnRealCaller, mCheckCallerVisible,
                 mCheckCallerSdkSandbox, mCheckCallerPcc,
                 mCheckCallerNonAppVisible, mCheckCallerNonActivityTop,
-                mCheckCallerProcessAllowsForeground, mCheckCallerIsAllowlistedUid,
-                mCheckCallerIsAllowlistedComponent, mCheckCallerHasBackgroundPermission,
+                mCheckCallerProcessAllowsForeground,
+                mCheckCallerRootUid, mCheckCallerSystemUid, mCheckCallerNfcUid,
+                mCheckCallerShellUid, mCheckCallerPersistentSystemProcess,
+                mCheckCallerHomeApp, mCheckCallerActiveIme, mCheckCallerRecents,
+                mCheckCallerDeviceOwner, mCheckCallerAffiliatedProfileOwner,
+                mCheckCallerCompanionApp, mCheckCallerHasBackgroundPermission,
                 mCheckCallerHasSawPermission, mCheckCallerHasBgStartAppOp,
                 mCheckCallerProcessAllowsBackground, mCheckCallerProcessInGracePeriod);
     }
@@ -1230,15 +1332,34 @@ public class BackgroundActivityStartController {
             if (!result.allows()) {
                 result = check.evaluate(state);
             } else {
-                // we already have a result, but may need to fill in a few missing parts
+                // We already have a winning result (result.allows() == true), but we
+                // continue the loop to populate secondary metadata flags (grace period &
+                // allowlisted UID state) required by the Activity Security Model (ASM).
+                // Once result.isAllowlistedUid() is true, remaining UID checks in the
+                // metadata pass are short-circuited.
+                BalVerdict checkVerdict = null;
                 if (check == mCheckCallerProcessInGracePeriod
                         || check == mCheckRealCallerProcessInGracePeriod) {
-                    result.setInGracePeriod(check.evaluate(state).allows());
-                } else if (check == mCheckCallerIsAllowlistedUid
-                        || check == mCheckRealCallerAllowlistedUid) {
-                    result.setAllowlisteUid(check.evaluate(state).allows());
-                } else if (DEBUG_ACTIVITY_STARTS) {
-                    result.addAdditionalVerdict(check.evaluate(state));
+                    checkVerdict = check.evaluate(state);
+                    if (checkVerdict.allows()) {
+                        result.setInGracePeriod(true);
+                    }
+                } else if (!result.isAllowlistedUid() && (check == mCheckCallerRootUid
+                        || check == mCheckCallerSystemUid
+                        || check == mCheckCallerNfcUid
+                        || check == mCheckCallerShellUid
+                        || check == mCheckCallerPersistentSystemProcess
+                        || check == mCheckRealCallerAllowlistedUid)) {
+                    checkVerdict = check.evaluate(state);
+                    if (checkVerdict.allows()) {
+                        result.setAllowlistedUid(true);
+                    }
+                }
+                if (DEBUG_ACTIVITY_STARTS) {
+                    if (checkVerdict == null) {
+                        checkVerdict = check.evaluate(state);
+                    }
+                    result.addAdditionalVerdict(checkVerdict);
                 }
             }
         }
@@ -1381,64 +1502,70 @@ public class BackgroundActivityStartController {
     private final BalExemptionCheck mCheckCallerNonAppVisible = state ->
             checkNonAppVisibleWindow(state.mCallingUid, state.mCallingUidHasNonAppVisibleWindow);
 
-    private final BalExemptionCheck mCheckCallerIsAllowlistedUid = state -> {
-        // don't abort for the most important UIDs
-        final int callingAppId = UserHandle.getAppId(state.mCallingUid);
-        if (state.mCallingUid == Process.ROOT_UID
-                || callingAppId == Process.SYSTEM_UID
-                || callingAppId == Process.NFC_UID
-                || callingAppId == Process.SHELL_UID
-                || state.mIsCallingUidPersistentSystemProcess) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_UID, "Important callingUid");
-        }
-        return BalVerdict.BLOCK;
+    private final BalExemptionCheck mCheckCallerRootUid = state ->
+            state.mCallingUid == Process.ROOT_UID
+                    ? new BalVerdict(BAL_ALLOW_ROOT_UID, "Root callingUid")
+                    : BalVerdict.BLOCK;
+
+    private final BalExemptionCheck mCheckCallerSystemUid = state ->
+            UserHandle.getAppId(state.mCallingUid) == Process.SYSTEM_UID
+                    ? new BalVerdict(BAL_ALLOW_SYSTEM_UID, "System callingUid")
+                    : BalVerdict.BLOCK;
+
+    private final BalExemptionCheck mCheckCallerNfcUid = state ->
+            UserHandle.getAppId(state.mCallingUid) == Process.NFC_UID
+                    ? new BalVerdict(BAL_ALLOW_NFC_UID, "NFC callingUid")
+                    : BalVerdict.BLOCK;
+
+    private final BalExemptionCheck mCheckCallerShellUid = state ->
+            UserHandle.getAppId(state.mCallingUid) == Process.SHELL_UID
+                    ? new BalVerdict(BAL_ALLOW_SHELL_UID, "Shell callingUid")
+                    : BalVerdict.BLOCK;
+
+    private final BalExemptionCheck mCheckCallerPersistentSystemProcess = state ->
+            state.mIsCallingUidPersistentSystemProcess
+                    ? new BalVerdict(BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS,
+                    "Persistent system process")
+                    : BalVerdict.BLOCK;
+
+    private final BalExemptionCheck mCheckCallerHomeApp = state ->
+            isHomeApp(state.mCallingUid, state.mCallingPackage)
+                    ? new BalVerdict(BAL_ALLOW_HOME_APP, "Home app").allowNewTask()
+                    : BalVerdict.BLOCK;
+
+    private final BalExemptionCheck mCheckCallerActiveIme = state -> {
+        final WindowState imeWindow = getService().mRootWindowContainer.getCurrentImeWindow();
+        return (imeWindow != null
+                && UserHandle.getAppId(state.mCallingUid) == imeWindow.getUid())
+                ? new BalVerdict(BAL_ALLOW_ACTIVE_IME, "Active ime").allowNewTask()
+                : BalVerdict.BLOCK;
     };
 
-    private final BalExemptionCheck mCheckCallerIsAllowlistedComponent = state ->
-            checkAllowlistedComponent(state.mCallingUid, state.mCallingPackage);
+    private final BalExemptionCheck mCheckCallerRecents = state ->
+            getSupervisor().mRecentTasks.isCallerRecents(state.mCallingUid)
+                    ? new BalVerdict(BAL_ALLOW_RECENTS_COMPONENT,
+                    "Recents Component").allowNewTask()
+                    : BalVerdict.BLOCK;
 
-    private BalVerdict checkAllowlistedComponent(int uid, String packageName) {
-        // Always allow home application to start activities.
-        if (isHomeApp(uid, packageName)) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Home app").allowNewTask();
-        }
+    private final BalExemptionCheck mCheckCallerDeviceOwner = state ->
+            getService().isDeviceOwner(state.mCallingUid)
+                    ? new BalVerdict(BAL_ALLOW_DEVICE_OWNER, "Device Owner").allowNewTask()
+                    : BalVerdict.BLOCK;
 
-        final int callingAppId = UserHandle.getAppId(uid);
-        // IME should always be allowed to start activity, like IME settings.
-        final WindowState imeWindow = getService().mRootWindowContainer.getCurrentImeWindow();
-        if (imeWindow != null && callingAppId == imeWindow.getUid()) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Active ime").allowNewTask();
-        }
+    private final BalExemptionCheck mCheckCallerAffiliatedProfileOwner = state ->
+            getService().isAffiliatedProfileOwner(state.mCallingUid)
+                    ? new BalVerdict(BAL_ALLOW_AFFILIATED_PROFILE_OWNER,
+                    "Affiliated Profile Owner").allowNewTask()
+                    : BalVerdict.BLOCK;
 
-        // don't abort if the caller has the same uid as the recents component
-        if (getSupervisor().mRecentTasks.isCallerRecents(uid)) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Recents Component")
-                    .allowNewTask();
-        }
-        // don't abort if the callingUid is the device owner
-        if (getService().isDeviceOwner(uid)) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Device Owner").allowNewTask();
-        }
-        // don't abort if the callingUid is a affiliated profile owner
-        if (getService().isAffiliatedProfileOwner(uid)) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Affiliated Profile Owner")
-                    .allowNewTask();
-        }
-        // don't abort if the callingUid has companion device
-        final int callingUserId = UserHandle.getUserId(uid);
-        if (getService().isAssociatedCompanionApp(callingUserId, uid)) {
+    private final BalExemptionCheck mCheckCallerCompanionApp = state -> {
+        final int callingUserId = UserHandle.getUserId(state.mCallingUid);
+        if (getService().isAssociatedCompanionApp(callingUserId, state.mCallingUid)) {
             boolean restrictBal = balRestrictCompanionBal();
             boolean isCompatChangeEnabled =
-                    CompatChanges.isChangeEnabled(RESTRICT_COMPANION_BAL, uid);
-            Slog.i(TAG, "Companion app check: packageName=" + packageName
-                    + ", uid=" + uid + ", restrictBal=" + restrictBal
-                    + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
+                    CompatChanges.isChangeEnabled(RESTRICT_COMPANION_BAL, state.mCallingUid);
             if (!restrictBal || !isCompatChangeEnabled) {
-                Slog.wtf(TAG, "Companion app BAL allowed: packageName=" + packageName
-                        + ", uid=" + uid + ", restrictBal=" + restrictBal
-                        + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
-                return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Companion App")
-                        .allowNewTask();
+                return new BalVerdict(BAL_ALLOW_COMPANION_APP, "Companion App").allowNewTask();
             }
         }
         return BalVerdict.BLOCK;
@@ -1467,7 +1594,7 @@ public class BackgroundActivityStartController {
         if (isSystemExemptFlagEnabled() && getService().getAppOpsManager().checkOpNoThrow(
                 AppOpsManager.OP_SYSTEM_EXEMPT_FROM_ACTIVITY_BG_START_RESTRICTION,
                 state.mCallingUid, state.mCallingPackage) == AppOpsManager.MODE_ALLOWED) {
-            return new BalVerdict(BAL_ALLOW_PERMISSION,
+            return new BalVerdict(BAL_ALLOW_SYSTEM_EXEMPT_APPOP,
                     "OP_SYSTEM_EXEMPT_FROM_ACTIVITY_BG_START_RESTRICTION appop is granted")
                     .allowNewTask();
         }
@@ -1492,7 +1619,9 @@ public class BackgroundActivityStartController {
     BalVerdict checkBackgroundActivityStartAllowedByRealCaller(BalState state) {
         if (differentDisplayLaunchFocusRestriction()
                 && mDifferentDisplayLaunchCheck.shouldBeBlocked(state, state.mRealCallingUid,
-                state.mRealCallerApp, mCheckRealCallerAllowlistedComponent,
+                state.mRealCallerApp, mCheckRealCallerHomeApp, mCheckRealCallerActiveIme,
+                mCheckRealCallerRecents, mCheckRealCallerDeviceOwner,
+                mCheckRealCallerAffiliatedProfileOwner, mCheckRealCallerCompanionApp,
                 mCheckRealCallerAllowlistedUid, mCheckRealCallerBalPermission,
                 mCheckRealCallerNonAppVisible)) {
             return new BalVerdict(BAL_BLOCK, "Targeting different display without focus");
@@ -1510,7 +1639,10 @@ public class BackgroundActivityStartController {
                 mCheckRealCallerSdkSandbox, mCheckRealCallerPcc,
                 mCheckRealCallerNonAppVisible, mCheckRealCallerProcessAllowsBalForeground,
                 mCheckRealCallerBalPermission, mCheckRealCallerSawPermission,
-                mCheckRealCallerAllowlistedUid, mCheckRealCallerAllowlistedComponent,
+                mCheckRealCallerAllowlistedUid,
+                mCheckRealCallerHomeApp, mCheckRealCallerActiveIme, mCheckRealCallerRecents,
+                mCheckRealCallerDeviceOwner, mCheckRealCallerAffiliatedProfileOwner,
+                mCheckRealCallerCompanionApp,
                 mCheckRealCallerProcessAllowsBalBackground, mCheckRealCallerProcessInGracePeriod);
     }
 
@@ -1597,33 +1729,69 @@ public class BackgroundActivityStartController {
         // wasn't allowed to start an activity
         if ((allowAlways || state.mAllowBalExemptionForSystemProcess)
                 && state.mIsRealCallingUidPersistentSystemProcess) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_UID,
+            return new BalVerdict(BAL_ALLOW_PERSISTENT_SYSTEM_PROCESS,
                     "realCallingUid is persistent system process AND intent "
                             + "sender forced to allow.");
         }
         return BalVerdict.BLOCK;
     };
 
-    private final BalExemptionCheck mCheckRealCallerAllowlistedComponent = state -> {
-        if (balUseCommonAllowlistedComponentLogic()) {
-            return checkAllowlistedComponent(state.mRealCallingUid, state.mRealCallingPackage);
+    private final BalExemptionCheck mCheckRealCallerHomeApp = state -> {
+        if (balUseCommonAllowlistedComponentLogic()
+                && isHomeApp(state.mRealCallingUid, state.mRealCallingPackage)) {
+            return new BalVerdict(BAL_ALLOW_HOME_APP,
+                    "realCallingUid is Home app").allowNewTask();
         }
-        // don't abort if the realCallingUid is an associated companion app
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerActiveIme = state -> {
+        if (balUseCommonAllowlistedComponentLogic()) {
+            final WindowState imeWindow = getService().mRootWindowContainer.getCurrentImeWindow();
+            if (imeWindow != null
+                    && UserHandle.getAppId(state.mRealCallingUid) == imeWindow.getUid()) {
+                return new BalVerdict(BAL_ALLOW_ACTIVE_IME,
+                        "realCallingUid is Active ime").allowNewTask();
+            }
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerRecents = state -> {
+        if (balUseCommonAllowlistedComponentLogic()
+                && getSupervisor().mRecentTasks.isCallerRecents(state.mRealCallingUid)) {
+            return new BalVerdict(BAL_ALLOW_RECENTS_COMPONENT,
+                    "realCallingUid is Recents Component").allowNewTask();
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerDeviceOwner = state -> {
+        if (balUseCommonAllowlistedComponentLogic()
+                && getService().isDeviceOwner(state.mRealCallingUid)) {
+            return new BalVerdict(BAL_ALLOW_DEVICE_OWNER,
+                    "realCallingUid is Device Owner").allowNewTask();
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerAffiliatedProfileOwner = state -> {
+        if (balUseCommonAllowlistedComponentLogic()
+                && getService().isAffiliatedProfileOwner(state.mRealCallingUid)) {
+            return new BalVerdict(BAL_ALLOW_AFFILIATED_PROFILE_OWNER,
+                    "realCallingUid is Affiliated Profile Owner").allowNewTask();
+        }
+        return BalVerdict.BLOCK;
+    };
+
+    private final BalExemptionCheck mCheckRealCallerCompanionApp = state -> {
         if (getService().isAssociatedCompanionApp(
                 UserHandle.getUserId(state.mRealCallingUid), state.mRealCallingUid)) {
             boolean restrictBal = balRestrictCompanionBal();
             boolean isCompatChangeEnabled = CompatChanges.isChangeEnabled(
                     RESTRICT_COMPANION_BAL, state.mRealCallingUid);
-            Slog.i(TAG, "Companion app check (realCallingUid): packageName="
-                    + state.mRealCallingPackage + ", uid=" + state.mRealCallingUid
-                    + ", restrictBal=" + restrictBal
-                    + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
             if (!restrictBal || !isCompatChangeEnabled) {
-                Slog.wtf(TAG, "Companion app BAL allowed (realCallingUid): packageName="
-                        + state.mRealCallingPackage + ", uid=" + state.mRealCallingUid
-                        + ", restrictBal=" + restrictBal
-                        + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
-                return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT,
+                return new BalVerdict(BAL_ALLOW_COMPANION_APP,
                         "realCallingUid is a companion app.").allowNewTask();
             }
         }
@@ -1962,8 +2130,17 @@ public class BackgroundActivityStartController {
         BalState state = new BalState(callingUid, callingPid, packageName, INVALID_UID,
                 INVALID_PID, null, null, false, null, null, ActivityOptions.makeBasic());
         BalVerdict verdict = evaluateChain(state, false,
-                mCheckCallerIsAllowlistedUid,
-                mCheckCallerIsAllowlistedComponent,
+                mCheckCallerRootUid,
+                mCheckCallerSystemUid,
+                mCheckCallerNfcUid,
+                mCheckCallerShellUid,
+                mCheckCallerPersistentSystemProcess,
+                mCheckCallerHomeApp,
+                mCheckCallerActiveIme,
+                mCheckCallerRecents,
+                mCheckCallerDeviceOwner,
+                mCheckCallerAffiliatedProfileOwner,
+                mCheckCallerCompanionApp,
                 mCheckCallerHasBackgroundPermission,
                 mCheckCallerHasSawPermission,
                 mCheckCallerHasBgStartAppOp,
