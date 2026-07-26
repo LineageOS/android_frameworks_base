@@ -59,7 +59,6 @@ import com.android.internal.logging.InstanceIdSequence
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
-import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -434,7 +433,6 @@ class BubbleControllerTest {
         assertThat(bubbleController.hasStableBubbleForTask(777)).isFalse()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandStackAndSelectBubbleForExistingTransition_reusesExistingBubble() {
         val bubbleStateListener = FakeBubblesStateListener()
@@ -473,7 +471,6 @@ class BubbleControllerTest {
         assertThat(bubbleController.isStackExpanded).isTrue()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandStackAndSelectBubbleForExistingTransition_newBubble() {
         // switch to bubble bar mode because the transition currently requires bubble layer view
@@ -518,7 +515,6 @@ class BubbleControllerTest {
         assertThat(bubbleData.getBubbleInStackWithKey("key_app_bubble:123")).isNotNull()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun convertExpandedBubbleToBar_startsConvertingToBar() {
         val bubble = createBubble("key")
@@ -546,7 +542,6 @@ class BubbleControllerTest {
         assertThat(bubble.isConvertingToBar).isTrue()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun convertExpandedBubbleToBar_updatesTaskViewParent() {
         val bubble = createBubble("key")
@@ -576,7 +571,6 @@ class BubbleControllerTest {
         assertThat(bubble.taskView.parent).isEqualTo(bubble.bubbleBarExpandedView)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun convertExpandedBubbleToBar_screenOff_doesNotCollapse() {
         val bubble = createBubble("key")
@@ -607,7 +601,6 @@ class BubbleControllerTest {
         assertThat(bubbleData.isExpanded).isTrue()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandBubbleBar_thenFold_stayAwakeOnFold_shouldKeepBubbleExpanded() {
         isStayAwakeOnFold = true
@@ -653,7 +646,6 @@ class BubbleControllerTest {
         assertThat(bubble.taskView.alpha).isEqualTo(1)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun expandBubbleBar_thenFold_notStayAwakeOnFold_shouldCollapse() {
         clearInvocations(sysuiProxy)
@@ -705,7 +697,6 @@ class BubbleControllerTest {
         assertThat(bubble.taskView.parent.parent).isEqualTo(bubble.expandedView)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun bubbleBarCollapsed_thenFold_collapsed_shouldUpdateBadges() {
         clearInvocations(sysuiProxy)
@@ -777,44 +768,6 @@ class BubbleControllerTest {
             .isTrue()
     }
 
-    @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
-    @Test
-    fun onAllBubblesAnimatedOut_hasBubbles() {
-        val bubble = createBubble("key")
-        getInstrumentation().runOnMainSync {
-            bubbleController.inflateAndAdd(
-                bubble,
-                /* suppressFlyout= */ true,
-                /* showInShade= */ true,
-            )
-        }
-        assertThat(bubbleData.hasBubbles()).isTrue()
-
-        getInstrumentation().runOnMainSync { bubbleController.onAllBubblesAnimatedOut() }
-        assertThat(bubbleController.stackView!!.visibility).isEqualTo(View.VISIBLE)
-    }
-
-    @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
-    @Test
-    fun onAllBubblesAnimatedOut_noBubbles() {
-        val bubble = createBubble("key")
-        getInstrumentation().runOnMainSync {
-            bubbleController.inflateAndAdd(
-                bubble,
-                /* suppressFlyout= */ true,
-                /* showInShade= */ true,
-            )
-        }
-        getInstrumentation().runOnMainSync {
-            bubbleController.dismissBubble("key", DISMISS_USER_GESTURE)
-        }
-        assertThat(bubbleData.hasBubbles()).isFalse()
-
-        getInstrumentation().runOnMainSync { bubbleController.onAllBubblesAnimatedOut() }
-        assertThat(bubbleController.stackView!!.visibility).isEqualTo(View.INVISIBLE)
-    }
-
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun onAllBubblesAnimatedOutBubbleBar_hasBubbles() {
         bubblePositioner.update(deviceConfigUnfolded)
@@ -838,7 +791,6 @@ class BubbleControllerTest {
         assertThat(bubbleController.layerView!!.visibility).isEqualTo(View.VISIBLE)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun onAllBubblesAnimatedOutBubbleBar_noBubbles() {
         bubblePositioner.update(deviceConfigUnfolded)
@@ -865,7 +817,6 @@ class BubbleControllerTest {
         assertThat(bubbleController.layerView!!.visibility).isEqualTo(View.INVISIBLE)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun removeLastBubbleInBubbleBar_hidesLayerViewAndRemovesWindow() {
         // Verifies that when the last bubble is removed in bubble bar mode, the layer view is
@@ -910,7 +861,6 @@ class BubbleControllerTest {
         verify(windowManager).removeView(layerView)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun removeBubbleInBubbleBar_withRemainingBubbles_doesNotHideLayerView() {
         // GIVEN bubble bar mode is active with two bubbles
@@ -1122,7 +1072,6 @@ class BubbleControllerTest {
         assertThat(log.eventId).isEqualTo(BUBBLE_CREATED_FROM_ALL_APPS_ICON_MENU.id)
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun sendInitialBubbleBarState_registerListenerWaitsForLauncherHasBubbleBar() {
         val bubbleStateListener = FakeBubblesStateListener()
@@ -1138,7 +1087,6 @@ class BubbleControllerTest {
         assertThat(bubbleStateListener.lastUpdate).isNotNull()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun sendInitialBubbleBarState_launcherHasBubbleBarWaitsForListener() {
         val bubbleStateListener = FakeBubblesStateListener()
@@ -1154,7 +1102,6 @@ class BubbleControllerTest {
         assertThat(bubbleStateListener.lastUpdate).isNotNull()
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun sendInitialBubbleBarState_containsBubbleRootTaskId() {
         bubbleHelper.stub { on { getAppBubbleRootTaskId() } doReturn 123 }
@@ -1205,7 +1152,6 @@ class BubbleControllerTest {
         verify(wct).setBounds(eq(bubble.taskView.taskInfo!!.token), any())
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun onDisplayChanging_rotating_layerExpanded_updatesTaskBounds() {
         val displayChangingListenerCaptor = argumentCaptor<OnDisplayChangingListener>()

@@ -25,7 +25,6 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.window.flags.Flags.FLAG_TRANSIT_MIXPATCHER_BASE;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
-import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER;
 import static com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyEnterBubbleTransaction;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_BUBBLE_CONVERT_FLOATING_TO_BAR;
@@ -63,7 +62,6 @@ import android.graphics.RectF;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.SurfaceControl;
 import android.view.ViewRootImpl;
@@ -845,7 +843,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     public void notifyUnfoldTransitionStarting_bubbleBarEnabled_enqueuesExternal() {
         setupBubble();
         final IBinder unfoldTransition = mock(IBinder.class);
@@ -857,7 +854,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     public void notifyUnfoldTransitionStarting_bubbleBarEnabled_noSelectedBubble() {
         final IBinder unfoldTransition = mock(IBinder.class);
         when(mBubbleData.getSelectedBubble()).thenReturn(null);
@@ -867,7 +863,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     public void notifyUnfoldTransitionStarting_bubblesCollapsed_doesNotEnqueueExternal() {
         setupBubble();
         final IBinder unfoldTransition = mock(IBinder.class);
@@ -879,18 +874,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
-    public void notifyUnfoldTransitionStarting_bubbleBarDisabled() {
-        setupBubble();
-        final IBinder unfoldTransition = mock(IBinder.class);
-        when(mBubbleData.getSelectedBubble()).thenReturn(mBubble);
-        mBubbleTransitions.notifyUnfoldTransitionStarting(unfoldTransition);
-
-        assertThat(mTaskViewTransitions.hasPending()).isFalse();
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     public void notifyUnfoldTransitionFinished_removesExternal() {
         setupBubble();
         final IBinder unfoldTransition = mock(IBinder.class);

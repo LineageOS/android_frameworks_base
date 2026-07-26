@@ -468,7 +468,7 @@ public class BubbleController implements ConfigurationChangeListener,
             mPreCrashDumpLogger = new PreCrashDumpLogger(mContext);
         }
 
-        if (unfoldProgressProvider.isPresent() && Flags.enableBubbleBar()) {
+        if (unfoldProgressProvider.isPresent()) {
             addUnfoldProgressProviderListener(unfoldProgressProvider.get());
         }
     }
@@ -724,8 +724,8 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     @VisibleForTesting
     public void registerBubbleStateListener(Bubbles.BubbleStateListener listener) {
-        final boolean bubbleBarAllowed = Flags.enableBubbleBar()
-                && (mBubblePositioner.isLargeScreen() || Flags.enableBubbleBarOnPhones())
+        final boolean bubbleBarAllowed =
+                (mBubblePositioner.isLargeScreen() || Flags.enableBubbleBarOnPhones())
                 && listener != null;
         if (bubbleBarAllowed) {
             // Only set the listener if we can show the bubble bar.
@@ -951,8 +951,7 @@ public class BubbleController implements ConfigurationChangeListener,
 
     /** Whether bubbles would be shown with the bubble bar UI. */
     public boolean isShowingAsBubbleBar() {
-        return Flags.enableBubbleBar()
-                && (mBubblePositioner.isLargeScreen() || Flags.enableBubbleBarOnPhones())
+        return (mBubblePositioner.isLargeScreen() || Flags.enableBubbleBarOnPhones())
                 && mLauncherHasBubbleBar;
     }
 

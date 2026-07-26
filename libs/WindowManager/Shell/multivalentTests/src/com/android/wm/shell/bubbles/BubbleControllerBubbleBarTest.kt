@@ -87,7 +87,6 @@ import org.mockito.kotlin.whenever
 
 /** Tests for [BubbleController] when using bubble bar */
 @SmallTest
-@EnableFlags(Flags.FLAG_ENABLE_BUBBLE_BAR)
 @RunWith(AndroidJUnit4::class)
 class BubbleControllerBubbleBarTest {
 
@@ -504,7 +503,6 @@ class BubbleControllerBubbleBarTest {
             .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_OVERFLOW_REMOVE_BACK_TO_BAR.id)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_BAR)
     @Test
     fun promoteBubbleFromOverflow_shouldStartNewTransition() {
         addBubble()

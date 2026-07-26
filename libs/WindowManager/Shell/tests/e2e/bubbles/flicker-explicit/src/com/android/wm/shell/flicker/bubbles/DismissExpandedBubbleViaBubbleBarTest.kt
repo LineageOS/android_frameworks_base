@@ -18,7 +18,6 @@ package com.android.wm.shell.flicker.bubbles
 
 import android.platform.test.annotations.Presubmit
 import android.platform.test.annotations.RequiresFlagsDisabled
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.traces.component.ComponentNameMatcher.Companion.LAUNCHER
@@ -74,7 +73,6 @@ import org.junit.runners.Parameterized.Parameters
     Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING,
     Flags.FLAG_ENABLE_BUBBLE_PINNING,
 )
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_BUBBLE_BAR)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit

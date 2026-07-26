@@ -29,7 +29,6 @@ import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.device.apphelpers.StandardAppHelper
 import android.tools.traces.ConditionsFactory
 import android.tools.traces.component.IComponentMatcher
-import android.tools.traces.component.IWindowMatcher
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.tools.traces.parsers.WindowManagerStateHelper.StateSyncBuilder
 import android.view.Display
@@ -43,7 +42,6 @@ import androidx.test.uiautomator.Until
 import com.android.launcher3.tapl.AppIcon
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.ImeAppHelper
-import com.android.wm.shell.Flags
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.BubbleLaunchSource.FROM_ALL_APPS
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.BubbleLaunchSource.FROM_HOME_SCREEN
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.BubbleLaunchSource.FROM_OVERVIEW
@@ -498,14 +496,8 @@ internal object BubbleFlickerTestHelper {
                 .bubbles
                 .stream()
                 .mapToInt { bubbleIcon: Bubble ->
-                    if (tapl.launcherProcessInfo.isLargeScreen && !Flags.enableBubbleBar()) {
-                        // For large screen devices without bubble bar, the bubble icons are aligned
-                        // vertically.
-                        bubbleIcon.visibleCenter.x
-                    } else {
-                        // Otherwise, the bubble icons are aligned horizontally.
-                        bubbleIcon.visibleCenter.y
-                    }
+                    // Bubble icons are aligned horizontally.
+                    bubbleIcon.visibleCenter.y
                 }
                 .distinct()
                 .count() == 1L

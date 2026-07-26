@@ -225,8 +225,7 @@ public class BubbleTransitions {
         // playing, and allows us to create a specific transition and merge it into unfold. for now
         // we only do this when switching from floating bubbles to bar bubbles so guard this with
         // the bubble bar flag, but once these are combined we should be able to remove this.
-        if (com.android.wm.shell.Flags.enableBubbleBar()
-                && mBubbleData.getSelectedBubble() instanceof Bubble
+        if (mBubbleData.getSelectedBubble() instanceof Bubble
                 && mBubbleData.isExpanded()) {
             BubbleLog.d("BubbleTransitions.notifyUnfoldTransitionStarting() transition=%s",
                     transition);
@@ -267,11 +266,9 @@ public class BubbleTransitions {
 
     /** Notifies when the unfold transition has finished. */
     public void notifyUnfoldTransitionFinished(@NonNull IBinder transition) {
-        if (com.android.wm.shell.Flags.enableBubbleBar()) {
-            BubbleLog.d("BubbleTransitions.notifyUnfoldTransitionFinished() transition=%s",
-                    transition);
-            mTaskViewTransitions.onExternalDone(transition);
-        }
+        BubbleLog.d("BubbleTransitions.notifyUnfoldTransitionFinished() transition=%s",
+                transition);
+        mTaskViewTransitions.onExternalDone(transition);
     }
 
     /**

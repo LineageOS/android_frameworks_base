@@ -27,13 +27,6 @@ flag {
 }
 
 flag {
-    name: "enable_bubble_bar"
-    namespace: "multitasking"
-    description: "Enables the new bubble bar UI for tablets"
-    bug: "286246694"
-}
-
-flag {
     name: "enable_bubble_transition_planner"
     namespace: "multitasking"
     description: "Enables BubbleTransitionsPlanner to handle bubble transitions"
