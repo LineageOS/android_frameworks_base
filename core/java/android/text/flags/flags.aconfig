@@ -142,7 +142,7 @@ flag {
   name: "use_fontation_by_default"
   namespace: "text"
   description: "Use Fontation(Skrifa) as a default text reader."
-  bug: "405267306"
+  bug: "539356213"
 }
 
 flag {
