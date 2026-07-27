@@ -91,13 +91,9 @@ constructor(
             }
         }
 
-        fun provideActionButton(
-            appearance: ActionButtonAppearance,
-            showDuringEntrance: Boolean,
-            onClick: () -> Unit,
-        ): Int {
+        fun provideActionButton(appearance: ActionButtonAppearance, onClick: () -> Unit): Int {
             if (screenshotId == currentScreenshotId) {
-                return viewModel.addAction(appearance, showDuringEntrance, onClick)
+                return viewModel.addAction(appearance, onClick)
             }
             return BUTTON_UNINITIALIZED
         }

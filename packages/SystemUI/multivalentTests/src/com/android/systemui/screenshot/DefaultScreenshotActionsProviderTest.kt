@@ -94,7 +94,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(2))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(),  actionButtonCaptor.capture())
             actionButtonCaptor.allValues.forEach { it.invoke() }
             verifyNoMoreInteractions(actionExecutor)
         }
@@ -109,7 +109,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(2))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(),  actionButtonCaptor.capture())
             actionButtonCaptor.firstValue.invoke()
 
             assertThat(uiEventLoggerFake.eventId(0))
@@ -147,7 +147,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(4))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             actionButtonCaptor.firstValue.invoke()
 
             val intentCaptor = argumentCaptor<Intent>()
@@ -184,7 +184,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             // Share, Copy, Open, Delete
             verify(actionsCallback, times(4))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             // Third button is Open
             actionButtonCaptor.thirdValue.invoke()
 
@@ -206,7 +206,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             verify(actionsCallback).providePreviewAction(previewActionCaptor.capture())
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(2))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
 
             actionButtonCaptor.firstValue.invoke()
             previewActionCaptor.firstValue.onClick.invoke()
@@ -233,7 +233,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             // share, edit, scroll
             verify(actionsCallback, times(3))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             actionButtonCaptor.thirdValue.invoke()
 
             verify(onScrollClick).invoke(validResult.uri)
@@ -251,7 +251,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionsProvider.onScrollChipInvalidated()
             // share, edit, scroll
             verify(actionsCallback, times(3))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(),  actionButtonCaptor.capture())
             actionButtonCaptor.thirdValue.invoke()
 
             verify(onScrollClick, never()).invoke(any())
@@ -273,7 +273,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             // share, edit, scroll
             verify(actionsCallback, times(3))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(),  actionButtonCaptor.capture())
             actionButtonCaptor.thirdValue.invoke()
 
             verify(onScrollClick2).invoke(validResult.uri)
@@ -309,7 +309,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
             verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
+                .provideActionButton(actionButtonAppearanceCaptor.capture(), any())
 
             val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
             assertThat(buttonDescriptions)
@@ -325,7 +325,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
             verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
+                .provideActionButton(actionButtonAppearanceCaptor.capture(), any())
 
             val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
             assertThat(buttonDescriptions)
@@ -340,7 +340,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
             verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
+                .provideActionButton(actionButtonAppearanceCaptor.capture(), any())
 
             val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
             assertThat(buttonDescriptions)
@@ -356,7 +356,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
             verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
+                .provideActionButton(actionButtonAppearanceCaptor.capture(), any())
 
             val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
             assertThat(buttonDescriptions)
@@ -374,7 +374,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             // share, copy, delete
             verify(actionsCallback, atLeastOnce())
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
             val copyAction = actionButtonCaptor.allValues[1]
             copyAction.invoke()
 
@@ -393,7 +393,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonCaptor = argumentCaptor<() -> Unit>()
             verify(actionsCallback, times(3))
-                .provideActionButton(any(), any(), actionButtonCaptor.capture())
+                .provideActionButton(any(), actionButtonCaptor.capture())
 
             // Delete is the last button.
             withContext(Dispatchers.Main) { actionButtonCaptor.lastValue.invoke() }
@@ -412,7 +412,7 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
 
             val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
             verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
+                .provideActionButton(actionButtonAppearanceCaptor.capture(), any())
 
             val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
             assertThat(buttonDescriptions)

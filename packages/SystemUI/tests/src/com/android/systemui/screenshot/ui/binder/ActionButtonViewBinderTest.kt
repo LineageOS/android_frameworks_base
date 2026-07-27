@@ -56,7 +56,6 @@ class ActionButtonViewBinderTest : SysuiTestCase() {
                     ),
                 id = 1,
                 visible = true,
-                showDuringEntrance = true,
                 onClicked = {},
             )
 
