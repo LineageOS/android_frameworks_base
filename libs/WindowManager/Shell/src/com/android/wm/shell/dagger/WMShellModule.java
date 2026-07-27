@@ -2005,11 +2005,10 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static AppHandleNotifier provideAppHandleNotifier(
-            @ShellMainThread ShellExecutor shellExecutor,
             WindowDecorCaptionRepository windowDecorCaptionRepository,
             @ShellMainThread CoroutineScope mainScope) {
         return new AppHandleNotifier(
-                shellExecutor, windowDecorCaptionRepository, mainScope);
+                windowDecorCaptionRepository, mainScope);
     }
 
     @WMSingleton

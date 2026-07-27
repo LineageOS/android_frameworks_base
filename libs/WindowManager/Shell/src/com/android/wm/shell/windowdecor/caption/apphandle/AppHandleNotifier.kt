@@ -18,11 +18,9 @@ package com.android.wm.shell.windowdecor.caption.apphandle
 
 import android.util.Log
 import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.CaptionState
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.protolog.ShellProtoLogGroup
-import com.android.wm.shell.shared.annotations.ExternalThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import java.util.Objects
 import java.util.concurrent.Executor
@@ -36,7 +34,6 @@ import kotlinx.coroutines.launch
  */
 @Singleton
 class AppHandleNotifier(
-    private val shellExecutor: ShellExecutor,
     private val windowDecorCaptionRepository: WindowDecorCaptionRepository,
     @ShellMainThread private val mainScope: CoroutineScope,
 ) {
@@ -46,8 +43,6 @@ class AppHandleNotifier(
     private val listeners = mutableMapOf<AppHandlePositionCallback, Executor>()
     /** Key should be taskId an app handle is associated with. */
     private var currentHandles: MutableMap<Int, AppHandleIdentifier> = mutableMapOf()
-    /** Instance returned to external sysui. */
-    private val appHandleImpl = AppHandlesImpl()
 
     init {
         mainScope.launch {
@@ -134,10 +129,6 @@ class AppHandleNotifier(
         notifyListeners()
     }
 
-    fun asAppHandleImpl(): AppHandles {
-        return appHandleImpl
-    }
-
     // --- Central Notification Method  ---
 
     /** Notifies all registered listeners with the current state of the handles map. */
@@ -149,27 +140,8 @@ class AppHandleNotifier(
             try {
                 executor.execute { callback.onAppHandlesUpdated(handlesToNotifyMap) }
             } catch (e: Exception) {
-                Log.e(
-                    "AppHandleManagerImpl",
-                    "Failed to dispatch notification to " + "callback on $executor",
-                    e,
-                )
+                Log.e(TAG, "Failed to dispatch notification to " + "callback on $executor", e)
             }
-        }
-    }
-
-    /**
-     * This class acts as a thread boundary to ensure that we run shell code on the shell thread.
-     * This class gets handed off to sysui, which by default calls this on the sysui main thread.
-     */
-    @ExternalThread
-    private inner class AppHandlesImpl : AppHandles {
-        override fun addListener(sysuiExecutor: Executor, listener: AppHandlePositionCallback) {
-            shellExecutor.execute { this@AppHandleNotifier.addListener(sysuiExecutor, listener) }
-        }
-
-        override fun removeListener(listener: AppHandlePositionCallback) {
-            shellExecutor.execute { this@AppHandleNotifier.removeListener(listener) }
         }
     }
 }

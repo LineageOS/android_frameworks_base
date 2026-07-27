@@ -37,10 +37,6 @@ class FakeWindowDecorations : WindowDecorations {
         listeners.remove(listener)
     }
 
-    override fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float) {
-        // No-op
-    }
-
     fun setAppHandles(handles: Map<Int, AppHandleIdentifier>) {
         currentAppHandles = handles
         listeners.forEach { it.onAppHandlesUpdated(handles) }

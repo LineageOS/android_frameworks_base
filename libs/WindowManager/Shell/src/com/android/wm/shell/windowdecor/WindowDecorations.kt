@@ -21,23 +21,12 @@ import com.android.wm.shell.windowdecor.caption.apphandle.AppHandlePositionCallb
 import java.util.concurrent.Executor
 
 /**
- * Interface used to notify window decorations about status bar events.
+ * Interface used by SystemUI to monitor window decoration state, such as app handle positions.
  *
- * This component allows external modules, such as SystemUI, to relay hover state changes to the
- * window decorations managed within the Shell, which can then update the visibility of immersive
- * window controls.
+ * All methods must be called on the main thread.
  */
 @ExternalThread
 interface WindowDecorations {
-    /**
-     * Notifies that the status bar hover state on a specific display has changed.
-     *
-     * @param displayId the ID of the display where the hover event occurred
-     * @param hovered true if the status bar is currently hovered, false otherwise
-     * @param x the absolute X coordinate of the hover event in window coordinates
-     * @param y the absolute Y coordinate of the hover event in window coordinates
-     */
-    fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float)
 
     /** Adds a listener to be notified when the position of app handles changes. */
     fun addAppHandlePositionListener(sysuiExecutor: Executor, listener: AppHandlePositionCallback)
