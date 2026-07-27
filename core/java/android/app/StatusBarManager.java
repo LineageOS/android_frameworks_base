@@ -1905,6 +1905,9 @@ public class StatusBarManager {
      * <p>A {@code null} request will reset the state to the default, defined using
      * {@link #ACTION_AGENT_TASK_MAIN}.
      *
+     * <p>This operation can only be performed for the current user. Trying to set an update for
+     * a user that is not the current user will not succeed.
+     *
      * @param request         the agent task information to show to the user, or {@code null} to
      *                        reset to default
      * @param outcomeReceiver a callback for receiving the result of the request, or an error if the

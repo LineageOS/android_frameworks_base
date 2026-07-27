@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -27,6 +28,7 @@ import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
@@ -44,7 +46,7 @@ class AgentEgressInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun egressNoted_setInRepo_5seconds() = kosmos.runTest {
         enableAgentIconSetting()
-        val userId = 10
+        val userId = selectedUserInteractor.getSelectedUserId()
         val egress = AppEgressModel.Egress(PACKAGE, userId)
 
         underTest.notePccEgressFromApp(egress)
@@ -61,7 +63,7 @@ class AgentEgressInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun egressNoted_newEgressInterrupts_timerReset() = kosmos.runTest {
         enableAgentIconSetting()
-        val userId = 10
+        val userId = selectedUserInteractor.getSelectedUserId()
         val egress = AppEgressModel.Egress(PACKAGE, userId)
 
         underTest.notePccEgressFromApp(egress)
@@ -85,6 +87,28 @@ class AgentEgressInteractorTest : SysuiTestCase() {
         runCurrent()
         // THEN the egress is cleared
         assertThat(underTest.egress).isEqualTo(AppEgressModel.None)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun egressRequestedForWrongUser_nothingHappens() = kosmos.runTest {
+        enableAgentIconSetting()
+        val userId = selectedUserInteractor.getSelectedUserId() + 1
+        val egress = AppEgressModel.Egress(PACKAGE, userId)
+        underTest.notePccEgressFromApp(egress)
+
+        assertThat(underTest.egress).isEqualTo(AppEgressModel.None)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun egressRequestedForNullUser_egress() = kosmos.runTest {
+        enableAgentIconSetting()
+        val userId = UserHandle.USER_NULL
+        val egress = AppEgressModel.Egress(PACKAGE, userId)
+        underTest.notePccEgressFromApp(egress)
+
+        assertThat(underTest.egress).isEqualTo(egress)
     }
 
     private companion object {

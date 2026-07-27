@@ -33,7 +33,10 @@ class FakeAgentIconInteractor : AgentIconInteractor {
 
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {}
 
-    override suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel {
+    override suspend fun setAgentTask(
+        request: AgentTaskUpdateModel?,
+        userId: Int?,
+    ): SetAgentTaskResultModel {
         return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
     }
 
