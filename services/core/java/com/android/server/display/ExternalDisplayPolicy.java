@@ -38,7 +38,6 @@ import android.util.Slog;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.DisplayManagerService.SyncRoot;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.notifications.DisplayNotificationManager;
 import com.android.server.display.utils.DebugUtils;
 import com.android.server.display.feature.flags.Flags;
@@ -81,8 +80,6 @@ class ExternalDisplayPolicy {
         @Nullable
         IThermalService getThermalService();
 
-        @NonNull
-        DisplayManagerFlags getFlags();
 
         @NonNull
         DisplayNotificationManager getDisplayNotificationManager();
@@ -101,8 +98,6 @@ class ExternalDisplayPolicy {
     @NonNull
     private final SyncRoot mSyncRoot;
     @NonNull
-    private final DisplayManagerFlags mFlags;
-    @NonNull
     private final DisplayNotificationManager mDisplayNotificationManager;
     @NonNull
     private final Handler mHandler;
@@ -119,7 +114,6 @@ class ExternalDisplayPolicy {
         mInjector = injector;
         mLogicalDisplayMapper = mInjector.getLogicalDisplayMapper();
         mSyncRoot = mInjector.getSyncRoot();
-        mFlags = mInjector.getFlags();
         mDisplayNotificationManager = mInjector.getDisplayNotificationManager();
         mHandler = mInjector.getHandler();
         mExternalDisplayStatsService = mInjector.getExternalDisplayStatsService();

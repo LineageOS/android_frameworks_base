@@ -100,7 +100,6 @@ import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.ModeRequestManager;
 import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThresholdPoint;
 import com.android.server.display.config.RefreshRateData;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.mode.DisplayModeDirector.BrightnessObserver;
 import com.android.server.display.mode.DisplayModeDirector.DesiredDisplayModeSpecs;
@@ -307,8 +306,6 @@ public class DisplayModeDirectorTest {
     @Mock
     public DisplayManagerInternal mDisplayManagerInternalMock;
     @Mock
-    private DisplayManagerFlags mDisplayManagerFlags;
-    @Mock
     private ModeRequestManager mModeRequestManagerMock;
     @Mock
     private DisplayModeDirector.DisplayDeviceConfigProvider mDisplayDeviceConfigProvider;
@@ -363,7 +360,7 @@ public class DisplayModeDirectorTest {
             Display.Mode defaultMode, int[] displayIds) {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.setLoggingEnabled(true);
         setupModesForDisplays(director, displayIds , modes, defaultMode);
@@ -1038,7 +1035,7 @@ public class DisplayModeDirectorTest {
     public void testStaleAppRequestSize() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         Display.Mode[] modes = new Display.Mode[] {
                 new Display.Mode(1, 1280, 720, 60),
@@ -1328,7 +1325,7 @@ public class DisplayModeDirectorTest {
     public void testLockFps_DisplayWithOneMode() throws Exception {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -1766,7 +1763,7 @@ public class DisplayModeDirectorTest {
     public void testPeakRefreshRate_FlagEnabled() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -1847,7 +1844,7 @@ public class DisplayModeDirectorTest {
         mInjector.setEnabledDisplays(Map.of(DISPLAY_ID, Display.TYPE_EXTERNAL));
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -1903,7 +1900,7 @@ public class DisplayModeDirectorTest {
     public void testPeakRefreshRate_DisplayChanged() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
         mInjector.mDisplayInfo.supportedModes = new Display.Mode[] {
@@ -1941,7 +1938,7 @@ public class DisplayModeDirectorTest {
     public void testPeakRefreshRate_UserSwitch() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -2030,7 +2027,7 @@ public class DisplayModeDirectorTest {
     public void testMinRefreshRate_FlagEnabled() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -2110,7 +2107,7 @@ public class DisplayModeDirectorTest {
     public void testMinRefreshRate_DisplayChanged() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
         mInjector.mDisplayInfo.supportedModes = new Display.Mode[] {
@@ -2149,7 +2146,7 @@ public class DisplayModeDirectorTest {
     public void testMinRefreshRate_UserSwitch() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -2205,7 +2202,7 @@ public class DisplayModeDirectorTest {
     public void testPeakAndMinRefreshRate_FlagEnabled_DisplayWithOneMode() {
         DisplayModeDirector director =
                 new DisplayModeDirector(mContext, mHandler, mInjector,
-                        mDisplayManagerFlags, mDisplayDeviceConfigProvider,
+                        mDisplayDeviceConfigProvider,
                         mModeRequestManagerMock);
         director.getBrightnessObserver().setDefaultDisplayState(Display.STATE_ON);
 
@@ -3879,7 +3876,7 @@ public class DisplayModeDirectorTest {
         supportedModes.put(DISPLAY_ID, new Display.Mode[]{mode});
 
         DisplayModeDirector director = new DisplayModeDirector(mContext, mHandler, mInjector,
-                mDisplayManagerFlags, mDisplayDeviceConfigProvider, mModeRequestManagerMock);
+                mDisplayDeviceConfigProvider, mModeRequestManagerMock);
         director.injectDisplayDeviceConfigByDisplay(configs);
         director.injectDefaultModeByDisplay(defaultModesByDisplay);
         director.injectSupportedModesByDisplay(supportedModes);
@@ -3906,7 +3903,7 @@ public class DisplayModeDirectorTest {
         supportedModes.put(DISPLAY_ID, new Display.Mode[]{mode});
 
         DisplayModeDirector director = new DisplayModeDirector(mContext, mHandler, mInjector,
-                mDisplayManagerFlags, mDisplayDeviceConfigProvider, mModeRequestManagerMock);
+                mDisplayDeviceConfigProvider, mModeRequestManagerMock);
         director.injectDisplayDeviceConfigByDisplay(configs);
         director.injectDefaultModeByDisplay(defaultModesByDisplay);
         director.injectSupportedModesByDisplay(supportedModes);
@@ -3937,7 +3934,7 @@ public class DisplayModeDirectorTest {
         supportedModes.put(DISPLAY_ID, new Display.Mode[]{mode});
 
         DisplayModeDirector director = new DisplayModeDirector(mContext, mHandler, mInjector,
-                mDisplayManagerFlags, mDisplayDeviceConfigProvider, mModeRequestManagerMock);
+                mDisplayDeviceConfigProvider, mModeRequestManagerMock);
         director.injectDisplayDeviceConfigByDisplay(configs);
         director.injectDefaultModeByDisplay(defaultModesByDisplay);
         director.injectSupportedModesByDisplay(supportedModes);
@@ -3968,7 +3965,7 @@ public class DisplayModeDirectorTest {
         supportedModes.put(DISPLAY_ID, new Display.Mode[]{mode});
 
         DisplayModeDirector director = new DisplayModeDirector(mContext, mHandler, mInjector,
-                mDisplayManagerFlags, mDisplayDeviceConfigProvider, mModeRequestManagerMock);
+                mDisplayDeviceConfigProvider, mModeRequestManagerMock);
         director.injectDisplayDeviceConfigByDisplay(configs);
         director.injectDefaultModeByDisplay(defaultModesByDisplay);
         director.injectSupportedModesByDisplay(supportedModes);

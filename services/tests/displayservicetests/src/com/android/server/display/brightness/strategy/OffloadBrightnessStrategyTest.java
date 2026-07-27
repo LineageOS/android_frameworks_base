@@ -30,7 +30,6 @@ import com.android.server.display.DisplayBrightnessState;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.StrategyExecutionRequest;
 import com.android.server.display.brightness.StrategySelectionNotifyRequest;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -42,15 +41,12 @@ import org.mockito.MockitoAnnotations;
 @RunWith(AndroidJUnit4.class)
 public class OffloadBrightnessStrategyTest {
 
-    @Mock
-    private DisplayManagerFlags mDisplayManagerFlags;
-
     private OffloadBrightnessStrategy mOffloadBrightnessStrategy;
 
     @Before
     public void before() {
         MockitoAnnotations.initMocks(this);
-        mOffloadBrightnessStrategy = new OffloadBrightnessStrategy(mDisplayManagerFlags);
+        mOffloadBrightnessStrategy = new OffloadBrightnessStrategy();
     }
 
     @Test

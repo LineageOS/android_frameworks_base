@@ -90,7 +90,6 @@ import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThreshol
 import com.android.server.display.config.RefreshRateData;
 import com.android.server.display.config.SupportedModeData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.utils.AmbientFilter;
 import com.android.server.display.utils.AmbientFilterFactory;
 import com.android.server.display.utils.DeviceConfigParsingUtils;
@@ -187,24 +186,19 @@ public class DisplayModeDirector {
     @DisplayManager.SwitchingType
     private int mModeSwitchingType = DisplayManager.SWITCHING_TYPE_WITHIN_GROUPS;
 
-    private final DisplayManagerFlags mDisplayManagerFlags;
-
     private final DisplayDeviceConfigProvider mDisplayDeviceConfigProvider;
 
     public DisplayModeDirector(@NonNull Context context, @NonNull Handler handler,
-                               @NonNull DisplayManagerFlags displayManagerFlags,
                                @NonNull DisplayDeviceConfigProvider displayDeviceConfigProvider,
                                ModeRequestManager modeRequestManager) {
-        this(context, handler, new RealInjector(context), displayManagerFlags,
+        this(context, handler, new RealInjector(context),
                 displayDeviceConfigProvider, modeRequestManager);
     }
 
     public DisplayModeDirector(@NonNull Context context, @NonNull Handler handler,
                                @NonNull Injector injector,
-                               @NonNull DisplayManagerFlags displayManagerFlags,
                                @NonNull DisplayDeviceConfigProvider displayDeviceConfigProvider,
                                ModeRequestManager modeRequestManager) {
-        mDisplayManagerFlags = displayManagerFlags;
         mDisplayDeviceConfigProvider = displayDeviceConfigProvider;
         mContext = context;
         mHandler = new DisplayModeDirectorHandler(handler.getLooper());
@@ -213,12 +207,11 @@ public class DisplayModeDirector {
         mSupportedModesByDisplay = new SparseArray<>();
         mDefaultModeByDisplay = new SparseArray<>();
         mHasArrSupport = new SparseBooleanArray();
-        mAppRequestObserver = new AppRequestObserver(displayManagerFlags);
+        mAppRequestObserver = new AppRequestObserver();
         mConfigParameterProvider = new DeviceConfigParameterProvider(injector.getDeviceConfig());
         mDeviceConfigDisplaySettings = new DeviceConfigDisplaySettings();
-        mSettingsObserver = new SettingsObserver(context, handler, displayManagerFlags);
-        mBrightnessObserver = new BrightnessObserver(context, handler, injector,
-                displayManagerFlags);
+        mSettingsObserver = new SettingsObserver(context, handler);
+        mBrightnessObserver = new BrightnessObserver(context, handler, injector);
         mDefaultDisplayDeviceConfig = null;
         mUdfpsObserver = new UdfpsObserver();
         mVotesStorage = new VotesStorage(this::notifyDesiredDisplayModeSpecsChangedLocked,
@@ -1049,8 +1042,7 @@ public class DisplayModeDirector {
                     }
                 };
 
-        SettingsObserver(@NonNull Context context, @NonNull Handler handler,
-                DisplayManagerFlags flags) {
+        SettingsObserver(@NonNull Context context, @NonNull Handler handler) {
             super(handler);
             mContext = context;
             mHandler = handler;
@@ -1354,7 +1346,7 @@ public class DisplayModeDirector {
         private boolean mEnabledForTesting = false;
 
 
-        AppRequestObserver(DisplayManagerFlags flags) {
+        AppRequestObserver() {
             mEnableSizeVote = !mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_appResolutionSwitchVoteDisabled);
             mEnableExternalDisplayBaseModeRefreshRateVote =
@@ -1948,8 +1940,7 @@ public class DisplayModeDirector {
         @GuardedBy("mLock")
         private @Temperature.ThrottlingStatus int mThermalStatus = Temperature.THROTTLING_NONE;
 
-        BrightnessObserver(Context context, Handler handler, Injector injector,
-                DisplayManagerFlags flags) {
+        BrightnessObserver(Context context, Handler handler, Injector injector) {
             mContext = context;
             mHandler = handler;
             mInjector = injector;

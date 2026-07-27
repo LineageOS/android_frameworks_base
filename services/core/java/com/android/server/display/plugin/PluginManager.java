@@ -25,7 +25,6 @@ import com.android.internal.annotations.Keep;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.SystemServerClassLoaderFactory;
 import com.android.server.display.DisplayDeviceConfig;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 
 import dalvik.system.PathClassLoader;
@@ -52,15 +51,14 @@ public class PluginManager {
     private final PluginStorage mPluginStorage;
     private final List<Plugin> mPlugins;
 
-    public PluginManager(Context context, PluginProviderDependencies dependencies,
-            DisplayManagerFlags flags) {
-        this(context, dependencies, flags, new Injector());
+    public PluginManager(Context context, PluginProviderDependencies dependencies) {
+        this(context, dependencies, new Injector());
     }
 
     @VisibleForTesting
     PluginManager(Context context, PluginProviderDependencies dependencies,
-            DisplayManagerFlags flags, Injector injector) {
-        Set<PluginType<?>> enabledTypes = injector.getEnabledPluginTypes(flags);
+            Injector injector) {
+        Set<PluginType<?>> enabledTypes = injector.getEnabledPluginTypes();
         mPluginStorage = injector.getPluginStorage(enabledTypes);
         mPlugins = Collections.unmodifiableList(injector.loadPlugins(
                 context, mPluginStorage, dependencies, enabledTypes));
@@ -125,7 +123,7 @@ public class PluginManager {
 
     static class Injector {
 
-        Set<PluginType<?>> getEnabledPluginTypes(DisplayManagerFlags flags) {
+        Set<PluginType<?>> getEnabledPluginTypes() {
             Set<PluginType<?>> enabledTypes = new HashSet<>();
             if (Flags.enableHdrOverridePluginType()) {
                 enabledTypes.add(PluginType.HDR_BOOST_OVERRIDE);

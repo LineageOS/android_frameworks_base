@@ -29,7 +29,6 @@ import android.os.PowerManager;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.DisplayBrightnessState;
 import com.android.server.display.brightness.BrightnessReason;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.plugin.PluginManager;
 import com.android.server.display.plugin.PluginType;
 import com.android.server.display.plugin.types.MaxBrightnessCapOverride;
@@ -59,7 +58,7 @@ public class BrightnessPluginModifier implements BrightnessStateModifier,
     private int mReasonModifier = BrightnessReason.MODIFIER_NONE;
     private float mTransitionRate = CUSTOM_ANIMATION_RATE_NOT_SET;
 
-    BrightnessPluginModifier(Handler handler, Context context, DisplayManagerFlags flags,
+    BrightnessPluginModifier(Handler handler, Context context,
             PluginManager pluginManager,
             BrightnessClamperController.ClamperChangeListener clamperChangeListener,
             BrightnessClamperController.DisplayDeviceData displayData) {

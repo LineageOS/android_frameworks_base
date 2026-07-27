@@ -108,7 +108,6 @@ import com.android.server.display.color.ColorDisplayService.ReduceBrightColorsLi
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
 import com.android.server.display.plugin.PluginManager;
@@ -447,7 +446,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             new SparseArray();
 
     private boolean mBootCompleted;
-    private final DisplayManagerFlags mFlags;
 
     @Nullable
     private DisplayOffloadSession mDisplayOffloadSession;
@@ -479,10 +477,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             SensorManager sensorManager, DisplayBlanker blanker, LogicalDisplay logicalDisplay,
             BrightnessTracker brightnessTracker, BrightnessSetting brightnessSetting,
             Runnable onBrightnessChangeRunnable, HighBrightnessModeMetadata hbmMetadata,
-            boolean bootCompleted, DisplayManagerFlags flags, PluginManager pluginManager) {
+            boolean bootCompleted, PluginManager pluginManager) {
         final Resources resources = context.getResources();
 
-        mFlags = flags;
         mInjector = injector != null ? injector : new Injector();
         mClock = mInjector.getClock();
         mLogicalDisplay = logicalDisplay;
@@ -563,7 +560,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 new DisplayBrightnessController(context, mDisplayId,
                         mLogicalDisplay.getDisplayInfoLocked().brightnessDefault,
                         brightnessSetting, () -> postBrightnessChangeRunnable(),
-                        new HandlerExecutor(mHandler), flags, mDisplayDeviceConfig);
+                        new HandlerExecutor(mHandler), mDisplayDeviceConfig);
 
         String thermalBrightnessThrottlingDataId =
                 logicalDisplay.getDisplayInfoLocked().thermalBrightnessThrottlingDataId;
@@ -574,7 +571,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                         thermalBrightnessThrottlingDataId,
                         logicalDisplay.getPowerThrottlingDataIdLocked(),
                         mDisplayDeviceConfig, displayDeviceInfo.width, displayDeviceInfo.height,
-                        displayToken, mDisplayId), mContext, flags, mSensorManager, pluginManager,
+                        displayToken, mDisplayId), mContext, mSensorManager, pluginManager,
                         mDisplayBrightnessController.getCurrentBrightness());
         // Seed the cached brightness
         saveBrightnessInfo(getScreenBrightnessSetting());
@@ -1147,7 +1144,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
                     screenBrightnessThresholdsIdle, mContext, mHbmController,
                     mBrightnessClamperController, mDisplayDeviceConfig.getAmbientHorizonShort(),
-                    mDisplayDeviceConfig.getAmbientHorizonLong(), userLux, userNits, mFlags);
+                    mDisplayDeviceConfig.getAmbientHorizonLong(), userLux, userNits);
             mDisplayBrightnessController.setUpAutoBrightness(
                     mAutomaticBrightnessController, mSensorManager, mDisplayDeviceConfig, mHandler,
                     defaultModeBrightnessMapper, mIsEnabled, mLeadDisplayId);
@@ -3202,8 +3199,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 HysteresisLevels screenBrightnessThresholdsIdle, Context context,
                 HighBrightnessModeController hbmController,
                 BrightnessClamperController clamperController, int ambientLightHorizonShort,
-                int ambientLightHorizonLong, float userLux, float userNits,
-                DisplayManagerFlags displayManagerFlags) {
+                int ambientLightHorizonLong, float userLux, float userNits) {
 
             return new AutomaticBrightnessController(callbacks, looper, sensorManager, lightSensor,
                     brightnessMappingStrategyMap, lightSensorWarmUpTime, brightnessMin,
@@ -3214,7 +3210,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
                     screenBrightnessThresholdsIdle, context, hbmController,
                     clamperController, ambientLightHorizonShort, ambientLightHorizonLong, userLux,
-                    userNits, displayManagerFlags);
+                    userNits);
         }
 
         BrightnessMappingStrategy getDefaultModeBrightnessMapper(Context context,
@@ -3238,11 +3234,11 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         BrightnessClamperController getBrightnessClamperController(Handler handler,
                 BrightnessClamperController.ClamperChangeListener clamperChangeListener,
                 BrightnessClamperController.DisplayDeviceData data, Context context,
-                DisplayManagerFlags flags, SensorManager sensorManager,
+                SensorManager sensorManager,
                 PluginManager pluginManager, float currentBrightness) {
 
             return new BrightnessClamperController(handler, clamperChangeListener, data, context,
-                    flags, sensorManager, pluginManager, currentBrightness);
+                    sensorManager, pluginManager, currentBrightness);
         }
 
         DisplayWhiteBalanceController getDisplayWhiteBalanceController(Handler handler,

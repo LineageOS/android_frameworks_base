@@ -105,7 +105,6 @@ import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
 import com.android.server.display.plugin.PluginManager;
@@ -178,8 +177,6 @@ public final class DisplayPowerControllerTest {
     private ColorDisplayService.ColorDisplayServiceInternal mCdsiMock;
     @Mock
     private DisplayWhiteBalanceController mDisplayWhiteBalanceControllerMock;
-    @Mock
-    private DisplayManagerFlags mDisplayManagerFlagsMock;
     @Mock
     private PluginManager mMockPluginManager;
     @Mock
@@ -1391,8 +1388,7 @@ public final class DisplayPowerControllerTest {
                 /* ambientLightHorizonShort= */ anyInt(),
                 /* ambientLightHorizonLong= */ anyInt(),
                 anyFloat(),
-                anyFloat(),
-                any(DisplayManagerFlags.class)
+                anyFloat()
         );
     }
 
@@ -1440,8 +1436,7 @@ public final class DisplayPowerControllerTest {
                 /* ambientLightHorizonShort= */ anyInt(),
                 /* ambientLightHorizonLong= */ anyInt(),
                 eq(lux),
-                eq(nits),
-                any(DisplayManagerFlags.class)
+                eq(nits)
         );
     }
 
@@ -2809,7 +2804,7 @@ public final class DisplayPowerControllerTest {
                 mSensorManagerMock, mDisplayBlankerMock, display,
                 mBrightnessTrackerMock, brightnessSetting, () -> {
         },
-                hbmMetadata, /* bootCompleted= */ false, mDisplayManagerFlagsMock,
+                hbmMetadata, /* bootCompleted= */ false,
                 mMockPluginManager);
 
         mTestLooper.dispatchAll();
@@ -3081,8 +3076,7 @@ public final class DisplayPowerControllerTest {
                 HysteresisLevels screenBrightnessThresholdsIdle, Context context,
                 HighBrightnessModeController hbmController,
                 BrightnessClamperController clamperController, int ambientLightHorizonShort,
-                int ambientLightHorizonLong, float userLux, float userNits,
-                DisplayManagerFlags displayManagerFlags) {
+                int ambientLightHorizonLong, float userLux, float userNits) {
             return mAutomaticBrightnessController;
         }
 
@@ -3108,7 +3102,7 @@ public final class DisplayPowerControllerTest {
         BrightnessClamperController getBrightnessClamperController(Handler handler,
                 BrightnessClamperController.ClamperChangeListener clamperChangeListener,
                 DisplayDeviceData data, Context context,
-                DisplayManagerFlags flags, SensorManager sensorManager,
+                SensorManager sensorManager,
                 PluginManager pluginManager, float currentBrightness) {
             return mClamperController;
         }

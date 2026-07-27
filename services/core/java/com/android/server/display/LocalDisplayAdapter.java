@@ -60,7 +60,6 @@ import com.android.internal.display.BrightnessSynchronizer;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.LocalServices;
 import com.android.server.display.color.ColorDisplayService;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.mode.DisplayModeDirector;
 import com.android.server.display.notifications.DisplayNotificationManager;
 import com.android.server.display.utils.DebugUtils;
@@ -111,19 +110,19 @@ final class LocalDisplayAdapter extends DisplayAdapter {
 
     // Called with SyncRoot lock held.
     LocalDisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context,
-                        Handler handler, Listener listener, DisplayManagerFlags flags,
+                        Handler handler, Listener listener,
                         DisplayNotificationManager displayNotificationManager,
                         ModeRequestManager modeRequestManager) {
-        this(syncRoot, context, handler, listener, flags, displayNotificationManager,
+        this(syncRoot, context, handler, listener, displayNotificationManager,
                 new Injector(), modeRequestManager);
     }
 
     @VisibleForTesting
     LocalDisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context, Handler handler,
-            Listener listener, DisplayManagerFlags flags,
+            Listener listener,
             DisplayNotificationManager displayNotificationManager,
             Injector injector, ModeRequestManager modeRequestManager) {
-        super(syncRoot, context, handler, listener, TAG, flags);
+        super(syncRoot, context, handler, listener, TAG);
         mDisplayNotificationManager = displayNotificationManager;
         mInjector = injector;
         mSurfaceControlProxy = mInjector.getSurfaceControlProxy();
@@ -619,7 +618,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             // Load display device config
             final Context context = getOverlayContext();
             mDisplayDeviceConfig = mInjector.createDisplayDeviceConfig(context, mPhysicalDisplayId,
-                    mPort, mIsFirstDisplay, getFeatureFlags());
+                    mPort, mIsFirstDisplay);
 
             // Load brightness HWC quirk
             mBacklightAdapter.setForceSurfaceControl(mDisplayDeviceConfig.hasQuirk(
@@ -1772,10 +1771,8 @@ final class LocalDisplayAdapter extends DisplayAdapter {
         }
 
         public DisplayDeviceConfig createDisplayDeviceConfig(Context context,
-                long physicalDisplayId, int port, boolean isFirstDisplay,
-                DisplayManagerFlags flags) {
-            return DisplayDeviceConfig.create(context, physicalDisplayId, port, isFirstDisplay,
-                    flags);
+                long physicalDisplayId, int port, boolean isFirstDisplay) {
+            return DisplayDeviceConfig.create(context, physicalDisplayId, port, isFirstDisplay);
         }
 
         public BacklightAdapter getBacklightAdapter(IBinder displayToken, boolean isFirstDisplay,

@@ -30,7 +30,6 @@ import android.util.Spline;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.AutomaticBrightnessController;
 import com.android.server.display.DisplayDeviceConfig;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -95,7 +94,7 @@ public class DisplayBrightnessMappingConfig {
      * Loads the auto-brightness display brightness mappings. Internally, this takes care of
      * loading the value from the display config, and if not present, falls back to config.xml.
      */
-    public DisplayBrightnessMappingConfig(Context context, DisplayManagerFlags flags,
+    public DisplayBrightnessMappingConfig(Context context,
             AutoBrightness autoBrightnessConfig, Spline backlightToBrightnessSpline) {
         if (autoBrightnessConfig != null && autoBrightnessConfig.getLuxToBrightnessMapping() != null
                 && autoBrightnessConfig.getLuxToBrightnessMapping().size() > 0) {

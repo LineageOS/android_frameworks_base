@@ -50,7 +50,6 @@ import com.android.server.display.DisplayDeviceConfig.ThermalBrightnessThrottlin
 import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.plugin.PluginManager;
 
 import java.io.PrintWriter;
@@ -100,16 +99,16 @@ public class BrightnessClamperController {
 
     public BrightnessClamperController(Handler handler,
             ClamperChangeListener clamperChangeListener, DisplayDeviceData data, Context context,
-            DisplayManagerFlags flags, SensorManager sensorManager, PluginManager pluginManager,
+            SensorManager sensorManager, PluginManager pluginManager,
             float currentBrightness) {
-        this(new Injector(), handler, clamperChangeListener, data, context, flags, sensorManager,
+        this(new Injector(), handler, clamperChangeListener, data, context, sensorManager,
                 pluginManager, currentBrightness);
     }
 
     @VisibleForTesting
     BrightnessClamperController(Injector injector, Handler handler,
             ClamperChangeListener clamperChangeListener, DisplayDeviceData data, Context context,
-            DisplayManagerFlags flags, SensorManager sensorManager, PluginManager pluginManager,
+            SensorManager sensorManager, PluginManager pluginManager,
             float currentBrightness) {
         mDeviceConfigParameterProvider = injector.getDeviceConfigParameterProvider();
         mHandler = handler;
@@ -126,7 +125,7 @@ public class BrightnessClamperController {
             }
         };
 
-        mModifiers = injector.getModifiers(flags, context, pluginManager, handler,
+        mModifiers = injector.getModifiers(context, pluginManager, handler,
                 clamperChangeListenerInternal, data, currentBrightness);
 
         mModifiers.forEach(
@@ -363,7 +362,7 @@ public class BrightnessClamperController {
             return new DeviceConfigParameterProvider(DeviceConfigInterface.REAL);
         }
 
-        List<BrightnessStateModifier> getModifiers(DisplayManagerFlags flags, Context context,
+        List<BrightnessStateModifier> getModifiers(Context context,
                 PluginManager pluginManager, Handler handler, ClamperChangeListener listener,
                 DisplayDeviceData data, float currentBrightness) {
             List<BrightnessStateModifier> modifiers = new ArrayList<>();
@@ -388,9 +387,9 @@ public class BrightnessClamperController {
                         data.mDisplayDeviceConfig));
             }
             modifiers.add(new HdrBrightnessModifier(
-                    handler, context, flags, pluginManager, listener, data));
+                    handler, context, pluginManager, listener, data));
             modifiers.add(new BrightnessPluginModifier(
-                    handler, context, flags, pluginManager, listener, data));
+                    handler, context, pluginManager, listener, data));
             if (minmodeCapBrightnessEnabled()) {
                 modifiers.add(new BrightnessMinModeModifier(handler, context, listener, data));
             }

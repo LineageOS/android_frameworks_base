@@ -27,7 +27,6 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.internal.R
 import com.android.server.display.ModeRequestManager
-import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.display.mode.RefreshRateVote.RenderVote
 import com.android.server.testutils.TestHandler
@@ -48,7 +47,6 @@ class AppRequestObserverTest {
 
     private lateinit var context: Context
     private val mockInjector = mock<DisplayModeDirector.Injector>()
-    private val mockFlags = mock<DisplayManagerFlags>()
     private val mockDisplayDeviceConfigProvider = mock<DisplayDeviceConfigProvider>()
     private val mockModeRequestManager = mock<ModeRequestManager>()
 
@@ -70,7 +68,7 @@ class AppRequestObserverTest {
             false
         )
         val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags,
+            mContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         val modes = arrayOf(
             Display.Mode(1, 1000, 1000, 60f),
@@ -115,7 +113,7 @@ class AppRequestObserverTest {
             true)
 
         val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags,
+            mContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         val modes = arrayOf(
             Display.Mode(1, 1000, 1000, 60f),
@@ -152,7 +150,7 @@ class AppRequestObserverTest {
             R.bool.config_appResolutionSwitchVoteDisabled,
             false)
         val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags,
+            mContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         val modes = arrayOf(
             Display.Mode(1, 1000, 1000, 60f),
@@ -180,7 +178,7 @@ class AppRequestObserverTest {
             R.bool.config_appResolutionSwitchVoteDisabled,
             true)
         val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags,
+            mContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         val modes = arrayOf(
             Display.Mode(1, 1000, 1000, 60f),
@@ -208,7 +206,7 @@ class AppRequestObserverTest {
             false)
 
         val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags,
+            mContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         val modes = arrayOf(
             Display.Mode(1, 1000, 1000, 60f),

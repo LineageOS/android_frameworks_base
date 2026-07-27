@@ -18,7 +18,6 @@ package com.android.server.display.plugin
 
 import android.content.Context
 import androidx.test.filters.SmallTest
-import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.plugin.PluginManager.PluginChangeListener
 import com.android.server.display.plugin.PluginManager.PluginProviderDependencies
 import org.junit.Assert.assertEquals
@@ -34,7 +33,6 @@ private val DISPLAY_ID = "display_id"
 class PluginManagerTest {
 
     private val mockContext = mock<Context>()
-    private val mockFlags = mock<DisplayManagerFlags>()
     private val mockListener = mock<PluginChangeListener<Int>>()
     private val mockDependency = mock<PluginProviderDependencies>()
     private val testInjector = TestInjector()
@@ -73,7 +71,7 @@ class PluginManagerTest {
         val injector = TestInjector()
 
         // The call to loadPlugins happens inside the constructor.
-        PluginManager(mockContext, mockDeps, mockFlags, injector)
+        PluginManager(mockContext, mockDeps, injector)
 
         // Verify that the dependencies object was captured by the injector.
         assertNotNull(injector.capturedDependencies)
@@ -81,7 +79,7 @@ class PluginManagerTest {
     }
 
     private fun createPluginManager(): PluginManager {
-        return PluginManager(mockContext, mockDependency, mockFlags, testInjector)
+        return PluginManager(mockContext, mockDependency, testInjector)
     }
 
     private class TestInjector : PluginManager.Injector() {

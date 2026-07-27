@@ -42,7 +42,6 @@ import com.android.server.display.brightness.strategy.OffloadBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.brightness.strategy.TemporaryBrightnessStrategy;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 
@@ -96,9 +95,6 @@ public class DisplayBrightnessStrategySelector {
     @VisibleForTesting
     final DisplayBrightnessStrategy[] mDisplayBrightnessStrategies;
 
-    @NonNull
-    private final DisplayManagerFlags mDisplayManagerFlags;
-
     // We take note of the old brightness strategy so that we can know when the strategy changes.
     private String mOldBrightnessStrategyName;
 
@@ -110,14 +106,13 @@ public class DisplayBrightnessStrategySelector {
      * The constructor of DozeBrightnessStrategy.
      */
     public DisplayBrightnessStrategySelector(Context context, Injector injector, int displayId,
-            DisplayManagerFlags flags, DisplayDeviceConfig config) {
+            DisplayDeviceConfig config) {
         if (injector == null) {
             injector = new Injector();
         }
         mContext = context;
-        mDisplayManagerFlags = flags;
         mDisplayId = displayId;
-        mDozeBrightnessStrategy = injector.getDozeBrightnessStrategy(mDisplayManagerFlags, context,
+        mDozeBrightnessStrategy = injector.getDozeBrightnessStrategy(context,
                 displayId, BrightnessUtils.clampAbsoluteBrightness(
                         config.getDefaultDozeBrightness()));
         mScreenOffBrightnessStrategy = injector.getScreenOffBrightnessStrategy();
@@ -126,10 +121,9 @@ public class DisplayBrightnessStrategySelector {
         mBoostBrightnessStrategy = injector.getBoostBrightnessStrategy();
         mFollowerBrightnessStrategy = injector.getFollowerBrightnessStrategy(displayId);
         mInvalidBrightnessStrategy = injector.getInvalidBrightnessStrategy();
-        mAutomaticBrightnessStrategy = injector.getAutomaticBrightnessStrategy(context, displayId,
-                                mDisplayManagerFlags);
+        mAutomaticBrightnessStrategy = injector.getAutomaticBrightnessStrategy(context, displayId);
         mAutoBrightnessFallbackStrategy = injector.getAutoBrightnessFallbackStrategy();
-        mOffloadBrightnessStrategy = injector.getOffloadBrightnessStrategy(mDisplayManagerFlags);
+        mOffloadBrightnessStrategy = injector.getOffloadBrightnessStrategy();
         mFallbackBrightnessStrategy = injector.getFallbackBrightnessStrategy();
         mDisplayBrightnessStrategies = new DisplayBrightnessStrategy[]{mInvalidBrightnessStrategy,
                 mScreenOffBrightnessStrategy, mDozeBrightnessStrategy, mFollowerBrightnessStrategy,
@@ -391,9 +385,9 @@ public class DisplayBrightnessStrategySelector {
             return new ScreenOffBrightnessStrategy();
         }
 
-        DozeBrightnessStrategy getDozeBrightnessStrategy(DisplayManagerFlags flags,
+        DozeBrightnessStrategy getDozeBrightnessStrategy(
                 Context context, int displayId, float defaultDozeBrightness) {
-            return new DozeBrightnessStrategy(flags, context, displayId, defaultDozeBrightness);
+            return new DozeBrightnessStrategy(context, displayId, defaultDozeBrightness);
         }
 
         OverrideBrightnessStrategy getOverrideBrightnessStrategy() {
@@ -417,13 +411,12 @@ public class DisplayBrightnessStrategySelector {
         }
 
         AutomaticBrightnessStrategy getAutomaticBrightnessStrategy(Context context,
-                int displayId, DisplayManagerFlags displayManagerFlags) {
-            return new AutomaticBrightnessStrategy(context, displayId, displayManagerFlags);
+                int displayId) {
+            return new AutomaticBrightnessStrategy(context, displayId);
         }
 
-        OffloadBrightnessStrategy getOffloadBrightnessStrategy(
-                DisplayManagerFlags displayManagerFlags) {
-            return new OffloadBrightnessStrategy(displayManagerFlags);
+        OffloadBrightnessStrategy getOffloadBrightnessStrategy() {
+            return new OffloadBrightnessStrategy();
         }
 
         AutoBrightnessFallbackStrategy getAutoBrightnessFallbackStrategy() {
