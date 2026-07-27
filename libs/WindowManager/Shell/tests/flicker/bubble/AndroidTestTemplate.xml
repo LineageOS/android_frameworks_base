@@ -20,8 +20,6 @@
     <option name="isolated-storage" value="false"/>
 
     <target_preparer class="com.android.tradefed.targetprep.DeviceSetup">
-        <!-- disable DeprecatedTargetSdk warning -->
-        <option name="run-command" value="setprop debug.wm.disable_deprecated_target_sdk_dialog 1"/>
         <!-- keeps the screen on during tests -->
         <option name="screen-always-on" value="on"/>
         <!-- Turns off Wi-fi -->
@@ -30,6 +28,19 @@
         <option name="bluetooth" value="off"/>
         <!-- prevents the phone from restarting -->
         <option name="force-skip-system-props" value="true"/>
+
+        <!-- Automatically restore all properties modified by DeviceSetup -->
+        <option name="restore-properties" value="true"/>
+        <!-- disable DeprecatedTargetSdk warning -->
+        <option name="set-property" key="debug.wm.disable_deprecated_target_sdk_dialog" value="1"/>
+        <option name="set-test-harness" value="true"/>
+        <option name="set-secure-setting" key="doze_always_on" value="0"/>
+        <option name="set-secure-setting" key="glanceable_hub_enabled" value="0"/>
+        <option name="set-secure-setting" key="show_ime_with_hard_keyboard" value="1"/>
+        <option name="set-system-setting" key="show_touches" value="1"/>
+        <option name="set-system-setting" key="pointer_location" value="1"/>
+        <!-- Automatically restore all settings modified by DeviceSetup -->
+        <option name="restore-settings" value="true"/>
         <!-- set WM tracing verbose level to all -->
         <option name="run-command" value="cmd window tracing level all"/>
         <!-- set WM tracing to frame (avoid incomplete states) -->
@@ -39,10 +50,7 @@
         <!-- ensure lock screen mode is swipe -->
         <option name="run-command" value="locksettings set-disabled false"/>
         <!-- restart launcher to activate TAPL -->
-        <option name="run-command"
-                value="setprop ro.test_harness 1 ;
-                       setprop persist.sys.test_harness 1;
-                       am force-stop com.google.android.apps.nexuslauncher"/>
+        <option name="run-command" value="am force-stop com.google.android.apps.nexuslauncher"/>
         <!-- Increase trace size: 20mb for WM and 80mb for SF -->
         <option name="run-command" value="cmd window tracing size 20480"/>
         <option name="run-command" value="su root service call SurfaceFlinger 1029 i32 81920"/>
@@ -51,19 +59,6 @@
         <option name="test-user-token" value="%TEST_USER%"/>
         <option name="throw-if-cmd-fail" value="true" />
         <option name="run-command" value="rm -rf /data/user/%TEST_USER%/files/*"/>
-        <!-- Disable AOD -->
-        <option name="run-command" value="settings put secure doze_always_on 0"/>
-        <!-- Disable explore hub mode -->
-        <option name="run-command" value="settings put secure glanceable_hub_enabled 0"/>
-        <option name="run-command" value="settings put secure show_ime_with_hard_keyboard 1"/>
-        <option name="run-command" value="settings put system show_touches 1"/>
-        <option name="run-command" value="settings put system pointer_location 1"/>
-        <option name="run-command" value="settings put secure glanceable_hub_enabled 0"/>
-        <option name="teardown-command"
-                value="settings delete secure show_ime_with_hard_keyboard"/>
-        <option name="teardown-command" value="settings delete system show_touches"/>
-        <option name="teardown-command" value="settings delete system pointer_location"/>
-        <option name="teardown-command" value="settings delete secure glanceable_hub_enabled"/>
         <option name="teardown-command"
                 value="cmd overlay enable com.android.internal.systemui.navbar.gestural"/>
     </target_preparer>
