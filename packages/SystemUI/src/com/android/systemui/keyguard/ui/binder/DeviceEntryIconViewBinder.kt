@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.doOnDetach
 import androidx.core.view.isInvisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.keyguard.logging.DeviceEntryIconLogger
@@ -43,6 +42,7 @@ import com.android.systemui.res.R
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.util.kotlin.DisposableHandles
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.android.msdl.domain.MSDLPlayer

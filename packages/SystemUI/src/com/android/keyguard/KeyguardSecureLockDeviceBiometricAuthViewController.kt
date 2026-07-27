@@ -19,7 +19,6 @@ import android.content.res.ColorStateList
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.lifecycleScope
 import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.lifecycle.repeatWhenAttached
@@ -29,6 +28,7 @@ import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceI
 import com.android.systemui.securelockdevice.ui.composable.SecureLockDeviceContent
 import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiometricAuthContentViewModel
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.launch
 
 /**
@@ -76,7 +76,7 @@ class KeyguardSecureLockDeviceBiometricAuthViewController(
                     )
                 }
             }
-        view.repeatWhenAttached { lifecycleScope.launch { view.addView(composeView) } }
+        view.repeatWhenAttached { sysuiLifecycleScope.launch { view.addView(composeView) } }
     }
 
     override fun updateMessageAreaVisibility() {}

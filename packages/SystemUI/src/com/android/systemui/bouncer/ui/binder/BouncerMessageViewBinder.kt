@@ -19,7 +19,7 @@ package com.android.systemui.bouncer.ui.binder
 import android.text.TextUtils
 import android.util.PluralsMessageFormatter
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.BouncerKeyguardMessageArea
 import com.android.keyguard.KeyguardMessageArea
 import com.android.keyguard.KeyguardMessageAreaController
@@ -29,7 +29,7 @@ import com.android.systemui.bouncer.shared.model.Message
 import com.android.systemui.bouncer.ui.BouncerMessageView
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.log.BouncerLogger
-import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 
 object BouncerMessageViewBinder {
     @JvmStatic
