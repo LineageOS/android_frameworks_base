@@ -30,7 +30,7 @@ static void BM_CursorWindowWrite(benchmark::State& state, size_t rows, size_t co
         for (int row = 0; row < rows; row++) {
             w->allocRow();
             for (int col = 0; col < cols; col++) {
-                w->putLong(row, col, 0xcafe);
+                benchmark::DoNotOptimize(w->putLong(row, col, 0xcafe));
             }
         }
     }
@@ -62,7 +62,7 @@ static void BM_CursorWindowRead(benchmark::State& state, size_t rows, size_t col
     while (state.KeepRunning()) {
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
-                w->getFieldSlot(row, col);
+                benchmark::DoNotOptimize(w->getFieldSlot(row, col));
             }
         }
     }
