@@ -438,15 +438,13 @@ private fun ContentScope.BesideUserSwitcherLayout(
         LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
             WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND
         )
-    val isContainerized = calculateContainerLayout() != null
+    val isContainerized = calculateBouncerContainerLayout() != null
     val padding =
         when {
             isContainerized -> PaddingValues(vertical = 96.dp)
             isHeightExpanded -> PaddingValues(vertical = 128.dp)
             else -> PaddingValues(top = 56.dp, bottom = 48.dp)
         }
-
-    var swapAnimationEnd by remember { mutableStateOf(false) }
 
     fun wasEventOnNonInputHalfOfScreen(x: Float, totalWidth: Int): Boolean {
         // Default layout is assumed as user switcher followed by bouncer input area in the
