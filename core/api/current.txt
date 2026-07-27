@@ -9775,6 +9775,7 @@ package android.app.admin.policy {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") public class Branding {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> LOCK_SCREEN_MESSAGE;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_short_support_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE;
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public class DataLeakPrevention {
