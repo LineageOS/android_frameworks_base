@@ -509,6 +509,16 @@ flag {
 }
 
 flag {
+    name: "dual_shade_pinned_hun_fix"
+    namespace: "systemui"
+    description: "Fixes a bug where pinned HUNs disappear on Desktop lockscreen when QS is expanded."
+    bug: "453752420"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "dynamic_hotspot_greyout"
     namespace: "systemui"
     description: "Grey out hotspot option on non-DBS devices without backbone connectivity."
@@ -2369,6 +2379,5 @@ flag {
     description: "Feature to use wireless displays as desktop mode extensions."
     bug: "481985012"
 }
-
 
 # go/keep-sorted end
