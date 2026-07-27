@@ -17,6 +17,7 @@
 package com.android.server.dataleakprevention;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.EnforcementAction;
@@ -98,7 +99,8 @@ final class DataLeakPreventionEventReporter {
             @NonNull DataLeakPreventionRule rule,
             @NonNull String sourcePackage,
             @NonNull String targetPackage,
-            @NonNull ClipData clipData) {
+            @NonNull ClipData clipData,
+            @Nullable ClipboardWriteEvent writeEvent) {
         return () ->
                 buildClipboardEvent(
                         userId,
@@ -107,7 +109,8 @@ final class DataLeakPreventionEventReporter {
                         rule,
                         sourcePackage,
                         targetPackage,
-                        clipData);
+                        clipData,
+                        writeEvent);
     }
 
     @VisibleForTesting
@@ -118,7 +121,8 @@ final class DataLeakPreventionEventReporter {
             @NonNull DataLeakPreventionRule rule,
             @NonNull String sourcePackage,
             @NonNull String targetPackage,
-            @NonNull ClipData clipData) {
+            @NonNull ClipData clipData,
+            @Nullable ClipboardWriteEvent writeEvent) {
         List<AppEntity> sourceAppEntities = new ArrayList<>();
         sourceAppEntities.add(new AppEntity(sourcePackage));
         Source source = new AppSource(sourceAppEntities);
@@ -135,7 +139,7 @@ final class DataLeakPreventionEventReporter {
                 .setSource(source)
                 .setDestination(destination)
                 .setTransferAction(new TransferAction(TransferAction.ACTION_TYPE_COPY_PASTE))
-                .setPayload(computeClipDataTransferPayload(clipData))
+                .setPayload(computeClipDataTransferPayload(clipData, writeEvent))
                 .setEnforcement(computeEnforcement(rule.getEnforcementAction()))
                 .build();
     }
@@ -152,7 +156,12 @@ final class DataLeakPreventionEventReporter {
     }
 
     @VisibleForTesting
-    static DataTransferPayload computeClipDataTransferPayload(@NonNull ClipData clipData) {
+    static DataTransferPayload computeClipDataTransferPayload(
+            @NonNull ClipData clipData, @Nullable ClipboardWriteEvent writeEvent) {
+        if (writeEvent != null && writeEvent.getPayloadForReporting() != null) {
+            return writeEvent.getPayloadForReporting();
+        }
+
         List<DataTransferItem> items = new ArrayList<>();
         ClipDescription description = clipData.getDescription();
         boolean sensitive = false;
@@ -191,6 +200,10 @@ final class DataLeakPreventionEventReporter {
                 items.add(new FileItem.Builder().setUri(item.getIntent().getData()).build());
             }
         }
-        return new DataTransferPayload(items);
+        DataTransferPayload payload = new DataTransferPayload(items);
+        if (writeEvent != null) {
+            writeEvent.setPayloadForReporting(payload);
+        }
+        return payload;
     }
 }
