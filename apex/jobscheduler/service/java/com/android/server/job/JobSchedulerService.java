@@ -5539,7 +5539,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                         return;
                     } else if ("-a".equals(arg)) {
                         // Ignore, we always dump all.
-                    } else if ("--proto".equals(arg)) {
+                    } else if (!Flags.removeProtoDumpsys() && "--proto".equals(arg)) {
                         proto = true;
                     } else if (arg.length() > 0 && arg.charAt(0) == '-') {
                         pw.println("Unknown option: " + arg);
@@ -6144,10 +6144,16 @@ public class JobSchedulerService extends com.android.server.SystemService
 
     static void dumpHelp(PrintWriter pw) {
         pw.println("Job Scheduler (jobscheduler) dump options:");
-        pw.println("  [-h] [package] [--proto] ...");
+        if (Flags.removeProtoDumpsys()) {
+            pw.println("  [-h] [package] ...");
+        } else {
+            pw.println("  [-h] [package] [--proto] ...");
+        }
         pw.println("    -h: print this help");
         pw.println("  [package] is an optional package name to limit the output to.");
-        pw.println("    --proto: output dump in protocol buffer format.");
+        if (!Flags.removeProtoDumpsys()) {
+            pw.println("    --proto: output dump in protocol buffer format.");
+        }
     }
 
     /** Sort jobs by caller UID, then by Job ID. */
@@ -6622,6 +6628,9 @@ public class JobSchedulerService extends com.android.server.SystemService
     }
 
     void dumpInternalProto(final FileDescriptor fd, int filterUid) {
+        if (Flags.removeProtoDumpsys()) {
+            return;
+        }
         ProtoOutputStream proto = new ProtoOutputStream(fd);
         final int filterAppId = UserHandle.getAppId(filterUid);
         final long now = sSystemClock.millis();

@@ -80,3 +80,10 @@ flag {
     description: "Apply all supported flexible constraints in FlexibilityController."
     bug: "479584677"
 }
+
+flag {
+    name: "remove_proto_dumpsys"
+    namespace: "backstage_power"
+    description: "Remove --proto dumpsys support from JobSchedulerService"
+    bug: "510457123"
+}

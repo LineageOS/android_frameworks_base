@@ -83,6 +83,7 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.AppGlobals;
+import android.app.AppOpsManager;
 import android.app.IActivityManager;
 import android.app.UiModeManager;
 import android.app.compat.CompatChanges;
@@ -157,6 +158,11 @@ import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
@@ -194,6 +200,8 @@ public class JobSchedulerServiceTest {
     private PackageManagerInternal mPackageManagerInternal;
     @Mock
     private IPackageManager mIPackageManager;
+    @Mock
+    private PackageManager mPackageManager;
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -272,7 +280,7 @@ public class JobSchedulerServiceTest {
         doReturn(mock(JobSchedulerInternal.class))
                 .when(() -> LocalServices.getService(JobSchedulerInternal.class));
         // Called via IdleController constructor.
-        when(mContext.getPackageManager()).thenReturn(mock(PackageManager.class));
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getResources()).thenReturn(mock(Resources.class));
         // Called in QuotaController constructor.
         doReturn(mock(PowerAllowlistInternal.class))
@@ -3291,10 +3299,9 @@ public class JobSchedulerServiceTest {
     }
 
     private void setupPccMocking(int appUid, int pccUid) throws Exception {
-        PackageManager mockPackageManager = mContext.getPackageManager();
         doReturn(mContext).when(mContext).createContextAsUser(any(UserHandle.class), anyInt());
         ServiceInfo serviceInfo = createMockPccServiceInfo(appUid, pccUid);
-        when(mockPackageManager.getServiceInfo(eq(TEST_PCC_COMPONENT), anyInt()))
+        when(mPackageManager.getServiceInfo(eq(TEST_PCC_COMPONENT), anyInt()))
                 .thenReturn(serviceInfo);
     }
 
@@ -3624,5 +3631,141 @@ public class JobSchedulerServiceTest {
         char[] manyChars = new char[length];
         Arrays.fill(manyChars, 'A');
         return new String(manyChars);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDump_protoArg_flagEnabled() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump("--proto");
+
+        assertTrue(output.contains("Unknown option: --proto"));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDump_protoArg_flagDisabled() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump("--proto");
+
+        assertFalse(output.contains("Unknown option: --proto"));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDumpHelp_flagEnabled() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump("-h");
+
+        assertTrue(output.contains("[-h] [package] ..."));
+        assertFalse(output.contains("--proto"));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDumpHelp_flagDisabled() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump("-h");
+
+        assertTrue(output.contains("[-h] [package] [--proto] ..."));
+        assertTrue(output.contains("--proto: output dump in protocol buffer format."));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDumpInternalProto_flagEnabled() throws Exception {
+        int protoSize = getDumpInternalProtoSize(-1);
+
+        assertEquals(0, protoSize);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDumpInternalProto_flagDisabled() throws Exception {
+        int protoSize = getDumpInternalProtoSize(-1);
+
+        assertTrue(protoSize > 0);
+    }
+
+    @Test
+    public void testDump_unknownArg() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump("-z");
+
+        assertTrue(output.contains("Unknown option: -z"));
+    }
+
+    @Test
+    public void testDump_invalidPackage() throws Exception {
+        setupPermissionsForDump();
+        when(mPackageManager.getPackageUid(eq("invalid.package.name"), anyInt()))
+                .thenThrow(new PackageManager.NameNotFoundException());
+
+        String output = runDump("invalid.package.name");
+
+        assertTrue(output.contains("Invalid package: invalid.package.name"));
+    }
+
+    @Test
+    public void testDump_validPackage() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump(SOURCE_PACKAGE);
+
+        assertFalse(output.contains("Invalid package"));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REMOVE_PROTO_DUMPSYS)
+    public void testDump_allAndProtoArgs_flagDisabled() throws Exception {
+        setupPermissionsForDump();
+
+        String output = runDump("-a", "--proto");
+
+        assertFalse(output.contains("Unknown option: --proto"));
+    }
+
+    private void setupPermissionsForDump() {
+        when(mContext.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        AppOpsManager appOps = mock(AppOpsManager.class);
+        when(mContext.getSystemService(AppOpsManager.class)).thenReturn(appOps);
+        when(appOps.noteOpNoThrow(anyInt(), anyInt(), any()))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+        when(mPackageManager.getPackagesForUid(anyInt()))
+                .thenReturn(new String[] { SOURCE_PACKAGE });
+    }
+
+    private String runDump(String... args) throws Exception {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        PrintWriter pw = new PrintWriter(baos, true);
+        File tempFile = File.createTempFile("dump_out", ".tmp");
+        try {
+            try (FileOutputStream fos = new FileOutputStream(tempFile)) {
+                mService.mJobSchedulerStub.dump(fos.getFD(), pw, args);
+            }
+            pw.flush();
+            return baos.toString();
+        } finally {
+            tempFile.delete();
+        }
+    }
+
+    private int getDumpInternalProtoSize(int filterUid) throws Exception {
+        File tempFile = File.createTempFile("dump_proto", ".bin");
+        try {
+            try (FileOutputStream fos = new FileOutputStream(tempFile)) {
+                mService.dumpInternalProto(fos.getFD(), filterUid);
+                fos.flush();
+            }
+            return (int) tempFile.length();
+        } finally {
+            tempFile.delete();
+        }
     }
 }
