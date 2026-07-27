@@ -1923,9 +1923,10 @@ internal class SelectionTextClassifier(
             userContext.getSystemService(
                 android.view.textclassifier.TextClassificationManager::class.java
             ) ?: return null
+        val packageName = userContext.packageManager?.getNameForUid(hostUid) ?: ""
         val classificationContext =
             android.view.textclassifier.TextClassificationContext.Builder(
-                    context.packageName,
+                    packageName,
                     android.view.textclassifier.TextClassifier.WIDGET_TYPE_UNKNOWN,
                 )
                 .build()
