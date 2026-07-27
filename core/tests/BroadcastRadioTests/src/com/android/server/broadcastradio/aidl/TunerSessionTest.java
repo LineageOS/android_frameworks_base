@@ -21,12 +21,14 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyBoolean;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyInt;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.eq;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.timeout;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.times;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
@@ -984,6 +986,28 @@ public final class TunerSessionTest extends ExtendedRadioMockitoTestCase {
 
         expect.withMessage("Unknown error HAL exception when updating program list")
                 .that(thrown).hasMessageThat().contains("UNKNOWN_ERROR");
+    }
+
+    @Test
+    public void startProgramListUpdates_afterFailure_retries() throws Exception {
+        openAidlClients(/* numClients= */ 1);
+        ProgramList.Filter filter = new ProgramList.Filter(new ArraySet<>(), new ArraySet<>(),
+                /* includeCategories= */ true, /* excludeModifications= */ false);
+
+        // First attempt fails
+        doThrow(new ServiceSpecificException(Result.UNKNOWN_ERROR))
+                .when(mBroadcastRadioMock).startProgramListUpdates(any());
+        assertThrows(ParcelableException.class, () -> {
+            mTunerSessions[0].startProgramListUpdates(filter);
+        });
+
+        // Second attempt with same filter should try again
+        doNothing().when(mBroadcastRadioMock).startProgramListUpdates(any());
+
+        mTunerSessions[0].startProgramListUpdates(filter);
+
+        // Verify that startProgramListUpdates was called twice on the mock
+        verify(mBroadcastRadioMock, times(2)).startProgramListUpdates(any());
     }
 
     @Test

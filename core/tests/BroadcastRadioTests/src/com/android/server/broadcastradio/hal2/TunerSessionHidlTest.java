@@ -27,6 +27,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.eq;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.timeout;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.times;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static org.junit.Assert.assertThrows;
@@ -685,6 +686,29 @@ public final class TunerSessionHidlTest {
 
         mExpect.withMessage("Unknown error HAL exception when updating program list")
                 .that(thrown).hasMessageThat().contains(Result.toString(Result.UNKNOWN_ERROR));
+    }
+
+    @Test
+    public void startProgramListUpdates_afterFailure_retries() throws Exception {
+        openAidlClients(/* numClients= */ 1);
+        ProgramList.Filter aidlFilter = new ProgramList.Filter(new ArraySet<>(), new ArraySet<>(),
+                /* includeCategories= */ true, /* excludeModifications= */ false);
+
+        // First attempt fails
+        doAnswer(invocation -> Result.UNKNOWN_ERROR).when(mHalTunerSessionMock)
+                .startProgramListUpdates(any());
+        assertThrows(ParcelableException.class, () -> {
+            mTunerSessions[0].startProgramListUpdates(aidlFilter);
+        });
+
+        // Second attempt with same filter should try again
+        doAnswer(invocation -> Result.OK).when(mHalTunerSessionMock)
+                .startProgramListUpdates(any());
+
+        mTunerSessions[0].startProgramListUpdates(aidlFilter);
+
+        // Verify that startProgramListUpdates was called twice on the mock
+        verify(mHalTunerSessionMock, times(2)).startProgramListUpdates(any());
     }
 
     @Test

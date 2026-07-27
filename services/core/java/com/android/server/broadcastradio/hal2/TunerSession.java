@@ -254,13 +254,25 @@ final class TunerSession extends ITuner.Stub {
             filter = new ProgramList.Filter(new ArraySet<>(), new ArraySet<>(),
                     /* includeCategories= */ true, /* excludeModifications= */ false);
         }
+        ProgramInfoCache previousCache;
+        ProgramInfoCache newCache = new ProgramInfoCache(filter);
         synchronized (mLock) {
             checkNotClosedLocked();
-            mProgramInfoCache = new ProgramInfoCache(filter);
+            previousCache = mProgramInfoCache;
+            mProgramInfoCache = newCache;
         }
         // Note: RadioModule.onTunerSessionProgramListFilterChanged() must be called without mLock
         // held since it can call getProgramListFilter() and onHalProgramInfoUpdated().
-        mModule.onTunerSessionProgramListFilterChanged(this);
+        try {
+            mModule.onTunerSessionProgramListFilterChanged(this);
+        } catch (RuntimeException ex) {
+            synchronized (mLock) {
+                if (mProgramInfoCache == newCache) {
+                    mProgramInfoCache = previousCache;
+                }
+            }
+            throw ex;
+        }
     }
 
     ProgramList.Filter getProgramListFilter() {
