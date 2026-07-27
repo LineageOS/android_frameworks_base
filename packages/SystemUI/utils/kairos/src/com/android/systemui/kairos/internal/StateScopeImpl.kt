@@ -112,8 +112,9 @@ internal class StateScopeImpl(
                 reenterStateScope(this@StateScopeImpl).run {
                     upstreamMap.mapValues { (k: K, ma: Maybe<Stateful<A>>) ->
                         ma.map { stateful ->
-                            val newName =
-                                nameData.mapName { "$it[key=$k, epoch=$epoch, init=false]" }
+                            val newName = nameData.mapName {
+                                "$it[key=$k, epoch=$epoch, init=false]"
+                            }
                             val newEnd: Events<Maybe<Stateful<A>>> =
                                 eventsByKey[k].skipNextUnsafe(newName + "newEnd")
                             val newScope = childStateScope(newEnd, newName)
@@ -203,10 +204,11 @@ private fun <A> Events<A>.nextOnlyUnsafe(nameData: NameData): Events<A> =
                     constInit(
                         nameData,
                         switchDeferredImplSingle(
-                            nameData,
-                            getStorage = { this@nextOnlyUnsafe.init.connect(this) },
-                            getPatches = { switchOff.init.connect(this) },
-                        ),
+                                nameData,
+                                getStorage = { this@nextOnlyUnsafe.init.connect(this) },
+                                getPatches = { switchOff.init.connect(this) },
+                            )
+                            .demuxed(nameData + "demuxedNOU"),
                     )
                 )
         }

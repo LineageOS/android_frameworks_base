@@ -1333,7 +1333,11 @@ internal fun <A> StateScope.takeUntil(
         events
     } else {
         childStateScope(stop, nameData) {
-                holdState(nameData + "switchedIn", stop.mapCheap { emptyEvents }, events)
+                holdState(
+                        nameData + "switchedIn",
+                        stop.mapCheap(nameData + "switchOff") { emptyEvents },
+                        events,
+                    )
                     .switchEvents(nameData)
             }
             .defer()

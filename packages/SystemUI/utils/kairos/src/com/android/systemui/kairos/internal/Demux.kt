@@ -50,7 +50,7 @@ internal class DemuxNode<W, K, A>(
             }
         }
 
-    override fun schedule(logIndent: Int, evalScope: EvalScope) =
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
         logDuration(logIndent, { "DemuxNode.schedule" }) {
             val upstreamResult =
                 logDuration({ "upstream.getPushEvent" }) {
@@ -64,6 +64,7 @@ internal class DemuxNode<W, K, A>(
                 }
             }
         }
+    }
 
     override fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
         branchNodeByKey.forEach { _, branchNode ->
@@ -226,9 +227,9 @@ internal class DemuxNode<W, K, A>(
     }
 }
 
-internal fun <K, A> demuxImpl(
+internal inline fun <K, A> demuxImpl(
     nameData: NameData,
-    upstream: EvalScope.() -> EventsImpl<Map<K, A>>,
+    crossinline upstream: EvalScope.() -> EventsImpl<Map<K, A>>,
     numKeys: Int?,
 ): DemuxImpl<K, A> =
     DemuxImpl(

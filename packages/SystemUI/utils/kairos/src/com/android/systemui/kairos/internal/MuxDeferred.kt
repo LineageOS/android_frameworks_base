@@ -47,19 +47,21 @@ internal class MuxDeferredNode<W, K, V, R>(
 
     override fun visit(logIndent: Int, evalScope: EvalScope) {
         if (lifecycle.lifecycleState is MuxLifecycleState.Dead) return
-        check(epoch < evalScope.epoch) { "node unexpectedly visited multiple times in transaction" }
         logDuration(logIndent, { "MuxDeferred[$nameData].visit" }) {
             if (depthTracker.isDirty()) {
                 logDuration(getPrefix = { "compactDownstream" }, start = false) {
                     depthTracker.applyChanges(
                         evalScope,
                         evalScope.scheduler,
-                        downstreamSet,
+                        downstream,
                         owner = this@MuxDeferredNode,
                     )
                 }
             }
             if (upstreamData.isNotEmpty()) {
+                check(epoch < evalScope.epoch) {
+                    "node unexpectedly visited multiple times in transaction"
+                }
                 val result: R
                 logDuration(getPrefix = { "copying upstream data" }, start = false) {
                     result = evalScope.combiner(upstreamData)
@@ -67,12 +69,14 @@ internal class MuxDeferredNode<W, K, V, R>(
                 }
                 logDuration({ "scheduleDownstream" }) {
                     transactionCache.put(evalScope, result)
-                    if (!scheduleAll(currentLogIndent, downstreamSet, evalScope)) {
-                        evalScope.scheduleDeactivation(this@MuxDeferredNode)
-                    }
+                    downstream?.schedule(currentLogIndent, evalScope)
                 }
             }
         }
+    }
+
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
+        scheduleMover(logIndent, evalScope)
     }
 
     override fun die(evalScope: EvalScope) {
@@ -88,12 +92,23 @@ internal class MuxDeferredNode<W, K, V, R>(
         downstreamSet.removeMuxMover(this)
     }
 
+    override fun removeIndirectUpstream(
+        scheduler: Scheduler,
+        depth: Int,
+        indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+    ) {
+        removeIndirectPatchNode(scheduler, indirectSet)
+    }
+
+    override fun removeDirectUpstream(scheduler: Scheduler, depth: Int) {
+        removeDirectPatchNode(scheduler)
+    }
+
     private fun compactIfNeeded(evalScope: EvalScope) {
         depthTracker.propagateChanges(evalScope.compactor, this)
     }
 
     override fun doDeactivate(evalScope: EvalScope) {
-        check(downstreamSet.isEmpty()) { "cannot deactivate a node with downstreams" }
         // Update lifecycle
         if (lifecycle.lifecycleState !is MuxLifecycleState.Active) return
         check(!depthTracker.isDirty()) { "cannot deactivate with dirty depth tracker" }
