@@ -28,6 +28,8 @@ import com.android.systemui.keyguard.DismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState.ALTERNATE_BOUNCER
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.log.dagger.DeviceEntryOverlayTableLog
+import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import dagger.Lazy
 import dagger.assisted.AssistedFactory
@@ -46,6 +48,7 @@ import kotlinx.coroutines.launch
 class AlternateBouncerViewModel
 @AssistedInject
 constructor(
+    @param:DeviceEntryOverlayTableLog private val tableLogBuffer: TableLogBuffer,
     private val keyguardViewController: KeyguardViewController,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val dismissCallbackRegistry: DismissCallbackRegistry,
@@ -53,7 +56,7 @@ constructor(
     private val primaryBouncerInteractor: PrimaryBouncerInteractor,
     deviceEntryBiometricsAllowedInteractor: DeviceEntryBiometricsAllowedInteractor,
     deviceEntryFaceAuthInteractor: SystemUIDeviceEntryFaceAuthInteractor,
-) : HydratedActivatable(), DeviceEntryOverlayViewModel {
+) : HydratedActivatable(tableLogBuffer = tableLogBuffer), DeviceEntryOverlayViewModel {
 
     // When we're fully transitioned to the AlternateBouncer, the alpha of the scrim should be:
     private val alternateBouncerScrimAlpha = .66f

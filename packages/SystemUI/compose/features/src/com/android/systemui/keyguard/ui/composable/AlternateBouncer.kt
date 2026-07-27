@@ -58,8 +58,8 @@ import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerDependencies
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerMessageAreaViewModel
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerUdfpsIconViewModel
+import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerViewModel
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryOverlayViewModel
-import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.log.TouchHandlingViewLogger
 import com.android.systemui.res.R
 import dagger.Lazy
@@ -98,6 +98,7 @@ constructor(
         coroutineContext: CoroutineContext,
     ) {
         AlternateBouncerContent(
+            alternateBouncerViewModel = viewModel as AlternateBouncerViewModel,
             alternateBouncerDependencies = alternateBouncerDependencies,
             modifier = modifier,
             coroutineContext = coroutineContext,
@@ -107,18 +108,11 @@ constructor(
 
 @Composable
 fun AlternateBouncerContent(
+    alternateBouncerViewModel: AlternateBouncerViewModel,
     alternateBouncerDependencies: AlternateBouncerDependencies,
     modifier: Modifier = Modifier,
     coroutineContext: CoroutineContext,
 ) {
-    val alternateBouncerViewModel =
-        rememberViewModel(
-            traceName = "AlternateBouncerViewModel",
-            coroutineContext = coroutineContext,
-        ) {
-            alternateBouncerDependencies.viewModelFactory.create()
-        }
-
     val udfpsIconLocation by
         alternateBouncerDependencies.udfpsIconViewModel.iconLocation.collectAsStateHelper(
             initial = null,

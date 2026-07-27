@@ -17,6 +17,7 @@
 package com.android.systemui.lifecycle
 
 import androidx.compose.runtime.State
+import com.android.systemui.log.table.TableLogBuffer
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
@@ -37,9 +38,14 @@ abstract class HydratedActivatable(
     /** Enable this to use [enqueueOnActivatedScope] */
     val enableEnqueuedActivations: Boolean = false,
     traceName: String? = null,
+    tableLogBuffer: TableLogBuffer? = null,
 ) : Activatable {
 
-    private val hydrator = Hydrator(traceName ?: "${this::class.simpleName}.hydrator")
+    private val hydrator =
+        Hydrator(
+            traceName = traceName ?: "${this::class.simpleName}.hydrator",
+            tableLogBuffer = tableLogBuffer,
+        )
 
     private var requestChannel: Channel<suspend () -> Unit>? = null
 

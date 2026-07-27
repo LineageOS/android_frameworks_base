@@ -24,10 +24,12 @@ import com.android.systemui.keyguard.dismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.statusbar.phone.statusBarKeyguardViewManager
 
 val Kosmos.alternateBouncerViewModel by Fixture {
     AlternateBouncerViewModel(
+        tableLogBuffer = logcatTableLogBuffer(this, "AlternateBouncerViewModel"),
         keyguardViewController = statusBarKeyguardViewManager,
         keyguardTransitionInteractor = keyguardTransitionInteractor,
         dismissCallbackRegistry = dismissCallbackRegistry,
