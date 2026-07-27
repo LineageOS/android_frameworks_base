@@ -40,7 +40,9 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -69,8 +71,8 @@ import kotlinx.coroutines.flow.onStart
  *   invoked on.
  * @param block The block of code that should be run when the view becomes attached. It can end up
  *   being invoked multiple times if the view is reattached after being detached.
- * @param assertOnUiThread In general, callers should always be on the UI thread. However, in
- *   some rare cases views are inflated on a background thread. If the caller knows that the view is
+ * @param assertOnUiThread In general, callers should always be on the UI thread. However, in some
+ *   rare cases views are inflated on a background thread. If the caller knows that the view is
  *   freshly inflated, they can choose to skip this assertion.
  * @return A [DisposableHandle] to invoke when the caller of the function destroys its [View] and is
  *   no longer interested in the [block] being run the next time its attached. Calling this is not
@@ -106,8 +108,7 @@ public fun View.repeatWhenAttached(
                         view = view,
                         coroutineContext = lifecycleCoroutineContext,
                         block = block,
-                        useSeparateThreadUnsafe =
-                            !assertOnUiThread || view.isSeparateUiThread(),
+                        useSeparateThreadUnsafe = !assertOnUiThread || view.isSeparateUiThread(),
                     )
             }
 
@@ -124,8 +125,7 @@ public fun View.repeatWhenAttached(
                 view = view,
                 coroutineContext = lifecycleCoroutineContext,
                 block = block,
-                useSeparateThreadUnsafe =
-                    !assertOnUiThread || view.isSeparateUiThread(),
+                useSeparateThreadUnsafe = !assertOnUiThread || view.isSeparateUiThread(),
             )
     }
 
@@ -156,11 +156,21 @@ private fun createLifecycleOwnerAndRun(
     block: suspend LifecycleOwner.(View) -> Unit,
     useSeparateThreadUnsafe: Boolean = false,
 ): ViewLifecycleOwner {
-    return ViewLifecycleOwner(view, useSeparateThreadUnsafe).apply {
+    return ViewLifecycleOwner(view, useSeparateThreadUnsafe, coroutineContext).apply {
         onCreate()
-        // TODO(b/370595466): Refactor to support installing CoroutineTracingContext on the
-        //                    top-level CoroutineScope used as the lifecycleScope
-        lifecycleScope.launch(context = coroutineContext) { block(view) }
+        if (useSeparateThreadUnsafe) {
+            // androidx's lifecycleScope registers the lifecycle observer hardcoding the
+            // Main.immediate dispatcher, so from a background thread the registration can be
+            // delayed (e.g. while the main thread is busy). If the lifecycle turns to DESTROYED in
+            // the meantime we lose the event and the scope is never cancelled, leaking the block
+            // (see b/528692876). Launch on the owner's own [coroutineScope] instead.
+            // TODO(b/505277472): change sysuiLifecycleScope to support separate threads directly.
+            coroutineScope.launch { block(view) }
+        } else {
+            // TODO(b/370595466): Refactor to support installing CoroutineTracingContext on the
+            //                    top-level CoroutineScope used as the lifecycleScope
+            lifecycleScope.launch(context = coroutineContext) { block(view) }
+        }
     }
 }
 
@@ -189,8 +199,24 @@ private fun createLifecycleOwnerAndRun(
  * └───────────────┴───────────────────┴──────────────┴─────────────────┘
  * ```
  */
-public class ViewLifecycleOwner(private val view: View, useSeparateThreadUnsafe: Boolean = false) :
-    LifecycleOwner {
+public class ViewLifecycleOwner(
+    private val view: View,
+    private val useSeparateThreadUnsafe: Boolean = false,
+    private val coroutineContext: CoroutineContext = EmptyCoroutineContext,
+) : LifecycleOwner {
+
+    /**
+     * CoroutineScope bound to the thread that drives this owner, torn down deterministically in
+     * [onDestroy] on that same thread.
+     *
+     * Needed because androidx's [lifecycleScope] registers its auto-cancel observer on the main
+     * thread ([Dispatchers.Main.immediate]). For an owner driven off the main thread this races:
+     * the observer registration can be delayed on the main thread while the [ON_DESTROY] event
+     * arrives earlier, so the auto-cancel never fires and the block leaks (see b/528692876).
+     */
+    internal val coroutineScope: CoroutineScope by lazy {
+        CoroutineScope(SupervisorJob() + coroutineContext)
+    }
 
     private val windowVisibleListener =
         ViewTreeObserver.OnWindowVisibilityChangeListener { updateState() }
@@ -228,6 +254,11 @@ public class ViewLifecycleOwner(private val view: View, useSeparateThreadUnsafe:
         }
         observer = null
         registry.currentState = Lifecycle.State.DESTROYED
+        if (useSeparateThreadUnsafe) {
+            // Cancel on the owner's own thread; see [coroutineScope] for why we don't rely on
+            // lifecycleScope's main-bound auto-cancel.
+            coroutineScope.cancel()
+        }
     }
 
     public override val lifecycle: Lifecycle
@@ -341,9 +372,7 @@ public enum class WindowLifecycleState {
 private fun View.assertOnUiThread() {
     val h = this.handler
     if (h != null) {
-        check(Looper.myLooper() == h.looper) {
-            "Expected to be called on the view's UI thread"
-        }
+        check(Looper.myLooper() == h.looper) { "Expected to be called on the view's UI thread" }
     } else {
         Assert.isMainThread()
     }
