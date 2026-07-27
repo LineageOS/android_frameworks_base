@@ -14606,7 +14606,6 @@ package android.content.pm {
   }
 
   @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudget implements android.os.Parcelable {
-    method public long calculateBudgetInBytes(@Nullable android.view.WindowMetrics);
     method public int describeContents();
     method public long getAdditionalBytesPerDisplayPixel();
     method public long getAdditionalMbPerDensity();
