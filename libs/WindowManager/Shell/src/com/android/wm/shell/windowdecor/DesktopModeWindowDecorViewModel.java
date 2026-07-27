@@ -2271,7 +2271,16 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             if (decoration == null) return;
             final boolean isVeilLess = DesktopModeUtils.isVeilLessResizeAnimationEnabled(
                     mContext, change.getTaskInfo(), mDesktopConfig);
-            if (!isVeilLess || change.getSnapshot() == null) {
+            final boolean sizeChanged =
+                    change.getStartAbsBounds().width() != change.getEndAbsBounds().width()
+                    || change.getStartAbsBounds().height() != change.getEndAbsBounds().height();
+            // Show the solid resize veil if:
+            // 1. The app is not veil-less enabled (we keep the existing solid veil).
+            // 2. The size actually changed during the transition, but we don't have a snapshot to
+            //    perform a veil-less animation.
+            // If the size is unchanged (e.g. repositioning a snapped window to the opposite side),
+            // we bypass the veil for veil-less enabled apps and do a live-leash slide animation.
+            if (!isVeilLess || (sizeChanged && change.getSnapshot() == null)) {
                 decoration.showResizeVeil(t, bounds);
             }
             decoration.setAnimatingTaskResizeOrReposition(true);
