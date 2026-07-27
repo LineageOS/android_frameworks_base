@@ -27,7 +27,6 @@ import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.app.Service;
 import android.content.Intent;
-import android.os.Binder;
 import android.os.IBinder;
 import android.os.OutcomeReceiver;
 import android.os.Process;
@@ -75,7 +74,15 @@ public abstract class EgressReceiverService extends Service {
                     }
 
                     getMainExecutor().execute(() -> {
-                        dispatchRequest(request, callback);
+                        try {
+                            dispatchRequest(request, callback);
+                        } catch (Exception e) {
+                            try {
+                                callback.onError(new PccEgressException(ERROR_UNKNOWN));
+                            } catch (RemoteException re) {
+                                Log.e(TAG, "Failed to return error callback", re);
+                            }
+                        }
                     });
                 }
             };

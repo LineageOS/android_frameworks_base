@@ -10917,9 +10917,9 @@ package android.app.privatecompute {
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class PccEgressException extends Exception implements android.os.Parcelable {
     ctor public PccEgressException(int);
-    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
-    ctor public PccEgressException(int, @Nullable String);
-    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable String, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @NonNull android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
+    ctor public PccEgressException(int, @NonNull String);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @NonNull String, @NonNull android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
     method public int describeContents();
     method @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") @Nullable public android.app.privatecompute.PccEgressException.SensitiveCategoryInfo getSensitiveCategoryInfo();
     method public int getStatusCode();
