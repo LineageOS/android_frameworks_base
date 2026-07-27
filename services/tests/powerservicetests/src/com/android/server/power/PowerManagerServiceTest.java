@@ -1604,19 +1604,52 @@ public class PowerManagerServiceTest {
 
     @Test
     @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testAcquireWakeLock_notRestrictedPccUID_doesNotIgnore() {
+        createService();
+        startSystem();
+
+        final IBinder lock = new Binder();
+        final String packageName = "com.not.restricted.pcc";
+
+        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), any()))
+                .thenReturn(false);
+
+        clearInvocations(mNativeWrapperMock);
+        mService.getBinderServiceInstance().acquireWakeLock(lock,
+                PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
+                Display.INVALID_DISPLAY, null);
+
+        verify(mNativeWrapperMock).nativeAcquireSuspendBlocker(anyString());
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
     public void testUpdateWakeLockCallback_restrictedPccUID_silentlyIgnored() {
         createService();
         startSystem();
 
         final IBinder lock = new Binder();
+        final String packageName = "com.restricted.pcc";
 
-        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), eq(null)))
+        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), any()))
                 .thenReturn(true);
 
+        // We acquire the wake lock first so that the lock is in the registry.
+        mService.getBinderServiceInstance().acquireWakeLock(lock,
+                PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
+                Display.INVALID_DISPLAY, null);
+
         IWakeLockCallback callback = mock(IWakeLockCallback.class);
-        // This should silently return instead of throwing IllegalArgumentException
-        // ("Wake lock not active") which happens normally if the lock is not found.
+        final IBinder callbackBinder = mock(Binder.class);
+        when(callback.asBinder()).thenReturn(callbackBinder);
+
+        clearInvocations(mNotifierMock);
         mService.getBinderServiceInstance().updateWakeLockCallback(lock, callback);
+
+        verify(mNotifierMock, never()).onWakeLockChanging(anyInt(), anyString(), anyString(),
+                anyInt(), anyInt(), any(), any(), any(),
+                anyInt(), anyString(), anyString(), anyInt(), anyInt(), any(), any(),
+                any(), anyBoolean(), anyBoolean(), anyInt());
     }
 
     @Test
@@ -1636,10 +1669,45 @@ public class PowerManagerServiceTest {
                 Display.INVALID_DISPLAY, null);
 
         IWakeLockCallback callback = mock(IWakeLockCallback.class);
-        // Since the flag is disabled, the restricted check bypass will be skipped.
-        // It falls through, successfully finds it in the local registry, and updates it.
-        // Because the lock is found, this won't throw an IllegalArgumentException.
+        final IBinder callbackBinder = mock(Binder.class);
+        when(callback.asBinder()).thenReturn(callbackBinder);
+
+        clearInvocations(mNotifierMock);
         mService.getBinderServiceInstance().updateWakeLockCallback(lock, callback);
+
+        verify(mNotifierMock).onWakeLockChanging(anyInt(), eq("wakelock1"), eq(packageName),
+                anyInt(), anyInt(), any(), any(), any(),
+                anyInt(), eq("wakelock1"), eq(packageName), anyInt(), anyInt(), any(), any(),
+                same(callback), anyBoolean(), anyBoolean(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testUpdateWakeLockCallback_notRestrictedPccUID_doesNotIgnore() {
+        createService();
+        startSystem();
+
+        final IBinder lock = new Binder();
+        final String packageName = "com.not.restricted.pcc";
+
+        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), any()))
+                .thenReturn(false);
+
+        mService.getBinderServiceInstance().acquireWakeLock(lock,
+                PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
+                Display.INVALID_DISPLAY, null);
+
+        IWakeLockCallback callback = mock(IWakeLockCallback.class);
+        final IBinder callbackBinder = mock(Binder.class);
+        when(callback.asBinder()).thenReturn(callbackBinder);
+
+        clearInvocations(mNotifierMock);
+        mService.getBinderServiceInstance().updateWakeLockCallback(lock, callback);
+
+        verify(mNotifierMock).onWakeLockChanging(anyInt(), eq("wakelock1"), eq(packageName),
+                anyInt(), anyInt(), any(), any(), any(),
+                anyInt(), eq("wakelock1"), eq(packageName), anyInt(), anyInt(), any(), any(),
+                same(callback), anyBoolean(), anyBoolean(), anyInt());
     }
 
     @Test
@@ -1688,19 +1756,51 @@ public class PowerManagerServiceTest {
 
     @Test
     @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testReleaseWakeLock_notRestrictedPccUID_doesNotIgnore() {
+        createService();
+        startSystem();
+
+        // We must successfully acquire a wake lock first so releaseWakeLockInternal finds it
+        final IBinder lock = new Binder();
+        final String packageName = "com.not.restricted.pcc";
+
+        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), any()))
+                .thenReturn(false);
+
+        mService.getBinderServiceInstance().acquireWakeLock(lock,
+                PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
+                Display.INVALID_DISPLAY, null);
+
+        clearInvocations(mNativeWrapperMock);
+        mService.getBinderServiceInstance().releaseWakeLock(lock, 0 /* flags */);
+
+        verify(mNativeWrapperMock).nativeReleaseSuspendBlocker(anyString());
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
     public void testUpdateWakeLockWorkSource_restrictedPccUID_silentlyIgnored() {
         createService();
         startSystem();
 
         final IBinder lock = new Binder();
+        final String packageName = "com.restricted.pcc";
 
-        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), eq(null)))
+        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), any()))
                 .thenReturn(true);
 
-        // This should silently return instead of throwing IllegalArgumentException
-        // ("Wake lock not active") which happens normally if the lock is not found.
+        mService.getBinderServiceInstance().acquireWakeLock(lock,
+                PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
+                Display.INVALID_DISPLAY, null);
+
+        clearInvocations(mNotifierMock);
         mService.getBinderServiceInstance()
                 .updateWakeLockWorkSource(lock, new WorkSource(), "hist");
+
+        verify(mNotifierMock, never()).onWakeLockChanging(anyInt(), anyString(), anyString(),
+                anyInt(), anyInt(), any(), any(), any(),
+                anyInt(), anyString(), anyString(), anyInt(), anyInt(), any(), any(),
+                any(), anyBoolean(), anyBoolean(), anyInt());
     }
 
     @Test
@@ -1719,10 +1819,42 @@ public class PowerManagerServiceTest {
                 PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
                 Display.INVALID_DISPLAY, null);
 
-        // Since the flag is disabled, it will correctly fall through, find the lock,
-        // and update the work source natively without throwing IllegalArgumentException.
+        clearInvocations(mNotifierMock);
+        WorkSource newWorkSource = new WorkSource(4321);
         mService.getBinderServiceInstance()
-                .updateWakeLockWorkSource(lock, new WorkSource(), "hist");
+                .updateWakeLockWorkSource(lock, newWorkSource, "hist");
+
+        verify(mNotifierMock).onWakeLockChanging(anyInt(), eq("wakelock1"), eq(packageName),
+                anyInt(), anyInt(), any(), any(), any(),
+                anyInt(), eq("wakelock1"), eq(packageName), anyInt(), anyInt(), eq(newWorkSource),
+                any(), any(), anyBoolean(), anyBoolean(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testUpdateWakeLockWorkSource_notRestrictedPccUID_doesNotIgnore() {
+        createService();
+        startSystem();
+
+        final IBinder lock = new Binder();
+        final String packageName = "com.not.restricted.pcc";
+
+        when(mPccSandboxManagerInternalMock.isRestrictedPccUid(anyInt(), any()))
+                .thenReturn(false);
+
+        mService.getBinderServiceInstance().acquireWakeLock(lock,
+                PowerManager.PARTIAL_WAKE_LOCK, "wakelock1", packageName, null, "history1",
+                Display.INVALID_DISPLAY, null);
+
+        clearInvocations(mNotifierMock);
+        WorkSource newWorkSource = new WorkSource(4321);
+        mService.getBinderServiceInstance()
+                .updateWakeLockWorkSource(lock, newWorkSource, "hist");
+
+        verify(mNotifierMock).onWakeLockChanging(anyInt(), eq("wakelock1"), eq(packageName),
+                anyInt(), anyInt(), any(), any(), any(),
+                anyInt(), eq("wakelock1"), eq(packageName), anyInt(), anyInt(), eq(newWorkSource),
+                any(), any(), anyBoolean(), anyBoolean(), anyInt());
     }
 
     @Test
