@@ -1382,7 +1382,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
     /**
      * Returns the name of this animator for debugging purposes.
      */
-    String getNameForTrace() {
+    @Hide
+    public String getNameForTrace() {
         if (mTraceName != null) {
             return mTraceName;
         }

@@ -34,6 +34,17 @@ flag {
 }
 
 flag {
+    name: "animation_leak_detection"
+    namespace: "toolkit"
+    description: "Enables detection and tracing of long-running or leaked animation "
+      "frame callbacks in AnimationHandler."
+    bug: "534765483"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "sensitive_content_app_protection_api"
   is_exported: true
   namespace: "permissions"
