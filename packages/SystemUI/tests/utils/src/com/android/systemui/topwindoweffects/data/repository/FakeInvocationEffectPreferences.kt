@@ -124,7 +124,7 @@ class FakeInvocationEffectPreferences : InvocationEffectPreferences {
 
 private class FakeSharedPreferences : SharedPreferences {
 
-    private var map = mutableMapOf<String, String>()
+    private val map = mutableMapOf<String, String>()
     private val editor = Editor(map)
 
     override fun getAll(): MutableMap<String, *> {
