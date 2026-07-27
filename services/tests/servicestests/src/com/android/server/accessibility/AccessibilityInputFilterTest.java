@@ -761,4 +761,44 @@ public class AccessibilityInputFilterTest {
         downEvent.recycle();
         moveEvent.recycle();
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_KEY_EVENT_STREAM_USE_DEFAULT_DISPLAY_ID)
+    public void testOnInputEvent_keyEventOnSecondaryDisplay_withFlagEnabled_usesDefaultDisplay() {
+        AccessibilityInputFilter spyFilter = spy(mA11yInputFilter);
+        doNothing().when(spyFilter).sendInputEvent(any(), anyInt());
+        spyFilter.onInstalled();
+        spyFilter.setUserAndEnabledFeatures(0, FLAG_FEATURE_FILTER_KEY_EVENTS);
+        EventStreamTransformation mockHandler = mock(EventStreamTransformation.class);
+        mEventHandler.put(DEFAULT_DISPLAY, mockHandler);
+
+        final KeyEvent event = new KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A, 0, 0);
+        event.setDisplayId(SECOND_DISPLAY);
+        event.setSource(InputDevice.SOURCE_KEYBOARD);
+        spyFilter.onInputEvent(event, FLAG_PASS_TO_USER);
+
+        // Event should be routed to DEFAULT_DISPLAY handler, not immediately passed on
+        verify(mockHandler).onKeyEvent(eq(event), eq(FLAG_PASS_TO_USER));
+        verify(spyFilter, never()).sendInputEvent(any(), anyInt());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_KEY_EVENT_STREAM_USE_DEFAULT_DISPLAY_ID)
+    public void testOnInputEvent_keyEventOnSecondaryDisplay_withFlagDisabled_bypassesFilter() {
+        AccessibilityInputFilter spyFilter = spy(mA11yInputFilter);
+        doNothing().when(spyFilter).sendInputEvent(any(), anyInt());
+        spyFilter.onInstalled();
+        spyFilter.setUserAndEnabledFeatures(0, FLAG_FEATURE_FILTER_KEY_EVENTS);
+        EventStreamTransformation mockHandler = mock(EventStreamTransformation.class);
+        mEventHandler.put(DEFAULT_DISPLAY, mockHandler);
+
+        final KeyEvent event = new KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A, 0, 0);
+        event.setDisplayId(SECOND_DISPLAY);
+        event.setSource(InputDevice.SOURCE_KEYBOARD);
+        spyFilter.onInputEvent(event, FLAG_PASS_TO_USER);
+
+        // Event should bypass the handler DEFAULT_DISPLAY and immediately pass to user
+        verify(mockHandler, never()).onKeyEvent(any(), anyInt());
+        verify(spyFilter).sendInputEvent(eq(event), eq(FLAG_PASS_TO_USER));
+    }
 }

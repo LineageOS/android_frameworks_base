@@ -226,6 +226,16 @@ flag {
 }
 
 flag {
+    name: "key_event_stream_use_default_display_id"
+    namespace: "accessibility"
+    description: "Use the event stream belonging to DEFAULT_DISPLAY displayId for all KeyEvents."
+    bug: "514448843"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "manager_lifecycle_user_change"
     namespace: "accessibility"
     description: "Use A11yManagerService's Lifecycle to change users, instead of listening for user changed events."
