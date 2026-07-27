@@ -143,6 +143,14 @@ flag {
 }
 
 flag {
+    namespace: "windowing_sdk"
+    name: "wellbeing_confirm_with_speedbump_intent"
+    is_exported: true
+    description: "Exposes the ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP intent action as a SystemApi."
+    bug: "538497494"
+}
+
+flag {
     namespace: "accessibility"
     name: "can_control_touch_mode_api"
     is_exported: true

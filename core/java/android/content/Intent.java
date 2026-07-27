@@ -803,7 +803,9 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * Activity Action: Confirm an action with the system's wellbeing app using a speedbump.
      */
-    @Hide
+    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_WELLBEING_CONFIRM_WITH_SPEEDBUMP_INTENT)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP =
             "android.intent.action.WELLBEING_CONFIRM_WITH_SPEEDBUMP";
 
