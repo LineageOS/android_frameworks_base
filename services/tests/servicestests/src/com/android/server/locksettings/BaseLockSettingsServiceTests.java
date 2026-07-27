@@ -462,8 +462,12 @@ public abstract class BaseLockSettingsServiceTests {
     }
 
     protected LockscreenCredential newPattern(String pattern) {
-        return LockscreenCredential.createPattern(LockPatternUtils.byteArrayToPattern(
-                pattern.getBytes()));
+        return LockscreenCredential.createPattern(
+                LockPatternUtils.byteArrayToPattern(pattern.getBytes()));
+    }
+
+    protected LockscreenCredential newUnifiedProfilePassword(String password) {
+        return LockscreenCredential.createUnifiedProfilePassword(password.getBytes());
     }
 
     protected LockscreenCredential nonePassword() {

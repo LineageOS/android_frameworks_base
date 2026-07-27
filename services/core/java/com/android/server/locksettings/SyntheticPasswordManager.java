@@ -19,11 +19,13 @@ package com.android.server.locksettings;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_NONE;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD_OR_PIN;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
+import static com.android.internal.widget.LockPatternUtils.CURRENT_LSKF_BASED_PROTECTOR_ID_KEY;
 import static com.android.internal.widget.LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
 import static com.android.internal.widget.LockPatternUtils.USER_FRP;
 import static com.android.internal.widget.LockPatternUtils.USER_REPAIR_MODE;
 import static com.android.internal.widget.LockPatternUtils.isSpecialUserId;
 import static com.android.internal.widget.LockPatternUtils.pinOrPasswordQualityToCredentialType;
+import static com.android.internal.widget.PreviousLockscreenCredentialStatus.STATUS_ACTIVE;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.encryptProfilePassword;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.removeKeystoreProfileKey;
 
@@ -939,20 +941,59 @@ class SyntheticPasswordManager {
         throw new IllegalStateException("Run out of weaver slots.");
     }
 
+    private long getCurrentLskfBasedProtectorId(int userId) {
+        return mStorage.getLong(CURRENT_LSKF_BASED_PROTECTOR_ID_KEY, NULL_PROTECTOR_ID, userId);
+    }
+
+    /**
+     * Determine the previous protector to use for a new LSKF-based protector. If one exists and is
+     * active, provide it. Otherwise, return null.
+     */
+    private PreviousLskfBasedProtectorData getActivePrevProtectorData(
+            long currentProtectorId, int userId) {
+        PreviousLskfBasedProtectorData prevProtectorData =
+                loadPreviousLskfBasedProtectorData(currentProtectorId, userId);
+        if (prevProtectorData == null || prevProtectorData.status != STATUS_ACTIVE) {
+            return null;
+        }
+
+        return prevProtectorData;
+    }
+
+    /**
+     * Provides both the new and previous protector IDs for a created LSKF-based protector.
+     *
+     * @param newProtectorId The ID of the created protector.
+     * @param previousProtectorId The ID of the created protector's previous protector. May be
+     *     {@link #NULL_PROTECTOR_ID} if the new protector is not eligible for a previous protector.
+     */
+    record CreatedLskfBasedProtectorIds(long newProtectorId, long previousProtectorId) {}
+
     /**
      * Creates a protector that protects the user's SP with the given LSKF (which may be empty).
      *
      * <p>This method only creates a new protector that isn't referenced by anything; it doesn't
      * handle any higher-level tasks involved in changing the LSKF.
      *
-     * @return the ID of the new protector
+     * @param gatekeeper The gatekeeper service to use if the protector cannot use Weaver, or if the
+     *     user is a child profile with tied lock.
+     * @param credential The LSKF to protect the SP.
+     * @param sp The user's synthetic password.
+     * @param userId The ID of the user.
+     * @param setupPrevCred Whether to attempt to set up a previous protector for the new protector.
+     * @param preservePrevCred Whether to preserve the current LSKF-based protector's previous
+     *     protector for the new protector. Only has effect when setupPrevCred is true.
+     * @return the ID of the new protector and the ID of the previous protector, if any. See {@link
+     *     CreatedLskfBasedProtectorIds} for details.
      * @throws IllegalStateException on failure
      */
-    public long createLskfBasedProtector(
+    public CreatedLskfBasedProtectorIds createLskfBasedProtector(
             IGateKeeperService gatekeeper,
             LockscreenCredential credential,
             SyntheticPassword sp,
-            int userId) {
+            int userId,
+            boolean setupPrevCred,
+            boolean preservePrevCred) {
         long newProtectorId = generateProtectorId();
         int pinLength = derivePinLength(credential.size(), credential.isPin(), userId);
         // There's no need to store password data about an empty LSKF.
@@ -972,10 +1013,21 @@ class SyntheticPasswordManager {
             weaver = getWeaverService();
         }
         boolean success = false;
+        long previousProtectorId = NULL_PROTECTOR_ID;
         try {
             if (weaver != null) {
                 protectorSecret =
                         setupWeaverSlotForLskf(weaver, stretchedLskf, newProtectorId, userId, pwd);
+                if (!credential.isNone()
+                        && !credential.isUnifiedProfilePassword()
+                        && setupPrevCred) {
+                    // Only support tracking previous credentials for Weaver-backed LSKF protectors.
+                    // LSS does not support atomic cutovers of the current LSKF-based protector to a
+                    // new Gatekeeper-backed LSKF.
+                    previousProtectorId =
+                            savePreviousProtectorDataIfNeeded(
+                                    newProtectorId, userId, preservePrevCred);
+                }
             } else {
                 protectorSecret =
                         setupGatekeeperAndSecdiscardableForLskf(
@@ -1032,7 +1084,70 @@ class SyntheticPasswordManager {
                 destroyLskfBasedProtector(newProtectorId, userId);
             }
         }
-        return newProtectorId;
+        return new CreatedLskfBasedProtectorIds(newProtectorId, previousProtectorId);
+    }
+
+    private long savePreviousProtectorDataIfNeeded(
+            long newProtectorId, int userId, boolean preservePrevCred) {
+        // Child profiles are not eligible for storing previous protectors.
+        UserInfo userInfo = mUserManager.getUserInfo(userId);
+        if (userInfo != null && userInfo.isProfile()) {
+            Slogf.i(
+                    TAG,
+                    "User %d is a profile user, not setting a previous protector for new "
+                            + "protector %016x",
+                    userId,
+                    newProtectorId);
+            return NULL_PROTECTOR_ID;
+        }
+        try {
+            long currentProtectorId = getCurrentLskfBasedProtectorId(userId);
+            int currentCredentialType = getCredentialType(currentProtectorId, userId);
+            if (currentCredentialType == LockPatternUtils.CREDENTIAL_TYPE_NONE) {
+                Slogf.i(
+                        TAG,
+                        "Protector %016x is a none credential, not setting previous "
+                                + "protector for user %d, new protector %016x",
+                        currentProtectorId,
+                        userId,
+                        newProtectorId);
+                return NULL_PROTECTOR_ID;
+            }
+            PreviousLskfBasedProtectorData prevProtectorData = null;
+            if (preservePrevCred) {
+                prevProtectorData = getActivePrevProtectorData(currentProtectorId, userId);
+            }
+            if (prevProtectorData == null) {
+                // Snapshot the protector's credential type so that it is tracked with the new
+                // protector even after expiration of the previous credential.
+                Slogf.i(
+                        TAG,
+                        "Setting previous LSKF-based protector %016x "
+                                + "for user %d, new protector %016x",
+                        currentProtectorId,
+                        userId,
+                        newProtectorId);
+                prevProtectorData =
+                        new PreviousLskfBasedProtectorData(
+                                currentProtectorId,
+                                currentCredentialType,
+                                STATUS_ACTIVE,
+                                mSystemTime.get(),
+                                Duration.ZERO);
+            } else {
+                Slogf.i(
+                        TAG,
+                        "Keeping previous LSKF-based protector %016x "
+                                + "for user %d, new protector %016x",
+                        prevProtectorData.protectorId(),
+                        userId,
+                        newProtectorId);
+            }
+            savePreviousLskfBasedProtectorData(prevProtectorData, newProtectorId, userId);
+            return prevProtectorData.protectorId();
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to write previous protector file", e);
+        }
     }
 
     /**
