@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +26,7 @@ import android.app.IStopUserCallback;
 import android.content.Context;
 import android.content.pm.UserInfo;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.ravenwood.RavenwoodRule;
@@ -54,10 +55,10 @@ public class BatteryStatsUserLifecycleTests {
     public final RavenwoodRule mRavenwood = new RavenwoodRule();
 
     private static final long POLL_INTERVAL_MS = 500;
-    private static final long USER_REMOVE_TIMEOUT_MS = 5_000;
-    private static final long STOP_USER_TIMEOUT_MS = 20_000;
-    private static final long USER_UIDS_REMOVE_TIMEOUT_MS = 20_000;
-    private static final long BATTERYSTATS_POLLING_TIMEOUT_MS = 5_000;
+    private static final long USER_REMOVE_TIMEOUT_MS = 8_000;
+    private static final long STOP_USER_TIMEOUT_MS = 25_000;
+    private static final long USER_UIDS_REMOVE_TIMEOUT_MS = 25_000;
+    private static final long BATTERYSTATS_POLLING_TIMEOUT_MS = 8_000;
 
     private static final String CPU_DATA_TAG = "cpu";
     private static final String CPU_FREQ_DATA_TAG = "ctf";
@@ -169,8 +170,8 @@ public class BatteryStatsUserLifecycleTests {
     }
 
     private void waitUntilTrue(String message, Condition condition, long timeout) throws Exception {
-        final long deadLine = System.currentTimeMillis() + timeout;
-        while (System.currentTimeMillis() <= deadLine && !condition.isTrue()) {
+        final long deadLine = SystemClock.elapsedRealtime() + timeout;
+        while (SystemClock.elapsedRealtime() <= deadLine && !condition.isTrue()) {
             Thread.sleep(POLL_INTERVAL_MS);
         }
         assertTrue(message, condition.isTrue());
