@@ -152,6 +152,15 @@ class BubbleUtilsTest : ShellTestCase() {
         assertThat(wct.alwaysOnTopChange(token.asBinder())).isFalse()
     }
 
+    @Test
+    fun getExitBubbleTransaction_resetsExcludedFromRecents() {
+        val wct = getExitBubbleTransaction(bubbleHelper, token, captionInsetsOwner)
+
+        assertThat(wct.changes[token.asBinder()]).isNotNull()
+        val change = wct.changes[token.asBinder()]!!
+        assertThat(change.forceExcludedFromRecents).isFalse()
+    }
+
     private fun WindowContainerTransaction.alwaysOnTopChange(token: IBinder): Boolean {
         return hierarchyOps
             .first { op -> op.container == token && op.type == HIERARCHY_OP_TYPE_SET_ALWAYS_ON_TOP }
