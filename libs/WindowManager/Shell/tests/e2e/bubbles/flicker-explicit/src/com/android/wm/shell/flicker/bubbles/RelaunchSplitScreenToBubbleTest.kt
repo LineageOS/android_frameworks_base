@@ -21,6 +21,7 @@ import android.platform.test.annotations.RequiresFlagsDisabled
 import android.tools.NavBar
 import android.tools.Rotation
 import android.tools.device.apphelpers.StandardAppHelper
+import androidx.test.filters.FlakyTest
 import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.ShowWhenLockedAppHelper
 import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
@@ -32,7 +33,6 @@ import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
 import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import com.android.wm.shell.flicker.utils.SplitScreenUtils.enterSplit
 import org.junit.FixMethodOrder
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.runners.MethodSorters
 
@@ -62,7 +62,7 @@ import org.junit.runners.MethodSorters
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
-@Ignore("b/503499626 - need to investigate failure")
+@FlakyTest(bugId = 503499626)
 class RelaunchSplitScreenToBubbleTest : BubbleFlickerTestBase(), EnterBubbleTestCases {
 
     companion object {
@@ -85,6 +85,7 @@ class RelaunchSplitScreenToBubbleTest : BubbleFlickerTestBase(), EnterBubbleTest
                 tearDownAfterTransition = {
                     testApp.exit(wmHelper)
                     testApp2.exit(wmHelper)
+                    tapl.launcherProcessInfo.removeAllBubbles()
                 },
             )
     }
