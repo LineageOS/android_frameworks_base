@@ -10373,8 +10373,8 @@ public abstract class PackageManager {
      * system performs the following protections:
      * <ul>
      *   <li>Requires authentication using device credentials (e.g. PIN, pattern, or password) or
-     *   Class 3 biometrics, whenever the user attempts to open the app, share information to it
-     *   via the Sharesheet, or uninstall it.</li>
+     *   Class 3 biometrics, whenever the user attempts to open the app (including after
+     *   reinstallation), or share information to it via the Sharesheet.</li>
      *   <li>Redacts sensitive content of notifications sent by the app.</li>
      *   <li>Removes the app's widgets and shortcuts from the home screen.</li>
      *   <li>Displays a locked view of the app in Recents to prevent content leakage.</li>
