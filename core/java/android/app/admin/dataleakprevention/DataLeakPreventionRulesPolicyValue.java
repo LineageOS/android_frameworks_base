@@ -26,24 +26,26 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Objects;
 
-/** Policy value representing a Data Leak Prevention (DLP) configuration. */
+/**
+ * Policy value representing Data Leak Prevention Rules.
+ */
 @Hide
 @RavenwoodKeepWholeClass
-public final class DataLeakPreventionPolicyValue extends PolicyValue<DataLeakPrevention> {
+public final class DataLeakPreventionRulesPolicyValue extends PolicyValue<DataLeakPreventionRules> {
 
-    public DataLeakPreventionPolicyValue(@NonNull DataLeakPrevention value) {
+    public DataLeakPreventionRulesPolicyValue(@NonNull DataLeakPreventionRules value) {
         super(value);
     }
 
-    private DataLeakPreventionPolicyValue(Parcel in) {
-        super(in.readTypedObject(DataLeakPrevention.CREATOR));
+    private DataLeakPreventionRulesPolicyValue(Parcel in) {
+        super(in.readTypedObject(DataLeakPreventionRules.CREATOR));
     }
 
     @Override
     public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        DataLeakPreventionPolicyValue other = (DataLeakPreventionPolicyValue) o;
+        DataLeakPreventionRulesPolicyValue other = (DataLeakPreventionRulesPolicyValue) o;
         return Objects.equals(getValue(), other.getValue());
     }
 
@@ -54,7 +56,7 @@ public final class DataLeakPreventionPolicyValue extends PolicyValue<DataLeakPre
 
     @Override
     public String toString() {
-        return "DataLeakPreventionPolicyValue {mValue=" + getValue() + "}";
+        return "DataLeakPreventionRulesPolicyValue {mValue=" + getValue() + "}";
     }
 
     @Override
@@ -68,16 +70,16 @@ public final class DataLeakPreventionPolicyValue extends PolicyValue<DataLeakPre
     }
 
     @NonNull
-    public static final Parcelable.Creator<DataLeakPreventionPolicyValue> CREATOR =
-            new Parcelable.Creator<DataLeakPreventionPolicyValue>() {
+    public static final Parcelable.Creator<DataLeakPreventionRulesPolicyValue> CREATOR =
+            new Parcelable.Creator<DataLeakPreventionRulesPolicyValue>() {
                 @Override
-                public DataLeakPreventionPolicyValue createFromParcel(Parcel in) {
-                    return new DataLeakPreventionPolicyValue(in);
+                public DataLeakPreventionRulesPolicyValue createFromParcel(Parcel in) {
+                    return new DataLeakPreventionRulesPolicyValue(in);
                 }
 
                 @Override
-                public DataLeakPreventionPolicyValue[] newArray(int size) {
-                    return new DataLeakPreventionPolicyValue[size];
+                public DataLeakPreventionRulesPolicyValue[] newArray(int size) {
+                    return new DataLeakPreventionRulesPolicyValue[size];
                 }
             };
 }

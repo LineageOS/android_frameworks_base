@@ -16,7 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
-import android.annotation.Hide;
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,18 +28,29 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/** Data Leak Prevention (DLP) configuration. */
-@Hide
+/** Data Leak Prevention (DLP) rules. */
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
-public final class DataLeakPrevention implements Parcelable {
+public final class DataLeakPreventionRules implements Parcelable {
+    // LINT.IfChange
 
     private final List<DataLeakPreventionRule> mRules;
 
-    public DataLeakPrevention(@NonNull List<DataLeakPreventionRule> rules) {
+    /**
+     * Creates a {@link DataLeakPreventionRules} with the given rules.
+     *
+     * The order of the rules in the list is significant. When evaluating an event against the
+     * policy, the rules are evaluated sequentially in the order they are provided, and the first
+     * matching rule is applied. If the rules is an empty list, it means no Data Leak Prevention
+     * rules will be applied and existing rules will be removed.
+     *
+     * @param rules the list of rules, ordered by evaluation priority.
+     */
+    public DataLeakPreventionRules(@NonNull List<DataLeakPreventionRule> rules) {
         mRules = new ArrayList<>(Objects.requireNonNull(rules));
     }
 
-    private DataLeakPrevention(Parcel in) {
+    private DataLeakPreventionRules(Parcel in) {
         mRules = new ArrayList<>();
         byte[] bytes = in.readBlob();
         if (bytes == null) {
@@ -56,6 +67,11 @@ public final class DataLeakPrevention implements Parcelable {
         }
     }
 
+    /**
+     * Returns the list of rules.
+     *
+     * @return the list of rules
+     */
     @NonNull
     public List<DataLeakPreventionRule> getRules() {
         return Collections.unmodifiableList(mRules);
@@ -65,7 +81,7 @@ public final class DataLeakPrevention implements Parcelable {
     public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        DataLeakPrevention other = (DataLeakPrevention) o;
+        DataLeakPreventionRules other = (DataLeakPreventionRules) o;
         return Objects.equals(mRules, other.mRules);
     }
 
@@ -76,7 +92,7 @@ public final class DataLeakPrevention implements Parcelable {
 
     @Override
     public String toString() {
-        return "DataLeakPrevention {mRules=" + mRules + "}";
+        return "DataLeakPreventionRules {mRules=" + mRules + "}";
     }
 
     @Override
@@ -95,17 +111,21 @@ public final class DataLeakPrevention implements Parcelable {
         }
     }
 
+    /**
+     * @see Parcelable.Creator
+     */
     @NonNull
-    public static final Parcelable.Creator<DataLeakPrevention> CREATOR =
-            new Parcelable.Creator<DataLeakPrevention>() {
+    public static final Parcelable.Creator<DataLeakPreventionRules> CREATOR =
+            new Parcelable.Creator<DataLeakPreventionRules>() {
                 @Override
-                public DataLeakPrevention createFromParcel(Parcel in) {
-                    return new DataLeakPrevention(in);
+                public DataLeakPreventionRules createFromParcel(Parcel in) {
+                    return new DataLeakPreventionRules(in);
                 }
 
                 @Override
-                public DataLeakPrevention[] newArray(int size) {
-                    return new DataLeakPrevention[size];
+                public DataLeakPreventionRules[] newArray(int size) {
+                    return new DataLeakPreventionRules[size];
                 }
             };
+    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

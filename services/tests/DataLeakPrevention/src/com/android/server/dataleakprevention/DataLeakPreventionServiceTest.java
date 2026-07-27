@@ -25,9 +25,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
-import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.app.admin.dataleakprevention.AppSourceMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
@@ -123,18 +125,17 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testEvaluate_unmatchedUser_returnsNull() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_ENABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
 
         // Set policy for user 10
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Evaluate for user 11 (should not match user 10's policy)
         DataLeakPreventionRule match =
@@ -152,10 +153,9 @@ public class DataLeakPreventionServiceTest {
     public void testEvaluate_ruleMatchesExactSource_returnsRuleEnforcement() {
         EnforcementAction blockAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_ENABLED);
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
 
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source", "pkg.other"),
@@ -163,7 +163,7 @@ public class DataLeakPreventionServiceTest {
                         null, // Wildcard action
                         blockAction);
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         DataLeakPreventionRule match =
                 mService.evaluateDataLeakPrevention(
@@ -180,17 +180,16 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testEvaluate_ruleMismatchesSource_returnsNull() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_ENABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         DataLeakPreventionRule match =
                 mService.evaluateDataLeakPrevention(
@@ -204,30 +203,29 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testEvaluate_matchesDestTrustedLevel_self() {
+    public void testEvaluate_matchesUserAffiliatedState_self() {
         EnforcementAction blockAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_ENABLED);
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
 
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         null,
                         createDestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
                                 "pkg.dest"),
                         null,
                         blockAction);
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Action crossing inside same user (SELF profile check)
         DataLeakPreventionRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
-                        USER_ID_1, // Same user means SELF level
+                        USER_ID_1, // Same user means SELF
                         "pkg.dest",
                         TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
@@ -240,12 +238,12 @@ public class DataLeakPreventionServiceTest {
     public void testEvaluate_sameUserSamePackage_returnsNull() {
         EnforcementAction blockAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_ENABLED);
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
 
-        DataLeakPrevention policy = createPolicyWithOneRule("rule1", null, null, null, blockAction);
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule("rule1", null, null, null, blockAction);
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Same user, same package - should return null.
         DataLeakPreventionRule match =
@@ -260,30 +258,29 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testEvaluate_mismatchesDestTrustedLevel_untrusted() {
+    public void testEvaluate_mismatchesUserAffiliatedState_other() {
         EnforcementAction blockAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_ENABLED);
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
 
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         null,
                         createDestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
                                 "pkg.dest"),
                         null,
                         blockAction);
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
-        // Action crossing into different user (UNTRUSTED level)
+        // Action crossing into different user
         DataLeakPreventionRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
-                        USER_ID_UNTRUSTED, // Different user means UNTRUSTED level
+                        USER_ID_UNTRUSTED, // Different user means OTHER
                         "pkg.dest",
                         TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
@@ -295,32 +292,32 @@ public class DataLeakPreventionServiceTest {
     public void testEvaluate_firstMatchWinsPriority() {
         EnforcementAction redactAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_REDACTED,
-                        EnforcementAction.REPORTING_ENABLED);
+                        EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ true);
 
         EnforcementAction blockAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_ENABLED);
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
 
         // Rule 1: Wildcard source, exact dest "pkg.dest" -> REDACT
         DataLeakPreventionRule rule1 =
-                new DataLeakPreventionRule(
-                        "rule1",
-                        null,
-                        createDestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED},
-                                "pkg.dest"),
-                        null,
-                        redactAction);
+                new DataLeakPreventionRule.Builder("rule1", redactAction)
+                        .setDestinationMatcher(
+                                createDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        "pkg.dest"))
+                        .setTransferActionMatcher(
+                                createTransferActionMatcher(
+                                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        .build();
 
         // Rule 2: Exact source "pkg.source", wildcard dest -> BLOCK
         DataLeakPreventionRule rule2 =
-                new DataLeakPreventionRule(
-                        "rule2", createSourceMatcher("pkg.source"), null, null, blockAction);
+                new DataLeakPreventionRule.Builder("rule2", blockAction)
+                        .setSourceMatcher(createSourceMatcher("pkg.source"))
+                        .build();
 
-        DataLeakPrevention policy = new DataLeakPrevention(Arrays.asList(rule1, rule2));
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        DataLeakPreventionRules policy = new DataLeakPreventionRules(Arrays.asList(rule1, rule2));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         DataLeakPreventionRule match =
                 mService.evaluateDataLeakPrevention(
@@ -328,7 +325,7 @@ public class DataLeakPreventionServiceTest {
                         "pkg.source",
                         USER_ID_UNTRUSTED,
                         "pkg.dest",
-                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
 
         // Both rules technically match the event (pkg.source -> pkg.dest on UNTRUSTED).
         // Since rule1 is listed first, First-Match-Wins should return redactAction.
@@ -374,16 +371,15 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testIsScreenCaptureDlpEnabled_dlpPolicyAllUsers_returnsTrue() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         null,
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
-        mInternalService.onDataLeakPreventionPolicyChanged(UserHandle.USER_ALL, policy);
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(UserHandle.USER_ALL, policy);
 
         assertThat(
                         mInternalService.isScreenCaptureDataLeakPreventionEnabled(
@@ -552,10 +548,9 @@ public class DataLeakPreventionServiceTest {
     public void testEvaluateWithSourceAndActionType_matchesSourceAndAction() {
         EnforcementAction blockAction =
                 new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_DISABLED);
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false);
 
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
@@ -563,7 +558,7 @@ public class DataLeakPreventionServiceTest {
                         createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
                         blockAction);
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
                 mService.evaluateDataLeakPreventionWithSourceAndActionType(
@@ -575,17 +570,16 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testEvaluateWithSourceAndActionType_mismatchesAction() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
                         null,
                         createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
                 mService.evaluateDataLeakPreventionWithSourceAndActionType(
@@ -649,39 +643,43 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testEvaluateWithSourceAndActionType_exhaustiveMatchesMultipleRules() {
         DataLeakPreventionRule rule1 =
-                new DataLeakPreventionRule(
-                        "rule1",
-                        createSourceMatcher("pkg.source"),
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                new DataLeakPreventionRule.Builder(
+                                "rule1",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher("pkg.source"))
+                        .build();
         DataLeakPreventionRule rule2 =
-                new DataLeakPreventionRule(
-                        "rule2",
-                        null,
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_REDACTED,
-                                EnforcementAction.REPORTING_ENABLED));
-        DataLeakPreventionRule rule3 =
-                new DataLeakPreventionRule(
-                        "rule3",
-                        createSourceMatcher("pkg.other"),
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                new DataLeakPreventionRule.Builder(
+                                "rule2",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_REDACTED,
+                                        /* reportingEnabled= */ true))
+                        .setTransferActionMatcher(
+                                createTransferActionMatcher(
+                                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        .build();
 
-        DataLeakPrevention policy = new DataLeakPrevention(Arrays.asList(rule1, rule2, rule3));
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        DataLeakPreventionRule rule3 =
+                new DataLeakPreventionRule.Builder(
+                                "rule3",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher("pkg.other"))
+                        .setTransferActionMatcher(
+                                createTransferActionMatcher(
+                                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        .build();
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(Arrays.asList(rule1, rule2, rule3));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
                 mService.evaluateDataLeakPreventionWithSourceAndActionType(
-                        USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                        USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
 
         // rule1 matches (pkg.source), rule2 matches (wildcard), rule3 does not match (pkg.other)
         assertThat(matches).hasSize(2);
@@ -692,51 +690,46 @@ public class DataLeakPreventionServiceTest {
     @Test
     public void testEvaluateWithSourceAndActionType_trimsTrailingIneffectiveRules() {
         DataLeakPreventionRule rule1 =
-                new DataLeakPreventionRule(
-                        "rule1",
-                        null,
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                new DataLeakPreventionRule.Builder(
+                                "rule1",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ false))
+                        .build();
         // Ineffective rule in the middle - should NOT be trimmed
         DataLeakPreventionRule rule2 =
-                new DataLeakPreventionRule(
-                        "rule2",
-                        null,
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_ALLOWED,
-                                EnforcementAction.REPORTING_DISABLED));
+                new DataLeakPreventionRule.Builder(
+                                "rule2",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .build();
         DataLeakPreventionRule rule3 =
-                new DataLeakPreventionRule(
-                        "rule3",
-                        null,
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_REDACTED,
-                                EnforcementAction.REPORTING_ENABLED));
+                new DataLeakPreventionRule.Builder(
+                                "rule3",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_REDACTED,
+                                        /* reportingEnabled= */ true))
+                        .setTransferActionMatcher(
+                                createTransferActionMatcher(
+                                        TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
+                        .build();
         // Trailing ineffective rule - should be trimmed
         DataLeakPreventionRule rule4 =
-                new DataLeakPreventionRule(
-                        "rule4",
-                        null,
-                        null,
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_ALLOWED,
-                                EnforcementAction.REPORTING_DISABLED));
+                new DataLeakPreventionRule.Builder(
+                                "rule4",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .build();
 
-        DataLeakPrevention policy =
-                new DataLeakPrevention(Arrays.asList(rule1, rule2, rule3, rule4));
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(Arrays.asList(rule1, rule2, rule3, rule4));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         List<FastRule> matches =
                 mService.evaluateDataLeakPreventionWithSourceAndActionType(
-                        USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                        USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
 
         // rule1, rule2, rule3 should remain. rule4 should be trimmed.
         assertThat(matches).hasSize(3);
@@ -767,17 +760,16 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testIsCheckOnClipboardReadRequired_exemptedDueToSmallTextLength_returnsFalse() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Exempted because it's small text
         boolean required =
@@ -789,17 +781,16 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testIsCheckOnClipboardReadRequired_noMatch_returnsFalse() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.other"),
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         boolean required =
                 mInternalService.isCheckOnClipboardReadRequired(
@@ -810,17 +801,16 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testIsCheckOnClipboardReadRequired_match_returnsTrueAndStoresEvent() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         ClipData clipData = createClipData(201);
         boolean required =
@@ -832,17 +822,16 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testIsCheckOnClipboardReadRequired_userMismatch_returnsFalse() {
-        DataLeakPrevention policy =
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         "rule1",
                         createSourceMatcher("pkg.source"),
                         null,
                         null,
                         new EnforcementAction(
-                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                                EnforcementAction.REPORTING_DISABLED));
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
 
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Call for a different user
         boolean required =
@@ -996,40 +985,43 @@ public class DataLeakPreventionServiceTest {
         EnforcementAction enforcementAction =
                 new EnforcementAction(
                         shouldBlock
-                                ? EnforcementAction.ACCESS_CONTROL_BLOCKED
-                                : EnforcementAction.ACCESS_CONTROL_ALLOWED,
-                        shouldReport
-                                ? EnforcementAction.REPORTING_ENABLED
-                                : EnforcementAction.REPORTING_DISABLED);
-        DataLeakPrevention policy =
+                                ? EnforcementAction.VERDICT_BLOCKED
+                                : EnforcementAction.VERDICT_ALLOWED,
+                        /* reportingEnabled= */ shouldReport);
+        DataLeakPreventionRules policy =
                 createPolicyWithOneRule(
                         RULE_ID,
                         createSourceMatcher(SOURCE_PACKAGE),
                         createDestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
                                 TARGET_PACKAGE),
                         null,
                         enforcementAction);
-        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
     }
 
-    private static DataLeakPrevention createPolicyWithOneRule(
+    private static DataLeakPreventionRules createPolicyWithOneRule(
             String id,
             SourceMatcher sm,
             DestinationMatcher dm,
             TransferActionMatcher tam,
             EnforcementAction ea) {
-        return new DataLeakPrevention(
-                Collections.singletonList(new DataLeakPreventionRule(id, sm, dm, tam, ea)));
+        return new DataLeakPreventionRules(
+                Collections.singletonList(
+                        new DataLeakPreventionRule.Builder(id, ea)
+                                .setSourceMatcher(sm)
+                                .setDestinationMatcher(dm)
+                                .setTransferActionMatcher(tam)
+                                .build()));
     }
 
     private static SourceMatcher createSourceMatcher(String... pkgs) {
-        return new SourceMatcher(new AppMatcher(Arrays.asList(pkgs)));
+        return new AppSourceMatcher(new AppMatcher(Arrays.asList(pkgs)));
     }
 
     private static DestinationMatcher createDestinationMatcher(
-            int[] trustedLevels, String... pkgs) {
-        return new DestinationMatcher(trustedLevels, new AppMatcher(Arrays.asList(pkgs)));
+            int[] userAffiliatedStates, String... pkgs) {
+        return new AppDestinationMatcher(userAffiliatedStates, new AppMatcher(Arrays.asList(pkgs)));
     }
 
     private static TransferActionMatcher createTransferActionMatcher(int... actionTypes) {

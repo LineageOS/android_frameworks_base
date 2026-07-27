@@ -62,6 +62,7 @@ import android.app.admin.DevicePolicyState;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.IDevicePolicyValueCallback;
 import android.app.admin.PolicyValueTransport;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 
 import java.util.List;
 
@@ -695,4 +696,7 @@ interface IDevicePolicyManager {
             in byte[] certBuffer, in byte[] certChainBuffer, boolean isUserSelectable, int scope);
     void addResolvedPerUserPolicyCallback(in String callerPackageName, int userId, in String policy, in IDevicePolicyValueCallback callback);
     void removeResolvedPerUserPolicyCallback(in String callerPackageName, int userId, in String policy, in IDevicePolicyValueCallback callback);
+
+    void setDataLeakPreventionRules(String callerPackageName, in @nullable DataLeakPreventionRules policy);
+    @nullable DataLeakPreventionRules getDataLeakPreventionRules(String callerPackageName);
 }

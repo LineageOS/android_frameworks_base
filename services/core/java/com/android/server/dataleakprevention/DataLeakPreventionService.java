@@ -19,8 +19,8 @@ package com.android.server.dataleakprevention;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
-import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
@@ -125,8 +125,8 @@ public final class DataLeakPreventionService {
     private final class DataLeakPreventionManagerInternalImpl
             extends DataLeakPreventionManagerInternal {
         @Override
-        public void onDataLeakPreventionPolicyChanged(
-                @UserIdInt int userId, @NonNull DataLeakPrevention policy) {
+        public void onDataLeakPreventionRulesPolicyChanged(
+                @UserIdInt int userId, @NonNull DataLeakPreventionRules policy) {
             List<DataLeakPreventionRule> originalRules = policy.getRules();
             List<FastRule> newRules = new ArrayList<>(originalRules.size());
 
@@ -209,8 +209,7 @@ public final class DataLeakPreventionService {
                     clipData,
                     /* isSyntheticRead= */ false);
 
-            return rule.getEnforcementAction().getAccessControl()
-                    != EnforcementAction.ACCESS_CONTROL_BLOCKED;
+            return rule.getEnforcementAction().getVerdict() != EnforcementAction.VERDICT_BLOCKED;
         }
 
         @Override
@@ -417,8 +416,7 @@ public final class DataLeakPreventionService {
                     isSyntheticRead);
         }
 
-        return rule.getEnforcementAction().getAccessControl()
-                != EnforcementAction.ACCESS_CONTROL_BLOCKED;
+        return rule.getEnforcementAction().getVerdict() != EnforcementAction.VERDICT_BLOCKED;
     }
 
     /**
@@ -454,10 +452,7 @@ public final class DataLeakPreventionService {
             activeRules = mCachedPolicy;
         }
 
-        int destTrustedLevel =
-                (userId == destUserId)
-                        ? DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF
-                        : DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED;
+        int userAffiliatedState = getUserAffiliatedState(userId, destUserId);
 
         if (activeRules == null) {
             return null;
@@ -465,7 +460,7 @@ public final class DataLeakPreventionService {
         for (int i = 0; i < activeRules.size(); i++) {
             FastRule rule = activeRules.get(i);
 
-            if (rule.matches(sourcePackage, destPackage, destTrustedLevel, actionType)) {
+            if (rule.matches(sourcePackage, destPackage, userAffiliatedState, actionType)) {
                 return rule.getOriginalRule();
             }
         }
@@ -477,13 +472,10 @@ public final class DataLeakPreventionService {
     @Nullable
     private DataLeakPreventionRule evaluateDataLeakPreventionAgainstPreEvaluatedRules(
             int userId, int destUserId, @NonNull String destPackage, List<FastRule> rules) {
-        int destTrustedLevel =
-                (userId == destUserId)
-                        ? DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF
-                        : DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED;
+        int userAffiliatedState = getUserAffiliatedState(userId, destUserId);
 
         for (FastRule rule : rules) {
-            if (rule.matchesDestination(destPackage, destTrustedLevel)) {
+            if (rule.matchesDestination(destPackage, userAffiliatedState)) {
                 return rule.getOriginalRule();
             }
         }
@@ -557,7 +549,7 @@ public final class DataLeakPreventionService {
             @NonNull String targetPackage,
             @NonNull ClipData clipData,
             boolean isSyntheticRead) {
-        if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
+        if (rule.getEnforcementAction().isReportingEnabled()) {
             mEventReporter.buildAndReportEvent(
                     DataLeakPreventionEventReporter.createClipboardEventBuilder(
                             userId,
@@ -570,8 +562,7 @@ public final class DataLeakPreventionService {
         }
 
         if (!isSyntheticRead
-                && rule.getEnforcementAction().getAccessControl()
-                        == EnforcementAction.ACCESS_CONTROL_BLOCKED) {
+                && rule.getEnforcementAction().getVerdict() == EnforcementAction.VERDICT_BLOCKED) {
             // TODO: implement intent to show UX dialog.
         }
     }
@@ -641,5 +632,11 @@ public final class DataLeakPreventionService {
 
     private static boolean isContentUri(Uri uri) {
         return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
+    }
+
+    private static int getUserAffiliatedState(int userId, int targetUserId) {
+        return userId == targetUserId
+                ? DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                : DestinationMatcher.USER_AFFILIATED_STATE_OTHER;
     }
 }

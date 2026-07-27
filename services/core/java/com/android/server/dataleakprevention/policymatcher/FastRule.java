@@ -18,7 +18,9 @@ package com.android.server.dataleakprevention.policymatcher;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
+import android.app.admin.dataleakprevention.AppSourceMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
@@ -39,12 +41,12 @@ public final class FastRule {
     private final @Nullable ArraySet<String> destPackages;
 
     /**
-     * A bitmask representing allowed destination trust levels. Each bit corresponds to a {@link
-     * DestinationMatcher.DestinationTrustedManagedLevel}. If the i-th bit evaluates to 1 (i.e.
-     * (mask & (1 << level)) != 0), the level is matched. A value of 0 means no mask is applied and
-     * it matches ANY trusted level (acting as a wildcard).
+     * A bitmask representing allowed user affiliated states. Each bit corresponds to a {@link
+     * DestinationMatcher.UserAffiliatedState}. If the i-th bit evaluates to 1 (i.e. (mask & (1 <<
+     * userAffiliatedState)) != 0), the affiliated state is matched. A value of 0 means no mask is
+     * applied and it matches ANY affiliated state (acting as a wildcard).
      */
-    public final int destTrustedLevelMask;
+    public final int stateMask;
 
     /**
      * A bitmask representing the transfer actions this rule applies to. Each bit corresponds to a
@@ -61,18 +63,23 @@ public final class FastRule {
         this.originalRule = rule;
 
         SourceMatcher sm = rule.getSourceMatcher();
-        this.sourcePackages = buildPackageSet(sm != null ? sm.getAppMatcher() : null);
-
-        DestinationMatcher dm = rule.getDestinationMatcher();
-        this.destPackages = buildPackageSet(dm != null ? dm.getAppMatcher() : null);
-
-        int dtlMask = 0;
-        if (dm != null) {
-            for (int level : dm.getDestinationTrustedManagedLevels()) {
-                dtlMask |= (1 << level);
-            }
+        if (sm instanceof AppSourceMatcher) {
+            this.sourcePackages = buildPackageSet(((AppSourceMatcher) sm).getAppMatcher());
+        } else {
+            this.sourcePackages = null;
         }
-        this.destTrustedLevelMask = dtlMask;
+
+        int sMask = 0;
+        DestinationMatcher dm = rule.getDestinationMatcher();
+        if (dm instanceof AppDestinationMatcher) {
+            this.destPackages = buildPackageSet(((AppDestinationMatcher) dm).getAppMatcher());
+            for (int userAffiliatedState : ((AppDestinationMatcher) dm).getUserAffiliatedStates()) {
+                sMask |= (1 << userAffiliatedState);
+            }
+        } else {
+            this.destPackages = null;
+        }
+        this.stateMask = sMask;
 
         int aMask = 0;
         TransferActionMatcher tam = rule.getTransferActionMatcher();
@@ -84,11 +91,10 @@ public final class FastRule {
         this.actionMask = aMask;
 
         EnforcementAction action = originalRule.getEnforcementAction();
-        int ac = action.getAccessControl();
-        int rp = action.getReporting();
+        int verdict = action.getVerdict();
         this.isIneffective =
-                (ac == EnforcementAction.ACCESS_CONTROL_ALLOWED || ac == 0)
-                        && (rp == EnforcementAction.REPORTING_DISABLED || rp == 0);
+                (verdict == EnforcementAction.VERDICT_ALLOWED || verdict == 0)
+                        && !action.isReportingEnabled();
     }
 
     @Nullable
@@ -108,17 +114,17 @@ public final class FastRule {
      *
      * @param sourcePackage the source package name
      * @param destPackage the destination package name
-     * @param destTrustedLevel the destination trusted level
+     * @param userAffiliatedState the user affiliated state
      * @param actionType the transfer action type
      * @return true if all criteria match, false otherwise.
      */
     public boolean matches(
             @NonNull String sourcePackage,
             @NonNull String destPackage,
-            int destTrustedLevel,
+            int userAffiliatedState,
             int actionType) {
         return matchesSourceAndActionType(sourcePackage, actionType)
-                && matchesDestination(destPackage, destTrustedLevel);
+                && matchesDestination(destPackage, userAffiliatedState);
     }
 
     /**
@@ -144,17 +150,17 @@ public final class FastRule {
      * Checks if a given partial event matches this rule's destination criteria.
      *
      * @param destPackage the destination package name
-     * @param destTrustedLevel the destination trusted level
+     * @param userAffiliatedState the user affiliated state
      * @return true if the criteria matches, false otherwise
      */
-    public boolean matchesDestination(@NonNull String destPackage, int destTrustedLevel) {
+    public boolean matchesDestination(@NonNull String destPackage, int userAffiliatedState) {
         // 1. Check Destination Package
         if (destPackages != null && !destPackages.contains(destPackage)) {
             return false;
         }
 
-        // 2. Check Destination Trusted Level
-        if (destTrustedLevelMask != 0 && (destTrustedLevelMask & (1 << destTrustedLevel)) == 0) {
+        // 2. Check Destination User Affiliated State
+        if (stateMask != 0 && (stateMask & (1 << userAffiliatedState)) == 0) {
             return false;
         }
 
