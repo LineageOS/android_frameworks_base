@@ -50,6 +50,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
@@ -202,7 +203,9 @@ final class AppLockOverlayController {
      *         complements the just-in-time locking in {@link TaskFragment#resumeTopActivity} by
      *         handling cases where a locked activity becomes visible without being resumed (e.g.,
      *         under a translucent activity). The listener will then apply an overlay. Additionally,
-     *         if any locked activity is visually exposed, the task's snapshot is removed.</li>
+     *         if any locked activity is visually exposed, an activity-level overlay is immediately
+     *         applied via {@link #addLockedByAppLockActivityOverlay(ActivityRecord)} and the task's
+     *         snapshot is removed.</li>
      * </ul>
      *
      * <p>
@@ -239,26 +242,32 @@ final class AppLockOverlayController {
                 // overlay if the activity becomes visible without being resumed (e.g., under a
                 // translucent activity), a case not covered by the check in
                 // TaskFragment#resumeTopActivity.
-                final AtomicBoolean isOccluded = new AtomicBoolean(false);
-                final AtomicBoolean hasExposedLockedActivity = new AtomicBoolean(false);
+                final AtomicBoolean foundOpaqueActivity = new AtomicBoolean(false);
+                final AtomicReference<ActivityRecord> topmostExposedLockedActivity =
+                        new AtomicReference<>();
 
                 task.forAllActivities(activity -> {
                     if (activity.finishing) {
                         return;
                     }
                     if (packageName.equals(activity.packageName) && activity.mUserId == userId) {
+                        // Always register every locked activity in the shared task.
                         registerActivity(activity);
-                        // A snapshot must be removed if a locked (non-exempt) activity is exposed.
-                        if (!isOccluded.get() && !activity.canShowWhenLocked()) {
-                            hasExposedLockedActivity.set(true);
+
+                        if (!activity.canShowWhenLocked() && !foundOpaqueActivity.get()
+                                && topmostExposedLockedActivity.get() == null) {
+                            topmostExposedLockedActivity.set(activity);
                         }
                     }
+
                     if (activity.occludesParent()) {
-                        isOccluded.set(true);
+                        foundOpaqueActivity.set(true);
                     }
                 }, /* traverseTopToBottom= */ true);
 
-                if (hasExposedLockedActivity.get()) {
+                final ActivityRecord exposedActivity = topmostExposedLockedActivity.get();
+                if (exposedActivity != null) {
+                    addLockedByAppLockActivityOverlay(exposedActivity);
                     removeTaskSnapshot(task, packageName, userId);
                 }
             }
