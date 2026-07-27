@@ -47,6 +47,10 @@
 
 using namespace android;
 
+// Event log ID for security vulnerability events.
+// 0x534e4554 is the hexadecimal representation of ASCII 'SNET' (SafetyNet)
+static const int SN_EVENT_LOG_ID = 0x534e4554;
+
 // ----------------------------------------------------------------------------
 
 // MtpDatabase methods
@@ -606,6 +610,20 @@ MtpResponseCode MtpDatabase::setObjectPropertyValue(MtpObjectHandle handle,
     if (type == MTP_TYPE_STR) {
         MtpStringBuffer buffer;
         if (!packet.getString(buffer)) goto fail;
+        if (property == MTP_PROPERTY_OBJECT_FILE_NAME) {
+            const char* name = (const char *)buffer;
+            if (name == nullptr || name[0] == '\0' || (strcmp(name, ".") == 0) ||
+                (strcmp(name, "..") == 0) || (strchr(name, '/') != NULL)) {
+                char errMsg[300];
+
+                snprintf(errMsg, sizeof(errMsg), "Invalid name: %s", name ? name : "");
+                ALOGE("%s (b/496410118)", errMsg);
+                android_errorWriteWithInfoLog(SN_EVENT_LOG_ID, "496410118", -1, errMsg,
+                                              strlen(errMsg));
+
+                return MTP_RESPONSE_INVALID_PARAMETER;
+            }
+        }
         stringValue = env->NewStringUTF((const char *)buffer);
     } else {
         if (!readLongValue(type, packet, longValue)) goto fail;
