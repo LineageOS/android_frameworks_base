@@ -82,7 +82,7 @@ class FullscreenDisconnectHandler(
                 task.taskId,
                 disconnectedDisplayId,
                 task.userId,
-                task.isFocused,
+                task.isVisible,
             )
             wct.reparent(
                 task.token,

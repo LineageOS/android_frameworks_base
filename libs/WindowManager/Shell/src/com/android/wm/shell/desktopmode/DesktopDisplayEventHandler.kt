@@ -50,6 +50,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.desktopmode.multidesks.OnDeskRemovedListener
 import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
+import com.android.wm.shell.fullscreen.FullscreenReconnectHandler
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.KeyguardChangeListener
@@ -79,6 +80,7 @@ class DesktopDisplayEventHandler(
     private val transitions: Transitions,
     private val keyguardManager: KeyguardManager,
     private val displayDisconnectTransitionHandler: DisplayDisconnectTransitionHandler?,
+    private val fullscreenReconnectHandler: FullscreenReconnectHandler?,
 ) :
     OnDisplaysChangedListener,
     OnDeskRemovedListener,
@@ -140,6 +142,36 @@ class DesktopDisplayEventHandler(
 
                 override fun onDisplayDisconnectAborted(displayId: Int) =
                     desktopDisplayModeController.clearPendingWindowingModeTransition(displayId)
+            }
+        )
+
+        fullscreenReconnectHandler?.addOnDisplayReconnectListener(
+            object : FullscreenReconnectHandler.OnDisplayReconnectListener {
+                override fun onDisplayReconnectRequested(
+                    displayId: Int,
+                    wct: WindowContainerTransaction,
+                ) {
+                    if (displayId == DEFAULT_DISPLAY) {
+                        ProtoLog.e(
+                            WM_SHELL_DESKTOP_MODE,
+                            "Illegal reconnect event for default display;  " +
+                                "please file a bug report.",
+                        )
+                        return
+                    }
+                    desktopDisplayModeController.updateExternalDisplayWindowingMode(
+                        displayId,
+                        wct,
+                    )
+                }
+
+                override fun onDisplayReconnectApplied(transition: IBinder, displayId: Int) {
+                    desktopDisplayModeController.clearPendingWindowingModeTransition(displayId)
+                }
+
+                override fun onDisplayReconnectAborted(displayId: Int) {
+                    desktopDisplayModeController.clearPendingWindowingModeTransition(displayId)
+                }
             }
         )
 

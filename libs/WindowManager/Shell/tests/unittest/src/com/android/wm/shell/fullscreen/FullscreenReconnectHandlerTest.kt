@@ -18,12 +18,13 @@ package com.android.wm.shell.fullscreen
 
 import android.app.ActivityManager
 import android.app.KeyguardManager
-import android.app.WindowConfiguration.WINDOW_CONFIG_BOUNDS
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.app.WindowConfiguration.WINDOW_CONFIG_BOUNDS
 import android.content.Context
 import android.graphics.Rect
+import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
@@ -39,6 +40,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.desktopmode.desktopfirst.DesktopDisplayModeController
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -53,6 +55,7 @@ import org.junit.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.isNull
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -64,7 +67,7 @@ import org.mockito.kotlin.mock
 /**
  * Test class for {@link FullscreenReconnectHandler}
  *
- * Usage:
+ * Usage: atest WMShellUnitTests:FullscreenReconnectHandlerTest
  */
 @SmallTest
 @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_FULLSCREEN)
@@ -79,6 +82,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
     private val splitScreenController = mock(SplitScreenController::class.java)
     private val shellController = mock(ShellController::class.java)
     private val context = mock(Context::class.java)
+    private val desktopDisplayModeController = mock(DesktopDisplayModeController::class.java)
 
     private val mockDisplay = mock(Display::class.java)
     private val tda = DisplayAreaInfo(MockToken().token(), TEST_DISPLAY_ID, 0)
@@ -86,6 +90,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
     private val onRootTdaListenerCaptor = argumentCaptor<RootTaskDisplayAreaListener>()
     private val wctCaptor = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
     private val runningTasks = arrayListOf<ActivityManager.RunningTaskInfo>()
+    private val mockBinder = mock(IBinder::class.java)
 
     private lateinit var handler: FullscreenReconnectHandler
     private val shellInit = mock(ShellInit::class.java)
@@ -103,6 +108,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
                 desktopState,
                 Optional.of(splitScreenController),
                 shellController,
+                Optional.of(desktopDisplayModeController),
                 shellInit,
             )
 
@@ -112,6 +118,10 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         whenever(mockDisplay.canHostTasks()).thenReturn(true)
         whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(TEST_DISPLAY_ID)).thenReturn(tda)
         whenever(shellTaskOrganizer.getRunningTasks(DEFAULT_DISPLAY)).thenReturn(runningTasks)
+        whenever(transitions.startTransition(anyInt(), any(), isNull())).thenReturn(mockBinder)
+        // Default test cases will assume touch-first; special cases will assume desktop-first.
+        whenever(desktopDisplayModeController.isDisplayDesktopFirstOrPending(TEST_DISPLAY_ID))
+            .thenReturn(false)
         addDisplay(DEFAULT_DISPLAY)
         addDisplay(TEST_DISPLAY_ID)
     }
@@ -129,7 +139,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = TEST_USER_ID,
-            isTop = true,
+            isVisible = true,
         )
         whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
         val displaysByUniqueId = mapOf(TEST_UNIQUE_DISPLAY_ID to TEST_DISPLAY_ID)
@@ -157,7 +167,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = TEST_USER_ID,
-            isTop = true,
+            isVisible = true,
         )
         whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
         whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
@@ -182,7 +192,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = newUserId,
-            isTop = true,
+            isVisible = true,
         )
         whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
         whenever(displayController.allDisplaysByUniqueId)
@@ -206,7 +216,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = TEST_USER_ID,
-            isTop = true,
+            isVisible = true,
         )
         whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
         val taskInfo = setupTask(TEST_TASK_ID, isVisible = true)
@@ -232,7 +242,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = TEST_USER_ID,
-            isTop = true,
+            isVisible = true,
         )
         setupTask(TEST_TASK_ID, isVisible = true)
         whenever(keyguardManager.isKeyguardLocked).thenReturn(true)
@@ -248,7 +258,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
     fun testReconnect_projectedMode_excludesFrontTask() {
         whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(false)
         val visibleTask = setupTask(taskId = 200, isVisible = true)
-        handler.preserveTask(visibleTask.taskId, TEST_DISPLAY_ID, TEST_USER_ID, isTop = false)
+        handler.preserveTask(visibleTask.taskId, TEST_DISPLAY_ID, TEST_USER_ID, isVisible = false)
 
         handler.onDisplayAdded(TEST_DISPLAY_ID)
 
@@ -258,12 +268,13 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
     @Test
     fun testHandlePotentialReconnect_desktopFirst_taskWindowingModeIsFullscreen() {
         tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
-        whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
+        whenever(desktopDisplayModeController.isDisplayDesktopFirstOrPending(TEST_DISPLAY_ID))
+            .thenReturn(true)
         handler.preserveTask(
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = TEST_USER_ID,
-            isTop = true,
+            isVisible = true,
         )
         whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
         val taskInfo = setupTask(TEST_TASK_ID, isVisible = true)
@@ -289,7 +300,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
             taskId = TEST_TASK_ID,
             displayId = TEST_DISPLAY_ID,
             userId = TEST_USER_ID,
-            isTop = true,
+            isVisible = true,
         )
         whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
         val displaysByUniqueId = mapOf(TEST_UNIQUE_DISPLAY_ID to TEST_DISPLAY_ID)
@@ -304,6 +315,70 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         )
 
         verify(transitions, never()).startTransition(anyInt(), any(), any())
+    }
+
+    @Test
+    fun testListener_onTransitionFinished_invokesListener_storesBinder() {
+        var requestedTransition = false
+        var appliedTransition = false
+        val listener =
+            object : FullscreenReconnectHandler.OnDisplayReconnectListener {
+                override fun onDisplayReconnectRequested(
+                    displayId: Int,
+                    wct: WindowContainerTransaction,
+                ) { requestedTransition = true }
+
+                override fun onDisplayReconnectApplied(transition: IBinder, displayId: Int) {
+                    appliedTransition = true
+                }
+
+                override fun onDisplayReconnectAborted(displayId: Int) {}
+            }
+        handler.addOnDisplayReconnectListener(listener)
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
+        handler.preserveTask(TEST_TASK_ID, TEST_DISPLAY_ID, TEST_USER_ID, true)
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+        val displaysByUniqueId = mapOf(TEST_UNIQUE_DISPLAY_ID to TEST_DISPLAY_ID)
+        whenever(displayController.allDisplaysByUniqueId).thenReturn(displaysByUniqueId)
+        setupTask(TEST_TASK_ID, isVisible = true)
+
+        handler.onKeyguardVisibilityChanged(false, false, false)
+        assertThat(requestedTransition).isTrue()
+        handler.onTransitionFinished(mockBinder, false)
+        assertThat(appliedTransition).isTrue()
+    }
+
+    @Test
+    fun testListener_onTransitionMerged_invokesListener() {
+        var requestedTransition = false
+        var appliedTransition = false
+        val listener =
+            object : FullscreenReconnectHandler.OnDisplayReconnectListener {
+                override fun onDisplayReconnectRequested(
+                    displayId: Int,
+                    wct: WindowContainerTransaction,
+                ) { requestedTransition = true }
+
+                override fun onDisplayReconnectApplied(transition: IBinder, displayId: Int) {
+                    appliedTransition = true
+                }
+
+                override fun onDisplayReconnectAborted(displayId: Int) {}
+            }
+        handler.addOnDisplayReconnectListener(listener)
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
+        handler.preserveTask(TEST_TASK_ID, TEST_DISPLAY_ID, TEST_USER_ID, true)
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+        val displaysByUniqueId = mapOf(TEST_UNIQUE_DISPLAY_ID to TEST_DISPLAY_ID)
+        whenever(displayController.allDisplaysByUniqueId).thenReturn(displaysByUniqueId)
+        setupTask(TEST_TASK_ID, isVisible = true)
+
+        handler.onKeyguardVisibilityChanged(false, false, false)
+        assertThat(requestedTransition).isTrue()
+        handler.onTransitionMerged(mockBinder, android.os.Binder())
+        assertThat(appliedTransition).isTrue()
     }
 
     // TODO (b/458088732): Consolidate these functions with their desktop counterparts.
