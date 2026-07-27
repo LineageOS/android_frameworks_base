@@ -29,7 +29,6 @@ import android.annotation.TestApi;
 import android.annotation.UiThread;
 import android.annotation.UserIdInt;
 import android.annotation.WorkerThread;
-import android.app.IServiceConnection;
 import android.app.PendingIntent;
 import android.app.usage.UsageStatsManager;
 import android.appwidget.flags.Flags;
@@ -1442,8 +1441,16 @@ public class AppWidgetManager {
     }
 
     /**
-     * Return {@code TRUE} if the default launcher supports
-     * {@link #requestPinAppWidget(ComponentName, Bundle, PendingIntent)}
+     * Returns {@code true} if the default launcher supports
+     * {@link #requestPinAppWidget(ComponentName, Bundle, PendingIntent)}.
+     *
+     * <p>Returns {@code false} if the default launcher does not support pinning, or if App Lock
+     * is currently enabled for the calling app. App Lock is a feature that allows users to
+     * require authentication before opening apps (see
+     * {@link android.content.pm.PackageManager#getEnableAppLockIntentForPackage}). Applications
+     * presenting UI options to add widgets to the home screen should re-query this method when
+     * returning to the foreground (e.g. in {@link android.app.Activity#onResume()}) to update
+     * option visibility.
      */
     public boolean isRequestPinAppWidgetSupported() {
         try {
@@ -1487,10 +1494,11 @@ public class AppWidgetManager {
      *    #EXTRA_APPWIDGET_PREVIEW} can be used for a custom preview.
      * @param successCallback If not null, this intent will be sent when the widget is created.
      *
-     * @return {@code TRUE} if the launcher supports this feature. Note the API will return without
-     *    waiting for the user to respond, so getting {@code TRUE} from this API does *not* mean
-     *    the shortcut is pinned. {@code FALSE} if the launcher doesn't support this feature or if
-     *    calling app belongs to a user-profile with items restricted on home screen.
+     * @return {@code true} if the launcher supports this feature. Note the API will return without
+     *    waiting for the user to respond, so getting {@code true} from this API does *not* mean
+     *    the shortcut is pinned. {@code false} if the launcher doesn't support this feature or if
+     *    calling app belongs to a user-profile with items restricted on home screen. If App Lock
+     *    is enabled for the calling app, this method will fail and return {@code false}.
      *
      * @see android.content.pm.ShortcutManager#isRequestPinShortcutSupported()
      * @see android.content.pm.ShortcutManager#requestPinShortcut(ShortcutInfo, IntentSender)
