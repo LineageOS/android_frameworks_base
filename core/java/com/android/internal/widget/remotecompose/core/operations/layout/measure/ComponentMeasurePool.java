@@ -19,16 +19,14 @@ import android.annotation.NonNull;
 
 import java.util.ArrayList;
 
-/**
- * Recycling pool for ComponentMeasure instances to reduce GC allocations during layout updates.
- */
+/** Recycling pool for ComponentMeasure instances to reduce GC allocations during layout updates. */
 public class ComponentMeasurePool {
     private final ArrayList<ComponentMeasure> mPool = new ArrayList<>();
 
     /**
-      * Retrieve a ComponentMeasure instance from the pool if available,
-      * or instantiate a new one if not.
-      */
+     * Retrieve a ComponentMeasure instance from the pool if available, or instantiate a new one if
+     * not.
+     */
     public @NonNull ComponentMeasure obtain(
             int id, float x, float y, float w, float h, int visibility) {
         if (!mPool.isEmpty()) {

@@ -25,6 +25,7 @@ import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.PaintContext;
 import com.android.internal.widget.remotecompose.core.PaintOperation;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -35,17 +36,24 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * A path create operation.
- * Works with PathAppend.
- * TODO implement winding rule
- */
-public class PathCreate extends PaintOperation implements VariableSupport, Serializable {
+/** A path create operation. Works with PathAppend. TODO implement winding rule */
+public class PathCreate extends PaintOperation
+        implements VariableSupport, Serializable, VariableProvider {
     private static final int OP_CODE = Operations.PATH_CREATE;
     private static final String CLASS_NAME = "PathCreate";
     int mInstanceId;
     float[] mFloatPath;
     float[] mOutputPath;
+
+    @Override
+    public int getId() {
+        return mInstanceId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mInstanceId = id;
+    }
 
     public PathCreate(int instanceId, float startX, float startY) {
         mInstanceId = instanceId;
@@ -160,10 +168,9 @@ public class PathCreate extends PaintOperation implements VariableSupport, Seria
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-
-        int id = buffer.readInt();
-        float startX = buffer.readFloat();
-        float startY = buffer.readFloat();
+        int id = buffer.declareId();
+        float startX = buffer.readNanId();
+        float startY = buffer.readNanId();
         operations.add(new PathCreate(id, startX, startY));
     }
 
@@ -188,7 +195,7 @@ public class PathCreate extends PaintOperation implements VariableSupport, Seria
      * @return the text representing the path
      */
     @NonNull
-    public static String pathString(@Nullable float [] path) {
+    public static String pathString(@Nullable float[] path) {
         if (path == null) {
             return "null";
         }

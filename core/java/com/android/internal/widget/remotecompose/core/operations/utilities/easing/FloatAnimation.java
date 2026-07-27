@@ -62,7 +62,7 @@ public class FloatAnimation extends Easing implements Serializable {
      *
      * @param description the float encoding of the animation
      */
-    public FloatAnimation(@NonNull float ... description) {
+    public FloatAnimation(@NonNull float... description) {
         mType = CUBIC_STANDARD;
         setAnimationDescription(description);
     }
@@ -79,7 +79,7 @@ public class FloatAnimation extends Easing implements Serializable {
     public FloatAnimation(
             int type,
             float duration,
-            @Nullable float [] description,
+            @Nullable float[] description,
             float initialValue,
             float wrap) {
         mType = CUBIC_STANDARD;
@@ -96,8 +96,8 @@ public class FloatAnimation extends Easing implements Serializable {
      * @param wrap
      * @return
      */
-    public static @NonNull float [] packToFloatArray(
-            float duration, int type, @Nullable float [] spec, float initialValue, float wrap) {
+    public static @NonNull float[] packToFloatArray(
+            float duration, int type, @Nullable float[] spec, float initialValue, float wrap) {
         int count = 0;
 
         if (!Float.isNaN(initialValue)) {
@@ -157,7 +157,7 @@ public class FloatAnimation extends Easing implements Serializable {
      * @param description the float encoding of the animation
      * @return a string describing the animation
      */
-    public static @NonNull String unpackAnimationToString(@NonNull float [] description) {
+    public static @NonNull String unpackAnimationToString(@NonNull float[] description) {
         float[] spec = description;
         float mDuration = (spec.length == 0) ? 1 : spec[0];
         int len = 0;
@@ -250,7 +250,7 @@ public class FloatAnimation extends Easing implements Serializable {
      *
      * @param description the float encoding of the animation
      */
-    public void setAnimationDescription(@NonNull float [] description) {
+    public void setAnimationDescription(@NonNull float[] description) {
         mSpec = description;
         mDuration = (mSpec.length == 0) ? 1 : mSpec[0];
         int len = 0;
@@ -275,7 +275,7 @@ public class FloatAnimation extends Easing implements Serializable {
         create(mType, description, 2, len);
     }
 
-    private void create(int type, @Nullable float [] params, int offset, int len) {
+    private void create(int type, @Nullable float[] params, int offset, int len) {
         switch (type) {
             case CUBIC_STANDARD:
             case CUBIC_ACCELERATE:

@@ -25,6 +25,7 @@ import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.operations.utilities.DataMap;
@@ -32,7 +33,7 @@ import com.android.internal.widget.remotecompose.core.operations.utilities.DataM
 import java.util.List;
 
 /** This is a map of strings to type & Id */
-public class DataMapIds extends Operation {
+public class DataMapIds extends Operation implements VariableProvider {
     private static final int OP_CODE = Operations.ID_MAP;
     private static final String CLASS_NAME = "DataMapIds";
     int mId;
@@ -61,8 +62,17 @@ public class DataMapIds extends Operation {
         return "?";
     }
 
-    public DataMapIds(
-            int id, @NonNull String[] names, @NonNull byte [] types, @NonNull int [] ids) {
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
+
+    public DataMapIds(int id, @NonNull String[] names, @NonNull byte[] types, @NonNull int[] ids) {
         mId = id;
         mDataMap = new DataMap(names, types, ids);
     }
@@ -93,17 +103,17 @@ public class DataMapIds extends Operation {
      * Write this operation to the buffer
      *
      * @param buffer the buffer to apply the operation to
-     * @param id     the id
-     * @param names  the names of the variables
-     * @param type   the types of the variables
-     * @param ids    the ids of the variables
+     * @param id the id
+     * @param names the names of the variables
+     * @param type the types of the variables
+     * @param ids the ids of the variables
      */
     public static void apply(
             @NonNull WireBuffer buffer,
             int id,
             @NonNull String[] names,
-            @Nullable byte [] type, // todo: can we make this not nullable?
-            @NonNull int [] ids) {
+            @Nullable byte[] type, // todo: can we make this not nullable?
+            @NonNull int[] ids) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
         buffer.writeInt(names.length);
@@ -117,15 +127,15 @@ public class DataMapIds extends Operation {
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.declareId();
         int len = buffer.readInt();
         if (len > Limits.MAX_DATA_MAP_SIZE) {
-            throw new RuntimeException(len + " map entries more than max = "
-                    + Limits.MAX_DATA_MAP_SIZE);
+            throw new RuntimeException(
+                    len + " map entries more than max = " + Limits.MAX_DATA_MAP_SIZE);
         }
         String[] names = new String[len];
         int[] ids = new int[len];
@@ -133,7 +143,7 @@ public class DataMapIds extends Operation {
         for (int i = 0; i < names.length; i++) {
             names[i] = buffer.readUTF8();
             types[i] = (byte) buffer.readByte();
-            ids[i] = buffer.readInt();
+            ids[i] = buffer.readId();
         }
         DataMapIds data = new DataMapIds(id, names, types, ids);
         operations.add(data);
@@ -153,8 +163,7 @@ public class DataMapIds extends Operation {
                 .field(UTF8, "name", "The name of the entry")
                 .field(INT, "type", "The type of the entry")
                 .field(INT, "id", "The ID of the variable")
-                .endSubsection()
-        ;
+                .endSubsection();
     }
 
     @NonNull

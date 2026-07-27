@@ -63,19 +63,19 @@ public class DimensionConstraintsModifierOperation extends DimensionInModifierOp
 
     @Override
     public void write(@NonNull WireBuffer buffer) {
-        apply(buffer, mType, getMin(), getMax());
+        apply(buffer, (byte) mType, getMin(), getMax());
     }
 
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
         int type = buffer.readByte();
-        float v1 = buffer.readFloat();
-        float v2 = buffer.readFloat();
+        float v1 = buffer.readNanId();
+        float v2 = buffer.readNanId();
         operations.add(new DimensionConstraintsModifierOperation(type, v1, v2));
     }
 
@@ -106,11 +106,15 @@ public class DimensionConstraintsModifierOperation extends DimensionInModifierOp
     public static void documentation(@NonNull DocumentationBuilder doc) {
         doc.operation("Modifier Operations", OP_CODE, CLASS_NAME)
                 .description("Add additional constraints to the dimensions")
-                .field(DocumentedOperation.BYTE, "type",
+                .field(
+                        DocumentedOperation.BYTE,
+                        "type",
                         "The type of constraint (Horizontal, Vertical, Required Horizontal, "
                                 + "Required Vertical)")
                 .field(DocumentedOperation.FLOAT, "min", "The minimum dimension, -1 if not applied")
-                .field(DocumentedOperation.FLOAT, "max",
+                .field(
+                        DocumentedOperation.FLOAT,
+                        "max",
                         "The maximum dimension, -1 if not applied");
     }
 
@@ -118,11 +122,11 @@ public class DimensionConstraintsModifierOperation extends DimensionInModifierOp
      * Writes out the DimensionConstraintsModifier to the buffer
      *
      * @param buffer buffer to write to
-     * @param min    minimum dimension
-     * @param max    maximum dimension
-     * @param type   type of constraint
+     * @param min minimum dimension
+     * @param max maximum dimension
+     * @param type type of constraint
      */
-    public static void apply(@NonNull WireBuffer buffer, int type, float min, float max) {
+    public static void apply(@NonNull WireBuffer buffer, byte type, float min, float max) {
         buffer.start(OP_CODE);
         buffer.writeByte(type);
         buffer.writeFloat(min);
@@ -136,11 +140,13 @@ public class DimensionConstraintsModifierOperation extends DimensionInModifierOp
     @Override
     public void serializeToString(int indent, @NonNull StringSerializer serializer) {
         String typeStr = typeToString();
-        serializer.append(indent,
+        serializer.append(
+                indent,
                 "DIMENSION_CONSTRAINTS [" + typeStr + "] = [" + getMin() + ", " + getMax() + "]");
     }
 
-    @NonNull String typeToString() {
+    @NonNull
+    String typeToString() {
         String typeStr = "UNKNOWN";
         switch (mType) {
             case HORIZONTAL_CONSTRAINTS:

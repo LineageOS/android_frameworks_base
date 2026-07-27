@@ -41,9 +41,7 @@ public class Size {
         return mHeight;
     }
 
-    /**
-     * Clear the size
-     */
+    /** Clear the size */
     public void clear() {
         mWidth = 0f;
         mHeight = 0f;

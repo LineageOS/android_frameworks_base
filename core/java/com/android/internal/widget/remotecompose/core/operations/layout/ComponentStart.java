@@ -220,7 +220,7 @@ public class ComponentStart extends Operation implements Container {
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
         int type = buffer.readInt();
-        int componentId = buffer.readInt();
+        int componentId = buffer.readId();
         float width = buffer.readFloat();
         float height = buffer.readFloat();
         operations.add(new ComponentStart(type, componentId, width, height));
@@ -233,8 +233,7 @@ public class ComponentStart extends Operation implements Container {
      */
     public static void documentation(@NonNull DocumentationBuilder doc) {
         doc.operation("Layout Operations", id(), name())
-                .description(
-                        "Basic component encapsulating draw commands. This is not resizable.")
+                .description("Basic component encapsulating draw commands. This is not resizable.")
                 .field(INT, "type", "Type of component")
                 .field(INT, "componentId", "Unique ID for this component")
                 .field(FLOAT, "width", "Width of the component")

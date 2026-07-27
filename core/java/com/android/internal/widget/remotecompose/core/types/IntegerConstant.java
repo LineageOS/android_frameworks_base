@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
@@ -32,11 +33,22 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.List;
 
 /** Represents a single integer typically used for states or named for input into the system */
-public class IntegerConstant extends Operation implements Serializable, ComponentData {
+public class IntegerConstant extends Operation
+        implements Serializable, ComponentData, VariableProvider {
     private static final String CLASS_NAME = "IntegerConstant";
 
     private int mValue;
-    public final int mId;
+    public int mId;
+
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
 
     public IntegerConstant(int id, int value) {
         mId = id;
@@ -113,8 +125,7 @@ public class IntegerConstant extends Operation implements Serializable, Componen
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
-
+        int id = buffer.declareId();
         int value = buffer.readInt();
         operations.add(new IntegerConstant(id, value));
     }

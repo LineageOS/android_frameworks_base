@@ -28,7 +28,8 @@ public interface MatrixAccess {
      *
      * @return the matrix
      */
-    @NonNull float [] get();
+    @NonNull
+    float[] get();
 
     /**
      * Convert a 4x4 matrix to a 3x3 matrix
@@ -36,7 +37,7 @@ public interface MatrixAccess {
      * @param matrix 4x4 matrix
      * @return 3x3 matrix
      */
-    static @Nullable float [] to3x3(@NonNull float [] matrix) {
+    static @Nullable float[] to3x3(@NonNull float[] matrix) {
 
         if (matrix.length == 16) {
             float[] matrix3x3 = new float[9];
@@ -69,7 +70,7 @@ public interface MatrixAccess {
      *
      * @param m matrix
      */
-    static void dump(@NonNull float [] m) {
+    static void dump(@NonNull float[] m) {
         String str = "";
         int step = m.length == 16 ? 4 : 3;
         DecimalFormat df = new DecimalFormat("0.00");

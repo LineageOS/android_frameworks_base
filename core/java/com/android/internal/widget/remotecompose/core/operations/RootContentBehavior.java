@@ -53,18 +53,21 @@ public class RootContentBehavior extends Operation
     // Scrolling
     ///////////////////////////////////////////////////////////////////////////////////////////////
     public static final int SCROLL_HORIZONTAL = ScrollableComponent.SCROLL_HORIZONTAL;
+
     public static final int SCROLL_VERTICAL = ScrollableComponent.SCROLL_VERTICAL;
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
     // Sizing
     ///////////////////////////////////////////////////////////////////////////////////////////////
     public static final int SIZING_LAYOUT = 1;
+
     public static final int SIZING_SCALE = 2;
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
     // Sizing
     ///////////////////////////////////////////////////////////////////////////////////////////////
     public static final int ALIGNMENT_TOP = 1;
+
     public static final int ALIGNMENT_VERTICAL_CENTER = 2;
     public static final int ALIGNMENT_BOTTOM = 4;
     public static final int ALIGNMENT_START = 16;
@@ -77,6 +80,7 @@ public class RootContentBehavior extends Operation
     // Layout mode
     ///////////////////////////////////////////////////////////////////////////////////////////////
     public static final int LAYOUT_HORIZONTAL_MATCH_PARENT = 1;
+
     public static final int LAYOUT_HORIZONTAL_WRAP_CONTENT = 2;
     public static final int LAYOUT_HORIZONTAL_FIXED = 4;
     public static final int LAYOUT_VERTICAL_MATCH_PARENT = 8;
@@ -92,6 +96,7 @@ public class RootContentBehavior extends Operation
     ///////////////////////////////////////////////////////////////////////////////////////////////
 
     public static final int SCALE_INSIDE = 1;
+
     public static final int SCALE_FILL_WIDTH = 2;
     public static final int SCALE_FILL_HEIGHT = 3;
     public static final int SCALE_FIT = 4;

@@ -49,7 +49,7 @@ public class RippleModifierOperation extends DecoratorModifierOperation implemen
     float mWidth = 0;
     float mHeight = 0;
 
-    public @NonNull float [] locationInWindow = new float[2];
+    public @NonNull float[] locationInWindow = new float[2];
 
     @NonNull PaintBundle mPaint = new PaintBundle();
 

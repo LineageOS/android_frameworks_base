@@ -18,9 +18,9 @@ package com.android.internal.widget.remotecompose.core.operations.utilities.easi
 import android.annotation.NonNull;
 
 /**
- * Cubic easing function similar to CSS cubic-bezier
- * given two control point x1,y1 and x2,y2 the function is defined as
- * f(x) = (1-x)^3 * x1 + 3 * (1-x)^2 * x * y1 + 3 * (1-x) * x^2 * y2 + x^3 * y2
+ * Cubic easing function similar to CSS cubic-bezier given two control point x1,y1 and x2,y2 the
+ * function is defined as f(x) = (1-x)^3 * x1 + 3 * (1-x)^2 * x * y1 + 3 * (1-x) * x^2 * y2 + x^3 *
+ * y2
  */
 public class CubicEasing extends Easing {
     float mX1 = 0f;
@@ -35,9 +35,7 @@ public class CubicEasing extends Easing {
     private static final float[] ANTICIPATE = {0.36f, 0f, 0.66f, -0.56f};
     private static final float[] OVERSHOOT = {0.34f, 1.56f, 0.64f, 1f};
 
-    /**
-     *  a Standard CubicEasing function
-     */
+    /** a Standard CubicEasing function */
     public CubicEasing() {
         setup(STANDARD[0], STANDARD[1], STANDARD[2], STANDARD[3]);
     }
@@ -76,12 +74,13 @@ public class CubicEasing extends Easing {
         mType = type;
     }
 
-    void setup(@NonNull float [] values) {
+    void setup(@NonNull float[] values) {
         setup(values[0], values[1], values[2], values[3]);
     }
 
     /**
      * Setup the cubic function
+     *
      * @param x1 the x value of the first point
      * @param y1 the y value of the first point
      * @param x2 the x value of the second point

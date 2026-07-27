@@ -99,9 +99,9 @@ public class MatrixOperations {
         }
     }
 
-    @NonNull float [] mStack = new float[0];
+    @NonNull float[] mStack = new float[0];
     // @NonNull float [] mLocalStack = new float[128];
-    @NonNull float [] mVar = new float[0];
+    @NonNull float[] mVar = new float[0];
 
     // @Nullable CollectionsAccess mCollectionsAccess;
     // IntMap<MonotonicSpline> mSplineMap = new IntMap<>();
@@ -151,7 +151,7 @@ public class MatrixOperations {
      * @param var variables
      * @return resulting Matrix object
      */
-    public @NonNull Matrix eval(@NonNull float [] exp, @NonNull float ... var) {
+    public @NonNull Matrix eval(@NonNull float[] exp, @NonNull float... var) {
         mStack = exp;
         mVar = var;
         mMatrixIndex = 0;
@@ -208,7 +208,7 @@ public class MatrixOperations {
      * @return
      */
     @NonNull
-    public static String toString(@NonNull float [] exp, @Nullable String[] labels) {
+    public static String toString(@NonNull float[] exp, @Nullable String[] labels) {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < exp.length; i++) {
             float v = exp[i];
@@ -238,7 +238,7 @@ public class MatrixOperations {
         return s.toString();
     }
 
-    static String toString(@NonNull float [] exp, int sp) {
+    static String toString(@NonNull float[] exp, int sp) {
         //        String[] str = new String[exp.length];
         if (Float.isNaN(exp[sp])) {
             int id = fromNaN(exp[sp]) - OFFSET;
@@ -356,6 +356,9 @@ public class MatrixOperations {
     void opEval(int sp, int id) {
         switch (id) {
             case OP_IDENTITY:
+                if (mMatrixIndex + 1 >= mMatrices.length) {
+                    throw new RuntimeException("Matrix stack overflow");
+                }
                 mMatrices[++mMatrixIndex].setIdentity();
                 return;
             case OP_ROT_X:
@@ -398,6 +401,9 @@ public class MatrixOperations {
                 mMatrices[mMatrixIndex].setScale(mStack[sp - 3], mStack[sp - 2], mStack[sp - 1]);
                 return;
             case OP_MUL:
+                if (mMatrixIndex <= 0) {
+                    throw new RuntimeException("Matrix stack underflow");
+                }
                 Matrix.multiply(mMatrices[mMatrixIndex - 1], mMatrices[mMatrixIndex], mTmpMatrix);
                 mMatrices[mMatrixIndex - 1].copyFrom(mTmpMatrix);
                 mMatrixIndex--;

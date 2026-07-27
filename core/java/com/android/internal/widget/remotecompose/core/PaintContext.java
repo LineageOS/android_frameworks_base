@@ -77,6 +77,13 @@ public abstract class PaintContext {
         matrixSave();
     }
 
+    /**
+     * Set the custom support
+     *
+     * @param customSupport
+     */
+    public void setCustomSupport(@NonNull CustomContext customSupport) {}
+
     public @NonNull RemoteClock getClock() {
         return mContext.getClock();
     }
@@ -262,7 +269,7 @@ public abstract class PaintContext {
      * @param bounds the bounds (left, top, right, bottom)
      */
     public abstract void getTextBounds(
-            int textId, int start, int end, int flags, @NonNull float [] bounds);
+            int textId, int start, int end, int flags, @NonNull float[] bounds);
 
     /**
      * Compute complex text layout
@@ -560,6 +567,7 @@ public abstract class PaintContext {
 
     /**
      * Set the measure version
+     *
      * @param measureVersion
      */
     public void setMeasureVersion(int measureVersion) {
@@ -568,6 +576,7 @@ public abstract class PaintContext {
 
     /**
      * Get the measure version
+     *
      * @return
      */
     public int getMeasureVersion() {
@@ -576,6 +585,7 @@ public abstract class PaintContext {
 
     /**
      * Return true if the provided feature is enabled in the document
+     *
      * @param feature feature id
      * @return
      */
@@ -585,6 +595,7 @@ public abstract class PaintContext {
 
     /**
      * Return current density
+     *
      * @return
      */
     public float getDensity() {
@@ -593,6 +604,7 @@ public abstract class PaintContext {
 
     /**
      * Return density behavior
+     *
      * @return
      */
     public int getDensityBehavior() {

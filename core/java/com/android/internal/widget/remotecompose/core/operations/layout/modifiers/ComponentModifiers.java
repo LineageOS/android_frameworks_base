@@ -18,6 +18,7 @@ package com.android.internal.widget.remotecompose.core.operations.layout.modifie
 import android.annotation.NonNull;
 
 import com.android.internal.widget.remotecompose.core.CoreDocument;
+import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.PaintContext;
 import com.android.internal.widget.remotecompose.core.PaintOperation;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
@@ -32,6 +33,8 @@ import com.android.internal.widget.remotecompose.core.operations.layout.Componen
 import com.android.internal.widget.remotecompose.core.operations.layout.DecoratorComponent;
 import com.android.internal.widget.remotecompose.core.operations.layout.MultiClickModifier;
 import com.android.internal.widget.remotecompose.core.operations.layout.TouchHandler;
+import com.android.internal.widget.remotecompose.core.operations.loom.ExpansionContext;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomManager;
 import com.android.internal.widget.remotecompose.core.operations.utilities.StringSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.Serializable;
@@ -48,8 +51,42 @@ public class ComponentModifiers extends PaintOperation
                 Serializable {
     @NonNull ArrayList<ModifierOperation> mList = new ArrayList<>();
 
+    @Override
+    public void materialize(
+            @NonNull ExpansionContext context,
+            @NonNull ArrayList<Operation> result,
+            @NonNull LoomManager loomManager) {
+        ArrayList<Operation> modifierOps = new ArrayList<>(mList.size());
+        for (ModifierOperation m : mList) {
+            modifierOps.add((Operation) m);
+        }
+        ArrayList<Operation> expanded = new ArrayList<>();
+        context.expandRecursive(modifierOps, expanded, loomManager);
+        ArrayList<Operation> nested =
+                CoreDocument.nestContainers(expanded, true, context.getDocument());
+
+        mList.clear();
+        for (Operation op : nested) {
+            mList.add((ModifierOperation) op);
+        }
+        result.add(this);
+    }
+
+    /**
+     * returns the list of modifiers
+     *
+     * @return
+     */
+    public @NonNull ArrayList<Operation> getList() {
+        ArrayList<Operation> list = new ArrayList<>(mList.size());
+        for (ModifierOperation op : mList) {
+            list.add((Operation) op);
+        }
+        return list;
+    }
+
     @NonNull
-    public ArrayList<ModifierOperation> getList() {
+    public ArrayList<ModifierOperation> getModifiersList() {
         return mList;
     }
 
@@ -147,6 +184,9 @@ public class ComponentModifiers extends PaintOperation
         float w = width;
         float h = height;
         for (ModifierOperation op : mList) {
+            if (op instanceof DecoratorComponent) {
+                ((DecoratorComponent) op).layout(context, component, w, h);
+            }
             if (op instanceof PaddingModifierOperation) {
                 PaddingModifierOperation pop = (PaddingModifierOperation) op;
                 w -= pop.getLeft() + pop.getRight();
@@ -178,11 +218,25 @@ public class ComponentModifiers extends PaintOperation
             @NonNull Component component,
             float x,
             float y) {
+        float tx = 0f;
+        float ty = 0f;
+        for (ModifierOperation op : mList) {
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx += pop.getLeft();
+                ty += pop.getTop();
+            }
+        }
         boolean handled = false;
         for (int i = mList.size() - 1; i >= 0; i--) {
             ModifierOperation op = mList.get(i);
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx -= pop.getLeft();
+                ty -= pop.getTop();
+            }
             if (op instanceof ClickHandler) {
-                if (((ClickHandler) op).onClick(context, document, component, x, y)) {
+                if (((ClickHandler) op).onClick(context, document, component, x - tx, y - ty)) {
                     handled = true;
                 }
             }
@@ -235,13 +289,31 @@ public class ComponentModifiers extends PaintOperation
             @NonNull Component component,
             float x,
             float y) {
+        float tx = 0f;
+        float ty = 0f;
+        for (ModifierOperation op : mList) {
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx += pop.getLeft();
+                ty += pop.getTop();
+            }
+        }
         boolean handled = false;
         for (int i = mList.size() - 1; i >= 0; i--) {
             ModifierOperation op = mList.get(i);
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx -= pop.getLeft();
+                ty -= pop.getTop();
+            }
             if (op instanceof TouchHandler) {
-                if (((TouchHandler) op).onTouchDown(context, document, component, x, y)) {
+                if (((TouchHandler) op).onTouchDown(context, document, component, x - tx, y - ty)) {
                     handled = true;
                 }
+                // ClickHandler structurally consumes DOWN to preserve click responsiveness after
+                // low-level TouchHandlers.
+            } else if (op instanceof ClickHandler) {
+                handled = true;
             }
         }
         return handled;
@@ -256,11 +328,26 @@ public class ComponentModifiers extends PaintOperation
             float y,
             float dx,
             float dy) {
+        float tx = 0f;
+        float ty = 0f;
+        for (ModifierOperation op : mList) {
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx += pop.getLeft();
+                ty += pop.getTop();
+            }
+        }
         boolean handled = false;
         for (int i = mList.size() - 1; i >= 0; i--) {
             ModifierOperation op = mList.get(i);
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx -= pop.getLeft();
+                ty -= pop.getTop();
+            }
             if (op instanceof TouchHandler) {
-                if (((TouchHandler) op).onTouchUp(context, document, component, x, y, dx, dy)) {
+                if (((TouchHandler) op)
+                        .onTouchUp(context, document, component, x - tx, y - ty, dx, dy)) {
                     handled = true;
                 }
             }
@@ -294,11 +381,25 @@ public class ComponentModifiers extends PaintOperation
             @NonNull Component component,
             float x,
             float y) {
+        float tx = 0f;
+        float ty = 0f;
+        for (ModifierOperation op : mList) {
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx += pop.getLeft();
+                ty += pop.getTop();
+            }
+        }
         boolean handled = false;
         for (int i = mList.size() - 1; i >= 0; i--) {
             ModifierOperation op = mList.get(i);
+            if (op instanceof PaddingModifierOperation) {
+                PaddingModifierOperation pop = (PaddingModifierOperation) op;
+                tx -= pop.getLeft();
+                ty -= pop.getTop();
+            }
             if (op instanceof TouchHandler) {
-                if (((TouchHandler) op).onTouchDrag(context, document, component, x, y)) {
+                if (((TouchHandler) op).onTouchDrag(context, document, component, x - tx, y - ty)) {
                     handled = true;
                 }
             }

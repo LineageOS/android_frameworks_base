@@ -16,6 +16,9 @@
 
 package com.android.internal.widget.remotecompose.player.platform;
 
+import static android.graphics.fonts.FontStyle.FONT_WEIGHT_MAX;
+import static android.graphics.fonts.FontStyle.FONT_WEIGHT_MIN;
+
 import android.annotation.NonNull;
 import android.content.res.Resources;
 
@@ -61,9 +64,15 @@ public class AndroidFloatSystemVariables implements RemoteComposePlayer.FloatSys
                     float baseWeight = 400; // Normal
                     int userAdjustment = 0;
 
-                    userAdjustment = res.getConfiguration().fontWeightAdjustment;
+                    int adj = res.getConfiguration().fontWeightAdjustment;
+                    if (adj != android.content.res.Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
+                        userAdjustment = adj;
+                    }
 
-                    player.setLocalFloat(FONT_WEIGHT, (baseWeight + userAdjustment));
+                    float finalWeight = baseWeight + userAdjustment;
+                    finalWeight = Math.max(FONT_WEIGHT_MIN, Math.min(finalWeight, FONT_WEIGHT_MAX));
+
+                    player.setLocalFloat(FONT_WEIGHT, finalWeight);
             }
         }
     }

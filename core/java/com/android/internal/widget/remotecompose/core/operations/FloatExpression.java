@@ -27,6 +27,7 @@ import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -47,22 +48,30 @@ import java.util.Objects;
  * animation floats. The floats represent a RPN style calculator
  */
 public class FloatExpression extends Operation
-        implements ComponentData, VariableSupport, Serializable {
+        implements ComponentData, VariableSupport, Serializable, VariableProvider {
     private static final int OP_CODE = Operations.ANIMATED_FLOAT;
     private static final String CLASS_NAME = "FloatExpression";
     public int mId;
-    public @NonNull float [] mSrcValue;
-    public @Nullable float [] mSrcAnimation;
-    @Nullable
-    public FloatAnimation mFloatAnimation;
-    @Nullable
-    private SpringStopEngine mSpring;
-    public @Nullable float [] mPreCalcValue;
+    public @NonNull float[] mSrcValue;
+    public @Nullable float[] mSrcAnimation;
+    @Nullable public FloatAnimation mFloatAnimation;
+    @Nullable private SpringStopEngine mSpring;
+    public @Nullable float[] mPreCalcValue;
     private float mLastChange = Float.NaN;
     private float mLastCalculatedValue = Float.NaN;
     @NonNull AnimatedFloatExpression mExp = new AnimatedFloatExpression();
 
-    public FloatExpression(int id, @NonNull float [] value, @Nullable float [] animation) {
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
+
+    public FloatExpression(int id, @NonNull float[] value, @Nullable float[] animation) {
         this.mId = id;
         this.mSrcValue = value;
         this.mSrcAnimation = animation;
@@ -271,16 +280,16 @@ public class FloatExpression extends Operation
     /**
      * Writes out the operation to the buffer
      *
-     * @param buffer    The buffer to write to
-     * @param id        the id of the resulting float
-     * @param value     the float expression array
+     * @param buffer The buffer to write to
+     * @param id the id of the resulting float
+     * @param value the float expression array
      * @param animation the animation expression array
      */
     public static void apply(
             @NonNull WireBuffer buffer,
             int id,
-            @NonNull float [] value,
-            @Nullable float [] animation) {
+            @NonNull float[] value,
+            @Nullable float[] animation) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
 
@@ -306,27 +315,28 @@ public class FloatExpression extends Operation
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.declareId();
         int len = buffer.readInt();
         int valueLen = len & 0xFFFF;
+        int animLen = (len >> 16) & 0xFFFF;
+
         if (valueLen > Limits.MAX_EXPRESSION_SIZE) {
             throw new RuntimeException("Float expression too long");
         }
-        int animLen = (len >> 16) & 0xFFFF;
         float[] values = new float[valueLen];
         for (int i = 0; i < values.length; i++) {
-            values[i] = buffer.readFloat();
+            values[i] = buffer.readNanId();
         }
 
         float[] animation;
         if (animLen != 0) {
             animation = new float[animLen];
             for (int i = 0; i < animation.length; i++) {
-                animation[i] = buffer.readFloat();
+                animation[i] = buffer.readNanId();
             }
         } else {
             animation = null;

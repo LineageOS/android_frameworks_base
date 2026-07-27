@@ -30,7 +30,8 @@ public interface MapSerializer {
      *
      * @param type The name of the type
      */
-    @NonNull MapSerializer addType(@NonNull String type);
+    @NonNull
+    MapSerializer addType(@NonNull String type);
 
     /**
      * Add a float expression
@@ -38,7 +39,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The float src
      */
-    @NonNull MapSerializer addFloatExpressionSrc(@NonNull String key, @NonNull float [] value);
+    @NonNull
+    MapSerializer addFloatExpressionSrc(@NonNull String key, @NonNull float[] value);
 
     /**
      * Add an int expression
@@ -47,8 +49,8 @@ public interface MapSerializer {
      * @param value The int src
      * @param mask For determining ID from int
      */
-    @NonNull MapSerializer addIntExpressionSrc(
-            @NonNull String key, @NonNull int [] value, int mask);
+    @NonNull
+    MapSerializer addIntExpressionSrc(@NonNull String key, @NonNull int[] value, int mask);
 
     /**
      * Add a path
@@ -56,14 +58,16 @@ public interface MapSerializer {
      * @param key The key
      * @param path The path
      */
-    @NonNull MapSerializer addPath(@NonNull String key, @NonNull float [] path);
+    @NonNull
+    MapSerializer addPath(@NonNull String key, @NonNull float[] path);
 
     /**
      * Add metadata to this map for filtering by the data format generator.
      *
      * @param value A set of tags to add
      */
-    @NonNull MapSerializer addTags(@NonNull SerializeTags ... value);
+    @NonNull
+    MapSerializer addTags(@NonNull SerializeTags... value);
 
     /**
      * Add a list entry to this map. The List values can be any primitive, List, Map, or
@@ -88,7 +92,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Serializable
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Serializable value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Serializable value);
 
     /**
      * Adds a String entry
@@ -96,7 +101,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The String
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable String value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable String value);
 
     /**
      * Adds a color entry
@@ -107,7 +113,8 @@ public interface MapSerializer {
      * @param g Green value [0, 1]
      * @param b Blue value [0, 1]
      */
-    @NonNull MapSerializer add(@NonNull String key, float a, float r, float g, float b);
+    @NonNull
+    MapSerializer add(@NonNull String key, float a, float r, float g, float b);
 
     /**
      * Adds an ID and Value pair. This can be either a value or variable.
@@ -116,7 +123,8 @@ public interface MapSerializer {
      * @param id Maybe float NaN ID
      * @param value Maybe value
      */
-    @NonNull MapSerializer add(@NonNull String key, float id, float value);
+    @NonNull
+    MapSerializer add(@NonNull String key, float id, float value);
 
     /**
      * Adds a Byte entry
@@ -124,7 +132,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Byte
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Byte value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Byte value);
 
     /**
      * Adds a Short entry
@@ -132,7 +141,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Short
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Short value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Short value);
 
     /**
      * Adds an Integer entry
@@ -140,7 +150,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Integer
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Integer value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Integer value);
 
     /**
      * Adds a Long entry
@@ -148,7 +159,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Long
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Long value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Long value);
 
     /**
      * Adds a Float entry
@@ -156,7 +168,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Float
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Float value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Float value);
 
     /**
      * Adds a Double entry
@@ -164,7 +177,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Double
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Double value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Double value);
 
     /**
      * Adds a Boolean entry
@@ -172,7 +186,8 @@ public interface MapSerializer {
      * @param key The key
      * @param value The Boolean
      */
-    @NonNull MapSerializer add(@NonNull String key, @Nullable Boolean value);
+    @NonNull
+    MapSerializer add(@NonNull String key, @Nullable Boolean value);
 
     /**
      * Adds a Enum entry
@@ -189,7 +204,7 @@ public interface MapSerializer {
      * @param keysAndValues a even number of items, repeating String key and Object value.
      * @return A LinkedHashMap.
      */
-    static @NonNull LinkedHashMap<String, Object> orderedOf(@NonNull Object ... keysAndValues) {
+    static @NonNull LinkedHashMap<String, Object> orderedOf(@NonNull Object... keysAndValues) {
         final LinkedHashMap<String, Object> map = new LinkedHashMap<>();
         for (int i = 0; i < keysAndValues.length; i += 2) {
             map.put((String) keysAndValues[i], keysAndValues[i + 1]);

@@ -27,7 +27,8 @@ public interface RcPlatformServices {
      * @param image
      * @return
      */
-    @Nullable byte [] imageToByteArray(@NonNull Object image);
+    @Nullable
+    byte[] imageToByteArray(@NonNull Object image);
 
     /**
      * Returns the width of a platform-specific image object
@@ -53,12 +54,20 @@ public interface RcPlatformServices {
      */
     boolean isAlpha8Image(@NonNull Object image);
 
-    /**
-     * This defines the interface for path array creators.
-     */
+    /** This defines the interface for path array creators. */
     interface RcPathArrayCreator {
         /** returns an array of float is remote compose format */
-        @NonNull float [] createFloatArray();
+        @NonNull
+        float[] createFloatArray();
+
+        /**
+         * Return the winding DEFAULT = 0 EVEN_ODD = 1 INVERSE_EVEN_ODD = 2 INVERSE_WINDING = 3
+         *
+         * @return winding number
+         */
+        default int winding() {
+            return 0;
+        }
     }
 
     /**
@@ -67,7 +76,8 @@ public interface RcPlatformServices {
      * @param path path object
      * @return float array of the path
      */
-    @Nullable float [] pathToFloatArray(@NonNull Object path);
+    @Nullable
+    float[] pathToFloatArray(@NonNull Object path);
 
     /**
      * Parse a path represented as a string and returns a Path object
@@ -75,7 +85,8 @@ public interface RcPlatformServices {
      * @param pathData path data
      * @return platform path
      */
-    @NonNull Object parsePath(@NonNull String pathData);
+    @NonNull
+    Object parsePath(@NonNull String pathData);
 
     enum LogCategory {
         DEBUG,
@@ -99,28 +110,27 @@ public interface RcPlatformServices {
      * pass.
      */
     interface ComputedTextLayout {
-        /**
-         * Horizontal dimension of this text layout
-         */
+        /** Horizontal dimension of this text layout */
         float getWidth();
 
-        /**
-         * Vertical dimension of this text layout
-         */
+        /** Vertical dimension of this text layout */
         float getHeight();
 
         /**
          * Returns the visible line count of this text layout
+         *
          * @return
          */
         int getVisibleLineCount();
 
         /**
          * Returns true if contains hyphenated text
+         *
          * @return
          */
         boolean isHyphenatedText();
     }
+
     RcPlatformServices None =
             new RcPlatformServices() {
                 @Override
