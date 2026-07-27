@@ -1338,9 +1338,11 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static WindowDragTransitionHandler provideWindowDragTransitionHandler(
+            Transitions transitions,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
             InteractionJankMonitor interactionJankMonitor) {
-        return new WindowDragTransitionHandler(multiDisplayDragMoveIndicatorController,
+        return new WindowDragTransitionHandler(transitions,
+                multiDisplayDragMoveIndicatorController,
                 interactionJankMonitor);
     }
 
