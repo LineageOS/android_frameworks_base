@@ -562,3 +562,12 @@ flag {
     }
 }
 
+flag {
+    name: "enable_pip_on_any_app_switch"
+    namespace: "multitasking"
+    description: "Enable entering PiP on any app switch like Quick Switch gesture"
+    bug: "500451975"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
