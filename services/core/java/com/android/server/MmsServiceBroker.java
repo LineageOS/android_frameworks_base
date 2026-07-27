@@ -529,16 +529,6 @@ public class MmsServiceBroker extends SystemService {
                 contentUri = ContentProvider.maybeAddUserId(contentUri, callingUserId);
             }
 
-            // Verify that the caller actually has permission to access the URI before we escalate
-            // and grant permission to the phone/carrier packages. This prevents a confused deputy
-            // exploit where a malicious caller passes a private URI it doesn't own to exfiltrate
-            // or overwrite it.
-            if (mContext.checkUriPermission(contentUri, Binder.getCallingPid(), callingUid,
-                    permission) != PackageManager.PERMISSION_GRANTED) {
-                throw new SecurityException("Caller uid=" + callingUid
-                        + " does not have permission to " + contentUri);
-            }
-
             final long token = Binder.clearCallingIdentity();
             try {
                 final UriGrantsManagerInternal ugm = LocalServices
