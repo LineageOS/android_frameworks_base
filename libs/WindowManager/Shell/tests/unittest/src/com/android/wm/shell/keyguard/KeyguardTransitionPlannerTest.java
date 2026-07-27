@@ -226,4 +226,20 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
         verify(plan, never()).setAnimation(eq(tdaFront.getContainer()),
                 any(ITransitionAnimation.class));
     }
+
+    @Test
+    public void testPlansEmptyTransition_withKeyguardGoingAway() {
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN,
+                TRANSIT_FLAG_KEYGUARD_GOING_AWAY)
+                .build();
+
+        AnimationPlan plan = mock(AnimationPlan.class);
+        SurfaceControl.Transaction startT = new StubTransaction();
+
+        mPlanner.plan(plan, info, token, info, startT);
+
+        verify(plan).setAnimation(any(), any(ITransitionAnimation.class));
+        verify(mHandler).getExitTransition();
+    }
 }
