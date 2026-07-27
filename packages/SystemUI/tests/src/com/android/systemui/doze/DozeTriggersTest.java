@@ -702,6 +702,49 @@ public class DozeTriggersTest extends SysuiTestCase {
         verify(mAuthController, never()).onAodInterrupt(anyInt(), anyInt(), anyFloat(), anyFloat());
     }
 
+    @Test
+    public void sideFingerprintAcquisitionStarted_requestsPulse() {
+        // GIVEN device is in DOZE
+        mTriggers.transitionTo(UNINITIALIZED, DozeMachine.State.INITIALIZED);
+        mTriggers.transitionTo(DozeMachine.State.INITIALIZED, DozeMachine.State.DOZE);
+        when(mMachine.getState()).thenReturn(DozeMachine.State.DOZE);
+
+        mProximitySensor.setLastEvent(new ThresholdSensorEvent(false, 1 /* timestamp */));
+
+        // WHEN onSideFingerprintAcquisitionStarted is called
+        mHostCallbackCaptor.getValue().onSideFingerprintAcquisitionStarted();
+
+        // THEN request pulse for side fingerprint activated reason
+        verify(mMachine).requestPulse(DozeLog.PULSE_REASON_FINGERPRINT_ACTIVATED);
+    }
+
+    @Test
+    public void wakeOnPresence_wakeTrue_transitionsToAod() {
+        // GIVEN device is in DOZE
+        when(mMachine.getState()).thenReturn(DozeMachine.State.DOZE);
+
+        // Seed the proximity sensor to "far" to skip the asynchronous mock check
+        mProximitySensor.setLastEvent(new ThresholdSensorEvent(false, 1 /* timestamp */));
+
+        // WHEN presence sensor triggers wake = true (rawValues[0] != 0)
+        mTriggers.onSensor(DozeLog.REASON_SENSOR_WAKE_UP_PRESENCE, 100, 100, new float[]{1.0f});
+
+        // THEN state transition to DOZE_AOD is requested
+        verify(mMachine).requestState(DozeMachine.State.DOZE_AOD);
+    }
+
+    @Test
+    public void wakeOnPresence_wakeFalse_transitionsToDoze() {
+        // GIVEN device is in DOZE_AOD
+        when(mMachine.getState()).thenReturn(DozeMachine.State.DOZE_AOD);
+
+        // WHEN presence sensor triggers wake = false (rawValues[0] == 0)
+        mTriggers.onSensor(DozeLog.REASON_SENSOR_WAKE_UP_PRESENCE, 100, 100, new float[]{0.0f});
+
+        // THEN state transition to DOZE is requested
+        verify(mMachine).requestState(DozeMachine.State.DOZE);
+    }
+
     private void waitForSensorManager() {
         mExecutor.runAllReady();
     }
