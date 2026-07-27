@@ -432,6 +432,9 @@ class ActivityStartInterceptor {
         // Do not intercept if the activity can be shown over the lockscreen.
         if ((mAInfo.flags & ActivityInfo.FLAG_SHOW_WHEN_LOCKED) != 0
                 && (mUserManager.isUserUnlocked(mUserId) || mAInfo.directBootAware)) {
+            final String displayName = mAInfo.name != null ? mAInfo.name : launchingPackage;
+            Slog.i(TAG, "Not intercepting " + displayName + " from an App Lock locked package "
+                    + "because the activity can be shown when locked.");
             return false;
         }
 
