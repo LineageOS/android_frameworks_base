@@ -23,28 +23,23 @@ import android.util.Log
 import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
-import com.android.systemui.Flags.lockscreenBundleHeaderBlur
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.ui.composable.row.BundleHeader
 import com.android.systemui.res.R
-import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled
 import com.android.systemui.statusbar.notification.collection.BundleIcon
 import com.android.systemui.statusbar.notification.collection.BundleTitle
 import com.android.systemui.statusbar.notification.row.dagger.BundleRowScope
 import com.android.systemui.statusbar.notification.row.data.model.AppData
 import com.android.systemui.statusbar.notification.row.data.repository.BundleRepository
-import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackInteractor
 import com.android.systemui.util.icuMessageFormat
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.coroutines.flow.mapLatestConflated
-import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 /** Provides functionality for UI to interact with a Notification Bundle. */
@@ -53,8 +48,6 @@ class BundleInteractor
 @Inject
 constructor(
     private val repository: BundleRepository,
-    private val notificationStackInteractor: NotificationStackInteractor,
-    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val appIconProvider: AppIconProvider,
     private val context: Context,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
@@ -86,18 +79,6 @@ constructor(
                 titleText.getText(context),
                 numberOfChildrenContentDescription,
             )
-
-    val shouldShowBlur: Flow<Boolean> =
-        if (isLockscreenBlurForNotificationsEnabled() && lockscreenBundleHeaderBlur()) {
-            combine(
-                notificationStackInteractor.isShowingOnLockscreen,
-                windowRootViewBlurInteractor.isBlurCurrentlySupported,
-            ) { isShowingOnLockscreen, isBlurCurrentlySupported ->
-                isShowingOnLockscreen && isBlurCurrentlySupported
-            }
-        } else {
-            flowOf(false)
-        }
 
     /** Filters the list of AppData based on time of last collapse by user. */
     private fun filterByCollapseTime(
