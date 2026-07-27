@@ -246,7 +246,7 @@ fn get_memory_budget_service() -> Option<binder::Strong<dyn IMemoryBudgetService
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_setPackageBudgetBytes(
+pub extern "C" fn MemoryBudgetManager_setPackageBudgetBytes(
     budget_bytes: u64,
 ) -> MemoryBudgetResult {
     if budget_bytes > i64::MAX as u64 {
@@ -263,7 +263,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_setPackageBudgetBytes(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_setProcessBudgetBytes(
+pub extern "C" fn MemoryBudgetManager_setProcessBudgetBytes(
     budget_bytes: u64,
 ) -> MemoryBudgetResult {
     if budget_bytes > i64::MAX as u64 {
@@ -280,7 +280,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_setProcessBudgetBytes(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_clearPackageBudget() -> MemoryBudgetResult {
+pub extern "C" fn MemoryBudgetManager_clearPackageBudget() -> MemoryBudgetResult {
     let service = match get_memory_budget_service() {
         Some(s) => s,
         None => return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
@@ -292,7 +292,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_clearPackageBudget() -> MemoryBudge
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_clearProcessBudget() -> MemoryBudgetResult {
+pub extern "C" fn MemoryBudgetManager_clearProcessBudget() -> MemoryBudgetResult {
     let service = match get_memory_budget_service() {
         Some(s) => s,
         None => return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
@@ -317,6 +317,12 @@ fn get_package_budget_bytes() -> Result<i64, MemoryBudgetResult> {
     Ok(value)
 }
 
+/// Gets the package memory budget in bytes.
+///
+/// # Safety
+///
+/// `budget_bytes` must be a valid, aligned, non-null pointer pointing to writable memory suitable
+/// for storing a `u64`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn MemoryBudgetManager_getPackageBudgetBytes(
     budget_bytes: *mut u64,
@@ -326,7 +332,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_getPackageBudgetBytes(
     }
     match get_package_budget_bytes() {
         Ok(bb) => {
-            // SAFETY: The caller provides a writable pointer.
+            // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
             unsafe { *budget_bytes = bb as u64 };
             MEMORY_BUDGET_RESULT_SUCCESS
         }
@@ -349,6 +355,12 @@ fn get_process_budget_bytes() -> Result<i64, MemoryBudgetResult> {
     Ok(value)
 }
 
+/// Gets the process memory budget in bytes.
+///
+/// # Safety
+///
+/// `budget_bytes` must be a valid, aligned, non-null pointer pointing to writable memory suitable
+/// for storing a `u64`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn MemoryBudgetManager_getProcessBudgetBytes(
     budget_bytes: *mut u64,
@@ -358,7 +370,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_getProcessBudgetBytes(
     }
     match get_process_budget_bytes() {
         Ok(bb) => {
-            // SAFETY: The caller provides a writable pointer.
+            // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
             unsafe { *budget_bytes = bb as u64 };
             MEMORY_BUDGET_RESULT_SUCCESS
         }
@@ -367,7 +379,7 @@ pub unsafe extern "C" fn MemoryBudgetManager_getProcessBudgetBytes(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_resultToString(result: i32) -> *const c_char {
+pub extern "C" fn MemoryBudgetManager_resultToString(result: i32) -> *const c_char {
     let s = match result {
         0 => c"Success",
         -1 => c"Limit is disabled",
@@ -394,7 +406,7 @@ fn get_package_current_usage_bytes() -> Result<i64, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_getPackageCurrentUsageBytes() -> i64 {
+pub extern "C" fn MemoryBudgetManager_getPackageCurrentUsageBytes() -> i64 {
     match get_package_current_usage_bytes() {
         Ok(val) => val,
         Err(err) => -err as i64,
@@ -416,7 +428,7 @@ fn get_process_current_usage_bytes() -> Result<i64, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
+pub extern "C" fn MemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
     match get_process_current_usage_bytes() {
         Ok(val) => val,
         Err(err) => -err as i64,
@@ -431,7 +443,7 @@ fn get_package_memory_events_fd() -> Result<RawFd, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
+pub extern "C" fn MemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
     match get_package_memory_events_fd() {
         Ok(fd) => fd,
         Err(err) => {
@@ -453,7 +465,7 @@ fn get_process_memory_events_fd() -> Result<RawFd, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn MemoryBudgetManager_getProcessMemoryEventsFd() -> c_int {
+pub extern "C" fn MemoryBudgetManager_getProcessMemoryEventsFd() -> c_int {
     match get_process_memory_events_fd() {
         Ok(fd) => fd,
         Err(err) => {
@@ -522,6 +534,13 @@ fn parse_events_safe(file: &mut File, out_event: &mut MemoryBudgetEvent) -> Resu
     Ok(())
 }
 
+/// Parses memory budget events from a given cgroup event file descriptor.
+///
+/// # Safety
+///
+/// - `fd` must be a valid open file descriptor readable and seekable for memory event data.
+/// - `out_event` must be a valid, aligned, non-null pointer pointing to writable memory suitable
+///   for storing a `MemoryBudgetEvent`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn MemoryBudgetEvent_parseEvents(
     fd: c_int,
@@ -530,9 +549,9 @@ pub unsafe extern "C" fn MemoryBudgetEvent_parseEvents(
     if out_event.is_null() {
         return -libc::EINVAL;
     }
-    // SAFETY: fd is assumed valid.
+    // SAFETY: fd is guaranteed by caller safety contract to be a valid open file descriptor.
     let mut file = unsafe { File::from_raw_fd(fd) };
-    // SAFETY: out_event is checked for null.
+    // SAFETY: out_event is checked for null and guaranteed by caller safety contract to be valid and aligned.
     let res = match parse_events_safe(&mut file, unsafe { &mut *out_event }) {
         Ok(_) => 0,
         Err(err) => -err,
@@ -638,6 +657,14 @@ fn watcher_callback_cleanup(watcher: &Arc<WatcherInner>) {
     }
 }
 
+/// Creates a new `MemoryBudgetWatcher` registered with the specified looper.
+///
+/// # Safety
+///
+/// - `looper_ptr` must be a valid pointer to an `ALooper` / `android::Looper` instance, or null.
+/// - `callback` (if provided) must be a thread-safe, valid C callback function pointer that can be safely
+///   invoked from the looper callback thread.
+/// - `userdata` must remain valid for the lifetime of the watcher or until callback execution completes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn MemoryBudgetWatcher_create(
     looper_ptr: *mut c_void,
@@ -653,6 +680,7 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
         return ptr::null_mut();
     }
 
+    // SAFETY: looper_ptr is non-null and guaranteed by caller safety contract to be a valid looper pointer.
     let looper = unsafe { Looper::acquire_raw(looper_ptr) };
     let looper = match looper {
         Some(l) => l,
@@ -668,21 +696,21 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
 
     let mut package_fd: Option<OwnedFd> = None;
     if (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0) != 0 {
-        let fd = unsafe { MemoryBudgetManager_getPackageMemoryEventsFd() };
+        let fd = MemoryBudgetManager_getPackageMemoryEventsFd();
         if fd < 0 {
             return ptr::null_mut();
         }
-        // SAFETY: we own this fd.
+        // SAFETY: fd is positive and returned from open, we take ownership of it.
         package_fd = Some(unsafe { OwnedFd::from_raw_fd(fd) });
     }
 
     let mut process_fd: Option<OwnedFd> = None;
     if (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PROCESS.0) != 0 {
-        let fd = unsafe { MemoryBudgetManager_getProcessMemoryEventsFd() };
+        let fd = MemoryBudgetManager_getProcessMemoryEventsFd();
         if fd < 0 {
             return ptr::null_mut();
         }
-        // SAFETY: we own this fd.
+        // SAFETY: fd is positive and returned from open, we take ownership of it.
         process_fd = Some(unsafe { OwnedFd::from_raw_fd(fd) });
     }
 
@@ -761,6 +789,12 @@ pub unsafe extern "C" fn MemoryBudgetWatcher_create(
     Box::into_raw(Box::new(MemoryBudgetWatcher { inner: watcher_inner }))
 }
 
+/// Destroys a `MemoryBudgetWatcher` previously created by `MemoryBudgetWatcher_create`.
+///
+/// # Safety
+///
+/// `watcher` must be a valid pointer to a `MemoryBudgetWatcher` previously allocated by
+/// `MemoryBudgetWatcher_create` that has not yet been destroyed, or null.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn MemoryBudgetWatcher_destroy(watcher: *mut MemoryBudgetWatcher) {
     if watcher.is_null() {
