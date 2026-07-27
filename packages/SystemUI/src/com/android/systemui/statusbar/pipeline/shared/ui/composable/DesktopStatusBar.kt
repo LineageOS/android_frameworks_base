@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -117,6 +118,7 @@ object DesktopStatusBar {
 
         val ElementSpacing = 12.dp
         val ChipInternalSpacing = 6.dp
+        val HoverMoveThreshold = 8.dp
 
         @Composable fun chipHeight(): Dp = dimensionResource(R.dimen.status_bar_chip_height)
     }
@@ -675,73 +677,59 @@ private fun Modifier.statusBarHover(
     viewModel: HomeStatusBarViewModel,
     getCoordinates: () -> LayoutCoordinates?,
 ): Modifier =
-    if (enablePositionAwareHover) {
-        pointerInput(Unit) {
-            // Report hover events only when cursor moves more than the threshold
-            val HOVER_MOVE_THRESHOLD_DP = 8
+    pointerInput(enablePositionAwareHover) {
+        val hoverMoveThresholdPx = DesktopStatusBar.Dimensions.HoverMoveThreshold.toPx()
+        var lastSentX = Float.NaN
+        var lastSentY = Float.NaN
 
-            val thresholdPx = HOVER_MOVE_THRESHOLD_DP.dp.toPx()
-            var lastSentX = Float.NaN
-            var lastSentY = Float.NaN
+        fun updateHoverStateToWindowPosition(windowPosition: Offset) {
+            viewModel.onStatusBarHoverChanged(true, windowPosition.x, windowPosition.y)
+            lastSentX = windowPosition.x
+            lastSentY = windowPosition.y
+        }
 
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    if (event.changes.any { it.type != PointerType.Mouse }) continue
+        fun onPointerEnter(windowPosition: Offset?) {
+            if (!enablePositionAwareHover) {
+                viewModel.onStatusBarHoverChanged(true, 0f, 0f)
+                return
+            }
 
-                    val localPosition = event.changes.firstOrNull()?.position
-                    val windowPosition =
-                        localPosition?.let { loc -> getCoordinates()?.localToWindow(loc) }
+            if (windowPosition == null) return
+            updateHoverStateToWindowPosition(windowPosition)
+        }
 
-                    when (event.type) {
-                        PointerEventType.Enter -> {
-                            if (windowPosition != null) {
-                                viewModel.onStatusBarHoverChanged(
-                                    true,
-                                    windowPosition.x,
-                                    windowPosition.y,
-                                )
-                                lastSentX = windowPosition.x
-                                lastSentY = windowPosition.y
-                            }
-                        }
-                        PointerEventType.Move -> {
-                            if (
-                                windowPosition != null &&
-                                    (lastSentX.isNaN() ||
-                                        lastSentY.isNaN() ||
-                                        abs(windowPosition.x - lastSentX) >= thresholdPx ||
-                                        abs(windowPosition.y - lastSentY) >= thresholdPx)
-                            ) {
-                                viewModel.onStatusBarHoverChanged(
-                                    true,
-                                    windowPosition.x,
-                                    windowPosition.y,
-                                )
-                                lastSentX = windowPosition.x
-                                lastSentY = windowPosition.y
-                            }
-                        }
-                        PointerEventType.Exit -> {
-                            viewModel.onStatusBarHoverChanged(false, 0f, 0f)
-                            lastSentX = Float.NaN
-                            lastSentY = Float.NaN
-                        }
-                    }
-                }
+        fun onPointerMove(windowPosition: Offset?) {
+            if (!enablePositionAwareHover || windowPosition == null) return
+
+            val exceedsHoverMoveThreshold =
+                lastSentX.isNaN() ||
+                    lastSentY.isNaN() ||
+                    abs(windowPosition.x - lastSentX) >= hoverMoveThresholdPx ||
+                    abs(windowPosition.y - lastSentY) >= hoverMoveThresholdPx
+
+            if (exceedsHoverMoveThreshold) {
+                updateHoverStateToWindowPosition(windowPosition)
             }
         }
-    } else {
-        pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    if (event.changes.any { it.type != PointerType.Mouse }) continue
 
-                    when (event.type) {
-                        PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true, 0f, 0f)
-                        PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false, 0f, 0f)
-                    }
+        fun onPointerExit() {
+            viewModel.onStatusBarHoverChanged(false, 0f, 0f)
+            lastSentX = Float.NaN
+            lastSentY = Float.NaN
+        }
+
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.changes.any { it.type != PointerType.Mouse }) continue
+
+                val localPosition = event.changes.firstOrNull()?.position
+                val windowPosition = localPosition?.let { getCoordinates()?.localToWindow(it) }
+
+                when (event.type) {
+                    PointerEventType.Enter -> onPointerEnter(windowPosition)
+                    PointerEventType.Move -> onPointerMove(windowPosition)
+                    PointerEventType.Exit -> onPointerExit()
                 }
             }
         }
