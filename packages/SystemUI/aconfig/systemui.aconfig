@@ -1749,6 +1749,16 @@ flag {
 }
 
 flag {
+    name: "scene_bounds_update_on_config_change"
+    namespace: "systemui"
+    description: "Update root view bounds on configuration change regardless of window visibility."
+    bug: "521735014"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "scene_container"
     namespace: "systemui"
     description: "Enables the scene container framework go/flexiglass."
