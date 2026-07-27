@@ -363,6 +363,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         mSpManager.enableWeaver();
         final LockscreenCredential oldPassword = newPassword("old-password");
         setCredential(PRIMARY_USER_ID, oldPassword);
+        final long oldProtectorId = mService.getCurrentLskfBasedProtectorId(PRIMARY_USER_ID);
 
         final LockscreenCredential newPassword = newPassword("new-password");
         setCredential(PRIMARY_USER_ID, newPassword, oldPassword);
@@ -375,6 +376,8 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         String dumpStr = stringWriter.toString();
         assertThat(dumpStr)
                 .contains(TextUtils.formatSimple("LSKF-based SP protector ID: %016x", protectorId));
+        assertThat(dumpStr)
+                .contains(TextUtils.formatSimple("(previous protector: %016x)", oldProtectorId));
     }
 
     @Test

@@ -2303,6 +2303,94 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         assertPreviousProtector(protectorId3, userId, protectorId2);
     }
 
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_PREVIOUS_CREDENTIAL)
+    public void testSetLockCredential_keepsOnlyPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        LockscreenCredential pin1 = newPin("1234");
+        initSpAndSetCredential(userId, pin1);
+        long protectorId1 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        LockscreenCredential pin2 = newPin("5678");
+        assertTrue(mService.setLockCredential(pin2, pin1, userId));
+        long protectorId2 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertNotEquals(protectorId1, protectorId2);
+        assertTrue(mSpManager.protectorExists(protectorId1, userId));
+
+        LockscreenCredential pin3 = newPin("9012");
+        assertTrue(mService.setLockCredential(pin3, pin2, userId));
+        long protectorId3 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertNotEquals(protectorId2, protectorId3);
+        assertFalse(mSpManager.protectorExists(protectorId1, userId));
+        assertTrue(mSpManager.protectorExists(protectorId2, userId));
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_PREVIOUS_CREDENTIAL)
+    public void testSetLockCredentialNone_destroysOldAndPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        LockscreenCredential pin1 = newPin("1234");
+        initSpAndSetCredential(userId, pin1);
+        long protectorId1 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        LockscreenCredential pin2 = newPin("5678");
+        assertTrue(mService.setLockCredential(pin2, pin1, userId));
+        long protectorId2 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertNotEquals(protectorId1, protectorId2);
+        assertTrue(mSpManager.protectorExists(protectorId1, userId));
+
+        assertTrue(mService.setLockCredential(nonePassword(), pin2, userId));
+        long protectorId3 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertNotEquals(protectorId2, protectorId3);
+        assertFalse(mSpManager.protectorExists(protectorId1, userId));
+        assertFalse(mSpManager.protectorExists(protectorId2, userId));
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_ENABLE_PREVIOUS_CREDENTIAL)
+    public void testSetLockCredential_noPreviousProtector_flagOff() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        initSpAndSetCredential(userId, newPin("1234"));
+        long protectorId1 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertTrue(mService.setLockCredential(newPin("5678"), newPin("1234"), userId));
+        long protectorId2 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertNotEquals(protectorId1, protectorId2);
+        assertFalse(mSpManager.protectorExists(protectorId1, userId));
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_PREVIOUS_CREDENTIAL)
+    public void testSetLockCredentialWithToken_noPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        LockscreenCredential pin1 = newPin("1234");
+        initSpAndSetCredential(userId, pin1);
+        long protectorId1 = mService.getCurrentLskfBasedProtectorId(userId);
+        byte[] token = "some-high-entropy-secure-token".getBytes();
+
+        long handle = mLocalService.addEscrowToken(token, userId, null);
+        assertFalse(mLocalService.isEscrowTokenActive(handle, userId));
+
+        assertTrue(mService.verifyCredential(pin1, userId, /* flags= */ 0).isMatched());
+        assertTrue(mLocalService.isEscrowTokenActive(handle, userId));
+
+        LockscreenCredential pin2 = newPin("5678");
+        assertTrue(mLocalService.setLockCredentialWithToken(pin2, handle, token, userId));
+        assertTrue(mService.verifyCredential(pin2, userId, /* flags= */ 0).isMatched());
+        long protectorId2 = mService.getCurrentLskfBasedProtectorId(userId);
+
+        assertNotEquals(protectorId1, protectorId2);
+        assertFalse(mSpManager.protectorExists(protectorId1, userId));
+    }
+
     // b/62213311
     // TODO: add non-migration work profile case, and unify/un-unify transition.
     // TODO: test token after user resets password
