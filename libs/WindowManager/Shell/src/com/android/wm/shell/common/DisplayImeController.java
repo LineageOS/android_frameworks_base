@@ -20,6 +20,7 @@ import static android.view.EventLogTags.IMF_IME_REMOTE_ANIM_CANCEL;
 import static android.view.EventLogTags.IMF_IME_REMOTE_ANIM_END;
 import static android.view.EventLogTags.IMF_IME_REMOTE_ANIM_START;
 import static android.view.inputmethod.ImeTracker.DEBUG_IME_VISIBILITY;
+
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_IME_CONTROLLER;
 
 import android.animation.Animator;
@@ -50,11 +51,14 @@ import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
+
 import androidx.annotation.VisibleForTesting;
+
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.sysui.ShellInit;
+
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -406,7 +410,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             // Make mImeSourceControl point to the new control before starting the animation.
             if (hadImeSourceControl && mImeSourceControl != imeSourceControl) {
                 mImeSourceControl.release(SurfaceControl::release);
-                if (!hasImeLeash && mAnimation != null) {
+                if (!hasImeLeash && mAnimation != null
+                        && (!Flags.displayImeControllerAnimationLiberation()
+                            || mAnimationDirection == DIRECTION_SHOW)) {
                     // In case of losing the leash, the animation should be cancelled.
                     mAnimation.cancel();
                 }
@@ -488,7 +494,7 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             // already (e.g., when focussing an editText in activity B, while and editText in
             // activity A is focussed), we will not get a call of #insetsControlChanged, and
             // therefore have to start the show animation from here
-            if (visible || mImeShowing) {
+            if (Flags.displayImeControllerAnimationLiberation() || visible || mImeShowing) {
                 // only start the animation if we're either already showing or becoming visible.
                 // otherwise starting another hide animation causes flickers.
                 startAnimation(mImeRequestedVisible /* show */, false /* forceRestart */,
@@ -574,9 +580,18 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
 
         private void startAnimation(final boolean show, final boolean forceRestart,
                 @NonNull final ImeTracker.Token statsToken) {
-            if (mImeSourceControl == null || mImeSourceControl.getLeash() == null) {
-                ProtoLog.d(WM_SHELL_IME_CONTROLLER, "No Ime leash for animation");
+            if (mImeSourceControl == null) {
+                ProtoLog.d(WM_SHELL_IME_CONTROLLER,
+                        "No Ime leash (nor source control) for animation");
                 return;
+            }
+            if (mImeSourceControl.getLeash() == null) {
+                if (!Flags.displayImeControllerAnimationLiberation()
+                        || (show && mImeRequestedVisible)) {
+                    ProtoLog.d(WM_SHELL_IME_CONTROLLER, "No Ime leash for animation");
+                    return;
+                }
+                ProtoLog.d(WM_SHELL_IME_CONTROLLER, "Proceeding with null leash to animate hiding");
             }
             if (!mImeRequestedVisible && show) {
                 // we have a control with leash, but the IME was not requested visible before,
@@ -664,9 +679,11 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                 final int x = mImeSourceControl.getSurfacePosition().x;
                 final int initialY = mImeSourceControl.getSurfacePosition().y;
                 final int y = (int) (initialY + (1f - value) * mImeFrame.height());
-                t.setPosition(animatingLeash, x, y);
-                final float alpha = (mAnimateAlpha || isFloating) ? value : 1f;
-                t.setAlpha(animatingLeash, alpha);
+                if (animatingLeash != null) {
+                    t.setPosition(animatingLeash, x, y);
+                    final float alpha = (mAnimateAlpha || isFloating) ? value : 1f;
+                    t.setAlpha(animatingLeash, alpha);
+                }
                 dispatchPositionChanged(mDisplayId, imeTop(y, initialY), t);
                 t.apply();
                 mTransactionPool.release(t);
@@ -683,7 +700,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                     ValueAnimator valueAnimator = (ValueAnimator) animation;
                     final float value = (float) valueAnimator.getAnimatedValue();
                     SurfaceControl.Transaction t = mTransactionPool.acquire();
-                    t.setPosition(animatingLeash, initialX, startY);
+                    if (animatingLeash != null) {
+                        t.setPosition(animatingLeash, initialX, startY);
+                    }
 
                     ProtoLog.d(WM_SHELL_IME_CONTROLLER,
                             "Ime animation start, d=%d top=%d->%d showing=%b",
@@ -701,11 +720,15 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                             isFloating, t);
                     mAnimateAlpha = (flags & ImePositionProcessor.IME_ANIMATION_NO_ALPHA) == 0;
                     final float alpha = (mAnimateAlpha || isFloating) ? value : 1f;
-                    t.setAlpha(animatingLeash, alpha);
+                    if (animatingLeash != null) {
+                        t.setAlpha(animatingLeash, alpha);
+                    }
                     if (mAnimationDirection == DIRECTION_SHOW) {
                         ImeTracker.forLogging().onProgress(mStatsToken,
                                 ImeTracker.PHASE_SHELL_ANIMATION_RUNNING);
-                        t.show(animatingLeash);
+                        if (animatingLeash != null) {
+                            t.show(animatingLeash);
+                        }
                     }
                     if (DEBUG_IME_VISIBILITY) {
                         EventLog.writeEvent(IMF_IME_REMOTE_ANIM_START,
@@ -740,8 +763,10 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                         final int x = mImeSourceControl.getSurfacePosition().x;
                         final int y = mImeSourceControl.getSurfacePosition().y
                                 + (show ? 0 : mImeFrame.height());
-                        t.setPosition(animatingLeash, x, y);
-                        t.setAlpha(animatingLeash, 1f);
+                        if (animatingLeash != null) {
+                            t.setPosition(animatingLeash, x, y);
+                            t.setAlpha(animatingLeash, 1f);
+                        }
                     }
                     if (!android.view.inputmethod.Flags
                                 .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
@@ -752,7 +777,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                     if (mAnimationDirection == DIRECTION_HIDE && !mCancelled) {
                         ImeTracker.forLogging().onProgress(mStatsToken,
                                 ImeTracker.PHASE_SHELL_ANIMATION_RUNNING);
-                        t.hide(animatingLeash);
+                        if (animatingLeash != null) {
+                            t.hide(animatingLeash);
+                        }
                         // Updating the client visibility will not hide the IME, unless it is
                         // not animating anymore. Thus, not sending a statsToken here, but
                         // only later when we're updating the animatingTypes.
