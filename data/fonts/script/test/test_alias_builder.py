@@ -87,6 +87,18 @@ class AliasBuilderTest(unittest.TestCase):
     self.assertEqual("sans-serif", alias.to)
     self.assertEqual(100, alias.weight)
 
+  def test_parse_alias_with_flag(self):
+    alias = parse_alias_from_json("""
+    {
+      "name": "arial",
+      "to": "arvos",
+      "if_flag_enabled": "RELEASE_ENABLE_ARVOS_FONT"
+    }""")
+
+    self.assertEqual("arial", alias.name)
+    self.assertEqual("arvos", alias.to)
+    self.assertEqual("RELEASE_ENABLE_ARVOS_FONT", alias.if_flag_enabled)
+
 
 if __name__ == "__main__":
   unittest.main(verbosity=2)
