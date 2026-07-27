@@ -52,7 +52,6 @@ public final class ShowSecretsSetting {
      * android.provider.Settings.System#TEXT_SHOW_PASSWORD}.
      */
     @ChangeId
-    @Overridable
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
     @TestApi
     public static final long SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL = 417951523;
