@@ -19,6 +19,8 @@ package com.android.speech.tts;
 import android.speech.tts.SynthesisCallback;
 import android.speech.tts.SynthesisRequest;
 import android.speech.tts.TextToSpeechService;
+import android.speech.tts.Voice;
+import java.util.List;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -61,6 +63,15 @@ public class MockableTextToSpeechService extends TextToSpeechService {
         sDelegate.onSynthesizeText(request, callback);
     }
 
+    @Override
+    public List<Voice> onGetVoices() {
+        List<Voice> voices = sDelegate.onGetVoices();
+        if (voices != null && !voices.isEmpty()) {
+            return voices;
+        }
+        return super.onGetVoices();
+    }
+
     public static interface IDelegate {
         int onIsLanguageAvailable(String lang, String country, String variant);
 
@@ -71,6 +82,8 @@ public class MockableTextToSpeechService extends TextToSpeechService {
         void onStop();
 
         void onSynthesizeText(SynthesisRequest request, SynthesisCallback callback);
+
+        List<Voice> onGetVoices();
 
         ArrayList<String> getAvailableVoices();
 
