@@ -105,6 +105,7 @@ import com.android.server.display.brightness.strategy.AutomaticBrightnessStrateg
 import com.android.server.display.brightness.strategy.DisplayBrightnessStrategy;
 import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal;
 import com.android.server.display.color.ColorDisplayService.ReduceBrightColorsListener;
+import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
@@ -1105,14 +1106,17 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             HysteresisLevels screenBrightnessThresholdsIdle =
                     mDisplayDeviceConfig.getScreenBrightnessIdleHysteresis();
 
-            long brighteningLightDebounce = mDisplayDeviceConfig
-                    .getAutoBrightnessBrighteningLightDebounce();
-            long darkeningLightDebounce = mDisplayDeviceConfig
-                    .getAutoBrightnessDarkeningLightDebounce();
-            long brighteningLightDebounceIdle = mDisplayDeviceConfig
-                    .getAutoBrightnessBrighteningLightDebounceIdle();
-            long darkeningLightDebounceIdle = mDisplayDeviceConfig
-                    .getAutoBrightnessDarkeningLightDebounceIdle();
+            AutoBrightnessConfigData autoBrightnessConfig =
+                    mDisplayDeviceConfig.getAutoBrightnessConfigData();
+            long brighteningLightDebounce = autoBrightnessConfig
+                        .debounceConfig().brightening();
+            long darkeningLightDebounce = autoBrightnessConfig
+                        .debounceConfig().darkening();
+            long brighteningLightDebounceIdle = autoBrightnessConfig
+                        .debounceConfig().brighteningIdle();
+            long darkeningLightDebounceIdle = autoBrightnessConfig
+                    .debounceConfig().darkeningIdle();
+
             boolean autoBrightnessResetAmbientLuxAfterWarmUp = context.getResources().getBoolean(
                     R.bool.config_autoBrightnessResetAmbientLuxAfterWarmUp);
 
@@ -1203,9 +1207,12 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     mDisplayDeviceConfig.getLuxDeltaToRampIncreaseMaxMillis(),
                     mDisplayDeviceConfig.getLuxDeltaToRampDecreaseMaxMillis());
         }
-        mScreenBrightnessRampAnimator.setRampGammaValues(
-                mDisplayDeviceConfig.getAutoBrightnessBrighteningRampGamma(),
-                mDisplayDeviceConfig.getAutoBrightnessDarkeningRampGamma());
+
+        AutoBrightnessConfigData autoBrightnessConfig =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData();
+        float brighteningGamma = autoBrightnessConfig.gammasConfig().brightening();
+        float darkeningGamma = autoBrightnessConfig.gammasConfig().darkening();
+        mScreenBrightnessRampAnimator.setRampGammaValues(brighteningGamma, darkeningGamma);
     }
 
     private final Animator.AnimatorListener mAnimatorListener = new Animator.AnimatorListener() {

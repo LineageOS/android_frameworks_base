@@ -102,6 +102,7 @@ import com.android.server.display.brightness.strategy.FallbackBrightnessStrategy
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.color.ColorDisplayService;
+import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
@@ -2685,10 +2686,15 @@ public final class DisplayPowerControllerTest {
                 mLuxDeltaToRampIncreaseMaxMillis);
         when(displayDeviceConfigMock.getLuxDeltaToRampDecreaseMaxMillis()).thenReturn(
                 mLuxDeltaToRampDecreaseMaxMillis);
-        when(displayDeviceConfigMock.getAutoBrightnessBrighteningRampGamma()).thenReturn(
-                BRIGHTENING_RAMP_GAMMA);
-        when(displayDeviceConfigMock.getAutoBrightnessDarkeningRampGamma()).thenReturn(
-                DARKENING_RAMP_GAMMA);
+
+        AutoBrightnessConfigData autoBrightnessConfig = new AutoBrightnessConfigData(
+                new AutoBrightnessConfigData
+                        .LightDebounces(0L, 0L, 0L, 0L),
+                new AutoBrightnessConfigData
+                        .RampGammas(BRIGHTENING_RAMP_GAMMA, DARKENING_RAMP_GAMMA)
+        );
+        when(displayDeviceConfigMock.getAutoBrightnessConfigData())
+                    .thenReturn(autoBrightnessConfig);
 
         BrightnessAnimationConfigData.RampRates rates = new BrightnessAnimationConfigData
                 .RampRates(
