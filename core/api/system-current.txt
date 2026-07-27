@@ -6372,7 +6372,7 @@ package android.hardware.camera2 {
   }
 
   public final class CameraExtensionCharacteristics {
-    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") public static final int EXTENSION_SELFIE_SEGMENTATION = 5; // 0x5
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") public static final int EXTENSION_SUBJECT_SEGMENTATION = 5; // 0x5
     field @FlaggedApi("com.android.internal.camera.flags.vendor_defined_camera_extensions") public static final int EXTENSION_VENDOR_START = 16384; // 0x4000
   }
 
@@ -6394,7 +6394,7 @@ package android.hardware.camera2 {
   }
 
   public class CaptureResult extends android.hardware.camera2.CameraMetadata<android.hardware.camera2.CaptureResult.Key<?>> {
-    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.graphics.Path> EXTENSION_SELFIE_SEGMENTATION_PATH;
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.graphics.Path> EXTENSION_SUBJECT_SEGMENTATION_PATH;
   }
 
   public static final class CaptureResult.Builder {
