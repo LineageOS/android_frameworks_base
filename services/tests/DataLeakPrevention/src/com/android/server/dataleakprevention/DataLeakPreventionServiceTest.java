@@ -38,6 +38,7 @@ import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
+import android.app.admin.dataleakprevention.reporting.DataTransferPayload;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -817,7 +818,7 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source", clipData);
 
         assertThat(required).isTrue();
-        assertThat(mService.mPreEvaluatedClipboardWriteEvent.mClipData()).isEqualTo(clipData);
+        assertThat(mService.mPreEvaluatedClipboardWriteEvent.mClipData).isEqualTo(clipData);
     }
 
     @Test
@@ -923,6 +924,38 @@ public class DataLeakPreventionServiceTest {
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
+    }
+
+    @Test
+    public void testCheckClipboardRead_calledTwice_firstComputesPayloadSecondSkips() {
+        setupDataTransferPolicy(true, /* shouldReport= */ true);
+        ClipData clipData = createClipData(201);
+        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE, clipData);
+
+        // Initially, the cached write event's payload is null
+        assertThat(mService.mPreEvaluatedClipboardWriteEvent).isNotNull();
+        assertThat(mService.mPreEvaluatedClipboardWriteEvent.getPayloadForReporting()).isNull();
+
+        // First read computes payload
+        boolean firstAllowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(firstAllowed).isFalse();
+        assertThat(mExecutor.executeCount).isEqualTo(1);
+        DataTransferPayload firstCachedPayload =
+                mService.mPreEvaluatedClipboardWriteEvent.getPayloadForReporting();
+        assertThat(firstCachedPayload).isNotNull();
+
+        // Second read skips computation and uses the same cached payload instance
+        boolean secondAllowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+
+        assertThat(secondAllowed).isFalse();
+        assertThat(mExecutor.executeCount).isEqualTo(2);
+        assertThat(mService.mPreEvaluatedClipboardWriteEvent.getPayloadForReporting())
+                .isSameInstanceAs(firstCachedPayload);
     }
 
     @Test

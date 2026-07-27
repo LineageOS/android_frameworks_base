@@ -125,7 +125,8 @@ public class DataLeakPreventionEventReporterTest {
                         rule,
                         "com.example.source",
                         "com.example.target",
-                        clipData);
+                        clipData,
+                        null);
 
         assertThat(event).isNotNull();
         assertThat(event.getUserId()).isEqualTo(42);
@@ -174,7 +175,7 @@ public class DataLeakPreventionEventReporterTest {
         ClipData clipData = ClipData.newPlainText("label", testText);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
@@ -204,7 +205,7 @@ public class DataLeakPreventionEventReporterTest {
         description.setExtras(extras);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
@@ -225,7 +226,7 @@ public class DataLeakPreventionEventReporterTest {
         ClipData clipData = ClipData.newRawUri("label", uri);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
@@ -246,7 +247,7 @@ public class DataLeakPreventionEventReporterTest {
         ClipData clipData = ClipData.newIntent("label", intent);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();

@@ -207,7 +207,7 @@ public final class DataLeakPreventionService {
                     sourcePackage,
                     targetPackage,
                     clipData,
-                    /* isSyntheticRead= */ false);
+                    /* writeEvent= */ null);
 
             return rule.getEnforcementAction().getVerdict() != EnforcementAction.VERDICT_BLOCKED;
         }
@@ -402,9 +402,6 @@ public final class DataLeakPreventionService {
         }
 
         if (!isPreCheck) {
-            boolean isSyntheticRead =
-                    eventTime.isBefore(
-                            writeEvent.mEventTime.plusMillis(SYNTHETIC_READ_THRESHOLD_MS));
             handleClipboardEvent(
                     currentUserId,
                     targetUserId,
@@ -413,7 +410,7 @@ public final class DataLeakPreventionService {
                     sourcePackage,
                     targetPackage,
                     writeEvent.mClipData,
-                    isSyntheticRead);
+                    writeEvent);
         }
 
         return rule.getEnforcementAction().getVerdict() != EnforcementAction.VERDICT_BLOCKED;
@@ -548,7 +545,7 @@ public final class DataLeakPreventionService {
             @NonNull String sourcePackage,
             @NonNull String targetPackage,
             @NonNull ClipData clipData,
-            boolean isSyntheticRead) {
+            @Nullable ClipboardWriteEvent writeEvent) {
         if (rule.getEnforcementAction().isReportingEnabled()) {
             mEventReporter.buildAndReportEvent(
                     DataLeakPreventionEventReporter.createClipboardEventBuilder(
@@ -558,9 +555,14 @@ public final class DataLeakPreventionService {
                             rule,
                             sourcePackage,
                             targetPackage,
-                            clipData));
+                            clipData,
+                            writeEvent));
         }
 
+        boolean isSyntheticRead =
+                writeEvent != null
+                        && eventTime.isBefore(
+                                writeEvent.mEventTime.plusMillis(SYNTHETIC_READ_THRESHOLD_MS));
         if (!isSyntheticRead
                 && rule.getEnforcementAction().getVerdict() == EnforcementAction.VERDICT_BLOCKED) {
             // TODO: implement intent to show UX dialog.
@@ -600,14 +602,6 @@ public final class DataLeakPreventionService {
         }
         return mLock;
     }
-
-    /** Represents a clipboard write event and its pre-evaluation result. */
-    static record ClipboardWriteEvent(
-            @UserIdInt int mUserId,
-            Instant mEventTime,
-            @NonNull String mSourcePackage,
-            @NonNull List<FastRule> mRules,
-            @NonNull ClipData mClipData) {}
 
     /**
      * Returns true if the clip data is exempted from data leak prevention.
