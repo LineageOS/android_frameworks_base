@@ -96,12 +96,14 @@ constructor(
         if (StatusBarHeadline.isEnabled) {
                 combine(iconsInteractor.statusBarNotifs, headlineChipKeys) { entries, headlineKeys
                     ->
+                    val isHeadlineShowing = headlineKeys.isNotEmpty()
                     NotificationIconsViewData(
                         visibleIcons =
                             entries
                                 .filter { it.notifKey !in headlineKeys }
                                 .mapNotNull { it.toIconInfo(it.statusBarIcon) },
-                        iconLimit = maxIcons,
+                        iconLimit = if (isHeadlineShowing) 2 else maxIcons,
+                        enableOverflowDot = !isHeadlineShowing,
                     )
                 }
             } else {
