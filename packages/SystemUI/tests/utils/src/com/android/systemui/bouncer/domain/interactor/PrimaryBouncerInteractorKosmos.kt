@@ -35,10 +35,12 @@ import com.android.systemui.util.mockito.mock
 
 var Kosmos.mockPrimaryBouncerInteractor by Kosmos.Fixture { mock<PrimaryBouncerInteractor>() }
 
+var Kosmos.primaryBouncerView: BouncerView by Kosmos.Fixture { mock<BouncerView>() }
+
 val Kosmos.primaryBouncerInteractor by Kosmos.Fixture {
     PrimaryBouncerInteractor(
         repository = keyguardBouncerRepository,
-        primaryBouncerView = mock<BouncerView>(),
+        primaryBouncerView = primaryBouncerView,
         mainHandler = mockExecutorHandler(executor = fakeExecutor),
         keyguardStateController = mock<KeyguardStateControllerImpl>(),
         keyguardSecurityModel = keyguardSecurityModel,

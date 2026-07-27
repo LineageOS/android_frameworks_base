@@ -16,12 +16,17 @@
 
 package com.android.systemui.dreams.ui.viewmodel
 
+import android.os.PowerManager
 import android.view.accessibility.AccessibilityManager
 import com.android.app.tracing.coroutines.coroutineScopeTraced
+import com.android.keyguard.BouncerPanelExpansionCalculator
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
+import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor
 import com.android.systemui.dreams.domain.interactor.DreamOcclusionInteractor
+import com.android.systemui.dreams.domain.interactor.DreamOverlayInteractor
 import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.AccessibilityActionModel
+import com.android.systemui.dreams.shared.model.DreamOverlayStateModel
 import com.android.systemui.dreams.touch.DreamSwipeDelegate
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -33,6 +38,8 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -50,6 +57,8 @@ constructor(
     private val powerInteractor: PowerInteractor,
     private val accessibilityInteractor: AccessibilityInteractor,
     private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
+    private val dreamOverlayInteractor: DreamOverlayInteractor,
+    private val primaryBouncerInteractor: PrimaryBouncerInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true), DreamDialogController {
     companion object {
         private const val TAG = "DreamOverlayContainerViewModel"
@@ -87,6 +96,53 @@ constructor(
     val swipeDelegate: DreamSwipeDelegate
         get() = edgeSwipeViewModel
 
+    private data class ComplicationState(
+        val shouldShowComplications: Boolean,
+        val availableComplicationTypes: Int,
+    )
+
+    private val complicationState =
+        combine(
+            dreamOverlayInteractor.shouldShowComplications,
+            dreamOverlayInteractor.availableComplicationTypes,
+        ) { showComplications: Boolean, types: Int ->
+            ComplicationState(showComplications, types)
+        }
+
+    val uiState: Flow<DreamOverlayUiState> =
+        combine(
+                dreamOverlayInteractor.dreamOverlayState,
+                complicationState,
+                dreamOverlayInteractor.burnInOffsets,
+                primaryBouncerInteractor.bouncerExpansion,
+                primaryBouncerInteractor.isShowing,
+            ) {
+                domainState: DreamOverlayStateModel,
+                compState: ComplicationState,
+                burnInOffsets: Pair<Int, Int>,
+                bouncerExpansion: Float,
+                isBouncerShowing: Boolean ->
+                DreamOverlayUiState(
+                    shouldShowComplications = compState.shouldShowComplications,
+                    availableComplicationTypes = compState.availableComplicationTypes,
+
+                    // Map bouncer interactor state to our UI state
+                    bouncerShowAmount = bouncerExpansion,
+                    isAnyBouncerShowing = isBouncerShowing,
+                    isBouncerAnimating =
+                        bouncerExpansion > 0f && bouncerExpansion < 1f && isBouncerShowing,
+                    overlayAlpha =
+                        BouncerPanelExpansionCalculator.getDreamAlphaScaledExpansion(
+                            1f - bouncerExpansion
+                        ),
+
+                    // Map burn-in offsets
+                    burnInTranslationX = burnInOffsets.first,
+                    burnInTranslationY = burnInOffsets.second,
+                )
+            }
+            .distinctUntilChanged()
+
     override fun showDialog(): Boolean {
         if (currentDialog == null) {
             currentDialog =
@@ -103,6 +159,22 @@ constructor(
             return true
         }
         return false
+    }
+
+    fun wakeUp() {
+        powerInteractor.wakeUpIfDreaming("dreamTouch", PowerManager.WAKE_REASON_TAP)
+    }
+
+    fun onComeToFront() {
+        dreamOverlayInteractor.onComeToFront()
+    }
+
+    fun onPickupDetected() {
+        dreamOverlayInteractor.onPickupDetected()
+    }
+
+    fun onBouncerSwipe() {
+        primaryBouncerInteractor.show(true, "DREAM_SWIPE_UP")
     }
 
     override fun dismissDialog() {
