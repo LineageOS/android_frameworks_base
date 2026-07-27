@@ -29,10 +29,14 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     private static final int SLOW_FLING_DECELERATION_MULTIPLIER = 7;
 
     // Deceleration parameters
-    private final float mLaminarDecelerationFactor;
+    private final float mFastLaminarDecelerationFactor;
+    private final float mSlowLaminarDecelerationFactor;
+    private final float mFastFlingVelocityThreshold;
+    private final float mSlowFlingVelocityThreshold;
+    private float mLaminarDecelerationFactor;
     private final float mFinalApproachDeceleration;
     private final float mVelocityDecelerationThreshold;
-    private final float mSlowFlingVelocityThreshold;
+    private final float mMicroFlingVelocityThreshold;
     private float mFinalApproachFriction;
 
     // Velocity accumulation parameters in pixels
@@ -76,19 +80,26 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     }
 
     KinematicScrollerSystemImpl(
-            float laminarDecelerationFactor,
+            float fastLaminarDecelerationFactor,
+            float slowLaminarDecelerationFactor,
+            float fastFlingVelocityThreshold,
+            float slowFlingVelocityThreshold,
             float finalApproachDeceleration,
             float velocityDecelerationThreshold,
-            float slowFlingVelocityThreshold,
+            float microFlingVelocityThreshold,
             float velocityAccumulationThreshold,
             float maximumAccumulatedVelocity,
             long velocityAccumulationTimeMillis) {
-
-        mLaminarDecelerationFactor = laminarDecelerationFactor;
+        mFastLaminarDecelerationFactor = fastLaminarDecelerationFactor;
+        mSlowLaminarDecelerationFactor = slowLaminarDecelerationFactor;
+        mSlowFlingVelocityThreshold = slowFlingVelocityThreshold;
+        mFastFlingVelocityThreshold =
+                Math.max(fastFlingVelocityThreshold, slowFlingVelocityThreshold);
+        updateLaminarDecelerationFactor(0);
         mFinalApproachDeceleration = finalApproachDeceleration;
         mVelocityDecelerationThreshold = velocityDecelerationThreshold;
-        mSlowFlingVelocityThreshold =
-                Math.min(slowFlingVelocityThreshold, mVelocityDecelerationThreshold);
+        mMicroFlingVelocityThreshold =
+                Math.min(microFlingVelocityThreshold, mVelocityDecelerationThreshold);
         setFinalApproachFriction(false);
         mVelocityAccumulationThreshold = velocityAccumulationThreshold;
         mMaxAccumulatedVelocity = maximumAccumulatedVelocity;
@@ -204,7 +215,28 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
         mCurrentVelocity = initialVelocity;
         mCurrentPosition = initialPosition;
         mCurrentTimeMillis = initialTimeMillis;
-        setFinalApproachFriction(Math.abs(initialVelocity) < mSlowFlingVelocityThreshold);
+        updateLaminarDecelerationFactor(initialVelocity);
+        setFinalApproachFriction(Math.abs(initialVelocity) < mMicroFlingVelocityThreshold);
+    }
+
+    private void updateLaminarDecelerationFactor(float initialVelocity) {
+        // Interpolate based on velocity
+        float inputVelocityAbs = Math.abs(initialVelocity);
+
+        if (inputVelocityAbs <= mSlowFlingVelocityThreshold) {
+            mLaminarDecelerationFactor = mSlowLaminarDecelerationFactor;
+        } else if (inputVelocityAbs >= mFastFlingVelocityThreshold) {
+            mLaminarDecelerationFactor = mFastLaminarDecelerationFactor;
+        } else {
+            // Linear interpolation
+            float slope =
+                    (mFastLaminarDecelerationFactor - mSlowLaminarDecelerationFactor)
+                            / (mFastFlingVelocityThreshold - mSlowFlingVelocityThreshold);
+            mLaminarDecelerationFactor =
+                    slope * inputVelocityAbs
+                            + mFastLaminarDecelerationFactor
+                            - slope * mFastFlingVelocityThreshold;
+        }
     }
 
     /**
@@ -251,6 +283,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
                         Math.min(
                                 Math.abs(mCurrentVelocity) + extraVelocityAbs,
                                 mCurrentMaxAccumulatedVelocity);
+                updateLaminarDecelerationFactor(mTargetAccumulationVelocity);
                 mCurrentPosition = startPosition;
                 mCurrentTimeMillis = startTimeMillis;
                 return;
@@ -437,6 +470,8 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
                 ((KinematicScrollerSystemImpl) other).getTargetAccumulationVelocity();
         mCurrentMaxAccumulatedVelocity =
                 ((KinematicScrollerSystemImpl) other).getCurrentMaxAccumulatedVelocity();
+        float originalLaminarDecelerationFactor =
+                ((KinematicScrollerSystemImpl) other).mLaminarDecelerationFactor;
         float originalFinalApproachFriction =
                 ((KinematicScrollerSystemImpl) other).getFinalApproachFriction();
         mDragMultiplier = ((KinematicScrollerSystemImpl) other).getDragMultiplier();
@@ -444,8 +479,8 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
                 other.getCurrentPosition(),
                 other.getCurrentVelocity(),
                 other.getCurrentTimeMillis());
-        // The original system could have come to a slow velocity from an un-constrained motion, so
-        // we must carry over the original final approach friction.
+        // Carry over original deceleration factor and final approach friction from the target
+        mLaminarDecelerationFactor = originalLaminarDecelerationFactor;
         mFinalApproachFriction = originalFinalApproachFriction;
     }
 }
