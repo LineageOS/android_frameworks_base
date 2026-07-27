@@ -82,7 +82,6 @@ import com.android.server.display.config.ThermalStatus;
 import com.android.server.display.config.ThermalThrottlingData;
 import com.android.server.display.config.UsiVersion;
 import com.android.server.display.config.XmlParser;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.DebugUtils;
 
@@ -952,8 +951,6 @@ public class DisplayDeviceConfig {
     private float[] mDozeBrightnessSensorValueToBrightness;
     private float mDefaultDozeBrightness;
 
-    private final DisplayManagerFlags mFlags;
-
     /**
      * Frame rate / velocity thresholds mappings for Adaptive Refresh Rate (ARR).
      */
@@ -961,9 +958,8 @@ public class DisplayDeviceConfig {
     private List<FrameRateVelocityPoint> mFrameRateVelocityMapping = new ArrayList<>();
 
     @VisibleForTesting
-    public DisplayDeviceConfig(Context context, DisplayManagerFlags flags) {
+    public DisplayDeviceConfig(Context context) {
         mContext = context;
-        mFlags = flags;
     }
 
     /**
@@ -979,9 +975,9 @@ public class DisplayDeviceConfig {
      * @return A configuration instance for the specified display.
      */
     public static DisplayDeviceConfig create(Context context, long physicalDisplayId,
-            int port, boolean isFirstDisplay, DisplayManagerFlags flags) {
+            int port, boolean isFirstDisplay) {
         final DisplayDeviceConfig config = createWithoutDefaultValues(context, physicalDisplayId,
-                port, isFirstDisplay, flags);
+                port, isFirstDisplay);
 
         config.copyUninitializedValuesFromSecondaryConfig(loadDefaultConfigurationXml(context));
         return config;
@@ -996,36 +992,33 @@ public class DisplayDeviceConfig {
      *                     or the default values.
      * @return A configuration instance.
      */
-    public static DisplayDeviceConfig create(Context context, boolean useConfigXml,
-            DisplayManagerFlags flags) {
+    public static DisplayDeviceConfig create(Context context, boolean useConfigXml) {
         final DisplayDeviceConfig config;
         if (useConfigXml) {
-            config = getConfigFromGlobalXml(context, flags);
+            config = getConfigFromGlobalXml(context);
         } else {
-            config = getConfigFromPmValues(context, flags);
+            config = getConfigFromPmValues(context);
         }
         return config;
     }
 
     private static DisplayDeviceConfig createWithoutDefaultValues(Context context,
-            long physicalDisplayId, int port, boolean isFirstDisplay, DisplayManagerFlags flags) {
+            long physicalDisplayId, int port, boolean isFirstDisplay) {
         return createWithoutDefaultValues(Environment.getProductDirectory(),
-                Environment.getVendorDirectory(), context, physicalDisplayId, port, isFirstDisplay,
-                flags);
+                Environment.getVendorDirectory(), context, physicalDisplayId, port, isFirstDisplay);
     }
 
     @VisibleForTesting
     public static DisplayDeviceConfig createWithoutDefaultValues(File productDir, File vendorDir,
-            Context context, long physicalDisplayId, int port, boolean isFirstDisplay,
-            DisplayManagerFlags flags) {
+            Context context, long physicalDisplayId, int port, boolean isFirstDisplay) {
         DisplayDeviceConfig config;
 
-        config = loadConfigFromDirectory(context, productDir, physicalDisplayId, port, flags);
+        config = loadConfigFromDirectory(context, productDir, physicalDisplayId, port);
         if (config != null) {
             return config;
         }
 
-        config = loadConfigFromDirectory(context, vendorDir, physicalDisplayId, port, flags);
+        config = loadConfigFromDirectory(context, vendorDir, physicalDisplayId, port);
         if (config != null) {
             return config;
         }
@@ -1033,7 +1026,7 @@ public class DisplayDeviceConfig {
         // If no config can be loaded from any ddc xml at all,
         // prepare a whole config using the global config.xml.
         // Guaranteed not null
-        return create(context, isFirstDisplay, flags);
+        return create(context, isFirstDisplay);
     }
 
     private static DisplayConfiguration loadDefaultConfigurationXml(Context context) {
@@ -1086,25 +1079,24 @@ public class DisplayDeviceConfig {
     }
 
     private static DisplayDeviceConfig loadConfigFromDirectory(Context context,
-            File baseDirectory, long physicalDisplayId, int port, DisplayManagerFlags flags) {
+            File baseDirectory, long physicalDisplayId, int port) {
         DisplayDeviceConfig config;
         // Create config using filename from physical ID (including "stable" bit).
         config = getConfigFromSuffix(context, baseDirectory, STABLE_ID_SUFFIX_FORMAT,
-                physicalDisplayId, flags);
+                physicalDisplayId);
         if (config != null) {
             return config;
         }
 
         // Create config using filename from physical ID (excluding "stable" bit).
         final long withoutStableFlag = physicalDisplayId & ~STABLE_FLAG;
-        config = getConfigFromSuffix(context, baseDirectory, NO_SUFFIX_FORMAT, withoutStableFlag,
-                flags);
+        config = getConfigFromSuffix(context, baseDirectory, NO_SUFFIX_FORMAT, withoutStableFlag);
         if (config != null) {
             return config;
         }
 
         // Create config using filename from port ID.
-        config = getConfigFromSuffix(context, baseDirectory, PORT_SUFFIX_FORMAT, port, flags);
+        config = getConfigFromSuffix(context, baseDirectory, PORT_SUFFIX_FORMAT, port);
         return config;
     }
 
@@ -1878,29 +1870,27 @@ public class DisplayDeviceConfig {
     }
 
     private static DisplayDeviceConfig getConfigFromSuffix(Context context, File baseDirectory,
-            String suffixFormat, long idNumber, DisplayManagerFlags flags) {
+            String suffixFormat, long idNumber) {
 
         final String suffix = String.format(Locale.ROOT, suffixFormat, idNumber);
         final String filename = String.format(Locale.ROOT, CONFIG_FILE_FORMAT, suffix);
         final File filePath = Environment.buildPath(
                 baseDirectory, ETC_DIR, DISPLAY_CONFIG_DIR, filename);
-        final DisplayDeviceConfig config = new DisplayDeviceConfig(context, flags);
+        final DisplayDeviceConfig config = new DisplayDeviceConfig(context);
         if (config.initFromFile(filePath)) {
             return config;
         }
         return null;
     }
 
-    private static DisplayDeviceConfig getConfigFromGlobalXml(Context context,
-            DisplayManagerFlags flags) {
-        DisplayDeviceConfig config = new DisplayDeviceConfig(context, flags);
+    private static DisplayDeviceConfig getConfigFromGlobalXml(Context context) {
+        DisplayDeviceConfig config = new DisplayDeviceConfig(context);
         config.initFromGlobalXml();
         return config;
     }
 
-    private static DisplayDeviceConfig getConfigFromPmValues(Context context,
-            DisplayManagerFlags flags) {
-        DisplayDeviceConfig config = new DisplayDeviceConfig(context, flags);
+    private static DisplayDeviceConfig getConfigFromPmValues(Context context) {
+        DisplayDeviceConfig config = new DisplayDeviceConfig(context);
         config.initFromDefaultValues();
         return config;
     }
@@ -1961,7 +1951,7 @@ public class DisplayDeviceConfig {
                 mScreenOffBrightnessSensor = SensorData.loadScreenOffBrightnessSensorConfig(config);
                 mColorSensor = SensorData.loadColorSensorConfig(config, mContext.getResources());
                 mProximitySensor = SensorData.loadProxSensorConfig(config);
-                mTempSensor = SensorData.loadTempSensorConfig(mFlags, config);
+                mTempSensor = SensorData.loadTempSensorConfig(config);
                 mRefreshRateData = RefreshRateData
                         .loadRefreshRateData(config, mContext.getResources());
                 loadAmbientHorizonFromDdc(config);
@@ -2416,7 +2406,7 @@ public class DisplayDeviceConfig {
         final AutoBrightness autoBrightness = config.getAutoBrightness();
         mAutoBrightnessConfigData = AutoBrightnessConfigData.loadAutoBrightnessConfigData(
                 config, mContext.getResources());
-        mDisplayBrightnessMapping = new DisplayBrightnessMappingConfig(mContext, mFlags,
+        mDisplayBrightnessMapping = new DisplayBrightnessMappingConfig(mContext,
                 autoBrightness, getBacklightToBrightnessSpline());
         loadIdleStylusTimeoutMillis(autoBrightness);
         loadEnableAutoBrightness(autoBrightness);
@@ -2649,7 +2639,7 @@ public class DisplayDeviceConfig {
     }
 
     private void loadAutoBrightnessConfigsFromConfigXml() {
-        mDisplayBrightnessMapping = new DisplayBrightnessMappingConfig(mContext, mFlags,
+        mDisplayBrightnessMapping = new DisplayBrightnessMappingConfig(mContext,
                 /* autoBrightnessConfig= */ null, getBacklightToBrightnessSpline());
     }
 

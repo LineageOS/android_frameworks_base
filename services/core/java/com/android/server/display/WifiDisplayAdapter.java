@@ -45,7 +45,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.IndentingPrintWriter;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.persistence.PersistentDataStoreDelegate;
 import com.android.server.display.utils.DebugUtils;
 
@@ -105,8 +104,8 @@ final class WifiDisplayAdapter extends DisplayAdapter {
     // Called with SyncRoot lock held.
     public WifiDisplayAdapter(DisplayManagerService.SyncRoot syncRoot,
             Context context, Handler handler, Listener listener,
-            PersistentDataStoreDelegate persistentDataStore, DisplayManagerFlags featureFlags) {
-        super(syncRoot, context, handler, listener, TAG, featureFlags);
+            PersistentDataStoreDelegate persistentDataStore) {
+        super(syncRoot, context, handler, listener, TAG);
 
         if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT)) {
             throw new RuntimeException("WiFi display was requested, "

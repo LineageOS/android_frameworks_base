@@ -24,7 +24,6 @@ import android.view.Display;
 import android.view.SurfaceControl;
 
 import com.android.internal.util.function.pooled.PooledLambda;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.mode.DisplayModeDirector;
 
 import java.io.PrintWriter;
@@ -48,7 +47,6 @@ public abstract class DisplayAdapter {
     private final Handler mHandler;
     private final Listener mListener;
     private final String mName;
-    private final DisplayManagerFlags mFeatureFlags;
 
     public static final int DISPLAY_DEVICE_EVENT_ADDED = 1;
     public static final int DISPLAY_DEVICE_EVENT_CHANGED = 2;
@@ -56,13 +54,12 @@ public abstract class DisplayAdapter {
 
     // Called with SyncRoot lock held.
     DisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context, Handler handler,
-            Listener listener, String name, DisplayManagerFlags featureFlags) {
+            Listener listener, String name) {
         mSyncRoot = syncRoot;
         mContext = context;
         mHandler = handler;
         mListener = listener;
         mName = name;
-        mFeatureFlags = featureFlags;
     }
 
     /**
@@ -92,10 +89,6 @@ public abstract class DisplayAdapter {
      */
     public final String getName() {
         return mName;
-    }
-
-    public final DisplayManagerFlags getFeatureFlags() {
-        return mFeatureFlags;
     }
 
     /**

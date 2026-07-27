@@ -42,7 +42,6 @@ import com.android.server.display.config.HdrBrightnessData
 import com.android.server.display.config.SensorData
 import com.android.server.display.config.createHdrBrightnessData
 import com.android.server.display.config.createSensorData
-import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.plugin.PluginManager
 import com.android.server.display.plugin.types.HdrBoostOverride
 import com.android.server.testutils.OffsettableClock
@@ -74,7 +73,6 @@ class HdrBrightnessModifierTest {
     private val mockDisplayBinderOther = mock<IBinder>()
     private val mockSpline = mock<Spline>()
     private val mockRequest = mock<DisplayManagerInternal.DisplayPowerRequest>()
-    private val mockFlags = mock<DisplayManagerFlags>()
 
     private lateinit var modifier: HdrBrightnessModifier
     private val dummyData = createDisplayDeviceData(mockDisplayDeviceConfig, mockDisplayBinder)
@@ -659,7 +657,6 @@ class HdrBrightnessModifierTest {
         modifier =
             HdrBrightnessModifier(
                 testHandler,
-                mockFlags,
                 mockChangeListener,
                 testInjector,
                 dummyData

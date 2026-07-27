@@ -59,7 +59,6 @@ import com.android.server.EventLogTags;
 import com.android.server.display.brightness.BrightnessEvent;
 import com.android.server.display.brightness.clamper.BrightnessClamperController;
 import com.android.server.display.config.HysteresisLevels;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -288,8 +287,6 @@ public class AutomaticBrightnessController {
     private Clock mClock;
     private final Injector mInjector;
 
-    private final DisplayManagerFlags mDisplayManagerFlags;
-
     AutomaticBrightnessController(Callbacks callbacks, Looper looper,
             SensorManager sensorManager, Sensor lightSensor,
             SparseArray<BrightnessMappingStrategy> brightnessMappingStrategyMap,
@@ -303,8 +300,7 @@ public class AutomaticBrightnessController {
             HysteresisLevels screenBrightnessThresholdsIdle, Context context,
             HighBrightnessModeController hbmController,
             BrightnessClamperController clamperController, int ambientLightHorizonShort,
-            int ambientLightHorizonLong, float userLux, float userNits,
-            DisplayManagerFlags displayManagerFlags) {
+            int ambientLightHorizonLong, float userLux, float userNits) {
         this(new Injector(), callbacks, looper, sensorManager, lightSensor,
                 brightnessMappingStrategyMap, lightSensorWarmUpTime, brightnessMin, brightnessMax,
                 dozeScaleFactor, lightSensorRate, initialLightSensorRate,
@@ -313,8 +309,7 @@ public class AutomaticBrightnessController {
                 resetAmbientLuxAfterWarmUpConfig, ambientBrightnessThresholds,
                 screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
                 screenBrightnessThresholdsIdle, context, hbmController, clamperController,
-                ambientLightHorizonShort, ambientLightHorizonLong, userLux, userNits,
-                displayManagerFlags
+                ambientLightHorizonShort, ambientLightHorizonLong, userLux, userNits
         );
     }
 
@@ -332,8 +327,7 @@ public class AutomaticBrightnessController {
             HysteresisLevels screenBrightnessThresholdsIdle, Context context,
             HighBrightnessModeController hbmController,
             BrightnessClamperController clamperController, int ambientLightHorizonShort,
-            int ambientLightHorizonLong, float userLux, float userNits,
-            DisplayManagerFlags displayManagerFlags) {
+            int ambientLightHorizonLong, float userLux, float userNits) {
         mInjector = injector;
         mClock = injector.createClock();
         mContext = context;
@@ -379,7 +373,6 @@ public class AutomaticBrightnessController {
         mHbmController = hbmController;
         mBrightnessClamperController = clamperController;
         mBrightnessMappingStrategyMap = brightnessMappingStrategyMap;
-        mDisplayManagerFlags = displayManagerFlags;
 
         // Use the given short-term model
         if (userNits != BrightnessMappingStrategy.INVALID_NITS) {

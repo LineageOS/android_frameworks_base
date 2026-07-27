@@ -52,7 +52,6 @@ import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.clamper.BrightnessClamperController.ModifiersAggregatedState;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.plugin.PluginManager;
 import com.android.server.testutils.OffsettableClock;
@@ -93,8 +92,6 @@ public class BrightnessClamperControllerTest {
     private DeviceConfigParameterProvider mMockDeviceConfigParameterProvider;
     @Mock
     private LightSensorController mMockLightSensorController;
-    @Mock
-    private DisplayManagerFlags mFlags;
     @Mock
     private PluginManager mPluginManager;
     @Mock
@@ -331,13 +328,13 @@ public class BrightnessClamperControllerTest {
     public void test_doesNotScheduleRecalculateBeforeStart() {
         mTestInjector = new TestInjector(List.of()) {
             @Override
-            List<BrightnessStateModifier> getModifiers(DisplayManagerFlags flags, Context context,
+            List<BrightnessStateModifier> getModifiers(Context context,
                     PluginManager pluginManager, Handler handler,
                     BrightnessClamperController.ClamperChangeListener listener,
                     BrightnessClamperController.DisplayDeviceData displayDeviceData,
                     float currentBrightness) {
                 listener.onChanged();
-                return super.getModifiers(flags, context, pluginManager, handler, listener,
+                return super.getModifiers(context, pluginManager, handler, listener,
                         displayDeviceData, currentBrightness);
             }
         };
@@ -365,7 +362,7 @@ public class BrightnessClamperControllerTest {
 
     private BrightnessClamperController createBrightnessClamperController() {
         return new BrightnessClamperController(mTestInjector, mTestHandler, mMockExternalListener,
-                mMockDisplayDeviceData, mMockContext, mFlags, mSensorManager, mPluginManager, 0);
+                mMockDisplayDeviceData, mMockContext, mSensorManager, mPluginManager, 0);
     }
 
     interface TestDisplayListenerModifier extends BrightnessStateModifier,
@@ -397,7 +394,7 @@ public class BrightnessClamperControllerTest {
         }
 
         @Override
-        List<BrightnessStateModifier> getModifiers(DisplayManagerFlags flags, Context context,
+        List<BrightnessStateModifier> getModifiers(Context context,
                 PluginManager pluginManager, Handler handler,
                 BrightnessClamperController.ClamperChangeListener listener,
                 BrightnessClamperController.DisplayDeviceData displayDeviceData,

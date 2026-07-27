@@ -72,7 +72,6 @@ import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.display.LocalDisplayAdapter.BacklightAdapter;
 import com.android.server.display.color.ColorDisplayService;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.mode.DisplayModeDirector;
 import com.android.server.display.notifications.DisplayNotificationManager;
 import com.android.server.lights.LightsManager;
@@ -133,8 +132,6 @@ public class LocalDisplayAdapterTest {
     @Mock
     private DisplayNotificationManager mMockedDisplayNotificationManager;
     @Mock
-    private DisplayManagerFlags mFlags;
-    @Mock
     private DisplayPowerController mMockedDisplayPowerController;
     @Mock
     private ColorDisplayService.ColorDisplayServiceInternal mMockedColorDisplayServiceInternal;
@@ -186,7 +183,7 @@ public class LocalDisplayAdapterTest {
         mInjector = new Injector();
         when(mSurfaceControlProxy.getBootDisplayModeSupport()).thenReturn(true);
         mAdapter = new LocalDisplayAdapter(mMockedSyncRoot, mMockedContext, mHandler,
-                mListener, mFlags, mMockedDisplayNotificationManager, mInjector,
+                mListener, mMockedDisplayNotificationManager, mInjector,
                 mModeRequestManager);
         spyOn(mAdapter);
         doReturn(mMockedContext).when(mAdapter).getOverlayContext();
@@ -2269,8 +2266,7 @@ public class LocalDisplayAdapterTest {
 
         @Override
         public DisplayDeviceConfig createDisplayDeviceConfig(Context context,
-                long physicalDisplayId, int port, boolean isFirstDisplay,
-                DisplayManagerFlags flags) {
+                long physicalDisplayId, int port, boolean isFirstDisplay) {
             return mMockDisplayDeviceConfig;
         }
 

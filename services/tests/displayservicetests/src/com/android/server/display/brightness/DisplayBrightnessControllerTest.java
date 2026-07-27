@@ -54,7 +54,6 @@ import com.android.server.display.brightness.strategy.DisplayBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OffloadBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.TemporaryBrightnessStrategy;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -80,8 +79,6 @@ public final class DisplayBrightnessControllerTest {
     @Mock
     private Runnable mOnBrightnessChangeRunnable;
     @Mock
-    private DisplayManagerFlags mDisplayManagerFlags;
-    @Mock
     private HandlerExecutor mBrightnessChangeExecutor;
     @Mock
     private DisplayManagerInternal.DisplayOffloadSession mOffloadSession;
@@ -94,7 +91,7 @@ public final class DisplayBrightnessControllerTest {
             new DisplayBrightnessController.Injector() {
                 @Override
                 DisplayBrightnessStrategySelector getDisplayBrightnessStrategySelector(
-                        Context context, int displayId, DisplayManagerFlags flags,
+                        Context context, int displayId,
                         DisplayDeviceConfig config) {
                     return mDisplayBrightnessStrategySelector;
                 }
@@ -115,7 +112,7 @@ public final class DisplayBrightnessControllerTest {
                 .thenReturn(mAutomaticBrightnessStrategy);
         mDisplayBrightnessController = new DisplayBrightnessController(mContext, mInjector,
                 DISPLAY_ID, DEFAULT_BRIGHTNESS, mBrightnessSetting, mOnBrightnessChangeRunnable,
-                mBrightnessChangeExecutor, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mBrightnessChangeExecutor, mDisplayDeviceConfig);
     }
 
     @Test
@@ -473,7 +470,7 @@ public final class DisplayBrightnessControllerTest {
         int nonDefaultDisplayId = 1;
         mDisplayBrightnessController = new DisplayBrightnessController(mContext, mInjector,
                 nonDefaultDisplayId, DEFAULT_BRIGHTNESS, mBrightnessSetting,
-                mOnBrightnessChangeRunnable, mBrightnessChangeExecutor, mDisplayManagerFlags,
+                mOnBrightnessChangeRunnable, mBrightnessChangeExecutor,
                 mDisplayDeviceConfig);
         brightness = 0.5f;
         when(mBrightnessSetting.getBrightness()).thenReturn(brightness);

@@ -48,7 +48,6 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.R;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.testutils.TestHandler;
 
 import org.junit.Before;
@@ -104,9 +103,6 @@ public class VirtualDisplayAdapterTest {
 
     private TestHandler mHandler;
 
-    @Mock
-    private DisplayManagerFlags mFeatureFlags;
-
     private VirtualDisplayAdapter mAdapter;
 
     @Before
@@ -120,7 +116,7 @@ public class VirtualDisplayAdapterTest {
 
         mHandler = new TestHandler(null);
         mAdapter = new VirtualDisplayAdapter(new DisplayManagerService.SyncRoot(), mContext,
-                mHandler, mMockListener, mMockSufaceControlDisplayFactory, mFeatureFlags);
+                mHandler, mMockListener, mMockSufaceControlDisplayFactory);
 
         when(mMockCallback.asBinder()).thenReturn(mMockBinder);
     }

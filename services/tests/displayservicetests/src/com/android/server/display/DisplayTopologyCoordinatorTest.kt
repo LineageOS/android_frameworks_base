@@ -27,7 +27,6 @@ import android.util.SparseArray
 import android.view.Display
 import android.view.DisplayInfo
 import com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY
-import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.feature.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
@@ -62,7 +61,6 @@ class DisplayTopologyCoordinatorTest {
     private val mockTopologySavedCallback = mock<() -> Unit>()
     private val mockTopologyChangedCallback =
         mock<(android.util.Pair<DisplayTopology, DisplayTopologyGraph>) -> Unit>()
-    private val mockFlags = mock<DisplayManagerFlags>()
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
@@ -107,7 +105,7 @@ class DisplayTopologyCoordinatorTest {
             { defaultPosition },
             mockShouldIncludeDefaultDisplayInTopology, mockTopologyChangedCallback,
             topologyChangeExecutor, DisplayManagerService.SyncRoot(), mockTopologySavedCallback,
-            mockFlags, displayInfos::get, displayDeviceInfos::get)
+            displayInfos::get, displayDeviceInfos::get)
     }
 
     @Test

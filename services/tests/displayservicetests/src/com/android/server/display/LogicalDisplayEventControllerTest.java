@@ -48,8 +48,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.server.display.feature.DisplayManagerFlags;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -460,7 +458,7 @@ public class LogicalDisplayEventControllerTest {
 
     private FakeDisplayDevice createDisplayDevice(String uniqueId) {
         DisplayDeviceConfig displayDeviceConfig = DisplayDeviceConfig.create(mContext,
-                /* useConfigXml= */ false, new DisplayManagerFlags());
+                /* useConfigXml= */ false);
         FakeDisplayDevice device = new FakeDisplayDevice(createDisplayDeviceInfo(uniqueId),
                 displayDeviceConfig, mContext);
         mDeviceRepo.onDisplayDeviceEvent(device, DisplayAdapter.DISPLAY_DEVICE_EVENT_ADDED);

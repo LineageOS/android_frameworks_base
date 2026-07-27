@@ -31,7 +31,6 @@ import android.view.DisplayInfo;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 
 import java.io.PrintWriter;
@@ -98,7 +97,6 @@ class DisplayTopologyCoordinator {
     private final Executor mTopologyChangeExecutor;
     private final DisplayManagerService.SyncRoot mSyncRoot;
     private final Runnable mTopologySavedCallback;
-    private final DisplayManagerFlags mFlags;
     private final DisplayManagerService.DisplayInfoProvider mDisplayInfoProvider;
     private final DisplayManagerService.DisplayDeviceInfoProvider mDisplayDeviceInfoProvider;
 
@@ -107,13 +105,13 @@ class DisplayTopologyCoordinator {
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
-            Runnable topologySavedCallback, DisplayManagerFlags flags,
+            Runnable topologySavedCallback,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider,
             DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
         this(new Injector(), isExtendedDisplayAllowed, defaultPositionProvider,
                 shouldIncludeDefaultDisplayInTopology,
                 onTopologyChangedCallback, topologyChangeExecutor, syncRoot, topologySavedCallback,
-                flags, displayInfoProvider, displayDeviceInfoProvider);
+                displayInfoProvider, displayDeviceInfoProvider);
     }
 
     @VisibleForTesting
@@ -122,7 +120,7 @@ class DisplayTopologyCoordinator {
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
-            Runnable topologySavedCallback, DisplayManagerFlags flags,
+            Runnable topologySavedCallback,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider,
             DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
         mDefaultPositionProvider = defaultPositionProvider;
@@ -136,7 +134,6 @@ class DisplayTopologyCoordinator {
         mTopologyStoreManager = injector.createTopologyStoreManager(
                 mDisplayIdToUniqueIdMapping, mUniqueIdToDisplayIdMapping);
         mTopologySavedCallback = topologySavedCallback;
-        mFlags = flags;
         mDisplayInfoProvider = displayInfoProvider;
         mDisplayDeviceInfoProvider = displayDeviceInfoProvider;
     }

@@ -106,7 +106,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.util.test.LocalServiceKeeperRule;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.DisplayIdProducer;
 import com.android.server.display.layout.Layout;
@@ -202,7 +201,6 @@ public class LogicalDisplayMapperTest {
     @Mock FoldSettingProvider mFoldSettingProviderMock;
     @Mock Resources mResourcesMock;
     @Mock PowerManager mPowerManagerMock;
-    @Mock DisplayManagerFlags mFlagsMock;
     @Mock DisplayAdapter mDisplayAdapterMock;
     @Mock WindowManagerPolicy mWindowManagerPolicy;
     @Mock
@@ -2388,7 +2386,7 @@ public class LogicalDisplayMapperTest {
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContextMock, mFoldSettingProviderMock,
                 mDisplayDeviceRepo,
                 mListenerMock, new DisplayManagerService.SyncRoot(), mHandler,
-                mDeviceStateToLayoutMapSpy, mFlagsMock,
+                mDeviceStateToLayoutMapSpy,
                 mDisplayGroupAllocatorSpy, mIsDisplayAllowedInTopologyMock,
                 (list1, list2) -> mUniqueIdOfNewDefaultDisplaySupplier.apply(list1, list2),
                 mDisplayInfoCacheMock, mModeRequestManager);

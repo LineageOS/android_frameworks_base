@@ -209,7 +209,6 @@ import com.android.server.display.DisplayManagerService.SyncRoot;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.SensorData;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
 import com.android.server.display.notifications.DisplayNotificationManager;
@@ -355,8 +354,7 @@ public class DisplayManagerServiceTest {
             new DisplayManagerService.Injector() {
                 @Override
                 VirtualDisplayAdapter getVirtualDisplayAdapter(SyncRoot syncRoot,
-                        Context context, Handler handler, DisplayAdapter.Listener listener,
-                        DisplayManagerFlags flags) {
+                        Context context, Handler handler, DisplayAdapter.Listener listener) {
                     return mMockVirtualDisplayAdapter;
                 }
 
@@ -368,11 +366,10 @@ public class DisplayManagerServiceTest {
                 @Override
                 LocalDisplayAdapter getLocalDisplayAdapter(SyncRoot syncRoot, Context context,
                         Handler handler, DisplayAdapter.Listener displayAdapterListener,
-                        DisplayManagerFlags flags,
                         DisplayNotificationManager displayNotificationManager,
                         ModeRequestManager modeRequestManager) {
                     return new LocalDisplayAdapter(syncRoot, context, handler,
-                            displayAdapterListener, flags,
+                            displayAdapterListener,
                             mMockedDisplayNotificationManager,
                             new LocalDisplayAdapter.Injector() {
                                 @Override
@@ -383,8 +380,7 @@ public class DisplayManagerServiceTest {
                                 @Override
                                 public DisplayDeviceConfig createDisplayDeviceConfig(
                                         Context context,
-                                        long physicalDisplayId, int port, boolean isFirstDisplay,
-                                        DisplayManagerFlags flags) {
+                                        long physicalDisplayId, int port, boolean isFirstDisplay) {
                                     return mMockDisplayDeviceConfig;
                                 }
                             }, modeRequestManager);
@@ -421,19 +417,13 @@ public class DisplayManagerServiceTest {
         }
 
         @Override
-        DisplayManagerFlags getFlags() {
-            return mMockFlags;
-        }
-
-        @Override
         int getCallingUid() {
             return mCallingUid != Process.INVALID_UID ? mCallingUid : super.getCallingUid();
         }
 
         @Override
         VirtualDisplayAdapter getVirtualDisplayAdapter(SyncRoot syncRoot, Context context,
-                Handler handler, DisplayAdapter.Listener displayAdapterListener,
-                DisplayManagerFlags flags) {
+                Handler handler, DisplayAdapter.Listener displayAdapterListener) {
             return new VirtualDisplayAdapter(syncRoot, context, handler, displayAdapterListener,
                     new VirtualDisplayAdapter.SurfaceControlDisplayFactory() {
                         @Override
@@ -450,20 +440,19 @@ public class DisplayManagerServiceTest {
                         @Override
                         public void setDisplayPowerMode(IBinder displayToken, int mode) {
                         }
-                    }, flags);
+                    });
         }
 
         @Override
         LocalDisplayAdapter getLocalDisplayAdapter(SyncRoot syncRoot, Context context,
                 Handler handler, DisplayAdapter.Listener displayAdapterListener,
-                DisplayManagerFlags flags, DisplayNotificationManager displayNotificationManager,
+                DisplayNotificationManager displayNotificationManager,
                 ModeRequestManager modeRequestManager) {
             return new LocalDisplayAdapter(
                     syncRoot,
                     context,
                     handler,
                     displayAdapterListener,
-                    flags,
                     mMockedDisplayNotificationManager,
                     new LocalDisplayAdapter.Injector() {
                         @Override
@@ -472,8 +461,7 @@ public class DisplayManagerServiceTest {
                         }
                         @Override
                         public DisplayDeviceConfig createDisplayDeviceConfig(Context context,
-                                long physicalDisplayId, int port, boolean isFirstDisplay,
-                                DisplayManagerFlags flags) {
+                                long physicalDisplayId, int port, boolean isFirstDisplay) {
                             return mMockDisplayDeviceConfig;
                         }
                     }, modeRequestManager);
@@ -548,7 +536,6 @@ public class DisplayManagerServiceTest {
     @Mock DisplayTopologyCoordinator mMockDisplayTopologyCoordinator;
 
     @Captor ArgumentCaptor<ContentRecordingSession> mContentRecordingSessionCaptor;
-    @Mock DisplayManagerFlags mMockFlags;
 
     @Mock IBatteryStats mMockedBatteryStats;
     @Mock WifiP2pManager mMockedWifiP2pManager;
@@ -1512,8 +1499,7 @@ public class DisplayManagerServiceTest {
                 new DisplayManagerService.Injector() {
                     @Override
                     VirtualDisplayAdapter getVirtualDisplayAdapter(SyncRoot syncRoot,
-                            Context context, Handler handler, DisplayAdapter.Listener listener,
-                            DisplayManagerFlags flags) {
+                            Context context, Handler handler, DisplayAdapter.Listener listener) {
                         return null;  // return null for the adapter.  This should cause a failure.
                     }
 
@@ -5034,7 +5020,7 @@ public class DisplayManagerServiceTest {
                     LogicalDisplay logicalDisplay, BrightnessTracker brightnessTracker,
                     BrightnessSetting brightnessSetting, Runnable onBrightnessChangeRunnable,
                     HighBrightnessModeMetadata hbmMetadata, boolean bootCompleted,
-                    DisplayManagerFlags flags, PluginManager pluginManager) {
+                    PluginManager pluginManager) {
                 return dpc;
             }
         };
@@ -5900,7 +5886,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -5928,7 +5914,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -5954,7 +5940,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -5982,7 +5968,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6013,7 +5999,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6041,7 +6027,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6072,7 +6058,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6106,7 +6092,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6137,7 +6123,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6171,7 +6157,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                     Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;

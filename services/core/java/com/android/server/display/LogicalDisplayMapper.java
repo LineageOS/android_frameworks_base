@@ -77,7 +77,6 @@ import android.view.DisplayInfo;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.DisplayIdProducer;
 import com.android.server.display.layout.Layout;
@@ -194,7 +193,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private DeviceState mDeviceStateToBeAppliedAfterBoot = INVALID_DEVICE_STATE;
     private boolean mBootCompleted = false;
     private boolean mIsInteractive;
-    private final DisplayManagerFlags mFlags;
     private final Context mContext;
     private final DisplayGroupAllocator mDisplayGroupAllocator;
     private final Predicate<DisplayInfo> mIsDisplayAllowedInTopology;
@@ -210,7 +208,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                          @NonNull DisplayDeviceRepository repo,
                          @NonNull Listener listener,
                          @NonNull DisplayManagerService.SyncRoot syncRoot,
-                         @NonNull Handler handler, DisplayManagerFlags flags,
+                         @NonNull Handler handler,
                          Predicate<DisplayInfo> isDisplayAllowedInTopology,
                          BiFunction<List<DisplayInfo>, List<DisplayInfo>, String>
                                  uniqueIdOfNewDefaultDisplaySupplier,
@@ -220,7 +218,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 new DeviceStateToLayoutMap(
                         (isDefault) -> isDefault ? DEFAULT_DISPLAY
                                 : sNextNonDefaultDisplayId++),
-                flags, new DisplayGroupAllocator(context),
+                new DisplayGroupAllocator(context),
                 isDisplayAllowedInTopology, uniqueIdOfNewDefaultDisplaySupplier,
                 displayInfoCache, modeRequestManager);
     }
@@ -230,7 +228,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                          @NonNull DisplayManagerService.SyncRoot syncRoot,
                          @NonNull Handler handler,
                          @NonNull DeviceStateToLayoutMap deviceStateToLayoutMap,
-                         DisplayManagerFlags flags, DisplayGroupAllocator displayGroupAllocator,
+                         DisplayGroupAllocator displayGroupAllocator,
                          Predicate<DisplayInfo> isDisplayAllowedInTopology,
                          BiFunction<List<DisplayInfo>, List<DisplayInfo>, String>
                                  uniqueIdOfNewDefaultDisplaySupplier,
@@ -255,7 +253,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         com.android.internal.R.array.config_deviceStatesOnWhichToSleep));
         mDisplayDeviceRepo.addListener(this);
         mDeviceStateToLayoutMap = deviceStateToLayoutMap;
-        mFlags = flags;
         mDisplayGroupAllocator = displayGroupAllocator;
         mIsDisplayAllowedInTopology = isDisplayAllowedInTopology;
         mUniqueIdOfNewDefaultDisplaySupplier = uniqueIdOfNewDefaultDisplaySupplier;

@@ -32,7 +32,6 @@ import com.android.server.display.DisplayBrightnessState;
 import com.android.server.display.brightness.BrightnessEvent;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.StrategyExecutionRequest;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -50,9 +49,6 @@ public class DozeBrightnessStrategyTest {
     private DozeBrightnessStrategy mDozeBrightnessModeStrategy;
     private BrightnessEvent mBrightnessEvent = new BrightnessEvent(Display.DEFAULT_DISPLAY);
 
-    @Mock
-    private DisplayManagerFlags mFlags;
-
     @Rule
     public final TestableContext mContext = new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext());
@@ -69,7 +65,7 @@ public class DozeBrightnessStrategyTest {
                 return mBrightnessEvent;
             }
         };
-        mDozeBrightnessModeStrategy = new DozeBrightnessStrategy(injector, mFlags, mContext,
+        mDozeBrightnessModeStrategy = new DozeBrightnessStrategy(injector, mContext,
                 Display.DEFAULT_DISPLAY, DEFAULT_DOZE_BRIGHTNESS);
     }
 

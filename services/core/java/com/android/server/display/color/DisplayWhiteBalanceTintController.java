@@ -34,7 +34,6 @@ import android.view.SurfaceControl.DisplayPrimaries;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 
@@ -77,12 +76,8 @@ final class DisplayWhiteBalanceTintController extends ColorTemperatureTintContro
 
     private final DisplayManagerInternal mDisplayManagerInternal;
 
-    private final DisplayManagerFlags mDisplayManagerFlags;
-
-    DisplayWhiteBalanceTintController(DisplayManagerInternal dm,
-            DisplayManagerFlags displayManagerFlags) {
+    DisplayWhiteBalanceTintController(DisplayManagerInternal dm) {
         mDisplayManagerInternal = dm;
-        mDisplayManagerFlags = displayManagerFlags;
     }
 
     @Override

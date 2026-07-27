@@ -27,7 +27,6 @@ import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.BrightnessUtils;
 import com.android.server.display.brightness.StrategyExecutionRequest;
 import com.android.server.display.brightness.StrategySelectionNotifyRequest;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 
@@ -40,7 +39,6 @@ import java.io.PrintWriter;
  * - the default doze brightness
  */
 public class DozeBrightnessStrategy implements DisplayBrightnessStrategy {
-    private final DisplayManagerFlags mFlags;
     private final float mDozeScaleFactor;
     private float mDefaultDozeBrightness;
     private final Injector mInjector;
@@ -48,15 +46,14 @@ public class DozeBrightnessStrategy implements DisplayBrightnessStrategy {
     // The DisplayId of the associated logical display
     private final int mDisplayId;
 
-    public DozeBrightnessStrategy(DisplayManagerFlags flags, Context context, int displayId,
+    public DozeBrightnessStrategy(Context context, int displayId,
             float defaultDozeBrightness) {
-        this(/* injector= */ null, flags, context, displayId, defaultDozeBrightness);
+        this(/* injector= */ null, context, displayId, defaultDozeBrightness);
     }
 
     @VisibleForTesting
-    DozeBrightnessStrategy(Injector injector, DisplayManagerFlags flags, Context context,
+    DozeBrightnessStrategy(Injector injector, Context context,
             int displayId, float defaultDozeBrightness) {
-        mFlags = flags;
         mDisplayId = displayId;
         mDozeScaleFactor = context.getResources().getFraction(
                 R.fraction.config_screenAutoBrightnessDozeScaleFactor,

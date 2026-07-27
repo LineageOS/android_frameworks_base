@@ -38,7 +38,6 @@ import com.android.server.display.ModeRequestManager
 import com.android.server.display.config.RefreshRateData
 import com.android.server.display.config.SupportedModeData
 import com.android.server.display.config.createRefreshRateData
-import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.feature.flags.Flags
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.display.mode.SupportedRefreshRatesVote.RefreshRates
@@ -116,7 +115,6 @@ class SettingsObserverTest {
 
     private lateinit var spyContext: Context
     private val mockInjector = mock<DisplayModeDirector.Injector>()
-    private val mockFlags = mock<DisplayManagerFlags>()
     private val mockDeviceConfig = mock<DisplayDeviceConfig>()
     private val mockDisplayDeviceConfigProvider = mock<DisplayDeviceConfigProvider>()
 
@@ -137,14 +135,14 @@ class SettingsObserverTest {
                 spyContext.contentResolver, Settings.Global.LOW_POWER_MODE, lowPowerModeSetting)
 
         val displayModeDirector = DisplayModeDirector(
-            spyContext, testHandler, mockInjector, mockFlags,
+            spyContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         val ddcByDisplay = SparseArray<DisplayDeviceConfig>()
         whenever(mockDeviceConfig.refreshRateData).thenReturn(testCase.refreshRateData)
         ddcByDisplay.put(Display.DEFAULT_DISPLAY, mockDeviceConfig)
         displayModeDirector.injectDisplayDeviceConfigByDisplay(ddcByDisplay)
         val settingsObserver = displayModeDirector.SettingsObserver(
-                spyContext, testHandler, mockFlags)
+                spyContext, testHandler)
 
         settingsObserver.onChange(
                 false, Settings.Global.getUriFor(Settings.Global.LOW_POWER_MODE), 1)
@@ -174,7 +172,7 @@ class SettingsObserverTest {
     @Test
     fun testSettingsRefreshRates(@TestParameter testCase: SettingsRefreshRateTestCase) {
         val displayModeDirector = DisplayModeDirector(
-            spyContext, testHandler, mockInjector, mockFlags,
+            spyContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
 
         val modes = arrayOf(
@@ -249,7 +247,7 @@ class SettingsObserverTest {
     @Test
     fun testSettingsRefreshRates_peakRefreshRateIgnoredForArr() {
         val displayModeDirector = DisplayModeDirector(
-            spyContext, testHandler, mockInjector, mockFlags,
+            spyContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         displayModeDirector.injectHasArrSupport(SparseBooleanArray().apply {
             append(Display.DEFAULT_DISPLAY, true)
@@ -286,14 +284,14 @@ class SettingsObserverTest {
             mContext.contentResolver, Settings.Global.LOW_POWER_MODE, 1)
 
         val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags, mockDisplayDeviceConfigProvider,
+            mContext, testHandler, mockInjector, mockDisplayDeviceConfigProvider,
             mockModeRequestManager)
         val ddcByDisplay = SparseArray<DisplayDeviceConfig>()
         whenever(mockDeviceConfig.refreshRateData).thenReturn(LOW_POWER_REFRESH_RATE_DATA)
         ddcByDisplay.put(0, mockDeviceConfig)
         displayModeDirector.injectDisplayDeviceConfigByDisplay(ddcByDisplay)
         val settingsObserver = displayModeDirector.SettingsObserver(
-            mContext, testHandler, mockFlags)
+            mContext, testHandler)
 
         settingsObserver.onChange(
             false, Settings.Global.getUriFor(Settings.Global.LOW_POWER_MODE), 1)

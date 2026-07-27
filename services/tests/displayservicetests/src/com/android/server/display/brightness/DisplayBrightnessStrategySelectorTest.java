@@ -55,7 +55,6 @@ import com.android.server.display.brightness.strategy.OffloadBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.brightness.strategy.TemporaryBrightnessStrategy;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -96,8 +95,6 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Mock
     private Resources mResources;
     @Mock
-    private DisplayManagerFlags mDisplayManagerFlags;
-    @Mock
     private DisplayManagerInternal.DisplayOffloadSession mDisplayOffloadSession;
     @Mock
     private DisplayDeviceConfig mDisplayDeviceConfig;
@@ -112,7 +109,7 @@ public final class DisplayBrightnessStrategySelectorTest {
                 }
 
                 @Override
-                DozeBrightnessStrategy getDozeBrightnessStrategy(DisplayManagerFlags flags,
+                DozeBrightnessStrategy getDozeBrightnessStrategy(
                         Context context, int displayId, float defaultDozeBrightness) {
                     return mDozeBrightnessModeStrategy;
                 }
@@ -144,13 +141,12 @@ public final class DisplayBrightnessStrategySelectorTest {
 
                 @Override
                 AutomaticBrightnessStrategy getAutomaticBrightnessStrategy(Context context,
-                        int displayId, DisplayManagerFlags displayManagerFlags) {
+                        int displayId) {
                     return mAutomaticBrightnessStrategy;
                 }
 
                 @Override
-                OffloadBrightnessStrategy getOffloadBrightnessStrategy(
-                        DisplayManagerFlags displayManagerFlags) {
+                OffloadBrightnessStrategy getOffloadBrightnessStrategy() {
                     return mOffloadBrightnessStrategy;
                 }
 
@@ -179,7 +175,7 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
                 .thenReturn(PowerManager.BRIGHTNESS_INVALID_FLOAT);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
 
     }
 
@@ -399,7 +395,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void selectStrategySelectsOffloadStrategyWhenValid() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.screenBrightnessOverride = Float.NaN;
@@ -419,7 +415,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     public void selectStrategy_selectsAutomaticStrategyWhenValid() {
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(false);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
@@ -447,7 +443,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     public void selectStrategy_selectsAutomaticStrategyInDoze() {
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_DOZE;
@@ -480,7 +476,7 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(
                 true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
@@ -501,7 +497,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void selectStrategy_selectsAutomaticFallbackStrategyWhenValid() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
@@ -524,7 +520,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void selectStrategy_selectsFallbackStrategyAsAnUltimateFallback() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
@@ -546,7 +542,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void selectStrategyCallsPostProcessorForAllStrategies() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         when(mFollowerBrightnessStrategy.getBrightnessToFollow()).thenReturn(0.3f);
@@ -580,7 +576,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     public void selectStrategy_selectsAutomaticStrategyInDozeWhenDisplayInChargingMode() {
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_DOZE;
@@ -610,7 +606,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void getAutomaticBrightnessStrategy_getsAutomaticStrategyIfRefactoringFlagIsSet() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         assertEquals(mAutomaticBrightnessStrategy,
                 mDisplayBrightnessStrategySelector.getAutomaticBrightnessStrategy());
     }
@@ -620,7 +616,7 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mDisplayOffloadSession.allowAutoBrightnessInDoze()).thenReturn(true);
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         mDisplayBrightnessStrategySelector
                 .setAllowAutoBrightnessWhileDozing(mDisplayOffloadSession,
                         /* useNormalBrightnessForDoze= */ false);
@@ -632,7 +628,7 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mDisplayOffloadSession.allowAutoBrightnessInDoze()).thenReturn(false);
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         mDisplayBrightnessStrategySelector
                 .setAllowAutoBrightnessWhileDozing(mDisplayOffloadSession,
                         /* useNormalBrightnessForDoze= */ false);
@@ -644,7 +640,7 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mDisplayOffloadSession.allowAutoBrightnessInDoze()).thenReturn(true);
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(false);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         mDisplayBrightnessStrategySelector
                 .setAllowAutoBrightnessWhileDozing(mDisplayOffloadSession,
                         /* useNormalBrightnessForDoze= */ false);
@@ -655,7 +651,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     public void setAllowAutoBrightnessWhileDozing_EnabledWhenOffloadSessionIsNotSet() {
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         mDisplayBrightnessStrategySelector.setAllowAutoBrightnessWhileDozing(null,
                 /* useNormalBrightnessForDoze= */ false);
         assertTrue(mDisplayBrightnessStrategySelector.isAllowAutoBrightnessWhileDozing());
@@ -669,7 +665,7 @@ public final class DisplayBrightnessStrategySelectorTest {
         when(mDisplayOffloadSession.allowAutoBrightnessInDoze()).thenReturn(false);
         when(mResources.getBoolean(R.bool.config_allowAutoBrightnessWhileDozing)).thenReturn(true);
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         mDisplayBrightnessStrategySelector
                 .setAllowAutoBrightnessWhileDozing(mDisplayOffloadSession,
                         /* useNormalBrightnessForDoze= */ true);
@@ -679,7 +675,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void selectStrategy_selectsFallbackStrategyWhenStylusInUse_setsStylusReason() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;
@@ -705,7 +701,7 @@ public final class DisplayBrightnessStrategySelectorTest {
     @Test
     public void selectStrategy_selectsFallbackWhenAutoBrightnessInvalid_setsReason() {
         mDisplayBrightnessStrategySelector = new DisplayBrightnessStrategySelector(mContext,
-                mInjector, DISPLAY_ID, mDisplayManagerFlags, mDisplayDeviceConfig);
+                mInjector, DISPLAY_ID, mDisplayDeviceConfig);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest = mock(
                 DisplayManagerInternal.DisplayPowerRequest.class);
         displayPowerRequest.policy = DisplayManagerInternal.DisplayPowerRequest.POLICY_BRIGHT;

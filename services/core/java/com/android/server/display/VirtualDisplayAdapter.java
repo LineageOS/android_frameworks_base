@@ -64,7 +64,6 @@ import android.view.SurfaceControl;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.brightness.BrightnessUtils;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.DebugTransactionDetails;
 
@@ -109,7 +108,7 @@ public class VirtualDisplayAdapter extends DisplayAdapter {
 
     // Called with SyncRoot lock held.
     public VirtualDisplayAdapter(DisplayManagerService.SyncRoot syncRoot,
-            Context context, Handler handler, Listener listener, DisplayManagerFlags featureFlags) {
+            Context context, Handler handler, Listener listener) {
         this(syncRoot, context, handler, listener, new SurfaceControlDisplayFactory() {
             @Override
             public IBinder createDisplay(String name, boolean secure, boolean optimizeForPower,
@@ -128,15 +127,14 @@ public class VirtualDisplayAdapter extends DisplayAdapter {
             public void setDisplayPowerMode(IBinder displayToken, int mode) {
                 SurfaceControl.setDisplayPowerMode(displayToken, mode);
             }
-        }, featureFlags);
+        });
     }
 
     @VisibleForTesting
     VirtualDisplayAdapter(DisplayManagerService.SyncRoot syncRoot,
             Context context, Handler handler, Listener listener,
-            SurfaceControlDisplayFactory surfaceControlDisplayFactory,
-            DisplayManagerFlags featureFlags) {
-        super(syncRoot, context, handler, listener, TAG, featureFlags);
+            SurfaceControlDisplayFactory surfaceControlDisplayFactory) {
+        super(syncRoot, context, handler, listener, TAG);
         mHandler = handler;
         mSurfaceControlDisplayFactory = surfaceControlDisplayFactory;
 

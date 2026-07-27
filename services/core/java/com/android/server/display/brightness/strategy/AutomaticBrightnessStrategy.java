@@ -39,7 +39,6 @@ import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.BrightnessUtils;
 import com.android.server.display.brightness.StrategyExecutionRequest;
 import com.android.server.display.brightness.StrategySelectionNotifyRequest;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 
@@ -109,26 +108,21 @@ public class AutomaticBrightnessStrategy implements DisplayBrightnessStrategy{
 
     private Injector mInjector;
 
-    private DisplayManagerFlags mDisplayManagerFlags;
-
     // Indicates if the current auto-brightness should be ramped up or down slowly.
     private boolean mIsSlowChange;
 
     @VisibleForTesting
-    AutomaticBrightnessStrategy(Context context, int displayId, Injector injector,
-            DisplayManagerFlags displayManagerFlags) {
+    AutomaticBrightnessStrategy(Context context, int displayId, Injector injector) {
         mContext = context;
         mDisplayId = displayId;
         mAutoBrightnessAdjustment = getAutoBrightnessAdjustmentSetting();
         mPendingAutoBrightnessAdjustment = PowerManager.BRIGHTNESS_INVALID_FLOAT;
         mTemporaryAutoBrightnessAdjustment = PowerManager.BRIGHTNESS_INVALID_FLOAT;
-        mDisplayManagerFlags  = displayManagerFlags;
         mInjector = (injector == null) ? new RealInjector() : injector;
     }
 
-    public AutomaticBrightnessStrategy(Context context, int displayId,
-            DisplayManagerFlags displayManagerFlags) {
-        this(context, displayId, null, displayManagerFlags);
+    public AutomaticBrightnessStrategy(Context context, int displayId) {
+        this(context, displayId, null);
     }
 
     /**
