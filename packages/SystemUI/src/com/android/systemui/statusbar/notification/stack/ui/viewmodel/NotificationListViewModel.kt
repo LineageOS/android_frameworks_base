@@ -402,6 +402,16 @@ constructor(
         }
     }
 
+    val topHeadsUpRowIfPinned: Flow<HeadsUpRowKey?> by lazy {
+        if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
+            flowOf(null)
+        } else {
+            headsUpNotificationInteractor.topHeadsUpRowIfPinned.dumpWhileCollecting(
+                "topHeadsUpRowIfPinned"
+            )
+        }
+    }
+
     /**
      * A list of keys and on-screen bounds for the visible status bar chips.
      *

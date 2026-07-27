@@ -6001,6 +6001,18 @@ public class NotificationStackScrollLayout
         mAmbientState.setTrackedHeadsUpRow(row);
     }
 
+    /**
+     * Sets the top heads up row if it's currently pinned.
+     * This is used by the notification shelf to determine
+     * if it should push itself down to stay below it.
+     *
+     * @param row The pinned heads up row, or null if none is pinned.
+     */
+    public void setTopHeadsUpRowIfPinned(ExpandableNotificationRow row) {
+        mAmbientState.setTopHeadsUpRowIfPinned(row);
+        requestChildrenUpdate();
+    }
+
     public void forceNoOverlappingRendering(boolean force) {
         mForceNoOverlappingRendering = force;
     }

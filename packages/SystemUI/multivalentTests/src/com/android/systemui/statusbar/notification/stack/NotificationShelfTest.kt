@@ -1,6 +1,7 @@
 package com.android.systemui.statusbar.notification.stack
 
 import android.os.UserHandle
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import android.view.LayoutInflater
@@ -21,6 +22,7 @@ import com.android.systemui.statusbar.NotificationShelf
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
+import com.android.systemui.statusbar.notification.shared.DualShadePinnedHunFix
 import com.android.systemui.statusbar.notification.shelf.NotificationShelfIconContainer
 import com.android.systemui.statusbar.notification.stack.StackScrollAlgorithm.StackScrollAlgorithmState
 import com.android.systemui.util.mockito.mock
@@ -1257,6 +1259,39 @@ open class NotificationShelfTest(flags: FlagsParameterization) : SysuiTestCase()
         // yTranslation SHOULD be updated to the "hidden" position
         val hiddenYTranslation = stackTop + stackHeight + paddingBetweenElements
         assertEquals(hiddenYTranslation, shelfState.yTranslation)
+    }
+
+    @Test
+    @EnableFlags(DualShadePinnedHunFix.FLAG_NAME)
+    fun updateState_withPinnedHun_pushesShelfDown() {
+
+        // Force the shelf to evaluate as "visible". Without mocking these properties,
+        // the shelf evaluates as hidden and bypasses the translation logic entirely.
+        whenever(ambientState.isShadeExpanded).thenReturn(true)
+        val lastView = mock(ExpandableNotificationRow::class.java)
+        val lastViewState = ExpandableViewState()
+        whenever(lastView.viewState).thenReturn(lastViewState)
+        whenever(ambientState.lastVisibleBackgroundChild).thenReturn(lastView)
+
+        // Mock a pinned HUN at the top of the screen
+        val pinnedHun = mock(ExpandableNotificationRow::class.java)
+        val hunState = ExpandableViewState()
+        hunState.setYTranslation(10f, "test")
+        hunState.height = 20
+        whenever(pinnedHun.viewState).thenReturn(hunState)
+        whenever(ambientState.topHeadsUpRowIfPinned).thenReturn(pinnedHun)
+
+        // Mock a view entering the shelf so it doesn't auto-hide
+        val algorithmState = StackScrollAlgorithmState()
+        algorithmState.firstViewInShelf = mock(ExpandableView::class.java)
+        shelf.viewState.setYTranslation(0f, "test")
+
+        // WHEN we update the shelf's state
+        shelf.updateState(algorithmState, ambientState)
+
+        // THEN the shelf's Y translation is pushed down below the pinned HUN
+        val padding = context.resources.getDimensionPixelSize(R.dimen.notification_divider_height)
+        assertEquals(10f + 20 + padding, shelf.viewState.yTranslation)
     }
 
     private fun setFractionToShade(fraction: Float) {
