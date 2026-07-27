@@ -25,8 +25,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
-import android.provider.Settings
-import android.tracing.Flags
 import android.util.Log
 import androidx.annotation.WorkerThread
 import com.android.systemui.dagger.SysUISingleton
@@ -49,7 +47,7 @@ class TraceurConnection
 private constructor(
     userContextProvider: UserContextProvider,
     private val secureSettings: SecureSettings,
-    private val bgLooper: Looper
+    private val bgLooper: Looper,
 ) :
     UserAwareConnection(
         userContextProvider,
@@ -85,14 +83,18 @@ private constructor(
     @WorkerThread fun stopTracing() = sendMessage(MessageConstants.STOP_WHAT)
 
     @WorkerThread
-    fun shareTraces(screenRecordingUris: List<Uri>) {
+    fun shareTraces(
+        screenRecordingUris: List<Uri>,
+        onShare: (List<Uri>) -> Unit = ::launchShareIntent,
+    ) {
         val replyHandler =
             Messenger(
                 ShareFilesHandler(
                     screenRecordingUris,
                     userContextProvider,
                     secureSettings,
-                    bgLooper
+                    bgLooper,
+                    onShare,
                 )
             )
         sendMessage(MessageConstants.SHARE_WHAT, replyTo = replyHandler)
@@ -115,6 +117,32 @@ private constructor(
         } catch (e: Exception) {
             Log.e(TAG, "failed to notify Traceur", e)
         }
+
+    @WorkerThread
+    private fun launchShareIntent(uris: List<Uri>) {
+        val context = userContextProvider.userContext
+        val fileSharingIntent =
+            FileSender.buildSendIntent(context, uris)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
+
+        val handlerApp = getCustomHandlerApp(context, secureSettings)
+        if (handlerApp != null) {
+            val copyIntent = Intent(fileSharingIntent).setPackage(handlerApp)
+            val matches = context.packageManager.queryIntentActivities(copyIntent, /* flags= */ 0)
+            if (matches.isNotEmpty()) {
+                fileSharingIntent.setPackage(handlerApp)
+                uris.forEach {
+                    context.grantUriPermission(
+                        handlerApp,
+                        it,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+            }
+        }
+
+        context.startActivity(fileSharingIntent)
+    }
 }
 
 private class ShareFilesHandler(
@@ -122,59 +150,22 @@ private class ShareFilesHandler(
     private val userContextProvider: UserContextProvider,
     private val secureSettings: SecureSettings,
     looper: Looper,
+    private val onShare: (List<Uri>) -> Unit,
 ) : Handler(looper) {
 
     override fun handleMessage(msg: Message) {
         if (MessageConstants.SHARE_WHAT == msg.what) {
-            shareTraces(
-                msg.data.getParcelable(MessageConstants.EXTRA_PERFETTO, Uri::class.java),
-                msg.data.getParcelable(MessageConstants.EXTRA_WINSCOPE, Uri::class.java),
-            )
+            val perfetto = msg.data.getParcelable(MessageConstants.EXTRA_PERFETTO, Uri::class.java)
+            val winscope = msg.data.getParcelable(MessageConstants.EXTRA_WINSCOPE, Uri::class.java)
+            val uris: List<Uri> = buildList {
+                perfetto?.let { add(it) }
+                winscope?.let { add(it) }
+                addAll(screenRecordingUris)
+            }
+            onShare.invoke(uris)
         } else {
             throw IllegalArgumentException("received unknown msg.what: " + msg.what)
         }
-    }
-
-    @WorkerThread
-    private fun shareTraces(perfetto: Uri?, winscope: Uri?) {
-        val uris: ArrayList<Uri> =
-            ArrayList<Uri>().apply {
-                perfetto?.let { add(it) }
-                winscope?.let { add(it) }
-                screenRecordingUris.forEach { add(it) }
-            }
-
-        val context = userContextProvider.userContext
-        val fileSharingIntent =
-            FileSender.buildSendIntent(context, uris)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
-
-        val bugReportHandlerEnabled =
-            context.resources.getBoolean(com.android.internal.R.bool.config_bugReportHandlerEnabled)
-        if (!Flags.betterbugSeamlessIntegration() || !bugReportHandlerEnabled) {
-            context.startActivity(fileSharingIntent)
-            return
-        }
-
-        var handlerApp =
-            secureSettings.getString(
-                Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
-            )
-        if (handlerApp.isNullOrEmpty()) {
-            handlerApp =
-                context.resources.getString(
-                    com.android.internal.R.string.config_defaultBugReportHandlerApp
-                )
-        }
-        if (!handlerApp.isNullOrEmpty() && handlerApp != SHELL_PACKAGE) {
-            val copyIntent = Intent(fileSharingIntent).setPackage(handlerApp)
-            val matches = context.packageManager.queryIntentActivities(copyIntent, /* flags= */ 0)
-            if (matches.isNotEmpty()) {
-                fileSharingIntent.setPackage(handlerApp)
-            }
-        }
-
-        context.startActivity(fileSharingIntent)
     }
 }
 

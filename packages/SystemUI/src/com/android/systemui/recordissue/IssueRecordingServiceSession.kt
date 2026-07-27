@@ -138,7 +138,7 @@ class IssueRecordingServiceSession(
                         }
                     }
                 if (takeBugReport) {
-                    handleBugReport(screenRecordingUris)
+                    traceurConnection.shareTraces(screenRecordingUris, onShare = ::handleBugReport)
                 } else {
                     traceurConnection.shareTraces(screenRecordingUris)
                 }
@@ -158,15 +158,10 @@ class IssueRecordingServiceSession(
                     UserHandle(userContextProvider.userContext.userId),
                 )
 
-                val traceUri =
-                    startTimeStore.getFileUri(userContextProvider.userContext) ?: return@withContext
-
-                val traceUris: List<Uri> = listOf(traceUri)
-
                 if (takeBugReport) {
-                    handleBugReport(traceUris)
+                    traceurConnection.shareTraces(emptyList(), onShare = ::handleBugReport)
                 } else {
-                    traceurConnection.shareTraces(traceUris)
+                    traceurConnection.shareTraces(emptyList())
                 }
             }
 
@@ -177,9 +172,9 @@ class IssueRecordingServiceSession(
 
     private fun handleBugReport(attachmentUris: List<Uri>) {
         val context = userContextProvider.userContext
-        val handlerApp = getCustomHandlerApp(context)
+        val handlerApp = getCustomHandlerApp(context, secureSettings)
 
-        if (Flags.betterbugSeamlessIntegration() && !handlerApp.isNullOrEmpty()) {
+        if (handlerApp != null) {
             val customHandlerIntent =
                 Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                     setPackage(handlerApp)
@@ -195,7 +190,7 @@ class IssueRecordingServiceSession(
                         val clipData =
                             ClipData(
                                 null,
-                                arrayOf(BUGREPORT_MIMETYPE),
+                                arrayOf(BUGREPORT_MIMETYPE, "*/*"),
                                 ClipData.Item(attachmentUris[0]),
                             )
                         for (i in 1 until attachmentUris.size) {
@@ -206,24 +201,44 @@ class IssueRecordingServiceSession(
                     }
                 }
 
-            val options = ActivityOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
-
-            context.startActivity(customHandlerIntent, options)
-        } else {
-            iActivityManager.requestBugReportWithExtraAttachments(attachmentUris)
+            val matches =
+                context.packageManager.queryIntentActivities(customHandlerIntent, /* flags= */ 0)
+            if (matches.isNotEmpty()) {
+                attachmentUris.forEach {
+                    context.grantUriPermission(
+                        handlerApp,
+                        it,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+                val options = ActivityOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
+                context.startActivity(customHandlerIntent, options)
+                return
+            }
         }
+
+        attachmentUris.forEach {
+            context.grantUriPermission(SHELL_PACKAGE, it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        iActivityManager.requestBugReportWithExtraAttachments(attachmentUris)
+    }
+}
+
+internal fun getCustomHandlerApp(context: Context, secureSettings: SecureSettings): String? {
+    val bugReportHandlerEnabled =
+        context.resources.getBoolean(com.android.internal.R.bool.config_bugReportHandlerEnabled)
+    if (!Flags.betterbugSeamlessIntegration() || !bugReportHandlerEnabled) {
+        return null
     }
 
-    private fun getCustomHandlerApp(context: Context): String? {
-        val handlerApp =
-            secureSettings.getString(Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP).takeUnless {
-                it.isNullOrEmpty()
-            }
-                ?: context.resources.getString(
-                    com.android.internal.R.string.config_defaultBugReportHandlerApp
-                )
-        return handlerApp.takeIf {
-            !it.isNullOrEmpty() && it != context.packageName && it != SHELL_PACKAGE
+    val handlerApp =
+        secureSettings.getString(Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP).takeUnless {
+            it.isNullOrEmpty()
         }
+            ?: context.resources.getString(
+                com.android.internal.R.string.config_defaultBugReportHandlerApp
+            )
+    return handlerApp.takeIf {
+        !it.isNullOrEmpty() && it != context.packageName && it != SHELL_PACKAGE
     }
 }

@@ -60,6 +60,7 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -97,6 +98,7 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
 
     private lateinit var mockContext: Context
     private lateinit var mockResources: android.content.res.Resources
+    private lateinit var mockPackageManager: android.content.pm.PackageManager
     private lateinit var mockUserContextProvider: UserContextProvider
     private lateinit var underTest: IssueRecordingServiceSession
 
@@ -104,10 +106,16 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
     fun setup() {
         mockContext = mock<Context>()
         mockResources = mock<android.content.res.Resources>()
+        mockPackageManager = mock<android.content.pm.PackageManager>()
         whenever(mockContext.contentResolver).thenReturn(mContext.contentResolver)
         whenever(mockContext.resources).thenReturn(mockResources)
+        whenever(mockContext.packageManager).thenReturn(mockPackageManager)
         whenever(mockContext.packageName).thenReturn("com.android.systemui")
         whenever(mockContext.userId).thenReturn(0)
+        whenever(
+                mockResources.getBoolean(com.android.internal.R.bool.config_bugReportHandlerEnabled)
+            )
+            .thenReturn(true)
         whenever(
                 mockResources.getString(
                     com.android.internal.R.string.config_defaultBugReportHandlerApp
@@ -121,6 +129,12 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
         whenever(mockUserContextProvider.userContext).thenReturn(mockContext)
 
         traceurConnection = mock<TraceurConnection>()
+        whenever(traceurConnection.shareTraces(any(), anyOrNull())).thenAnswer { invocation ->
+            val uris = invocation.getArgument<List<Uri>>(0)
+            val callback = invocation.getArgument<((List<Uri>) -> Unit)?>(1)
+            callback?.invoke(uris)
+            null
+        }
         underTest =
             IssueRecordingServiceSession(
                 testCoroutineScope,
@@ -177,6 +191,12 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
             underTest.share(0, uri)
             advanceUntilIdle()
 
+            verify(mockContext)
+                .grantUriPermission(
+                    eq("com.android.shell"),
+                    eq(uri),
+                    eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
             verify(iActivityManager).requestBugReportWithExtraAttachments(any())
         }
 
@@ -195,11 +215,29 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
                 "com.custom.handler",
             )
 
+            val resolveInfo =
+                android.content.pm.ResolveInfo().apply {
+                    activityInfo =
+                        android.content.pm.ActivityInfo().apply {
+                            packageName = "com.custom.handler"
+                            name = "TestBugReportHandlerActivity"
+                        }
+                }
+            whenever(mockPackageManager.queryIntentActivities(any(), eq(0)))
+                .thenReturn(listOf(resolveInfo))
+
             underTest.takeBugReport = true
             val uri = mock<Uri>()
 
             underTest.share(0, uri)
             advanceUntilIdle()
+
+            verify(mockContext)
+                .grantUriPermission(
+                    eq("com.custom.handler"),
+                    eq(uri),
+                    eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
 
             val intentCaptor = argumentCaptor<Intent>()
             verify(mockContext).startActivity(intentCaptor.capture(), anyOrNull())
@@ -222,6 +260,84 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(android.tracing.Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
+    fun share_withTakeBugReportTrue_includesTracesAndScreenRecordingInAttachments() =
+        runTest(testDispatcher.scheduler) {
+            kosmos.fakeSettings.putString(
+                Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
+                "com.custom.handler",
+            )
+            val screenRecordingUri = Uri.parse("content://media/external/video/media/123")
+            val perfettoTraceUri = Uri.parse("content://traceur/perfetto.pbtxt")
+
+            val resolveInfo =
+                android.content.pm.ResolveInfo().apply {
+                    activityInfo =
+                        android.content.pm.ActivityInfo().apply {
+                            packageName = "com.custom.handler"
+                            name = "TestBugReportHandlerActivity"
+                        }
+                }
+            whenever(mockPackageManager.queryIntentActivities(any(), eq(0)))
+                .thenReturn(listOf(resolveInfo))
+
+            whenever(traceurConnection.shareTraces(any(), anyOrNull())).thenAnswer { invocation ->
+                val callback = invocation.getArgument<((List<Uri>) -> Unit)?>(1)
+                callback?.invoke(listOf(perfettoTraceUri, screenRecordingUri))
+                null
+            }
+
+            underTest.takeBugReport = true
+            underTest.share(0, screenRecordingUri)
+            advanceUntilIdle()
+
+            val intentCaptor = argumentCaptor<Intent>()
+            verify(mockContext).startActivity(intentCaptor.capture(), anyOrNull())
+            val intent = intentCaptor.firstValue
+
+            val attachments =
+                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            Truth.assertThat(attachments).containsExactly(perfettoTraceUri, screenRecordingUri)
+            verify(mockContext)
+                .grantUriPermission(
+                    eq("com.custom.handler"),
+                    eq(perfettoTraceUri),
+                    eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
+            verify(mockContext)
+                .grantUriPermission(
+                    eq("com.custom.handler"),
+                    eq(screenRecordingUri),
+                    eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
+        }
+
+    @Test
+    @EnableFlags(android.tracing.Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
+    fun share_withTakeBugReportTrue_flagEnabled_noCustomHandler_fallsBackToActivityManager() =
+        runTest(testDispatcher.scheduler) {
+            kosmos.fakeSettings.putString(
+                Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
+                "com.custom.handler",
+            )
+            whenever(mockPackageManager.queryIntentActivities(any(), eq(0))).thenReturn(emptyList())
+
+            underTest.takeBugReport = true
+            val uri = mock<Uri>()
+
+            underTest.share(0, uri)
+            advanceUntilIdle()
+
+            verify(mockContext)
+                .grantUriPermission(
+                    eq("com.android.shell"),
+                    eq(uri),
+                    eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
+            verify(iActivityManager).requestBugReportWithExtraAttachments(any())
+        }
+
+    @Test
+    @EnableFlags(android.tracing.Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
     fun share_withTakeBugReportTrue_flagEnabled_customHandlerNotSet_fallsBackToActivityManager() =
         runTest(testDispatcher.scheduler) {
             underTest.takeBugReport = true
@@ -230,6 +346,12 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
             underTest.share(0, uri)
             advanceUntilIdle()
 
+            verify(mockContext)
+                .grantUriPermission(
+                    eq("com.android.shell"),
+                    eq(uri),
+                    eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
             verify(iActivityManager).requestBugReportWithExtraAttachments(any())
         }
 
@@ -244,6 +366,15 @@ class IssueRecordingServiceSessionTest : SysuiTestCase() {
             advanceUntilIdle()
 
             verify(traceurConnection).shareTraces(any())
+        }
+
+    @Test
+    fun shareTracesOnly_passesEmptyListToTraceurConnection() =
+        runTest(testDispatcher.scheduler) {
+            underTest.shareTracesOnly(0)
+            advanceUntilIdle()
+
+            verify(traceurConnection).shareTraces(eq(emptyList()), any())
         }
 
     @Test
